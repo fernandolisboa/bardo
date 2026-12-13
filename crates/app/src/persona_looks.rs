@@ -373,6 +373,7 @@ impl PersonaLookHandler {
     fn draw(&self, prompt: &str, job: JobId) -> Result<(LookImage, String), JobFailure> {
         let key = self.key(Provider::Gemini)?;
         let request = ImageRequest {
+            model: crate::default_picture_model(&*self.images),
             prompt: prompt.to_owned(),
             shape: ImageShape::Portrait,
             references: Vec::new(),

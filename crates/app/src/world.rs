@@ -987,6 +987,7 @@ impl JobHandler for WorldPictureHandler {
             return Ok(());
         }
         let request = ImageRequest {
+            model: crate::default_picture_model(&*self.images),
             prompt: payload.prompt.clone(),
             shape: found.kind.picture_shape(),
             references: Vec::new(),

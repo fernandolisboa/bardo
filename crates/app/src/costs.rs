@@ -1805,6 +1805,56 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_built_in_rates_price_every_gemini_picture_model() {
+        // #568: input, thinking as output, and the picture apart.
+        let dollars = |text| Some(Money::parse(text).unwrap());
+        let models = bardo_ai::gemini::image_models();
+        let expected = [
+            ("0.50", "3", "60"),
+            ("1.50", "7.50", "30"),
+            ("2.00", "12.00", "120"),
+        ];
+        assert_eq!(models.len(), expected.len());
+        for (model, (input, output, image)) in models.iter().zip(expected) {
+            let model = model.id.model();
+            for (meter, price_of) in [
+                (Meter::InputTokens, input),
+                (Meter::OutputTokens, output),
+                (Meter::ImageTokens, image),
+            ] {
+                assert_eq!(
+                    price(Provider::Gemini, model, meter),
+                    dollars(price_of),
+                    "{model} {meter:?}"
+                );
+            }
+        }
+        // A 2K picture: Nano Banana 3 at about half the default's price.
+        let two_k = |model: &str, image_tokens| {
+            RateTable::new(default_rates().to_vec()).price(
+                Provider::Gemini,
+                model,
+                &Metered {
+                    image_tokens,
+                    ..Metered::default()
+                },
+            )
+        };
+        assert_eq!(
+            two_k(bardo_ai::gemini::IMAGE_MODEL, 1_680),
+            dollars("0.1008")
+        );
+        assert_eq!(
+            two_k(bardo_ai::gemini::NANO_BANANA_3, 1_680),
+            dollars("0.0504")
+        );
+        assert_eq!(
+            two_k(bardo_ai::gemini::NANO_BANANA_PRO, 1_120),
+            dollars("0.1344")
+        );
+    }
+
+    #[test]
     fn the_built_in_rates_price_google_clips_by_model_and_resolution() {
         let per_second = |model: &str| price(Provider::Gemini, model, Meter::VideoSeconds);
         let dollars = |text| Some(Money::parse(text).unwrap());
