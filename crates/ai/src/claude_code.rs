@@ -376,14 +376,9 @@ fn ask(
     // last lines over.
     let mut text = String::new();
     let until = Instant::now() + Duration::from_secs(2);
-    loop {
-        match lines.recv_timeout(until.saturating_duration_since(Instant::now())) {
-            Ok(line) => {
-                text.push_str(&line);
-                text.push('\n');
-            }
-            Err(_) => break,
-        }
+    while let Ok(line) = lines.recv_timeout(until.saturating_duration_since(Instant::now())) {
+        text.push_str(&line);
+        text.push('\n');
     }
     Ok((status.code(), text))
 }

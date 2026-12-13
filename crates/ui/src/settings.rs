@@ -1064,7 +1064,7 @@ impl SettingsScreen {
                 .background_executor()
                 .spawn(async move { check.run() })
                 .await;
-            let _ = bardo.update(cx, |bardo, cx| {
+            bardo.update(cx, |bardo, cx| {
                 bardo.record_claude_plan_check(done);
                 cx.notify();
             });
@@ -1888,16 +1888,22 @@ impl SettingsScreen {
                     ),
                 )
             });
-        let control = v_flex()
+        // The facts read as the field's notes do, small and close together,
+        // so the buttons stay the field's weight.
+        let facts = v_flex()
             .min_w_0()
-            .gap_2()
+            .gap_1()
             .children(lines.into_iter().map(|line| {
                 div()
                     .min_w_0()
-                    .text_body()
+                    .text_caption()
                     .text_color(look(cx).tokens.text2)
                     .child(line)
-            }))
+            }));
+        let control = v_flex()
+            .min_w_0()
+            .gap_2()
+            .child(facts)
             .child(actions)
             .children(notice.map(|(tone, text)| kit::notice(tone, text, cx)));
         FormField::new(tr(bardo, Text::ProviderName(Provider::ClaudePlan)), control)
