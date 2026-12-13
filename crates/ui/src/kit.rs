@@ -46,7 +46,8 @@ pub use bardo_app::{Lead, Rank};
 #[cfg(feature = "showcase")]
 pub use bars::title_on_screen;
 pub use bars::{
-    FactsMore, StripStage, Tabs, header_line, more_menu, stage_strip, tab_row, toolbar_line,
+    FactsMore, StripStage, Tabs, header_line, more_menu, stage_strip, strip_row, tab_row,
+    toolbar_line,
 };
 pub use families::{
     RowLook, Segment, action, action_icon, chip, chip_with, choice, chosen_mark, fact, facts,
@@ -104,9 +105,20 @@ pub fn fixed(px: f32) -> Pixels {
 /// interface style gives each role its size; nothing outside the kit
 /// writes a text size.
 pub trait TextRoles: Styled + Sized {
-    /// `role`'s size.
+    /// `role`'s size, and the style's titling family where it has one
+    /// for the heading, the title and the display. A family set after
+    /// this (the figures') still wins.
     fn text_role(self, role: TextRole) -> Self {
-        self.text_size(tokens().text(role))
+        let sized = self.text_size(tokens().text(role));
+        match role {
+            TextRole::Caption | TextRole::Body => sized,
+            TextRole::Heading | TextRole::Title | TextRole::Display => {
+                match crate::appearance::titles_family() {
+                    Some(family) => sized.font_family(family),
+                    None => sized,
+                }
+            }
+        }
     }
 
     /// Column heads, labels, counters, times, secondary lines.
@@ -159,7 +171,18 @@ fn stock_button(id: impl Into<ElementId>, asked: impl Into<Asked>) -> Button {
     button
         .h(t.control)
         .px(t.control_pad)
-        .rounded(ButtonRounded::Size(t.radius))
+        .rounded(ButtonRounded::Size(control_radius(&t)))
+}
+
+/// The corners of a button, a segment or a stage of the strip: the
+/// style's, or half a control's height where the style rounds them
+/// fully.
+pub(crate) fn control_radius(t: &crate::appearance::Tokens) -> Pixels {
+    if t.round {
+        t.control.to_pixels(t.rem) / 2.
+    } else {
+        t.radius
+    }
 }
 
 fn control_class() -> Size {
@@ -493,14 +516,38 @@ pub fn notice(tone: Tone, text: impl Into<SharedString>, cx: &App) -> Div {
         .child(div().min_w_0().child(text.into()))
 }
 
-/// A card: a surface a step off the app ground, framed.
+/// A card: a surface a step off the app ground, framed. A style that
+/// floats its cards draws no frame: the card is a tone higher and, in a
+/// light theme, casts the style's shadow. The outline keeps its width
+/// either way, clear, so a card that takes a tone's edge still shows it.
 pub fn card(cx: &App) -> Div {
+    let t = &look(cx).tokens;
+    let card = v_flex()
+        .bg(t.card)
+        .border(t.border_width)
+        .rounded(t.radius_lg);
+    if t.lines {
+        card.border_color(t.frame)
+    } else {
+        card.border_color(gpui_kit::transparent_black())
+            .shadow(crate::appearance::card_shadow())
+    }
+}
+
+/// A surface an arrangement floats over the ground (the navigation, a
+/// list, the inspector) in a style of floating cards: a panel's tone,
+/// the style's corners and, in a light theme, its shadow. Cards inside
+/// it are a tone higher ([`card`]).
+pub fn floating(cx: &App) -> Div {
     let t = &look(cx).tokens;
     v_flex()
         .bg(t.surface)
-        .border(t.border_width)
-        .border_color(t.frame)
         .rounded(t.radius_lg)
+        .when(t.lines, |panel| {
+            // A terminal or a high contrast theme frames it instead.
+            panel.border(t.border_width).border_color(t.frame)
+        })
+        .shadow(crate::appearance::card_shadow())
 }
 
 /// A [`card`] that pads itself and spaces what it holds by the density on

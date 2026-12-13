@@ -697,10 +697,18 @@ mod tests {
         );
     }
 
-    /// Each interface style's arrangement, as source.
+    /// Each interface style's arrangement, as source: its own module and
+    /// what every arrangement draws the same way.
     fn style_source(style: UiStyle) -> &'static str {
         match style {
-            UiStyle::Bancada => include_str!("layout/bancada.rs"),
+            UiStyle::Bancada => concat!(
+                include_str!("layout/bancada.rs"),
+                include_str!("layout/common.rs")
+            ),
+            UiStyle::Palco => concat!(
+                include_str!("layout/palco.rs"),
+                include_str!("layout/common.rs")
+            ),
         }
     }
 

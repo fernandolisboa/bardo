@@ -301,16 +301,20 @@ pub enum UiStyle {
     /// it.
     #[default]
     Bancada,
+    /// The picture in front: a floating navigation, cards on a ground
+    /// tinted with the accent, which is the open project's color.
+    Palco,
 }
 
 impl UiStyle {
     /// Every style, in the order they are offered.
-    pub const ALL: &'static [UiStyle] = &[UiStyle::Bancada];
+    pub const ALL: &'static [UiStyle] = &[UiStyle::Bancada, UiStyle::Palco];
 
     /// Stable code, used in storage and the settings file.
     pub fn code(self) -> &'static str {
         match self {
             UiStyle::Bancada => "bancada",
+            UiStyle::Palco => "palco",
         }
     }
 
@@ -327,6 +331,8 @@ impl UiStyle {
         match self {
             // Bancada is the dense one: figures in columns (#401).
             UiStyle::Bancada => ScenesForm::Table,
+            // Palco puts the picture in front (#405).
+            UiStyle::Palco => ScenesForm::Gallery,
         }
     }
 }
@@ -968,6 +974,7 @@ mod tests {
         codes.dedup();
         assert_eq!(codes.len(), UiStyle::ALL.len());
         assert_eq!(UiStyle::Bancada.code(), "bancada");
+        assert_eq!(UiStyle::Palco.code(), "palco");
     }
 
     #[test]
@@ -1031,6 +1038,14 @@ mod tests {
     #[test]
     fn bancada_shows_the_scenes_as_a_table() {
         assert_eq!(UiStyle::Bancada.scenes(), ScenesForm::Table);
+    }
+
+    /// Issue #405: Palco puts the picture in front.
+    #[test]
+    fn palco_shows_the_scenes_as_a_gallery_and_is_offered_second() {
+        assert_eq!(UiStyle::Palco.scenes(), ScenesForm::Gallery);
+        assert_eq!(UiStyle::ALL.get(1), Some(&UiStyle::Palco));
+        assert_eq!(UiStyle::from_code_or_default("palco"), UiStyle::Palco);
     }
 
     #[test]

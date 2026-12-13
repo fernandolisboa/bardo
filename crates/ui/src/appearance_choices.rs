@@ -220,6 +220,54 @@ fn style_sketch(style: UiStyle, cx: &App) -> AnyElement {
             )
             .child(block(t.surface).w(kit::scaled(40.)).h_full())
             .into_any_element(),
+        // A floating navigation, a strip of round stages, pictures in
+        // front and the inspector as a card.
+        UiStyle::Palco => {
+            let card = |color: Hsla| div().rounded(t.radius_lg).bg(color);
+            h_flex()
+                .size_full()
+                .gap(kit::scaled(6.))
+                .p_1()
+                .child(
+                    card(t.surface)
+                        .flex()
+                        .flex_col()
+                        .w(kit::scaled(30.))
+                        .h_full()
+                        .gap_1()
+                        .p_1()
+                        .child(block(t.accent).w_full().h(kit::scaled(5.)))
+                        .child(block(t.border_strong).w_full().h(kit::scaled(5.)))
+                        .child(block(t.border_strong).w_full().h(kit::scaled(5.))),
+                )
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .gap_1()
+                        .child(h_flex().gap_1().children((0..3).map(|ix| {
+                            div()
+                                .rounded_full()
+                                .bg(if ix == 0 { t.accent } else { t.border_strong })
+                                .w(kit::scaled(18.))
+                                .h(kit::scaled(6.))
+                        })))
+                        .child(
+                            div()
+                                .grid()
+                                .grid_cols(2)
+                                .gap_1()
+                                .flex_1()
+                                .children((0..4).map(|ix| {
+                                    card(if ix == 0 { t.accent } else { t.card })
+                                        .h(kit::scaled(22.))
+                                })),
+                        ),
+                )
+                .child(card(t.surface).w(kit::scaled(34.)).h_full())
+                .into_any_element()
+        }
     }
 }
 

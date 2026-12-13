@@ -198,6 +198,70 @@ pub fn fit_toolbar(room: f32, start: f32, end: ToolbarNeeds, gap: f32) -> Toolba
     .map_or(ToolbarForm::Cut, |(form, _)| form)
 }
 
+/// A stage strip and a toolbar on one row (#405): the forms each takes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StripRow {
+    pub stages: Vec<StageForm>,
+    pub tools: ToolbarForm,
+}
+
+/// Fits a video's stage strip and the stage's toolbar into one row
+/// `room` wide, the strip at its start and the toolbar at its end, with
+/// `between` kept free between the two. The toolbar's `start` (its
+/// controls) never yields. What gives way, in this order: the toolbar's
+/// facts; the stages' facts; the names of the actions that do not lead,
+/// then the leading action's estimate; and only then the stages' names,
+/// the farthest from the stage on screen first ([`fit_strip`]). A
+/// stage's name is how the user finds the way, and an action's name
+/// stays in its icon's tooltip.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "what each of the two lines needs, measured by the interface"
+)]
+pub fn fit_strip_row(
+    room: f32,
+    stages: &[StageNeeds],
+    current: usize,
+    strip_gap: f32,
+    start: f32,
+    end: ToolbarNeeds,
+    gap: f32,
+    between: f32,
+) -> StripRow {
+    let joined = |end: f32| start + end + if start > 0. && end > 0. { gap } else { 0. };
+    let strip_room = |form: ToolbarForm| {
+        let end = match form {
+            ToolbarForm::Whole => end.whole,
+            ToolbarForm::Actions => end.actions,
+            ToolbarForm::Lead => end.lead,
+            ToolbarForm::Icons | ToolbarForm::Cut => end.icons,
+        };
+        room - joined(end) - between
+    };
+    let gaps = strip_gap * stages.len().saturating_sub(1) as f32;
+    let all = |form: StageForm| stages.iter().map(|stage| stage.of(form)).sum::<f32>() + gaps;
+    let row = |tools: ToolbarForm| StripRow {
+        stages: fit_strip(strip_room(tools).max(0.), stages, current, strip_gap),
+        tools,
+    };
+    if let Some(tools) = [ToolbarForm::Whole, ToolbarForm::Actions]
+        .into_iter()
+        .find(|form| all(StageForm::Whole) <= strip_room(*form))
+    {
+        return row(tools);
+    }
+    let named = all(StageForm::Named);
+    [
+        ToolbarForm::Whole,
+        ToolbarForm::Actions,
+        ToolbarForm::Lead,
+        ToolbarForm::Icons,
+    ]
+    .into_iter()
+    .find(|form| named <= strip_room(*form))
+    .map_or_else(|| row(ToolbarForm::Icons), row)
+}
+
 /// The least room, in px at 100%, in which a form's groups lay their
 /// fields in two columns (#402): a Wide window's record column in
 /// Bancada has it, a Medium or a Narrow one's does not.
@@ -497,5 +561,92 @@ mod tests {
         assert!(form_rows(&[], 2).is_empty());
         // No columns at all reads as one.
         assert_eq!(form_rows(&[false, false], 0), vec![vec![0], vec![1]]);
+    }
+    fn row_stages() -> Vec<StageNeeds> {
+        // Seven stages: 120 whole, 80 named, 36 as a mark.
+        vec![
+            StageNeeds {
+                whole: 120.,
+                named: 80.,
+                mark: 36.,
+            };
+            7
+        ]
+    }
+
+    const ROW_TOOLS: ToolbarNeeds = ToolbarNeeds {
+        whole: 300.,
+        actions: 200.,
+        lead: 120.,
+        icons: 80.,
+    };
+
+    fn strip_row(room: f32) -> StripRow {
+        // The controls need 150, the gaps are 8, and 16 stay free
+        // between the strip and the toolbar.
+        fit_strip_row(room, &row_stages(), 2, 2., 150., ROW_TOOLS, 8., 16.)
+    }
+
+    /// Issue #405: Palco's toolbar stands in the stage strip's row.
+    #[test]
+    fn a_row_with_room_shows_the_strip_and_the_toolbar_whole() {
+        // 7 × 120 + 6 × 2 = 852 for the strip, 150 + 8 + 300 for the
+        // toolbar, 16 between.
+        let row = strip_row(852. + 458. + 16.);
+        assert_eq!(row.tools, ToolbarForm::Whole);
+        assert_eq!(row.stages, vec![StageForm::Whole; 7]);
+    }
+
+    #[test]
+    fn the_toolbar_s_facts_leave_before_a_stage_s() {
+        let row = strip_row(852. + 358. + 16.);
+        assert_eq!(row.tools, ToolbarForm::Actions);
+        assert_eq!(row.stages, vec![StageForm::Whole; 7]);
+        // One px less, and the stages' facts start to leave, while the
+        // toolbar gets its own back as long as every name still fits.
+        let row = strip_row(852. + 358. + 15.);
+        assert_eq!(row.tools, ToolbarForm::Whole);
+        assert!(row.stages.contains(&StageForm::Named));
+        assert!(!row.stages.contains(&StageForm::Mark));
+        // The stage on screen keeps its fact the longest.
+        assert_eq!(row.stages[2], StageForm::Whole);
+    }
+
+    #[test]
+    fn an_action_s_name_leaves_before_a_stage_s() {
+        // The names need 7 × 80 + 12 = 572.
+        let named = 572.;
+        for (tools, needs) in [
+            (ToolbarForm::Whole, 458.),
+            (ToolbarForm::Actions, 358.),
+            (ToolbarForm::Lead, 278.),
+            (ToolbarForm::Icons, 238.),
+        ] {
+            let row = strip_row(named + needs + 16.);
+            assert_eq!(row.tools, tools);
+            assert!(!row.stages.contains(&StageForm::Mark), "{tools:?}");
+        }
+        // Under that, the toolbar is at its barest and names leave, the
+        // farthest from the stage on screen first.
+        let row = strip_row(572. + 238. + 15.);
+        assert_eq!(row.tools, ToolbarForm::Icons);
+        assert_eq!(row.stages[6], StageForm::Mark);
+        assert_eq!(row.stages[2], StageForm::Named);
+    }
+
+    #[test]
+    fn a_row_with_no_room_keeps_every_mark_and_the_bare_toolbar() {
+        let row = strip_row(200.);
+        assert_eq!(row.tools, ToolbarForm::Icons);
+        assert_eq!(row.stages, vec![StageForm::Mark; 7]);
+        // A toolbar with nothing in it leaves the strip the whole row.
+        let none = ToolbarNeeds {
+            whole: 0.,
+            actions: 0.,
+            lead: 0.,
+            icons: 0.,
+        };
+        let row = fit_strip_row(852., &row_stages(), 0, 2., 0., none, 8., 0.);
+        assert_eq!(row.stages, vec![StageForm::Whole; 7]);
     }
 }

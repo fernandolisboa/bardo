@@ -1,6 +1,7 @@
-# The look job (issue #166): every screen in every interface style, the ten themes
-# and both languages, photographed and checked, and the installed window
-# read from outside.
+# The look job (issue #166): every screen in one interface style (`-Style`;
+# every style without it), the ten themes and both languages, photographed
+# and checked, and the installed window read from outside. The workflow
+# runs it once per interface style, each in a job of its own.
 #
 # A build with the `showcase` feature (`bardo --showcase <folder>`) walks
 # through the shots; it runs as a copy built from source (Bardo Dev) over
@@ -18,6 +19,9 @@ param(
     [Parameter(Mandatory)][string]$Harness,
     # The bardo.exe built with the `showcase` feature.
     [Parameter(Mandatory)][string]$Showcase,
+    # The interface style to walk, by its code (`bancada`, `palco`); every
+    # style when left out.
+    [string]$Style = '',
     [Parameter(Mandatory)][string]$Out
 )
 
@@ -38,7 +42,9 @@ function Dev { Invoke-Harness (Join-Path $devDir 'bardo-e2e.exe') @args }
 
 # A fault in one shot fails its checks, not the walk.
 function Invoke-Walk {
-    $process = Start-Process -FilePath (Join-Path $devDir 'bardo.exe') -ArgumentList '--showcase', "`"$shots`"" -PassThru
+    $arguments = @('--showcase', "`"$shots`"")
+    if ($Style) { $arguments += @('--style', $Style) }
+    $process = Start-Process -FilePath (Join-Path $devDir 'bardo.exe') -ArgumentList $arguments -PassThru
     $handle = Get-BardoWindowHandle $process.Id
     $titles = [System.Collections.Generic.List[object]]::new()
     $deadline = (Get-Date).AddMinutes(25)
@@ -103,7 +109,7 @@ function Invoke-Look {
     Test-Check 'look' 'a screen''s header and a video''s stage strip are one line in every window, in both languages' {
         @($seen.wrapped).Count -eq 0
     } { & $list $seen.wrapped }
-    Test-Check 'look' 'a header''s title is whole or at least 160 px wide, down to 640 x 600' {
+    Test-Check 'look' 'a header''s title is whole or at least 160 px wide (what its interface style allows at 640 x 600)' {
         @($seen.crowded_header).Count -eq 0
     } { & $list $seen.crowded_header }
     Test-Check 'look' 'a video''s scenes start within 180 px of the window''s top at 1000 x 700, notices aside' {

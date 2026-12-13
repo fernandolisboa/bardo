@@ -31,7 +31,11 @@ use gpui_kit::{
 /// - JetBrains Mono: what terminal themes draw their interface in.
 /// - Geist and Geist Mono: Bancada's text and its figures, regular and
 ///   semibold, the type scale's two weights.
-const EMBEDDED_FONTS: [&[u8]; 8] = [
+/// - Barlow: Palco's text and figures. Barlow Titling: Palco's headings
+///   and titles, which is Barlow Condensed under a family name of its
+///   own (`fonts/README.md`): the text system of Windows files a
+///   family's widths under one name, and finds no "Barlow Condensed".
+const EMBEDDED_FONTS: [&[u8]; 12] = [
     include_bytes!("../fonts/JetBrainsMono-Regular.ttf"),
     include_bytes!("../fonts/JetBrainsMono-Medium.ttf"),
     include_bytes!("../fonts/JetBrainsMono-SemiBold.ttf"),
@@ -40,6 +44,10 @@ const EMBEDDED_FONTS: [&[u8]; 8] = [
     include_bytes!("../fonts/Geist-SemiBold.ttf"),
     include_bytes!("../fonts/GeistMono-Regular.ttf"),
     include_bytes!("../fonts/GeistMono-SemiBold.ttf"),
+    include_bytes!("../fonts/Barlow-Regular.ttf"),
+    include_bytes!("../fonts/Barlow-SemiBold.ttf"),
+    include_bytes!("../fonts/BarlowTitling-Regular.ttf"),
+    include_bytes!("../fonts/BarlowTitling-SemiBold.ttf"),
 ];
 
 fn color(value: Rgb) -> Hsla {
@@ -58,6 +66,16 @@ pub struct Tokens {
     pub surface: Hsla,
     pub raised: Hsla,
     pub overlay: Hsla,
+    /// A card's ground: a panel's tone where an outline frames it, the
+    /// raised tone where a style floats its cards with no outline, so a
+    /// card on a panel still shows.
+    pub card: Hsla,
+    /// Whether a card has an outline and a bar a hairline under it; a
+    /// style of floating cards draws neither under a base theme.
+    pub lines: bool,
+    /// Whether buttons, segments and a stage of the strip have fully
+    /// round ends.
+    pub round: bool,
     /// Wells and fields, inside any level.
     pub sunken: Hsla,
     pub hover: Hsla,
@@ -133,6 +151,13 @@ impl Tokens {
             surface: color(look.levels.panel),
             raised: color(look.levels.raised),
             overlay: color(look.levels.overlay),
+            card: color(if look.hairlines {
+                look.levels.panel
+            } else {
+                look.levels.raised
+            }),
+            lines: look.hairlines,
+            round: look.round_buttons,
             sunken: color(p.sunken),
             hover: color(p.hover),
             selected: color(p.selected),
@@ -192,8 +217,8 @@ impl Tokens {
 
 /// The shadow under an overlay, as GPUI draws it. Its sizes stay in px at
 /// every interface size, like corners.
-fn shadow(look: &Resolved) -> Vec<BoxShadow> {
-    look.overlay_shadow
+fn shadow(layers: &[bardo_app::ShadowLayer]) -> Vec<BoxShadow> {
+    layers
         .iter()
         .map(|layer| {
             BoxShadow::new(px(0.), px(layer.y), hsla(0., 0., 0., layer.alpha))
@@ -337,6 +362,20 @@ thread_local! {
     static THEME: Cell<Option<UiTheme>> = const { Cell::new(None) };
     /// The shadow under an overlay; see [`overlay_shadow`].
     static OVERLAY_SHADOW: RefCell<Vec<BoxShadow>> = const { RefCell::new(Vec::new()) };
+    static CARD_SHADOW: RefCell<Vec<BoxShadow>> = const { RefCell::new(Vec::new()) };
+    static TITLES: RefCell<Option<SharedString>> = const { RefCell::new(None) };
+}
+
+/// The shadow under a card: a style that floats its cards, in a light
+/// base theme. Empty everywhere else.
+pub fn card_shadow() -> Vec<BoxShadow> {
+    CARD_SHADOW.with_borrow(Clone::clone)
+}
+
+/// The family of the heading, title and display roles, where the style
+/// on screen sets them apart from its other text.
+pub fn titles_family() -> Option<SharedString> {
+    TITLES.with_borrow(Clone::clone)
 }
 
 /// The shadow under an overlay (a menu, a popover, a dialog, a panel that
@@ -552,7 +591,12 @@ pub fn show(theme: UiTheme, cx: &mut App) {
     look.theme = theme;
     let resolved = look.resolved();
     look.tokens = Tokens::new(&resolved);
-    OVERLAY_SHADOW.set(shadow(&resolved));
+    OVERLAY_SHADOW.set(shadow(&resolved.overlay_shadow));
+    CARD_SHADOW.set(shadow(&resolved.card_shadow));
+    TITLES.set(match &resolved.titles {
+        Some(UiFont::Embedded(family)) => Some(SharedString::from(family.clone())),
+        Some(UiFont::System) | None => None,
+    });
     TOKENS.set(Some(look.tokens));
     let comfortable =
         bardo_app::resolve(look.style, theme, look.accent, Density::Comfortable).sizes;

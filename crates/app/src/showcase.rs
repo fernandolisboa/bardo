@@ -7,7 +7,8 @@
 //! expects. Nothing here runs in a build a user gets.
 
 use bardo_domain::{
-    Density, ScenesForm, ScenesView, ThemeMode, UiLanguage, UiStyle, UiTheme, UiThemePreference,
+    Accent, Density, ProjectColor, ScenesForm, ScenesView, ThemeMode, UiLanguage, UiStyle, UiTheme,
+    UiThemePreference,
 };
 use serde::Serialize;
 
@@ -101,6 +102,27 @@ pub struct Shot {
     /// The density: comfortable but on the shots of [`DENSITY_PLACES`]
     /// taken once per other density (#404).
     pub density: Density,
+    /// The accent: the style's own choice but on the shots of
+    /// [`ACCENT_PLACES`] taken once per color in a style that tints its
+    /// ground with it (#405).
+    pub accent: Accent,
+}
+
+/// The places the walk photographs in every accent, in a style whose
+/// ground takes the accent: cards on the ground, and a video's scenes.
+pub const ACCENT_PLACES: [ShowcasePlace; 2] = [
+    ShowcasePlace::Place(GuidePlace::Screen(Destination::Overview)),
+    ShowcasePlace::Place(GuidePlace::Stage(Stage::Scenes)),
+];
+
+/// The themes those shots are taken in: the light and the dark one a new
+/// profile has.
+pub fn accent_themes() -> [UiTheme; 2] {
+    let themes = UiThemePreference::default();
+    [
+        themes.resolve(ThemeMode::Light),
+        themes.resolve(ThemeMode::Dark),
+    ]
 }
 
 /// The places the walk photographs in every density: lists, a table, a
@@ -164,6 +186,7 @@ impl Shot {
             place,
             scenes,
             density: Density::default(),
+            accent: Accent::Automatic,
         };
         // The views that draw the scenes another way than the style's own.
         let other_views = || {
@@ -233,6 +256,28 @@ impl Shot {
                 });
             }
         }
+        // A style that tints its ground with the accent shows it under
+        // every color.
+        let tints = crate::resolve(style, base, Accent::Automatic, Density::default()).manner
+            == crate::SurfaceManner::TintedCards;
+        if tints {
+            for theme in accent_themes() {
+                for color in ProjectColor::ALL {
+                    for place in ACCENT_PLACES {
+                        shots.push(Shot {
+                            accent: Accent::Color(color),
+                            ..shot(
+                                theme,
+                                UiLanguage::EnUs,
+                                ShotSize::WIDE,
+                                place,
+                                ScenesView::Style,
+                            )
+                        });
+                    }
+                }
+            }
+        }
         for place in ShowcasePlace::all() {
             shots.push(shot(
                 base,
@@ -266,17 +311,23 @@ impl Shot {
     }
 
     /// The place as files and checks name it: the place's code, the
-    /// scenes view when the shot picks one (`projects-scenes-table`) and
-    /// the density when it is not the comfortable one (`costs-compact`).
+    /// scenes view when the shot picks one (`projects-scenes-table`), the
+    /// density when it is not the comfortable one (`costs-compact`) and
+    /// the accent when the shot picks one (`overview-accent-teal`).
     pub fn place_code(&self) -> String {
         let place = match self.scenes {
             ScenesView::Style => self.place.code(),
             view => format!("{}-{}", self.place.code(), view.code()),
         };
-        if self.density == Density::default() {
+        let place = if self.density == Density::default() {
             place
         } else {
             format!("{place}-{}", self.density.code())
+        };
+        if self.accent == Accent::Automatic {
+            place
+        } else {
+            format!("{place}-accent-{}", self.accent.code())
         }
     }
 
@@ -302,15 +353,13 @@ impl Shot {
         primary: Option<Lead>,
         also_asked: usize,
         seen: BarsSeen,
+        project: Option<ProjectColor>,
     ) -> ShotReady {
-        // What the style gives the navigation in a window this wide, and
-        // its bars.
-        let resolved = crate::resolve(
-            self.style,
-            self.theme,
-            bardo_domain::Accent::Automatic,
-            self.density,
-        );
+        // What the style gives the navigation in a window this wide, its
+        // bars, and its ground under the accent on screen: `project` is
+        // the open project's color, which a style's accent may follow.
+        let resolved =
+            crate::resolve_in(self.style, self.theme, self.accent, project, self.density);
         let (columns, bars) = (resolved.columns, resolved.bars);
         let navigation_style = if crate::WindowClass::of(self.size.width as f32).navigation_whole()
         {
@@ -321,10 +370,21 @@ impl Shot {
         // The editor keeps its own darker grounds in every theme.
         let grounds = if self.place == ShowcasePlace::Place(GuidePlace::Stage(Stage::Edit)) {
             let colors = EditorPalette::for_theme(self.theme);
-            [colors.app, colors.panel, colors.raised, colors.hairline]
+            vec![colors.app, colors.panel, colors.raised, colors.hairline]
         } else {
             let colors = palette(self.theme);
-            [colors.app, colors.surface, colors.raised, colors.sunken]
+            // The ground as the style resolved it: tinted, or the
+            // theme's own. The overlay level is one too: over a tinted
+            // ground and floating panels no single tone covers most of
+            // the window, and a panel that lies over the screen (the Ask
+            // panel) may cover the most.
+            vec![
+                resolved.levels.ground,
+                colors.surface,
+                colors.raised,
+                colors.sunken,
+                resolved.levels.overlay,
+            ]
         };
         ShotReady {
             name: self.name(),
@@ -333,10 +393,14 @@ impl Shot {
             language: self.language.tag(),
             place: self.place_code(),
             density: self.density.code(),
+            accent: self.accent.code(),
             width: self.size.width,
             height: self.size.height,
             title: title.to_owned(),
-            grounds: grounds.map(|color| format!("#{:06X}", color.0)).to_vec(),
+            grounds: grounds
+                .iter()
+                .map(|color| format!("#{:06X}", color.0))
+                .collect(),
             primary: primary.map(Lead::code),
             also_asked,
             navigation: seen.navigation.round() as u32,
@@ -349,6 +413,7 @@ impl Shot {
             header_title: seen.title.map(|(shown, needs)| HeaderTitle {
                 shown: shown.round() as u32,
                 needs: needs.round() as u32,
+                at_least: bars.title_at_least(self.size.width as f32).round() as u32,
             }),
         }
     }
@@ -365,6 +430,8 @@ pub struct ShotReady {
     pub place: String,
     /// The density the shot is drawn in (#404).
     pub density: &'static str,
+    /// The accent the shot asks for (#405): `auto`, or a color's code.
+    pub accent: &'static str,
     pub width: u32,
     pub height: u32,
     /// The window's title.
@@ -408,6 +475,8 @@ pub struct ShotReady {
 pub struct HeaderTitle {
     pub shown: u32,
     pub needs: u32,
+    /// How short the interface style lets it be cut in this window.
+    pub at_least: u32,
 }
 
 /// What the window reports of its bars once a shot is on screen, in px
@@ -497,9 +566,12 @@ mod tests {
         }
     }
 
-    /// The form a shot draws the scenes in.
+    /// The form a shot draws the scenes in: the view's, or the one it
+    /// gives way to in a window as narrow as the shot's.
     fn form(shot: &Shot) -> ScenesForm {
-        shot.scenes.form(shot.style)
+        shot.scenes
+            .form(shot.style)
+            .in_window(shot.size.width as f32)
     }
 
     #[test]
@@ -553,6 +625,7 @@ mod tests {
                     shot.language,
                     shot.size,
                     shot.place,
+                    shot.accent,
                     form(shot),
                     shot.density
                 )),
@@ -616,6 +689,7 @@ mod tests {
             place: ShowcasePlace::Guide,
             scenes: ScenesView::Style,
             density: Density::default(),
+            accent: Accent::Automatic,
         };
         let seen = BarsSeen {
             navigation: 48.,
@@ -626,7 +700,7 @@ mod tests {
             start: Some(168.4),
             title: Some((160.2, 312.)),
         };
-        let ready = shot.ready("Bardo", Some(Lead::NextStep), 1, seen);
+        let ready = shot.ready("Bardo", Some(Lead::NextStep), 1, seen, None);
         // The bars as the window saw them, beside the line their style
         // gives each.
         assert_eq!(
@@ -644,7 +718,8 @@ mod tests {
             ready.header_title,
             Some(HeaderTitle {
                 shown: 160,
-                needs: 312
+                needs: 312,
+                at_least: 160
             })
         );
         assert_eq!(ready.name, "bancada-black-gold-pt-BR-640x600-guide");
@@ -663,6 +738,7 @@ mod tests {
                 navigation: 231.4,
                 ..BarsSeen::default()
             },
+            None,
         );
         assert_eq!((wide.header, wide.collection), (None, None));
         assert_eq!((wide.navigation, wide.navigation_style), (231, 204));
@@ -672,7 +748,8 @@ mod tests {
         assert_eq!(ready.title, "Bardo");
         let app = palette(UiTheme::BlackGold).app;
         assert_eq!(ready.grounds[0], format!("#{:06X}", app.0));
-        assert_eq!(ready.grounds.len(), 4);
+        // The ground, the three levels over it and the sunken tone.
+        assert_eq!(ready.grounds.len(), 5);
     }
 
     #[test]
@@ -685,13 +762,15 @@ mod tests {
             place: SCENES_PLACES[0],
             scenes: ScenesView::Table,
             density: Density::default(),
+            accent: Accent::Automatic,
         };
         assert_eq!(
             shot.name(),
             "bancada-paper-en-US-1000x700-videos-scenes-table"
         );
         assert_eq!(
-            shot.ready("Bardo", None, 0, BarsSeen::default()).place,
+            shot.ready("Bardo", None, 0, BarsSeen::default(), None)
+                .place,
             "videos-scenes-table"
         );
     }
@@ -711,7 +790,7 @@ mod tests {
                         })
                         .collect();
                     assert!(!shown.is_empty(), "{place:?} in {density:?}");
-                    let ready = shown[0].ready("Bardo", None, 0, BarsSeen::default());
+                    let ready = shown[0].ready("Bardo", None, 0, BarsSeen::default(), None);
                     assert_eq!(ready.density, density.code());
                     assert_eq!(
                         ready.place.ends_with(density.code()),
@@ -738,5 +817,88 @@ mod tests {
             .map(|theme| palette(theme).app)
             .collect();
         assert_eq!(grounds.len(), UiTheme::ALL.len());
+    }
+
+    /// Issue #405: a style that tints its ground with the accent shows
+    /// the Overview and the Scenes stage under every color, on the light
+    /// and the dark theme a new profile has; no other style does.
+    #[test]
+    fn a_style_of_tinted_cards_is_shown_in_every_accent() {
+        assert_eq!(accent_themes(), [UiTheme::Paper, UiTheme::Graphite]);
+        let chosen = |style: UiStyle| -> Vec<Shot> {
+            Shot::plan_of(style)
+                .into_iter()
+                .filter(|shot| shot.accent != Accent::Automatic)
+                .collect()
+        };
+        assert!(chosen(UiStyle::Bancada).is_empty());
+        let shots = chosen(UiStyle::Palco);
+        assert_eq!(
+            shots.len(),
+            accent_themes().len() * ProjectColor::ALL.len() * ACCENT_PLACES.len()
+        );
+        for theme in accent_themes() {
+            for color in ProjectColor::ALL {
+                for place in ACCENT_PLACES {
+                    let shot = shots
+                        .iter()
+                        .find(|shot| {
+                            shot.theme == theme
+                                && shot.accent == Accent::Color(color)
+                                && shot.place == place
+                        })
+                        .unwrap_or_else(|| panic!("{theme} {} {place:?}", color.code()));
+                    assert!(shot.name().ends_with(&format!("-accent-{}", color.code())));
+                    // The shot's ground is the one that color tints,
+                    // whatever project is open.
+                    let ready = shot.ready(
+                        "Bardo",
+                        None,
+                        0,
+                        BarsSeen::default(),
+                        Some(ProjectColor::Rose),
+                    );
+                    assert_eq!(ready.accent, color.code());
+                    let ground = crate::resolve(
+                        UiStyle::Palco,
+                        theme,
+                        Accent::Color(color),
+                        Density::default(),
+                    )
+                    .levels
+                    .ground;
+                    assert_eq!(ready.grounds[0], format!("#{:06X}", ground.0));
+                }
+            }
+        }
+    }
+
+    /// The style's own accent may follow the open project: the ground a
+    /// shot reports is the one under that project's color.
+    #[test]
+    fn a_ready_shot_s_ground_follows_the_open_project_where_the_style_does() {
+        let shot = |style| Shot {
+            style,
+            theme: UiTheme::Paper,
+            language: UiLanguage::EnUs,
+            size: ShotSize::WIDE,
+            place: ShowcasePlace::Guide,
+            scenes: ScenesView::Style,
+            density: Density::default(),
+            accent: Accent::Automatic,
+        };
+        let ground = |style, project| {
+            shot(style)
+                .ready("Bardo", None, 0, BarsSeen::default(), project)
+                .grounds[0]
+                .clone()
+        };
+        let paper = format!("#{:06X}", palette(UiTheme::Paper).app.0);
+        assert_eq!(ground(UiStyle::Bancada, Some(ProjectColor::Teal)), paper);
+        assert_ne!(ground(UiStyle::Palco, Some(ProjectColor::Teal)), paper);
+        assert_ne!(
+            ground(UiStyle::Palco, Some(ProjectColor::Teal)),
+            ground(UiStyle::Palco, Some(ProjectColor::Rose))
+        );
     }
 }

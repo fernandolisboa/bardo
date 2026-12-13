@@ -201,7 +201,9 @@ pub fn segmented<S: Into<Segment>>(
         .foreground(t.text2)
         .hover(t.hover)
         .active(t.hover);
-    let corner = (t.radius - fixed(2.)).max(fixed(0.));
+    // Round where the style's buttons are.
+    let outer = super::control_radius(&t);
+    let corner = (outer - fixed(2.)).max(fixed(0.));
     let segments: Vec<Segment> = segments.into_iter().map(Into::into).collect();
     let count = segments.len();
     let buttons = segments.into_iter().enumerate().map(|(ix, segment)| {
@@ -250,7 +252,7 @@ pub fn segmented<S: Into<Segment>>(
         .bg(t.sunken)
         .border(t.border_width)
         .border_color(t.border)
-        .rounded(t.radius)
+        .rounded(outer)
         .children(buttons)
 }
 
