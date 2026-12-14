@@ -183,10 +183,11 @@ pub use ad_review::{
 };
 pub use agent_task::{AgentTask, AgentTaskError};
 pub use appearance::{
-    Accent, ChatPlacement, Density, ModeChoice, ScenesForm, ScenesView, SidebarMode, StartScreen,
-    ThemeFamily, ThemeMode, UiStyle, UiTheme, UiThemePreference, UnknownAccent,
-    UnknownChatPlacement, UnknownDensity, UnknownScenesView, UnknownSidebarMode,
-    UnknownStartScreen, UnknownUiStyle, UnknownUiTheme, UnknownUiThemePreference,
+    Accent, ChatPlacement, Density, InterfaceSize, ModeChoice, ScenesForm, ScenesView, SidebarMode,
+    StartScreen, ThemeFamily, ThemeMode, UiStyle, UiTheme, UiThemePreference, UnknownAccent,
+    UnknownChatPlacement, UnknownDensity, UnknownInterfaceSize, UnknownScenesView,
+    UnknownSidebarMode, UnknownStartScreen, UnknownUiStyle, UnknownUiTheme,
+    UnknownUiThemePreference,
 };
 pub use attribution::{
     CARD_ADVANCE, CARD_LINE_HEIGHT, CARD_PAGE_LEAST, CARD_SIDE, CARD_TEXT, CARD_TOP, CardPage,

@@ -324,6 +324,11 @@ impl Shell {
             cx.observe_window_appearance(window, |this, window, cx| {
                 appearance_choices::show(&this.bardo, window, cx);
             }),
+            // An interface size above 100% gives way in a window too
+            // small for it, and comes back as the window grows (#408).
+            cx.observe_window_bounds(window, |this, window, cx| {
+                appearance_choices::show(&this.bardo, window, cx);
+            }),
             cx.subscribe_in(
                 &accounts,
                 window,
@@ -1187,7 +1192,8 @@ impl Shell {
             | CommandTarget::Mode(_)
             | CommandTarget::Theme(_)
             | CommandTarget::Accent(_)
-            | CommandTarget::Density(_) => {}
+            | CommandTarget::Density(_)
+            | CommandTarget::Size(_) => {}
         }
         cx.notify();
     }
@@ -1717,8 +1723,8 @@ impl Render for Shell {
         // editor covers it.
         let navigation = self.editor.is_none().then(|| self.navigation(cx));
         let room = layout::Room {
-            window: window.viewport_size().width.into(),
-            height: window.viewport_size().height.into(),
+            window: crate::appearance::measure(window.viewport_size().width),
+            height: crate::appearance::measure(window.viewport_size().height),
             jobs_open: self.jobs_open,
             nav: match &navigation {
                 Some(navigation) => layout::navigation_width(navigation, window, cx),
@@ -1812,7 +1818,7 @@ impl Render for Shell {
         };
         // The Ask panel over the screens (#423): not over the editor, the
         // missed posts or a tour.
-        let class = WindowClass::of(window.viewport_size().width.into());
+        let class = WindowClass::of(crate::appearance::measure(window.viewport_size().width));
         let panel = {
             let bardo = self.bardo.read(cx);
             (self.editor.is_none()
@@ -2096,14 +2102,19 @@ impl Shell {
     /// (over it when the window is narrow).
     fn render_editor(&self, editor: &Entity<EditorScreen>, window: &Window) -> AnyElement {
         let room = layout::Room {
-            window: window.viewport_size().width.into(),
-            height: window.viewport_size().height.into(),
+            window: crate::appearance::measure(window.viewport_size().width),
+            height: crate::appearance::measure(window.viewport_size().height),
             jobs_open: self.jobs_open,
             ..layout::Room::default()
         };
         let jobs = self.jobs_open.then(|| self.jobs.clone().into_any_element());
+        // The editor stays as it is at 100% at every interface size, its
+        // menus with it (#408): it is drawn against a rem of 16 px. The
+        // jobs panel beside it, and a dialog or a tooltip over it, follow
+        // the window.
+        let editor = kit::at_standard_size(editor.clone());
         let (area, beside) =
-            layout::screen_area(editor.clone().into_any_element(), jobs, room.jobs_over(0.));
+            layout::screen_area(editor.into_any_element(), jobs, room.jobs_over(0.));
         h_flex()
             .size_full()
             .items_start()

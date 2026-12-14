@@ -15,7 +15,7 @@ use crate::kit;
 use bardo_app::EditorPalette;
 use bardo_app::bardo_domain::{ThemeFamily, ThemeMode, UiTheme};
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Hsla, Pixels, SharedString, Window, div, px, rgb, svg};
+use gpui_kit::{App, Hsla, Pixels, SharedString, Window, div, rgb, svg};
 
 /// The embedded brand files, by the asset path GPUI asks for.
 const ASSETS: &[(&str, &[u8])] = &[
@@ -95,7 +95,7 @@ pub fn window_icon() -> Option<Arc<image::RgbaImage>> {
 }
 
 /// At this size and below the mark loses a track and thickens the rest.
-const SMALL: Pixels = px(24.);
+const SMALL: f32 = 24.;
 
 /// The ground the full-color mark sits on: each has its own shades.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -155,7 +155,7 @@ fn layers(size: Pixels, ink: Ink) -> Vec<(&'static str, Hsla)> {
             Ink::Tint(tint) => tint,
         }
     };
-    if size <= SMALL {
+    if size <= crate::kit::fixed(SMALL) {
         vec![
             ("brand/small-track-1.svg", color(1)),
             ("brand/small-track-2.svg", color(2)),
@@ -249,6 +249,8 @@ impl RenderOnce for Lockup {
 
 #[cfg(test)]
 mod tests {
+    use gpui_kit::px;
+
     use super::*;
 
     #[test]

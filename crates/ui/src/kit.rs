@@ -97,9 +97,37 @@ pub fn scaled_px(px_at_100: f32) -> Pixels {
 }
 
 /// A size that stays in px at every interface size, by rule: a hairline,
-/// an outline, the focus ring, a corner, a picture shown for review.
+/// an outline, the focus ring, a corner, a shadow, a picture shown for
+/// review, and the window's own size on the screen.
 pub fn fixed(px: f32) -> Pixels {
     Pixels::from(px)
+}
+
+/// `child` drawn as at 100% interface size whatever the size on screen:
+/// its sizes in rem units resolve against 16 px, and a menu it opens keeps
+/// that. For the editor, which keeps its size (docs/spec/interface-styles.md,
+/// "Interface size").
+pub fn at_standard_size(child: impl IntoElement) -> impl IntoElement {
+    stock::rem_scope(bardo_app::REM, child)
+}
+
+/// The component library's smallest text, in rem (its `text_xs`).
+const LIBRARY_SMALL_TEXT: f32 = 0.75;
+
+/// The rem at which the library's smallest text is drawn at the floor of
+/// the type scale: the window's own, or more at an interface size under
+/// 100%.
+fn rem_of_the_floor(rem: f32) -> f32 {
+    rem.max(bardo_app::SMALLEST_TEXT / LIBRARY_SMALL_TEXT)
+}
+
+/// `child` with the library's own small text held at the floor of the type
+/// scale: a stock control that writes text at 0.75 rem (a heading in a
+/// command list) is drawn in a rem scope where that is never under 11 px.
+/// The same as the window from 100% up.
+pub fn over_the_text_floor(child: impl IntoElement, cx: &App) -> impl IntoElement {
+    let rem = f32::from(look(cx).tokens.rem);
+    stock::rem_scope(rem_of_the_floor(rem), child)
 }
 
 /// Text by its role in the type scale (CONTEXT.md, "Type scale"). The
@@ -735,6 +763,9 @@ pub fn row(id: impl Into<ElementId>, look: RowLook, cx: &App) -> Stateful<Div> {
         .relative()
         .justify_center()
         .min_h(t.row)
+        // A list too tall for its column scrolls: a row never gives up
+        // its lines to fit, which drew one row over the next.
+        .flex_shrink_0()
         .px(t.panel * 0.75)
         .py(t.panel * 0.5)
         .gap(scaled(2.))
@@ -1093,6 +1124,51 @@ mod tests {
             );
             assert_eq!(tokens().accent, its_own);
         });
+    }
+
+    /// Issue #408: the interface size is the window's rem, a size above
+    /// 100% gives way in a window too small for it while the choice
+    /// stays, and the library's small text is held at the floor.
+    #[gpui_kit::test]
+    fn the_interface_size_is_the_rem_and_gives_way_in_a_small_window(cx: &mut TestAppContext) {
+        use bardo_app::bardo_domain::{InterfaceSize, ThemeMode};
+        init(cx);
+        cx.update(|cx| {
+            let paper = appearance::Choices::themed(UiThemePreference::fixed(UiTheme::Paper));
+            let control = tokens().control;
+            assert_eq!(f32::from(tokens().rem), 16.);
+            let largest = appearance::Choices {
+                size: InterfaceSize::Largest,
+                ..paper
+            };
+            appearance::apply_in(largest, ThemeMode::Light, (1260., 780.), cx);
+            assert_eq!(f32::from(tokens().rem), 20.);
+            assert_eq!(tokens().control, control, "a size in rem units is the same");
+            assert_eq!(scaled_px(100.), gpui_kit::px(125.));
+            assert_eq!(appearance::measure(gpui_kit::px(1000.)), 800.);
+            // 110% is the largest a window of 720 × 620 has room for.
+            appearance::apply_in(largest, ThemeMode::Light, (720., 620.), cx);
+            assert_eq!(f32::from(tokens().rem), 17.6);
+            assert_eq!(look(cx).size, InterfaceSize::Largest);
+            assert_eq!(look(cx).size_shown, InterfaceSize::Larger);
+            // The smallest window shows 100%, and the size comes back.
+            appearance::apply_in(largest, ThemeMode::Light, (640., 600.), cx);
+            assert_eq!(f32::from(tokens().rem), 16.);
+            appearance::apply_in(largest, ThemeMode::Light, (800., 700.), cx);
+            assert_eq!(look(cx).size_shown, InterfaceSize::Largest);
+            // 90% shows in any window.
+            let smaller = appearance::Choices {
+                size: InterfaceSize::Smaller,
+                ..paper
+            };
+            appearance::apply_in(smaller, ThemeMode::Light, (640., 600.), cx);
+            assert!((f32::from(tokens().rem) - 14.4).abs() < 1e-4);
+        });
+        // The library's 0.75 rem is 10.8 px at 90%: its scope's rem gives 11.
+        assert!((rem_of_the_floor(14.4) * LIBRARY_SMALL_TEXT - 11.).abs() < 1e-4);
+        for rem in [16., 17.6, 20.] {
+            assert_eq!(rem_of_the_floor(rem), rem);
+        }
     }
 
     #[gpui_kit::test]

@@ -12,7 +12,7 @@ use bardo_domain::ProductionMode;
 use bardo_domain::ProjectColor;
 use bardo_domain::SceneKind;
 use bardo_domain::VideoLength;
-use bardo_domain::{Accent, Density, ModeChoice, SidebarMode, StartScreen};
+use bardo_domain::{Accent, Density, InterfaceSize, ModeChoice, SidebarMode, StartScreen};
 use bardo_domain::{AdAngleFieldError, AdFramework, BriefFieldError, BriefNotReady};
 use bardo_domain::{
     AnalysisPart, ApiKeyError, AppCredentialsFieldError, AspectRatio, BackdropDirection,
@@ -2306,6 +2306,15 @@ pub enum Text {
     AppearanceDensityHint,
     DensityName(Density),
     DensityNotSaved,
+    /// Settings › Appearance: the interface size (#408).
+    AppearanceSize,
+    AppearanceSizeHint,
+    /// A size as its percentage: "125%".
+    InterfaceSizeName(InterfaceSize),
+    /// Under the field while the window is too small for the chosen
+    /// size; takes `chosen` and `shown`, each a size's name.
+    AppearanceSizeGivesWay,
+    InterfaceSizeNotSaved,
     AppearanceSidebar,
     AppearanceSidebarHint,
     SidebarModeName(SidebarMode),
@@ -8355,6 +8364,16 @@ impl Text {
                 Density::Spacious => "appearance.density.spacious",
             },
             Text::DensityNotSaved => "appearance.density.not_saved",
+            Text::AppearanceSize => "appearance.size.title",
+            Text::AppearanceSizeHint => "appearance.size.hint",
+            Text::InterfaceSizeName(size) => match size {
+                InterfaceSize::Smaller => "appearance.size.p90",
+                InterfaceSize::Standard => "appearance.size.p100",
+                InterfaceSize::Larger => "appearance.size.p110",
+                InterfaceSize::Largest => "appearance.size.p125",
+            },
+            Text::AppearanceSizeGivesWay => "appearance.size.gives_way",
+            Text::InterfaceSizeNotSaved => "appearance.size.not_saved",
             Text::AppearanceSidebar => "appearance.sidebar.title",
             Text::AppearanceSidebarHint => "appearance.sidebar.hint",
             Text::SidebarModeName(mode) => match mode {
@@ -12520,6 +12539,10 @@ mod tests {
             Text::AppearanceDensity,
             Text::AppearanceDensityHint,
             Text::DensityNotSaved,
+            Text::AppearanceSize,
+            Text::AppearanceSizeHint,
+            Text::AppearanceSizeGivesWay,
+            Text::InterfaceSizeNotSaved,
             Text::AppearanceSidebar,
             Text::AppearanceSidebarHint,
             Text::SidebarNotSaved,
@@ -12546,6 +12569,7 @@ mod tests {
         texts.extend([ThemeMode::Light, ThemeMode::Dark].map(Text::ModeOfSystem));
         texts.extend(Accent::all().map(Text::AccentName));
         texts.extend(Density::ALL.map(Text::DensityName));
+        texts.extend(InterfaceSize::ALL.map(Text::InterfaceSizeName));
         texts.extend(SidebarMode::ALL.map(Text::SidebarModeName));
         texts.extend(SidebarMode::ALL.map(Text::SidebarModeDescription));
         texts.extend(StartScreen::ALL.map(Text::StartScreenName));

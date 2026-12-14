@@ -61,7 +61,7 @@ Antes de você digitar ele lista o que está mais perto. Digitar alcança o rest
 - **Ir para**: toda tela, toda aba das Configurações, toda aba da Biblioteca global e as etapas do vídeo aberto. Um lugar que precisa de um projeto ou de um vídeo aberto quando não há nenhum, e uma etapa ainda bloqueada, dizem isso e não podem ser escolhidos.
 - **Vídeos**: os vídeos do projeto aberto (os avulsos com **Sem projeto** aberto), do mais novo ao mais antigo; escolher um abre o vídeo.
 - **Projetos**: seus outros projetos, na ordem do seletor, e **Sem projeto**; escolher um abre o projeto, como o seletor faz.
-- **Aparência**: **Aparência…** abre o painel Aparência; digitar também oferece cada estilo da interface, modo, tema do modo à mostra, destaque e densidade, com uma marca no que está em uso. A escolha vale na hora e fica salva.
+- **Aparência**: **Aparência…** abre o painel Aparência; digitar também oferece cada estilo da interface, modo, tema do modo à mostra, destaque, densidade e tamanho da interface, com uma marca no que está em uso. A escolha vale na hora e fica salva.
 - **Ajuda**, depois que você digitou algo: **Pergunte ao Bardo: “…”** abre o [Pergunte ao Bardo](ask-bardo.md#panel) com o que você digitou no campo e não envia nada; perguntar, e o preço, ficam lá. Abaixo, as seções do guia que respondem melhor.
 
 Esc limpa o que você digitou e, sem nada digitado, fecha a lista e devolve o teclado para onde ele estava; Ctrl+K de novo ou um clique fora também fecham. Sobre o editor ele lista lugares, Aparência e ajuda: ir para um lugar fecha o editor, e outro vídeo ou projeto espera você sair dele. Ele não abre enquanto um tour está em andamento ou as publicações perdidas estão perguntando.

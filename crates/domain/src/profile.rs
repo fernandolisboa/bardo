@@ -6,8 +6,8 @@ use uuid::Uuid;
 
 use crate::{
     Accent, AnalysisLimit, ChatPlacement, DEFAULT_CUT_FLOOR, DecisionEngineId, Density, HelpModel,
-    MetricsSyncOnStart, PrivacyConsent, RepositoryError, ScenesView, Score, SidebarMode,
-    StartScreen, UiStyle, UiThemePreference,
+    InterfaceSize, MetricsSyncOnStart, PrivacyConsent, RepositoryError, ScenesView, Score,
+    SidebarMode, StartScreen, UiStyle, UiThemePreference,
 };
 
 /// Identifies a user profile. Every entity carries the owning profile so more
@@ -100,6 +100,8 @@ pub struct UserProfile {
     pub ui_accent: Accent,
     /// How much fits on screen.
     pub ui_density: Density,
+    /// How large type and spacing are drawn, together.
+    pub ui_size: InterfaceSize,
     /// Whether the navigation shows whole, collapsed, or by the window.
     pub ui_sidebar: SidebarMode,
     /// What Bardo opens on.
@@ -174,6 +176,7 @@ impl UserProfile {
             scenes_view: ScenesView::default(),
             ui_accent: Accent::default(),
             ui_density: Density::default(),
+            ui_size: InterfaceSize::default(),
             ui_sidebar: SidebarMode::default(),
             start_screen: StartScreen::default(),
             metrics_sync: MetricsSyncOnStart::default(),

@@ -43,15 +43,20 @@ impl LocalMiniatures {
 }
 
 /// The name of the miniature of the file at `picture` last changed at
-/// `modified`: FNV-1a over both, so a picture drawn again under the same
+/// `modified`: FNV-1a over both and [`MAKING`], so a picture drawn again under the same
 /// name gets a miniature of its own.
+/// Which making of miniatures a file is of: it goes into the name, so a
+/// change of how they are made (a larger box, #408) makes each anew, and
+/// the sweep takes the old ones as nothing asks for them.
+const MAKING: u8 = 2;
+
 fn name(picture: &Path, modified: SystemTime) -> String {
     let changed = modified
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| since.as_nanos());
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     let path = picture.to_string_lossy();
-    for byte in path.bytes().chain(changed.to_le_bytes()) {
+    for byte in path.bytes().chain(changed.to_le_bytes()).chain([MAKING]) {
         hash ^= u64::from(byte);
         hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
     }

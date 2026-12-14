@@ -160,10 +160,6 @@ pub struct RemScope {
 }
 
 /// See [`RemScope`].
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the editor's scope arrives with #408")
-)]
 pub fn rem_scope(rem: f32, child: impl IntoElement) -> RemScope {
     RemScope {
         rem: super::fixed(rem),

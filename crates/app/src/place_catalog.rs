@@ -129,10 +129,14 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     // The Appearance tour holds its seven steps; the scenes view is named
     // by pointers on its own (#395), and so are the sidebar, the start
     // screen, the scene chat, the language and the title bar's Appearance
-    // button (#404).
+    // button (#404), and the interface size (#408).
     (
         GuidePlace::Settings(SettingsTab::Appearance),
         Control::AppearanceScenesView,
+    ),
+    (
+        GuidePlace::Settings(SettingsTab::Appearance),
+        Control::AppearanceSize,
     ),
     (
         GuidePlace::Settings(SettingsTab::Appearance),
@@ -405,7 +409,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 232] = [
+    pub const ALL: [Control; 233] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -611,6 +615,7 @@ impl Control {
         Control::AppearanceFollow,
         Control::AppearanceAccent,
         Control::AppearanceDensity,
+        Control::AppearanceSize,
         Control::AppearanceSidebar,
         Control::AppearanceStartScreen,
         Control::AppearanceButton,
@@ -850,6 +855,7 @@ impl Control {
             Control::AppearanceFollow => "appearance-follow",
             Control::AppearanceAccent => "appearance-accent",
             Control::AppearanceDensity => "appearance-density",
+            Control::AppearanceSize => "appearance-size",
             Control::AppearanceSidebar => "appearance-sidebar",
             Control::AppearanceStartScreen => "appearance-start-screen",
             Control::AppearanceButton => "appearance-button",

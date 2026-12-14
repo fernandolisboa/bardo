@@ -14,7 +14,7 @@ use std::sync::OnceLock;
 pub use accent::{AccentColors, project_color};
 pub use style::{
     Bars, Columns, Levels, MiniatureSlots, REM, Resolved, SMALLEST_TEXT, ShadowLayer, Sizes,
-    SurfaceManner, TextRole, TypeScale, WindowClass, resolve, resolve_in,
+    SurfaceManner, TextRole, TypeScale, WindowClass, resolve, resolve_at, resolve_in,
 };
 
 use bardo_domain::{ThemeFamily, ThemeMode, UiTheme};

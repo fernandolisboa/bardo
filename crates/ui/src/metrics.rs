@@ -23,7 +23,7 @@ use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Div, ElementId, ScrollHandle, SharedString, Stateful, Window, div, px,
+    AnyElement, App, Div, ElementId, ScrollHandle, SharedString, Stateful, Window, div,
 };
 
 use crate::appearance::look;
@@ -106,7 +106,7 @@ pub fn bars(
                 .flex_1()
                 .max_w(kit::scaled(bar))
                 .h(kit::scaled((height * share).max(2.)))
-                .rounded_t(t.radius.min(px(2.)))
+                .rounded_t(t.radius.min(kit::fixed(2.)))
                 .bg(if ix == last { t.accent } else { t.accent_edge })
         }))
 }
@@ -430,7 +430,7 @@ pub fn retention(
             div()
                 .flex_1()
                 .h(kit::scaled((height * share).max(1.)))
-                .rounded_t(t.radius.min(px(1.)))
+                .rounded_t(t.radius.min(kit::fixed(1.)))
                 .bg(if dropping { t.danger } else { t.accent_edge })
         }));
     let end = retention.curve.at_end().map(|share| {
@@ -1044,7 +1044,7 @@ pub fn drops(
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(t.radius.min(px(4.)))
+                    .rounded(t.radius.min(kit::fixed(4.)))
                     .border_1()
                     .border_color(t.danger)
                     .text_caption()

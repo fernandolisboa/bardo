@@ -156,7 +156,7 @@ fn reveal(tagged: &Tagged) -> bool {
 /// `view_start..view_end`. Something longer than the view shows its start,
 /// so the scroll settles instead of swinging between the two ends.
 fn into_view(start: Pixels, end: Pixels, view_start: Pixels, view_end: Pixels) -> Pixels {
-    let padding = px(PADDING);
+    let padding = crate::kit::scaled_px(PADDING);
     if start < view_start || end - start + padding * 2. > view_end - view_start {
         view_start - start + padding
     } else if end > view_end {
@@ -408,7 +408,7 @@ impl Element for Spotlight {
             window.request_animation_frame();
         }
         let target = lit.as_ref().and_then(|tagged| {
-            let padded = tagged.visible.dilate(px(PADDING));
+            let padded = tagged.visible.dilate(crate::kit::scaled_px(PADDING));
             let hole = padded.intersect(&bounds);
             (hole.size.width > px(0.) && hole.size.height > px(0.)).then_some(hole)
         });
@@ -541,7 +541,7 @@ fn place(
     size: Size<Pixels>,
     side: Side,
 ) -> Point<Pixels> {
-    let margin = px(MARGIN);
+    let margin = crate::kit::scaled_px(MARGIN);
     let clamp = |origin: Point<Pixels>| {
         let max_x = (layer.right() - size.width - margin).max(layer.left() + margin);
         let max_y = (layer.bottom() - size.height - margin).max(layer.top() + margin);
@@ -556,7 +556,7 @@ fn place(
             layer.top() + (layer.size.height - size.height) / 2.,
         ));
     };
-    let gap = px(GAP);
+    let gap = crate::kit::scaled_px(GAP);
     let at = |side: Side| match side {
         Side::Right | Side::Open => point(lit.right() + gap, lit.top()),
         Side::Left => point(lit.left() - gap - size.width, lit.top()),

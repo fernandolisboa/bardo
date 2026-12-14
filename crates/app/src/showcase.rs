@@ -1,14 +1,15 @@
 //! The look job's walk through Bardo's screens (issue #166): every place in
 //! every interface style and both languages, the ten themes on a few busy
 //! places, the scenes in each of their views, and every place again in
-//! the narrowest window. A build of `bardo-ui`
+//! the narrowest window, and at the smallest and the largest interface
+//! size (#408). A build of `bardo-ui`
 //! with its `showcase` feature shows the shots one after another; the
 //! job's script takes each screenshot and checks it against what the shot
 //! expects. Nothing here runs in a build a user gets.
 
 use bardo_domain::{
-    Accent, Density, ProjectColor, ScenesForm, ScenesView, ThemeMode, UiLanguage, UiStyle, UiTheme,
-    UiThemePreference,
+    Accent, Density, InterfaceSize, ProjectColor, ScenesForm, ScenesView, ThemeMode, UiLanguage,
+    UiStyle, UiTheme, UiThemePreference,
 };
 use serde::Serialize;
 
@@ -89,6 +90,12 @@ impl ShotSize {
         width: 640,
         height: 600,
     };
+    /// The smallest window that shows the largest interface size (#408):
+    /// it measures `InterfaceSize::SMALLEST_ROOM` at it.
+    pub const SMALLEST_AT_LARGEST: ShotSize = ShotSize {
+        width: 800,
+        height: 700,
+    };
 }
 
 /// One screenshot: a place in an interface style, theme, language and
@@ -110,7 +117,21 @@ pub struct Shot {
     /// [`ACCENT_PLACES`] taken once per color in a style that tints its
     /// ground with it (#405).
     pub accent: Accent,
+    /// The interface size: 100% but on the shots taken at each of
+    /// [`WALKED_SIZES`] (#408).
+    pub interface: InterfaceSize,
 }
+
+/// The interface sizes the walk photographs besides 100%: the smallest
+/// and the largest, where text is cut or a bar wraps first.
+pub const WALKED_SIZES: [InterfaceSize; 2] = [InterfaceSize::Smaller, InterfaceSize::Largest];
+
+/// The places every style is photographed on at each of [`WALKED_SIZES`];
+/// the style a new profile has is photographed on every place.
+pub const SIZE_PLACES: [ShowcasePlace; 2] = [
+    ShowcasePlace::Place(GuidePlace::Screen(Destination::Overview)),
+    ShowcasePlace::Place(GuidePlace::Stage(Stage::Scenes)),
+];
 
 /// The places the walk photographs in every accent, in a style whose
 /// ground takes the accent: cards on the ground, and a video's scenes.
@@ -171,8 +192,11 @@ impl Shot {
     /// languages; the scenes in every view the style does not show by
     /// itself; every theme on [`THEMED_PLACES`]; [`DENSITY_PLACES`] in
     /// every other density; every place at the narrowest size, in
-    /// Portuguese, whose words run longest. Nothing counts the styles, the
-    /// views or the densities: a new one adds its shots.
+    /// Portuguese, whose words run longest; at each of [`WALKED_SIZES`],
+    /// every place in the style a new profile has and [`SIZE_PLACES`] in
+    /// the others, and [`SIZE_PLACES`] in the smallest window that shows
+    /// the largest size. Nothing counts the styles, the views, the
+    /// densities or the sizes: a new one adds its shots.
     pub fn plan() -> Vec<Shot> {
         UiStyle::ALL
             .iter()
@@ -192,6 +216,7 @@ impl Shot {
             scenes,
             density: Density::default(),
             accent: Accent::Automatic,
+            interface: InterfaceSize::default(),
         };
         // The views that draw the scenes another way than the style's own.
         let other_views = || {
@@ -310,15 +335,65 @@ impl Shot {
                 ));
             }
         }
+        // The interface sizes besides 100% (#408).
+        let every_place = style == UiStyle::default();
+        for interface in WALKED_SIZES {
+            let places = if every_place {
+                ShowcasePlace::all()
+            } else {
+                SIZE_PLACES.to_vec()
+            };
+            for place in places {
+                shots.push(Shot {
+                    interface,
+                    ..shot(
+                        base,
+                        UiLanguage::EnUs,
+                        ShotSize::WIDE,
+                        place,
+                        ScenesView::Style,
+                    )
+                });
+            }
+        }
+        // The largest size in the smallest window that shows it, in
+        // Portuguese: the least room any size is drawn in.
+        if let Some(largest) = WALKED_SIZES.into_iter().max() {
+            for place in SIZE_PLACES {
+                shots.push(Shot {
+                    interface: largest,
+                    ..shot(
+                        base,
+                        UiLanguage::PtBr,
+                        ShotSize::SMALLEST_AT_LARGEST,
+                        place,
+                        ScenesView::Style,
+                    )
+                });
+            }
+        }
         let mut seen = std::collections::HashSet::new();
         shots.retain(|shot| seen.insert(*shot));
         shots
     }
 
+    /// The interface size the shot's window shows: the shot's, unless the
+    /// window is too small for it.
+    pub fn size_shown(&self) -> InterfaceSize {
+        self.interface
+            .shown_in(self.size.width as f32, self.size.height as f32)
+    }
+
+    /// The window's width as the interface measures it: in px at 100%.
+    fn measure(&self) -> f32 {
+        self.size.width as f32 / self.size_shown().factor()
+    }
+
     /// The place as files and checks name it: the place's code, the
     /// scenes view when the shot picks one (`projects-scenes-table`), the
     /// density when it is not the comfortable one (`costs-compact`) and
-    /// the accent when the shot picks one (`overview-accent-teal`).
+    /// the accent when the shot picks one (`overview-accent-teal`), and
+    /// the interface size when it is not 100% (`costs-size-125`).
     pub fn place_code(&self) -> String {
         let place = match self.scenes {
             ScenesView::Style => self.place.code(),
@@ -329,10 +404,15 @@ impl Shot {
         } else {
             format!("{place}-{}", self.density.code())
         };
-        if self.accent == Accent::Automatic {
+        let place = if self.accent == Accent::Automatic {
             place
         } else {
             format!("{place}-accent-{}", self.accent.code())
+        };
+        if self.interface == InterfaceSize::default() {
+            place
+        } else {
+            format!("{place}-size-{}", self.interface.code())
         }
     }
 
@@ -366,8 +446,7 @@ impl Shot {
         let resolved =
             crate::resolve_in(self.style, self.theme, self.accent, project, self.density);
         let (columns, bars) = (resolved.columns, resolved.bars);
-        let navigation_style = if crate::WindowClass::of(self.size.width as f32).navigation_whole()
-        {
+        let navigation_style = if crate::WindowClass::of(self.measure()).navigation_whole() {
             columns.navigation
         } else {
             columns.rail
@@ -399,6 +478,10 @@ impl Shot {
             place: self.place_code(),
             density: self.density.code(),
             accent: self.accent.code(),
+            interface: self.interface.code(),
+            interface_shown: self.size_shown().code(),
+            interface_seen: seen.interface.map(InterfaceSize::code),
+            measure: self.measure().round() as u32,
             width: self.size.width,
             height: self.size.height,
             title: title.to_owned(),
@@ -418,7 +501,7 @@ impl Shot {
             header_title: seen.title.map(|(shown, needs)| HeaderTitle {
                 shown: shown.round() as u32,
                 needs: needs.round() as u32,
-                at_least: bars.title_at_least(self.size.width as f32).round() as u32,
+                at_least: bars.title_at_least(self.measure()).round() as u32,
             }),
         }
     }
@@ -437,6 +520,15 @@ pub struct ShotReady {
     pub density: &'static str,
     /// The accent the shot asks for (#405): `auto`, or a color's code.
     pub accent: &'static str,
+    /// The interface size the shot asks for (#408), as its percentage,
+    /// and the one its window shows.
+    pub interface: &'static str,
+    pub interface_shown: &'static str,
+    /// The interface size the window was drawn at, as the screen says:
+    /// the same as `interface_shown`, or the choice did not reach it.
+    pub interface_seen: Option<&'static str>,
+    /// The window's width as the interface measures it, in px at 100%.
+    pub measure: u32,
     pub width: u32,
     pub height: u32,
     /// The window's title.
@@ -490,6 +582,8 @@ pub struct HeaderTitle {
 /// the notices over it show and where it starts with no notice.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct BarsSeen {
+    /// The interface size on screen.
+    pub interface: Option<InterfaceSize>,
     pub navigation: f32,
     pub header: Option<(f32, f32)>,
     pub strip: Option<(f32, f32)>,
@@ -632,7 +726,8 @@ mod tests {
                     shot.place,
                     shot.accent,
                     form(shot),
-                    shot.density
+                    shot.density,
+                    shot.interface
                 )),
                 "{}",
                 shot.name()
@@ -697,8 +792,10 @@ mod tests {
             scenes: ScenesView::Style,
             density: Density::default(),
             accent: Accent::Automatic,
+            interface: InterfaceSize::default(),
         };
         let seen = BarsSeen {
+            interface: Some(InterfaceSize::Standard),
             navigation: 48.,
             header: Some((36., 48.4)),
             strip: Some((84., 44.)),
@@ -721,6 +818,7 @@ mod tests {
         assert_eq!(ready.strip.map(|strip| strip.line), Some(44));
         assert_eq!((ready.collection, ready.notices), (Some(173), 0));
         assert_eq!(ready.start, Some(168));
+        assert_eq!((ready.interface_seen, ready.measure), (Some("100"), 640));
         assert_eq!(
             ready.header_title,
             Some(HeaderTitle {
@@ -770,6 +868,7 @@ mod tests {
             scenes: ScenesView::Table,
             density: Density::default(),
             accent: Accent::Automatic,
+            interface: InterfaceSize::default(),
         };
         assert_eq!(
             shot.name(),
@@ -779,6 +878,107 @@ mod tests {
             shot.ready("Bardo", None, 0, BarsSeen::default(), None)
                 .place,
             "videos-scenes-table"
+        );
+    }
+
+    /// Issue #408: every place at 90 and at 125% in the style a new
+    /// profile has, the Overview and the scenes in every other, and both
+    /// in the smallest window that shows the largest size.
+    #[test]
+    fn the_walk_shows_the_smallest_and_the_largest_interface_size() {
+        assert_eq!(
+            WALKED_SIZES.map(InterfaceSize::percent),
+            [90, 125],
+            "the sizes the issue asks the walk for"
+        );
+        for style in UiStyle::ALL {
+            let plan = Shot::plan_of(*style);
+            let places = if *style == UiStyle::default() {
+                ShowcasePlace::all()
+            } else {
+                SIZE_PLACES.to_vec()
+            };
+            for interface in WALKED_SIZES {
+                for place in &places {
+                    let shown: Vec<&Shot> = plan
+                        .iter()
+                        .filter(|shot| {
+                            shot.place == *place
+                                && shot.interface == interface
+                                && shot.size == ShotSize::WIDE
+                        })
+                        .collect();
+                    assert_eq!(shown.len(), 1, "{style} {place:?} at {interface}");
+                    let shot = shown[0];
+                    // The wide window shows the size it is asked for.
+                    assert_eq!(shot.size_shown(), interface);
+                    let ready = shot.ready("Bardo", None, 0, BarsSeen::default(), None);
+                    assert_eq!(ready.interface, interface.code());
+                    assert_eq!(ready.interface_shown, interface.code());
+                    assert!(
+                        ready
+                            .place
+                            .ends_with(&format!("-size-{}", interface.code()))
+                    );
+                }
+            }
+            // The least room any size is drawn in.
+            let smallest: Vec<&Shot> = plan
+                .iter()
+                .filter(|shot| shot.size == ShotSize::SMALLEST_AT_LARGEST)
+                .collect();
+            assert_eq!(smallest.len(), SIZE_PLACES.len());
+            for shot in smallest {
+                assert_eq!(shot.interface, InterfaceSize::Largest);
+                assert_eq!(shot.size_shown(), InterfaceSize::Largest);
+                let (width, height) = InterfaceSize::SMALLEST_ROOM;
+                let factor = InterfaceSize::Largest.factor();
+                assert!((shot.size.width as f32 / factor - width).abs() < 0.01);
+                assert!((shot.size.height as f32 / factor - height).abs() < 0.01);
+            }
+        }
+        // Everywhere else the walk keeps 100%, and names no size.
+        assert!(
+            Shot::plan()
+                .iter()
+                .filter(|shot| shot.interface == InterfaceSize::default())
+                .all(|shot| !shot.place_code().contains("-size-"))
+        );
+    }
+
+    /// Issue #408: a window is classed by its width over the interface
+    /// size, so at 125% the wide shot's navigation is the one of a window
+    /// 800 px wide.
+    #[test]
+    fn a_shot_expects_the_navigation_of_its_window_over_the_size() {
+        let shot = |interface| Shot {
+            interface,
+            ..Shot::plan_of(UiStyle::default())[0]
+        };
+        let columns = crate::resolve(
+            UiStyle::default(),
+            base_theme(),
+            Accent::Automatic,
+            Density::default(),
+        )
+        .columns;
+        let navigation = |interface| {
+            shot(interface)
+                .ready("Bardo", None, 0, BarsSeen::default(), None)
+                .navigation_style
+        };
+        assert_eq!(
+            navigation(InterfaceSize::Standard),
+            columns.navigation.round() as u32
+        );
+        assert_eq!(
+            navigation(InterfaceSize::Largest),
+            columns.rail.round() as u32,
+            "1000 px at 125% measure 800: under 960, the rail"
+        );
+        assert_eq!(
+            navigation(InterfaceSize::Smaller),
+            columns.navigation.round() as u32
         );
     }
 
@@ -893,6 +1093,7 @@ mod tests {
             scenes: ScenesView::Style,
             density: Density::default(),
             accent: Accent::Automatic,
+            interface: InterfaceSize::default(),
         };
         let ground = |style, project| {
             shot(style)

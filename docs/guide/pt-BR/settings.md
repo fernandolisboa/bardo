@@ -18,7 +18,7 @@ As abas ficam no alto da tela e passam para outra linha quando a janela é estre
 - **Chaves de API**: o motor de decisão e uma chave por provedor de IA, guardada no Gerenciador de Credenciais do Windows. Veja [Suas chaves de API](api-keys.md).
 - **Redes**: os apps com que o Bardo entra no YouTube, no Instagram e no TikTok. Veja [Credenciais de app das redes](app-credentials.md).
 - **Publicação**: se os Reels agendados saem com o Bardo fechado. Veja [Publicar com o Bardo fechado](background-agent.md).
-- **Aparência**: o estilo da interface, o modo e os temas, o destaque, a densidade, a barra lateral, a tela inicial, o idioma da interface, como as cenas aparecem, onde o chat da cena abre e as dicas, abaixo. As escolhas que mais se experimentam também ficam a um clique em toda tela, no [botão Aparência](#appearance-button) da barra de título.
+- **Aparência**: o estilo da interface, o modo e os temas, o destaque, a densidade, o tamanho da interface, a barra lateral, a tela inicial, o idioma da interface, como as cenas aparecem, onde o chat da cena abre e as dicas, abaixo. As escolhas que mais se experimentam também ficam a um clique em toda tela, no [botão Aparência](#appearance-button) da barra de título.
 - **Métricas**: quando os números dos seus posts sincronizam sozinhos. Veja [Sincronizar métricas](metrics-sync.md).
 - **Armazenamento**: a pasta base, onde os projetos novos ganham a pasta deles. Veja [Armazenamento](storage.md).
 - **Backup**: o backup do seu trabalho, os backups automáticos semanais e a restauração. Veja [Backup e restauração](backup.md).
@@ -26,7 +26,7 @@ As abas ficam no alto da tela e passam para outra linha quando a janela é estre
 
 As abas ficam numa linha sob o cabeçalho; as que não cabem numa janela estreita esperam no **⋯** do fim dela. Cada aba tem o próprio tour: **Tour desta tela** no menu de ajuda (o **?** do cabeçalho), ou Shift+F1, começa o da aba em que você está.
 
-Cada aba é um formulário em grupos: o nome do grupo em letras pequenas maiúsculas e, depois, os campos dele, lado a lado em duas colunas quando a janela tem espaço e um embaixo do outro quando não tem. O que explica um grupo fica embaixo do nome dele, e o que explica um campo, embaixo do campo: um campo em que você digita ou escolhe numa lista mostra a explicação enquanto você está nele; uma chave de ligar ou uma escolha em botões mostra sempre. Quando essa linha tem mais a dizer, ela termina com **Mais no guia**, que abre a seção sobre o assunto. Quando uma mudança não pôde ser salva, um aviso em cima do campo diz por quê. O que são as chaves de provedores, os planos, os apps das redes e o estilo da interface está no menu do botão de ajuda, no alto da tela. Uma marca de informação continua onde uma escolha define quanto um clique posterior custa. Em Aparência, **Tema** reúne o modo, os temas e o destaque; **Espaço na tela**, a densidade e a barra lateral; **Ao trabalhar**, as dicas, a visualização das cenas, a tela inicial e o chat da cena; e **Idioma e ajuda**, o idioma da interface e o modelo do Pergunte ao Bardo.
+Cada aba é um formulário em grupos: o nome do grupo em letras pequenas maiúsculas e, depois, os campos dele, lado a lado em duas colunas quando a janela tem espaço e um embaixo do outro quando não tem. O que explica um grupo fica embaixo do nome dele, e o que explica um campo, embaixo do campo: um campo em que você digita ou escolhe numa lista mostra a explicação enquanto você está nele; uma chave de ligar ou uma escolha em botões mostra sempre. Quando essa linha tem mais a dizer, ela termina com **Mais no guia**, que abre a seção sobre o assunto. Quando uma mudança não pôde ser salva, um aviso em cima do campo diz por quê. O que são as chaves de provedores, os planos, os apps das redes e o estilo da interface está no menu do botão de ajuda, no alto da tela. Uma marca de informação continua onde uma escolha define quanto um clique posterior custa. Em Aparência, **Tema** reúne o modo, os temas e o destaque; **Espaço na tela**, a densidade, o tamanho da interface e a barra lateral; **Ao trabalhar**, as dicas, a visualização das cenas, a tela inicial e o chat da cena; e **Idioma e ajuda**, o idioma da interface e o modelo do Pergunte ao Bardo.
 
 <a id="interface-style"></a>
 ## Estilo da interface
@@ -79,6 +79,13 @@ Cada cor é desenhada para o tema em que aparece, então o texto sobre ela e ao 
 ## Densidade
 
 Quanto espaço as linhas, os campos, os botões e os vãos entre eles ocupam ([mostrar](bardo:show/settings/appearance#appearance-density)): **Compacta** mostra mais na tela, **Confortável** é o padrão, **Espaçosa** dá mais ar a cada coisa. O texto mantém o tamanho nas três, e as imagens e o editor também.
+
+<a id="interface-size"></a>
+## Tamanho da interface
+
+O tamanho em que o texto e os espaços são desenhados, juntos ([mostrar](bardo:show/settings/appearance#appearance-size)): **90%**, **100%** (o padrão), **110%** ou **125%**. Tudo acompanha: o texto, as linhas, os campos, os botões, a barra lateral e as miniaturas das listas. Duas coisas mantêm o tamanho: uma imagem mostrada para você revisar (uma cena na galeria, uma prévia) e o editor, que fica em 100% sob uma barra de título que segue a sua escolha. Nenhum texto é desenhado com menos de 11 px, então em 90% as legendas menores ficam como estão enquanto o resto diminui.
+
+Um tamanho maior pede uma janela maior, porque cada coisa ocupa mais espaço: o Bardo arruma a tela pelo espaço que a janela tem no seu tamanho, então em 125% uma janela de 1200 px de largura é arrumada como uma de 960 px em 100%. Numa janela pequena demais para um tamanho acima de 100% (menos de 704 × 616 px para 110%, menos de 800 × 700 px para 125%) o Bardo mostra o maior tamanho que cabe, avisa embaixo da escolha, e volta ao seu quando a janela cresce. A sua escolha continua salva enquanto isso. O [Buscar ou ir para](what-bardo-is.md#search) oferece cada tamanho pelo nome, e o [arquivo de configurações](backup.md#settings-file) leva a escolha.
 
 <a id="sidebar"></a>
 ## Barra lateral

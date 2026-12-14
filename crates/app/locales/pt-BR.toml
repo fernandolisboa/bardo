@@ -2207,6 +2207,16 @@ comfortable = "Confortável"
 spacious = "Espaçosa"
 not_saved = "Não foi possível salvar a densidade. Tente de novo."
 
+[appearance.size]
+title = "Tamanho da interface"
+hint = "O tamanho em que o texto e os espaços são desenhados, juntos. As imagens mostradas para revisão e o editor mantêm o tamanho. Um tamanho acima de 100% precisa de uma janela maior: numa pequena aparece o maior tamanho que cabe."
+p90 = "90%"
+p100 = "100%"
+p110 = "110%"
+p125 = "125%"
+gives_way = "Esta janela é pequena demais para {chosen}: ela mostra {shown} até você aumentá-la."
+not_saved = "Não foi possível salvar o tamanho da interface. Tente de novo."
+
 [appearance.sidebar]
 title = "Barra lateral"
 hint = "Se a barra lateral mostra os lugares pelo nome ou só os ícones."
@@ -4121,7 +4131,7 @@ body = "A cor do botão principal, da linha selecionada e dos links. Automático
 
 [tour.appearance.density]
 title = "Densidade"
-body = "Quanto espaço linhas, campos e botões ocupam: compacta mostra mais na tela, espaçosa dá mais ar a cada um. O texto mantém o tamanho."
+body = "Quanto espaço linhas, campos e botões ocupam: compacta mostra mais na tela, espaçosa dá mais ar a cada um. O texto mantém o tamanho: o Tamanho da interface, a escolha seguinte, desenha o texto e os espaços maiores ou menores juntos, de 90 a 125%."
 
 [tour.appearance.tours]
 title = "Tours em telas novas"
@@ -4285,6 +4295,7 @@ themes_in_line = "Sugerir na linha de um estilo"
 video_list = "Todos os vídeos"
 scenes_view = "Tabela, galeria ou leitura"
 appearance_scenes_view = "Visualização das cenas"
+appearance_size = "Tamanho da interface"
 appearance_sidebar = "Barra lateral"
 appearance_start_screen = "Tela inicial"
 appearance_chat_placement = "Chat da cena"
@@ -4305,6 +4316,7 @@ scene_found = "Numa cena escolhida de um vídeo que não é anúncio: desenhada,
 compose_now = "Aparece enquanto cenas compostas ou fotos do produto aguardam o clipe ou a imagem: faz todas, de graça, sem chave. O Bardo também compõe uma cena sozinho quando ela muda."
 scenes_view = "Mostra as cenas em tabela, uma linha por cena com imagem, clipe, modelo e custo em colunas, em galeria, com cartões e a imagem na frente, ou em leitura, uma linha por cena com a cena escolhida aberta onde está. A escolha vale para todos os vídeos e também está em Configurações › Aparência. Aparece quando o vídeo já tem cenas."
 appearance_scenes_view = "Como as etapas Cenas e Clipes mostram as cenas de um vídeo: em tabela, uma linha por cena com imagem, clipe, modelo e custo em colunas, em galeria, com cartões e a imagem na frente, ou em leitura, uma linha por cena com a cena escolhida aberta onde está. As duas etapas têm a mesma escolha, acima das cenas."
+appearance_size = "O tamanho em que o texto e os espaços são desenhados, juntos: 90, 100, 110 ou 125%. As imagens mostradas para revisão e o editor mantêm o tamanho, e uma janela pequena demais para um tamanho acima de 100% mostra o maior que cabe."
 appearance_sidebar = "Se a barra lateral mostra os lugares pelo nome ou só como ícones: conforme o espaço da janela, sempre inteira ou sempre recolhida."
 appearance_start_screen = "Onde o Bardo abre: na Visão geral ou no vídeo que estava aberto por último."
 appearance_chat_placement = "Onde Ajustar com IA abre o chat da cena: ao lado da cena, num painel embaixo ou numa caixa flutuante ao lado da cena. O cabeçalho do chat tem a mesma escolha."

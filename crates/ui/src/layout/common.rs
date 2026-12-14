@@ -1429,7 +1429,9 @@ pub(super) fn lead_on_screen() -> (f32, Option<f32>) {
     let end = BARS_END.get();
     (
         NOTICES.get(),
-        (end > 0.).then(|| end + BEFORE_COLLECTION.get()),
+        // The bar's end is px of the window; what follows it is written
+        // for 100% interface size.
+        (end > 0.).then(|| end + f32::from(kit::scaled_px(BEFORE_COLLECTION.get()))),
     )
 }
 

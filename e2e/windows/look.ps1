@@ -97,12 +97,15 @@ function Invoke-Look {
     Test-Check 'S2.05' "every screen draws without a GPU ($($seen.shots) screenshots, none blank)" {
         @($seen.blank).Count -eq 0
     } { & $list $seen.blank }
-    Test-Check 'look' 'every screenshot is the size the shot asked for (1000 x 700, 640 x 600)' {
+    Test-Check 'look' 'every screenshot is the size the shot asked for (1000 x 700, 640 x 600, 800 x 700)' {
         @($seen.wrong_size).Count -eq 0
     } { & $list $seen.wrong_size }
     Test-Check 'look' 'every screen is drawn in its theme: the most common colour is one of its grounds' {
         @($seen.off_theme).Count -eq 0
     } { & $list $seen.off_theme }
+    Test-Check 'look' 'every screen is drawn at the interface size its shot asked for, or the largest its window has room for' {
+        @($seen.wrong_interface).Count -eq 0
+    } { & $list $seen.wrong_interface }
     Test-Check 'look' 'the navigation keeps its interface style''s width in every base theme, in both languages' {
         @($seen.wide_navigation).Count -eq 0
     } { & $list $seen.wide_navigation }
@@ -112,7 +115,7 @@ function Invoke-Look {
     Test-Check 'look' 'a header''s title is whole or at least 160 px wide (what its interface style allows at 640 x 600)' {
         @($seen.crowded_header).Count -eq 0
     } { & $list $seen.crowded_header }
-    Test-Check 'look' 'a video''s scenes start within 180 px of the window''s top at 1000 x 700, notices aside' {
+    Test-Check 'look' 'a video''s scenes start within 180 px (at 100% interface size) of the window''s top in a window that measures 1000 or more, notices aside' {
         @($seen.low_collection).Count -eq 0
     } { & $list $seen.low_collection }
     Test-Check 'look' "each place looks unlike the others in its interface style, theme, language and size ($($seen.groups) groups)" {
