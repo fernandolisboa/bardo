@@ -37,6 +37,14 @@ O estilo da interface decide onde cada tela coloca as suas partes e a forma que 
 - **Palco**: a imagem na frente, na cor do projeto aberto. A navegação e os detalhes são cartões que flutuam sobre um fundo levemente tingido com o [destaque](#accent), os botões são redondos, as ações de uma etapa ficam no fim da linha das etapas, e as cenas de um vídeo aparecem como galeria. Vídeos e a Visão geral mostram cartões com a imagem de cada vídeo. Onde a linha fica curta, as etapas que não são a da tela aparecem só como as suas marcas; aponte para uma para ler o nome.
 - **Caderno**: o vídeo como um documento lido de cima a baixo. Sem painéis e sem cartões: linhas finas e espaço em branco, em Instrument Sans. A navegação é uma coluna de nomes sem ícones, com um ponto antes do lugar em que você está; numa janela estreita ela se recolhe num botão de menu no alto à esquerda da janela, que a abre por cima da tela até você escolher um lugar, apertar Esc ou clicar ao lado. O texto de uma página fica numa coluna boa de ler (680 px), e tabelas como a de Custos usam o espaço que houver. As cenas de um vídeo aparecem na [leitura](scenes.md#view): a cena que você escolhe abre onde está. Vídeos e a Visão geral mostram cada vídeo como texto ao lado da imagem.
 
+As cenas do mesmo vídeo em cada estilo da interface, no tema Papel:
+
+![Bancada: as cenas em tabela, com os detalhes da cena escolhida ao lado](../images/style-bancada-pt.jpg)
+
+![Palco: as cenas em galeria de cartões sobre um fundo tingido com a cor do projeto](../images/style-palco-pt.jpg)
+
+![Caderno: as cenas em leitura, uma coluna de texto com a imagem de cada cena à direita](../images/style-caderno-pt.jpg)
+
 Outros estilos da interface vão aparecer aqui. Trocar mantém a tela e a seleção em que você está, e um tour em andamento continua no novo estilo.
 
 A Bancada entra no lugar dos dois layouts anteriores, Workspace e Studio. Um perfil que usava qualquer um deles abre na Bancada com o seu tema, e um que usava o Studio continua com as cenas em tabela ([Visualização das cenas](#scenes-view)). O que a barra de status do Studio mostrava continua à vista: as tarefas em andamento, numa linha à direita da barra de título, e o gasto do mês, em **Custos** na barra lateral, com os orçamentos na dica dele ([Como se localizar](overview.md#navigation)).

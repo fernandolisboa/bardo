@@ -82,6 +82,7 @@ so the pull request still gets a result.
 | `edit-cut`, `cut-state` | Swaps two clips of the cut and mutes the effects lane; reads the cut, the mix, clips whose file is missing, and whether renders still match it. |
 | `media-fixtures DIR`, `import-media FILE…` | Makes files to import (taken and refused); imports them as the editor does. |
 | `check-shots DIR` | Reads a showcase walk's screenshots (below). |
+| `sheets DIR OUT` | Lays out the design sheets of the interface styles from a walk with `--sheets` (below) into `OUT/<style>/`, as `docs/design/styles/` keeps them (#409). |
 
 ### The showcase build
 
@@ -89,6 +90,7 @@ so the pull request still gets a result.
 that, started with `--showcase <folder>` (and `--style <code>` to keep to
 one interface style, as each look job does, or `--only <text>` to walk the
 shots whose name holds that text), walks through every shot of
+(with `--sheets`, only the shots of the design sheets, `bardo_app::Sheet::shots_of`)
 `bardo_app::Shot::plan`: every place (screens, project stages, Settings tabs,
 the editor, the Guide) in every interface style and both languages at
 1000 × 700, the Scenes and Clips stages in every scenes view (the table and

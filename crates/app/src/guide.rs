@@ -50,13 +50,20 @@ macro_rules! page {
 
 /// The guide's pictures, from `docs/guide/images/`, by file name: the
 /// finishes' test cards (#445), drawn by `bardo-media`'s `finish_cards`
-/// example.
+/// example, and a video's scenes in each interface style, in each
+/// language (#409), from the design sheets' walk (`docs/design/styles/`).
 pub(crate) const GUIDE_PICTURES: &[(&str, &[u8])] = &[
     picture!("finish-none.jpg"),
     picture!("finish-documentary.jpg"),
     picture!("finish-aged.jpg"),
     picture!("finish-cinematic.jpg"),
     picture!("finish-vivid.jpg"),
+    picture!("style-bancada-en.jpg"),
+    picture!("style-palco-en.jpg"),
+    picture!("style-caderno-en.jpg"),
+    picture!("style-bancada-pt.jpg"),
+    picture!("style-palco-pt.jpg"),
+    picture!("style-caderno-pt.jpg"),
 ];
 
 /// Where a page's link names a picture of the guide, next to the
@@ -1226,6 +1233,23 @@ Text of the **first** part.
         // The words of a picture are its alternative text.
         let text = plain_text(markdown);
         assert!(text.starts_with("See Aged and Channels"), "{text}");
+    }
+
+    /// Issue #409: the Guide shows each interface style as it is, in the
+    /// reader's language.
+    #[test]
+    fn every_interface_style_shows_on_the_settings_page_in_its_language() {
+        for (guide, code) in [
+            (Guide::load(UiLanguage::EnUs), "en"),
+            (Guide::load(UiLanguage::PtBr), "pt"),
+        ] {
+            let links = guide.page("settings").unwrap().links();
+            for style in bardo_domain::UiStyle::ALL {
+                let picture = format!("../images/style-{}-{code}.jpg", style.code());
+                assert!(picture_of(&picture).is_some(), "{picture} is carried");
+                assert!(links.contains(&picture), "{picture} on the settings page");
+            }
+        }
     }
 
     #[test]

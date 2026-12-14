@@ -37,6 +37,14 @@ The interface style decides where every screen places its parts and the shape th
 - **Palco**: the picture in front, in the open project's color. The navigation and the details are cards that float over a ground lightly tinted with the [accent](#accent), buttons are round, a stage's actions sit at the end of the row of stages, and a video's scenes show as a gallery. Videos and the Overview show cards with each video's picture. Where the row gets short, the stages other than the one on screen show as their marks; point at one to read its name.
 - **Caderno**: the video as a document read from top to bottom. No panels and no cards: rules and white space, in Instrument Sans. The navigation is a column of names with no icons, with a dot before the place you are in; in a narrow window it folds into a menu button at the window's top left, which opens it over the screen until you pick a place, press Esc or click beside it. A page's text keeps to a column that reads well (680 px), and tables such as Costs take the room there is. A video's scenes show in the [reading view](scenes.md#view): the scene you pick opens where it is. Videos and the Overview show each video as text beside its picture.
 
+The same video's scenes in each interface style, in the Paper theme:
+
+![Bancada: the scenes as a table, with the picked scene's details beside it](../images/style-bancada-en.jpg)
+
+![Palco: the scenes as a gallery of cards on a ground tinted with the project's color](../images/style-palco-en.jpg)
+
+![Caderno: the scenes as reading, a column of text with each scene's picture at its right](../images/style-caderno-en.jpg)
+
 More interface styles will join them here. Switching keeps the screen and the selection you are on, and a tour running at the time goes on in the new style.
 
 Bancada takes the place of the two earlier layouts, Workspace and Studio. A profile that used either opens in Bancada with its theme, and one that used Studio keeps its scenes as a table ([Scenes view](#scenes-view)). What Studio's status bar showed stays in sight: the jobs running, as a line at the right of the title bar, and the month's spending, at **Costs** in the sidebar, with the budgets in its tooltip ([Finding your way](overview.md#navigation)).

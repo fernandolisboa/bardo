@@ -9,7 +9,7 @@
 
 ## Goal
 
-Bardo works, and looks unfinished. An audit of the showcase walk's screenshots on 2026-12-02 (35 places in both layouts and both languages, the ten themes on the places the walk shows them in, at 1000 × 700 and 640 × 600; samples in `docs/design/styles/`) found the same causes on every screen:
+Bardo works, and looks unfinished. An audit of the showcase walk's screenshots on 2026-12-02 (35 places in both layouts and both languages, the ten themes on the places the walk shows them in, at 1000 × 700 and 640 × 600; samples in `docs/design/earlier/before-styles/`) found the same causes on every screen:
 
 | # | Problem | What shows |
 | --- | --- | --- |
