@@ -17,11 +17,11 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
-    Accent, AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION, BytePlusField,
-    BytePlusFieldError, ChatPlacement, ClaudeRoute, DecisionEngineId, Density, HelpModel,
-    InterfaceSize, KeyCheckOutcome, LicenceCode, MetricsSyncOnStart, ModeChoice, Network,
-    PlanLimitStatus, Provider, ResearchDepth, ResearchProvider, ReuseThreshold, ReviewModel,
-    ScenesView, SidebarMode, StartScreen, TextProvider, ThemeFamily, ThemeMode,
+    Accent, AntigravityFailureKind, AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION,
+    BytePlusField, BytePlusFieldError, ChatPlacement, ClaudeRoute, DecisionEngineId, Density,
+    HelpModel, InterfaceSize, KeyCheckOutcome, LicenceCode, MetricsSyncOnStart, ModeChoice,
+    Network, PlanLimitStatus, Provider, ResearchDepth, ResearchProvider, ReuseThreshold,
+    ReviewModel, ScenesView, SidebarMode, StartScreen, TextProvider, ThemeFamily, ThemeMode,
     TranscriptionProvider, UiLanguage, UiStyle, UiTheme,
 };
 use bardo_app::{
@@ -550,8 +550,12 @@ impl SettingsScreen {
     /// The tab's form, with no setup screen over them.
     pub fn show_tab(&mut self, tab: SettingsTab, cx: &mut Context<Self>) {
         if tab == SettingsTab::Keys && self.tab != tab {
-            // Claude Code may have been installed since: look again.
-            self.bardo.update(cx, |bardo, _| bardo.find_claude_code());
+            // Claude Code or the Antigravity command line may have been
+            // installed since: look again.
+            self.bardo.update(cx, |bardo, _| {
+                bardo.find_claude_code();
+                bardo.find_antigravity();
+            });
         }
         self.tab = tab;
         self.setup = None;
@@ -2237,9 +2241,13 @@ impl SettingsScreen {
                 Some(
                     GooglePlanOutcome::Passed { .. } | GooglePlanOutcome::WaitsForTerms { .. },
                 ) => kit::chip(Tone::Warning, tr(bardo, Text::GooglePlanTermsChip), cx),
-                Some(GooglePlanOutcome::NotSignedIn { .. }) => {
-                    kit::chip(Tone::Warning, tr(bardo, Text::ClaudePlanNeedsSignIn), cx)
-                }
+                Some(
+                    GooglePlanOutcome::NotSignedIn { .. }
+                    | GooglePlanOutcome::Failed {
+                        kind: AntigravityFailureKind::NotSignedIn,
+                        ..
+                    },
+                ) => kit::chip(Tone::Warning, tr(bardo, Text::ClaudePlanNeedsSignIn), cx),
                 Some(GooglePlanOutcome::TooOld { .. }) => {
                     kit::chip(Tone::Warning, tr(bardo, Text::ClaudePlanUnusable), cx)
                 }
@@ -2322,6 +2330,10 @@ impl SettingsScreen {
                     GooglePlanOutcome::Passed { .. }
                     | GooglePlanOutcome::WaitsForTerms { .. }
                     | GooglePlanOutcome::NotSignedIn { .. }
+                    | GooglePlanOutcome::Failed {
+                        kind: AntigravityFailureKind::NotSignedIn,
+                        ..
+                    }
                     | GooglePlanOutcome::TooOld { .. } => Tone::Warning,
                     _ => Tone::Danger,
                 };
@@ -2914,9 +2926,9 @@ impl SettingsScreen {
             .map(|(index, status)| self.plan_field(status, index == 0, cx))
             .collect();
         plans.push(self.claude_plan_field(cx));
-        plans.push(self.google_plan_field(cx));
         plans.push(self.claude_route_field(cx));
         plans.push(self.claude_switches_field(cx));
+        plans.push(self.google_plan_field(cx));
         plans.extend(self.openai_route_fields(cx));
         let statuses = self.bardo.read(cx).provider_keys();
         let first_saved = statuses

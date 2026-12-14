@@ -3163,13 +3163,13 @@ chosen_missing = "The file you chose is no longer there. Choose it again, choose
 passed = "Checked: a tiny run answered from your Google AI plan with every tool denied. Each check uses a little of the plan."
 too_old = "Version {version} is older than {minimum}, the oldest Bardo runs. Run agy update in a terminal, then Check."
 sign_in_steps = "The Antigravity command line isn't signed in. 1. Open a terminal (Windows Terminal or PowerShell). 2. Run agy. 3. Sign in with the Google account of your plan in the browser that opens. 4. Close agy (Ctrl+C), come back and click Check."
-no_model = "Your plan lists none of the Gemini models Bardo writes with (gemini-4-neon, gemini-4-carbon), so Bardo can't use it."
+no_model = "Your plan lists none of the main Gemini models Bardo writes with, so Bardo can't use it."
 waits_for_terms = "Signed in, and the plan pays. Read what Google's terms say below and tick the box; then Check makes one tiny run, which uses a little of the plan."
 models = "Gemini models on your plan: {models}"
 ai_credits_on = "AI credits are on in Antigravity's settings: once the plan's quota runs out they would pay. Bardo's runs turn them off for themselves, and never change your settings."
 
 [google_plan.not_the_plan]
-key = "Antigravity's settings send its requests to the Gemini API with a key (modelProvider), so its runs would be billed to that key, not to your plan. Bardo can't use it. Remove modelProvider from Antigravity's settings.json (or set it back to the default in /config), then Check again."
+key = "Antigravity's settings send its requests to another provider (modelProvider), such as the Gemini API with a key, so its runs would be billed there, not to your plan. Bardo can't use it. Remove modelProvider from Antigravity's settings.json (or set it back to the default in /config), then Check again."
 cloud_project = "The Antigravity command line is signed in with a Google Cloud project, so its runs would be billed there, not to your plan. Bardo can't use it. Run agy logout, then agy, and sign in with your Google account instead, then Check again."
 
 [google_plan.failure]
@@ -3192,7 +3192,7 @@ unnamed = "Your plan"
 [google_plan.terms]
 chip = "Read and tick"
 permit = "What Google's terms say: running the unmodified Antigravity command line in headless mode, including from another program, is allowed; using its sign-in anywhere else, changing the program, or turning it into a raw model proxy for another program's agent loop or inference backend is not. Bardo runs your own program, unchanged, once per text request, with every tool denied, for you alone."
-risk = "Bardo's reading, not Google's word: Google could read this use as an inference backend. If it does, what is at stake is your Antigravity access, which Google may suspend with an appeal path; the terms say nothing else of your Google account changes. Your Gemini key always stays as the other way."
+risk = "Bardo's reading, not Google's word: Google could read this use as an inference backend. If it does, what is at stake is your Antigravity access, which Google may suspend with an appeal path; the terms say nothing else about your Google account changes. Your Gemini key always stays as the other way."
 data = "What Bardo sends is an Antigravity Interaction: Google may use it to improve its products, and its employees and contractors may read it, unless you changed that in Antigravity's settings. Each run also stays in Antigravity's saved conversations (agy conversations lists and cleans them). Don't send what you wouldn't want a reviewer to see."
 accounts = "This is for personal Google accounts. With a business (Gemini for business) or Google Cloud account other terms apply: read antigravity.google/terms first."
 tick = "I read this and want Bardo to use my Google AI plan"
@@ -4243,11 +4243,11 @@ body = "Keys go to Windows Credential Manager under your Windows account, never 
 
 [tour.keys.plan]
 title = "Plans you sign in to"
-body = "Three plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers. Once it passes, Claude route under it sends Bardo's text to the plan, and its two switches say whether the other route takes over when the first one cannot pay. Under it, the Google AI plan reads the Antigravity command line you installed and signed in to, says what Google's terms allow and risk, and makes its tiny run only once you tick that you read them."
+body = "Three plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers. Once it passes, Claude route under it sends Bardo's text to the plan, and its two switches say whether the other route takes over when the first one cannot pay. Further down, the Google AI plan reads the Antigravity command line you installed and signed in to, says what Google's terms allow and risk, and makes its tiny run only once you tick that you read them."
 
 [tour.keys.plan-chatgpt]
 title = "Plans you sign in to"
-body = "Four plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The ChatGPT plan pays OpenAI's text from your ChatGPT plan: Sign in opens OpenAI in the browser, Check proves a tiny request answers, and OpenAI route, below, sends OpenAI's text to the plan, with two switches of its own. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers. Once it passes, Claude route under it sends Bardo's text to the plan, and its two switches say whether the other route takes over when the first one cannot pay. Under it, the Google AI plan reads the Antigravity command line you installed and signed in to, says what Google's terms allow and risk, and makes its tiny run only once you tick that you read them."
+body = "Four plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The ChatGPT plan pays OpenAI's text from your ChatGPT plan: Sign in opens OpenAI in the browser, Check proves a tiny request answers, and OpenAI route, below, sends OpenAI's text to the plan, with two switches of its own. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers. Once it passes, Claude route under it sends Bardo's text to the plan, and its two switches say whether the other route takes over when the first one cannot pay. Further down, the Google AI plan reads the Antigravity command line you installed and signed in to, says what Google's terms allow and risk, and makes its tiny run only once you tick that you read them."
 
 [tour.appearance]
 name = "Appearance tour"

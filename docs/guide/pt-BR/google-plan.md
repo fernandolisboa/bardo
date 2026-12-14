@@ -20,7 +20,7 @@ Em [Configurações › Chaves de API](bardo:go/settings/keys), em **Planos com 
 - se os créditos de IA estão ligados nas configurações do Antigravity (as execuções do Bardo os desligam para si mesmas);
 - o que os termos do Google dizem, com a caixa para marcar;
 - **Conferir**, que lê tudo isso de novo e, com a caixa marcada, faz uma execução mínima (uma resposta de uma palavra, no esforço mais leve de um modelo Gemini) com todas as ferramentas negadas, para você saber que o plano responde antes que algo dependa dele. O programa envia as próprias instruções longas em toda execução, então até essa execução usa um pouco do plano;
-- **Escolher arquivo…** e, depois que você escolheu um, **Usar o encontrado automaticamente**.
+- **Escolher arquivo…**, que confere na hora o arquivo que você escolhe (com a caixa marcada, essa conferência também faz a execução mínima), e, depois que você escolheu um, **Usar o encontrado automaticamente**.
 
 Não há botão de login nem de sair: eles são da linha de comando do Antigravity.
 

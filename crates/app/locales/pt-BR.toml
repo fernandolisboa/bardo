@@ -3162,13 +3162,13 @@ chosen_missing = "O arquivo que você escolheu não está mais lá. Escolha-o de
 passed = "Conferido: uma execução mínima respondeu pelo seu plano Google AI, com todas as ferramentas negadas. Cada conferência usa um pouco do plano."
 too_old = "A versão {version} é mais antiga que a {minimum}, a mais antiga que o Bardo executa. Rode agy update num terminal e clique em Conferir."
 sign_in_steps = "A linha de comando do Antigravity não está com login feito. 1. Abra um terminal (Terminal do Windows ou PowerShell). 2. Rode agy. 3. Entre com a conta Google do seu plano no navegador que abrir. 4. Feche o agy (Ctrl+C), volte aqui e clique em Conferir."
-no_model = "O seu plano não lista nenhum dos modelos Gemini com que o Bardo escreve (gemini-4-neon, gemini-4-carbon), então o Bardo não pode usá-lo."
+no_model = "O seu plano não lista nenhum dos modelos Gemini principais com que o Bardo escreve, então o Bardo não pode usá-lo."
 waits_for_terms = "Login feito, e quem paga é o plano. Leia abaixo o que os termos do Google dizem e marque a caixa; depois Conferir faz uma execução mínima, que usa um pouco do plano."
 models = "Modelos Gemini no seu plano: {models}"
 ai_credits_on = "Os créditos de IA estão ligados nas configurações do Antigravity: quando a cota do plano acabar, eles pagariam. As execuções do Bardo os desligam para si mesmas e nunca mudam as suas configurações."
 
 [google_plan.not_the_plan]
-key = "As configurações do Antigravity mandam os pedidos para a API do Gemini com uma chave (modelProvider), então as execuções seriam cobradas nessa chave, não no seu plano. O Bardo não pode usá-lo. Tire modelProvider do settings.json do Antigravity (ou volte ao padrão em /config) e clique em Conferir de novo."
+key = "As configurações do Antigravity mandam os pedidos para outro provedor (modelProvider), como a API do Gemini com uma chave, então as execuções seriam cobradas lá, não no seu plano. O Bardo não pode usá-lo. Tire modelProvider do settings.json do Antigravity (ou volte ao padrão em /config) e clique em Conferir de novo."
 cloud_project = "A linha de comando do Antigravity está com login num projeto do Google Cloud, então as execuções seriam cobradas lá, não no seu plano. O Bardo não pode usá-lo. Rode agy logout, depois agy, entre com a sua conta Google e clique em Conferir de novo."
 
 [google_plan.failure]
@@ -3179,7 +3179,7 @@ not_signed_in = "A linha de comando do Antigravity diz que está sem login. Rode
 tools_not_denied = "A execução não mostrou todas as ferramentas negadas, então o Bardo a parou e não vai usar o plano. Atualize a linha de comando do Antigravity e o Bardo e clique em Conferir de novo."
 limit_reached = "A cota do seu plano acabou por agora. Confira de novo quando ela se renovar."
 model_missing = "O seu plano não inclui o modelo com que o Bardo confere."
-failed = "A linha de comando do Antigravity terminou com um erro. Tente de novo; o registro do Bardo tem o que ela disse."
+failed = "A linha de comando do Antigravity terminou com um erro. Tente de novo; o log do Bardo tem o que ela disse."
 
 [google_plan.quota]
 left_resets = "{name}: {percent}% restante, renova {time}"
@@ -4242,11 +4242,11 @@ body = "As chaves vão para o Gerenciador de Credenciais do Windows, na sua cont
 
 [tour.keys.plan]
 title = "Planos com login"
-body = "Três planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano, e as duas trocas dela dizem se a outra rota assume quando a primeira não pode pagar. Abaixo dele, o plano Google AI lê a linha de comando do Antigravity que você instalou e em que fez login, diz o que os termos do Google permitem e arriscam, e só faz a execução mínima depois que você marca que os leu."
+body = "Três planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano, e as duas trocas dela dizem se a outra rota assume quando a primeira não pode pagar. Mais abaixo, o plano Google AI lê a linha de comando do Antigravity que você instalou e em que fez login, diz o que os termos do Google permitem e arriscam, e só faz a execução mínima depois que você marca que os leu."
 
 [tour.keys.plan-chatgpt]
 title = "Planos com login"
-body = "Quatro planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano do ChatGPT paga os textos da OpenAI com o seu plano do ChatGPT: Fazer login abre a OpenAI no navegador, Verificar prova que um pedido mínimo responde, e a Rota da OpenAI, mais abaixo, manda os textos da OpenAI para o plano, com duas trocas próprias. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano, e as duas trocas dela dizem se a outra rota assume quando a primeira não pode pagar. Abaixo dele, o plano Google AI lê a linha de comando do Antigravity que você instalou e em que fez login, diz o que os termos do Google permitem e arriscam, e só faz a execução mínima depois que você marca que os leu."
+body = "Quatro planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano do ChatGPT paga os textos da OpenAI com o seu plano do ChatGPT: Fazer login abre a OpenAI no navegador, Verificar prova que um pedido mínimo responde, e a Rota da OpenAI, mais abaixo, manda os textos da OpenAI para o plano, com duas trocas próprias. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano, e as duas trocas dela dizem se a outra rota assume quando a primeira não pode pagar. Mais abaixo, o plano Google AI lê a linha de comando do Antigravity que você instalou e em que fez login, diz o que os termos do Google permitem e arriscam, e só faz a execução mínima depois que você marca que os leu."
 
 [tour.appearance]
 name = "Tour de Aparência"

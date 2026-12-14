@@ -21,7 +21,11 @@
 //!   is denied) and a deny rule on every action, in default mode
 //!   (`agentMode: ""`, never auto), with AI credits off for the run;
 //! - trusts nothing before its `init` event shows the `strict` permission
-//!   mode, and is ended at once by a tool step that was not denied.
+//!   mode, and is ended at once by a tool step that was not denied. The
+//!   check's fixed tiny message (nothing of the user's) is the one thing
+//!   written before `init` when `init` has not come in time, since the
+//!   program may send it only once a message arrives; its answer still
+//!   counts only with `init` showing the tools denied.
 
 use std::ffi::{OsStr, OsString};
 use std::io::Write;
@@ -127,10 +131,11 @@ pub fn find_installations(path: Option<&OsStr>, installer_folder: Option<&Path>)
 fn same_file(a: &Path, b: &Path) -> bool {
     match (a.canonicalize(), b.canonicalize()) {
         (Ok(a), Ok(b)) => a == b,
-        _ => {
+        _ if cfg!(windows) => {
             a.as_os_str().to_string_lossy().to_lowercase()
                 == b.as_os_str().to_string_lossy().to_lowercase()
         }
+        _ => a == b,
     }
 }
 
@@ -312,12 +317,30 @@ pub fn read_settings(text: &str) -> Result<AntigravitySettings, AntigravityFailu
             .get("useG1Credits")
             .and_then(Value::as_bool)
             .unwrap_or(false),
-        model_provider: value
-            .get("modelProvider")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
+        // Any value but an empty one moves the requests elsewhere, as far
+        // as Bardo can tell: one it cannot read as text is named as given.
+        model_provider: match value.get("modelProvider") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(name)) if name.trim().is_empty() => None,
+            Some(Value::String(name)) => Some(name.clone()),
+            Some(other) => Some(other.to_string()),
+        },
         cloud_project: value.get("gcp").is_some_and(|gcp| !gcp.is_null()),
     })
+}
+
+/// Whether a tool step's error says the tool was refused, not that it
+/// ran and failed.
+fn is_refusal(error: &Value) -> bool {
+    let said = match error {
+        Value::Null => return false,
+        Value::String(text) => text.clone(),
+        other => other.to_string(),
+    }
+    .to_ascii_lowercase();
+    ["denied", "permission", "not allowed", "refused", "rejected"]
+        .iter()
+        .any(|word| said.contains(word))
 }
 
 /// The kind of a failure from what the program said in its `error`, or
@@ -414,11 +437,13 @@ impl RunEvents {
                 }
                 let is_tool = payload.get("step_type").and_then(Value::as_str) == Some("tool");
                 let done = payload.get("state").and_then(Value::as_str) == Some("DONE");
-                let failed = payload
+                let denied = payload
                     .get("tool_info")
                     .and_then(|info| info.get("error"))
-                    .is_some_and(|error| !error.is_null());
-                if is_tool && done && !failed && self.tool_ran.is_none() {
+                    .is_some_and(is_refusal);
+                // A tool that ran and then failed still ran: only a
+                // refusal counts as denied.
+                if is_tool && done && !denied && self.tool_ran.is_none() {
                     let name = payload
                         .get("tool_name")
                         .and_then(Value::as_str)
@@ -922,6 +947,15 @@ mod tests {
         assert!(settings.cloud_project);
         assert!(!read_settings("{\"gcp\":null}").unwrap().cloud_project);
         assert!(read_settings("{broken").is_err());
+        // A provider Bardo can't read as text still isn't the plan.
+        let odd = read_settings("{\"modelProvider\":{\"name\":\"vertex\"}}").unwrap();
+        assert_eq!(odd.payer(), bardo_domain::AntigravityPayer::Key);
+        assert_eq!(
+            read_settings("{\"modelProvider\":\"\"}")
+                .unwrap()
+                .model_provider,
+            None
+        );
     }
 
     #[test]

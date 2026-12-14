@@ -20,7 +20,7 @@ In [Settings › API keys](bardo:go/settings/keys), under **Plans you sign in to
 - whether AI credits are on in Antigravity's settings (Bardo's runs turn them off for themselves);
 - what Google's terms say, with the box to tick;
 - **Check**, which reads all of that again and, once the box is ticked, makes one tiny run (a one-word answer from the lightest effort of a Gemini model) with every tool denied, so you know the plan answers before anything relies on it. The program sends its own long instructions with every run, so even that run uses a little of the plan;
-- **Choose file…**, and **Use the one found automatically** once you chose one.
+- **Choose file…**, which checks the file you pick at once (with the box ticked, that check makes its tiny run too), and **Use the one found automatically** once you chose one.
 
 There is no sign-in or sign-out button: those belong to the Antigravity command line.
 

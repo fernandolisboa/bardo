@@ -187,6 +187,23 @@ fn a_tool_that_ran_fails_the_run() {
 }
 
 #[test]
+fn a_loose_init_after_the_message_fails_the_run() {
+    let installed = Installed::scenario("loose-after-input");
+    let failure = installed
+        .tiny(Duration::from_millis(300), QUICK)
+        .unwrap_err();
+    assert_eq!(failure.kind, Kind::ToolsNotDenied);
+}
+
+#[test]
+fn a_tool_that_ran_and_failed_is_not_a_denied_one() {
+    let installed = Installed::scenario("tool-failed");
+    let failure = installed.tiny(QUICK, QUICK).unwrap_err();
+    assert_eq!(failure.kind, Kind::ToolsNotDenied);
+    assert!(failure.detail.contains("run_command"));
+}
+
+#[test]
 fn a_quota_refusal_is_a_limit_and_the_quota_says_when_it_resets() {
     let installed = Installed::scenario("quota");
     assert_eq!(
