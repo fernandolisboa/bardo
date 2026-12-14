@@ -230,6 +230,10 @@ pub struct SettingsScreen {
     research_said: Option<AiChoiceError>,
     /// Why the Claude route's switches were not kept.
     switches_said: Option<Text>,
+    /// What a refused change of the OpenAI route or its switches said
+    /// (#572).
+    openai_route_said: Option<Text>,
+    openai_switches_said: Option<Text>,
     byteplus: BytePlusFields,
     credentials: HashMap<Network, CredentialsRow>,
     /// When a start syncs metrics.
@@ -450,6 +454,8 @@ impl SettingsScreen {
             choice_said: None,
             research_said: None,
             switches_said: None,
+            openai_route_said: None,
+            openai_switches_said: None,
             byteplus,
             credentials,
             metrics_sync,
@@ -2340,6 +2346,111 @@ impl SettingsScreen {
             .wide()
     }
 
+    /// The OpenAI route and its switches (#572), drawn only in a build
+    /// that offers the ChatGPT plan (`CHATGPT_PLAN_ROUTE_ON`): which way
+    /// OpenAI's text goes first, and when the other route takes a refused
+    /// request.
+    fn openai_route_fields(&self, cx: &mut Context<Self>) -> Vec<FormField> {
+        let bardo = self.bardo.read(cx);
+        let Some(view) = bardo.openai_route() else {
+            return Vec::new();
+        };
+        let can_plan = view.plan_ready || view.first == ClaudeRoute::Plan;
+        let segments = ClaudeRoute::ALL.map(|option| {
+            kit::Segment::from(tr(bardo, Text::OpenAiRouteOption(option)))
+                .disabled(option == ClaudeRoute::Plan && !can_plan)
+        });
+        let picker = kit::segmented(
+            "openai-route",
+            segments,
+            ClaudeRoute::ALL
+                .iter()
+                .position(|option| *option == view.first),
+            cx.listener(|this, picked: &usize, _, cx| {
+                let Some(first) = ClaudeRoute::ALL.get(*picked).copied() else {
+                    return;
+                };
+                let set = this.bardo.update(cx, |bardo, cx| {
+                    let set = bardo.set_openai_route(first);
+                    cx.notify();
+                    set
+                });
+                this.openai_route_said = set.err().map(|error| error.message());
+                cx.notify();
+            }),
+            cx,
+        );
+        let note = (!can_plan).then(|| tr(bardo, Text::OpenAiRoutePlanNeedsSignIn));
+        let route = v_flex()
+            .min_w_0()
+            .gap_1()
+            .child(h_flex().child(picker))
+            .children(note.map(|note| {
+                div()
+                    .min_w_0()
+                    .text_caption()
+                    .text_color(look(cx).tokens.text2)
+                    .child(note)
+            }));
+        let switch = |id: &'static str, label: Text, on: bool, to_key: bool| {
+            kit::checkbox(id, tr(bardo, label), on).on_click(cx.listener(
+                move |this, checked: &bool, _, cx| {
+                    let on = *checked;
+                    let set = this.bardo.update(cx, |bardo, cx| {
+                        let Some(view) = bardo.openai_route() else {
+                            return Ok(());
+                        };
+                        let mut switches = view.switches;
+                        if to_key {
+                            switches.to_key = on;
+                        } else {
+                            switches.to_plan = on;
+                        }
+                        let set = bardo.set_openai_switches(switches);
+                        cx.notify();
+                        set
+                    });
+                    this.openai_switches_said = set.err().map(|error| error.message());
+                    cx.notify();
+                },
+            ))
+        };
+        let switches = v_flex()
+            .min_w_0()
+            .gap_2()
+            .child(switch(
+                "openai-switch-to-plan",
+                Text::OpenAiSwitchToPlan,
+                view.switches.to_plan,
+                false,
+            ))
+            .child(switch(
+                "openai-switch-to-key",
+                Text::OpenAiSwitchToKey,
+                view.switches.to_key,
+                true,
+            ));
+        vec![
+            FormField::new(tr(bardo, Text::OpenAiRouteLabel), route)
+                .failed(self.openai_route_said.map(|said| tr(bardo, said)))
+                .hint(FieldHint::while_focused(
+                    tr(bardo, Text::OpenAiRouteHint),
+                    tr(bardo, Text::GuideMoreInGuide),
+                    guide::refs::OPENAI_ROUTE,
+                    true,
+                )),
+            FormField::new(tr(bardo, Text::ClaudeSwitchesLabel), switches)
+                .failed(self.openai_switches_said.map(|said| tr(bardo, said)))
+                .hint(FieldHint::while_focused(
+                    tr(bardo, Text::ClaudeSwitchesHint),
+                    tr(bardo, Text::GuideMoreInGuide),
+                    guide::refs::OPENAI_SWITCHES,
+                    true,
+                ))
+                .wide(),
+        ]
+    }
+
     /// Settings › API keys: the decision engine and the analysis limit,
     /// then the providers' keys and the plans Bardo signs in to instead
     /// of a key.
@@ -2355,6 +2466,7 @@ impl SettingsScreen {
         plans.push(self.claude_plan_field(cx));
         plans.push(self.claude_route_field(cx));
         plans.push(self.claude_switches_field(cx));
+        plans.extend(self.openai_route_fields(cx));
         let statuses = self.bardo.read(cx).provider_keys();
         let first_saved = statuses
             .iter()

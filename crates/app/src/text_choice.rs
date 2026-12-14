@@ -46,6 +46,9 @@ pub struct TextResearcher {
 pub struct OtherProviders {
     pub writers: Vec<TextWriter>,
     pub researchers: Vec<TextResearcher>,
+    /// OpenAI's text on the ChatGPT plan (#572): only in a build that
+    /// offers the plan's route (`CHATGPT_PLAN_ROUTE_ON`).
+    pub chatgpt_plan: Option<Arc<dyn crate::ChatGptPlanWriter>>,
 }
 
 impl OtherProviders {
@@ -77,6 +80,9 @@ impl OtherProviders {
         Self {
             writers,
             researchers,
+            chatgpt_plan: crate::CHATGPT_PLAN_ROUTE_ON.then(|| {
+                Arc::new(bardo_ai::ChatGptPlanText::new()) as Arc<dyn crate::ChatGptPlanWriter>
+            }),
         }
     }
 
@@ -248,6 +254,7 @@ pub(crate) fn research_key(
 pub(crate) fn failed_detail(failure: &bardo_domain::ProviderFailure) -> String {
     let name = match failure.provider {
         Some(Provider::OpenAi) => "OpenAI",
+        Some(Provider::ChatGptPlan) => "ChatGPT plan",
         Some(Provider::Gemini) => "Google",
         _ => "Claude",
     };
@@ -299,7 +306,7 @@ impl crate::Bardo {
             && (provider == ResearchProvider::Claude || self.app_key_saved(provider.provider()))
     }
 
-    fn app_key_saved(&self, provider: Provider) -> bool {
+    pub(crate) fn app_key_saved(&self, provider: Provider) -> bool {
         matches!(
             self.provider_key(provider).state,
             crate::KeyState::Saved { .. }

@@ -336,6 +336,14 @@ pub mod refs {
     pub const CLAUDE_PLAN: GuideRef = at("claude-plan", "card");
     pub const CLAUDE_ROUTE: GuideRef = at("claude-plan", "route");
     pub const CLAUDE_SWITCHES: GuideRef = at("claude-plan", "switches");
+    /// The OpenAI route's fields (#572) point at the ChatGPT plan's page,
+    /// which the guide holds only while that route is on: they are drawn
+    /// only then, and stay out of [`ALL`] (see `SWITCHED_OFF`).
+    pub const OPENAI_ROUTE: GuideRef = at("chatgpt-plan", "route");
+    pub const OPENAI_SWITCHES: GuideRef = at("chatgpt-plan", "switches");
+    /// The references to the ChatGPT plan's page, switched off with it.
+    #[cfg(test)]
+    pub const SWITCHED_OFF: [GuideRef; 2] = [OPENAI_ROUTE, OPENAI_SWITCHES];
     pub const TEXT_PROVIDER: GuideRef = at("ai-providers", "text");
     pub const TEXT_MODEL: GuideRef = at("ai-providers", "model");
     pub const RESEARCH_PROVIDER: GuideRef = at("ai-providers", "research");
@@ -1635,6 +1643,27 @@ mod tests {
                     page.section(at.section).is_some(),
                     "no section {}#{} in {language:?}",
                     at.page,
+                    at.section
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_switched_off_references_open_a_section_of_their_page() {
+        // The ChatGPT plan's page joins the guide only with its route on
+        // (`CHATGPT_PLAN_ROUTE_ON`), so its sections are read from the
+        // pages themselves.
+        let pages = [
+            include_str!("../../../docs/guide/en-US/chatgpt-plan.md"),
+            include_str!("../../../docs/guide/pt-BR/chatgpt-plan.md"),
+        ];
+        for at in refs::SWITCHED_OFF {
+            assert_eq!(at.page, "chatgpt-plan");
+            for page in pages {
+                assert!(
+                    page.contains(&format!("<a id=\"{}\"></a>", at.section)),
+                    "no section chatgpt-plan#{}",
                     at.section
                 );
             }

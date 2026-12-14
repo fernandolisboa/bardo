@@ -442,6 +442,8 @@ fn rate_limits_wait_as_long_as_they_ask_and_then_are_a_limit() {
     let failure = openai.generate(&key(), &json_request()).unwrap_err();
     assert_eq!(failure.kind, ProviderFailureKind::LimitReached);
     assert!(failure.detail.contains("Rate limit"), "{}", failure.detail);
+    // A rate limit passes by itself and never moves a request (#572).
+    assert_eq!(failure.limit, Some(bardo_domain::LimitReason::RateLimit));
     assert_eq!(
         *waits.lock().unwrap(),
         [
@@ -468,6 +470,12 @@ fn credit_or_spend_used_up_is_a_limit_never_waited_on() {
                 .with_sleeper(sleeper);
         let failure = openai.generate(&key(), &json_request()).unwrap_err();
         assert_eq!(failure.kind, ProviderFailureKind::LimitReached, "{name}");
+        // Used-up credit is a limit the OpenAI route may move (#572).
+        assert_eq!(
+            failure.limit,
+            Some(bardo_domain::LimitReason::CreditsUsedUp),
+            "{name}"
+        );
         assert_eq!(openai.transport().sent().len(), 1, "{name}");
         assert!(waits.lock().unwrap().is_empty(), "{name}");
     }

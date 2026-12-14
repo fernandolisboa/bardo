@@ -1,0 +1,10 @@
+HTTP/2 200 
+content-type: text/event-stream; charset=utf-8
+x-request-id: req_fixture
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_fixture0001","object":"response","created_at":1765600000,"status":"in_progress","error":null,"incomplete_details":null,"instructions":"You plan videos for a faceless channel.","model":"gpt-6.2-sol-2026-11-20","output":[],"reasoning":{"effort":"medium","summary":null},"store":false,"text":{"format":{"type":"text"}},"usage":null},"sequence_number":0}
+
+event: response.failed
+data: {"type":"response.failed","response":{"id":"resp_fixture0001","object":"response","created_at":1765600000,"status":"failed","error":{"code":"subscription_sharing_usage_limit_exceeded","message":"You have reached your ChatGPT plan usage limit for this app."},"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[],"store":false,"usage":null},"sequence_number":1}
+

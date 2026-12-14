@@ -382,6 +382,10 @@ retry_after_reset = "Tentar de novo depois da renovação"
 retry_after_reset_at = "Tentar de novo depois da renovação ({time})"
 ran_on_api_key = "Esta tarefa rodou com a sua chave de API."
 ran_on_plan = "Esta tarefa rodou no seu plano Claude."
+use_chatgpt_plan = "Usar o plano do ChatGPT nesta tarefa"
+ran_on_chatgpt_plan = "Esta tarefa rodou no seu plano do ChatGPT."
+allow_plan_on_its_own = "Permitir e tentar de novo"
+open_chatgpt_usage = "Ver o uso do ChatGPT"
 
 [job.kind]
 media_search = "Busca nos acervos de mídia"
@@ -474,6 +478,10 @@ real_person = "O prompt nomeia uma pessoa real do dossiê do vídeo, por isso n�
 plan_limit = "O limite de uso do seu plano Claude foi atingido, então nada foi escrito. Espere o limite renovar ou rode esta tarefa com a sua chave de API."
 plan_credits_required = "O uso incluído no seu plano Claude acabou até você comprar créditos de uso na sua conta do Claude, então nada foi escrito. Compre créditos de uso e tente de novo, ou rode esta tarefa com a sua chave de API."
 api_credits_used_up = "O saldo de créditos da chave de API do Claude acabou, então nada foi escrito. Adicione créditos no Claude Console e tente de novo, ou rode esta tarefa no seu plano Claude."
+chatgpt_plan_limit = "O limite de uso do seu plano do ChatGPT foi atingido, então nada foi escrito. Veja o seu uso em Configurações › Uso no ChatGPT e tente mais tarde, ou rode esta tarefa com a sua chave de API da OpenAI."
+chatgpt_plan_cannot_take = "O seu plano do ChatGPT não aceita este tipo de pedido, então nada foi escrito. Rode esta tarefa com a sua chave de API da OpenAI."
+chatgpt_plan_not_on_its_own = "O Bardo não pode usar o seu plano do ChatGPT numa tarefa que você não começou, então nada foi enviado. Permita, ou comece a tarefa de novo você mesmo."
+openai_credits_used_up = "Os créditos ou o limite de gasto da chave de API da OpenAI acabaram, então nada foi escrito. Adicione créditos ou aumente o limite no painel da OpenAI e tente de novo, ou rode esta tarefa no seu plano do ChatGPT."
 
 [job.error]
 not_updated = "Não foi possível atualizar a tarefa. Tente de novo."
@@ -3155,6 +3163,16 @@ switch_to_plan = "Quando os créditos da API acabarem, usar o plano Claude"
 switch_to_key = "Quando o limite do plano for atingido, usar a chave de API"
 switches_hint = "As duas ficam desligadas até você ligar; com as duas desligadas o Bardo nunca troca de rota sozinho, e uma tarefa parada por um limite oferece a outra rota para aquela tarefa. A troca só move um pedido que foi recusado (nada escrito, nada cobrado) e o resto da tarefa dele. Ir para a chave é pago em dólares, depois da estimativa de preço e da checagem de orçamento de sempre."
 
+[openai_route]
+label = "Rota da OpenAI"
+hint = "Como o Bardo escreve os textos com a OpenAI. Chave de API: a API da OpenAI, paga em dólares pela sua chave. Plano do ChatGPT: o uso do seu próprio plano do ChatGPT, sem cobrança no Bardo. A pesquisa na web continua usando a chave de API."
+api_key = "Chave de API"
+chatgpt_plan = "Plano do ChatGPT"
+plan_needs_sign_in = "Entre com o ChatGPT acima primeiro: o plano pode ser escolhido depois de conectado."
+switch_to_plan = "Quando os créditos da API acabarem, usar o plano do ChatGPT"
+switch_to_key = "Quando o limite do plano for atingido, usar a chave de API"
+costs_plan_runs = "Plano do ChatGPT: {runs} execuções neste mês, sem cobrança. Pelos preços da API, custariam {value}."
+
 [claude_plan.limit]
 used_resets = "Limite do plano: {percent}% usado, renova às {time}."
 used = "Limite do plano: {percent}% usado."
@@ -4149,7 +4167,7 @@ body = "Dois planos não usam chave. O plano Higgsfield paga clipes com os créd
 
 [tour.keys.plan-chatgpt]
 title = "Planos com login"
-body = "Três planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano do ChatGPT paga os textos da OpenAI com o seu plano do ChatGPT: Fazer login abre a OpenAI no navegador, e Verificar prova que um pedido mínimo responde. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano, e as duas trocas dela dizem se a outra rota assume quando a primeira não pode pagar."
+body = "Três planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano do ChatGPT paga os textos da OpenAI com o seu plano do ChatGPT: Fazer login abre a OpenAI no navegador, Verificar prova que um pedido mínimo responde, e a Rota da OpenAI, mais abaixo, manda os textos da OpenAI para o plano, com duas trocas próprias. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano, e as duas trocas dela dizem se a outra rota assume quando a primeira não pode pagar."
 
 [tour.appearance]
 name = "Tour de Aparência"

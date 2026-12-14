@@ -535,14 +535,20 @@ pub enum LimitReason {
     /// credits in their Claude account (`credits_required`): no reset
     /// brings it back.
     UsageCreditsRequired,
+    /// The ChatGPT plan refused a part of the request the API key takes
+    /// (#572), such as JSON by schema: the request goes to the key under
+    /// the rules of a plan limit, by the switch or the user's click.
+    PlanCannotTake,
 }
 
 impl LimitReason {
-    /// Whether it is the Claude plan that cannot pay.
+    /// Whether it is the plan that cannot pay (or cannot take the request).
     pub fn is_plan(self) -> bool {
         matches!(
             self,
-            LimitReason::PlanLimit { .. } | LimitReason::UsageCreditsRequired
+            LimitReason::PlanLimit { .. }
+                | LimitReason::UsageCreditsRequired
+                | LimitReason::PlanCannotTake
         )
     }
 }

@@ -128,6 +128,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0124_claude_route_switches.sql"),
     include_str!("../migrations/0125_text_provider.sql"),
     include_str!("../migrations/0126_chatgpt_plan_on_its_own.sql"),
+    include_str!("../migrations/0127_openai_route.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's

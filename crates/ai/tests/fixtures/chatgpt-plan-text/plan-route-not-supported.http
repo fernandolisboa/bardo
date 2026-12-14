@@ -1,0 +1,5 @@
+HTTP/2 403 
+content-type: application/json
+x-request-id: req_fixture
+
+{"error":{"message":"POST /v1/chat/completions is not supported with ChatGPT plan usage.","type":"invalid_request_error","param":null,"code":"subscription_sharing_route_not_supported"}}

@@ -494,8 +494,12 @@ impl Bardo {
     }
 
     /// The route a job of this session ended on, when it was asked onto
-    /// the other route or switched to it (#549).
-    pub fn job_ran_on(&self, job: bardo_domain::JobId) -> Option<ClaudeRoute> {
+    /// the other route or switched to it (#549), with the plan of the
+    /// provider that wrote it: the Claude plan, or the ChatGPT plan (#572).
+    pub fn job_ran_on(
+        &self,
+        job: bardo_domain::JobId,
+    ) -> Option<(ClaudeRoute, bardo_domain::Provider)> {
         self.claude_route.ran_on(job)
     }
 

@@ -154,6 +154,11 @@ impl KeyRing {
         }
         let chosen = self.route.choice.text();
         let stand_in = crate::text_choice::stand_in(chosen)?;
+        // With the ChatGPT plan first and signed in, it counts as a saved
+        // OpenAI key (#572), as the Claude plan does for Claude's.
+        if self.route.chatgpt_counts_as_key() {
+            return Some(Ok(Some(stand_in)));
+        }
         Some(
             crate::text_choice::key_as_saved(self, owner, chosen.provider())
                 .map(|key| key.map(|_| stand_in)),

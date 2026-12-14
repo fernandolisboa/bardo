@@ -133,6 +133,19 @@ pub fn response_request(
     request: &TextRequest,
     model: &str,
 ) -> Result<HttpRequest, ProviderFailure> {
+    let mut body = response_body(request, model)?;
+    body["max_output_tokens"] = json!(max_output_tokens(request.effort, request.answer_tokens));
+    body["prompt_cache_options"] = json!({ "mode": "explicit" });
+    Ok(HttpRequest::post_json(RESPONSES_URL, body.to_string())
+        .header("authorization", format!("Bearer {}", key.expose())))
+}
+
+/// What every Responses request for `request` carries, on the key and on
+/// the ChatGPT plan (#572): the model, the instructions, the pictures and
+/// the task, streamed, not kept by OpenAI, the reasoning effort and the
+/// answer's format. The key's request adds the answer's room and the
+/// cache rule, which the plan refuses or does not name.
+pub(crate) fn response_body(request: &TextRequest, model: &str) -> Result<Value, ProviderFailure> {
     let (effort, _) = effort_settings(request.effort);
     let format = match &request.format {
         TextFormat::Prose => json!({ "type": "text" }),
@@ -164,19 +177,15 @@ pub fn response_request(
         }));
     }
     content.push(json!({ "type": "input_text", "text": request.prompt }));
-    let body = json!({
+    Ok(json!({
         "model": model,
         "instructions": request.instructions,
         "input": [{ "role": "user", "content": content }],
         "stream": true,
         "store": false,
-        "max_output_tokens": max_output_tokens(request.effort, request.answer_tokens),
         "reasoning": { "effort": effort },
         "text": { "format": format },
-        "prompt_cache_options": { "mode": "explicit" },
-    });
-    Ok(HttpRequest::post_json(RESPONSES_URL, body.to_string())
-        .header("authorization", format!("Bearer {}", key.expose())))
+    }))
 }
 
 /// Whether an error body is OpenAI's own: `{"error": {"message": ...}}`.
@@ -249,7 +258,24 @@ pub(crate) fn refused(response: &HttpResponse) -> ProviderFailure {
         _ if DECLINED.contains(&code.as_str()) => ProviderFailureKind::Declined,
         _ => ProviderFailureKind::Unexpected,
     };
-    ProviderFailure::new(kind, message)
+    let failure = ProviderFailure::new(kind, message);
+    match limit_of(&code) {
+        Some(reason) if kind == ProviderFailureKind::LimitReached => failure.limited(reason),
+        _ => failure,
+    }
+}
+
+/// Which limit a 429's code names (#572): credit, spend or usage used up,
+/// which the OpenAI route may move to the ChatGPT plan, or a rate limit,
+/// which passes by itself.
+pub(crate) fn limit_of(code: &str) -> Option<bardo_domain::LimitReason> {
+    if USED_UP.contains(&code) {
+        Some(bardo_domain::LimitReason::CreditsUsedUp)
+    } else if code == "rate_limit_exceeded" || code == "slow_down" {
+        Some(bardo_domain::LimitReason::RateLimit)
+    } else {
+        None
+    }
 }
 
 /// A request OpenAI said it started nothing of (a rate limit, an
@@ -436,10 +462,16 @@ fn arrived_whole(answer: &StreamedAnswer) -> Result<(), ProviderFailure> {
     match &answer.end {
         StreamEnd::Complete => Ok(()),
         // Nothing was generated: the same as the error's HTTP status.
-        StreamEnd::Failed { code, message } if !answer.started() => Err(ProviderFailure::new(
-            stream_error_kind(code),
-            detail(message, || code.clone()),
-        )),
+        StreamEnd::Failed { code, message } if !answer.started() => {
+            let kind = stream_error_kind(code);
+            let failure = ProviderFailure::new(kind, detail(message, || code.clone()));
+            Err(match limit_of(code) {
+                Some(reason) if kind == ProviderFailureKind::LimitReached => {
+                    failure.limited(reason)
+                }
+                _ => failure,
+            })
+        }
         StreamEnd::Failed { code, message } => Err(stopped_midway(&format!("{code}: {message}"))),
         StreamEnd::Broken(detail) if !answer.started() => Err(ProviderFailure::new(
             ProviderFailureKind::AnswerLost,
@@ -542,6 +574,33 @@ pub(crate) fn send_paid<T: Transport>(
     http: &HttpRequest,
     stop: &Stop,
 ) -> Result<Answered, ProviderFailure> {
+    send_paid_by(transport, backoff, sleep, http, stop, &KEY_RULES)
+}
+
+/// How a route reads OpenAI's refusals while sending (#572): which error
+/// bodies are OpenAI's own words, and which codes waiting does not lift.
+pub(crate) struct PaidRules {
+    pub(crate) own_words: crate::retry::OwnWords,
+    /// A 429 or an opening error with one of these codes is not sent
+    /// again, whatever its headers say.
+    pub(crate) never_wait: &'static [&'static str],
+}
+
+/// The API key's rules.
+const KEY_RULES: PaidRules = PaidRules {
+    own_words,
+    never_wait: &USED_UP,
+};
+
+/// [`send_paid`] under `rules`.
+pub(crate) fn send_paid_by<T: Transport>(
+    transport: &T,
+    backoff: &Backoff,
+    sleep: &Sleeper,
+    http: &HttpRequest,
+    stop: &Stop,
+    rules: &PaidRules,
+) -> Result<Answered, ProviderFailure> {
     let mut retry = 0;
     loop {
         if stop.asked() {
@@ -585,8 +644,8 @@ pub(crate) fn send_paid<T: Transport>(
         } else {
             let response = buffered(status, headers, body);
             let used_up = serde_json::from_str::<Value>(&response.body)
-                .is_ok_and(|body| USED_UP.contains(&error_code(&body).as_str()));
-            let wait = match PaidAnswer::of(status, response.body.as_bytes(), own_words) {
+                .is_ok_and(|body| rules.never_wait.contains(&error_code(&body).as_str()));
+            let wait = match PaidAnswer::of(status, response.body.as_bytes(), rules.own_words) {
                 PaidAnswer::Lost => return Err(lost_upstream(status)),
                 _ if status >= 500 && !may_resend => {
                     return Err(ProviderFailure::new(

@@ -1,0 +1,5 @@
+HTTP/2 403 
+content-type: application/json
+x-request-id: req_fixture
+
+{"detail":"Country, region, or territory not supported."}

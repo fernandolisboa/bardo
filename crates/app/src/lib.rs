@@ -65,6 +65,7 @@ mod narration_import;
 mod narrations;
 mod navigation;
 mod network_accounts;
+mod openai_route;
 mod originality;
 mod overview;
 mod packages;
@@ -291,6 +292,7 @@ pub use narrations::{
 };
 pub use navigation::{Destination, LibraryTab, NavEntry, NavSection, SettingsTab};
 pub use network_accounts::NetworkAccountError;
+pub use openai_route::ChatGptPlanWriter;
 pub use originality::ReuseNotice;
 pub use overview::{
     IdeasWaiting, NavCounts, NextAction, NextStep, OverviewView, Posts, StepEstimates, StepKind,
@@ -314,8 +316,8 @@ pub use placements::{
     AD_FILE, PlacementClip, PlacementError, PlacementReview, PlacementShape, placement_job_shapes,
 };
 pub use plans::{
-    CHATGPT_PLAN_ROUTE_ON, PlanCheck, PlanCheckResult, PlanConnect, PlanConnectResult, PlanConsent,
-    PlanError, PlanRevoke, PlanState, PlanStatus,
+    CHATGPT_PLAN_ROUTE_ON, OpenAiRouteError, OpenAiRouteView, PlanCheck, PlanCheckResult,
+    PlanConnect, PlanConnectResult, PlanConsent, PlanError, PlanRevoke, PlanState, PlanStatus,
 };
 pub use pointers::{
     OfferKind, PointerError, PointerMove, PointerOffer, PointerTarget, PointerView,
@@ -1189,6 +1191,11 @@ impl Bardo {
         let claude_card = claude_plan::ClaudePlanCard::new(providers.claude_code.as_ref());
         claude_route.set_first(profile.claude_route);
         claude_route.set_switches(profile.claude_switches);
+        // The OpenAI route (#572): read only while the ChatGPT plan is
+        // offered; without it OpenAI's text uses the key.
+        claude_route.set_openai_first(profile.openai_route);
+        claude_route.set_openai_switches(profile.openai_switches);
+        claude_route.set_plan_on_its_own(profile.chatgpt_plan_on_its_own);
         claude_route.set_program(
             profile
                 .claude_code_path
@@ -1257,7 +1264,7 @@ impl Bardo {
                 route: claude_route::ClaudeRouteHandle::default(),
                 ..cost_book.clone()
             };
-            Arc::new(move |request| book.key_may_pay(request))
+            Arc::new(move |provider, model, request| book.key_may_pay(provider, model, request))
         });
         let research_handler = NicheResearchHandler {
             owner: profile.id,
@@ -1461,6 +1468,18 @@ impl Bardo {
             Arc::clone(&providers.consent),
             redactor.clone(),
         );
+        // OpenAI's text on the ChatGPT plan (#572), in a build that offers
+        // the plan: its writer and the sign-in it writes with.
+        if let Some(writer) = &providers.others.chatgpt_plan
+            && plan_book
+                .sessions()
+                .offers(bardo_domain::Provider::ChatGptPlan)
+        {
+            let _ = claude_route.chatgpt.set(openai_route::ChatGptRoute {
+                writer: Arc::clone(writer),
+                sessions: plan_book.sessions().clone(),
+            });
+        }
         let clip_handler = ClipHandler {
             owner: profile.id,
             dossiers: Arc::clone(&dossiers),

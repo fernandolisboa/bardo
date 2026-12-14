@@ -5,7 +5,9 @@
 
 use std::time::Duration;
 
-use bardo_app::bardo_domain::{ClaudeRoute, Job, JobId, JobState, Progress as JobProgress};
+use bardo_app::bardo_domain::{
+    ClaudeRoute, Job, JobId, JobState, Progress as JobProgress, Provider,
+};
 use bardo_app::{
     Bardo, BudgetConsent, Control, JobActionError, JobGroups, ProjectFilter, Side, SpendEstimate,
     TestJob, Text, TourAnchor,
@@ -213,6 +215,20 @@ impl JobsPanel {
             }
             Err(error) => Some(error.message()),
         };
+        self.refresh(cx);
+        cx.notify();
+    }
+
+    /// Lets Bardo use the ChatGPT plan while it works on its own, and runs
+    /// the job it refused again (#572).
+    fn allow_plan_on_its_own(&mut self, id: JobId, cx: &mut Context<Self>) {
+        self.asking = None;
+        self.asking_other_route = false;
+        self.error = self
+            .bardo
+            .update(cx, |bardo, _| bardo.allow_plan_on_its_own_and_retry(id))
+            .err()
+            .map(|error| error.message());
         self.refresh(cx);
         cx.notify();
     }
@@ -492,6 +508,9 @@ impl JobsPanel {
                         (ClaudeRoute::ApiKey, Some(price)) => bardo
                             .text_with(Text::JobUseApiKeyPriced, &[("price", &bardo.money(price))]),
                         (ClaudeRoute::ApiKey, None) => tr(bardo, Text::JobUseApiKey).to_string(),
+                        (ClaudeRoute::Plan, _) if offer.plan == Provider::ChatGptPlan => {
+                            tr(bardo, Text::JobUseChatGptPlan).to_string()
+                        }
                         (ClaudeRoute::Plan, _) => tr(bardo, Text::JobUsePlan).to_string(),
                     };
                     buttons.push(
@@ -506,12 +525,41 @@ impl JobsPanel {
                         .into_any_element(),
                     );
                 }
+                // A job the ChatGPT plan refused while Bardo worked on its
+                // own: *Allow it* lets the plan take such jobs and runs it
+                // again (#572).
+                if offer.allow_on_its_own {
+                    buttons.push(
+                        kit::button(
+                            SharedString::from(format!("job-allow-plan-{id}")),
+                            tr(bardo, Text::JobAllowPlanOnItsOwn),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.allow_plan_on_its_own(id, cx)
+                        }))
+                        .into_any_element(),
+                    );
+                }
+                // OpenAI gives the plan's limit no reset time: the job
+                // points at where ChatGPT shows the usage.
+                if let Some(page) = offer.usage_page {
+                    buttons.push(
+                        kit::button(
+                            SharedString::from(format!("job-chatgpt-usage-{id}")),
+                            tr(bardo, Text::JobOpenChatGptUsage),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(move |_: &ClickEvent, _, cx| cx.open_url(page))
+                        .into_any_element(),
+                    );
+                }
                 buttons
             })
             .unwrap_or_default();
         // Which route wrote a job that was asked onto the other one or
         // switched: the first route needs no line.
-        let ran_on = bardo.job_ran_on(id).map(|route| {
+        let ran_on = bardo.job_ran_on(id).map(|(route, plan)| {
             div()
                 .text_caption()
                 .text_color(theme.muted_foreground)
@@ -519,6 +567,9 @@ impl JobsPanel {
                     bardo,
                     match route {
                         ClaudeRoute::ApiKey => Text::JobRanOnApiKey,
+                        ClaudeRoute::Plan if plan == Provider::ChatGptPlan => {
+                            Text::JobRanOnChatGptPlan
+                        }
                         ClaudeRoute::Plan => Text::JobRanOnPlan,
                     },
                 ))
