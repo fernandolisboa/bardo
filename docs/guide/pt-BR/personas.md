@@ -22,7 +22,7 @@ Uma persona global é usada por referência: salvá-la muda o narrador de todo c
 <a id="voice"></a>
 ## A voz
 
-**Escolher uma voz** lista as vozes de cada provedor cuja chave está salva, cada provedor sob o próprio título:
+**Escolher uma voz** lista as vozes de cada provedor com chave em Configurações, cada provedor sob o próprio título:
 
 - **ElevenLabs**: as vozes da sua conta na ElevenLabs, clones incluídos; cada uma tem uma prévia gratuita da ElevenLabs.
 - **Google**: as trinta vozes prontas do Gemini, cada uma com o seu caráter (*Bright*, *Firm*, *Warm*…). Elas não têm prévia gratuita: ouça uma amostra com seus ajustes ([Ouvir antes](#sample)). Clones e troca de voz ficam com a ElevenLabs.
