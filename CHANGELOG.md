@@ -4,7 +4,7 @@ What changed in each version of Bardo, newest first. Each version is a
 [release on GitHub](https://github.com/fernandolisboa/bardo/releases) with the
 installer, and its notes there are the section below.
 
-## Unreleased
+## 0.6.0
 
 ### Search
 
@@ -259,6 +259,136 @@ installer, and its notes there are the section below.
   language marks its composed scenes **Text in the source language** and
   **Check the cues** until their forms are saved again. The editor says
   when a cut leaves a composed scene while an element still moves.
+- **Objects that come back look the same** (#361): when the scene plan
+  shows an object in more than one scene (a cup, a car, a letter), it gets
+  a fixed description and a reference picture drawn once, before the first
+  scene that shows it, and every scene with it is drawn from that picture.
+  An object picked from the World is shown instead of being drawn again.
+- **Adjust a scene by chatting with AI** (#368, #369, #370, #380): a scene
+  opens a chat where you say in words what to change. Claude offers the
+  options, each with its price: a new image from the current one, a new
+  clip, the image edited and then a new clip, or, with a Gemini key, the
+  clip itself edited by Gemini Omni (for 3 to 15 second clips), which keeps
+  its motion and timing. Nothing paid runs before you confirm, and a new
+  image waits for review. The chat sits beside the scene, at the bottom of
+  the window or floating, as you choose.
+- **A bridge clip over an abrupt cut** (#363): in the editor, select the
+  clip after a cut and ask a video model that ends on a given frame for a
+  short clip from the last frame before the cut to the first after it. The
+  bridge covers half its length on each side and never adds time; preview
+  it in place, then **Use** lays it over the cut in one undoable edit, or
+  **Discard** drops it.
+
+### Learned styles
+
+- **Styles, a new place** (#382): after World in a project, and as a tab of
+  the Global library. It browses the catalog of visual styles and holds
+  **learned styles**: a name, a render line and six sections (Script,
+  Narration, Pacing, Visual, Music, Themes) that say how a kind of video is
+  made. Styles are shared like every library item.
+- **Learn a style from videos** (#384, #385, #386, #461): a new style
+  starts on two ways in, learn from videos or write by hand. Add up to
+  eight reference videos, as files of your own or links to public YouTube
+  videos, with the part to watch; Google's Gemini analyses each one and
+  Claude writes the style from the analyses. What it writes waits beside
+  each section for you to accept, edit or drop. The style opens under three
+  tabs (Text, Reference videos, Use and sharing), with **Save** pinned at
+  the foot of Text and on only while something changed.
+- **Add videos later and write again** (#388): a new reference video is
+  analysed alone and the style is written again from every analysis; each
+  waiting text shows what it changes, sentence by sentence. **Write again**
+  rewrites from the analyses the style already holds.
+- **Boards** (#389): adding a reference video can make a board, up to 12
+  stills of a file at the analysis's moments, or links to those moments of
+  a YouTube video. Stills stay on your computer.
+- **Use a style on a channel or a video** (#383, #387, #390): a channel can
+  hold a default learned style, and a video follows it, holds its own or
+  has none. The sections you switch on reach the script, the scene plan and
+  the music prompt; with **Visual** on, every scene picture, portrait and
+  thumbnail background is drawn in the style's learned look. A style's
+  suggested settings (format, captions, spoken word, transition and motion
+  on stills, each with what the analyses saw) can be applied to a channel
+  or to one video, which then keeps settings of its own.
+- **Themes in the line of a style** (#391): **Suggest in the line of a
+  style** on Themes has Claude propose ideas in the territory of a learned
+  style's Themes section, never retelling its reference videos' subjects.
+  Each idea shows the style's name. A plain **Suggest themes** sends what
+  it always sent.
+
+### Topic dossier
+
+- **A dossier for each video** (#435): a new, optional first stage for
+  narrated and loose videos holds what the video may say, marked as real
+  facts, myths and legends, or fiction. Entries are typed, edited, confirmed
+  or rejected by hand; the confirmed ones reach the script and the image
+  prompts, and no prompt to a model that draws or animates is sent while it
+  names one of the dossier's real people.
+- **Research in passes** (#436): **Research** has Claude search the web
+  for the topic in passes (overview, legends, open questions) and write
+  entries from the sources it read, which wait for you. Depth is Quick,
+  Full or Exhaustive, set in the new Settings › Dossier tab and per run,
+  with its ceiling and usual cost before you start.
+- **Story bible** (#437): for a video with fiction, Claude writes its
+  characters, places, events and rules, built on the facts you confirmed.
+  A confirmed fictional person or place can be saved to the World.
+- **Script checked against the dossier** (#438): each statement of the
+  script is tied to the entry that backs it, and unbacked statements or
+  myths told as fact are flagged on the Script stage. Nothing is locked.
+- **Found media** (#439, #440, #441, #460): the Media tab searches open
+  media banks (Wikimedia Commons, Openverse, NASA, and Pexels and Pixabay
+  with your key) for the video's terms, and lists candidates with their
+  source and licence. **Review the candidates** has a model with vision
+  rank them by fit and warn about watermarks and logos; you approve or
+  reject each. Footage you bring yourself is declared with its licence.
+- **Custom media banks** (#443): add a bank of your own from a YAML or JSON
+  description file in Settings › Media banks, tested before it is used.
+- **Found scenes in the plan** (#444): a scene can show an approved picture
+  or clip as it is, planned by Claude or picked on the Scenes stage. Found
+  scenes are never drawn or paid for. The render, upload and export reviews
+  show how much of the video is reused media.
+- **Attribution in every post** (#442): the credits a licence asks for go
+  into each network's description, and on screen when it asks for that;
+  **Check the pages again** on Publish reads the sources' licences once
+  more before you post.
+- **A finish for the whole cut** (#445): None, Neutral, Documentary, Aged,
+  Cinematic or Vivid grades drawn and found clips alike, as a channel
+  default or for one cut, with **Keep as it is** per clip.
+- **Follow-on clips** (#446): a drawn scene's clip can start from the last
+  frame of the scene before, and end on its own image with a model that
+  ends on a frame. Off unless you turn it on.
+
+### Claude on your own plan
+
+- **Claude text on your Claude plan** (#547, #548): Settings › API keys
+  gains a **Claude plan** card that finds the Claude Code installed on your
+  computer and checks that it is signed in to your Claude subscription, not
+  to an API key. **Claude route** then chooses where Bardo's Claude text
+  goes: the API key, as before, or your plan. Runs on the plan show in
+  Costs at no charge, beside what they would have cost on the API.
+- **Plan limits and switches** (#549): a refused request says why (rate
+  limit, credits used up, or the plan's limit with its reset time), and the
+  plan's limits show on the card, in Costs and in the jobs panel. Two
+  switches, both off by default, move a refused job to the other route;
+  moving to the key asks the price and budget question first.
+- **Research stays on the API key** (#550): research on the web, such as
+  the dossier's, always uses the Claude API key, because on the plan it
+  could be held neither to its sources nor to its limits. The card says
+  so.
+
+### Working on a video
+
+- **More room for a video's work** (#366): the video's settings are one
+  line of chips (narrator, format, length, visual style, mode and what the
+  video costs against its cap) with **Edit**, which opens every setting in
+  a popup. The line can be folded. Show folder, Archive and Delete are in
+  the **⋯** menu.
+- **One cost line per action** (#462): each paid button has one cost line
+  (the usual cost, then the ceiling), and a month's budget from 80% on is
+  named once per screen instead of under every button.
+- **Library forms with no project open** (#411, #464): Products, Narrators
+  and Styles save to the global library from the form's main button, with a
+  notice at the top, instead of a save button that stayed off with no
+  reason.
 
 ### Guide
 
@@ -270,17 +400,32 @@ installer, and its notes there are the section below.
   what it cost, **Copy**, **Delete** and a follow-up field. **Your questions**
   lists the saved conversations. **Ctrl+F1** and **Ask Bardo…** in the Guide
   menu open it; Settings › Appearance chooses the model.
+- **The Ask panel over any screen** (#423): **Ask Bardo** in the help menu
+  and **Ctrl+F1** open the same questions in a panel over the screen you
+  are on. **Show me** folds it to a bar with the step's number and **Next
+  step**, away from what is lit.
 
 ### Privacy
 
-- **The privacy policy is at version 3** (#422): it says what a question to
-  Ask Bardo sends to Anthropic and what Bardo never adds, and that questions
-  are kept on the computer. After updating, Bardo asks you to accept it again
-  in Settings › About before it uses YouTube. Until you do, scheduled YouTube
+- **The privacy policy is at version 14**: it now says what Bardo sends,
+  and only when you ask, for reference videos and YouTube links (to
+  Google's Gemini API), ideas in the line of a style, dossier research, the
+  story bible, the dossier check, the media review and found media in the
+  scene plan (to Anthropic's Claude), searches of the media banks, and Ask
+  Bardo questions. After updating, Bardo asks you to accept it again in
+  Settings › About before it uses YouTube. Until you do, scheduled YouTube
   uploads that Bardo publishes itself (in the app or with the background
-  agent) stop and ask for it, YouTube metrics are not read,
-  and YouTube connections are not confirmed. Videos already scheduled on
-  YouTube itself publish as planned.
+  agent) stop and ask for it, YouTube metrics are not read, and YouTube
+  connections are not confirmed. Videos already scheduled on YouTube itself
+  publish as planned.
+
+### Upgrading from 0.5.1
+
+The database updates itself on the first start; projects, styles, keys and
+connections carry over. The Workspace and Studio layouts are gone: a
+profile on either opens in **Bancada** with its theme, and Studio's scenes
+table is the table view. Accept the privacy policy again in Settings ›
+About before Bardo uses YouTube.
 
 ## 0.5.1
 
