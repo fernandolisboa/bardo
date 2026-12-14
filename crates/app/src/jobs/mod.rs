@@ -208,6 +208,34 @@ pub(crate) fn built_in_handlers(
     handlers
 }
 
+/// What a retried job's calls are checked against before it runs.
+enum PaidAgainst {
+    /// The provider's budget alone, for work of this project (or none).
+    Budget(Option<bardo_domain::ProjectId>),
+    /// The budget and the video's cap.
+    Video(bardo_domain::VideoProjectId),
+}
+
+/// How long after a plan limit's reset time a job waiting for it starts.
+const RESET_MARGIN: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// What a failed job that a Claude limit stopped offers (#549).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClaudeRouteOffer {
+    /// The other route, for this job only, when it can write now: a
+    /// saved key, or a Claude Code whose check did not fail.
+    pub other: Option<bardo_domain::ClaudeRoute>,
+    /// What the job would cost on the key, when Bardo can tell before it
+    /// runs.
+    pub price: Option<bardo_domain::Money>,
+    /// When the plan's limit resets, when the failure says and it is
+    /// still ahead.
+    pub resets_at: Option<std::time::SystemTime>,
+    /// Whether waiting for the reset helps: a plan limit, not a plan out
+    /// of included usage or a key out of credits.
+    pub waits_for_reset: bool,
+}
+
 impl JobActionError {
     /// What the jobs panel says when cancel or retry did not happen.
     pub fn message(&self) -> Text {
@@ -339,6 +367,129 @@ impl Bardo {
 
     /// `retry_job`, with the user's answer to what it asked.
     pub fn retry_job_with(&self, id: JobId, consent: BudgetConsent) -> Result<(), JobActionError> {
+        self.retry_job_at(id, consent, None)
+    }
+
+    /// What a failed job that a Claude limit stopped offers (#549,
+    /// ADR-0060 §4): the other Claude route for this job only, when that
+    /// route can write, and for a plan limit that named its reset, trying
+    /// again after it. `None` for any other job.
+    pub fn claude_route_offer(&self, job: &Job) -> Option<ClaudeRouteOffer> {
+        let failure = job.failure().filter(|_| job.state() == JobState::Failed)?;
+        let other = failure.kind.other_claude_route()?;
+        let project = job.origin().project;
+        let other_can_write = match other {
+            // A key of the user's, not the plan standing in for one.
+            bardo_domain::ClaudeRoute::ApiKey => matches!(
+                self.saved_key_state_for(project, bardo_domain::Provider::Claude),
+                crate::KeyState::Saved { .. }
+            ),
+            // A Claude Code in use whose check did not fail: one not
+            // checked in this session is checked before it writes.
+            bardo_domain::ClaudeRoute::Plan => {
+                let plan = self.claude_plan();
+                plan.in_use.is_some()
+                    && !plan.chosen_missing
+                    && plan.outcome.as_ref().is_none_or(|outcome| outcome.passed())
+            }
+        };
+        let price = (other_can_write && other == bardo_domain::ClaudeRoute::ApiKey)
+            .then(|| {
+                let (_, calls) = self.retry_calls_left(job)?;
+                let _on_key = crate::claude_route::for_job(Some(other));
+                match self.cost_book.price(&calls) {
+                    Ok((amount, false)) => Some(amount),
+                    _ => None,
+                }
+            })
+            .flatten();
+        Some(ClaudeRouteOffer {
+            other: other_can_write.then_some(other),
+            price,
+            resets_at: failure
+                .resets_at()
+                .filter(|at| *at > std::time::SystemTime::now()),
+            waits_for_reset: failure.kind == bardo_domain::JobFailureKind::PlanLimit,
+        })
+    }
+
+    /// Runs a failed job again on the other Claude route, for this job
+    /// only (#549): *Use the API key for this job* after a plan limit,
+    /// *Use the Claude plan for this job* after used-up API credits. The
+    /// next job starts on the first route again. On the key it asks first
+    /// as any retry of paid work does (`JobActionError::OverBudget`).
+    pub fn retry_job_on_other_route(
+        &self,
+        id: JobId,
+        consent: BudgetConsent,
+    ) -> Result<(), JobActionError> {
+        let other = self
+            .jobs()
+            .iter()
+            .find(|job| job.id() == id)
+            .and_then(|job| self.claude_route_offer(job))
+            .and_then(|offer| offer.other)
+            .ok_or(JobActionError::NotFound)?;
+        // What the retry would cost is asked as the job will run: on the
+        // other route.
+        let asked = {
+            let _on_other = crate::claude_route::for_job(Some(other));
+            self.retry_question_before(id, consent)
+        };
+        if let Some(estimate) = asked? {
+            return Err(JobActionError::OverBudget(Box::new(estimate)));
+        }
+        // Asked before it is queued, so its run finds it; taken back when
+        // it was not queued after all.
+        self.claude_route.ask_for(id, other);
+        self.retry_job_at(id, BudgetConsent::Confirmed, None)
+            .inspect_err(|_| self.claude_route.forget(id))
+    }
+
+    /// What `retry_job_on_other_route` would ask now, on that route.
+    pub fn other_route_question(&self, id: JobId) -> Option<SpendEstimate> {
+        let other = self
+            .jobs()
+            .iter()
+            .find(|job| job.id() == id)
+            .and_then(|job| self.claude_route_offer(job))
+            .and_then(|offer| offer.other)?;
+        let _on_other = crate::claude_route::for_job(Some(other));
+        self.retry_question(id)
+    }
+
+    fn retry_question_before(
+        &self,
+        id: JobId,
+        consent: BudgetConsent,
+    ) -> Result<Option<SpendEstimate>, JobActionError> {
+        Ok(self.retry_over_budget(id, consent)?)
+    }
+
+    /// Queues a job a plan limit stopped to run again once the limit has
+    /// reset (*Try again after the reset*, #549): at the time the plan
+    /// gave, or now when that has passed or was not given. It runs on the
+    /// first route, as any job does.
+    pub fn retry_job_after_reset(&self, id: JobId) -> Result<(), JobActionError> {
+        let resets_at = self
+            .jobs()
+            .iter()
+            .find(|job| job.id() == id)
+            .and_then(|job| job.failure().and_then(|failure| failure.resets_at()))
+            .filter(|at| *at > std::time::SystemTime::now())
+            // A little after, so the plan has reset when the run starts.
+            .map(|at| at + RESET_MARGIN);
+        self.claude_route.forget(id);
+        self.retry_job_at(id, BudgetConsent::Ask, resets_at)
+    }
+
+    /// `retry_job_with`, to start no earlier than `at`.
+    fn retry_job_at(
+        &self,
+        id: JobId,
+        consent: BudgetConsent,
+        at: Option<std::time::SystemTime>,
+    ) -> Result<(), JobActionError> {
         if let Some(restore) = self
             .jobs()
             .into_iter()
@@ -376,7 +527,7 @@ impl Bardo {
         if let Some(estimate) = self.retry_over_budget(id, consent)? {
             return Err(JobActionError::OverBudget(Box::new(estimate)));
         }
-        self.jobs.retry(id)
+        self.jobs.retry_at(id, at)
     }
 
     /// What running `id` again would ask now, without running it: `None`
@@ -410,49 +561,51 @@ impl Bardo {
         }) else {
             return Ok(None);
         };
+        Ok(match self.retry_calls_left(&job) {
+            Some((PaidAgainst::Budget(project), calls)) => {
+                self.check_budget_for(project, &calls, consent)?.err()
+            }
+            Some((PaidAgainst::Video(project), calls)) => {
+                self.check_video_budget(project, &calls, consent)?.err()
+            }
+            None => None,
+        })
+    }
+
+    /// The calls `job` still has to pay for when it runs again, and what
+    /// they are checked against; `None` for a job that says nothing
+    /// before it runs.
+    fn retry_calls_left(&self, job: &Job) -> Option<(PaidAgainst, Vec<crate::costs::PlannedCall>)> {
         // A product's sheet job belongs to no video: what it still has to
-        // pay for is checked against the provider's budget alone.
-        if let Some(calls) = self.sheet_calls_left(&job) {
-            return Ok(self
-                .check_budget_for(job.origin().project, &calls, consent)?
-                .err());
-        }
-        // Nor do a learned style's analyses.
-        if let Some(calls) = self.learning_calls_left(&job) {
-            return Ok(self
-                .check_budget_for(job.origin().project, &calls, consent)?
-                .err());
-        }
-        // Nor do a product's ad angles: Claude's proposal, when the job
-        // has yet to save one, and the ranking of what waits for it.
-        if let Some(calls) = self.ad_angle_calls_left(&job) {
-            return Ok(self
-                .check_budget_for(job.origin().project, &calls, consent)?
-                .err());
+        // pay for is checked against the provider's budget alone. Nor do
+        // a learned style's analyses; nor a product's ad angles (Claude's
+        // proposal, when the job has yet to save one, and the ranking of
+        // what waits for it); nor a product's concept image (#280).
+        let project = job.origin().project;
+        if let Some(calls) = self
+            .sheet_calls_left(job)
+            .or_else(|| self.learning_calls_left(job))
+            .or_else(|| self.ad_angle_calls_left(job))
+        {
+            return Some((PaidAgainst::Budget(project), calls));
         }
         // Nor does a help question (#421): the calls it has yet to pay
         // for, against the app's budget.
-        if let Some(calls) = self.help_calls_left(&job) {
-            return Ok(self.check_budget_for(None, &calls, consent)?.err());
+        if let Some(calls) = self.help_calls_left(job) {
+            return Some((PaidAgainst::Budget(None), calls));
         }
-        // Nor does a product's concept image (#280).
-        if let Some(calls) = self.concept_calls_left(&job) {
-            return Ok(self
-                .check_budget_for(job.origin().project, &calls, consent)?
-                .err());
+        if let Some(calls) = self.concept_calls_left(job) {
+            return Some((PaidAgainst::Budget(project), calls));
         }
-        let Some((project, calls)) = self
-            .images_left(&job)
-            .or_else(|| self.clips_left(&job))
-            .or_else(|| self.bridge_left(&job))
-            .or_else(|| self.backdrop_left(&job))
-            .or_else(|| self.script_calls_left(&job))
-            .or_else(|| self.dossier_calls_left(&job))
-            .or_else(|| self.media_review_calls_left(&job))
-        else {
-            return Ok(None);
-        };
-        Ok(self.check_video_budget(project, &calls, consent)?.err())
+        let (project, calls) = self
+            .images_left(job)
+            .or_else(|| self.clips_left(job))
+            .or_else(|| self.bridge_left(job))
+            .or_else(|| self.backdrop_left(job))
+            .or_else(|| self.script_calls_left(job))
+            .or_else(|| self.dossier_calls_left(job))
+            .or_else(|| self.media_review_calls_left(job))?;
+        Some((PaidAgainst::Video(project), calls))
     }
 }
 

@@ -375,6 +375,13 @@ failed_after = "Parou depois de {attempts} tentativas."
 cancel = "Cancelar"
 retry = "Tentar de novo"
 waits_until = "Aguarda até {when}"
+use_api_key = "Usar a chave de API nesta tarefa"
+use_api_key_priced = "Usar a chave de API nesta tarefa (cerca de {price})"
+use_plan = "Usar o plano Claude nesta tarefa"
+retry_after_reset = "Tentar de novo depois da renovação"
+retry_after_reset_at = "Tentar de novo depois da renovação ({time})"
+ran_on_api_key = "Esta tarefa rodou com a sua chave de API."
+ran_on_plan = "Esta tarefa rodou no seu plano Claude."
 
 [job.kind]
 media_search = "Busca nos acervos de mídia"
@@ -464,6 +471,9 @@ vision_models = "Os modelos de rosto, profundidade e máscara estão faltando, d
 out_of_date = "A narração foi feita de novo depois que estas cenas foram planejadas, então nada mais foi feito para elas. Na etapa Cenas, ajuste as cenas à narração ou planeje de novo (numa versão, posicione as cenas), e comece de novo."
 portrait_missing = "O retrato de uma pessoa ou a imagem de um objeto da cena está faltando ou não pôde ser enviado, e uma cena não é desenhada sem ele. Desenhe-o de novo em Pessoas nesta cena ou Objetos nesta cena, ou escolha ali desenhar sem ele, e depois desenhe a cena."
 real_person = "O prompt nomeia uma pessoa real do dossiê do vídeo, por isso não foi enviado. Tire o nome do prompt e mostre a pessoa pelo papel, pela época e pelo cenário, e tente de novo."
+plan_limit = "O limite de uso do seu plano Claude foi atingido, então nada foi escrito. Espere o limite renovar ou rode esta tarefa com a sua chave de API."
+plan_credits_required = "O uso incluído no seu plano Claude acabou até você comprar créditos de uso na sua conta do Claude, então nada foi escrito. Compre créditos de uso e tente de novo, ou rode esta tarefa com a sua chave de API."
+api_credits_used_up = "O saldo de créditos da chave de API do Claude acabou, então nada foi escrito. Adicione créditos no Claude Console e tente de novo, ou rode esta tarefa no seu plano Claude."
 
 [job.error]
 not_updated = "Não foi possível atualizar a tarefa. Tente de novo."
@@ -3099,6 +3109,19 @@ plan = "Plano Claude"
 plan_needs_check = "Confira o plano Claude acima primeiro: ele pode ser escolhido depois que uma conferência passar."
 not_saved = "Não foi possível guardar esta escolha. Tente de novo."
 costs_plan_runs = "Plano Claude: {runs} execuções neste mês, sem cobrança. Pelos preços da API, custariam {value}."
+switches_label = "Quando uma rota não puder pagar"
+switch_to_plan = "Quando os créditos da API acabarem, usar o plano Claude"
+switch_to_key = "Quando o limite do plano for atingido, usar a chave de API"
+switches_hint = "As duas ficam desligadas até você ligar; com as duas desligadas o Bardo nunca troca de rota sozinho, e uma tarefa parada por um limite oferece a outra rota para aquela tarefa. A troca só move um pedido que foi recusado (nada escrito, nada cobrado) e o resto da tarefa dele. Ir para a chave é pago em dólares, depois da estimativa de preço e da checagem de orçamento de sempre."
+
+[claude_plan.limit]
+used_resets = "Limite do plano: {percent}% usado, renova às {time}."
+used = "Limite do plano: {percent}% usado."
+resets = "Limite do plano: renova às {time}."
+refused = "O limite do seu plano Claude foi atingido: o Claude Code recusou a última execução."
+near = "Seu plano Claude está perto do limite."
+credits_required = "O uso incluído no seu plano Claude acabou até você comprar créditos de uso na sua conta do Claude."
+usage_credits_on = "Os créditos de uso estão ligados na sua conta do Claude, então o plano pode cobrar além do limite. O Bardo não liga nem desliga isso."
 
 [consent_page]
 done = "O Bardo está conectado. Pode fechar esta aba."
@@ -4081,7 +4104,7 @@ body = "As chaves vão para o Gerenciador de Credenciais do Windows, na sua cont
 
 [tour.keys.plan]
 title = "Planos com login"
-body = "Dois planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano."
+body = "Dois planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano, e as duas trocas dela dizem se a outra rota assume quando a primeira não pode pagar."
 
 [tour.appearance]
 name = "Tour de Aparência"

@@ -597,8 +597,50 @@ pub(crate) struct Paying {
     note: Option<(crate::jobs::PaidCallLog, JobId)>,
 }
 
+/// The paid call this thread is about to send, as [`CostBook::paying`]
+/// noted it: what the Claude route prices before it moves the request to
+/// the key, and the note it corrects when the request moves (#549).
+struct Sending {
+    call: PlannedCall,
+    project: Option<VideoProjectId>,
+    /// The note on the job, when one was kept.
+    noted: Option<(crate::jobs::PaidCallLog, JobId, InFlight)>,
+}
+
+thread_local! {
+    static SENDING: std::cell::RefCell<Option<Sending>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Corrects the note of the Claude text call this thread is sending: the
+/// Claude route moves it to `provider` (#549), so a run cut short before
+/// the answer records it where it went. `Err` when the note was not
+/// kept (the job is stopping), so the request is not moved.
+pub(crate) fn in_flight_moved_to(provider: Provider) -> Result<(), String> {
+    SENDING.with(|sending| {
+        let mut sending = sending.borrow_mut();
+        let Some((log, job, note)) = sending.as_mut().and_then(|s| s.noted.as_mut()) else {
+            return Ok(());
+        };
+        let claude = [Provider::Claude.code(), Provider::ClaudePlan.code()];
+        if !claude.contains(&note.provider.as_str()) || note.provider == provider.code() {
+            return Ok(());
+        }
+        let mut moved = note.clone();
+        moved.provider = provider.code().to_owned();
+        moved.key_project = crate::project_keys::payer_used(provider)
+            .and_then(KeyPayer::project)
+            .map(|id| id.to_string());
+        let text = serde_json::to_string(&moved).map_err(|error| error.to_string())?;
+        log.note(*job, Some(text))
+            .map_err(|error| format!("the paid call's note was not kept ({error})"))?;
+        *note = moved;
+        Ok(())
+    })
+}
+
 impl Drop for Paying {
     fn drop(&mut self) {
+        SENDING.with(|sending| sending.borrow_mut().take());
         if let Some((log, job)) = self.note.take()
             && let Err(error) = log.note(job, None)
         {
@@ -652,7 +694,23 @@ impl crate::JobHandler for SentOnce {
                 "stopped before the paid call left by an earlier run was recorded",
             )),
             Some(note) => Err(self.costs.record_cut_short(cx.id(), note)),
-            None => self.handler.run(payload, cx),
+            None => {
+                // This run's Claude text is one job's (#549): on the
+                // route the user asked for it, if they did, and on one
+                // route from a switch on. Its failure says which Claude
+                // limit stopped it.
+                let id = cx.id();
+                let _route = crate::claude_route::for_job(self.costs.route.asked_for(id));
+                let result = self.handler.run(payload, cx);
+                self.costs.route.note_ran_on(id);
+                match result {
+                    Ok(()) => {
+                        self.costs.route.forget(id);
+                        Ok(())
+                    }
+                    Err(failure) => Err(crate::claude_route::job_failure(failure)),
+                }
+            }
         }
     }
 
@@ -681,13 +739,13 @@ pub(crate) struct PaidCall<'a> {
 
 impl CostBook {
     /// `call` as the Claude route will send it: a Claude text call is the
-    /// Claude plan's while the plan comes first. Web research stays on the
-    /// key (#550).
+    /// Claude plan's while the plan comes first, or once this thread's job
+    /// is on the plan (#549). Web research stays on the key (#550).
     pub(crate) fn routed(&self, call: &PlannedCall) -> PlannedCall {
         let mut call = call.clone();
         if call.provider == Provider::Claude
             && !call.on_the_web
-            && self.route.first() == bardo_domain::ClaudeRoute::Plan
+            && self.route.now() == bardo_domain::ClaudeRoute::Plan
         {
             call.provider = Provider::ClaudePlan;
         }
@@ -816,8 +874,16 @@ impl CostBook {
         project: Option<VideoProjectId>,
     ) -> Result<Paying, bardo_domain::JobFailure> {
         let Some(log) = self.in_flight.get() else {
+            SENDING.with(|sending| {
+                *sending.borrow_mut() = Some(Sending {
+                    call: call.clone(),
+                    project,
+                    noted: None,
+                });
+            });
             return Ok(Paying { note: None });
         };
+        let planned = call;
         let call = &self.routed(call);
         let usage = self.typical(call).unwrap_or_else(|error| {
             tracing::warn!("could not read past costs to note a paid call: {error}");
@@ -852,6 +918,13 @@ impl CostBook {
                 "the paid call was not sent: its note was not kept ({error})"
             ))
         })?;
+        SENDING.with(|sending| {
+            *sending.borrow_mut() = Some(Sending {
+                call: planned.clone(),
+                project,
+                noted: Some((log.clone(), job, note)),
+            });
+        });
         Ok(Paying {
             note: Some((log.clone(), job)),
         })
@@ -1117,12 +1190,21 @@ impl CostBook {
         calls: &[PlannedCall],
         payer: &dyn Fn(Provider) -> KeyPayer,
     ) -> Result<SpendEstimate, RepositoryError> {
+        self.estimate_of(&self.paid_calls(calls), payer)
+    }
+
+    /// `estimate` of calls already settled on their provider.
+    fn estimate_of(
+        &self,
+        paid: &[PlannedCall],
+        payer: &dyn Fn(Provider) -> KeyPayer,
+    ) -> Result<SpendEstimate, RepositoryError> {
         let rates = self.rates()?;
         let spend = self.month_spend(Month::of(SystemTime::now()))?;
         let budgets = self.budgets()?;
         let mut providers: Vec<ProviderEstimate> = Vec::new();
         let mut unpriced: Vec<(Provider, String)> = Vec::new();
-        for call in &self.paid_calls(calls) {
+        for call in paid {
             let amount = rates.price(call.provider, &call.model, &self.planned(call, &rates)?);
             let model = (call.provider, call.model.to_string());
             if amount.is_none() && !unpriced.contains(&model) {
@@ -1164,6 +1246,85 @@ impl CostBook {
             cap: None,
             unpriced,
         })
+    }
+}
+
+impl CostBook {
+    /// Whether the Claude API key may pay `request`, which the Claude
+    /// plan refused (#549, ADR-0060 §4): the estimate and budget check any
+    /// paid text call passes before it is sent, made now because the job
+    /// was started as the plan's, at no charge. `Err` says why not (in
+    /// English, for the job's failure): the call would reach Claude's
+    /// budget this month or pass its video's cap, has no price, or could
+    /// not be priced at all.
+    ///
+    /// The call is the one this thread noted with [`CostBook::paying`];
+    /// one sent without a note is priced at the most its request allows.
+    /// The video's cap is the one of the video's own format; a video that
+    /// takes its format from the channel is held to the default format's,
+    /// which is the lower one.
+    pub(crate) fn key_may_pay(&self, request: &TextRequest) -> Result<(), String> {
+        let (mut call, project) = SENDING
+            .with(|sending| {
+                sending
+                    .borrow()
+                    .as_ref()
+                    .filter(|sending| {
+                        matches!(
+                            sending.call.provider,
+                            Provider::Claude | Provider::ClaudePlan
+                        ) && !sending.call.on_the_web
+                    })
+                    .map(|sending| (sending.call.clone(), sending.project))
+            })
+            .unwrap_or_else(|| {
+                let most = Metered {
+                    output_tokens: u64::from(bardo_ai::claude::max_tokens(
+                        request.effort,
+                        request.answer_tokens,
+                    )),
+                    ..Metered::default()
+                };
+                let call = PlannedCall::text(CostPurpose::Script, request)
+                    .with_model(bardo_ai::claude::model_id(request.model));
+                let input = call.known(Metered::default()).input_tokens;
+                (
+                    call.with_ceiling(Metered {
+                        input_tokens: input,
+                        ..most
+                    }),
+                    None,
+                )
+            });
+        call.provider = Provider::Claude;
+        let payer = crate::project_keys::payer_used(Provider::Claude).unwrap_or(KeyPayer::App);
+        let unknown = |error: RepositoryError| format!("its price could not be checked ({error})");
+        let estimate = self.estimate_of(&[call], &|_| payer).map_err(unknown)?;
+        if estimate.is_partial() {
+            return Err("it has no price in the rate table".to_owned());
+        }
+        if estimate.level() == BudgetLevel::Reached {
+            return Err("it would reach Claude's budget this month".to_owned());
+        }
+        if let Some(project) = project
+            && let Some(video) = self.themes.project(project).map_err(unknown)?
+            && let Some(cap) = video
+                .spend_cap
+                .amount(video.format(bardo_domain::VideoFormat::default()))
+        {
+            let rates = self.rates().map_err(unknown)?;
+            let spent: Money = self
+                .costs
+                .project_costs(project)
+                .map_err(unknown)?
+                .into_iter()
+                .map(|record| record.priced_with(&rates).cost.amount())
+                .sum();
+            if spent.saturating_add(estimate.total()) > cap {
+                return Err("it would pass the video's spending cap".to_owned());
+            }
+        }
+        Ok(())
     }
 }
 

@@ -17,8 +17,8 @@ use bardo_ai::http::{
 };
 use bardo_ai::idle::Watched;
 use bardo_domain::{
-    ApiKey, BilledUse, ImageFormat, Metered, Provider, ProviderFailureKind, Stop, TextEffort,
-    TextFormat, TextGenerator, TextImage, TextModel, TextRequest, TokenUsage,
+    ApiKey, BilledUse, ImageFormat, LimitReason, Metered, Provider, ProviderFailureKind, Stop,
+    TextEffort, TextFormat, TextGenerator, TextImage, TextModel, TextRequest, TokenUsage,
 };
 use common::{Scripted, fixture, recording_sleeper};
 use serde_json::json;
@@ -1077,6 +1077,42 @@ fn an_empty_balance_is_a_limit() {
         .unwrap_err();
     assert_eq!(failure.kind, ProviderFailureKind::LimitReached);
     assert!(failure.detail.contains("credit balance"));
+    assert_eq!(failure.limit, Some(LimitReason::CreditsUsedUp));
+    assert!(failure.refused_unbilled());
+}
+
+#[test]
+fn a_billing_error_is_used_up_credits_and_a_rate_limit_is_not() {
+    // As an error in the place of the answer.
+    let billing = error_event("billing_error", "Your account has a billing issue.");
+    let failure = scripted(vec![HttpResponse::new(200, billing)])
+        .generate(&key(), &json_request())
+        .unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::LimitReached);
+    assert_eq!(failure.limit, Some(LimitReason::CreditsUsedUp));
+
+    // By its status, with and without a body that names it.
+    let body = r#"{"type":"error","error":{"type":"billing_error","message":"Payment required."}}"#;
+    for answer in [HttpResponse::new(402, body), HttpResponse::new(402, "")] {
+        let failure = scripted(vec![answer])
+            .generate(&key(), &json_request())
+            .unwrap_err();
+        assert_eq!(failure.kind, ProviderFailureKind::LimitReached);
+        assert_eq!(failure.limit, Some(LimitReason::CreditsUsedUp));
+        assert!(failure.refused_unbilled());
+    }
+
+    // A rate limit that lasts is a limit that passes by itself.
+    let failure = generator(&["messages-rate-limited"; 4])
+        .generate(&key(), &json_request())
+        .unwrap_err();
+    assert_eq!(failure.limit, Some(LimitReason::RateLimit));
+
+    // Another failure names no limit.
+    let failure = generator(&["messages-rejected"])
+        .generate(&key(), &json_request())
+        .unwrap_err();
+    assert_eq!(failure.limit, None);
 }
 
 #[test]

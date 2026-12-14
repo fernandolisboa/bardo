@@ -1,6 +1,7 @@
 use std::fmt;
 use std::str::FromStr;
 use std::sync::Arc;
+use std::time::SystemTime;
 
 use zeroize::Zeroize;
 
@@ -493,6 +494,40 @@ pub struct ProviderFailure {
     /// planned for: the Claude plan, for a text request the Claude route
     /// sent there (ADR-0060). Costs records what it billed under it.
     pub provider: Option<Provider>,
+    /// Which limit stopped the call, when the provider's answer tells
+    /// (#549): only with [`ProviderFailureKind::LimitReached`], and only
+    /// from the Claude routes so far.
+    pub limit: Option<LimitReason>,
+}
+
+/// Which limit stopped a call (#549, ADR-0060). The Claude route acts on
+/// it: a rate limit passes by itself, used-up API credits may move the
+/// request to the Claude plan, and a plan limit may move it to the key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LimitReason {
+    /// The API's rate limit (`rate_limit_error`, a 429): it passes by
+    /// itself and never switches routes.
+    RateLimit,
+    /// The API key's credit balance is used up (`billing_error`, a
+    /// credit-balance message).
+    CreditsUsedUp,
+    /// The Claude plan's usage limit is reached, until `resets_at` when
+    /// Claude Code says.
+    PlanLimit { resets_at: Option<SystemTime> },
+    /// The plan's included usage is gone until the user buys usage
+    /// credits in their Claude account (`credits_required`): no reset
+    /// brings it back.
+    UsageCreditsRequired,
+}
+
+impl LimitReason {
+    /// Whether it is the Claude plan that cannot pay.
+    pub fn is_plan(self) -> bool {
+        matches!(
+            self,
+            LimitReason::PlanLimit { .. } | LimitReason::UsageCreditsRequired
+        )
+    }
 }
 
 /// What a provider's answer says a call used, and so billed.
@@ -510,7 +545,21 @@ impl ProviderFailure {
             detail: detail.into(),
             billed: None,
             provider: None,
+            limit: None,
         }
+    }
+
+    /// The same failure, stopped by `reason`.
+    pub fn limited(mut self, reason: LimitReason) -> Self {
+        self.limit = Some(reason);
+        self
+    }
+
+    /// Whether the provider refused the request before doing any of it:
+    /// a limit with its reason and nothing billed. Only such a request
+    /// may be sent on the other Claude route (#549).
+    pub fn refused_unbilled(&self) -> bool {
+        self.kind == ProviderFailureKind::LimitReached && self.billed.is_none()
     }
 
     /// The same failure, as `provider`'s.

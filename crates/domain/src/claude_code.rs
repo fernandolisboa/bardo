@@ -148,6 +148,90 @@ pub enum ClaudeCodeFailureKind {
 pub struct ClaudeCodeFailure {
     pub kind: ClaudeCodeFailureKind,
     pub detail: String,
+    /// What the run's last `rate_limit_event` said, when it had one: a
+    /// refused limit's reset time and whether usage credits are needed.
+    pub limit: Option<PlanLimit>,
+}
+
+/// Where the plan's usage stands, as a `rate_limit_event` puts it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PlanLimitStatus {
+    /// Within the limit (`allowed`).
+    Allowed,
+    /// Near the limit: the run went on (`allowed_warning`).
+    Warning,
+    /// At the limit: the run was refused (`rejected`).
+    Refused,
+}
+
+/// The plan's limit as Claude Code last reported it (#549): one
+/// `rate_limit_event`, kept as it came. The event does not say which of
+/// the plan's windows (five-hour, weekly) it is about, so neither does
+/// Bardo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct PlanLimit {
+    pub status: PlanLimitStatus,
+    /// How much of the limit is used, in percent (`utilization`, a
+    /// fraction, rounded), when given.
+    pub used_percent: Option<u8>,
+    /// When the limit resets (`resetsAt`), when given.
+    pub resets_at: Option<SystemTime>,
+    /// The plan's included usage is gone until the user buys usage
+    /// credits (`errorCode: credits_required`).
+    pub usage_credits_required: bool,
+    /// Whether the account has usage credits turned on, so the plan may
+    /// bill past its limit (`overageEnabled`): reported with a warning
+    /// only.
+    pub usage_credits_on: Option<bool>,
+}
+
+impl PlanLimit {
+    /// Reads `rate_limit_info` from its fields as Claude Code names them.
+    /// A status this Bardo does not know reads as nothing, so a later
+    /// Claude Code never refuses or warns by a word Bardo guessed at.
+    pub fn from_event(
+        status: &str,
+        utilization: Option<f64>,
+        resets_at_seconds: Option<u64>,
+        error_code: Option<&str>,
+        overage_enabled: Option<bool>,
+    ) -> Option<Self> {
+        let status = match status {
+            "allowed" => PlanLimitStatus::Allowed,
+            "allowed_warning" => PlanLimitStatus::Warning,
+            "rejected" => PlanLimitStatus::Refused,
+            _ => return None,
+        };
+        Some(Self {
+            status,
+            used_percent: utilization
+                .filter(|used| used.is_finite() && *used >= 0.0)
+                .map(|used| (used * 100.0).round().min(100.0) as u8),
+            resets_at: resets_at_seconds
+                .filter(|seconds| *seconds > 0)
+                .map(|seconds| SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(seconds)),
+            usage_credits_required: status == PlanLimitStatus::Refused
+                && error_code == Some("credits_required"),
+            usage_credits_on: overage_enabled,
+        })
+    }
+
+    /// The reason a call this limit refused failed for.
+    pub fn reason(&self) -> crate::LimitReason {
+        if self.usage_credits_required {
+            crate::LimitReason::UsageCreditsRequired
+        } else {
+            crate::LimitReason::PlanLimit {
+                resets_at: self.resets_at,
+            }
+        }
+    }
+
+    /// The same report once `now` is past its reset: a limit that has
+    /// reset says nothing any more.
+    pub fn still_holds(&self, now: SystemTime) -> bool {
+        self.resets_at.is_none_or(|at| at > now)
+    }
 }
 
 impl ClaudeCodeFailure {
@@ -155,6 +239,7 @@ impl ClaudeCodeFailure {
         Self {
             kind,
             detail: detail.into(),
+            limit: None,
         }
     }
 }
@@ -191,6 +276,36 @@ pub trait ClaudeCode: Send + Sync {
         request: &crate::TextRequest,
         stop: &crate::Stop,
     ) -> Result<crate::GeneratedText, crate::ProviderFailure>;
+
+    /// The plan's limit as the latest run of this session reported it
+    /// (#549); `None` before any run said. Reads what is kept: it starts
+    /// nothing.
+    fn plan_limit(&self) -> Option<PlanLimit> {
+        None
+    }
+}
+
+/// When the other Claude route takes over a request the first one
+/// refused (#549, ADR-0060 §4): one setting for each direction, both off
+/// unless the user turns them on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct ClaudeRouteSwitches {
+    /// *When the API credits run out, use the Claude plan*: spends no
+    /// money.
+    pub to_plan: bool,
+    /// *When the plan's limit is reached, use the API key*: spends money,
+    /// so it passes the price estimate and the budget check first.
+    pub to_key: bool,
+}
+
+impl ClaudeRoute {
+    /// The other route.
+    pub fn other(self) -> Self {
+        match self {
+            ClaudeRoute::ApiKey => ClaudeRoute::Plan,
+            ClaudeRoute::Plan => ClaudeRoute::ApiKey,
+        }
+    }
 }
 
 /// How Bardo reaches Claude for text (#548, ADR-0060): which route comes
@@ -257,6 +372,73 @@ mod tests {
             ClaudeRoute::from_code("something-later"),
             ClaudeRoute::ApiKey
         );
+    }
+
+    #[test]
+    fn a_limit_event_is_read_as_it_comes() {
+        let at = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_797_785_400);
+        let warned = PlanLimit::from_event(
+            "allowed_warning",
+            Some(0.624),
+            Some(1_797_785_400),
+            None,
+            Some(true),
+        )
+        .unwrap();
+        assert_eq!(warned.status, PlanLimitStatus::Warning);
+        assert_eq!(warned.used_percent, Some(62));
+        assert_eq!(warned.resets_at, Some(at));
+        assert_eq!(warned.usage_credits_on, Some(true));
+        assert!(!warned.usage_credits_required);
+
+        let refused = PlanLimit::from_event("rejected", Some(1.7), None, None, None).unwrap();
+        assert_eq!(refused.used_percent, Some(100));
+        assert_eq!(
+            refused.reason(),
+            crate::LimitReason::PlanLimit { resets_at: None }
+        );
+        let credits =
+            PlanLimit::from_event("rejected", None, Some(5), Some("credits_required"), None)
+                .unwrap();
+        assert_eq!(credits.reason(), crate::LimitReason::UsageCreditsRequired);
+        // Only a refusal needs credits, and an unknown status says nothing.
+        let allowed = PlanLimit::from_event(
+            "allowed",
+            Some(f64::NAN),
+            None,
+            Some("credits_required"),
+            None,
+        )
+        .unwrap();
+        assert!(!allowed.usage_credits_required);
+        assert_eq!(allowed.used_percent, None);
+        assert_eq!(
+            PlanLimit::from_event("throttled", None, None, None, None),
+            None
+        );
+    }
+
+    #[test]
+    fn a_limit_past_its_reset_no_longer_holds() {
+        let at = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(100);
+        let limit = PlanLimit::from_event("rejected", None, Some(100), None, None).unwrap();
+        assert!(limit.still_holds(at - std::time::Duration::from_secs(1)));
+        assert!(!limit.still_holds(at));
+        let open = PlanLimit::from_event("rejected", None, None, None, None).unwrap();
+        assert!(open.still_holds(at));
+    }
+
+    #[test]
+    fn both_switches_start_off() {
+        assert_eq!(
+            ClaudeRouteSwitches::default(),
+            ClaudeRouteSwitches {
+                to_plan: false,
+                to_key: false
+            }
+        );
+        assert_eq!(ClaudeRoute::Plan.other(), ClaudeRoute::ApiKey);
+        assert_eq!(ClaudeRoute::ApiKey.other(), ClaudeRoute::Plan);
     }
 
     #[test]

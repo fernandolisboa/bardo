@@ -55,3 +55,14 @@ record them:
 | `sign-in-expired` | An error result with status 401 after the request was written. |
 | `model-missing` | An error result with status 404 for the model asked for. |
 | `writing-slowly` | A run that sleeps after its first delta, for the stop and idle watches. |
+
+Written on 2026-12-13 for the plan's limits (#549), from the Agent SDK's
+TypeScript reference for `SDKRateLimitEvent` (`status`, `resetsAt`,
+`utilization`, `errorCode`, `canUserPurchaseCredits`,
+`hasChargeableSavedPaymentMethod`, `overageEnabled`); the real-plan
+checks (#233) record them:
+
+| Scenario | What it shows |
+| --- | --- |
+| `limit-warning` | `write-prose` with an `allowed_warning` event at 87% and `overageEnabled`: the text is written and the warning kept. |
+| `credits-required` | A refused event with `errorCode: credits_required` and no reset time: the plan's included usage is gone until usage credits are bought. |

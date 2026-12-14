@@ -9,15 +9,26 @@
 //! counts as a saved Claude key wherever a feature asks for one (as the
 //! Higgsfield plan does, ADR-0028 §1): the job handlers read the key
 //! through the key ring, which hands them [`plan_key`] in place of a key
-//! that is not saved. Nothing switches routes by itself yet (#549).
+//! that is not saved.
+//!
+//! The other route takes over a request only when the user said so
+//! (#549): by a setting for that direction, or by asking for it on a job
+//! that failed. A switch covers a request the first route refused before
+//! doing any of it (nothing billed) and the rest of that job; the next
+//! job starts on the first route again. Moving to the key passes the
+//! price estimate and the budget check first. What a run of a job knows
+//! about its route is kept for its thread ([`for_job`]).
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
+use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, ClaudeCode, ClaudeRoute, GeneratedText, Provider, ProviderFailure, ProviderFailureKind,
-    Stop, TextGenerator, TextRequest, WebResearcher,
+    ApiKey, ClaudeCode, ClaudeRoute, ClaudeRouteSwitches, GeneratedText, JobFailure, JobId,
+    LimitReason, PlanLimitStatus, Provider, ProviderFailure, ProviderFailureKind, Stop,
+    TextGenerator, TextRequest, WebResearcher,
 };
 
 use crate::claude_plan::ClaudePlanOutcome;
@@ -44,6 +55,95 @@ pub(crate) struct ClaudeRouteHandle {
     now: Arc<RwLock<RouteNow>>,
     /// One check before a plan run at a time.
     checking: Arc<Mutex<()>>,
+    /// Whether the API key may pay a request the plan refused: the price
+    /// estimate and the budget check ([`crate::costs::CostBook`]), set
+    /// once the cost book exists. Without it nothing moves to the key.
+    key_may_pay: Arc<OnceLock<KeyMayPay>>,
+}
+
+/// Says whether the key may pay `request` now, or why not (English, for
+/// the job's failure).
+pub(crate) type KeyMayPay = Arc<dyn Fn(&TextRequest) -> Result<(), String> + Send + Sync>;
+
+/// What the running job's thread knows about its Claude route.
+#[derive(Default)]
+struct JobRoute {
+    /// The route of this job once it is settled: the one the user asked
+    /// for on the failed job, or the one a switch moved it to. Nothing
+    /// switches a second time.
+    settled: Option<ClaudeRoute>,
+    /// The limit the last Claude text request of this run failed for,
+    /// with the failure's detail, so the job's failure can say which.
+    stopped_by: Option<(LimitReason, String)>,
+}
+
+thread_local! {
+    static JOB: RefCell<Option<JobRoute>> = const { RefCell::new(None) };
+}
+
+/// Marks this thread as a job's run until dropped. Not `Send`: the mark
+/// belongs to the thread that made it.
+pub(crate) struct JobRouteScope {
+    previous: Option<JobRoute>,
+    _thread: std::marker::PhantomData<*const ()>,
+}
+
+impl Drop for JobRouteScope {
+    fn drop(&mut self) {
+        let previous = self.previous.take();
+        JOB.with(|job| *job.borrow_mut() = previous);
+    }
+}
+
+/// Runs this thread's Claude text as one job's until the returned guard
+/// is dropped: on `asked` when the user asked for that route for this
+/// job, else on the first route until a switch moves the job.
+pub(crate) fn for_job(asked: Option<ClaudeRoute>) -> JobRouteScope {
+    let previous = JOB.with(|job| {
+        job.borrow_mut().replace(JobRoute {
+            settled: asked,
+            stopped_by: None,
+        })
+    });
+    JobRouteScope {
+        previous,
+        _thread: std::marker::PhantomData,
+    }
+}
+
+/// The route this thread's job is settled on, if it is.
+fn settled() -> Option<ClaudeRoute> {
+    JOB.with(|job| job.borrow().as_ref().and_then(|job| job.settled))
+}
+
+fn settle(route: ClaudeRoute) {
+    JOB.with(|job| {
+        if let Some(job) = job.borrow_mut().as_mut() {
+            job.settled = Some(route);
+        }
+    });
+}
+
+fn note_stopped_by(stopped_by: Option<(LimitReason, String)>) {
+    JOB.with(|job| {
+        if let Some(job) = job.borrow_mut().as_mut() {
+            job.stopped_by = stopped_by;
+        }
+    });
+}
+
+/// `failure` of this thread's job, saying which Claude limit stopped it
+/// when its last Claude text request failed for one and the failure is
+/// that request's (it carries its detail).
+pub(crate) fn job_failure(failure: JobFailure) -> JobFailure {
+    if failure.kind != bardo_domain::JobFailureKind::LimitReached {
+        return failure;
+    }
+    let stopped_by = JOB.with(|job| job.borrow().as_ref().and_then(|job| job.stopped_by.clone()));
+    match stopped_by {
+        Some((reason, detail)) if failure.detail.contains(&detail) => failure.stopped_by(reason),
+        _ => failure,
+    }
 }
 
 #[derive(Default)]
@@ -54,6 +154,14 @@ struct RouteNow {
     program: Option<PathBuf>,
     /// The last check of each file checked in this session.
     checked: HashMap<PathBuf, ClaudePlanOutcome>,
+    /// When the other route takes over a refused request.
+    switches: ClaudeRouteSwitches,
+    /// The jobs the user asked to run on a route of their own, for this
+    /// session: a failed job run again on the other route.
+    asked: HashMap<JobId, ClaudeRoute>,
+    /// The jobs of this session that ended on a route other than the
+    /// first: asked onto it, or switched to it. The jobs panel says so.
+    ran_on: HashMap<JobId, ClaudeRoute>,
 }
 
 impl ClaudeRouteHandle {
@@ -71,6 +179,57 @@ impl ClaudeRouteHandle {
 
     pub(crate) fn set_first(&self, first: ClaudeRoute) {
         self.write().first = first;
+    }
+
+    /// The route this thread's Claude text takes now: its job's, once
+    /// that is settled (asked for, or switched), else the first.
+    pub(crate) fn now(&self) -> ClaudeRoute {
+        settled().unwrap_or_else(|| self.first())
+    }
+
+    pub(crate) fn switches(&self) -> ClaudeRouteSwitches {
+        self.read().switches
+    }
+
+    pub(crate) fn set_switches(&self, switches: ClaudeRouteSwitches) {
+        self.write().switches = switches;
+    }
+
+    /// Runs `job` on `route` from its next run on, whatever comes first.
+    pub(crate) fn ask_for(&self, job: JobId, route: ClaudeRoute) {
+        self.write().asked.insert(job, route);
+    }
+
+    /// The route the user asked for `job`, if they did.
+    pub(crate) fn asked_for(&self, job: JobId) -> Option<ClaudeRoute> {
+        self.read().asked.get(&job).copied()
+    }
+
+    /// Forgets what was asked for `job`: it is over.
+    pub(crate) fn forget(&self, job: JobId) {
+        self.write().asked.remove(&job);
+    }
+
+    /// Keeps the route this thread's job settled on, when it did, as its
+    /// run ends: the jobs panel says which route wrote a job that was
+    /// asked onto the other one or switched.
+    pub(crate) fn note_ran_on(&self, job: JobId) {
+        match settled() {
+            Some(route) => self.write().ran_on.insert(job, route),
+            None => self.write().ran_on.remove(&job),
+        };
+    }
+
+    /// The route `job` ended on in this session, when it is not simply
+    /// the first.
+    pub(crate) fn ran_on(&self, job: JobId) -> Option<ClaudeRoute> {
+        self.read().ran_on.get(&job).copied()
+    }
+
+    /// Hands over the price estimate and budget check a switch to the
+    /// key passes first. Set once; a second one is ignored.
+    pub(crate) fn set_key_may_pay(&self, check: KeyMayPay) {
+        let _ = self.key_may_pay.set(check);
     }
 
     pub(crate) fn program(&self) -> Option<PathBuf> {
@@ -98,9 +257,9 @@ impl ClaudeRouteHandle {
         let now = self.read();
         now.first == ClaudeRoute::Plan
             && now.program.as_ref().is_some_and(|program| {
-                now.checked
-                    .get(program)
-                    .is_none_or(|outcome| outcome.passed() || transient(outcome))
+                now.checked.get(program).is_none_or(|outcome| {
+                    outcome.passed() || transient(outcome) || limit_reached(outcome)
+                })
             })
     }
 }
@@ -122,7 +281,18 @@ impl ClaudeRouteHandle {
         program: &Path,
         stop: &Stop,
     ) -> Option<ClaudePlanOutcome> {
-        let settled = |outcome: Option<ClaudePlanOutcome>| outcome.filter(|o| !transient(o));
+        // A limit says nothing once it has reset, or when no reset time
+        // came with it: the plan is asked again.
+        let limit_holds = || {
+            claude.plan_limit().is_some_and(|limit| {
+                limit.status == PlanLimitStatus::Refused
+                    && limit.resets_at.is_some()
+                    && limit.still_holds(SystemTime::now())
+            })
+        };
+        let settled = |outcome: Option<ClaudePlanOutcome>| {
+            outcome.filter(|o| !transient(o) && (!limit_reached(o) || limit_holds()))
+        };
         if let Some(outcome) = settled(self.outcome(program)) {
             return Some(outcome);
         }
@@ -163,6 +333,17 @@ fn transient(outcome: &ClaudePlanOutcome) -> bool {
         ClaudePlanOutcome::Failed {
             kind: bardo_domain::ClaudeCodeFailureKind::Unreachable
                 | bardo_domain::ClaudeCodeFailureKind::Failed,
+            ..
+        }
+    )
+}
+
+/// A check the plan's limit refused.
+fn limit_reached(outcome: &ClaudePlanOutcome) -> bool {
+    matches!(
+        outcome,
+        ClaudePlanOutcome::Failed {
+            kind: bardo_domain::ClaudeCodeFailureKind::LimitReached,
             ..
         }
     )
@@ -266,9 +447,95 @@ impl RoutedText {
             ));
         };
         if outcome.passed() {
-            Ok(program)
+            return Ok(program);
+        }
+        let failure = plan_refused(refused_kind(&outcome), unavailable(&outcome));
+        Err(if limit_reached(&outcome) {
+            // The check's own run was refused: nothing of the request
+            // was sent. The reset time is the one the plan last gave.
+            failure.limited(
+                self.claude
+                    .plan_limit()
+                    .filter(|limit| limit.status == PlanLimitStatus::Refused)
+                    .map_or(LimitReason::PlanLimit { resets_at: None }, |limit| {
+                        limit.reason()
+                    }),
+            )
         } else {
-            Err(plan_refused(refused_kind(&outcome), unavailable(&outcome)))
+            failure
+        })
+    }
+
+    /// Writes `request` on `route`.
+    fn write_on(
+        &self,
+        route: ClaudeRoute,
+        key: &ApiKey,
+        request: &TextRequest,
+        stop: &Stop,
+    ) -> Result<GeneratedText, ProviderFailure> {
+        match route {
+            ClaudeRoute::Plan => {
+                let program = self.checked_program(stop)?;
+                self.claude.write(&program, request, stop)
+            }
+            // The stand-in is no key: nothing goes to the API with it
+            // (the route changed back after the job read its key, or the
+            // job was asked onto the key with none saved).
+            ClaudeRoute::ApiKey if is_plan_key(key) => Err(ProviderFailure::new(
+                ProviderFailureKind::Rejected,
+                "no Claude key is saved",
+            )),
+            ClaudeRoute::ApiKey => self.api.generate_until(key, request, stop),
+        }
+    }
+
+    /// The route that takes over a request `route` failed with `failure`,
+    /// when the user's settings say so: only a request refused before any
+    /// of it was done (a limit with nothing billed), only by the limit
+    /// that direction is for, and only for a job not settled on a route
+    /// yet. An API rate limit never switches: it passes by itself.
+    fn switch_from(&self, route: ClaudeRoute, failure: &ProviderFailure) -> Option<ClaudeRoute> {
+        if settled().is_some() || !failure.refused_unbilled() {
+            return None;
+        }
+        let switches = self.route.switches();
+        let wanted = match (route, failure.limit?) {
+            (ClaudeRoute::Plan, reason) if reason.is_plan() => switches.to_key,
+            (ClaudeRoute::ApiKey, LimitReason::CreditsUsedUp) => switches.to_plan,
+            _ => false,
+        };
+        wanted.then(|| route.other())
+    }
+
+    /// Whether `request` may move to `other` now, or why not: the key
+    /// must be one of the user's and pass the price estimate and budget
+    /// check; the plan's check must pass.
+    fn may_move_to(
+        &self,
+        other: ClaudeRoute,
+        key: &ApiKey,
+        request: &TextRequest,
+        stop: &Stop,
+    ) -> Result<(), String> {
+        match other {
+            ClaudeRoute::ApiKey if is_plan_key(key) => Err("no Claude key is saved".to_owned()),
+            ClaudeRoute::ApiKey => match self.route.key_may_pay.get() {
+                Some(check) => check(request),
+                None => Err("its price could not be checked".to_owned()),
+            },
+            // The plan takes over only once its check passed: the last
+            // one of this session, made now when there was none.
+            ClaudeRoute::Plan => {
+                let Some(program) = self.route.program() else {
+                    return Err("no Claude Code was found".to_owned());
+                };
+                match self.route.checked(&*self.claude, &program, stop) {
+                    Some(outcome) if outcome.passed() => Ok(()),
+                    Some(outcome) => Err(unavailable(&outcome)),
+                    None => Err("stopped before the Claude plan was checked".to_owned()),
+                }
+            }
         }
     }
 }
@@ -280,19 +547,63 @@ impl TextGenerator for RoutedText {
         request: &TextRequest,
         stop: &Stop,
     ) -> Result<GeneratedText, ProviderFailure> {
-        match self.route.first() {
-            ClaudeRoute::Plan => {
-                let program = self.checked_program(stop)?;
-                self.claude.write(&program, request, stop)
+        let route = self.route.now();
+        let mut failure = match self.write_on(route, key, request, stop) {
+            Ok(written) => {
+                note_stopped_by(None);
+                return Ok(written);
             }
-            // The route changed back after the job read its key: the
-            // stand-in is no key, and nothing goes to the API with it.
-            ClaudeRoute::ApiKey if is_plan_key(key) => Err(ProviderFailure::new(
-                ProviderFailureKind::Rejected,
-                "no Claude key is saved",
-            )),
-            ClaudeRoute::ApiKey => self.api.generate_until(key, request, stop),
+            Err(failure) => failure,
+        };
+        if let Some(other) = self.switch_from(route, &failure) {
+            let to = match other {
+                ClaudeRoute::ApiKey => Provider::Claude,
+                ClaudeRoute::Plan => Provider::ClaudePlan,
+            };
+            // The call's note on the job follows it before it goes, so a
+            // run cut short records it where it went.
+            let may = self
+                .may_move_to(other, key, request, stop)
+                .and_then(|()| crate::costs::in_flight_moved_to(to));
+            match may {
+                Ok(()) => {
+                    tracing::info!(
+                        from = route.code(),
+                        to = other.code(),
+                        "the Claude route switches for the rest of this job: {}",
+                        failure.detail.chars().take(200).collect::<String>()
+                    );
+                    // Settled before the request goes: whatever happens
+                    // to it, this job never switches again, and Costs
+                    // records it where it went.
+                    settle(other);
+                    failure = match self.write_on(other, key, request, stop) {
+                        Ok(written) => {
+                            note_stopped_by(None);
+                            return Ok(written);
+                        }
+                        Err(failure) => failure,
+                    };
+                }
+                Err(why) => {
+                    failure.detail = format!(
+                        "{} (not moved to the {}: {why})",
+                        failure.detail,
+                        match other {
+                            ClaudeRoute::ApiKey => "API key",
+                            ClaudeRoute::Plan => "Claude plan",
+                        }
+                    );
+                }
+            }
         }
+        note_stopped_by(
+            failure
+                .limit
+                .filter(|_| failure.refused_unbilled())
+                .map(|reason| (reason, failure.detail.clone())),
+        );
+        Err(failure)
     }
 }
 
@@ -499,6 +810,488 @@ mod tests {
         drop(held);
         assert_eq!(failure.kind, ProviderFailureKind::Unreachable);
         assert!(claude.calls().is_empty());
+    }
+
+    // ---- #549: limits and the route switch ----
+
+    const RESET: u64 = 1_797_785_400;
+
+    fn plan_limit() -> ProviderFailure {
+        ProviderFailure::new(
+            ProviderFailureKind::LimitReached,
+            "Claude plan: you hit your limit",
+        )
+        .by(Provider::ClaudePlan)
+        .limited(LimitReason::PlanLimit {
+            resets_at: Some(SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(RESET)),
+        })
+    }
+
+    fn credits_used_up() -> ProviderFailure {
+        ProviderFailure::new(
+            ProviderFailureKind::LimitReached,
+            "Your credit balance is too low",
+        )
+        .limited(LimitReason::CreditsUsedUp)
+    }
+
+    fn rate_limited() -> ProviderFailure {
+        ProviderFailure::new(ProviderFailureKind::LimitReached, "Too many requests")
+            .limited(LimitReason::RateLimit)
+    }
+
+    /// A routed generator with a checked plan, a budget check that says
+    /// `may_pay`, and the switches as given.
+    fn switching(
+        first: ClaudeRoute,
+        switches: ClaudeRouteSwitches,
+        may_pay: Result<(), &'static str>,
+    ) -> (RoutedText, Arc<FakeTextGenerator>, Arc<FakeClaudeCode>) {
+        let (text, api, claude) = routed(first);
+        let program = PathBuf::from("claude.exe");
+        claude.answer(&program, Answers::signed_in());
+        text.route.set_program(Some(program.clone()));
+        text.route.record(
+            program,
+            crate::claude_plan::check_now(&*claude, Path::new("claude.exe")).outcome,
+        );
+        claude.asked.lock().unwrap().clear();
+        text.route.set_switches(switches);
+        text.route
+            .set_key_may_pay(Arc::new(move |_| may_pay.map_err(str::to_owned)));
+        (text, api, claude)
+    }
+
+    const TO_KEY: ClaudeRouteSwitches = ClaudeRouteSwitches {
+        to_plan: false,
+        to_key: true,
+    };
+    const TO_PLAN: ClaudeRouteSwitches = ClaudeRouteSwitches {
+        to_plan: true,
+        to_key: false,
+    };
+    const BOTH: ClaudeRouteSwitches = ClaudeRouteSwitches {
+        to_plan: true,
+        to_key: true,
+    };
+    const NEITHER: ClaudeRouteSwitches = ClaudeRouteSwitches {
+        to_plan: false,
+        to_key: false,
+    };
+
+    fn writes(claude: &FakeClaudeCode) -> usize {
+        claude.calls().iter().filter(|c| **c == "write").count()
+    }
+
+    #[test]
+    fn with_neither_switch_a_refused_request_goes_nowhere_else() {
+        // The plan first, at its limit: the key is never used.
+        let (text, api, claude) = switching(ClaudeRoute::Plan, NEITHER, Ok(()));
+        claude
+            .write_failures
+            .lock()
+            .unwrap()
+            .push(Some(plan_limit()));
+        let _job = for_job(None);
+        let failure = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert_eq!(failure.limit, plan_limit().limit);
+        assert!(api.requests().is_empty(), "no money without a yes");
+        assert_eq!(writes(&claude), 1);
+
+        // The key first, out of credits: the plan is never used.
+        let (text, api, claude) = switching(ClaudeRoute::ApiKey, NEITHER, Ok(()));
+        api.failures.lock().unwrap().push(Some(credits_used_up()));
+        let failure = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert_eq!(failure.limit, Some(LimitReason::CreditsUsedUp));
+        assert_eq!(api.requests().len(), 1);
+        assert_eq!(writes(&claude), 0);
+    }
+
+    #[test]
+    fn each_switch_works_one_way_only() {
+        // Only "to the plan" is on: a plan limit still stops the job.
+        let (text, api, claude) = switching(ClaudeRoute::Plan, TO_PLAN, Ok(()));
+        claude
+            .write_failures
+            .lock()
+            .unwrap()
+            .push(Some(plan_limit()));
+        let _job = for_job(None);
+        text.generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert!(api.requests().is_empty());
+
+        // Only "to the key" is on: used-up credits still stop the job.
+        let (text, api, claude) = switching(ClaudeRoute::ApiKey, TO_KEY, Ok(()));
+        api.failures.lock().unwrap().push(Some(credits_used_up()));
+        text.generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert_eq!(api.requests().len(), 1);
+        assert_eq!(writes(&claude), 0);
+    }
+
+    #[test]
+    fn a_plan_limit_moves_the_request_and_the_rest_of_the_job_to_the_key() {
+        let (text, api, claude) = switching(ClaudeRoute::Plan, TO_KEY, Ok(()));
+        claude
+            .write_failures
+            .lock()
+            .unwrap()
+            .push(Some(plan_limit()));
+        {
+            let _job = for_job(None);
+            let written = text
+                .generate_until(&key(), &request(), &Stop::never())
+                .unwrap();
+            assert_eq!(written.provider, Provider::Claude);
+            assert_eq!(writes(&claude), 1, "the plan refused it once");
+            assert_eq!(api.requests().len(), 1, "sent once, on the key");
+            assert_eq!(text.route.now(), ClaudeRoute::ApiKey);
+            // The rest of the job stays on the key: the plan is not
+            // asked again.
+            text.generate_until(&key(), &request(), &Stop::never())
+                .unwrap();
+            assert_eq!(writes(&claude), 1);
+            assert_eq!(api.requests().len(), 2);
+        }
+        // The next job starts on the first route again.
+        let _next = for_job(None);
+        assert_eq!(text.route.now(), ClaudeRoute::Plan);
+        let written = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap();
+        assert_eq!(written.provider, Provider::ClaudePlan);
+        assert_eq!(api.requests().len(), 2);
+    }
+
+    #[test]
+    fn a_plan_out_of_included_usage_moves_to_the_key_too() {
+        let (text, api, claude) = switching(ClaudeRoute::Plan, TO_KEY, Ok(()));
+        claude.write_failures.lock().unwrap().push(Some(
+            ProviderFailure::new(
+                ProviderFailureKind::LimitReached,
+                "Claude plan: out of usage",
+            )
+            .limited(LimitReason::UsageCreditsRequired),
+        ));
+        let _job = for_job(None);
+        let written = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap();
+        assert_eq!(written.provider, Provider::Claude);
+        assert_eq!(api.requests().len(), 1);
+    }
+
+    #[test]
+    fn the_key_never_pays_past_the_budget_check_or_without_one() {
+        // The budget check refuses: nothing is sent to the API, and the
+        // failure is still the plan's limit, saying why it stayed.
+        let (text, api, claude) =
+            switching(ClaudeRoute::Plan, TO_KEY, Err("it would reach the budget"));
+        claude
+            .write_failures
+            .lock()
+            .unwrap()
+            .push(Some(plan_limit()));
+        let _job = for_job(None);
+        let failure = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert!(api.requests().is_empty());
+        assert_eq!(failure.limit, plan_limit().limit);
+        assert!(
+            failure.detail.contains("not moved to the API key")
+                && failure.detail.contains("it would reach the budget"),
+            "{}",
+            failure.detail
+        );
+        assert_eq!(text.route.now(), ClaudeRoute::Plan, "the job did not move");
+
+        // No check to ask (it was never handed over): nothing moves.
+        let (text, api, claude) = routed(ClaudeRoute::Plan);
+        let program = PathBuf::from("claude.exe");
+        claude.answer(&program, Answers::signed_in());
+        text.route.set_program(Some(program));
+        text.route.set_switches(TO_KEY);
+        claude
+            .write_failures
+            .lock()
+            .unwrap()
+            .push(Some(plan_limit()));
+        text.generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert!(api.requests().is_empty());
+
+        // The plan standing in for a key is no key to move to.
+        let (text, api, claude) = switching(ClaudeRoute::Plan, TO_KEY, Ok(()));
+        claude
+            .write_failures
+            .lock()
+            .unwrap()
+            .push(Some(plan_limit()));
+        let failure = text
+            .generate_until(&plan_key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert!(api.requests().is_empty());
+        assert!(failure.detail.contains("no Claude key is saved"));
+    }
+
+    #[test]
+    fn used_up_api_credits_move_the_request_and_the_rest_of_the_job_to_the_plan() {
+        let (text, api, claude) = switching(ClaudeRoute::ApiKey, TO_PLAN, Ok(()));
+        api.failures.lock().unwrap().push(Some(credits_used_up()));
+        {
+            let _job = for_job(None);
+            let written = text
+                .generate_until(&key(), &request(), &Stop::never())
+                .unwrap();
+            assert_eq!(written.provider, Provider::ClaudePlan);
+            assert_eq!(api.requests().len(), 1, "the API refused it once");
+            assert_eq!(writes(&claude), 1, "written once, on the plan");
+            text.generate_until(&key(), &request(), &Stop::never())
+                .unwrap();
+            assert_eq!(api.requests().len(), 1, "the rest of the job is the plan's");
+            assert_eq!(writes(&claude), 2);
+        }
+        let _next = for_job(None);
+        let written = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap();
+        assert_eq!(written.provider, Provider::Claude, "credits may be back");
+    }
+
+    #[test]
+    fn an_api_rate_limit_never_switches() {
+        let (text, api, claude) = switching(ClaudeRoute::ApiKey, BOTH, Ok(()));
+        api.failures.lock().unwrap().push(Some(rate_limited()));
+        let _job = for_job(None);
+        let failure = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert_eq!(failure.limit, Some(LimitReason::RateLimit));
+        assert_eq!(writes(&claude), 0);
+        assert_eq!(text.route.now(), ClaudeRoute::ApiKey);
+    }
+
+    #[test]
+    fn the_plan_takes_over_only_once_its_check_passed() {
+        let (text, api, claude) = routed(ClaudeRoute::ApiKey);
+        let program = PathBuf::from("claude.exe");
+        claude.answer(
+            &program,
+            Answers::with_sign_in(bardo_domain::ClaudeSignIn::None),
+        );
+        text.route.set_program(Some(program));
+        text.route.set_switches(TO_PLAN);
+        api.failures.lock().unwrap().push(Some(credits_used_up()));
+        let _job = for_job(None);
+        let failure = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert_eq!(failure.limit, Some(LimitReason::CreditsUsedUp));
+        assert!(
+            failure.detail.contains("not moved to the Claude plan")
+                && failure.detail.contains("not signed in"),
+            "{}",
+            failure.detail
+        );
+        assert_eq!(writes(&claude), 0);
+        assert_eq!(text.route.now(), ClaudeRoute::ApiKey);
+    }
+
+    #[test]
+    fn a_request_that_was_taken_is_never_sent_on_the_other_route() {
+        // A lost answer: the plan may have counted it.
+        let (text, api, claude) = switching(ClaudeRoute::Plan, BOTH, Ok(()));
+        claude.write_failures.lock().unwrap().push(Some(
+            ProviderFailure::new(ProviderFailureKind::AnswerLost, "Claude plan: it died")
+                .limited(LimitReason::PlanLimit { resets_at: None }),
+        ));
+        let _job = for_job(None);
+        text.generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert!(api.requests().is_empty());
+
+        // A limit reached after part of the answer was written and
+        // counted: not sent again either.
+        claude
+            .write_failures
+            .lock()
+            .unwrap()
+            .push(Some(plan_limit().billed(
+                "claude-opus-5-5",
+                bardo_domain::Metered {
+                    input_tokens: 10,
+                    output_tokens: 5,
+                    ..Default::default()
+                },
+            )));
+        text.generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert!(api.requests().is_empty());
+
+        // The same on the key: a lost answer stays lost.
+        let (text, api, claude) = switching(ClaudeRoute::ApiKey, BOTH, Ok(()));
+        api.failures.lock().unwrap().push(Some(ProviderFailure::new(
+            ProviderFailureKind::AnswerLost,
+            "timed out",
+        )));
+        text.generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert_eq!(writes(&claude), 0);
+    }
+
+    #[test]
+    fn a_job_switches_once_and_never_back() {
+        // Both on, the plan first and at its limit, and then the key is
+        // out of credits too: the request went once on each route and
+        // stops there.
+        let (text, api, claude) = switching(ClaudeRoute::Plan, BOTH, Ok(()));
+        claude
+            .write_failures
+            .lock()
+            .unwrap()
+            .push(Some(plan_limit()));
+        api.failures.lock().unwrap().push(Some(credits_used_up()));
+        let _job = for_job(None);
+        let failure = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert_eq!(failure.limit, Some(LimitReason::CreditsUsedUp));
+        assert_eq!(writes(&claude), 1);
+        assert_eq!(api.requests().len(), 1);
+        // Asked again in the same job, it goes to the key only.
+        api.failures.lock().unwrap().push(Some(credits_used_up()));
+        text.generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert_eq!(writes(&claude), 1);
+        assert_eq!(api.requests().len(), 2);
+    }
+
+    #[test]
+    fn a_job_asked_onto_a_route_runs_there_whatever_comes_first() {
+        // "Use the API key for this job" after a plan limit.
+        let (text, _api, claude) = switching(ClaudeRoute::Plan, NEITHER, Ok(()));
+        {
+            let _job = for_job(Some(ClaudeRoute::ApiKey));
+            let written = text
+                .generate_until(&key(), &request(), &Stop::never())
+                .unwrap();
+            assert_eq!(written.provider, Provider::Claude);
+            assert_eq!(writes(&claude), 0);
+        }
+        // "Use the Claude plan for this job" after used-up credits; a
+        // limit there does not send it back to the key, even with both
+        // switches on.
+        let (text, api, claude) = switching(ClaudeRoute::ApiKey, BOTH, Ok(()));
+        claude
+            .write_failures
+            .lock()
+            .unwrap()
+            .push(Some(plan_limit()));
+        let _job = for_job(Some(ClaudeRoute::Plan));
+        let failure = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert_eq!(failure.limit, plan_limit().limit);
+        assert!(api.requests().is_empty());
+        let written = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap();
+        assert_eq!(written.provider, Provider::ClaudePlan);
+    }
+
+    #[test]
+    fn the_jobs_failure_says_which_claude_limit_stopped_it() {
+        use bardo_domain::JobFailureKind;
+        let (text, _, claude) = switching(ClaudeRoute::Plan, NEITHER, Ok(()));
+        claude
+            .write_failures
+            .lock()
+            .unwrap()
+            .push(Some(plan_limit()));
+        let _job = for_job(None);
+        let failure = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        let as_job =
+            |detail: String| job_failure(JobFailure::new(JobFailureKind::LimitReached, detail));
+        let failed = as_job(format!("Claude: {}", failure.detail));
+        assert_eq!(failed.kind, JobFailureKind::PlanLimit);
+        assert_eq!(
+            failed.resets_at(),
+            Some(SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(RESET))
+        );
+        // Another provider's limit in the same job stays what it is.
+        let other = as_job("Gemini: quota exceeded".to_owned());
+        assert_eq!(other.kind, JobFailureKind::LimitReached);
+        // And so does any other kind of failure.
+        let unexpected = job_failure(JobFailure::unexpected(failure.detail.clone()));
+        assert_eq!(unexpected.kind, JobFailureKind::Unexpected);
+        // A request that then succeeds clears it.
+        text.generate_until(&key(), &request(), &Stop::never())
+            .unwrap();
+        let later = as_job(format!("Claude: {}", failure.detail));
+        assert_eq!(later.kind, JobFailureKind::LimitReached);
+    }
+
+    #[test]
+    fn a_check_the_limit_refused_fails_as_the_plans_limit_until_it_resets() {
+        use bardo_domain::ClaudeCodeFailureKind;
+        let (text, api, claude) = routed(ClaudeRoute::Plan);
+        let program = PathBuf::from("claude.exe");
+        claude.answer(
+            &program,
+            Answers {
+                run: Err(ClaudeCodeFailureKind::LimitReached),
+                ..Answers::signed_in()
+            },
+        );
+        text.route.set_program(Some(program.clone()));
+        let ahead = SystemTime::now() + std::time::Duration::from_secs(3_600);
+        let refused = |resets_at| bardo_domain::PlanLimit {
+            status: PlanLimitStatus::Refused,
+            used_percent: Some(100),
+            resets_at,
+            usage_credits_required: false,
+            usage_credits_on: None,
+        };
+        *claude.limit.lock().unwrap() = Some(refused(Some(ahead)));
+        let failure = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert_eq!(failure.kind, ProviderFailureKind::LimitReached);
+        assert_eq!(
+            failure.limit,
+            Some(LimitReason::PlanLimit {
+                resets_at: Some(ahead)
+            })
+        );
+        assert!(failure.refused_unbilled());
+        assert!(
+            text.route.plan_counts_as_key(),
+            "a limit is not a missing key"
+        );
+        // While the limit holds, the plan is not asked again.
+        text.generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        let runs = |claude: &FakeClaudeCode| claude.calls().iter().filter(|c| **c == "run").count();
+        assert_eq!(runs(&claude), 1);
+        // Once it has reset, it is; and the plan writes again.
+        *claude.limit.lock().unwrap() = Some(refused(Some(
+            SystemTime::now() - std::time::Duration::from_secs(1),
+        )));
+        claude.answer(&program, Answers::signed_in());
+        let written = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap();
+        assert_eq!(written.provider, Provider::ClaudePlan);
+        assert_eq!(runs(&claude), 2);
+        assert!(api.requests().is_empty());
     }
 
     #[test]

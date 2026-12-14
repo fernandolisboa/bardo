@@ -5,7 +5,7 @@
 
 use std::time::Duration;
 
-use bardo_app::bardo_domain::{Job, JobId, JobState, Progress as JobProgress};
+use bardo_app::bardo_domain::{ClaudeRoute, Job, JobId, JobState, Progress as JobProgress};
 use bardo_app::{
     Bardo, BudgetConsent, Control, JobActionError, JobGroups, ProjectFilter, Side, SpendEstimate,
     TestJob, Text, TourAnchor,
@@ -42,6 +42,9 @@ pub struct JobsPanel {
     /// The job whose retry waits for an answer about its cost, with the
     /// estimate asked about.
     asking: Option<(JobId, Box<SpendEstimate>)>,
+    /// Whether that question is about running the job on the other Claude
+    /// route (#549) rather than a plain retry.
+    asking_other_route: bool,
     /// The list's scroll, so a tour brings the job it lights into view.
     scroll: ScrollHandle,
     _poll: Task<()>,
@@ -96,6 +99,7 @@ impl JobsPanel {
             revision,
             error: None,
             asking: None,
+            asking_other_route: false,
             scroll: ScrollHandle::new(),
             _poll: poll,
             _subscriptions: subscriptions,
@@ -151,9 +155,12 @@ impl JobsPanel {
             // drew or sent since is no longer asked about, and a job that
             // would now go ahead (or ran) gets its button back.
             if let Some((id, _)) = self.asking {
-                self.asking = bardo
-                    .retry_question(id)
-                    .map(|estimate| (id, Box::new(estimate)));
+                let question = if self.asking_other_route {
+                    bardo.other_route_question(id)
+                } else {
+                    bardo.retry_question(id)
+                };
+                self.asking = question.map(|estimate| (id, Box::new(estimate)));
             }
             cx.notify();
         }
@@ -178,6 +185,7 @@ impl JobsPanel {
     /// asks on its card first; `consent` is the answer.
     fn retry(&mut self, id: JobId, consent: BudgetConsent, cx: &mut Context<Self>) {
         self.asking = None;
+        self.asking_other_route = false;
         self.error = match self.bardo.read(cx).retry_job_with(id, consent) {
             Ok(()) => None,
             Err(JobActionError::OverBudget(estimate)) => {
@@ -190,8 +198,42 @@ impl JobsPanel {
         cx.notify();
     }
 
+    /// Runs a job a Claude limit stopped on the other Claude route, for
+    /// that job only (#549). On the key it is checked like any retry, so
+    /// the row may ask first.
+    fn retry_on_other_route(&mut self, id: JobId, consent: BudgetConsent, cx: &mut Context<Self>) {
+        self.asking = None;
+        self.asking_other_route = false;
+        self.error = match self.bardo.read(cx).retry_job_on_other_route(id, consent) {
+            Ok(()) => None,
+            Err(JobActionError::OverBudget(estimate)) => {
+                self.asking = Some((id, estimate));
+                self.asking_other_route = true;
+                None
+            }
+            Err(error) => Some(error.message()),
+        };
+        self.refresh(cx);
+        cx.notify();
+    }
+
+    /// Queues a job the plan's limit stopped for after the limit resets.
+    fn retry_after_reset(&mut self, id: JobId, cx: &mut Context<Self>) {
+        self.asking = None;
+        self.asking_other_route = false;
+        self.error = self
+            .bardo
+            .read(cx)
+            .retry_job_after_reset(id)
+            .err()
+            .map(|error| error.message());
+        self.refresh(cx);
+        cx.notify();
+    }
+
     fn stop_asking(&mut self, cx: &mut Context<Self>) {
         self.asking = None;
+        self.asking_other_route = false;
         cx.notify();
     }
 
@@ -316,7 +358,7 @@ impl JobsPanel {
                                 Text::JobFailedAfter,
                                 &[("attempts", &job.attempts().to_string())],
                             )),
-                            SharedString::from(failure.detail.clone()),
+                            SharedString::from(failure.detail_shown().to_string()),
                         ],
                     ))
                     .into_any_element(),
@@ -388,7 +430,11 @@ impl JobsPanel {
                     estimate,
                     cx,
                     cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.retry(id, BudgetConsent::Confirmed, cx)
+                        if this.asking_other_route {
+                            this.retry_on_other_route(id, BudgetConsent::Confirmed, cx)
+                        } else {
+                            this.retry(id, BudgetConsent::Confirmed, cx)
+                        }
                     }),
                     cx.listener(|this, _: &ClickEvent, _, cx| this.stop_asking(cx)),
                 )
@@ -413,6 +459,70 @@ impl JobsPanel {
                 }),
             ),
         };
+        // A job a Claude limit stopped offers the other route for that job
+        // only, and the wait for the plan's reset (#549), beside Retry.
+        let offer = (question.is_none() && cancel.is_none())
+            .then(|| bardo.claude_route_offer(job))
+            .flatten();
+        let offers: Vec<AnyElement> = offer
+            .map(|offer| {
+                let mut buttons = Vec::new();
+                if offer.waits_for_reset {
+                    let label = match offer.resets_at {
+                        Some(at) => bardo.text_with(
+                            Text::JobRetryAfterResetAt,
+                            &[("time", &bardo.claude_limit_resets(at))],
+                        ),
+                        None => tr(bardo, Text::JobRetryAfterReset).to_string(),
+                    };
+                    buttons.push(
+                        kit::button(
+                            SharedString::from(format!("job-after-reset-{id}")),
+                            SharedString::from(label),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.retry_after_reset(id, cx)
+                        }))
+                        .into_any_element(),
+                    );
+                }
+                if let Some(other) = offer.other {
+                    let label = match (other, offer.price) {
+                        (ClaudeRoute::ApiKey, Some(price)) => bardo
+                            .text_with(Text::JobUseApiKeyPriced, &[("price", &bardo.money(price))]),
+                        (ClaudeRoute::ApiKey, None) => tr(bardo, Text::JobUseApiKey).to_string(),
+                        (ClaudeRoute::Plan, _) => tr(bardo, Text::JobUsePlan).to_string(),
+                    };
+                    buttons.push(
+                        kit::button(
+                            SharedString::from(format!("job-other-route-{id}")),
+                            SharedString::from(label),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.retry_on_other_route(id, BudgetConsent::Ask, cx)
+                        }))
+                        .into_any_element(),
+                    );
+                }
+                buttons
+            })
+            .unwrap_or_default();
+        // Which route wrote a job that was asked onto the other one or
+        // switched: the first route needs no line.
+        let ran_on = bardo.job_ran_on(id).map(|route| {
+            div()
+                .text_caption()
+                .text_color(theme.muted_foreground)
+                .child(tr(
+                    bardo,
+                    match route {
+                        ClaudeRoute::ApiKey => Text::JobRanOnApiKey,
+                        ClaudeRoute::Plan => Text::JobRanOnPlan,
+                    },
+                ))
+        });
         let action = cancel.or(retry);
 
         // A row of the group's table, the panel's whole width: a hairline
@@ -427,8 +537,16 @@ impl JobsPanel {
             .children(origin)
             .children(progress)
             .children(status)
+            .children(ran_on)
             .children(question)
-            .children(action.map(|button| h_flex().justify_end().child(button)))
+            .children((action.is_some() || !offers.is_empty()).then(|| {
+                h_flex()
+                    .flex_wrap()
+                    .justify_end()
+                    .gap_2()
+                    .children(offers)
+                    .children(action)
+            }))
             .into_any_element()
     }
 
@@ -553,6 +671,23 @@ impl Render for JobsPanel {
         let error = self
             .error
             .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
+        // The Claude plan near its limit or refusing runs (#549): said
+        // where the jobs that write on it are, while it holds.
+        let plan_limit = {
+            use bardo_app::bardo_domain::PlanLimitStatus as Status;
+            let lines = bardo.claude_plan_limit_lines();
+            let tone = if lines.iter().any(|line| line.status == Status::Refused) {
+                Some(Tone::Danger)
+            } else if lines.iter().any(|line| line.status == Status::Warning) {
+                Some(Tone::Warning)
+            } else {
+                None
+            };
+            tone.map(|tone| {
+                let said: Vec<String> = lines.into_iter().map(|line| line.text).collect();
+                kit::notice(tone, said.join(" "), cx)
+            })
+        };
         let empty = empty.then(|| {
             div()
                 .text_body()
@@ -598,6 +733,7 @@ impl Render for JobsPanel {
                     ))
                     .child(test_jobs)
                     .children(error)
+                    .children(plan_limit)
                     .children(empty)
                     .children(sections),
             )

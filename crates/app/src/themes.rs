@@ -1902,6 +1902,263 @@ mod tests {
         assert!(h.text.requests().is_empty(), "nothing goes to the key");
     }
 
+    // ---- #549: limits and the route switch, through a real job ----
+
+    fn plan_limit_failure(resets_in: Duration) -> (ProviderFailure, SystemTime) {
+        // Whole seconds, as the job's failure keeps them.
+        let seconds = (SystemTime::now() + resets_in)
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let at = SystemTime::UNIX_EPOCH + Duration::from_secs(seconds);
+        let failure = ProviderFailure::new(
+            ProviderFailureKind::LimitReached,
+            "Claude plan: you hit your limit",
+        )
+        .limited(bardo_domain::LimitReason::PlanLimit {
+            resets_at: Some(at),
+        });
+        (failure, at)
+    }
+
+    fn credits_used_up() -> ProviderFailure {
+        ProviderFailure::new(
+            ProviderFailureKind::LimitReached,
+            "Your credit balance is too low to access the Anthropic API.",
+        )
+        .limited(bardo_domain::LimitReason::CreditsUsedUp)
+    }
+
+    /// The keys the fake generator was asked with: the plan's own writes
+    /// go through it with a key of the fake's.
+    fn sent_with_the_users_key(h: &Harness) -> usize {
+        h.text
+            .keys
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|key| key.as_str() == CLAUDE_KEY)
+            .count()
+    }
+
+    fn idea_records(h: &Harness, app: &Bardo) -> Vec<bardo_domain::CostRecord> {
+        use bardo_domain::CostRepository;
+        h.db.costs_between(app.profile().id, SystemTime::UNIX_EPOCH, SystemTime::now())
+            .unwrap()
+            .into_iter()
+            .filter(|record| record.purpose == bardo_domain::CostPurpose::ThemeIdeas)
+            .collect()
+    }
+
+    #[test]
+    fn a_plan_limit_stops_the_job_and_offers_the_key_for_that_job_only() {
+        use bardo_domain::{ClaudeRoute, JobFailureKind};
+
+        let h = Harness::new();
+        plan_installed(&h);
+        let mut app = h.start_with_keys();
+        check_plan(&mut app);
+        app.set_claude_route(ClaudeRoute::Plan).unwrap();
+        let channel = channel(&app, "space history");
+        let (limit, resets_at) = plan_limit_failure(Duration::from_secs(3_600));
+        h.claude.write_failures.lock().unwrap().push(Some(limit));
+
+        let job = suggest(&app, &channel);
+        assert_eq!(job.state(), JobState::Failed);
+        let failure = job.failure().unwrap();
+        assert_eq!(failure.kind, JobFailureKind::PlanLimit);
+        assert_eq!(failure.resets_at(), Some(resets_at));
+        assert_eq!(sent_with_the_users_key(&h), 0, "no money without a yes");
+        assert!(idea_records(&h, &app).is_empty());
+
+        let offer = app.claude_route_offer(&job).unwrap();
+        assert_eq!(offer.other, Some(ClaudeRoute::ApiKey));
+        assert_eq!(offer.resets_at, Some(resets_at));
+        assert!(offer.waits_for_reset);
+
+        // "Use the API key for this job": this job runs on the key.
+        app.retry_job_on_other_route(job.id(), BudgetConsent::Ask)
+            .unwrap();
+        let job = wait_done(&app, job.id());
+        assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
+        assert_eq!(sent_with_the_users_key(&h), 1);
+        assert_eq!(h.claude.written.lock().unwrap().len(), 1, "the refused one");
+        let ideas = idea_records(&h, &app);
+        assert_eq!(ideas.len(), 1);
+        assert_eq!(ideas[0].provider, Provider::Claude);
+        assert!(app.claude_route_offer(&job).is_none());
+
+        // The next job starts on the plan again.
+        // (Its ideas repeat the first job's, so only its route matters.)
+        suggest(&app, &channel);
+        assert_eq!(sent_with_the_users_key(&h), 1);
+        assert_eq!(h.claude.written.lock().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn with_its_switch_on_a_plan_limit_moves_the_job_to_the_key_and_costs_say_so() {
+        use bardo_domain::{ClaudeRoute, ClaudeRouteSwitches};
+
+        let h = Harness::new();
+        plan_installed(&h);
+        let mut app = h.start_with_keys();
+        check_plan(&mut app);
+        app.set_claude_route(ClaudeRoute::Plan).unwrap();
+        app.set_claude_switches(ClaudeRouteSwitches {
+            to_plan: false,
+            to_key: true,
+        })
+        .unwrap();
+        assert!(h.start().claude_switches().to_key, "the switch is kept");
+        let channel = channel(&app, "space history");
+        let (limit, _) = plan_limit_failure(Duration::from_secs(3_600));
+        h.claude.write_failures.lock().unwrap().push(Some(limit));
+
+        let job = suggest(&app, &channel);
+        assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
+        assert_eq!(sent_with_the_users_key(&h), 1, "sent once, on the key");
+        assert_eq!(h.claude.written.lock().unwrap().len(), 1);
+        let ideas = idea_records(&h, &app);
+        assert_eq!(ideas.len(), 1);
+        assert_eq!(ideas[0].provider, Provider::Claude, "the key paid it");
+    }
+
+    #[test]
+    fn the_switch_to_the_key_stops_at_claudes_budget() {
+        use bardo_domain::{ClaudeRoute, ClaudeRouteSwitches, JobFailureKind};
+
+        let h = Harness::new();
+        plan_installed(&h);
+        let mut app = h.start_with_keys();
+        check_plan(&mut app);
+        app.set_claude_route(ClaudeRoute::Plan).unwrap();
+        app.set_claude_switches(ClaudeRouteSwitches {
+            to_plan: false,
+            to_key: true,
+        })
+        .unwrap();
+        // A budget the ideas would reach at once.
+        app.set_budget(Provider::Claude, "0.01").unwrap();
+        let channel = channel(&app, "space history");
+        let (limit, _) = plan_limit_failure(Duration::from_secs(3_600));
+        h.claude.write_failures.lock().unwrap().push(Some(limit));
+
+        // The plan's run costs nothing, so the job starts without asking.
+        let job = suggest(&app, &channel);
+        assert_eq!(job.state(), JobState::Failed);
+        let failure = job.failure().unwrap();
+        assert_eq!(failure.kind, JobFailureKind::PlanLimit);
+        assert!(failure.detail.contains("budget"), "{}", failure.detail);
+        assert_eq!(sent_with_the_users_key(&h), 0, "nothing past the budget");
+    }
+
+    #[test]
+    fn used_up_api_credits_stop_the_job_and_offer_the_plan_for_that_job_only() {
+        use bardo_domain::{ClaudeRoute, JobFailureKind};
+
+        let h = Harness::new();
+        plan_installed(&h);
+        let mut app = h.start_with_keys();
+        check_plan(&mut app);
+        let channel = channel(&app, "space history");
+        h.text
+            .failures
+            .lock()
+            .unwrap()
+            .push(Some(credits_used_up()));
+
+        let job = suggest(&app, &channel);
+        assert_eq!(job.state(), JobState::Failed);
+        assert_eq!(
+            job.failure().unwrap().kind,
+            JobFailureKind::ApiCreditsUsedUp
+        );
+        assert!(h.claude.written.lock().unwrap().is_empty());
+        let offer = app.claude_route_offer(&job).unwrap();
+        assert_eq!(offer.other, Some(ClaudeRoute::Plan));
+        assert_eq!(offer.price, None);
+        assert!(!offer.waits_for_reset);
+
+        app.retry_job_on_other_route(job.id(), BudgetConsent::Ask)
+            .unwrap();
+        let job = wait_done(&app, job.id());
+        assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
+        assert_eq!(h.claude.written.lock().unwrap().len(), 1);
+        assert_eq!(sent_with_the_users_key(&h), 1, "the refused one only");
+        let ideas = idea_records(&h, &app);
+        assert_eq!(ideas.len(), 1);
+        assert_eq!(ideas[0].provider, Provider::ClaudePlan);
+
+        // The next job goes to the key again: credits may be back.
+        // (Its ideas repeat the first job's, so only its route matters.)
+        suggest(&app, &channel);
+        assert_eq!(sent_with_the_users_key(&h), 2);
+    }
+
+    #[test]
+    fn with_its_switch_on_used_up_api_credits_move_the_job_to_the_plan() {
+        use bardo_domain::{ClaudeRoute, ClaudeRouteSwitches};
+
+        let h = Harness::new();
+        plan_installed(&h);
+        let mut app = h.start_with_keys();
+        check_plan(&mut app);
+        app.set_claude_switches(ClaudeRouteSwitches {
+            to_plan: true,
+            to_key: false,
+        })
+        .unwrap();
+        assert_eq!(app.claude_route(), ClaudeRoute::ApiKey);
+        let channel = channel(&app, "space history");
+        h.text
+            .failures
+            .lock()
+            .unwrap()
+            .push(Some(credits_used_up()));
+
+        let job = suggest(&app, &channel);
+        assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
+        assert_eq!(sent_with_the_users_key(&h), 1, "refused once by the API");
+        assert_eq!(h.claude.written.lock().unwrap().len(), 1);
+        let ideas = idea_records(&h, &app);
+        assert_eq!(ideas.len(), 1);
+        assert_eq!(ideas[0].provider, Provider::ClaudePlan);
+    }
+
+    #[test]
+    fn a_job_a_plan_limit_stopped_can_wait_for_the_reset() {
+        use bardo_domain::ClaudeRoute;
+
+        let h = Harness::new();
+        plan_installed(&h);
+        // No Claude key: the plan stands in for it, so no key is offered.
+        let mut app = h.start();
+        app.save_provider_key(Provider::TypeSafe, TYPESAFE_KEY)
+            .unwrap();
+        check_plan(&mut app);
+        app.set_claude_route(ClaudeRoute::Plan).unwrap();
+        let channel = channel(&app, "space history");
+        let (limit, resets_at) = plan_limit_failure(Duration::from_secs(3_600));
+        h.claude.write_failures.lock().unwrap().push(Some(limit));
+
+        let job = suggest(&app, &channel);
+        let offer = app.claude_route_offer(&job).unwrap();
+        assert_eq!(offer.other, None, "no key of the user's to move to");
+        assert!(
+            app.retry_job_on_other_route(job.id(), BudgetConsent::Ask)
+                .is_err()
+        );
+
+        app.retry_job_after_reset(job.id()).unwrap();
+        let waiting = wait_for(&app, job.id(), |job| job.state() == JobState::Queued);
+        assert_eq!(
+            waiting.run_at(),
+            Some(resets_at + Duration::from_secs(60)),
+            "a little after the reset"
+        );
+        assert_eq!(h.claude.written.lock().unwrap().len(), 1, "not run yet");
+    }
+
     #[test]
     fn with_the_key_first_text_goes_to_the_api_even_when_the_plan_answers() {
         let h = Harness::new();

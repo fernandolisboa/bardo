@@ -1726,7 +1726,7 @@ pub const KEYS: Tour = {
     const CARD: WhenMissing = WhenMissing::LightPart(TourAnchor::Control(Control::KeyCard));
     Tour {
         id: TourId::Keys,
-        version: 6,
+        version: 7,
         place: Some(AT),
         steps: &[
             TourStep::at("tab", TourAnchor::Toolbar)
