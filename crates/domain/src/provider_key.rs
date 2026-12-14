@@ -24,6 +24,12 @@ pub enum Provider {
     /// research when the user chooses it, and pictures once they can
     /// choose a picture model.
     OpenAi,
+    /// OpenAI's text written from the usage of the user's ChatGPT plan
+    /// (Plus or Pro), through OpenAI's *Sign in with ChatGPT* (#571,
+    /// ADR-0061). Bardo signs in to it (Settings › API keys); it has no
+    /// key, and its requests are paid by the plan's monthly price. Built
+    /// switched off: only a build that turns the route on offers it.
+    ChatGptPlan,
     /// Narration and the user's voices.
     ElevenLabs,
     /// Google's Gemini API: images (Nano Banana) and video (Gemini Omni
@@ -53,10 +59,11 @@ pub enum Provider {
 
 impl Provider {
     /// In the order the settings screen lists them.
-    pub const ALL: [Provider; 12] = [
+    pub const ALL: [Provider; 13] = [
         Provider::Claude,
         Provider::ClaudePlan,
         Provider::OpenAi,
+        Provider::ChatGptPlan,
         Provider::ElevenLabs,
         Provider::Gemini,
         Provider::Higgsfield,
@@ -74,6 +81,7 @@ impl Provider {
             Provider::Claude => "claude",
             Provider::ClaudePlan => "claude-plan",
             Provider::OpenAi => "openai",
+            Provider::ChatGptPlan => "chatgpt-plan",
             Provider::ElevenLabs => "elevenlabs",
             Provider::Gemini => "gemini",
             Provider::Higgsfield => "higgsfield",
@@ -93,14 +101,14 @@ impl Provider {
     pub fn has_key(self) -> bool {
         !matches!(
             self,
-            Provider::X | Provider::HiggsfieldPlan | Provider::ClaudePlan
+            Provider::X | Provider::HiggsfieldPlan | Provider::ClaudePlan | Provider::ChatGptPlan
         )
     }
 
     /// Whether Bardo signs in to it as a provider (a plan's account),
     /// rather than saving a key or connecting a network.
     pub fn signs_in(self) -> bool {
-        self == Provider::HiggsfieldPlan
+        matches!(self, Provider::HiggsfieldPlan | Provider::ChatGptPlan)
     }
 
     /// The providers with an API key, in settings order.
@@ -111,10 +119,13 @@ impl Provider {
     }
 
     /// Whether calls cost money. The YouTube Data API is free within a
-    /// daily quota, and the Claude plan is paid by the month (ADR-0060),
-    /// so neither has rates or a budget.
+    /// daily quota, and the Claude and ChatGPT plans are paid by the month
+    /// (ADR-0060, ADR-0061), so none has rates or a budget.
     pub fn is_paid(self) -> bool {
-        !matches!(self, Provider::YouTubeData | Provider::ClaudePlan)
+        !matches!(
+            self,
+            Provider::YouTubeData | Provider::ClaudePlan | Provider::ChatGptPlan
+        )
     }
 
     /// The providers that cost money, in settings order.
@@ -642,6 +653,11 @@ mod tests {
         assert!(!Provider::ClaudePlan.is_paid());
         assert_eq!(Provider::ClaudePlan.code(), "claude-plan");
         assert_eq!("claude-plan".parse(), Ok(Provider::ClaudePlan));
+        assert!(!Provider::ChatGptPlan.has_key());
+        assert!(Provider::ChatGptPlan.signs_in());
+        assert!(!Provider::ChatGptPlan.is_paid());
+        assert_eq!(Provider::ChatGptPlan.code(), "chatgpt-plan");
+        assert_eq!("chatgpt-plan".parse(), Ok(Provider::ChatGptPlan));
         assert!(Provider::with_keys().all(|provider| provider != Provider::ClaudePlan));
     }
 

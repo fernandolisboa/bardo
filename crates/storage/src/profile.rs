@@ -22,7 +22,8 @@ impl ProfileRepository for Database {
                         reuse_threshold, scenes_view, ui_accent, ui_density,
                         ui_sidebar, start_screen, claude_code_path, claude_route,
                         ui_size, claude_switch_to_plan, claude_switch_to_key,
-                        text_provider, text_model, research_provider
+                        text_provider, text_model, research_provider,
+                        chatgpt_plan_on_its_own
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -62,6 +63,7 @@ impl ProfileRepository for Database {
                         row.get::<_, String>(31)?,
                         row.get::<_, String>(32)?,
                         row.get::<_, String>(33)?,
+                        row.get::<_, bool>(34)?,
                     ))
                 },
             )
@@ -103,6 +105,7 @@ impl ProfileRepository for Database {
             text_provider,
             text_model,
             research_provider,
+            chatgpt_plan_on_its_own,
         )) = row
         else {
             return Ok(None);
@@ -142,6 +145,7 @@ impl ProfileRepository for Database {
             text_provider: bardo_domain::TextProvider::from_code(&text_provider),
             text_model,
             research_provider: bardo_domain::ResearchProvider::from_code(&research_provider),
+            chatgpt_plan_on_its_own,
             privacy: match (privacy_version, privacy_accepted_at) {
                 (Some(version), Some(at)) => Some(PrivacyConsent {
                     version: u32::try_from(version).map_err(boxed)?,
@@ -166,10 +170,11 @@ impl ProfileRepository for Database {
                                            ui_density, ui_sidebar, start_screen,
                                            claude_code_path, claude_route, ui_size,
                                            claude_switch_to_plan, claude_switch_to_key,
-                                           text_provider, text_model, research_provider)
+                                           text_provider, text_model, research_provider,
+                                           chatgpt_plan_on_its_own)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
-                         ?32, ?33, ?34)
+                         ?32, ?33, ?34, ?35)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -203,7 +208,8 @@ impl ProfileRepository for Database {
                      claude_switch_to_key = excluded.claude_switch_to_key,
                      text_provider = excluded.text_provider,
                      text_model = excluded.text_model,
-                     research_provider = excluded.research_provider",
+                     research_provider = excluded.research_provider,
+                     chatgpt_plan_on_its_own = excluded.chatgpt_plan_on_its_own",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -244,6 +250,7 @@ impl ProfileRepository for Database {
                     profile.text_provider.code(),
                     profile.text_model,
                     profile.research_provider.code(),
+                    profile.chatgpt_plan_on_its_own,
                 ],
             )
             .map_err(boxed)?;
@@ -339,6 +346,17 @@ mod tests {
         db.save(&profile).unwrap();
         let loaded = db.load_default().unwrap().unwrap();
         assert_eq!(loaded.claude_route, bardo_domain::ClaudeRoute::Plan);
+    }
+
+    #[test]
+    fn the_chatgpt_plans_consent_to_work_on_its_own_is_kept_and_starts_off() {
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        assert!(!db.load_default().unwrap().unwrap().chatgpt_plan_on_its_own);
+        profile.chatgpt_plan_on_its_own = true;
+        db.save(&profile).unwrap();
+        assert!(db.load_default().unwrap().unwrap().chatgpt_plan_on_its_own);
     }
 
     #[test]

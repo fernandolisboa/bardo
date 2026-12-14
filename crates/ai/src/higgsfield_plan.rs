@@ -30,9 +30,10 @@ use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, ClipDurations, ClipGenerator, ClipHandle, ClipImage, ClipModel, ClipModelRef,
-    ClipRequest, ClipStatus, ClipSubmission, ConsentRequest, Credits, GeneratedClip, PlanAccount,
-    PlanSignIn, Provider, ProviderFailure, ProviderFailureKind, SecretText, SignInFailure,
-    SignInFailureKind, StagedImage, TokenGrant,
+    ClipRequest, ClipStatus, ClipSubmission, ConsentAnswer, ConsentRequest, Credits, GeneratedClip,
+    PlanAccount, PlanConsentRequest, PlanGrant, PlanSession, PlanSignIn, Provider, ProviderFailure,
+    ProviderFailureKind, SecretText, SignInContext, SignInFailure, SignInFailureKind, StagedImage,
+    TokenGrant,
 };
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -304,7 +305,8 @@ pub fn parse_account(value: &Value) -> Option<PlanAccount> {
             .filter(|c| c.is_ascii_alphanumeric() || "-_ ".contains(*c))
             .take(40)
             .collect(),
-        credits: credits_in(value)?,
+        credits: Some(credits_in(value)?),
+        ..PlanAccount::default()
     })
 }
 
@@ -462,7 +464,7 @@ fn is_mp4(bytes: &[u8]) -> bool {
     bytes.get(4..8) == Some(b"ftyp")
 }
 
-fn random_text<const N: usize>() -> SecretText {
+pub(crate) fn random_text<const N: usize>() -> SecretText {
     let mut bytes = [0; N];
     // Without the operating system's random generator no sign-in can be
     // safe, and Windows always has one.
@@ -601,7 +603,11 @@ impl<T: Transport> PlanSignIn for HiggsfieldPlan<T> {
         Provider::HiggsfieldPlan
     }
 
-    fn register(&self, redirect_uri: &str) -> Result<String, SignInFailure> {
+    fn register(
+        &self,
+        redirect_uri: &str,
+        _earlier: Option<&PlanSession>,
+    ) -> Result<String, SignInFailure> {
         let body = json!({
             "client_name": "Bardo",
             "redirect_uris": [redirect_uri],
@@ -635,7 +641,8 @@ impl<T: Transport> PlanSignIn for HiggsfieldPlan<T> {
             .ok_or_else(|| sign_in_unexpected("the registration has no client id"))
     }
 
-    fn consent_request(&self, client_id: &str, redirect_uri: &str) -> ConsentRequest {
+    fn consent_request(&self, client_id: &str, context: &SignInContext<'_>) -> PlanConsentRequest {
+        let redirect_uri = context.redirect_uri;
         // 48 random bytes make a 64-character verifier (RFC 7636).
         let verifier = random_text::<48>();
         let state = random_text::<32>();
@@ -650,28 +657,37 @@ impl<T: Transport> PlanSignIn for HiggsfieldPlan<T> {
             .append_pair("code_challenge_method", "S256")
             .append_pair("resource", MCP_URL)
             .finish();
-        ConsentRequest {
-            url: format!("{AUTH_URL}/authorize?{query}"),
-            state,
-            verifier,
+        PlanConsentRequest {
+            consent: ConsentRequest {
+                url: format!("{AUTH_URL}/authorize?{query}"),
+                state,
+                verifier,
+            },
+            nonce: None,
         }
     }
 
     fn exchange(
         &self,
         client_id: &str,
-        code: &SecretText,
-        verifier: &SecretText,
-        redirect_uri: &str,
-    ) -> Result<TokenGrant, SignInFailure> {
-        self.token_request(&[
+        answer: &ConsentAnswer,
+        request: &PlanConsentRequest,
+        context: &SignInContext<'_>,
+    ) -> Result<PlanGrant, SignInFailure> {
+        let tokens = self.token_request(&[
             ("grant_type", "authorization_code"),
-            ("code", code.expose()),
-            ("redirect_uri", redirect_uri),
+            ("code", answer.code.expose()),
+            ("redirect_uri", context.redirect_uri),
             ("client_id", client_id),
-            ("code_verifier", verifier.expose()),
+            ("code_verifier", request.consent.verifier.expose()),
             ("resource", MCP_URL),
-        ])
+        ])?;
+        Ok(PlanGrant {
+            tokens,
+            client_id: client_id.to_owned(),
+            identity: None,
+            id_token: None,
+        })
     }
 
     fn refresh(&self, client_id: &str, refresh_token: &str) -> Result<TokenGrant, SignInFailure> {

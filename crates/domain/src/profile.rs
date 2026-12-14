@@ -171,6 +171,10 @@ pub struct UserProfile {
     /// Who researches on the web (#570): Claude until the user picks
     /// another; never changed by the text provider.
     pub research_provider: crate::ResearchProvider,
+    /// Whether Bardo may use the ChatGPT plan while it works on its own
+    /// (#571, ADR-0061 §4): the express consent OpenAI's terms ask for
+    /// background use. Off until the user turns it on.
+    pub chatgpt_plan_on_its_own: bool,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -210,6 +214,7 @@ impl UserProfile {
             text_provider: crate::TextProvider::Claude,
             text_model: String::new(),
             research_provider: crate::ResearchProvider::Claude,
+            chatgpt_plan_on_its_own: false,
             privacy: None,
         }
     }

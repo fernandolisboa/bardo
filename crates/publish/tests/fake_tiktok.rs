@@ -225,6 +225,7 @@ fn a_full_sign_in_refresh_and_revoke_against_a_fake_tiktok() {
             },
         )
         .unwrap();
+    let code = code.code;
     assert_eq!(code.expose(), CODE);
 
     let grant = sign_in

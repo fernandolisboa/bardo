@@ -124,6 +124,21 @@ pub fn with_pictures(markdown: &str) -> std::borrow::Cow<'_, str> {
     std::borrow::Cow::Owned(out)
 }
 
+/// Pages of a route this build ships switched off: embedded and checked
+/// like the others, but in the guide (and its site) only once the route is
+/// on. The ChatGPT plan's page waits for [`crate::CHATGPT_PLAN_ROUTE_ON`].
+pub(crate) const SWITCHED_OFF_PAGES: &[PageSource] = &[page!("chatgpt-plan")];
+
+/// The pages a guide holds: every listed page, then a switched-off route's
+/// pages when its switch is on.
+fn guide_sources(chatgpt_plan_on: bool) -> impl Iterator<Item = &'static PageSource> {
+    GUIDE_PAGES.iter().chain(
+        SWITCHED_OFF_PAGES
+            .iter()
+            .filter(move |source| chatgpt_plan_on && source.id == "chatgpt-plan"),
+    )
+}
+
 /// Every page, in the order the contents list them within their group.
 pub(crate) const GUIDE_PAGES: &[PageSource] = &[
     page!("what-bardo-is"),
@@ -684,8 +699,13 @@ impl Guide {
     /// The embedded pages. They ship inside the binary and are checked by
     /// tests, so a page that does not parse is a build defect.
     pub fn load(language: UiLanguage) -> Self {
-        let pages = GUIDE_PAGES
-            .iter()
+        Self::load_with(language, crate::CHATGPT_PLAN_ROUTE_ON)
+    }
+
+    /// The embedded pages, with the ChatGPT plan's page only when its route
+    /// is on.
+    pub(crate) fn load_with(language: UiLanguage, chatgpt_plan_on: bool) -> Self {
+        let pages = guide_sources(chatgpt_plan_on)
             .map(|source| {
                 let text = match language {
                     UiLanguage::EnUs => source.en_us,
@@ -1009,6 +1029,8 @@ impl SetupTarget {
                     Provider::YouTubeData => &["youtube-data"],
                     // No key: the Claude plan is the user's own Claude Code.
                     Provider::ClaudePlan => return ("claude-plan", &["install", "sign-in"]),
+                    // No key: the ChatGPT plan is a sign-in at OpenAI.
+                    Provider::ChatGptPlan => return ("chatgpt-plan", &["sign-in"]),
                     // No key: X is reached through the connected account.
                     Provider::X => return SetupTarget::App(Network::X).steps(),
                 },
@@ -1780,11 +1802,48 @@ Text of the **first** part.
             files.sort();
             let mut embedded: Vec<String> = GUIDE_PAGES
                 .iter()
+                .chain(SWITCHED_OFF_PAGES)
                 .map(|page| format!("{}.md", page.id))
                 .collect();
             embedded.sort();
             assert_eq!(files, embedded, "{language}: add new pages to GUIDE_PAGES");
         }
+    }
+
+    #[test]
+    fn the_chatgpt_plan_page_joins_the_guide_only_with_its_route_on() {
+        for language in UiLanguage::ALL {
+            let off = Guide::load_with(language, false);
+            assert!(off.page("chatgpt-plan").is_none(), "{language}");
+            // No listed page points at it while it is hidden.
+            for page in off.pages() {
+                for section in &page.sections {
+                    assert!(
+                        !section.body.contains("chatgpt-plan.md"),
+                        "{language}: {} links the hidden page",
+                        page.id
+                    );
+                }
+            }
+            assert_eq!(
+                Guide::load(language).page("chatgpt-plan").is_some(),
+                crate::CHATGPT_PLAN_ROUTE_ON
+            );
+
+            let on = Guide::load_with(language, true);
+            let page = on.page("chatgpt-plan").expect("the page with the route on");
+            assert!(page.sections.iter().any(|section| section.id == "sign-in"));
+            let problems = link_problems(on.pages());
+            assert!(problems.is_empty(), "{language}: {problems:#?}");
+            let (page, sections) = SetupTarget::Key(Provider::ChatGptPlan).steps();
+            assert!(on.setup(SetupTarget::Key(Provider::ChatGptPlan)).is_some());
+            assert_eq!((page, sections), ("chatgpt-plan", &["sign-in"][..]));
+        }
+        let problems = sync_problems(
+            Guide::load_with(UiLanguage::EnUs, true).pages(),
+            Guide::load_with(UiLanguage::PtBr, true).pages(),
+        );
+        assert!(problems.is_empty(), "{problems:#?}");
     }
 
     #[test]
