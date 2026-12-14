@@ -494,11 +494,31 @@ struct Shared {
 }
 
 impl Shared {
-    fn take_by_hand(&self, id: JobId) {
+    /// Marks `id` as the user's own; whether it was not marked yet.
+    fn take_by_hand(&self, id: JobId) -> bool {
         self.by_hand
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .insert(id);
+            .insert(id)
+    }
+
+    /// Marks `id` as the user's own before `queue_again` queues it, so
+    /// the worker that picks it up at once already sees the mark; takes
+    /// the mark back if it was not queued.
+    fn by_hand_while(
+        &self,
+        id: JobId,
+        queue_again: impl FnOnce() -> Result<(), JobActionError>,
+    ) -> Result<(), JobActionError> {
+        let marked = self.take_by_hand(id);
+        let queued = queue_again();
+        if queued.is_err() && marked {
+            self.by_hand
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(&id);
+        }
+        queued
     }
 
     fn is_by_hand(&self, id: JobId) -> bool {
@@ -959,27 +979,27 @@ impl JobQueue {
     }
 
     pub(crate) fn retry(&self, id: JobId) -> Result<(), JobActionError> {
-        self.shared
-            .transition(id, |job| self.shared.ask_again(job))
-            .map(drop)?;
-        self.shared.take_by_hand(id);
-        Ok(())
+        self.shared.by_hand_while(id, || {
+            self.shared
+                .transition(id, |job| self.shared.ask_again(job))
+                .map(drop)
+        })
     }
 
     /// Queues a failed or cancelled job again, like `retry`, to start no
     /// earlier than `at` (now when `None`).
     pub(crate) fn retry_at(&self, id: JobId, at: Option<SystemTime>) -> Result<(), JobActionError> {
-        self.shared
-            .transition(id, |job| {
-                self.shared.ask_again(job)?;
-                match at {
-                    Some(at) => job.wait_until(at),
-                    None => Ok(()),
-                }
-            })
-            .map(drop)?;
-        self.shared.take_by_hand(id);
-        Ok(())
+        self.shared.by_hand_while(id, || {
+            self.shared
+                .transition(id, |job| {
+                    self.shared.ask_again(job)?;
+                    match at {
+                        Some(at) => job.wait_until(at),
+                        None => Ok(()),
+                    }
+                })
+                .map(drop)
+        })
     }
 }
 

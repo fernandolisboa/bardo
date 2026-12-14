@@ -38,5 +38,10 @@ responses echo none.
 - `plan-bare-403.http`: a region OpenAI does not serve, bare.
 - `plan-scope-not-authorized.http`: `chatpass_v2_scope_not_authorized`
   (403).
+- `plan-invalid-authorization-context.http`:
+  `chatpass_v2_invalid_authorization_context` (403).
+- `plan-rate-limit.http`, `plan-bare-429.http`: a rate limit (429), coded
+  and bare. A bare 429 is read as a rate limit, never as the usage limit:
+  waited on and tried again, and never moved to the key by a switch.
 - `plan-route-not-supported.http`:
   `subscription_sharing_route_not_supported` (403).

@@ -1913,14 +1913,19 @@ impl Bardo {
                 .filter(|record| filter.keeps(record.origin.project)),
             &book.rates()?,
         );
-        let chatgpt_plan = plan_spend_of(
-            Provider::ChatGptPlan,
-            Provider::OpenAi,
-            records
-                .iter()
-                .filter(|record| filter.keeps(record.origin.project)),
-            &book.rates()?,
-        );
+        // Nothing of the ChatGPT plan shows while its route is off (#572).
+        let chatgpt_plan = if self.claude_route.chatgpt_offered() {
+            plan_spend_of(
+                Provider::ChatGptPlan,
+                Provider::OpenAi,
+                records
+                    .iter()
+                    .filter(|record| filter.keeps(record.origin.project)),
+                &book.rates()?,
+            )
+        } else {
+            None
+        };
         let changes = book.costs.rate_changes(self.profile.id)?;
         let defaults = default_rates();
         let rates = RateTable::with_changes(defaults, &changes)

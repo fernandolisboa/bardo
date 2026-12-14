@@ -231,10 +231,25 @@ fn a_bare_403_and_refused_grants_are_not_allowed_with_openais_reason() {
     assert_eq!(sent, 1);
     assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
     assert!(failure.detail.contains("Country"), "{}", failure.detail);
-    for name in ["plan-scope-not-authorized", "plan-route-not-supported"] {
+    for name in [
+        "plan-scope-not-authorized",
+        "plan-invalid-authorization-context",
+        "plan-route-not-supported",
+    ] {
         let (failure, sent) = refused(name);
         assert_eq!(sent, 1, "{name}");
         assert_eq!(failure.kind, ProviderFailureKind::NotAllowed, "{name}");
+    }
+}
+
+#[test]
+fn a_rate_limit_coded_or_bare_is_waited_on_and_never_reads_as_the_usage_limit() {
+    for name in ["plan-rate-limit", "plan-bare-429"] {
+        let (failure, sent) = refused(name);
+        assert!(sent > 1, "{name}: tried again");
+        assert_eq!(failure.kind, ProviderFailureKind::LimitReached, "{name}");
+        assert_eq!(failure.limit, Some(LimitReason::RateLimit), "{name}");
+        assert!(!failure.limit.unwrap().is_plan(), "{name}: never switches");
     }
 }
 

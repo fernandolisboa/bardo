@@ -2380,7 +2380,9 @@ impl SettingsScreen {
             }),
             cx,
         );
-        let note = (!can_plan).then(|| tr(bardo, Text::OpenAiRoutePlanNeedsSignIn));
+        // Why the plan cannot be picked, or (picked, then its sign-in
+        // asked to be made again) why its jobs fail until it is.
+        let note = (!view.plan_ready).then(|| tr(bardo, Text::OpenAiRoutePlanNeedsSignIn));
         let route = v_flex()
             .min_w_0()
             .gap_1()

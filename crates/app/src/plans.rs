@@ -1241,6 +1241,16 @@ impl Bardo {
         let earlier = book.sessions.forget(provider)?;
         book.states.insert(provider, PlanState::NotConnected);
         book.accounts.remove(&provider);
+        // Signed out of the ChatGPT plan, OpenAI's text goes back to the
+        // key first (#572): the user picks the plan again after a new
+        // sign-in, rather than every job failing for want of one.
+        if provider == Provider::ChatGptPlan
+            && self.claude_route.openai_first() == bardo_domain::ClaudeRoute::Plan
+            && let Err(error) = self.set_openai_route(bardo_domain::ClaudeRoute::ApiKey)
+        {
+            tracing::warn!("the OpenAI route stays on the plan after the sign-out: {error:?}");
+        }
+        let book = &mut self.plan_book;
         Ok(earlier.map(|session| PlanRevoke {
             provider,
             sign_in,
@@ -2421,9 +2431,96 @@ mod chatgpt_tests {
         ));
     }
 
+    fn idea_records(h: &Harness, app: &Bardo) -> Vec<bardo_domain::CostRecord> {
+        use bardo_domain::CostRepository;
+        h.db.costs_between(
+            app.profile().id,
+            std::time::SystemTime::UNIX_EPOCH,
+            std::time::SystemTime::now(),
+        )
+        .unwrap()
+        .into_iter()
+        .filter(|record| record.purpose == bardo_domain::CostPurpose::ThemeIdeas)
+        .collect()
+    }
+
+    fn plan_limit() -> bardo_domain::ProviderFailure {
+        bardo_domain::ProviderFailure::new(
+            bardo_domain::ProviderFailureKind::LimitReached,
+            "subscription_sharing_usage_limit_exceeded: the usage limit is reached",
+        )
+        .limited(bardo_domain::LimitReason::PlanLimit { resets_at: None })
+        .by(Provider::ChatGptPlan)
+    }
+
+    #[test]
+    fn with_its_switch_on_a_plan_limit_moves_the_job_to_the_key_and_costs_say_so() {
+        use bardo_domain::{ClaudeRoute, ClaudeRouteSwitches, JobState};
+        let h = Harness::new();
+        let (mut app, openai) = start_with_route(&h);
+        sign_in(&mut app).unwrap().unwrap();
+        app.set_openai_route(ClaudeRoute::Plan).unwrap();
+        app.set_openai_switches(ClaudeRouteSwitches {
+            to_plan: false,
+            to_key: true,
+        })
+        .unwrap();
+        openai.plan.failing(plan_limit());
+        let job = suggest(&app, &channel(&app, "Space Archives"));
+        assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
+        assert_eq!(openai.plan.sent().len(), 1, "the refused one");
+        assert_eq!(*openai.sol.keys.lock().unwrap(), [OPENAI_KEY]);
+        let ideas = idea_records(&h, &app);
+        assert_eq!(ideas.len(), 1);
+        assert_eq!(ideas[0].provider, Provider::OpenAi, "the key paid it");
+        assert_eq!(
+            app.job_ran_on(job.id()),
+            Some((ClaudeRoute::ApiKey, Provider::ChatGptPlan))
+        );
+    }
+
+    #[test]
+    fn the_switch_to_the_key_stops_at_openais_budget() {
+        use bardo_domain::{ClaudeRoute, ClaudeRouteSwitches, JobState};
+        let h = Harness::new();
+        let (mut app, openai) = start_with_route(&h);
+        sign_in(&mut app).unwrap().unwrap();
+        app.set_openai_route(ClaudeRoute::Plan).unwrap();
+        app.set_openai_switches(ClaudeRouteSwitches {
+            to_plan: false,
+            to_key: true,
+        })
+        .unwrap();
+        app.set_budget(Provider::OpenAi, "0.01").unwrap();
+        openai.plan.failing(plan_limit());
+        let job = suggest(&app, &channel(&app, "Space Archives"));
+        assert_eq!(job.state(), JobState::Failed);
+        let failure = job.failure().unwrap();
+        assert!(
+            failure.detail.contains("not moved to the API key"),
+            "{failure:?}"
+        );
+        assert!(openai.sol.requests().is_empty(), "nothing paid");
+        assert!(idea_records(&h, &app).is_empty());
+    }
+
+    #[test]
+    fn signing_out_of_the_plan_puts_the_openai_route_back_on_the_key() {
+        use bardo_domain::ClaudeRoute;
+        let h = Harness::new();
+        let (mut app, _) = start_with_route(&h);
+        sign_in(&mut app).unwrap().unwrap();
+        app.set_openai_route(ClaudeRoute::Plan).unwrap();
+        app.disconnect_plan(PLAN).unwrap();
+        assert_eq!(app.openai_route().unwrap().first, ClaudeRoute::ApiKey);
+        drop(app);
+        let (app, _) = start_with_route(&h);
+        assert_eq!(app.openai_route().unwrap().first, ClaudeRoute::ApiKey);
+    }
+
     #[test]
     fn a_job_on_the_chatgpt_plan_costs_nothing_and_a_limit_offers_the_key_for_that_job() {
-        use bardo_domain::{ClaudeRoute, JobFailureKind, JobState, LimitReason, ProviderFailure};
+        use bardo_domain::{ClaudeRoute, JobFailureKind, JobState};
         let h = Harness::new();
         let (mut app, openai) = start_with_route(&h);
         sign_in(&mut app).unwrap().unwrap();
@@ -2449,14 +2546,7 @@ mod chatgpt_tests {
             "the plan's runs cost nothing"
         );
 
-        openai.plan.failing(
-            ProviderFailure::new(
-                bardo_domain::ProviderFailureKind::LimitReached,
-                "subscription_sharing_usage_limit_exceeded: the usage limit is reached",
-            )
-            .limited(LimitReason::PlanLimit { resets_at: None })
-            .by(Provider::ChatGptPlan),
-        );
+        openai.plan.failing(plan_limit());
         // Another channel, so its ideas are not the first job's again.
         let channel = self::channel(&app, "Ocean Archives");
         let job = suggest(&app, &channel);

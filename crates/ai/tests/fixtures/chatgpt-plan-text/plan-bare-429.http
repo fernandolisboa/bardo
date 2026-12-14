@@ -1,0 +1,5 @@
+HTTP/2 429 
+content-type: application/json
+x-request-id: req_fixture
+
+{"detail":"Too Many Requests"}

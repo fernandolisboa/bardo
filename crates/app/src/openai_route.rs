@@ -799,6 +799,43 @@ mod tests {
     }
 
     #[test]
+    fn a_job_switches_once_even_with_both_switches_on() {
+        let both = ClaudeRouteSwitches {
+            to_plan: true,
+            to_key: true,
+        };
+        let route = route(ClaudeRoute::Plan, both);
+        route.plan.failing(plan_limit());
+        *route.sol.failure.lock().unwrap() = Some(credits_used_up());
+        let _job = for_job(None, true);
+        let failure = write(&route).unwrap_err();
+        assert_eq!(failure.provider, Some(Provider::OpenAi));
+        assert_eq!(route.plan.sent().len(), 1, "never back to the plan");
+        assert_eq!(route.sol.requests().len(), 1);
+        let failed = job_failure(JobFailure::new(
+            JobFailureKind::LimitReached,
+            failure.detail,
+        ));
+        assert_eq!(failed.kind, JobFailureKind::OpenAiCreditsUsedUp);
+    }
+
+    #[test]
+    fn an_answer_lost_on_the_plan_moves_nothing() {
+        let route = route(ClaudeRoute::Plan, TO_KEY);
+        route.plan.failing(
+            ProviderFailure::new(
+                ProviderFailureKind::AnswerLost,
+                "the ChatGPT plan's usage limit stopped the answer after it began",
+            )
+            .by(Provider::ChatGptPlan),
+        );
+        let _job = for_job(None, true);
+        let failure = write(&route).unwrap_err();
+        assert_eq!(failure.kind, ProviderFailureKind::AnswerLost);
+        assert!(route.sol.requests().is_empty());
+    }
+
+    #[test]
     fn a_job_asked_onto_a_route_stays_there() {
         let route = route(ClaudeRoute::ApiKey, OFF);
         let _job = for_job(Some(ClaudeRoute::Plan), true);

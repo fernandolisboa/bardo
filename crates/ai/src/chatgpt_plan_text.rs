@@ -105,7 +105,8 @@ pub fn plan_request(
 ///
 /// | OpenAI answers | Bardo |
 /// | --- | --- |
-/// | the usage limit, or a bare 429 | a plan limit with no reset time |
+/// | the usage limit | a plan limit with no reset time |
+/// | a rate limit, coded or a bare 429 | waited on as the key's is; never switched |
 /// | a field it does not take, when it is the answer's format | the key, under the plan limit's rules |
 /// | any other field, tool or model it does not take | not allowed, naming it |
 /// | the plan not usable by this account | not allowed, no retry |
@@ -131,7 +132,7 @@ fn refusal(status: u16, code: &str, message: &str, param: &str) -> ProviderFailu
     let named = if code.is_empty() { "-" } else { code };
     let plain = |kind, what: &str| ProviderFailure::new(kind, format!("{what} ({named}: {said})"));
     match (status, code) {
-        (_, USAGE_LIMIT) | (429, "") => plain(
+        (_, USAGE_LIMIT) => plain(
             ProviderFailureKind::LimitReached,
             "the ChatGPT plan refused this for its usage limit; see Settings › Usage in ChatGPT",
         )
