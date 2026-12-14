@@ -1,4 +1,5 @@
-//! Voices (CONTEXT.md): a voice lives with its provider (ElevenLabs);
+//! Voices (CONTEXT.md): a voice lives with its provider (ElevenLabs, or
+//! one of Gemini's named voices since #575);
 //! a persona keeps only a reference to it, never samples, audio or
 //! credentials (ADR-0005). Clips played to hear a voice are a cache of
 //! this machine (`voice_sample`), never part of a persona. The voice
@@ -37,8 +38,9 @@ impl VoiceRef {
     /// Longer provider names are cut, not rejected: the name is a label.
     pub const MAX_NAME_CHARS: usize = 100;
 
-    /// The provider that can hold voices.
-    pub const PROVIDERS: [Provider; 1] = [Provider::ElevenLabs];
+    /// The providers that hold voices, in picker order: ElevenLabs, then
+    /// Google's named Gemini voices (#575, ADR-0061).
+    pub const PROVIDERS: [Provider; 2] = [Provider::ElevenLabs, Provider::Gemini];
 
     /// A blank name falls back to the id.
     pub fn new(provider: Provider, id: &str, name: &str) -> Result<Self, InvalidVoiceRef> {
@@ -70,6 +72,11 @@ impl VoiceRef {
     /// An ElevenLabs voice.
     pub fn elevenlabs(id: &str, name: &str) -> Result<Self, InvalidVoiceRef> {
         Self::new(Provider::ElevenLabs, id, name)
+    }
+
+    /// One of Gemini's named voices (#575).
+    pub fn gemini(id: &str, name: &str) -> Result<Self, InvalidVoiceRef> {
+        Self::new(Provider::Gemini, id, name)
     }
 
     pub fn provider(&self) -> Provider {
@@ -153,10 +160,17 @@ impl Voice {
 /// Lists the voices a provider account can use. Calls the network and
 /// blocks, so it runs off the UI thread.
 pub trait VoiceLibrary: Send + Sync {
+    /// The provider whose voices it lists, and whose key it needs.
+    fn provider(&self) -> Provider;
+
     fn voices(&self, key: &ApiKey) -> Result<Vec<Voice>, ProviderFailure>;
 }
 
 impl<T: VoiceLibrary + ?Sized> VoiceLibrary for Arc<T> {
+    fn provider(&self) -> Provider {
+        (**self).provider()
+    }
+
     fn voices(&self, key: &ApiKey) -> Result<Vec<Voice>, ProviderFailure> {
         (**self).voices(key)
     }
@@ -186,6 +200,13 @@ mod tests {
         assert_eq!(voice.provider(), Provider::ElevenLabs);
         assert_eq!(voice.id(), "FrS6cKLB1wg4WYgPa9GW");
         assert_eq!(voice.name(), "Wyatt");
+    }
+
+    #[test]
+    fn gemini_holds_named_voices_too() {
+        let voice = VoiceRef::gemini("Kore", "Kore").unwrap();
+        assert_eq!(voice.provider(), Provider::Gemini);
+        assert!(!voice.same_voice(&VoiceRef::elevenlabs("Kore", "Kore").unwrap()));
     }
 
     #[test]

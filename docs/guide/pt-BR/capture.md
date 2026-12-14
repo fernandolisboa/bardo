@@ -29,7 +29,7 @@ A captura substitui a narração atual quando termina. Gerar ou importar outra n
 <a id="voice"></a>
 ## A voz
 
-**A voz da persona** converte a sua fala para a voz do narrador com os ajustes de voz dele (Voice Changer da ElevenLabs), mantendo o seu ritmo para que as palavras continuem nos seus lábios. A voz do narrador precisa estar na sua conta ElevenLabs ([Personas](personas.md#voice)). Uma voz realista recebe o rótulo de conteúdo sintético quando você publica ([Exportação](exporting.md)).
+**A voz da persona** converte a sua fala para a voz do narrador com os ajustes de voz dele (Voice Changer da ElevenLabs), mantendo o seu ritmo para que as palavras continuem nos seus lábios. A voz do narrador precisa estar na sua conta ElevenLabs ([Personas](personas.md#voice)); um narrador com uma voz do Google não dá voz a uma captura, então a captura fica com a sua. Uma voz realista recebe o rótulo de conteúdo sintético quando você publica ([Exportação](exporting.md)).
 
 **Minha própria voz** mantém a sua voz, limpa de música e ruído do ambiente (Voice Isolator da ElevenLabs).
 

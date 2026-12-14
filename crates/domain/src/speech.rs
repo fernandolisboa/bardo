@@ -16,7 +16,11 @@ use std::ops::Range;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::{ApiKey, GenerationPresets, HeardWord, Provider, ProviderFailure, VoiceRef};
+use crate::narration::{key, spoken_words};
+use crate::{
+    ApiKey, BilledUse, GenerationPresets, HeardWord, MIN_SCRIPT_COVERAGE, Metered, Provider,
+    ProviderFailure, VoiceRef, script_coverage,
+};
 
 /// When one character of the spoken text is heard. Providers time
 /// characters of the text they read, whitespace and punctuation included.
@@ -79,9 +83,237 @@ pub struct Speech {
     pub alignment: Alignment,
     /// The model that spoke, as the provider names it.
     pub model: String,
-    /// What the provider billed, in its unit (ElevenLabs: characters, i.e.
-    /// credits). Cost tracking builds on it.
-    pub billed_characters: u64,
+    /// What each call that made it billed, in the order they were made,
+    /// each under its own model (#575): one for ElevenLabs (characters,
+    /// i.e. credits), two for a Google voice (the voice's text and audio
+    /// tokens, then the transcriber's audio). Cost tracking builds on it.
+    pub billed: Vec<BilledUse>,
+}
+
+/// Speech a voice read without saying when each character is heard: what
+/// a provider without timings returns (#575).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReadSpeech {
+    /// WAV audio.
+    pub audio: Vec<u8>,
+    /// The model that spoke, as the provider names it.
+    pub model: String,
+    /// What the call used: text tokens in, audio tokens out.
+    pub usage: Metered,
+}
+
+/// Reads text aloud with a voice, without timings (Gemini's speech
+/// models). The app composes it with the media crate and a transcriber
+/// into a `SpeechSynthesizer`. Calls the network and blocks, so it runs
+/// inside a job.
+pub trait VoiceReader: Send + Sync {
+    /// The provider whose voices it reads with and whose key it needs.
+    fn provider(&self) -> Provider;
+
+    /// The longest text one request reads, in characters.
+    fn max_chars(&self) -> usize;
+
+    fn read(&self, key: &ApiKey, request: &SpeechRequest) -> Result<ReadSpeech, ProviderFailure>;
+}
+
+impl<T: VoiceReader + ?Sized> VoiceReader for Arc<T> {
+    fn provider(&self) -> Provider {
+        (**self).provider()
+    }
+
+    fn max_chars(&self) -> usize {
+        (**self).max_chars()
+    }
+
+    fn read(&self, key: &ApiKey, request: &SpeechRequest) -> Result<ReadSpeech, ProviderFailure> {
+        (**self).read(key, request)
+    }
+}
+
+/// Times each character of `text` from the words a transcriber heard in
+/// a reading of it (#575): the heard words are matched to the text's
+/// words in order (the longest run found in both, as `script_coverage`
+/// counts it), a matched word takes its heard time, spread evenly over
+/// its characters, and the spaces between words take the gaps between
+/// them. A stretch of text words with no match (a number, an abbreviation
+/// or a name heard otherwise than written) takes its time from the matched
+/// words around it, shared by the stretch's letters.
+///
+/// Fails with the coverage, in thousandths, when it is below
+/// [`MIN_SCRIPT_COVERAGE`]: then the reading does not follow the text
+/// closely enough for its timings to be trusted.
+pub fn align_heard(text: &str, heard: &[HeardWord]) -> Result<Alignment, u16> {
+    let coverage = script_coverage(text, heard);
+    if coverage < MIN_SCRIPT_COVERAGE {
+        return Err(coverage);
+    }
+    let words = spoken_words(text);
+    let keys: Vec<String> = words
+        .iter()
+        .map(|range| key(&text[range.clone()]))
+        .collect();
+    let tokens = heard_tokens(heard);
+    let anchors = matches(&keys, &tokens);
+
+    // Each text word's time: its match's, else shared from the gap around.
+    let mut times: Vec<Option<(Duration, Duration)>> = vec![None; words.len()];
+    for (word, token) in &anchors {
+        times[*word] = Some((tokens[*token].1, tokens[*token].2));
+    }
+    let first_heard = tokens.first().map_or(Duration::ZERO, |token| token.1);
+    let last_heard = tokens.iter().map(|token| token.2).max().unwrap_or_default();
+    let mut index = 0;
+    while index < words.len() {
+        if times[index].is_some() {
+            index += 1;
+            continue;
+        }
+        let run_start = index;
+        while index < words.len() && times[index].is_none() {
+            index += 1;
+        }
+        let from = match run_start.checked_sub(1).and_then(|before| times[before]) {
+            Some((_, end)) => end,
+            None => first_heard.min(
+                times
+                    .get(index)
+                    .copied()
+                    .flatten()
+                    .map_or(first_heard, |t| t.0),
+            ),
+        };
+        let to = match times.get(index).copied().flatten() {
+            Some((start, _)) => start,
+            None => last_heard.max(from),
+        }
+        .max(from);
+        let weights: Vec<u32> = (run_start..index)
+            .map(|word| keys[word].chars().count().max(1) as u32)
+            .collect();
+        let total: u32 = weights.iter().sum();
+        let span = to - from;
+        let mut done = 0;
+        for (offset, weight) in weights.iter().enumerate() {
+            let start = from + span * done / total;
+            done += weight;
+            let end = from + span * done / total;
+            times[run_start + offset] = Some((start, end));
+        }
+    }
+
+    // Each character: its word's time spread over it, or the gap's.
+    let mut chars = Vec::with_capacity(text.len());
+    let mut at = 0;
+    let mut previous_end = times
+        .first()
+        .copied()
+        .flatten()
+        .map_or(Duration::ZERO, |t| t.0);
+    for (word, range) in words.iter().enumerate() {
+        let (start, end) = times[word].unwrap_or((previous_end, previous_end));
+        let start = start.max(previous_end);
+        let end = end.max(start);
+        spread(&mut chars, &text[at..range.start], previous_end, start);
+        spread_word(&mut chars, &text[range.clone()], start, end);
+        previous_end = end;
+        at = range.end;
+    }
+    spread(&mut chars, &text[at..], previous_end, previous_end);
+    Ok(Alignment { chars })
+}
+
+/// Heard words split at whitespace, each piece with its share of the
+/// word's time, keyed as text words are; pieces with no letter or digit
+/// are left out.
+fn heard_tokens(heard: &[HeardWord]) -> Vec<(String, Duration, Duration)> {
+    let mut tokens = Vec::new();
+    for word in heard {
+        let pieces: Vec<String> = word.text.split_whitespace().map(key).collect();
+        let count = pieces.len().max(1) as u32;
+        let span = word.end.saturating_sub(word.start);
+        for (index, piece) in pieces.into_iter().enumerate() {
+            if piece.is_empty() {
+                continue;
+            }
+            let index = index as u32;
+            tokens.push((
+                piece,
+                word.start + span * index / count,
+                word.start + span * (index + 1) / count,
+            ));
+        }
+    }
+    tokens
+}
+
+/// The pairs (text word, heard token) of the longest run of words found
+/// in both in the same order, first to last.
+fn matches(keys: &[String], tokens: &[(String, Duration, Duration)]) -> Vec<(usize, usize)> {
+    let (n, m) = (keys.len(), tokens.len());
+    let width = m + 1;
+    let mut table = vec![0u32; (n + 1) * width];
+    for i in (0..n).rev() {
+        for j in (0..m).rev() {
+            table[i * width + j] = if !keys[i].is_empty() && keys[i] == tokens[j].0 {
+                table[(i + 1) * width + j + 1] + 1
+            } else {
+                table[(i + 1) * width + j].max(table[i * width + j + 1])
+            };
+        }
+    }
+    let mut pairs = Vec::new();
+    let (mut i, mut j) = (0, 0);
+    while i < n && j < m {
+        if !keys[i].is_empty() && keys[i] == tokens[j].0 {
+            pairs.push((i, j));
+            i += 1;
+            j += 1;
+        } else if table[(i + 1) * width + j] >= table[i * width + j + 1] {
+            i += 1;
+        } else {
+            j += 1;
+        }
+    }
+    pairs
+}
+
+/// Times a word's letters and digits evenly from `start` to `end`; the
+/// punctuation attached to it takes no time, where it stands.
+fn spread_word(chars: &mut Vec<CharTiming>, word: &str, start: Duration, end: Duration) {
+    let count = word.chars().filter(|c| c.is_alphanumeric()).count() as u32;
+    if count == 0 {
+        return spread(chars, word, start, end);
+    }
+    let span = end.saturating_sub(start);
+    let mut done = 0;
+    for c in word.chars() {
+        let at = start + span * done / count;
+        let (from, to) = if c.is_alphanumeric() {
+            done += 1;
+            (at, start + span * done / count)
+        } else {
+            (at, at)
+        };
+        chars.push(CharTiming {
+            text: c.to_string(),
+            start: from,
+            end: to,
+        });
+    }
+}
+
+/// Times the characters of `piece` evenly from `start` to `end`.
+fn spread(chars: &mut Vec<CharTiming>, piece: &str, start: Duration, end: Duration) {
+    let count = piece.chars().count() as u32;
+    let span = end.saturating_sub(start);
+    for (index, c) in piece.chars().enumerate() {
+        let index = index as u32;
+        chars.push(CharTiming {
+            text: c.to_string(),
+            start: start + span * index / count,
+            end: start + span * (index + 1) / count,
+        });
+    }
 }
 
 /// Reads text aloud. Calls the network and blocks, so it runs inside a job.
@@ -343,6 +575,111 @@ fn cut_point(window: &str) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::WordTimings;
+
+    fn heard(words: &[(&str, u64, u64)]) -> Vec<HeardWord> {
+        words
+            .iter()
+            .map(|(text, start, end)| HeardWord {
+                text: (*text).to_owned(),
+                start: Duration::from_millis(*start),
+                end: Duration::from_millis(*end),
+            })
+            .collect()
+    }
+
+    fn word_times(text: &str, alignment: &Alignment) -> Vec<(String, u64, u64)> {
+        WordTimings::from_alignment(text, alignment)
+            .as_slice()
+            .iter()
+            .map(|word| {
+                (
+                    text[word.text.clone()].to_owned(),
+                    word.start.as_millis() as u64,
+                    word.end.as_millis() as u64,
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn heard_words_time_every_character_of_the_text() {
+        let text = "Hello there, world.";
+        let alignment = align_heard(
+            text,
+            &heard(&[
+                ("hello", 100, 500),
+                ("there", 600, 1000),
+                ("world", 1200, 1600),
+            ]),
+        )
+        .unwrap();
+        let joined: String = alignment.chars.iter().map(|c| c.text.as_str()).collect();
+        assert_eq!(joined, text);
+        assert!(
+            alignment
+                .chars
+                .windows(2)
+                .all(|pair| pair[0].start <= pair[1].start && pair[0].end <= pair[1].end)
+        );
+        assert_eq!(
+            word_times(text, &alignment),
+            [
+                ("Hello".to_owned(), 100, 500),
+                ("there,".to_owned(), 600, 1000),
+                ("world.".to_owned(), 1200, 1600),
+            ]
+        );
+        assert_eq!(alignment.end(), Duration::from_millis(1600));
+    }
+
+    #[test]
+    fn a_word_heard_otherwise_takes_the_time_between_its_neighbours() {
+        let text = "It costs 20 dollars today and tomorrow.";
+        let alignment = align_heard(
+            text,
+            &heard(&[
+                ("It", 0, 100),
+                ("costs", 100, 400),
+                ("twenty", 450, 800),
+                ("dollars", 850, 1200),
+                ("today", 1250, 1500),
+                ("and", 1500, 1600),
+                ("tomorrow.", 1650, 2000),
+            ]),
+        )
+        .unwrap();
+        let times = word_times(text, &alignment);
+        assert_eq!(times[2], ("20".to_owned(), 400, 850));
+        assert_eq!(times[3], ("dollars".to_owned(), 850, 1200));
+    }
+
+    #[test]
+    fn a_heard_phrase_shares_its_time_among_its_words() {
+        let text = "New York is big";
+        let alignment = align_heard(
+            text,
+            &heard(&[
+                ("New York", 0, 1000),
+                ("is", 1000, 1200),
+                ("big", 1300, 1500),
+            ]),
+        )
+        .unwrap();
+        let times = word_times(text, &alignment);
+        assert_eq!(times[0], ("New".to_owned(), 0, 500));
+        assert_eq!(times[1], ("York".to_owned(), 500, 1000));
+    }
+
+    #[test]
+    fn a_reading_that_does_not_follow_the_text_fails_with_its_coverage() {
+        let text = "One two three four five six seven eight nine ten.";
+        let said = heard(&[("one", 0, 100), ("two", 100, 200), ("hello", 200, 300)]);
+        let coverage = align_heard(text, &said).unwrap_err();
+        assert_eq!(coverage, script_coverage(text, &said));
+        assert!(coverage < MIN_SCRIPT_COVERAGE);
+        assert!(align_heard(text, &[]).is_err());
+    }
 
     fn parts(text: &str, max: usize) -> Vec<&str> {
         split_for_speech(text, max)

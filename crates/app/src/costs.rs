@@ -379,6 +379,11 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         // Written with more thought (#258): the thinking is billed as
         // output.
         CostPurpose::Script => tokens(1_300, 8_000),
+        // A Google voice's text, audio and hearing are all known before the
+        // call (#575): `narration_calls` sets them.
+        CostPurpose::Narration | CostPurpose::VoiceSample if provider == Provider::Gemini => {
+            Metered::default()
+        }
         CostPurpose::Narration => Metered::characters(5_000),
         // The story, the cast, the places and every scene, thought through.
         CostPurpose::ScenePlan => tokens(3_500, 12_000),
@@ -1146,26 +1151,36 @@ impl CostBook {
                 });
                 (call.model.to_string(), usage)
             }
-            None => return,
+            // Nothing of this call, but perhaps of the others below.
+            None => (String::new(), Metered::default()),
         };
-        // An answer that reports no usage says nothing about its cost, and
-        // a record of nothing would only pull later estimates down.
-        if usage == Metered::default() {
-            return;
+        let provider = failure.provider.unwrap_or(call.provider);
+        // The other calls made for the same request (#575), each at its
+        // own model.
+        let also = failure
+            .also_billed
+            .iter()
+            .map(|billed| (billed.model.clone(), billed.usage));
+        for (model, usage) in std::iter::once((model, usage)).chain(also) {
+            // An answer that reports no usage says nothing about its cost,
+            // and a record of nothing would only pull later estimates down.
+            if usage == Metered::default() {
+                continue;
+            }
+            self.record(
+                PaidCall {
+                    // The Claude plan, for a request the route sent there.
+                    provider,
+                    model: &model,
+                    purpose: call.purpose,
+                    usage,
+                    job,
+                    reported: None,
+                },
+                channel,
+                project,
+            );
         }
-        self.record(
-            PaidCall {
-                // The Claude plan, for a request the route sent there.
-                provider: failure.provider.unwrap_or(call.provider),
-                model: &model,
-                purpose: call.purpose,
-                usage,
-                job,
-                reported: None,
-            },
-            channel,
-            project,
-        );
     }
 
     /// `record_failed` for a call made for a video project, under its
@@ -1178,7 +1193,10 @@ impl CostBook {
         project: VideoProjectId,
     ) {
         // Most failures cost nothing: no need to look the channel up.
-        if failure.billed.is_none() && failure.kind != ProviderFailureKind::AnswerLost {
+        if failure.billed.is_none()
+            && failure.also_billed.is_empty()
+            && failure.kind != ProviderFailureKind::AnswerLost
+        {
             return;
         }
         self.record_failed(failure, call, job, self.channel_of(project), Some(project));

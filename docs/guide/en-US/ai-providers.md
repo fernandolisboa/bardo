@@ -69,6 +69,11 @@ A picture job never changes model by itself. It draws with the model in force wh
 
 The voice of a capture, its cleaning and the timing of its words stay with ElevenLabs whichever you pick. A capture already importing keeps the provider it started with, and the estimate before you import prices the one in force.
 
+<a id="narration-voices"></a>
+## Narration voices
+
+There is no setting for who narrates: the narrator's voice decides. A voice from your ElevenLabs account is read by ElevenLabs; one of Google's ready-made Gemini voices is read by Gemini 3.8 Flash TTS on your Gemini key, about US$ 18 per million output tokens (25 tokens a second of speech), and then heard back by Gemini Transcribe to time its words for the captions. Pick the voice on [Personas](personas.md#voice). Cloned voices, voice changing, cleaning a recording and timing a recording you import stay with ElevenLabs.
+
 <a id="failures"></a>
 ## When a provider fails
 

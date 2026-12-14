@@ -266,10 +266,13 @@ impl Bardo {
                 Some(script) => script.text().as_str().chars().count(),
                 None => (length.as_secs() * CHARS_PER_SECOND) as usize,
             };
-            calls.push(
-                PlannedCall::new(Provider::ElevenLabs, CostPurpose::Narration, 1)
-                    .with_characters(characters),
-            );
+            // The provider of the narrator's voice reads it (#575).
+            let provider = self
+                .narrator(project)?
+                .map_or(Provider::ElevenLabs, |persona| {
+                    persona.details.voice().provider()
+                });
+            calls.extend(crate::narrations::narration_calls(provider, characters));
         }
         let (scenes, portraits) = match &plan {
             Some(plan) => {

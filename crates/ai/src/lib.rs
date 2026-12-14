@@ -10,6 +10,7 @@ pub mod claude_research;
 pub mod claude_stream;
 pub mod elevenlabs;
 pub mod gemini;
+pub mod gemini_speech;
 pub mod gemini_stream;
 pub mod gemini_text;
 pub mod gemini_transcribe;
@@ -46,6 +47,7 @@ pub use elevenlabs::{
     ElevenLabsTranscription, ElevenLabsVoiceChanger, ElevenLabsVoiceIsolator, ElevenLabsVoices,
 };
 pub use gemini::GeminiImages;
+pub use gemini_speech::{GeminiSpeech, GeminiVoices};
 pub use gemini_text::GeminiTextGenerator;
 pub use gemini_transcribe::GeminiTranscription;
 pub use gemini_video::GeminiVideoAnalyst;

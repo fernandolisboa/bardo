@@ -34,9 +34,9 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    AlignedSpeech, Alignment, AlignmentRequest, ApiKey, ChangedSpeech, CharTiming, ComposedMusic,
-    GenerationPresets, HeardWord, Metered, MusicGenerator, MusicRequest, Provider, ProviderFailure,
-    ProviderFailureKind, Speech, SpeechAligner, SpeechRequest, SpeechSynthesizer,
+    AlignedSpeech, Alignment, AlignmentRequest, ApiKey, BilledUse, ChangedSpeech, CharTiming,
+    ComposedMusic, GenerationPresets, HeardWord, Metered, MusicGenerator, MusicRequest, Provider,
+    ProviderFailure, ProviderFailureKind, Speech, SpeechAligner, SpeechRequest, SpeechSynthesizer,
     SpeechTranscriber, Transcript, TranscriptionRequest, Voice, VoiceCategory, VoiceChangeRequest,
     VoiceChanger, VoiceIsolator, VoiceLibrary, VoicePreviews, VoiceRef,
 };
@@ -183,6 +183,10 @@ impl<T: Transport> ElevenLabsVoices<T> {
 }
 
 impl<T: Transport> VoiceLibrary for ElevenLabsVoices<T> {
+    fn provider(&self) -> Provider {
+        Provider::ElevenLabs
+    }
+
     fn voices(&self, key: &ApiKey) -> Result<Vec<Voice>, ProviderFailure> {
         let mut voices: Vec<Voice> = Vec::new();
         let mut token: Option<String> = None;
@@ -356,7 +360,10 @@ pub fn parse_speech(response: &HttpResponse, text: &str) -> Result<Speech, Provi
         audio,
         alignment,
         model: SPEECH_MODEL.to_owned(),
-        billed_characters: billed_characters(response, text),
+        billed: vec![BilledUse {
+            model: SPEECH_MODEL.to_owned(),
+            usage: Metered::characters(billed_characters(response, text)),
+        }],
     })
 }
 

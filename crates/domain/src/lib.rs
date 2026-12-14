@@ -576,9 +576,10 @@ pub use shot_look::{
     ShotColor, ShotLook, ShotPlacement,
 };
 pub use speech::{
-    AlignedSpeech, Alignment, AlignmentRequest, ChangedSpeech, CharTiming, Speech, SpeechAligner,
-    SpeechRequest, SpeechSynthesizer, SpeechTranscriber, Transcript, TranscriptionRequest,
-    VoiceChangeRequest, VoiceChanger, VoiceIsolator, split_for_speech,
+    AlignedSpeech, Alignment, AlignmentRequest, ChangedSpeech, CharTiming, ReadSpeech, Speech,
+    SpeechAligner, SpeechRequest, SpeechSynthesizer, SpeechTranscriber, Transcript,
+    TranscriptionRequest, VoiceChangeRequest, VoiceChanger, VoiceIsolator, VoiceReader,
+    align_heard, split_for_speech,
 };
 pub use staging::{StagedUpload, StagingRepository};
 pub use style_use::{StyleInUse, StyleSwitches, VideoStyle, can_act};

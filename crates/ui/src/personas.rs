@@ -22,7 +22,7 @@ use bardo_app::bardo_domain::{LibraryItem, LibraryKind, ProjectId, Sharing};
 use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, LibraryUse, MainSave, PersonaError, SamplePlayer,
     SaveBlock, SpendEstimate, Text, TourAnchor, VoiceSample, VoiceSampleError, VoiceSampling,
-    VoiceStatus, persona_package_folder,
+    VoiceStatus, persona_package_folder, voice_provider_name,
 };
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
@@ -1216,123 +1216,68 @@ impl PersonasScreen {
         if self.listing.is_some() {
             return message(tr(bardo, Text::LoadingVoices), theme.muted_foreground);
         }
-        let voices: &[Voice] = match bardo.voice_list().map(|list| &list.voices) {
-            None => return message(tr(bardo, Text::LoadingVoices), theme.muted_foreground),
-            Some(Err(failure)) => {
-                return v_flex()
-                    .p_3()
-                    .gap_1()
-                    .child(
-                        div()
-                            .text_body()
-                            .text_color(theme.danger)
-                            .child(tr(bardo, Text::VoicesFailed)),
-                    )
-                    .child(
-                        div()
-                            .text_caption()
-                            .text_color(theme.muted_foreground)
-                            .child(SharedString::from(bardo.text_with(
-                                Text::KeyCheckDetail,
-                                &[("detail", &failure.detail)],
-                            ))),
-                    )
-                    .into_any_element();
-            }
-            Some(Ok(voices)) if voices.is_empty() => {
-                return message(tr(bardo, Text::VoicesEmpty), theme.muted_foreground);
-            }
-            Some(Ok(voices)) => voices,
+        let Some(list) = bardo.voice_list() else {
+            return message(tr(bardo, Text::LoadingVoices), theme.muted_foreground);
         };
 
-        let rows: Vec<AnyElement> =
-            voices
-                .iter()
-                .enumerate()
-                .map(|(ix, voice)| {
-                    let selected = self
-                        .voice
-                        .as_ref()
-                        .is_some_and(|current| current.same_voice(&voice.reference));
-                    let mut traits = vec![
-                        bardo
-                            .text(Text::VoiceCategoryName(voice.category))
-                            .into_owned(),
-                    ];
-                    traits.extend(voice.labels.iter().cloned());
-                    let reference = voice.reference.clone();
-                    let category = voice.category;
-                    // Names line up whether or not a voice has a preview.
-                    let preview = match voice.preview_url.is_some().then(|| {
-                        let kind = SampleKind::Preview(voice.reference.clone());
-                        let active = self.sample.as_ref() == Some(&kind);
-                        let loading = active && self.sampling.is_some();
-                        let (icon, tip) = if active {
-                            (IconName::Pause, Text::VoicePreviewStop)
-                        } else {
-                            (IconName::Play, Text::VoicePreviewPlay)
-                        };
-                        let listed = voice.clone();
-                        kit::icon_button(
-                            ("voice-preview", ix),
-                            icon,
-                            tr(bardo, tip),
-                            kit::Rank::Quiet,
-                        )
-                        .loading(loading)
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, _, cx| {
-                                // The row behind picks the voice; this only plays.
-                                cx.stop_propagation();
-                                this.toggle_preview(&listed, cx)
-                            },
-                        ))
-                    }) {
-                        Some(button) => button.into_any_element(),
-                        None => div().w(kit::scaled(PREVIEW_BUTTON)).into_any_element(),
-                    };
-                    kit::list_row(("voice", ix), selected, cx)
-                        .child(
-                            h_flex()
-                                .justify_between()
-                                .gap_2()
-                                .child(h_flex().gap_1().min_w_0().child(preview).child(
-                                    div().font_semibold().child(SharedString::from(
-                                        voice.reference.name().to_owned(),
-                                    )),
-                                ))
-                                .when(selected, |row| {
-                                    row.child(kit::chip_with(
-                                        Tone::Success,
-                                        IconName::Check,
-                                        tr(bardo, Text::VoiceSelected),
-                                        cx,
-                                    ))
-                                }),
-                        )
-                        .child(
-                            div()
-                                .text_caption()
-                                .text_color(theme.muted_foreground)
-                                .child(SharedString::from(traits.join(" · "))),
-                        )
-                        .when(!voice.description.is_empty(), |row| {
-                            row.child(
+        // A heading per provider, then its voices or why there are none;
+        // the index runs on across groups so every row keeps its own id.
+        let mut rows: Vec<AnyElement> = Vec::new();
+        let mut ix = 0usize;
+        for group in &list.groups {
+            rows.push(
+                div()
+                    .px_2()
+                    .pt_2()
+                    .text_caption()
+                    .font_semibold()
+                    .child(SharedString::from(voice_provider_name(group.provider)))
+                    .into_any_element(),
+            );
+            let voices: &[Voice] = match &group.voices {
+                Err(failure) => {
+                    rows.push(
+                        v_flex()
+                            .px_2()
+                            .pb_1()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_body()
+                                    .text_color(theme.danger)
+                                    .child(tr(bardo, Text::VoicesFailed)),
+                            )
+                            .child(
                                 div()
                                     .text_caption()
                                     .text_color(theme.muted_foreground)
-                                    .overflow_hidden()
-                                    .whitespace_nowrap()
-                                    .text_ellipsis()
-                                    .child(SharedString::from(voice.description.clone())),
+                                    .child(SharedString::from(bardo.text_with(
+                                        Text::KeyCheckDetail,
+                                        &[("detail", &failure.detail)],
+                                    ))),
                             )
-                        })
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.pick(reference.clone(), category, cx)
-                        }))
-                        .into_any_element()
-                })
-                .collect();
+                            .into_any_element(),
+                    );
+                    continue;
+                }
+                Ok(voices) if voices.is_empty() => {
+                    rows.push(
+                        div()
+                            .px_2()
+                            .pb_1()
+                            .text_body()
+                            .text_color(theme.muted_foreground)
+                            .child(tr(bardo, Text::VoicesEmpty))
+                            .into_any_element(),
+                    );
+                    continue;
+                }
+                Ok(voices) => voices,
+            };
+            let first = ix;
+            ix += voices.len();
+            rows.extend(self.voice_rows(voices, first, cx));
+        }
 
         kit::well(cx)
             .p_0()
@@ -1356,6 +1301,103 @@ impl PersonasScreen {
                     .children(rows),
             )
             .into_any_element()
+    }
+
+    /// The rows of one provider's voices; `first` numbers them on from
+    /// the groups above.
+    fn voice_rows(&self, voices: &[Voice], first: usize, cx: &Context<Self>) -> Vec<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        voices
+            .iter()
+            .enumerate()
+            .map(|(at, voice)| {
+                let ix = first + at;
+                let selected = self
+                    .voice
+                    .as_ref()
+                    .is_some_and(|current| current.same_voice(&voice.reference));
+                let mut traits = vec![
+                    bardo
+                        .text(Text::VoiceCategoryName(voice.category))
+                        .into_owned(),
+                ];
+                traits.extend(voice.labels.iter().cloned());
+                let reference = voice.reference.clone();
+                let category = voice.category;
+                // Names line up whether or not a voice has a preview.
+                let preview = match voice.preview_url.is_some().then(|| {
+                    let kind = SampleKind::Preview(voice.reference.clone());
+                    let active = self.sample.as_ref() == Some(&kind);
+                    let loading = active && self.sampling.is_some();
+                    let (icon, tip) = if active {
+                        (IconName::Pause, Text::VoicePreviewStop)
+                    } else {
+                        (IconName::Play, Text::VoicePreviewPlay)
+                    };
+                    let listed = voice.clone();
+                    kit::icon_button(
+                        ("voice-preview", ix),
+                        icon,
+                        tr(bardo, tip),
+                        kit::Rank::Quiet,
+                    )
+                    .loading(loading)
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
+                            // The row behind picks the voice; this only plays.
+                            cx.stop_propagation();
+                            this.toggle_preview(&listed, cx)
+                        },
+                    ))
+                }) {
+                    Some(button) => button.into_any_element(),
+                    None => div().w(kit::scaled(PREVIEW_BUTTON)).into_any_element(),
+                };
+                kit::list_row(("voice", ix), selected, cx)
+                    .child(
+                        h_flex()
+                            .justify_between()
+                            .gap_2()
+                            .child(
+                                h_flex().gap_1().min_w_0().child(preview).child(
+                                    div().font_semibold().child(SharedString::from(
+                                        voice.reference.name().to_owned(),
+                                    )),
+                                ),
+                            )
+                            .when(selected, |row| {
+                                row.child(kit::chip_with(
+                                    Tone::Success,
+                                    IconName::Check,
+                                    tr(bardo, Text::VoiceSelected),
+                                    cx,
+                                ))
+                            }),
+                    )
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(theme.muted_foreground)
+                            .child(SharedString::from(traits.join(" · "))),
+                    )
+                    .when(!voice.description.is_empty(), |row| {
+                        row.child(
+                            div()
+                                .text_caption()
+                                .text_color(theme.muted_foreground)
+                                .overflow_hidden()
+                                .whitespace_nowrap()
+                                .text_ellipsis()
+                                .child(SharedString::from(voice.description.clone())),
+                        )
+                    })
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.pick(reference.clone(), category, cx)
+                    }))
+                    .into_any_element()
+            })
+            .collect()
     }
 
     /// The presets as fields, a slider each with its value beside it and
@@ -1654,7 +1696,9 @@ impl PersonasScreen {
                 self.picker_error
                     .or_else(|| {
                         // The last check reached nothing to compare with.
-                        matches!(bardo.voice_list().map(|list| &list.voices), Some(Err(_)))
+                        bardo
+                            .voice_list()
+                            .is_some_and(|list| list.any_failed())
                             .then_some(Text::VoicesFailed)
                     })
                     .filter(|_| !loading)

@@ -507,6 +507,10 @@ pub struct ProviderFailure {
     /// answer says: an answer cut at the token limit is billed in full.
     /// Boxed, so a result that carries a failure stays small.
     pub billed: Option<Box<BilledUse>>,
+    /// What other calls made for the same request billed, each under its
+    /// own model (#575): a Google narration whose reading was heard and
+    /// did not match its text bills the voice and the transcriber.
+    pub also_billed: Vec<BilledUse>,
     /// Who failed the call, when it is not the provider the call was
     /// planned for: the Claude plan, for a text request the Claude route
     /// sent there (ADR-0060). Costs records what it billed under it.
@@ -567,6 +571,7 @@ impl ProviderFailure {
             kind,
             detail: detail.into(),
             billed: None,
+            also_billed: Vec::new(),
             provider: None,
             limit: None,
         }
@@ -588,6 +593,16 @@ impl ProviderFailure {
     /// The same failure, as `provider`'s.
     pub fn by(mut self, provider: Provider) -> Self {
         self.provider = Some(provider);
+        self
+    }
+
+    /// The same failure, after another call for the same request billed
+    /// `usage` under `model`.
+    pub fn billed_too(mut self, model: impl Into<String>, usage: Metered) -> Self {
+        self.also_billed.push(BilledUse {
+            model: model.into(),
+            usage,
+        });
         self
     }
 

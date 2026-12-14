@@ -1864,6 +1864,48 @@ fn a_board_still_is_a_small_jpeg_of_the_frame_never_scaled_up() {
 }
 
 #[test]
+fn speech_read_as_wav_is_encoded_into_mp3_parts_that_join() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("encode-speech");
+    // What Gemini answers: 24 kHz, mono, 16-bit WAV.
+    let wav = dir.join("part.wav");
+    let output = std::process::Command::new(ffmpeg.ffmpeg_path())
+        .args(["-v", "error", "-y", "-f", "lavfi", "-i"])
+        .arg("sine=frequency=440:sample_rate=24000:duration=1.5")
+        .args(["-ac", "1", "-c:a", "pcm_s16le"])
+        .arg(&wav)
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let mp3 = dir.join("part.mp3");
+    ffmpeg.encode_speech(&wav, &mp3).unwrap();
+    let bytes = std::fs::read(&mp3).unwrap();
+    assert!(!bytes.starts_with(b"ID3"), "no tag");
+    let frames = bardo_media::mp3::frames(&bytes).unwrap();
+    assert!(
+        close(frames.duration(), 1.5, 0.1),
+        "{:?}",
+        frames.duration()
+    );
+    let probed = ffmpeg.probe(&mp3).unwrap().audio.unwrap();
+    assert_eq!(
+        (probed.codec.as_str(), probed.sample_rate, probed.channels),
+        ("mp3", bardo_media::ffmpeg::SOUND_RATE, 1)
+    );
+    // Two parts join as ElevenLabs' do.
+    let joined = bardo_media::mp3::join(&[&bytes, &bytes]).unwrap();
+    assert!(close(joined.duration, 3.0, 0.2), "{:?}", joined.duration);
+    assert!(!dir.join("part.partial.mp3").exists());
+
+    // A file without sound is refused.
+    assert!(
+        ffmpeg
+            .encode_speech(&fixture("still-640x360.png"), &dir.join("still.mp3"))
+            .is_err()
+    );
+}
+
+#[test]
 fn a_recordings_sound_is_extracted_as_mono_wav_at_cd_rate() {
     let ffmpeg = ffmpeg();
     let dir = scratch("extract-sound");

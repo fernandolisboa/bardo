@@ -574,7 +574,7 @@ placeholder = "Your ElevenLabs API key"
 
 [provider.gemini]
 name = "Gemini"
-purpose = "Images (Nano Banana), video clips (Gemini Omni Flash) and, when you pick Gemini under Who does the AI work above, Bardo's text. From Google AI Studio."
+purpose = "Images (Nano Banana), video clips (Gemini Omni Flash), narration with Google's voices and, when you pick Gemini under Who does the AI work above, Bardo's text. From Google AI Studio."
 placeholder = "Your Gemini API key"
 
 [provider.higgsfield]
@@ -854,7 +854,7 @@ brief_not_ready = "The brief has something to settle first: open the Brief stage
 title = "Narration"
 empty = "No narration yet."
 generate = "Generate narration"
-generate_hint = "{persona} reads the current script with the voice {voice}: {n} characters, billed by ElevenLabs."
+generate_hint = "{persona} reads the current script with the voice {voice}, from {provider}: {n} characters."
 regenerate = "Generate again"
 running = "Recording the narration…"
 stopped = "The last narration stopped:"
@@ -883,9 +883,10 @@ imported = "Imported"
 [narration.error]
 no_script = "Generate the script first; the narration reads it."
 no_persona = "Choose a narrator for this video, or a default persona for its channel on the Channels screen."
-voice_unchecked = "The narrator's voice has not been checked in your ElevenLabs account yet. Check it on the Narrators screen."
-voice_unavailable = "The narrator's voice is not in your ElevenLabs account. Fix it on the Narrators screen or choose another narrator."
+voice_unchecked = "The narrator's voice has not been checked with its provider yet. Check it on the Narrators screen."
+voice_unavailable = "The narrator's voice is not among the voices its provider lists for you. Fix it on the Narrators screen or choose another narrator."
 missing_key = "Save an ElevenLabs key under Settings to generate or import narration."
+missing_gemini_key = "Save a Gemini key under Settings: this narrator's voice is one of Google's."
 busy = "A narration is already being made for this project."
 scenes_busy = "Scenes, images or clips are being made for this project on the current narration, or a cancelled job is still stopping. Wait for them, or cancel them on the Jobs panel, before replacing the narration."
 outdates_pictures = "A new narration puts the images and clips of this video's scenes out of date. Confirm to go ahead."
@@ -1156,6 +1157,7 @@ passed = "Checks passed: one face, big enough, facing the camera."
 
 [capture.error]
 no_persona = "No persona voices this project: choose a narrator for it, or a default persona for its channel. Or use your own voice."
+voice_not_changeable = "This narrator's voice is one of Google's, and only ElevenLabs voices can take over a recording. Keep your own voice, or choose a narrator with an ElevenLabs voice."
 not_confirmed = "Confirm the recording shows only you to import it."
 missing = "This project has no capture."
 no_cut_point = "There is no sentence end or pause that way that keeps both takes between 4 and 30 seconds."
@@ -1515,13 +1517,13 @@ name = "Name"
 name_placeholder = "e.g. Calm Documentary Narrator"
 voice = "Voice"
 voice_none = "No voice chosen yet."
-voice_hint = "The voice stays in your ElevenLabs account. The narrator keeps only a reference to it, never audio or keys; samples you play are kept on this computer only, so they replay for free."
+voice_hint = "The voice stays with its provider: your ElevenLabs account, or Google's ready-made Gemini voices. The narrator keeps only a reference to it, never audio or keys; samples you play are kept on this computer only, so they replay for free."
 tone = "Tone"
 tone_placeholder = "How the narrator sounds: e.g. sober, measured, no hype."
 script_style = "Script style"
 script_style_placeholder = "How scripts are written for this narrator: structure, sentence length, hooks."
 presets = "Generation presets"
-presets_hint = "How ElevenLabs reads the narration with this voice."
+presets_hint = "How the voice reads the narration. Google takes them as a short direction and ignores similarity."
 create = "Create narrator"
 save = "Save changes"
 duplicate = "Duplicate"
@@ -1532,7 +1534,7 @@ unused = "No channel or video uses it yet."
 copy_suffix = "copy"
 imported_suffix = "imported"
 export = "Export to file…"
-export_hint = "Exports a package with the narrator, a reference to its voice and its look when it is a drawing; never audio, keys or a photo of you. Whoever imports it needs the same voice in their own ElevenLabs account."
+export_hint = "Exports a package with the narrator, a reference to its voice and its look when it is a drawing; never audio, keys or a photo of you. Whoever imports it needs the same voice in their own ElevenLabs account, or only a Gemini key for one of Google's voices."
 exported = "Exported to {path}."
 exported_no_look = "Exported to {path}. The look stayed here: it is a photo of you, and a photo never leaves in a package."
 imported = "Imported {name}."
@@ -1623,9 +1625,9 @@ file_too_large = "The file has {mb} MB; the most is 10 MB."
 [persona.voice_flag]
 unchecked_tag = "Voice not checked"
 unavailable_tag = "Voice unavailable"
-unchecked = "This persona was imported and its voice has not been looked up in your ElevenLabs account yet. It cannot narrate until it is. Save your ElevenLabs key under Settings, then check your voices."
-unavailable = "This persona was imported and its voice is not in your ElevenLabs account, so it cannot narrate. Add the voice in ElevenLabs (the owner can share it, or clone it there with the speaker's consent) and check again, or choose another voice and save."
-check = "Check my ElevenLabs voices"
+unchecked = "This persona was imported and its voice has not been looked up with its provider yet. It cannot narrate until it is. Save the provider's key (ElevenLabs, or Gemini for Google's voices) under Settings, then check your voices."
+unavailable = "This persona was imported and its voice is not among the voices its provider lists for you, so it cannot narrate. Add the voice in ElevenLabs (the owner can share it, or clone it there with the speaker's consent) and check again, or choose another voice and save."
+check = "Check my voices"
 
 [persona.package]
 unreadable = "Could not read that file."
@@ -1667,37 +1669,37 @@ not_found = "This persona no longer exists."
 not_saved = "Could not save the persona. Try again."
 
 [voices]
-choose = "Choose from my ElevenLabs voices"
+choose = "Choose a voice"
 reload = "Reload voices"
 hide = "Hide voices"
-loading = "Loading your ElevenLabs voices…"
-title = "Your ElevenLabs voices"
-empty = "Your ElevenLabs account has no voices."
-failed = "Could not list your ElevenLabs voices."
-missing_key = "Save your ElevenLabs key under Settings to pick a voice."
-available = "In your ElevenLabs voices."
-missing = "Not in your ElevenLabs voices: narration with it would fail. Choose another voice or add this one in ElevenLabs."
+loading = "Loading your voices…"
+title = "Your voices, by provider"
+empty = "This account has no voices."
+failed = "Could not list these voices."
+missing_key = "Save your ElevenLabs or Gemini key under Settings to pick a voice."
+available = "Among the voices its provider lists for you."
+missing = "Not among the voices its provider lists for you: narration with it would fail. Choose another voice, or add this one in your ElevenLabs account."
 selected = "Selected"
 
 [voices.preview]
-play = "Play the ElevenLabs preview"
+play = "Play the voice's preview"
 stop = "Stop the preview"
-none = "ElevenLabs has no preview of this voice. Choose it and play a sample with your settings instead."
-note = "ElevenLabs preview of {voice}: free, and it ignores this persona's presets."
+none = "There is no preview of this voice. Choose it and play a sample with your settings instead."
+note = "Preview of {voice}: free, and it ignores this persona's presets."
 
 [voices.sample]
 title = "Hear it with these settings"
-hint = "Reads the sentence with the chosen voice and the presets as they are now, saved or not. Each new combination is a short paid ElevenLabs call, recorded in Costs; a combination you already heard plays again for free."
+hint = "Reads the sentence with the chosen voice and the presets as they are now, saved or not. Each new combination is a short paid call to the voice's provider, recorded in Costs; a combination you already heard plays again for free."
 sentence = "Hi, I'm the narrator of this channel. This is how I sound with these settings."
 play = "Play sample"
 stop = "Stop"
-reading = "Reading the sample with ElevenLabs…"
+reading = "Reading the sample…"
 free = "You heard this combination before, so it played for free."
-billed = "ElevenLabs billed {n} characters for this sample; it is in Costs."
+billed = "The sample read {n} characters and was billed; it is in Costs."
 no_voice = "Choose a voice to hear a sample."
-missing_key = "Save your ElevenLabs key under Settings to hear samples with your settings."
+missing_key = "Save the key of this voice's provider under Settings to hear samples with your settings."
 too_long = "Use at most 250 characters for the sample."
-failed = "Could not get the sample from ElevenLabs."
+failed = "Could not get the sample."
 not_kept = "Could not save the sample on this computer. Check the free space and try again."
 cannot_play = "Could not play the sample. Check that a sound output is connected."
 
@@ -1705,7 +1707,7 @@ cannot_play = "Could not play the sample. Check that a sound output is connected
 cloned = "Your clone"
 professional = "Professional clone"
 generated = "Designed"
-default = "ElevenLabs default"
+default = "Ready-made"
 other = "Added from the library"
 
 [money]
@@ -3656,7 +3658,7 @@ name = "Narration tour"
 
 [tour.narration.generate]
 title = "Generate it"
-body = "The narrator reads the current script with their ElevenLabs voice and presets. ElevenLabs bills by character, and the ⓘ says how many before you start."
+body = "The narrator reads the current script with their voice and presets, from ElevenLabs or Google. The ⓘ says how many characters it reads before you start, and the estimate what that costs."
 
 [tour.narration.play]
 title = "Play it"
@@ -3776,7 +3778,7 @@ body = "The narrators of this project, plus the global ones it uses, tagged Glob
 
 [tour.personas.voice]
 title = "The voice"
-body = "A persona speaks with a voice from your ElevenLabs account. Choose from my ElevenLabs voices lists them, with a free preview of each."
+body = "A persona speaks with a voice from your ElevenLabs account or one of Google's Gemini voices. Choose a voice lists them under each provider whose key is saved; ElevenLabs voices have a free preview."
 
 [tour.personas.style]
 title = "Tone and script style"
@@ -3784,7 +3786,7 @@ body = "Tone says how the narrator sounds; script style, how scripts are written
 
 [tour.personas.presets]
 title = "Generation presets"
-body = "Stability, similarity, style exaggeration and speed set how ElevenLabs reads with this voice. Hear it with these settings plays a short sample before you save."
+body = "Stability, similarity, style exaggeration and speed set how the voice reads; Google takes them as a short direction and ignores similarity. Hear it with these settings plays a short sample before you save."
 
 [tour.personas.share]
 title = "The persona's menu"

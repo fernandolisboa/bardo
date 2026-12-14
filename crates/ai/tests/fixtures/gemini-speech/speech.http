@@ -1,0 +1,47 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+
+{
+  "id": "v1_ChdHb29nbGVTcGVlY2hCYXJkb1Rlc3QwMQ",
+  "status": "completed",
+  "model": "gemini-3.8-flash-tts",
+  "object": "interaction",
+  "steps": [
+    {
+      "type": "user_input",
+      "content": [
+        {
+          "type": "text",
+          "text": "Hello there, world."
+        }
+      ]
+    },
+    {
+      "type": "model_output",
+      "content": [
+        {
+          "type": "audio",
+          "mime_type": "audio/wav",
+          "data": "UklGRiwAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YQgAAAAAABAAIAAQAA=="
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "total_input_tokens": 11,
+    "input_tokens_by_modality": [
+      {
+        "modality": "text",
+        "tokens": 11
+      }
+    ],
+    "total_output_tokens": 50,
+    "output_tokens_by_modality": [
+      {
+        "modality": "audio",
+        "tokens": 50
+      }
+    ],
+    "total_tokens": 61
+  }
+}

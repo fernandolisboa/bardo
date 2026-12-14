@@ -29,7 +29,7 @@ The capture replaces the current narration once it is done. Generating or import
 <a id="voice"></a>
 ## The voice
 
-**The persona's voice** converts your speech into the narrator's voice with its voice settings (ElevenLabs Voice Changer), keeping your timing so the words stay on your lips. The narrator's voice must be in your ElevenLabs account ([Personas](personas.md#voice)). A realistic voice is labelled as synthetic content when you post ([Exporting](exporting.md)).
+**The persona's voice** converts your speech into the narrator's voice with its voice settings (ElevenLabs Voice Changer), keeping your timing so the words stay on your lips. The narrator's voice must be in your ElevenLabs account ([Personas](personas.md#voice)); a narrator with one of Google's voices cannot voice a capture, so the capture keeps your own. A realistic voice is labelled as synthetic content when you post ([Exporting](exporting.md)).
 
 **My own voice** keeps your voice, cleaned of music and room sound (ElevenLabs Voice Isolator).
 
