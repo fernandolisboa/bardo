@@ -506,6 +506,8 @@ pub enum Control {
     TextProvider,
     /// Settings › API keys: who researches on the web (#570).
     ResearchProvider,
+    /// Settings › API keys: the picture model (#573).
+    PictureModel,
     /// Settings › Appearance: the interface styles.
     AppearanceStyle,
     /// Settings › Appearance: how a video's scenes are shown.

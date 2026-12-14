@@ -13,18 +13,19 @@
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, BackdropId, CostPurpose, ImageRequest, Job, JobFailure, JobFailureKind, JobId, JobKind,
-    Provider, ShotBackdropDrawing, ShotLook, VideoProjectId,
+    BackdropId, CostPurpose, ImageRequest, Job, JobFailure, JobId, JobKind, ShotBackdropDrawing,
+    ShotLook, VideoProjectId,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::costs::{BudgetConsent, PaidCall, PlannedCall};
 use crate::scenes::{SceneError, SceneHandler, unexpected};
-use crate::{Bardo, KeyState, Text};
+use crate::{Bardo, Text};
 
-/// The image provider's call that draws one backdrop.
-pub(crate) fn backdrop_call() -> PlannedCall {
-    PlannedCall::new(Provider::Gemini, CostPurpose::ShotBackdrop, 1)
+/// The call that draws one backdrop with `model`, the picture model in
+/// force (#573).
+pub(crate) fn backdrop_call(model: &bardo_domain::ImageModelRef) -> PlannedCall {
+    crate::pictures::picture_call(model, CostPurpose::ShotBackdrop, 1)
 }
 
 /// What every backdrop is asked to be, whatever the product. The product
@@ -55,17 +56,11 @@ pub(crate) struct BackdropPayload {
 }
 
 impl SceneHandler {
-    fn gemini_key(&self) -> Result<ApiKey, JobFailure> {
-        self.secrets
-            .get(self.owner, Provider::Gemini)
-            .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
-            .ok_or_else(|| JobFailure::new(JobFailureKind::MissingKey, "no gemini key is saved"))
-    }
-
     /// Draws the backdrop `job` asks for and adds it to the project's,
     /// waiting for the user's review. Run again, a job that already drew
     /// its backdrop draws nothing.
     pub(crate) fn draw_backdrop(&self, payload: &str, job: JobId) -> Result<(), JobFailure> {
+        let raw = payload;
         let payload: BackdropPayload = serde_json::from_str(payload)
             .map_err(|e| unexpected(format!("bad backdrop payload: {e}")))?;
         let project = VideoProjectId::from(
@@ -80,29 +75,38 @@ impl SceneHandler {
         if drawn.iter().any(|backdrop| backdrop.job == Some(job)) {
             return Ok(());
         }
-        let key = self.gemini_key()?;
+        let pen = self
+            .pictures
+            .pen(&*self.secrets, self.owner, raw, Some(project))?;
         // No reference: no image of the product goes to a model.
         let request = ImageRequest {
-            model: crate::default_picture_model(&*self.images),
+            model: pen.model.model().to_owned(),
             prompt: payload.prompt.clone(),
             shape: aspect.into(),
             references: Vec::new(),
         };
         let drawn = {
-            let _paying = self
-                .costs
-                .paying_for_project(job, &backdrop_call(), project)?;
-            self.images.generate(&key, &request)
+            let _paying =
+                self.costs
+                    .paying_for_project(job, &backdrop_call(&pen.model), project)?;
+            self.pictures.draw(&pen, &request)
         };
         let image = drawn.map_err(|failure| {
             // An answer that was lost may still have been billed.
-            self.costs
-                .record_failed_for_project(&failure, &backdrop_call(), Some(job), project);
-            JobFailure::new(failure.kind.into(), format!("Gemini: {}", failure.detail))
+            self.costs.record_failed_for_project(
+                &failure,
+                &backdrop_call(&pen.model),
+                Some(job),
+                project,
+            );
+            JobFailure::new(
+                failure.kind.into(),
+                format!("{}: {}", pen.name(), failure.detail),
+            )
         })?;
         self.costs.record_for_project(
             PaidCall {
-                provider: Provider::Gemini,
+                provider: pen.provider(),
                 model: &image.model,
                 purpose: CostPurpose::ShotBackdrop,
                 usage: image.usage,
@@ -121,7 +125,7 @@ impl SceneHandler {
                 project,
                 file,
                 prompt: payload.prompt,
-                provider: Provider::Gemini,
+                provider: pen.provider(),
                 model: image.model,
                 job: Some(job),
                 drawn_at: crate::publications::whole_millis(SystemTime::now()),
@@ -141,8 +145,9 @@ impl Bardo {
     /// What drawing a backdrop for `project` would spend.
     pub(crate) fn backdrop_estimate(
         &self,
+        project: VideoProjectId,
     ) -> Result<crate::SpendEstimate, bardo_domain::RepositoryError> {
-        self.estimate(&[backdrop_call()])
+        self.estimate(&[backdrop_call(&self.estimate_picture_model(Some(project)))])
     }
 
     /// Makes the product shot of scene `index` look as `look` says, and
@@ -195,10 +200,10 @@ impl Bardo {
         if self.drawing_backdrop(project.id) {
             return Err(SceneError::Busy);
         }
-        if self.work_key_state(Provider::Gemini) == KeyState::NotSet {
-            return Err(SceneError::MissingKey(Provider::Gemini));
-        }
-        if let Err(estimate) = self.check_video_budget(project.id, &[backdrop_call()], consent)? {
+        let picture = self.picture_model_ready(Some(project.id))?;
+        if let Err(estimate) =
+            self.check_video_budget(project.id, &[backdrop_call(&picture)], consent)?
+        {
             return Err(SceneError::OverBudget(estimate));
         }
         let english = crate::Catalog::load(bardo_domain::UiLanguage::EnUs);
@@ -212,6 +217,7 @@ impl Bardo {
             aspect: self.video_format(&project)?.aspect().code().to_owned(),
         };
         let payload = serde_json::to_string(&payload).expect("a backdrop payload serializes");
+        let payload = crate::pictures::pin(payload, &picture);
         let job = Job::new(self.profile.id, JobKind::ShotBackdrop, payload);
         Ok(self.jobs.enqueue(job)?)
     }
@@ -317,7 +323,7 @@ impl Bardo {
             if drawn {
                 Vec::new()
             } else {
-                vec![backdrop_call()]
+                vec![backdrop_call(&self.estimate_picture_model(Some(project)))]
             },
         ))
     }

@@ -349,10 +349,10 @@ impl Bardo {
         };
         let images = scenes.iter().filter(|scene| scene.needs_image).count() + portraits;
         if images > 0 {
-            calls.push(PlannedCall::new(
-                Provider::Gemini,
-                CostPurpose::SceneImage,
-                images as u64,
+            // With the picture model in force for the video (#573).
+            calls.push(crate::scenes::images_call(
+                &self.estimate_picture_model(Some(project.id)),
+                images,
             ));
         }
         Ok(VideoWork {
@@ -374,7 +374,13 @@ impl Bardo {
         let retired = self.retired_clip_models();
         let mut calls = work.calls.clone();
         let mut clips = 0;
-        let mut missing_key = None;
+        // The pictures' provider first: without its key nothing is drawn.
+        let mut missing_key = work
+            .calls
+            .iter()
+            .filter(|call| call.purpose == CostPurpose::SceneImage)
+            .map(|call| call.provider)
+            .find(|provider| self.work_key_state(*provider) == KeyState::NotSet);
         for scene in work
             .scenes
             .iter()
@@ -848,7 +854,7 @@ mod tests {
         let nameless = PlannedCall::new(Provider::Kling, CostPurpose::SceneClip, 1)
             .with_model("nameless-9")
             .with_video_seconds(5);
-        let priced = crate::scenes::images_call(2);
+        let priced = crate::scenes::images_call(&crate::pictures::default_picture(), 2);
 
         // No cap and no budget, and it still asks: its price is unknown.
         let estimate = app

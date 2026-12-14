@@ -452,6 +452,11 @@ struct PreferencesEntry {
     text_model: Option<String>,
     #[serde(default)]
     research_provider: Option<String>,
+    /// The default picture model (#573). Missing from older files, or
+    /// none chosen: the current choice stays. A model this copy does not
+    /// offer, or whose provider's key is not here, keeps it too.
+    #[serde(default)]
+    picture_model: Option<ClipEntry>,
     /// The custom media banks' descriptions (#443), as Bardo writes them.
     /// They come in switched off and untested. Missing from older files:
     /// the current ones stay.
@@ -596,6 +601,10 @@ struct ChannelEntry {
     narrator: Option<serde_json::Value>,
     #[serde(default)]
     clip_model: Option<ClipEntry>,
+    /// The channel's own picture model (#573). Missing from older files:
+    /// the default picture model.
+    #[serde(default)]
+    picture_model: Option<ClipEntry>,
     /// Missing from files made before performed takes: the default one.
     #[serde(default)]
     take_model: Option<ClipEntry>,
@@ -676,6 +685,13 @@ struct StyleEntry {
 struct ClipEntry {
     provider: String,
     model: String,
+}
+
+impl ClipEntry {
+    /// The entry as a picture model (#573), when it reads as one.
+    fn picture_model(&self) -> Option<bardo_domain::ImageModelRef> {
+        bardo_domain::ImageModelRef::new(self.provider.parse().ok()?, &self.model).ok()
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -770,6 +786,10 @@ impl ChannelEntry {
                 Some(take) => {
                     Some(ClipModelRef::new(take.provider.parse().ok()?, &take.model).ok()?)
                 }
+                None => None,
+            },
+            picture_model: match &self.picture_model {
+                Some(picture) => Some(picture.picture_model()?),
                 None => None,
             },
             caption_style: match &self.caption_style {
@@ -1154,6 +1174,10 @@ impl Bardo {
                 text_provider: Some(profile.text_provider.code().to_owned()),
                 text_model: Some(profile.text_model.clone()),
                 research_provider: Some(profile.research_provider.code().to_owned()),
+                picture_model: profile.picture_model.as_ref().map(|model| ClipEntry {
+                    provider: model.provider().code().to_owned(),
+                    model: model.model().to_owned(),
+                }),
                 bank_switches: self.media_banks().ok().map(|banks| {
                     banks
                         .into_iter()
@@ -1269,6 +1293,10 @@ impl Bardo {
                     model: model.model().to_owned(),
                 }),
                 take_model: details.take_model().map(|model| ClipEntry {
+                    provider: model.provider().code().to_owned(),
+                    model: model.model().to_owned(),
+                }),
+                picture_model: details.picture_model().map(|model| ClipEntry {
                     provider: model.provider().code().to_owned(),
                     model: model.model().to_owned(),
                 }),
@@ -1442,13 +1470,20 @@ impl Bardo {
                 .any(|channel| channel.details.same_name(&entry.name));
             let problem = match entry.draft(None) {
                 None => Some(ItemProblem::NotReadable),
-                Some(draft) => match (draft.clip_model, draft.take_model) {
+                Some(draft) => match (draft.clip_model, draft.take_model, draft.picture_model) {
                     // A model retired since the file was made imports as
                     // the one that took its place.
-                    (Some(model), _) if !self.offers_clip_model(&self.clip_model_now(&model)) => {
+                    (Some(model), _, _)
+                        if !self.offers_clip_model(&self.clip_model_now(&model)) =>
+                    {
                         Some(ItemProblem::ModelNotOffered)
                     }
-                    (_, Some(model)) if !self.offers_take_model(&model) => {
+                    (_, Some(model), _) if !self.offers_take_model(&model) => {
+                        Some(ItemProblem::ModelNotOffered)
+                    }
+                    // A picture model retired since imports as the one in
+                    // its place (#573).
+                    (_, _, Some(model)) if self.picture_model_now(&model).is_none() => {
                         Some(ItemProblem::ModelNotOffered)
                     }
                     _ => entry
@@ -1534,6 +1569,14 @@ impl Bardo {
             if provider.code() == code {
                 let _ = self.set_research_provider(provider);
             }
+        }
+        if let Some(model) = entry
+            .picture_model
+            .as_ref()
+            .and_then(ClipEntry::picture_model)
+            && let Some(now) = self.picture_model_now(&model)
+        {
+            let _ = self.set_picture_model(&now);
         }
     }
 

@@ -359,7 +359,12 @@ impl PlannedCall {
 
 /// What one call of `purpose` to `provider` uses before Bardo has seen
 /// any.
-fn first_guess(purpose: CostPurpose, provider: Provider) -> Metered {
+fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered {
+    // A picture drawn with another model than the default uses that
+    // model's own tokens (#573); the default's guesses stay below.
+    if crate::pictures::is_picture(purpose, provider) && model != bardo_ai::gemini::IMAGE_MODEL {
+        return crate::pictures::first_picture(provider, model);
+    }
     let tokens = |input_tokens, output_tokens| Metered {
         input_tokens,
         output_tokens,
@@ -940,7 +945,7 @@ impl CostBook {
         let call = &self.routed(call);
         let usage = self.typical(call).unwrap_or_else(|error| {
             tracing::warn!("could not read past costs to note a paid call: {error}");
-            call.known(first_guess(call.purpose, call.provider))
+            call.known(first_guess(call.purpose, call.provider, &call.model))
                 .times(call.calls)
         });
         let channel = channel.or_else(|| project.and_then(|project| self.channel_of(project)));
@@ -1134,7 +1139,7 @@ impl CostBook {
             None if failure.kind == ProviderFailureKind::AnswerLost => {
                 let usage = self.typical(call).unwrap_or_else(|error| {
                     tracing::warn!("could not read past costs to estimate a lost answer: {error}");
-                    call.known(first_guess(call.purpose, call.provider))
+                    call.known(first_guess(call.purpose, call.provider, &call.model))
                         .times(call.calls)
                 });
                 (call.model.to_string(), usage)
@@ -1197,11 +1202,16 @@ impl CostBook {
             .recent_costs(self.owner, call.purpose, ESTIMATE_SAMPLES)?
             .into_iter()
             .filter(|record| record.provider == call.provider)
+            // A picture model's pictures say nothing of another's (#573).
+            .filter(|record| {
+                !crate::pictures::is_picture(call.purpose, call.provider)
+                    || crate::pictures::same_picture_model(&record.model, &call.model)
+            })
             .map(|record| record.usage)
             .filter(|usage| rates.price(call.provider, &call.model, usage).is_some())
             .collect();
-        let usage =
-            Metered::mean(&samples).unwrap_or_else(|| first_guess(call.purpose, call.provider));
+        let usage = Metered::mean(&samples)
+            .unwrap_or_else(|| first_guess(call.purpose, call.provider, &call.model));
         Ok(call.known(usage).times(call.calls))
     }
 

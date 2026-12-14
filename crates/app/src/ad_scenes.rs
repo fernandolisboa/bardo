@@ -752,7 +752,7 @@ impl Bardo {
                 })
                 .collect(),
             backdrops: self.scene_plans.shot_backdrops(project.id)?,
-            backdrop_estimate: self.backdrop_estimate()?,
+            backdrop_estimate: self.backdrop_estimate(project.id)?,
             drawing_backdrop: self.drawing_backdrop(project.id),
             photo: project.product.and_then(|product| {
                 product_photo(

@@ -228,6 +228,8 @@ pub struct SettingsScreen {
     choice_said: Option<AiChoiceError>,
     /// Why who researches was not changed (#570).
     research_said: Option<AiChoiceError>,
+    /// Why the last picture model picked was refused (#573).
+    picture_said: Option<AiChoiceError>,
     /// Why the Claude route's switches were not kept.
     switches_said: Option<Text>,
     /// What a refused change of the OpenAI route or its switches said
@@ -453,6 +455,7 @@ impl SettingsScreen {
             route_said: None,
             choice_said: None,
             research_said: None,
+            picture_said: None,
             switches_said: None,
             openai_route_said: None,
             openai_switches_said: None,
@@ -2294,6 +2297,50 @@ impl SettingsScreen {
             .anchor(TourAnchor::Control(Control::ResearchProvider))
     }
 
+    /// The model that draws every picture (#573): the catalog's default
+    /// until another is picked; a model whose provider has no key is
+    /// listed and says which key it needs.
+    fn picture_model_field(&self, cx: &mut Context<Self>) -> FormField {
+        let screen = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        // A saved choice nobody offers shows as itself; the jobs say why
+        // they stop.
+        let options = bardo.picture_options();
+        let current = match bardo.picture_model() {
+            Ok(model) | Err(bardo_app::PictureModelError::NotOffered(model)) => Some(model),
+            Err(_) => options.first().map(|option| option.model.id.clone()),
+        };
+        let picker = crate::picture_picker::PicturePicker::new(
+            "picture-model",
+            options,
+            current,
+            Rc::new(move |model, _, cx| {
+                let Some(model) = model else {
+                    return;
+                };
+                let _ = screen.update(cx, |this, cx| {
+                    let set = this.bardo.update(cx, |bardo, cx| {
+                        let set = bardo.set_picture_model(&model);
+                        cx.notify();
+                        set
+                    });
+                    this.picture_said = set.err();
+                    cx.notify();
+                });
+            }),
+        )
+        .render(bardo);
+        FormField::new(tr(bardo, Text::PictureModelLabel), h_flex().child(picker))
+            .failed(Self::choice_message(self.picture_said, bardo))
+            .hint(FieldHint::while_focused(
+                tr(bardo, Text::PictureModelHint),
+                tr(bardo, Text::GuideMoreInGuide),
+                guide::refs::PICTURE_MODEL,
+                true,
+            ))
+            .anchor(TourAnchor::Control(Control::PictureModel))
+    }
+
     /// When the other Claude route takes over a request the first one
     /// refused (#549): one switch for each direction, both off until the
     /// user turns them on.
@@ -2544,6 +2591,7 @@ impl SettingsScreen {
             work = work.field(model);
         }
         work = work.field(self.research_provider_field(cx));
+        work = work.field(self.picture_model_field(cx));
         let bardo = self.bardo.read(cx);
         let kept = FormGroup::new(tr(bardo, Text::ProviderKeysTitle))
             .fields(keys)

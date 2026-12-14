@@ -49,12 +49,12 @@ use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
     ApiKey, AspectRatio, CastDraft, CastKind, CastMember, CostPurpose, DossierUse, GeneratedText,
-    Generation, GenerationId, ImageFormat, ImageGenerator, ImageRequest, ImageShape, Job,
-    JobFailure, JobFailureKind, JobId, JobKind, LearnedLook, Narration, NarrationId,
-    NarrationRepository, NoPendingClip, NoPendingImage, NoSuchCastMember, NoSuchPlace, NoSuchScene,
-    OtherShot, OtherText, PlaceDraft, PlanDraft, PortraitsUsed, ProductId, ProductRepository,
-    ProfileId, Progress, ProjectFiles, Provider, ReferenceImage, RenderedPrompt, RepositoryError,
-    SceneDraft, SceneFieldError, SceneImage, SceneKindError, SceneObject, ScenePlan, ScenePlanId,
+    Generation, GenerationId, ImageFormat, ImageRequest, ImageShape, Job, JobFailure,
+    JobFailureKind, JobId, JobKind, LearnedLook, Narration, NarrationId, NarrationRepository,
+    NoPendingClip, NoPendingImage, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot,
+    OtherText, PlaceDraft, PlanDraft, PortraitsUsed, ProductId, ProductRepository, ProfileId,
+    Progress, ProjectFiles, Provider, ReferenceImage, RenderedPrompt, RepositoryError, SceneDraft,
+    SceneFieldError, SceneImage, SceneKindError, SceneObject, ScenePlan, ScenePlanId,
     ScenePlanRepository, ScenePlanSize, ScenePrompt, SceneSetting, SecretStore, ShotComposer,
     StyleChoice, TemplateKind, TemplateUsed, TemplateVariable, TemplateVersion, TemplateVersionId,
     TextEffort, TextFormat, TextGenerator, TextRequest, VideoLook, VideoProject, VideoProjectId,
@@ -91,6 +91,10 @@ pub enum SceneError {
     /// Generation calls this provider, and no key is saved for it.
     #[error("no {0} key saved")]
     MissingKey(Provider),
+    /// The picture model saved for the video (its channel's, or the
+    /// default) is no longer offered (#573): the user picks another.
+    #[error("the picture model is not offered")]
+    PictureModelNotOffered,
     /// Scenes or images of the project are being generated.
     #[error("scenes or images are already being generated for this project")]
     Busy,
@@ -184,6 +188,19 @@ pub enum SceneError {
     Repository(#[from] RepositoryError),
 }
 
+impl From<crate::pictures::PictureNotReady> for SceneError {
+    fn from(why: crate::pictures::PictureNotReady) -> Self {
+        match why {
+            crate::pictures::PictureNotReady::MissingKey(provider) => {
+                SceneError::MissingKey(provider)
+            }
+            crate::pictures::PictureNotReady::Model(error) => {
+                error.or_repository(SceneError::PictureModelNotOffered)
+            }
+        }
+    }
+}
+
 impl SceneError {
     /// What the projects screen says.
     pub fn message(&self) -> Text {
@@ -200,6 +217,8 @@ impl SceneError {
             SceneError::MissingKey(Provider::Higgsfield) => Text::ScenesMissingHiggsfieldKey,
             SceneError::MissingKey(Provider::Kling) => Text::ScenesMissingKlingKey,
             SceneError::MissingKey(Provider::HiggsfieldPlan) => Text::ScenesMissingHiggsfieldPlan,
+            SceneError::MissingKey(Provider::OpenAi) => Text::PictureMissingOpenAiKey,
+            SceneError::PictureModelNotOffered => Text::PictureModelNotOffered,
             SceneError::MissingKey(_) => Text::ScenesMissingGeminiKey,
             SceneError::Busy => Text::ScenesBusy,
             SceneError::Card(errors) => Text::CardFieldError(
@@ -362,8 +381,8 @@ fn too_long_to_plan(narration: &Narration, ad: bool, longest: u64) -> bool {
 }
 
 /// Nano Banana's calls that draw `images` images, portraits included.
-pub(crate) fn images_call(images: usize) -> PlannedCall {
-    PlannedCall::new(Provider::Gemini, CostPurpose::SceneImage, images as u64)
+pub(crate) fn images_call(model: &bardo_domain::ImageModelRef, images: usize) -> PlannedCall {
+    crate::pictures::picture_call(model, CostPurpose::SceneImage, images as u64)
 }
 
 impl ScenesView {
@@ -990,7 +1009,8 @@ pub(crate) struct SceneHandler {
     pub(crate) narrations: Arc<dyn NarrationRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) text: Arc<dyn TextGenerator>,
-    pub(crate) images: Arc<dyn ImageGenerator>,
+    /// The picture model in force and the catalog that draws (#573).
+    pub(crate) pictures: crate::pictures::PictureChoice,
     /// Makes the small copies of the images sent as references.
     pub(crate) media: Arc<dyn MediaEngine>,
     pub(crate) secrets: Arc<dyn SecretStore>,
@@ -1494,6 +1514,7 @@ impl SceneHandler {
         job: JobId,
         mut cx: Option<&mut JobContext>,
     ) -> Result<(), JobFailure> {
+        let raw = payload;
         let payload: ImagesPayload = parse(payload)?;
         let project: VideoProjectId = id(&payload.project)?;
         let plan_id: ScenePlanId = id(&payload.plan)?;
@@ -1637,7 +1658,12 @@ impl SceneHandler {
                 self.on_narration(&plan)?;
                 let key = match &key {
                     Some(key) => key,
-                    None => key.insert(self.key(Provider::Gemini)?),
+                    None => key.insert(self.pictures.pen(
+                        &*self.secrets,
+                        self.owner,
+                        raw,
+                        Some(project),
+                    )?),
                 };
                 self.draw_portrait(key, project, plan_id, (member, style), job, &mut failed)?;
             }
@@ -1684,7 +1710,12 @@ impl SceneHandler {
             self.on_narration(&plan)?;
             let key = match &key {
                 Some(key) => key,
-                None => key.insert(self.key(Provider::Gemini)?),
+                None => {
+                    key.insert(
+                        self.pictures
+                            .pen(&*self.secrets, self.owner, raw, Some(project))?,
+                    )
+                }
             };
             // The people it shows get their portrait first, in the video's
             // style. Once one of them is left without (it failed now, or
@@ -1999,22 +2030,22 @@ impl SceneHandler {
                 continue;
             }
             let request = ImageRequest {
-                model: crate::default_picture_model(&*self.images),
+                model: key.model.model().to_owned(),
                 prompt: prompt.clone(),
                 shape: aspect.into(),
                 references,
             };
             let generated = {
-                let _paying = self
-                    .costs
-                    .paying_for_project(job, &images_call(1), project)?;
-                self.images.generate(key, &request)
+                let _paying =
+                    self.costs
+                        .paying_for_project(job, &images_call(&key.model, 1), project)?;
+                self.pictures.draw(key, &request)
             };
             match generated {
                 Ok(image) => {
                     self.costs.record_for_project(
                         PaidCall {
-                            provider: Provider::Gemini,
+                            provider: key.provider(),
                             model: &image.model,
                             purpose: CostPurpose::SceneImage,
                             usage: image.usage,
@@ -2034,7 +2065,7 @@ impl SceneHandler {
                             id: generation,
                             owner: self.owner,
                             project,
-                            provider: Provider::Gemini,
+                            provider: key.provider(),
                             model: image.model,
                             template: plan.generation.template,
                             instructions: String::new(),
@@ -2065,14 +2096,14 @@ impl SceneHandler {
                     // An answer that was lost may still have been billed.
                     self.costs.record_failed_for_project(
                         &failure,
-                        &images_call(1),
+                        &images_call(&key.model, 1),
                         Some(job),
                         project,
                     );
                     let kind = JobFailureKind::from(failure.kind);
                     let failure = JobFailure::new(
                         kind,
-                        format!("Gemini, scene {}: {}", index + 1, failure.detail),
+                        format!("{}, scene {}: {}", key.name(), index + 1, failure.detail),
                     );
                     if let Some(mut plan) = self.saved_plan(project, plan_id)? {
                         plan.scene_mut(index, SystemTime::now())
@@ -2125,7 +2156,7 @@ impl SceneHandler {
     /// a drawn scene (it fails nothing); any other failure stops the job.
     fn world_picture(
         &self,
-        key: &ApiKey,
+        key: &crate::pictures::Pen,
         project: VideoProjectId,
         (item, look): (&bardo_domain::WorldItem, &bardo_domain::Look),
         job: JobId,
@@ -2178,26 +2209,35 @@ impl SceneHandler {
             Err(failure) => return Err(failure),
         }
         let request = ImageRequest {
-            model: crate::default_picture_model(&*self.images),
+            model: key.model.model().to_owned(),
             prompt: prompt.clone(),
             shape: item.kind.picture_shape(),
             references: Vec::new(),
         };
         let generated = {
-            let _paying = self
-                .costs
-                .paying_for_project(job, &images_call(1), project)?;
-            self.images.generate(key, &request)
+            let _paying =
+                self.costs
+                    .paying_for_project(job, &images_call(&key.model, 1), project)?;
+            self.pictures.draw(key, &request)
         };
         let image = match generated {
             Ok(image) => image,
             Err(failure) => {
-                self.costs
-                    .record_failed_for_project(&failure, &images_call(1), Some(job), project);
+                self.costs.record_failed_for_project(
+                    &failure,
+                    &images_call(&key.model, 1),
+                    Some(job),
+                    project,
+                );
                 let kind = JobFailureKind::from(failure.kind);
                 let failure = JobFailure::new(
                     kind,
-                    format!("Gemini, picture of {}: {}", item.name(), failure.detail),
+                    format!(
+                        "{}, picture of {}: {}",
+                        key.name(),
+                        item.name(),
+                        failure.detail
+                    ),
                 );
                 if !is_about_the_scene(kind) {
                     return Err(failure);
@@ -2208,7 +2248,7 @@ impl SceneHandler {
         };
         self.costs.record_for_project(
             PaidCall {
-                provider: Provider::Gemini,
+                provider: key.provider(),
                 model: &image.model,
                 purpose: CostPurpose::WorldPicture,
                 usage: image.usage,
@@ -2231,7 +2271,7 @@ impl SceneHandler {
                 &image.bytes,
                 image.format.extension(),
                 bardo_domain::PictureProvenance {
-                    provider: Some(Provider::Gemini),
+                    provider: Some(key.provider()),
                     model: image.model.clone(),
                     prompt,
                     generated_at: SystemTime::now(),
@@ -2282,7 +2322,7 @@ impl SceneHandler {
     /// are then left undrawn; any other failure stops the job.
     fn draw_portrait(
         &self,
-        key: &ApiKey,
+        key: &crate::pictures::Pen,
         project: VideoProjectId,
         plan_id: ScenePlanId,
         (member, style): (usize, &VideoLook),
@@ -2366,22 +2406,22 @@ impl SceneHandler {
             return Ok(());
         }
         let request = ImageRequest {
-            model: crate::default_picture_model(&*self.images),
+            model: key.model.model().to_owned(),
             prompt: prompt.clone(),
             shape: ImageShape::Portrait,
             references: Vec::new(),
         };
         let generated = {
-            let _paying = self
-                .costs
-                .paying_for_project(job, &images_call(1), project)?;
-            self.images.generate(key, &request)
+            let _paying =
+                self.costs
+                    .paying_for_project(job, &images_call(&key.model, 1), project)?;
+            self.pictures.draw(key, &request)
         };
         match generated {
             Ok(image) => {
                 self.costs.record_for_project(
                     PaidCall {
-                        provider: Provider::Gemini,
+                        provider: key.provider(),
                         model: &image.model,
                         purpose: CostPurpose::SceneImage,
                         usage: image.usage,
@@ -2401,7 +2441,7 @@ impl SceneHandler {
                         id: generation,
                         owner: self.owner,
                         project,
-                        provider: Provider::Gemini,
+                        provider: key.provider(),
                         model: image.model,
                         template: plan.generation.template,
                         instructions: String::new(),
@@ -2458,12 +2498,16 @@ impl SceneHandler {
             }
             Err(failure) => {
                 // An answer that was lost may still have been billed.
-                self.costs
-                    .record_failed_for_project(&failure, &images_call(1), Some(job), project);
+                self.costs.record_failed_for_project(
+                    &failure,
+                    &images_call(&key.model, 1),
+                    Some(job),
+                    project,
+                );
                 let kind = JobFailureKind::from(failure.kind);
                 let failure = JobFailure::new(
                     kind,
-                    format!("Gemini, portrait of {name}: {}", failure.detail),
+                    format!("{}, portrait of {name}: {}", key.name(), failure.detail),
                 );
                 // A failure is about the description it was drawn from.
                 if let Some(mut plan) = self.saved_plan(project, plan_id)?
@@ -2685,6 +2729,7 @@ impl Bardo {
             let missing = plan.missing_images();
             missing.len() + plan.missing_portraits(&missing, style).len() + missing_world_pictures
         });
+        let picture = &self.estimate_picture_model(Some(project.id));
         let restyled = plan
             .as_ref()
             .map_or_else(Vec::new, |plan| plan.in_another_style(style));
@@ -2692,7 +2737,7 @@ impl Bardo {
             (Some(plan), scenes @ 1..) => {
                 let portraits =
                     plan.missing_portraits(&restyled, style).len() + world_missing(plan, &restyled);
-                Some(self.estimate(&[images_call(scenes + portraits)])?)
+                Some(self.estimate(&[images_call(picture, scenes + portraits)])?)
             }
             _ => None,
         };
@@ -2703,7 +2748,7 @@ impl Bardo {
             (Some(plan), scenes @ 1..) => {
                 let portraits = plan.missing_portraits(&old_portraits, style).len()
                     + world_missing(plan, &old_portraits);
-                Some(self.estimate(&[images_call(scenes + portraits)])?)
+                Some(self.estimate(&[images_call(picture, scenes + portraits)])?)
             }
             _ => None,
         };
@@ -2729,14 +2774,14 @@ impl Bardo {
             can_fit,
             images_estimate: match missing {
                 0 => None,
-                n => Some(self.estimate(&[images_call(n)])?),
+                n => Some(self.estimate(&[images_call(picture, n)])?),
             },
             image_estimates: match &plan {
                 Some(plan) => (0..plan.scenes().len())
                     .map(|index| {
                         let portraits = plan.missing_portraits(&[index], style).len()
                             + world_missing(plan, &[index]);
-                        self.estimate(&[images_call(1 + portraits)])
+                        self.estimate(&[images_call(picture, 1 + portraits)])
                     })
                     .collect::<Result<_, _>>()?,
                 None => Vec::new(),
@@ -3180,7 +3225,8 @@ impl Bardo {
             self.world_book.missing_pictures(&plan, &scenes, &look)
         });
         let images = portraits.len() + first + world + scenes.len();
-        (images > 0).then(|| (project, vec![images_call(images)]))
+        let picture = self.estimate_picture_model(Some(project));
+        (images > 0).then(|| (project, vec![images_call(&picture, images)]))
     }
 
     /// Whether `job` is an image job of a project where another scene
@@ -3296,7 +3342,7 @@ impl Bardo {
         }
         self.scenes_idle(plan.project)?;
         self.scenes_current(plan)?;
-        self.require_key(Provider::Gemini)?;
+        let picture = self.picture_model_ready(Some(plan.project))?;
         // Picked characters take their world pictures first, for free.
         self.lend_world_portraits(plan.project)?;
         let lent = self.own_plan(plan.project)?;
@@ -3314,7 +3360,7 @@ impl Bardo {
         let world = self.world_book.missing_pictures(plan, &scenes, &look);
         self.scenes_budget(
             plan.project,
-            images_call(portraits.len() + first + world + scenes.len()),
+            images_call(&picture, portraits.len() + first + world + scenes.len()),
             consent,
         )?;
         let had = scenes
@@ -3348,7 +3394,8 @@ impl Bardo {
             composed: self.scenes_to_compose(&project, plan)?,
             compose_look: Some(self.compose_look(&project)?),
         };
-        let job = Job::new(self.profile.id, JobKind::SceneImages, to_json(&payload));
+        let payload = crate::pictures::pin(to_json(&payload), &picture);
+        let job = Job::new(self.profile.id, JobKind::SceneImages, payload);
         Ok(self.jobs.enqueue(job)?)
     }
 
@@ -3856,6 +3903,17 @@ pub(crate) mod tests {
                 app.save_provider_key(provider, key).unwrap();
             }
             app
+        }
+
+        /// What a handler built here finds the picture model with: the
+        /// catalog's default until a test chooses another.
+        pub(crate) fn pictures(&self) -> crate::pictures::PictureChoice {
+            crate::pictures::PictureChoice {
+                images: Arc::clone(&self.images) as _,
+                choice: Default::default(),
+                themes: Arc::clone(&self.db) as _,
+                channels: Arc::clone(&self.db) as _,
+            }
         }
 
         fn providers(&self) -> Providers {
@@ -4671,7 +4729,10 @@ pub(crate) mod tests {
         assert_eq!(view.missing_images(), 0);
         assert_eq!(
             view.old_portraits_estimate,
-            Some(app.estimate(&[images_call(3)]).unwrap()),
+            Some(
+                app.estimate(&[images_call(&crate::pictures::default_picture(), 3)])
+                    .unwrap()
+            ),
             "two scenes and the portrait"
         );
         let asked = h.images.requests.lock().unwrap().len();
@@ -4736,7 +4797,8 @@ pub(crate) mod tests {
         assert_eq!(plan.cast()[0].failure(), Some(JobFailureKind::Files));
         assert_eq!(
             view.image_estimates[0],
-            app.estimate(&[images_call(2)]).unwrap()
+            app.estimate(&[images_call(&crate::pictures::default_picture(), 2)])
+                .unwrap()
         );
 
         // A retry draws the portrait again, then the scene with it.
@@ -4914,7 +4976,10 @@ pub(crate) mod tests {
         assert_eq!(view.old_portraits, [0, 2], "they show the old face");
         assert_eq!(
             view.old_portraits_estimate,
-            Some(app.estimate(&[images_call(2)]).unwrap())
+            Some(
+                app.estimate(&[images_call(&crate::pictures::default_picture(), 2)])
+                    .unwrap()
+            )
         );
         assert_eq!(view.missing_images(), 0, "not counted as missing");
 
@@ -5307,7 +5372,7 @@ pub(crate) mod tests {
             assert_eq!(h.files.read(project.id, &image.file).unwrap(), SCENE_IMAGE);
             let generation = &image.generation;
             assert_eq!(generation.provider, Provider::Gemini);
-            assert_eq!(generation.model, "nano-banana-fake");
+            assert_eq!(generation.model, bardo_ai::gemini::IMAGE_MODEL);
             assert_eq!(&generation.prompt, sent, "what was sent is recorded");
             assert_eq!(generation.template, planned.generation.template);
             assert_eq!(generation.usage.output_tokens, 1_890);
@@ -5484,7 +5549,10 @@ pub(crate) mod tests {
         let crate::jobs::JobActionError::OverBudget(estimate) = refused else {
             panic!("{refused:?}");
         };
-        let one = app.estimate(&[images_call(1)]).unwrap().total();
+        let one = app
+            .estimate(&[images_call(&crate::pictures::default_picture(), 1)])
+            .unwrap()
+            .total();
         assert_eq!(estimate.total(), one);
         assert_eq!(
             estimate.cap.unwrap().cap,

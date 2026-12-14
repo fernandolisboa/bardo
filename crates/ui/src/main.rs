@@ -37,6 +37,7 @@ mod parts;
 mod performance;
 mod persona_look;
 mod personas;
+mod picture_picker;
 mod privacy;
 mod product_concept;
 mod product_sheet;

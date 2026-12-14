@@ -20,12 +20,12 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, CostPurpose, ImageGenerator, ImageRequest, ImageShape, Job, JobFailure, JobFailureKind,
-    JobId, JobKind, LOOK_MAX_BYTES, LookAsset, LookAssetError, LookAssetKind, LookDescriptionError,
-    LookDrawing, LookImage, LookImageError, LookSource, PersonaId, PersonaLook, PersonaRepository,
-    ProfileId, Provider, RenderedPrompt, RepositoryError, SecretStore, Stop, TemplateKind,
-    TemplateUsed, TemplateValues, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort,
-    TextFormat, TextGenerator, TextRequest, look_description,
+    ApiKey, CostPurpose, ImageRequest, ImageShape, Job, JobFailure, JobFailureKind, JobId, JobKind,
+    LOOK_MAX_BYTES, LookAsset, LookAssetError, LookAssetKind, LookDescriptionError, LookDrawing,
+    LookImage, LookImageError, LookSource, PersonaId, PersonaLook, PersonaRepository, ProfileId,
+    Provider, RenderedPrompt, RepositoryError, SecretStore, Stop, TemplateKind, TemplateUsed,
+    TemplateValues, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat,
+    TextGenerator, TextRequest, look_description,
 };
 use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
@@ -48,6 +48,9 @@ pub enum LookError {
     /// Drawing calls this provider, and no key is saved for it.
     #[error("no {0} key saved")]
     MissingKey(Provider),
+    /// The default picture model is no longer offered (#573).
+    #[error("the picture model is not offered")]
+    PictureModelNotOffered,
     /// The persona's look is being drawn.
     #[error("the look is already being drawn")]
     Busy,
@@ -90,7 +93,9 @@ impl LookError {
             LookError::Linked => Text::SharingLinkedReadOnly,
             LookError::Description(error) => Text::LookDescriptionError(*error),
             LookError::MissingKey(Provider::Claude) => Text::LookMissingClaudeKey,
+            LookError::MissingKey(Provider::OpenAi) => Text::PictureMissingOpenAiKey,
             LookError::MissingKey(_) => Text::LookMissingImageKey,
+            LookError::PictureModelNotOffered => Text::PictureModelNotOffered,
             LookError::Busy => Text::LookBusy,
             LookError::OverBudget(_) => Text::BudgetReachedTitle,
             LookError::NothingWaiting => Text::LookNothingWaiting,
@@ -210,11 +215,14 @@ fn guarded(instructions: &str) -> String {
 
 /// The calls one drawing makes: Claude writes the prompt from `rendered`,
 /// then the image provider draws it.
-fn draw_calls(rendered: &RenderedPrompt) -> [PlannedCall; 2] {
+fn draw_calls(
+    rendered: &RenderedPrompt,
+    picture: &bardo_domain::ImageModelRef,
+) -> [PlannedCall; 2] {
     [
         PlannedCall::new(Provider::Claude, CostPurpose::PersonaLook, 1)
             .with_prompt(&rendered.instructions, &rendered.prompt),
-        PlannedCall::new(Provider::Gemini, CostPurpose::PersonaLook, 1),
+        crate::pictures::picture_call(picture, CostPurpose::PersonaLook, 1),
     ]
 }
 
@@ -223,7 +231,8 @@ pub(crate) struct PersonaLookHandler {
     pub(crate) owner: ProfileId,
     pub(crate) personas: Arc<dyn PersonaRepository>,
     pub(crate) text: Arc<dyn TextGenerator>,
-    pub(crate) images: Arc<dyn ImageGenerator>,
+    /// The picture model in force and the catalog that draws (#573).
+    pub(crate) pictures: crate::pictures::PictureChoice,
     pub(crate) media: Arc<dyn MediaEngine>,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
@@ -231,6 +240,7 @@ pub(crate) struct PersonaLookHandler {
 
 impl JobHandler for PersonaLookHandler {
     fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
+        let raw = payload;
         let payload: DrawPayload = parse(payload)?;
         let persona: PersonaId = id(&payload.persona)?;
         if self.personas.get(persona).map_err(unexpected)?.is_none() {
@@ -259,7 +269,7 @@ impl JobHandler for PersonaLookHandler {
         if cx.should_stop() {
             return Ok(());
         }
-        let image = self.draw(&written.prompt, cx.id())?;
+        let image = self.draw(raw, &written.prompt, cx.id())?;
         // Stopped while drawing: the paid drawing is not put up for review.
         if cx.should_stop() {
             return Ok(());
@@ -373,27 +383,30 @@ impl PersonaLookHandler {
 
     /// The image provider's drawing of `prompt`, fitted to the look's
     /// limits, and the model that drew it.
-    fn draw(&self, prompt: &str, job: JobId) -> Result<(LookImage, String), JobFailure> {
-        let key = self.key(Provider::Gemini)?;
+    fn draw(&self, raw: &str, prompt: &str, job: JobId) -> Result<(LookImage, String), JobFailure> {
+        let pen = self.pictures.pen(&*self.secrets, self.owner, raw, None)?;
         let request = ImageRequest {
-            model: crate::default_picture_model(&*self.images),
+            model: pen.model.model().to_owned(),
             prompt: prompt.to_owned(),
             shape: ImageShape::Portrait,
             references: Vec::new(),
         };
-        let paid_call = PlannedCall::new(Provider::Gemini, CostPurpose::PersonaLook, 1);
+        let paid_call = crate::pictures::picture_call(&pen.model, CostPurpose::PersonaLook, 1);
         let image = {
             let _paying = self.costs.paying(job, &paid_call, None, None)?;
-            self.images.generate(&key, &request).map_err(|failure| {
+            self.pictures.draw(&pen, &request).map_err(|failure| {
                 // An answer that was lost may still have been billed.
                 self.costs
                     .record_failed(&failure, &paid_call, Some(job), None, None);
-                JobFailure::new(failure.kind.into(), format!("Gemini: {}", failure.detail))
+                JobFailure::new(
+                    failure.kind.into(),
+                    format!("{}: {}", pen.name(), failure.detail),
+                )
             })
         }?;
         self.costs.record(
             PaidCall {
-                provider: Provider::Gemini,
+                provider: pen.provider(),
                 model: &image.model,
                 purpose: CostPurpose::PersonaLook,
                 usage: image.usage,
@@ -411,7 +424,7 @@ impl PersonaLookHandler {
             Err(error) => {
                 return Err(JobFailure::new(
                     JobFailureKind::UnexpectedAnswer,
-                    format!("Gemini: the drawing cannot be a look ({error})"),
+                    format!("{}: the drawing cannot be a look ({error})", pen.name()),
                 ));
             }
         };
@@ -531,7 +544,10 @@ impl Bardo {
             look,
             pending: self.stored_look(self.personas.pending_look(persona)),
             job: self.persona_look_job(persona),
-            estimate: self.estimate_for(found.owner_project, &draw_calls(&rendered))?,
+            estimate: self.estimate_for(
+                found.owner_project,
+                &draw_calls(&rendered, &self.estimate_picture_model(None)),
+            )?,
             template,
             assets,
         })
@@ -616,7 +632,10 @@ impl Bardo {
         if self.work_busy(&Work::Look(persona.to_string())) {
             return Err(LookError::Busy);
         }
-        for provider in [Provider::Claude, Provider::Gemini] {
+        let picture = self
+            .picture_model()
+            .map_err(|error| error.or_repository(LookError::PictureModelNotOffered))?;
+        for provider in [Provider::Claude, picture.provider()] {
             if self.key_state_for(found.owner_project, provider) == KeyState::NotSet {
                 return Err(LookError::MissingKey(provider));
             }
@@ -624,9 +643,11 @@ impl Bardo {
         let template = self.current_template_in(TemplateKind::LookPrompt, found.owner_project)?;
         let mut rendered = self.render_look_prompt(&found, &description, &template)?;
         rendered.instructions = guarded(&rendered.instructions);
-        if let Err(estimate) =
-            self.check_budget_for(found.owner_project, &draw_calls(&rendered), consent)?
-        {
+        if let Err(estimate) = self.check_budget_for(
+            found.owner_project,
+            &draw_calls(&rendered, &picture),
+            consent,
+        )? {
             return Err(LookError::OverBudget(estimate));
         }
         let payload = DrawPayload {
@@ -638,7 +659,11 @@ impl Bardo {
             prompt: rendered.prompt,
             owner_project: found.owner_project.map(|id| id.to_string()),
         };
-        let job = Job::new(self.profile.id, JobKind::PersonaLook, to_json(&payload));
+        let job = Job::new(
+            self.profile.id,
+            JobKind::PersonaLook,
+            crate::pictures::pin(to_json(&payload), &picture),
+        );
         Ok(self.jobs.enqueue(job)?)
     }
 
@@ -826,7 +851,7 @@ mod tests {
         assert_eq!(drawing.prompt, "An elderly lighthouse keeper, watercolor");
         assert_eq!(drawing.job, Some(job.id()));
         assert_eq!(drawing.template.unwrap().id, view.template.id);
-        assert_eq!(drawing.image_model, "nano-banana-fake");
+        assert_eq!(drawing.image_model, bardo_ai::gemini::IMAGE_MODEL);
 
         let kept = app.keep_drawn_look(persona).unwrap();
         let view = app.persona_look(persona).unwrap();

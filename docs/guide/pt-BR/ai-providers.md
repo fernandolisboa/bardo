@@ -6,9 +6,9 @@ group: getting-started
 
 # Escolher quem faz o trabalho de IA
 
-O Bardo escreve todo o texto com um provedor só: ideias de vídeo, roteiros, planos de cenas, prompts, títulos e descrições, o chat da cena e as respostas do Pergunte ao Bardo. O **Claude** é o padrão. Se você já paga a **OpenAI** ou o **Google**, qualquer um dos dois pode escrever no lugar, com a sua própria chave. A pesquisa na web, para [dossiês](dossier.md) e [fichas de produto](products.md), é uma escolha à parte.
+O Bardo escreve todo o texto com um provedor só: ideias de vídeo, roteiros, planos de cenas, prompts, títulos e descrições, o chat da cena e as respostas do Pergunte ao Bardo. O **Claude** é o padrão. Se você já paga a **OpenAI** ou o **Google**, qualquer um dos dois pode escrever no lugar, com a sua própria chave. A pesquisa na web, para [dossiês](dossier.md) e [fichas de produto](products.md), é uma escolha à parte, e o modelo que desenha todas as imagens também.
 
-As duas escolhas ficam em [Configurações › Chaves de API](bardo:go/settings/keys), em **Quem faz o trabalho de IA**. Enquanto você não muda, nada muda.
+Essas escolhas ficam em [Configurações › Chaves de API](bardo:go/settings/keys), em **Quem faz o trabalho de IA**. Enquanto você não muda, nada muda.
 
 <a id="text"></a>
 ## Texto
@@ -45,6 +45,19 @@ O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você
 - **Gemini** aparece na lista, mas não pode ser escolhido: o Google não aceita limite de quantas buscas uma pesquisa faz nem de quanto de cada página ela lê, então uma pesquisa ali não teria teto de custo.
 
 Escolher quem escreve nunca muda quem pesquisa, e vice-versa. Uma passada do dossiê pesquisa com o provedor de pesquisa e depois o provedor de texto escreve o que ela achou, então as duas chaves precisam estar salvas.
+
+<a id="pictures"></a>
+## Modelo de imagem
+
+**Modelo de imagem** ([mostrar](bardo:show/settings/keys#picture-model)) escolhe o modelo que desenha todas as imagens: imagens das cenas e retratos do elenco, imagens do mundo, fundos de miniatura, fundos e conceitos de produto e os visuais dos narradores.
+
+- O **Nano Banana 2**, do Google, é o padrão, pago pela sua [chave do Gemini](get-api-keys.md#gemini).
+- Os outros modelos **Nano Banana** do Google (o 3 e o Pro, que lê até 14 imagens de referência) são pagos pela mesma chave.
+- Os modelos **GPT Image** da OpenAI, em qualidade padrão ou fina, são pagos pela sua [chave da OpenAI](get-api-keys.md#openai).
+
+O menu mostra quanto custa uma imagem de cena com cada modelo. Um modelo cujo provedor não tem chave salva aparece na lista e não pode ser escolhido: ele diz qual chave salvar. Um [canal](channels.md#defaults) pode escolher o seu próprio modelo, com que os vídeos dele desenham no lugar deste.
+
+Um trabalho de imagem nunca troca de modelo sozinho. Ele desenha com o modelo em vigor quando começa, pago com a chave desse modelo; sem a chave, ele para e diz qual salvar. Um modelo que o provedor descontinua desenha como o que o provedor indica no lugar; uma escolha que nenhum provedor oferece mais para o trabalho com esse motivo até você escolher outra. [Custos](costs.md) e os detalhes de cada imagem dizem o modelo que a desenhou, e a estimativa antes de cada trabalho já conta o modelo que ele vai usar.
 
 <a id="failures"></a>
 ## Quando um provedor falha

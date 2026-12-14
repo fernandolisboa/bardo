@@ -24,7 +24,7 @@ impl ProfileRepository for Database {
                         ui_size, claude_switch_to_plan, claude_switch_to_key,
                         text_provider, text_model, research_provider,
                         chatgpt_plan_on_its_own, openai_route, openai_switch_to_plan,
-                        openai_switch_to_key
+                        openai_switch_to_key, picture_provider, picture_model
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -68,6 +68,10 @@ impl ProfileRepository for Database {
                         row.get::<_, String>(35)?,
                         row.get::<_, bool>(36)?,
                         row.get::<_, bool>(37)?,
+                        (
+                            row.get::<_, Option<String>>(38)?,
+                            row.get::<_, Option<String>>(39)?,
+                        ),
                     ))
                 },
             )
@@ -113,6 +117,7 @@ impl ProfileRepository for Database {
             openai_route,
             openai_switch_to_plan,
             openai_switch_to_key,
+            picture_model,
         )) = row
         else {
             return Ok(None);
@@ -158,6 +163,7 @@ impl ProfileRepository for Database {
                 to_plan: openai_switch_to_plan,
                 to_key: openai_switch_to_key,
             },
+            picture_model: crate::channel::picture_model(picture_model)?,
             privacy: match (privacy_version, privacy_accepted_at) {
                 (Some(version), Some(at)) => Some(PrivacyConsent {
                     version: u32::try_from(version).map_err(boxed)?,
@@ -184,10 +190,11 @@ impl ProfileRepository for Database {
                                            claude_switch_to_plan, claude_switch_to_key,
                                            text_provider, text_model, research_provider,
                                            chatgpt_plan_on_its_own, openai_route,
-                                           openai_switch_to_plan, openai_switch_to_key)
+                                           openai_switch_to_plan, openai_switch_to_key,
+                                           picture_provider, picture_model)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
-                         ?32, ?33, ?34, ?35, ?36, ?37, ?38)
+                         ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -225,7 +232,9 @@ impl ProfileRepository for Database {
                      chatgpt_plan_on_its_own = excluded.chatgpt_plan_on_its_own,
                      openai_route = excluded.openai_route,
                      openai_switch_to_plan = excluded.openai_switch_to_plan,
-                     openai_switch_to_key = excluded.openai_switch_to_key",
+                     openai_switch_to_key = excluded.openai_switch_to_key,
+                     picture_provider = excluded.picture_provider,
+                     picture_model = excluded.picture_model",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -270,6 +279,14 @@ impl ProfileRepository for Database {
                     profile.openai_route.openai_code(),
                     profile.openai_switches.to_plan,
                     profile.openai_switches.to_key,
+                    profile
+                        .picture_model
+                        .as_ref()
+                        .map(|model| model.provider().code()),
+                    profile
+                        .picture_model
+                        .as_ref()
+                        .map(|model| model.model().to_owned()),
                 ],
             )
             .map_err(boxed)?;
@@ -334,6 +351,7 @@ mod tests {
         let loaded = db.load_default().unwrap().unwrap();
         assert_eq!(loaded.text_provider, bardo_domain::TextProvider::OpenAi);
         assert_eq!(loaded.text_model, "gpt-6.3-astra");
+
         assert_eq!(
             loaded.research_provider,
             bardo_domain::ResearchProvider::OpenAi
@@ -718,5 +736,22 @@ mod tests {
 
         let reopened = Database::open(&path).unwrap();
         assert_eq!(reopened.load_default().unwrap(), Some(profile));
+    }
+
+    #[test]
+    fn the_picture_model_is_kept_and_none_until_chosen() {
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::PtBr);
+        db.save(&profile).unwrap();
+        assert_eq!(db.load_default().unwrap().unwrap().picture_model, None);
+        profile.picture_model = Some(
+            bardo_domain::ImageModelRef::new(
+                bardo_domain::Provider::OpenAi,
+                "gpt-image-2.6-flare/high",
+            )
+            .unwrap(),
+        );
+        db.save(&profile).unwrap();
+        assert_eq!(db.load_default().unwrap(), Some(profile));
     }
 }

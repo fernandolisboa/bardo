@@ -958,7 +958,8 @@ impl Bardo {
         let look = self.world_book.look_of(project, style);
         let first = plan.missing_portraits(&[index], style).len()
             + self.world_book.missing_pictures(plan, &[index], &look);
-        Ok(images_call(1 + first))
+        let picture = self.estimate_picture_model(Some(project.id));
+        Ok(images_call(&picture, 1 + first))
     }
 
     /// The prices of scene `index`'s options: *Edit this image*, *New

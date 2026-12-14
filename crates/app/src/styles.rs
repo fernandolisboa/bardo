@@ -298,11 +298,21 @@ mod tests {
         // Three scenes and the chef's portrait, which is in the old look.
         assert_eq!(
             view.restyle_estimate,
-            Some(app.estimate(&[crate::scenes::images_call(4)]).unwrap())
+            Some(
+                app.estimate(&[crate::scenes::images_call(
+                    &crate::pictures::default_picture(),
+                    4
+                )])
+                .unwrap()
+            )
         );
         assert_eq!(
             view.image_estimates[0],
-            app.estimate(&[crate::scenes::images_call(2)]).unwrap(),
+            app.estimate(&[crate::scenes::images_call(
+                &crate::pictures::default_picture(),
+                2
+            )])
+            .unwrap(),
             "the chef's scene alone draws him again first"
         );
 

@@ -182,6 +182,10 @@ pub struct UserProfile {
     /// When the other OpenAI route takes over a refused request (#572):
     /// both off until the user turns one on.
     pub openai_switches: crate::ClaudeRouteSwitches,
+    /// The picture model every picture is drawn with unless its video's
+    /// channel names its own (#573, ADR-0061 §8); `None` for the catalog's
+    /// default. Read through [`crate::picture_model_in_force`].
+    pub picture_model: Option<crate::ImageModelRef>,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -224,6 +228,7 @@ impl UserProfile {
             chatgpt_plan_on_its_own: false,
             openai_route: crate::ClaudeRoute::ApiKey,
             openai_switches: crate::ClaudeRouteSwitches::default(),
+            picture_model: None,
             privacy: None,
         }
     }

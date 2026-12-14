@@ -16,13 +16,12 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, AspectRatio, BackgroundSource, CostPurpose, DrawnBackground, Generation, GenerationId,
-    ImageGenerator, ImageRequest, Job, JobFailure, JobFailureKind, JobId, JobKind, JobState,
-    MAX_THUMBNAIL_TEXT, Network, ProfileId, ProjectFiles, Provider, RenderedPrompt,
-    RepositoryError, SecretStore, Stop, TemplateKind, TemplateUsed, TemplateValues,
-    TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat, TextGenerator,
-    TextPlacement, TextRequest, Thumbnail, ThumbnailBackground, ThumbnailDesign,
-    ThumbnailFieldError, ThumbnailLook, ThumbnailRepository, VideoFormat, VideoProject,
-    VideoProjectId, thumbnail_text,
+    ImageRequest, Job, JobFailure, JobFailureKind, JobId, JobKind, JobState, MAX_THUMBNAIL_TEXT,
+    Network, ProfileId, ProjectFiles, Provider, RenderedPrompt, RepositoryError, SecretStore, Stop,
+    TemplateKind, TemplateUsed, TemplateValues, TemplateVariable, TemplateVersion,
+    TemplateVersionId, TextEffort, TextFormat, TextGenerator, TextPlacement, TextRequest,
+    Thumbnail, ThumbnailBackground, ThumbnailDesign, ThumbnailFieldError, ThumbnailLook,
+    ThumbnailRepository, VideoFormat, VideoProject, VideoProjectId, thumbnail_text,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::{MediaError, ThumbnailSpec};
@@ -42,6 +41,9 @@ pub enum ThumbnailError {
     /// Writing or drawing calls this provider, and no key is saved for it.
     #[error("no {0} key saved")]
     MissingKey(Provider),
+    /// The picture model saved for the video is no longer offered (#573).
+    #[error("the picture model is not offered")]
+    PictureModelNotOffered,
     /// The thumbnail is being written, or a background drawn.
     #[error("the thumbnail is already being worked on")]
     Busy,
@@ -74,7 +76,9 @@ impl ThumbnailError {
             ThumbnailError::ProjectNotFound => Text::ProjectNotFound,
             ThumbnailError::Invalid(error) => Text::ThumbnailFieldError(*error),
             ThumbnailError::MissingKey(Provider::Claude) => Text::ThumbnailWriteMissingKey,
+            ThumbnailError::MissingKey(Provider::OpenAi) => Text::PictureMissingOpenAiKey,
             ThumbnailError::MissingKey(_) => Text::ThumbnailDrawMissingKey,
+            ThumbnailError::PictureModelNotOffered => Text::PictureModelNotOffered,
             ThumbnailError::Busy => Text::ThumbnailBusy,
             ThumbnailError::OverBudget(_) => Text::BudgetReachedTitle,
             ThumbnailError::NoPrompt => Text::ThumbnailNoPrompt,
@@ -256,9 +260,23 @@ fn write_call(rendered: &RenderedPrompt) -> PlannedCall {
         .with_prompt(&rendered.instructions, &rendered.prompt)
 }
 
-/// The image provider's call that draws one background.
-fn draw_call() -> PlannedCall {
-    PlannedCall::new(Provider::Gemini, CostPurpose::ThumbnailImage, 1)
+/// The call that draws one background with `model`, the picture model in
+/// force (#573).
+fn draw_call(model: &bardo_domain::ImageModelRef) -> PlannedCall {
+    crate::pictures::picture_call(model, CostPurpose::ThumbnailImage, 1)
+}
+
+impl From<crate::pictures::PictureNotReady> for ThumbnailError {
+    fn from(why: crate::pictures::PictureNotReady) -> Self {
+        match why {
+            crate::pictures::PictureNotReady::MissingKey(provider) => {
+                ThumbnailError::MissingKey(provider)
+            }
+            crate::pictures::PictureNotReady::Model(error) => {
+                error.or_repository(ThumbnailError::PictureModelNotOffered)
+            }
+        }
+    }
 }
 
 /// Runs the thumbnail's writing and drawing jobs.
@@ -269,7 +287,8 @@ pub(crate) struct ThumbnailHandler {
     pub(crate) thumbnails: Arc<dyn ThumbnailRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) text: Arc<dyn TextGenerator>,
-    pub(crate) images: Arc<dyn ImageGenerator>,
+    /// The picture model in force and the catalog that draws (#573).
+    pub(crate) pictures: crate::pictures::PictureChoice,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
 }
@@ -402,6 +421,7 @@ impl ThumbnailHandler {
     /// project's; the first one drawn becomes the background when none is
     /// picked yet.
     pub(crate) fn draw(&self, payload: &str, job: JobId) -> Result<(), JobFailure> {
+        let raw = payload;
         let payload: DrawPayload = parse(payload)?;
         let project = project_id(&payload.project)?;
         let drawn = self
@@ -418,26 +438,37 @@ impl ThumbnailHandler {
             &payload.prompt,
             "the thumbnail's background",
         )?;
-        let key = self.key(Provider::Gemini)?;
+        let pen = self
+            .pictures
+            .pen(&*self.secrets, self.owner, raw, Some(project))?;
         let request = ImageRequest {
-            model: crate::default_picture_model(&*self.images),
+            model: pen.model.model().to_owned(),
             prompt: payload.prompt.clone(),
             shape: AspectRatio::Landscape.into(),
             references: Vec::new(),
         };
         let drawn = {
-            let _paying = self.costs.paying_for_project(job, &draw_call(), project)?;
-            self.images.generate(&key, &request)
+            let _paying = self
+                .costs
+                .paying_for_project(job, &draw_call(&pen.model), project)?;
+            self.pictures.draw(&pen, &request)
         };
         let image = drawn.map_err(|failure| {
             // An answer that was lost may still have been billed.
-            self.costs
-                .record_failed_for_project(&failure, &draw_call(), Some(job), project);
-            JobFailure::new(failure.kind.into(), format!("Gemini: {}", failure.detail))
+            self.costs.record_failed_for_project(
+                &failure,
+                &draw_call(&pen.model),
+                Some(job),
+                project,
+            );
+            JobFailure::new(
+                failure.kind.into(),
+                format!("{}: {}", pen.name(), failure.detail),
+            )
         })?;
         self.costs.record_for_project(
             PaidCall {
-                provider: Provider::Gemini,
+                provider: pen.provider(),
                 model: &image.model,
                 purpose: CostPurpose::ThumbnailImage,
                 usage: image.usage,
@@ -456,7 +487,7 @@ impl ThumbnailHandler {
             owner: self.owner,
             file: file.clone(),
             prompt: payload.prompt,
-            provider: Provider::Gemini,
+            provider: pen.provider(),
             model: image.model,
             job: Some(job),
             drawn_at: now,
@@ -649,7 +680,8 @@ impl Bardo {
             write_job: self.latest_job_of(JobKind::Thumbnail, project.id),
             draw_job: self.latest_job_of(JobKind::ThumbnailImage, project.id),
             write_estimate: self.estimate(&[write_call(&rendered)])?,
-            draw_estimate: self.estimate(&[draw_call()])?,
+            draw_estimate: self
+                .estimate(&[draw_call(&self.estimate_picture_model(Some(project.id)))])?,
             template,
         })
     }
@@ -710,10 +742,10 @@ impl Bardo {
         if thumbnail.prompt.trim().is_empty() {
             return Err(ThumbnailError::NoPrompt);
         }
-        if self.work_key_state(Provider::Gemini) == KeyState::NotSet {
-            return Err(ThumbnailError::MissingKey(Provider::Gemini));
-        }
-        if let Err(estimate) = self.check_video_budget(project.id, &[draw_call()], consent)? {
+        let picture = self.picture_model_ready(Some(project.id))?;
+        if let Err(estimate) =
+            self.check_video_budget(project.id, &[draw_call(&picture)], consent)?
+        {
             return Err(ThumbnailError::OverBudget(estimate));
         }
         // In the video's style (#259), as its scenes are drawn.
@@ -722,6 +754,7 @@ impl Bardo {
             prompt: self.video_look(&project)?.applied(&thumbnail.prompt),
         };
         let payload = serde_json::to_string(&payload).expect("a thumbnail payload serializes");
+        let payload = crate::pictures::pin(payload, &picture);
         let job = Job::new(self.profile.id, JobKind::ThumbnailImage, payload);
         Ok(self.jobs.enqueue(job)?)
     }
@@ -1324,7 +1357,7 @@ pub(crate) mod tests {
             thumbnails: Arc::clone(&h.db) as _,
             files: Arc::clone(&h.files) as _,
             text: Arc::clone(&h.text) as _,
-            images: Arc::clone(&h.images) as _,
+            pictures: h.pictures(),
             secrets: Arc::clone(&h.secrets) as _,
             costs: CostBook {
                 owner: app.profile().id,
