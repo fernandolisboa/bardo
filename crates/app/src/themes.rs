@@ -1555,6 +1555,7 @@ mod tests {
                 video_stats: Arc::new(crate::testing::FakeVideoStats::default()),
                 text: Arc::clone(&self.text) as _,
                 researcher: Arc::new(crate::product_sheets::testing::FakeResearcher::default()),
+                others: Default::default(),
                 analyst: Arc::new(crate::style_learning::testing::FakeAnalyst::default()),
                 decisions: vec![Arc::clone(&self.decisions) as _],
                 voices: Arc::new(crate::testing::FakeVoiceLibrary::default()),

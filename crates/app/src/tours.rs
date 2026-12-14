@@ -502,6 +502,10 @@ pub enum Control {
     ClaudePlanCard,
     /// Settings › API keys: which way Claude text goes, key or plan (#548).
     ClaudeRoute,
+    /// Settings › API keys: who writes the text (#570).
+    TextProvider,
+    /// Settings › API keys: who researches on the web (#570).
+    ResearchProvider,
     /// Settings › Appearance: the interface styles.
     AppearanceStyle,
     /// Settings › Appearance: how a video's scenes are shown.

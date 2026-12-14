@@ -336,6 +336,9 @@ pub mod refs {
     pub const CLAUDE_PLAN: GuideRef = at("claude-plan", "card");
     pub const CLAUDE_ROUTE: GuideRef = at("claude-plan", "route");
     pub const CLAUDE_SWITCHES: GuideRef = at("claude-plan", "switches");
+    pub const TEXT_PROVIDER: GuideRef = at("ai-providers", "text");
+    pub const TEXT_MODEL: GuideRef = at("ai-providers", "model");
+    pub const RESEARCH_PROVIDER: GuideRef = at("ai-providers", "research");
     pub const SETTINGS_INTERFACE_STYLE: GuideRef = at("settings", "interface-style");
     pub const SETTINGS_FOLLOW: GuideRef = at("settings", "follow");
     pub const SETTINGS_ACCENT: GuideRef = at("settings", "accent");
@@ -366,7 +369,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 185] = [
+    pub const ALL: [GuideRef; 188] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -533,6 +536,9 @@ pub mod refs {
         CLAUDE_PLAN,
         CLAUDE_ROUTE,
         CLAUDE_SWITCHES,
+        TEXT_PROVIDER,
+        TEXT_MODEL,
+        RESEARCH_PROVIDER,
         SETTINGS_INTERFACE_STYLE,
         SETTINGS_FOLLOW,
         SETTINGS_ACCENT,

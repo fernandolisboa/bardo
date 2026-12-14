@@ -161,6 +161,16 @@ pub struct UserProfile {
     /// When the other Claude route takes over a refused request (#549):
     /// both off until the user turns one on.
     pub claude_switches: crate::ClaudeRouteSwitches,
+    /// Who writes Bardo's text (#570, ADR-0061 §2): Claude until the user
+    /// picks another in Settings › API keys.
+    pub text_provider: crate::TextProvider,
+    /// The main model the user picked for the text provider, as saved;
+    /// empty for the provider's default. Read through the provider's own
+    /// catalog, which maps a retired model to its replacement.
+    pub text_model: String,
+    /// Who researches on the web (#570): Claude until the user picks
+    /// another; never changed by the text provider.
+    pub research_provider: crate::ResearchProvider,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -197,6 +207,9 @@ impl UserProfile {
             claude_code_path: None,
             claude_route: crate::ClaudeRoute::ApiKey,
             claude_switches: crate::ClaudeRouteSwitches::default(),
+            text_provider: crate::TextProvider::Claude,
+            text_model: String::new(),
+            research_provider: crate::ResearchProvider::Claude,
             privacy: None,
         }
     }

@@ -23,3 +23,8 @@ BytePlus (#194): `byteplus-valid.http` (404 for a task that cannot exist)
 and `byteplus-rejected.http` (401) are written from ModelArk's documented
 error shape, like the other BytePlus fixtures; the storage half of the
 check is tested in `tests/byteplus.rs`.
+
+OpenAI (#570): `openai-valid.http` (the model list), `openai-rejected.http`
+(401 `invalid_api_key`) and `openai-restricted.http` (403 for a restricted
+project key that may not read models) are written from OpenAI's documented
+error shape, like the adapter's fixtures in `fixtures/openai`.

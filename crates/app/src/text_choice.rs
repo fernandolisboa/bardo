@@ -1,0 +1,473 @@
+//! Who does Bardo's text and research (#570, ADR-0061 §1-2).
+//!
+//! The text provider is one setting for every text task: Claude (by its
+//! route, ADR-0060), OpenAI or Google. Features keep asking for "the
+//! Claude key" and planning "a Claude call", as they always did: the key
+//! ring hands them a stand-in for the chosen provider's key when that
+//! provider is not Claude ([`stand_in`]), the cost book prices the call
+//! under the chosen provider and model ([`crate::costs::CostBook::routed`]),
+//! and the route-aware generator ([`crate::claude_route::RoutedText`])
+//! sends the request to the chosen provider with its real key. That
+//! generator is the one place that decides who answers; the stand-in
+//! never leaves Bardo.
+//!
+//! Research on the web is a setting of its own, never changed by the text
+//! provider's. Its jobs read the research provider's own key, as it is
+//! saved ([`research_key`]).
+
+use std::cell::Cell;
+use std::sync::{Arc, RwLock};
+
+use bardo_domain::{
+    ApiKey, ProfileId, Provider, ResearchProvider, SecretStore, SecretStoreError, TextGenerator,
+    TextModel, TextProvider, WebResearcher,
+};
+
+/// One generator per main model of a text provider other than Claude.
+#[derive(Clone)]
+pub struct TextWriter {
+    pub provider: TextProvider,
+    /// The main model it writes main-model tasks with.
+    pub main_model: &'static str,
+    pub generator: Arc<dyn TextGenerator>,
+}
+
+/// One web researcher per main model of a research provider other than
+/// Claude.
+#[derive(Clone)]
+pub struct TextResearcher {
+    pub provider: ResearchProvider,
+    pub main_model: &'static str,
+    pub researcher: Arc<dyn WebResearcher>,
+}
+
+/// The text and research adapters of the providers other than Claude.
+#[derive(Clone, Default)]
+pub struct OtherProviders {
+    pub writers: Vec<TextWriter>,
+    pub researchers: Vec<TextResearcher>,
+}
+
+impl OtherProviders {
+    /// OpenAI's and Google's adapters over HTTPS, one per main model.
+    pub fn live() -> Self {
+        let mut writers = Vec::new();
+        for model in bardo_ai::openai::MAIN_MODELS {
+            writers.push(TextWriter {
+                provider: TextProvider::OpenAi,
+                main_model: model,
+                generator: Arc::new(bardo_ai::OpenAiTextGenerator::new().with_main_model(model)),
+            });
+        }
+        for model in bardo_ai::gemini_text::MAIN_MODELS {
+            writers.push(TextWriter {
+                provider: TextProvider::Google,
+                main_model: model,
+                generator: Arc::new(bardo_ai::GeminiTextGenerator::new().with_main_model(model)),
+            });
+        }
+        let researchers = bardo_ai::openai::MAIN_MODELS
+            .into_iter()
+            .map(|model| TextResearcher {
+                provider: ResearchProvider::OpenAi,
+                main_model: model,
+                researcher: Arc::new(bardo_ai::OpenAiWebResearcher::new().with_model(model)),
+            })
+            .collect();
+        Self {
+            writers,
+            researchers,
+        }
+    }
+
+    pub(crate) fn writer(
+        &self,
+        provider: TextProvider,
+        main_model: &str,
+    ) -> Option<&Arc<dyn TextGenerator>> {
+        self.writers
+            .iter()
+            .find(|writer| writer.provider == provider && writer.main_model == main_model)
+            .map(|writer| &writer.generator)
+    }
+
+    pub(crate) fn researcher(
+        &self,
+        provider: ResearchProvider,
+        main_model: &str,
+    ) -> Option<&Arc<dyn WebResearcher>> {
+        self.researchers
+            .iter()
+            .find(|found| found.provider == provider && found.main_model == main_model)
+            .map(|found| &found.researcher)
+    }
+}
+
+/// The main models of `provider`, its default first.
+pub fn main_models(provider: TextProvider) -> &'static [&'static str] {
+    match provider {
+        TextProvider::Claude => &[bardo_ai::claude::MODEL],
+        TextProvider::OpenAi => &bardo_ai::openai::MAIN_MODELS,
+        TextProvider::Google => &bardo_ai::gemini_text::MAIN_MODELS,
+    }
+}
+
+/// The main model a saved choice names for `provider`: an offered model as
+/// it is, a retired one as its replacement, and anything else (empty, or
+/// another provider's) as the provider's default.
+pub fn main_model(provider: TextProvider, saved: &str) -> &'static str {
+    let found = match provider {
+        TextProvider::Claude => None,
+        TextProvider::OpenAi => bardo_ai::openai::main_model(saved),
+        TextProvider::Google => bardo_ai::gemini_text::main_model(saved),
+    };
+    found.unwrap_or(main_models(provider)[0])
+}
+
+/// The model a request for `model` is sent to on `provider`.
+pub fn model_id(provider: TextProvider, saved: &str, model: TextModel) -> &'static str {
+    match (provider, model) {
+        (TextProvider::Claude, model) => bardo_ai::claude::model_id(model),
+        (provider, TextModel::Main) => main_model(provider, saved),
+        (TextProvider::OpenAi, TextModel::Quick) => bardo_ai::openai::QUICK_MODEL,
+        (TextProvider::Google, TextModel::Quick) => bardo_ai::gemini_text::QUICK_MODEL,
+    }
+}
+
+/// The model a research by `provider` runs on: OpenAI's main model the
+/// user picked when OpenAI also writes, else OpenAI's default.
+pub fn research_model(provider: ResearchProvider, choice: &AiChoice) -> &'static str {
+    match provider {
+        ResearchProvider::OpenAi if choice.text == TextProvider::OpenAi => {
+            main_model(TextProvider::OpenAi, &choice.text_model)
+        }
+        ResearchProvider::OpenAi => bardo_ai::openai::MODEL,
+        ResearchProvider::Claude | ResearchProvider::Google => bardo_ai::claude::MODEL,
+    }
+}
+
+/// The text and research choices as they stand.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AiChoice {
+    pub text: TextProvider,
+    /// As saved; read through [`main_model`].
+    pub text_model: String,
+    pub research: ResearchProvider,
+}
+
+impl AiChoice {
+    /// The main model text tasks are written with now.
+    pub fn main_model(&self) -> &'static str {
+        main_model(self.text, &self.text_model)
+    }
+}
+
+/// The choices, shared by the app, the key ring, the cost book and the
+/// generators the jobs use.
+#[derive(Clone, Default)]
+pub(crate) struct AiChoiceHandle(Arc<RwLock<AiChoice>>);
+
+impl AiChoiceHandle {
+    pub(crate) fn now(&self) -> AiChoice {
+        self.0.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    pub(crate) fn set(&self, choice: AiChoice) {
+        *self.0.write().unwrap_or_else(|e| e.into_inner()) = choice;
+    }
+
+    pub(crate) fn text(&self) -> TextProvider {
+        self.0.read().unwrap_or_else(|e| e.into_inner()).text
+    }
+
+    pub(crate) fn research(&self) -> ResearchProvider {
+        self.0.read().unwrap_or_else(|e| e.into_inner()).research
+    }
+}
+
+/// What the key ring hands a text job for "the Claude key" while another
+/// provider writes and its key is there. It is no key: the generator
+/// sends the provider's real key in its place, and refuses it anywhere
+/// else.
+pub(crate) fn stand_in(provider: TextProvider) -> Option<ApiKey> {
+    let text = match provider {
+        TextProvider::Claude => return None,
+        TextProvider::OpenAi => "bardo-text-provider-openai",
+        TextProvider::Google => "bardo-text-provider-google",
+    };
+    Some(ApiKey::parse(Provider::Claude, text).expect("a valid stand-in key"))
+}
+
+/// The text provider `key` stands in for, when it is a stand-in.
+pub(crate) fn stands_in_for(key: &ApiKey) -> Option<TextProvider> {
+    TextProvider::ALL
+        .into_iter()
+        .find(|provider| stand_in(*provider).is_some_and(|stand_in| stand_in == *key))
+}
+
+thread_local! {
+    /// Set while a key is read as it is saved, with no stand-in.
+    static AS_SAVED: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Whether this thread reads a key as it is saved now.
+pub(crate) fn reading_as_saved() -> bool {
+    AS_SAVED.with(Cell::get)
+}
+
+/// `provider`'s key as it is saved (the job's project's own, else the
+/// app's), with no stand-in for the text provider or the Claude plan:
+/// what a research is paid with, and what the generator sends in place
+/// of a stand-in.
+pub(crate) fn key_as_saved(
+    secrets: &dyn SecretStore,
+    owner: ProfileId,
+    provider: Provider,
+) -> Result<Option<ApiKey>, SecretStoreError> {
+    struct Reset(bool);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            AS_SAVED.with(|flag| flag.set(self.0));
+        }
+    }
+    let _reset = Reset(AS_SAVED.with(|flag| flag.replace(true)));
+    secrets.get(owner, provider)
+}
+
+/// The key a research by `provider` is paid with.
+pub(crate) fn research_key(
+    secrets: &dyn SecretStore,
+    owner: ProfileId,
+    provider: ResearchProvider,
+) -> Result<Option<ApiKey>, SecretStoreError> {
+    key_as_saved(secrets, owner, provider.provider())
+}
+
+/// A failed text or research request as a job's failure detail, led by
+/// the provider that failed it (Claude when it says none).
+pub(crate) fn failed_detail(failure: &bardo_domain::ProviderFailure) -> String {
+    let name = match failure.provider {
+        Some(Provider::OpenAi) => "OpenAI",
+        Some(Provider::Gemini) => "Google",
+        _ => "Claude",
+    };
+    format!("{name}: {}", failure.detail)
+}
+
+/// Why a text or research choice was not changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum AiChoiceError {
+    /// The provider can be picked once its key is saved.
+    #[error("no key is saved for {0}")]
+    NeedsKey(Provider),
+    /// Google does not research on the web in Bardo.
+    #[error("the provider does not research on the web")]
+    NotOffered,
+    /// The model is not one of the provider's main models.
+    #[error("the model is not offered")]
+    UnknownModel,
+    #[error("the choice could not be saved")]
+    NotSaved,
+}
+
+impl AiChoiceError {
+    pub fn message(self) -> crate::Text {
+        match self {
+            AiChoiceError::NeedsKey(_) => crate::Text::AiChoiceNeedsKey,
+            AiChoiceError::NotOffered => crate::Text::ResearchGoogleNotOffered,
+            AiChoiceError::UnknownModel | AiChoiceError::NotSaved => crate::Text::AiChoiceNotSaved,
+        }
+    }
+}
+
+impl crate::Bardo {
+    /// Who writes text, with which main model, and who researches.
+    pub fn ai_choice(&self) -> AiChoice {
+        self.claude_route.choice.now()
+    }
+
+    /// Whether `provider` can be picked for text: Claude always (its own
+    /// key or plan is its route's to say), another once its key is saved.
+    pub fn text_provider_ready(&self, provider: TextProvider) -> bool {
+        provider == TextProvider::Claude || self.app_key_saved(provider.provider())
+    }
+
+    /// Whether `provider` can be picked for research: offered, and its
+    /// key saved (Claude's research is paid with its key, never the plan).
+    pub fn research_provider_ready(&self, provider: ResearchProvider) -> bool {
+        provider.offered()
+            && (provider == ResearchProvider::Claude || self.app_key_saved(provider.provider()))
+    }
+
+    fn app_key_saved(&self, provider: Provider) -> bool {
+        matches!(
+            self.provider_key(provider).state,
+            crate::KeyState::Saved { .. }
+        )
+    }
+
+    /// Writes every text task with `provider` from the next request on, at
+    /// its default main model, and keeps it.
+    pub fn set_text_provider(&mut self, provider: TextProvider) -> Result<(), AiChoiceError> {
+        if provider == self.profile.text_provider {
+            return Ok(());
+        }
+        if !self.text_provider_ready(provider) {
+            return Err(AiChoiceError::NeedsKey(provider.provider()));
+        }
+        self.save_choice(bardo_domain::UserProfile {
+            text_provider: provider,
+            text_model: String::new(),
+            ..self.profile.clone()
+        })
+    }
+
+    /// Writes main-model tasks with `model`, one of the text provider's
+    /// main models.
+    pub fn set_text_model(&mut self, model: &str) -> Result<(), AiChoiceError> {
+        let provider = self.profile.text_provider;
+        if !main_models(provider).contains(&model) {
+            return Err(AiChoiceError::UnknownModel);
+        }
+        if main_model(provider, &self.profile.text_model) == model {
+            return Ok(());
+        }
+        self.save_choice(bardo_domain::UserProfile {
+            text_model: model.to_owned(),
+            ..self.profile.clone()
+        })
+    }
+
+    /// Researches with `provider` from the next research on, and keeps it.
+    /// The text provider is left as it is.
+    pub fn set_research_provider(
+        &mut self,
+        provider: ResearchProvider,
+    ) -> Result<(), AiChoiceError> {
+        if provider == self.profile.research_provider {
+            return Ok(());
+        }
+        if !provider.offered() {
+            return Err(AiChoiceError::NotOffered);
+        }
+        if !self.research_provider_ready(provider) {
+            return Err(AiChoiceError::NeedsKey(provider.provider()));
+        }
+        self.save_choice(bardo_domain::UserProfile {
+            research_provider: provider,
+            ..self.profile.clone()
+        })
+    }
+
+    fn save_choice(&mut self, updated: bardo_domain::UserProfile) -> Result<(), AiChoiceError> {
+        self.profiles
+            .save(&updated)
+            .map_err(|_| AiChoiceError::NotSaved)?;
+        self.claude_route.choice.set(AiChoice {
+            text: updated.text_provider,
+            text_model: updated.text_model.clone(),
+            research: updated.research_provider,
+        });
+        self.catalog.set_text_provider(updated.text_provider);
+        self.profile = updated;
+        Ok(())
+    }
+}
+
+/// The longest answer, in tokens, a request to `provider` can say it
+/// needs: half of what its models write, as on Claude
+/// ([`bardo_ai::claude::longest_answer`]). A longer one would be cut,
+/// paid and lost.
+pub(crate) fn longest_answer(provider: TextProvider) -> u64 {
+    match provider {
+        TextProvider::Claude => bardo_ai::claude::longest_answer(),
+        TextProvider::OpenAi => u64::from(bardo_ai::openai::MAX_OUTPUT_TOKENS) / 2,
+        TextProvider::Google => u64::from(bardo_ai::gemini_text::MAX_OUTPUT_TOKENS) / 2,
+    }
+}
+
+/// The name of a main model as people call it.
+pub fn model_name(model: &str) -> &str {
+    match model {
+        "gpt-6.2-sol" => "GPT-6.2 Sol",
+        "gpt-6.3-astra" => "GPT-6.3 Astra",
+        "gemini-4-neon" => "Gemini 4 Neon",
+        "gemini-4-carbon" => "Gemini 4 Carbon",
+        other => other,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_provider_that_writes_less_takes_shorter_answers() {
+        assert_eq!(longest_answer(TextProvider::Claude), 64_000);
+        assert_eq!(longest_answer(TextProvider::Google), 32_768);
+        assert!(longest_answer(TextProvider::OpenAi) >= 64_000);
+    }
+
+    #[test]
+    fn a_saved_main_model_is_read_through_its_provider() {
+        assert_eq!(main_model(TextProvider::OpenAi, ""), "gpt-6.2-sol");
+        assert_eq!(
+            main_model(TextProvider::OpenAi, "gpt-6.3-astra"),
+            "gpt-6.3-astra"
+        );
+        assert_eq!(main_model(TextProvider::OpenAi, "o3"), "gpt-6.2-sol");
+        assert_eq!(
+            main_model(TextProvider::Google, "gpt-6.3-astra"),
+            "gemini-4-neon",
+            "another provider's model is the default"
+        );
+        assert_eq!(
+            main_model(TextProvider::Google, "gemini-4-argon"),
+            "gemini-4-carbon"
+        );
+        assert_eq!(
+            main_model(TextProvider::Claude, "gpt-6.3-astra"),
+            bardo_ai::claude::MODEL
+        );
+        assert_eq!(
+            model_id(TextProvider::OpenAi, "gpt-6.3-astra", TextModel::Quick),
+            "gpt-6-luna"
+        );
+        assert_eq!(
+            model_id(TextProvider::Google, "", TextModel::Quick),
+            "gemini-3.5-flash-lite"
+        );
+        assert_eq!(
+            model_id(TextProvider::Claude, "", TextModel::Quick),
+            bardo_ai::claude::QUICK_MODEL
+        );
+    }
+
+    #[test]
+    fn stand_ins_name_their_provider_and_no_real_key_is_one() {
+        assert_eq!(stand_in(TextProvider::Claude), None);
+        for provider in [TextProvider::OpenAi, TextProvider::Google] {
+            assert_eq!(stands_in_for(&stand_in(provider).unwrap()), Some(provider));
+        }
+        let real = ApiKey::parse(Provider::Claude, "sk-ant-api03-test-key-0001").unwrap();
+        assert_eq!(stands_in_for(&real), None);
+    }
+
+    #[test]
+    fn research_runs_on_the_picked_openai_model_only_when_openai_writes() {
+        let mut choice = AiChoice {
+            text: TextProvider::OpenAi,
+            text_model: "gpt-6.3-astra".into(),
+            research: ResearchProvider::OpenAi,
+        };
+        assert_eq!(
+            research_model(ResearchProvider::OpenAi, &choice),
+            "gpt-6.3-astra"
+        );
+        choice.text = TextProvider::Google;
+        assert_eq!(
+            research_model(ResearchProvider::OpenAi, &choice),
+            "gpt-6.2-sol"
+        );
+    }
+}

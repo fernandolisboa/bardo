@@ -40,10 +40,8 @@ use crate::idle::Watched;
 use crate::openai_stream::{self, StreamEnd, StreamedAnswer};
 use crate::retry::{Backoff, PaidAnswer, Sleeper, lost_upstream, thread_sleeper, unanswered};
 
-/// What the answers of this adapter are recorded under until the OpenAI
-/// provider exists (#570 adds `Provider::OpenAi` and sets it here). No job
-/// writes through this adapter before then.
-const REPORTED_AS: bardo_domain::Provider = bardo_domain::Provider::Claude;
+/// What the answers of this adapter are recorded under.
+const REPORTED_AS: bardo_domain::Provider = bardo_domain::Provider::OpenAi;
 
 pub const RESPONSES_URL: &str = "https://api.openai.com/v1/responses";
 

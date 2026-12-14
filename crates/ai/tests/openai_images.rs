@@ -7,7 +7,7 @@ use bardo_ai::OpenAiImages;
 use bardo_ai::http::{Method, TransportError};
 use bardo_ai::openai_images::{EDITS_URL, GENERATIONS_URL, MAX_REFERENCES, MODELS, size};
 use bardo_domain::{
-    ApiKey, AspectRatio, ImageFormat, ImageRequest, ImageShape, Metered, Provider,
+    ApiKey, AspectRatio, ImageFormat, ImageGenerator, ImageRequest, ImageShape, Metered, Provider,
     ProviderFailureKind, ReferenceImage,
 };
 use base64::Engine as _;
@@ -316,4 +316,18 @@ fn a_model_not_in_the_catalog_or_too_many_references_send_nothing() {
         assert_eq!(failure.kind, ProviderFailureKind::NotAllowed, "{bad:?}");
     }
     assert!(adapter.transport().sent().is_empty());
+}
+
+#[test]
+fn the_catalog_is_listed_through_the_picture_port_under_openai() {
+    let adapter = images(&[]);
+    assert_eq!(adapter.provider(), bardo_domain::Provider::OpenAi);
+    let models = adapter.models();
+    assert_eq!(models.len(), MODELS.len());
+    assert_eq!(models[0].id.model(), MODELS[0].id, "the default first");
+    assert!(
+        models
+            .iter()
+            .all(|model| model.id.provider() == bardo_domain::Provider::OpenAi)
+    );
 }

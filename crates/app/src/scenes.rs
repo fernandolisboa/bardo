@@ -355,10 +355,10 @@ fn plan_call(rendered: &RenderedPrompt, narration: &Narration, ad: bool) -> Plan
 }
 
 /// Whether a plan of `narration` is too large to ask for: its room passes
-/// what Claude can be asked to leave for one answer. A plan cut at the
-/// model's limit is paid for and lost.
-fn too_long_to_plan(narration: &Narration, ad: bool) -> bool {
-    plan_size(narration, ad).answer_tokens_at_most() > bardo_ai::claude::longest_answer()
+/// `longest`, what the text provider can be asked to leave for one
+/// answer. A plan cut at the model's limit is paid for and lost.
+fn too_long_to_plan(narration: &Narration, ad: bool, longest: u64) -> bool {
+    plan_size(narration, ad).answer_tokens_at_most() > longest
 }
 
 /// Nano Banana's calls that draw `images` images, portraits included.
@@ -1094,7 +1094,11 @@ impl SceneHandler {
         // Asked before the job was queued, and again here: a job queued
         // before the question existed, or tried again from the queue, did
         // not pass it.
-        if too_long_to_plan(&narration, payload.ad.is_some()) {
+        if too_long_to_plan(
+            &narration,
+            payload.ad.is_some(),
+            self.costs.longest_answer(),
+        ) {
             return Err(JobFailure::unexpected(
                 "the narration is too long to plan its scenes in one answer",
             ));
@@ -1427,7 +1431,10 @@ impl SceneHandler {
             // billed.
             self.costs
                 .record_failed_for_project(&failure, &paid_call, Some(job), project);
-            JobFailure::new(failure.kind.into(), format!("Claude: {}", failure.detail))
+            JobFailure::new(
+                failure.kind.into(),
+                crate::text_choice::failed_detail(&failure),
+            )
         })?;
         self.costs.record_for_project(
             PaidCall {
@@ -2640,9 +2647,9 @@ impl Bardo {
         let narration = self.narrations.narration(project.id)?;
         let plan = self.scene_plans.scene_plan(project.id)?;
         let template = self.scene_plan_template(&project)?;
-        let too_long = narration
-            .as_ref()
-            .is_some_and(|narration| too_long_to_plan(narration, project.is_ad()));
+        let too_long = narration.as_ref().is_some_and(|narration| {
+            too_long_to_plan(narration, project.is_ad(), self.cost_book.longest_answer())
+        });
         let plan_estimate = match &narration {
             Some(narration) if !too_long => {
                 let (rendered, ad) = self.render_plan(&project, narration, &template)?;
@@ -2936,7 +2943,7 @@ impl Bardo {
             .narrations
             .narration(project.id)?
             .ok_or(SceneError::NoNarration)?;
-        if too_long_to_plan(&narration, project.is_ad()) {
+        if too_long_to_plan(&narration, project.is_ad(), self.cost_book.longest_answer()) {
             return Err(SceneError::NarrationTooLong);
         }
         self.scenes_idle(project.id)?;
@@ -3858,6 +3865,7 @@ pub(crate) mod tests {
                 video_stats: Arc::clone(&self.stats) as _,
                 text: Arc::clone(&self.text) as _,
                 researcher: Arc::clone(&self.researcher) as _,
+                others: Default::default(),
                 analyst: self
                     .other_analyst
                     .clone()

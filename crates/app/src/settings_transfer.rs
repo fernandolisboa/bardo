@@ -442,6 +442,16 @@ struct PreferencesEntry {
     /// value this copy does not know reads as the quick model.
     #[serde(default)]
     media_review_model: Option<String>,
+    /// Who writes text, with which main model, and who researches on the
+    /// web (#570), by code. Missing from older files: the current choice
+    /// stays. Brought after the keys; a provider whose key is not here
+    /// keeps the current choice.
+    #[serde(default)]
+    text_provider: Option<String>,
+    #[serde(default)]
+    text_model: Option<String>,
+    #[serde(default)]
+    research_provider: Option<String>,
     /// The custom media banks' descriptions (#443), as Bardo writes them.
     /// They come in switched off and untested. Missing from older files:
     /// the current ones stay.
@@ -1141,6 +1151,9 @@ impl Bardo {
                 allow_share_alike: Some(profile.allow_share_alike),
                 reuse_threshold: Some(profile.reuse_threshold.percent().into()),
                 media_review_model: Some(profile.media_review_model.code().to_owned()),
+                text_provider: Some(profile.text_provider.code().to_owned()),
+                text_model: Some(profile.text_model.clone()),
+                research_provider: Some(profile.research_provider.code().to_owned()),
                 bank_switches: self.media_banks().ok().map(|banks| {
                     banks
                         .into_iter()
@@ -1497,6 +1510,33 @@ impl Bardo {
         file.contents.unknown.keys().cloned().collect()
     }
 
+    /// Brings who does the AI work in (#570). A provider this copy cannot
+    /// pick (no key here, or not offered) keeps the current choice, as a
+    /// value this copy does not know does.
+    fn bring_ai_choice(&mut self, entry: &PreferencesEntry) {
+        if let Some(code) = entry.text_provider.as_deref() {
+            let provider = bardo_domain::TextProvider::from_code(code);
+            if provider.code() == code && self.set_text_provider(provider).is_ok() {
+                // An empty model is the provider's default.
+                let model = match entry.text_model.as_deref() {
+                    Some("") => crate::text_choice::main_models(provider).first().copied(),
+                    model => model,
+                };
+                if let Some(model) =
+                    model.filter(|_| provider != bardo_domain::TextProvider::Claude)
+                {
+                    let _ = self.set_text_model(model);
+                }
+            }
+        }
+        if let Some(code) = entry.research_provider.as_deref() {
+            let provider = bardo_domain::ResearchProvider::from_code(code);
+            if provider.code() == code {
+                let _ = self.set_research_provider(provider);
+            }
+        }
+    }
+
     /// Brings the ticked items in. Each goes on its own: one that fails
     /// is listed and the others still come in.
     pub fn import_settings(&mut self, file: &OpenedFile, ticked: &[SettingsItem]) -> ImportOutcome {
@@ -1534,6 +1574,12 @@ impl Bardo {
                 _ => continue,
             };
             record(choice, result);
+        }
+        // Who does the AI work after the keys it needs (#570).
+        if chosen(SettingsItem::Preferences)
+            && let Some(entry) = contents.preferences.as_ref()
+        {
+            self.bring_ai_choice(entry);
         }
         // Channels after personas, which their default persona names.
         for choice in &choices {
@@ -3112,6 +3158,38 @@ pub(crate) mod tests {
             saved.details.clip_model().map(ClipModelRef::model),
             Some("gemini-omni-1.2-flash/1080p")
         );
+    }
+
+    #[test]
+    fn who_does_the_ai_work_travels_with_the_key_it_needs() {
+        use bardo_domain::{ResearchProvider, TextProvider};
+        let h = Harness::new();
+        let mut from = h.start();
+        from.save_provider_key(Provider::OpenAi, "sk-proj-test-key-0001")
+            .unwrap();
+        from.set_text_provider(TextProvider::OpenAi).unwrap();
+        from.set_text_model("gpt-6.3-astra").unwrap();
+        from.set_research_provider(ResearchProvider::OpenAi)
+            .unwrap();
+
+        // The key comes in with the preferences: the choice follows it.
+        let other = Harness::new();
+        let mut to = other.start();
+        carry(&from, &mut to);
+        let choice = to.ai_choice();
+        assert_eq!(choice.text, TextProvider::OpenAi);
+        assert_eq!(choice.main_model(), "gpt-6.3-astra");
+        assert_eq!(choice.research, ResearchProvider::OpenAi);
+
+        // Without the key, the choice here stays as it was.
+        let third = Harness::new();
+        let mut bare = third.start();
+        carry_only(&from, &mut bare, |item| {
+            !matches!(item, SettingsItem::Key(Provider::OpenAi))
+        });
+        let choice = bare.ai_choice();
+        assert_eq!(choice.text, TextProvider::Claude);
+        assert_eq!(choice.research, ResearchProvider::Claude);
     }
 
     #[test]

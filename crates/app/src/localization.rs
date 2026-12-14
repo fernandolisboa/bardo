@@ -575,7 +575,12 @@ impl LocalizationHandler {
         self.secrets
             .get(self.owner, Provider::Claude)
             .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
-            .ok_or_else(|| JobFailure::new(JobFailureKind::MissingKey, "no Claude key is saved"))
+            .ok_or_else(|| {
+                JobFailure::new(
+                    JobFailureKind::MissingKey,
+                    "no key is saved for the text provider",
+                )
+            })
     }
 
     /// Asks Claude for the adaptation. An answer that was lost or cut may
@@ -613,7 +618,10 @@ impl LocalizationHandler {
         generated.map_err(|failure| {
             self.costs
                 .record_failed(&failure, &paid_call, Some(job), channel, project);
-            JobFailure::new(failure.kind.into(), format!("Claude: {}", failure.detail))
+            JobFailure::new(
+                failure.kind.into(),
+                crate::text_choice::failed_detail(&failure),
+            )
         })
     }
 

@@ -59,6 +59,9 @@ pub(crate) struct ClaudeRouteHandle {
     /// estimate and the budget check ([`crate::costs::CostBook`]), set
     /// once the cost book exists. Without it nothing moves to the key.
     key_may_pay: Arc<OnceLock<KeyMayPay>>,
+    /// Who writes text and who researches (#570): the route above is
+    /// Claude's, taken only while Claude writes.
+    pub(crate) choice: crate::text_choice::AiChoiceHandle,
 }
 
 /// Says whether the key may pay `request` now, or why not (English, for
@@ -254,6 +257,9 @@ impl ClaudeRouteHandle {
     /// is checked before its first run, which fails the job with the
     /// card's reason when the check does not pass.
     pub(crate) fn plan_counts_as_key(&self) -> bool {
+        if self.choice.text() != bardo_domain::TextProvider::Claude {
+            return false;
+        }
         let now = self.read();
         now.first == ClaudeRoute::Plan
             && now.program.as_ref().is_some_and(|program| {
@@ -420,12 +426,78 @@ fn refused_kind(outcome: &ClaudePlanOutcome) -> ProviderFailureKind {
     }
 }
 
-/// The text generator every feature gets: the Claude API, or the plan,
-/// as the route says.
+/// The text generator every feature gets, and the one place that decides
+/// who answers (#570, ADR-0061 §2): the chosen text provider, then, for
+/// Claude, its route (the Claude API, or the plan).
 pub(crate) struct RoutedText {
     pub(crate) api: Arc<dyn TextGenerator>,
     pub(crate) claude: Arc<dyn ClaudeCode>,
     pub(crate) route: ClaudeRouteHandle,
+    /// OpenAI's and Google's text adapters.
+    pub(crate) others: crate::text_choice::OtherProviders,
+    /// The key ring, for the chosen provider's real key in place of its
+    /// stand-in.
+    pub(crate) keys: Arc<dyn bardo_domain::SecretStore>,
+    pub(crate) owner: bardo_domain::ProfileId,
+}
+
+/// A request that cannot go to the provider chosen now, refused with
+/// nothing sent.
+fn not_sent(detail: impl Into<String>) -> ProviderFailure {
+    ProviderFailure::new(ProviderFailureKind::NotAllowed, detail)
+}
+
+impl RoutedText {
+    /// Writes `request` with a provider other than Claude: the one the
+    /// stand-in names, which must be the one chosen now, with its real
+    /// key. Nothing goes anywhere else, whatever happens to it.
+    fn write_elsewhere(
+        &self,
+        provider: bardo_domain::TextProvider,
+        key: &ApiKey,
+        request: &TextRequest,
+        stop: &Stop,
+    ) -> Result<GeneratedText, ProviderFailure> {
+        let paid_by = provider.provider();
+        if crate::text_choice::stands_in_for(key) != Some(provider) {
+            return Err(not_sent(format!(
+                "the text provider changed to {} after this job started; nothing was sent, run it again",
+                provider.code()
+            ))
+            .by(paid_by));
+        }
+        let real = crate::text_choice::key_as_saved(&*self.keys, self.owner, paid_by)
+            .map_err(|error| {
+                ProviderFailure::new(
+                    ProviderFailureKind::Unreachable,
+                    format!("could not read the {} key: {error}", paid_by.code()),
+                )
+                .by(paid_by)
+            })?
+            .ok_or_else(|| {
+                ProviderFailure::new(
+                    ProviderFailureKind::Rejected,
+                    format!("no {} key is saved", paid_by.code()),
+                )
+                .by(paid_by)
+            })?;
+        let main = self.route.choice.now().main_model();
+        let Some(writer) = self.others.writer(provider, main) else {
+            return Err(not_sent(format!("{main} is not a model Bardo writes with")).by(paid_by));
+        };
+        let written = writer
+            .generate_until(&real, request, stop)
+            .map_err(|failure| {
+                if failure.provider.is_none() {
+                    failure.by(paid_by)
+                } else {
+                    failure
+                }
+            });
+        // No Claude limit speaks for this job's failure.
+        note_stopped_by(None);
+        written
+    }
 }
 
 impl RoutedText {
@@ -547,6 +619,18 @@ impl TextGenerator for RoutedText {
         request: &TextRequest,
         stop: &Stop,
     ) -> Result<GeneratedText, ProviderFailure> {
+        let chosen = self.route.choice.text();
+        if chosen != bardo_domain::TextProvider::Claude {
+            return self.write_elsewhere(chosen, key, request, stop);
+        }
+        // A stand-in for another provider's key read before the choice
+        // came back to Claude: nothing goes to Anthropic with it.
+        if let Some(other) = crate::text_choice::stands_in_for(key) {
+            return Err(not_sent(format!(
+                "the text provider changed from {} to Claude after this job started; nothing was sent, run it again",
+                other.code()
+            )));
+        }
         let route = self.route.now();
         let mut failure = match self.write_on(route, key, request, stop) {
             Ok(written) => {
@@ -607,15 +691,40 @@ impl TextGenerator for RoutedText {
     }
 }
 
-/// Web research through the Claude API whatever the route says (#550,
-/// ADR-0060 §1 as amended): for most pages Claude Code's web tools give
-/// Claude a smaller model's answer about the page rather than its text,
-/// and take none of the limits the API route sends, so the research of
-/// ADR-0037 cannot be held to its sources and limits on the plan. The plan's stand-in key is refused
-/// here, with nothing sent, and a research's failure never offers the
-/// other route: no switch applies to it.
+/// Web research by the research provider the user chose (#570), Claude
+/// by default. Claude researches through its API whatever the Claude
+/// route says (#550, ADR-0060 §1 as amended): for most pages Claude
+/// Code's web tools give Claude a smaller model's answer about the page
+/// rather than its text, and take none of the limits the API route sends,
+/// so the research of ADR-0037 cannot be held to its sources and limits
+/// on the plan. A stand-in key is refused here, with nothing sent, and a
+/// research's failure never offers another route or provider.
 pub(crate) struct KeyOnlyResearch {
     pub(crate) api: Arc<dyn WebResearcher>,
+    pub(crate) route: ClaudeRouteHandle,
+    pub(crate) others: crate::text_choice::OtherProviders,
+    /// The key ring: the key a research was handed must be the chosen
+    /// provider's, as saved, so no key reaches another provider.
+    pub(crate) keys: Arc<dyn bardo_domain::SecretStore>,
+    pub(crate) owner: bardo_domain::ProfileId,
+}
+
+impl KeyOnlyResearch {
+    /// The researcher of the provider chosen now.
+    fn chosen(&self) -> Result<(bardo_domain::ResearchProvider, Arc<dyn WebResearcher>), String> {
+        use bardo_domain::ResearchProvider;
+        let choice = self.route.choice.now();
+        match choice.research {
+            ResearchProvider::Claude => Ok((ResearchProvider::Claude, Arc::clone(&self.api))),
+            provider => {
+                let model = crate::text_choice::research_model(provider, &choice);
+                self.others
+                    .researcher(provider, model)
+                    .map(|found| (provider, Arc::clone(found)))
+                    .ok_or_else(|| format!("{} does not research on the web", provider.code()))
+            }
+        }
+    }
 }
 
 impl WebResearcher for KeyOnlyResearch {
@@ -625,13 +734,39 @@ impl WebResearcher for KeyOnlyResearch {
         request: &bardo_domain::ResearchRequest,
         stop: &Stop,
     ) -> Result<bardo_domain::ResearchNotes, ProviderFailure> {
-        if is_plan_key(key) {
+        if is_plan_key(key) || crate::text_choice::stands_in_for(key).is_some() {
             return Err(ProviderFailure::new(
                 ProviderFailureKind::NotAllowed,
-                "research on the web uses the Claude API key, and none is saved",
+                "research on the web uses its provider's API key, and none is saved",
             ));
         }
-        let done = self.api.research_until(key, request, stop);
+        let (provider, researcher) = self.chosen().map_err(not_sent)?;
+        // The key must be the chosen provider's own: one read before the
+        // choice changed is not sent anywhere.
+        let saved = crate::text_choice::research_key(&*self.keys, self.owner, provider).map_err(
+            |error| {
+                ProviderFailure::new(
+                    ProviderFailureKind::Unreachable,
+                    format!("could not read the research key: {error}"),
+                )
+            },
+        )?;
+        if saved.as_ref() != Some(key) {
+            return Err(not_sent(format!(
+                "the research provider changed to {} after this job started; nothing was sent, run it again",
+                provider.code()
+            ))
+            .by(provider.provider()));
+        }
+        let done = researcher
+            .research_until(key, request, stop)
+            .map_err(|failure| {
+                if failure.provider.is_none() {
+                    failure.by(provider.provider())
+                } else {
+                    failure
+                }
+            });
         // The job's last Claude request is this research: an earlier text
         // request's limit no longer speaks for the job's failure.
         note_stopped_by(None);
@@ -639,7 +774,10 @@ impl WebResearcher for KeyOnlyResearch {
     }
 
     fn ceiling(&self, limits: &bardo_domain::ResearchLimits, sent: u64) -> bardo_domain::Metered {
-        self.api.ceiling(limits, sent)
+        match self.chosen() {
+            Ok((_, researcher)) => researcher.ceiling(limits, sent),
+            Err(_) => self.api.ceiling(limits, sent),
+        }
     }
 }
 
@@ -673,6 +811,9 @@ mod tests {
             api: Arc::clone(&api) as _,
             claude: Arc::clone(&claude) as _,
             route,
+            others: crate::text_choice::OtherProviders::default(),
+            keys: Arc::new(bardo_storage::MemorySecretStore::default()),
+            owner: bardo_domain::ProfileId::new(),
         };
         (text, api, claude)
     }
@@ -1305,9 +1446,7 @@ mod tests {
     #[test]
     fn research_stays_on_the_key() {
         let api = Arc::new(FakeResearcher::default());
-        let research = KeyOnlyResearch {
-            api: Arc::clone(&api) as _,
-        };
+        let research = key_only(&api, &key());
         let request = ResearchRequest {
             instructions: String::new(),
             prompt: "Find it.".into(),
@@ -1341,9 +1480,7 @@ mod tests {
         // route, so the job must not offer the plan for it.
         let api = Arc::new(FakeResearcher::default());
         *api.failure.lock().unwrap() = Some(credits_used_up());
-        let research = KeyOnlyResearch {
-            api: Arc::clone(&api) as _,
-        };
+        let research = key_only(&api, &key());
         let request = ResearchRequest {
             instructions: String::new(),
             prompt: "Find it.".into(),
@@ -1359,5 +1496,195 @@ mod tests {
         ));
         assert_eq!(failed.kind, JobFailureKind::LimitReached);
         assert_eq!(failed.kind.other_claude_route(), None);
+    }
+
+    fn key_only(api: &Arc<FakeResearcher>, claude_key: &ApiKey) -> KeyOnlyResearch {
+        let keys = Arc::new(bardo_storage::MemorySecretStore::default());
+        let owner = bardo_domain::ProfileId::new();
+        bardo_domain::SecretStore::set(&*keys, owner, Provider::Claude, claude_key).unwrap();
+        KeyOnlyResearch {
+            api: Arc::clone(api) as _,
+            route: ClaudeRouteHandle::default(),
+            others: crate::text_choice::OtherProviders::default(),
+            keys,
+            owner,
+        }
+    }
+
+    fn openai_key() -> ApiKey {
+        ApiKey::parse(Provider::OpenAi, "sk-proj-test-key-0001").unwrap()
+    }
+
+    /// The generator with OpenAI's two writers and a saved OpenAI key.
+    fn with_openai() -> (
+        RoutedText,
+        Arc<FakeTextGenerator>,
+        [Arc<FakeTextGenerator>; 2],
+    ) {
+        use bardo_domain::TextProvider;
+        let (mut text, api, _) = routed(ClaudeRoute::ApiKey);
+        let writers = bardo_ai::openai::MAIN_MODELS
+            .map(|model| Arc::new(FakeTextGenerator::answering_as(Provider::OpenAi, model)));
+        text.others.writers = writers
+            .iter()
+            .zip(bardo_ai::openai::MAIN_MODELS)
+            .map(|(writer, model)| crate::text_choice::TextWriter {
+                provider: TextProvider::OpenAi,
+                main_model: model,
+                generator: Arc::clone(writer) as _,
+            })
+            .collect();
+        bardo_domain::SecretStore::set(&*text.keys, text.owner, Provider::OpenAi, &openai_key())
+            .unwrap();
+        text.route.choice.set(crate::text_choice::AiChoice {
+            text: TextProvider::OpenAi,
+            ..Default::default()
+        });
+        (text, api, writers)
+    }
+
+    fn openai_stand_in() -> ApiKey {
+        crate::text_choice::stand_in(bardo_domain::TextProvider::OpenAi).unwrap()
+    }
+
+    #[test]
+    fn the_chosen_provider_writes_with_its_own_key_and_model() {
+        let (text, api, [sol, astra]) = with_openai();
+        let written = text
+            .generate_until(&openai_stand_in(), &request(), &Stop::never())
+            .unwrap();
+        assert_eq!(written.provider, Provider::OpenAi);
+        assert_eq!(written.model, "gpt-6.2-sol");
+        assert_eq!(
+            *sol.keys.lock().unwrap(),
+            ["sk-proj-test-key-0001"],
+            "the real key goes, never the stand-in"
+        );
+        assert!(astra.requests().is_empty());
+        assert!(api.requests().is_empty(), "nothing goes to Claude");
+        // The main model the user picked writes from the next request on.
+        text.route.choice.set(crate::text_choice::AiChoice {
+            text: bardo_domain::TextProvider::OpenAi,
+            text_model: "gpt-6.3-astra".into(),
+            ..Default::default()
+        });
+        let written = text
+            .generate_until(&openai_stand_in(), &request(), &Stop::never())
+            .unwrap();
+        assert_eq!(written.model, "gpt-6.3-astra");
+        assert_eq!(astra.requests().len(), 1);
+    }
+
+    #[test]
+    fn a_failing_provider_fails_with_its_reason_and_nothing_goes_elsewhere() {
+        let (text, api, [sol, _]) = with_openai();
+        *sol.failure.lock().unwrap() = Some(ProviderFailure::new(
+            ProviderFailureKind::LimitReached,
+            "insufficient_quota: you exceeded your current quota",
+        ));
+        let failure = text
+            .generate_until(&openai_stand_in(), &request(), &Stop::never())
+            .unwrap_err();
+        assert_eq!(failure.kind, ProviderFailureKind::LimitReached);
+        assert_eq!(failure.provider, Some(Provider::OpenAi));
+        assert!(failure.detail.contains("insufficient_quota"));
+        assert_eq!(
+            crate::text_choice::failed_detail(&failure),
+            "OpenAI: insufficient_quota: you exceeded your current quota"
+        );
+        assert!(api.requests().is_empty(), "Claude never takes over");
+    }
+
+    #[test]
+    fn a_key_read_before_the_choice_changed_is_sent_nowhere() {
+        // A Claude key read while Claude wrote, sent after OpenAI was
+        // picked: neither provider gets it.
+        let (text, api, [sol, astra]) = with_openai();
+        let failure = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
+        assert!(sol.requests().is_empty() && astra.requests().is_empty());
+        assert!(api.requests().is_empty());
+        // OpenAI's stand-in, sent after Claude was picked again.
+        text.route
+            .choice
+            .set(crate::text_choice::AiChoice::default());
+        let failure = text
+            .generate_until(&openai_stand_in(), &request(), &Stop::never())
+            .unwrap_err();
+        assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
+        assert!(api.requests().is_empty());
+        assert!(sol.requests().is_empty());
+    }
+
+    #[test]
+    fn a_provider_whose_key_went_fails_as_a_missing_key() {
+        let (text, api, [sol, _]) = with_openai();
+        bardo_domain::SecretStore::delete(&*text.keys, text.owner, Provider::OpenAi).unwrap();
+        let failure = text
+            .generate_until(&openai_stand_in(), &request(), &Stop::never())
+            .unwrap_err();
+        assert_eq!(failure.kind, ProviderFailureKind::Rejected);
+        assert_eq!(failure.provider, Some(Provider::OpenAi));
+        assert!(sol.requests().is_empty() && api.requests().is_empty());
+    }
+
+    #[test]
+    fn research_goes_to_the_chosen_provider_with_its_own_key_only() {
+        let claude = Arc::new(FakeResearcher::default());
+        let openai = Arc::new(FakeResearcher::default());
+        let mut research = key_only(&claude, &key());
+        research.others.researchers = vec![crate::text_choice::TextResearcher {
+            provider: bardo_domain::ResearchProvider::OpenAi,
+            main_model: bardo_ai::openai::MODEL,
+            researcher: Arc::clone(&openai) as _,
+        }];
+        bardo_domain::SecretStore::set(
+            &*research.keys,
+            research.owner,
+            Provider::OpenAi,
+            &openai_key(),
+        )
+        .unwrap();
+        let request = ResearchRequest {
+            instructions: String::new(),
+            prompt: "Find it.".into(),
+            images: Vec::new(),
+            limits: ResearchLimits::PRODUCT,
+        };
+        // Claude by default, with the Claude key.
+        research
+            .research_until(&key(), &request, &Stop::never())
+            .unwrap();
+        assert_eq!(claude.requests().len(), 1);
+        research.route.choice.set(crate::text_choice::AiChoice {
+            research: bardo_domain::ResearchProvider::OpenAi,
+            ..Default::default()
+        });
+        // A Claude key read before the change goes nowhere.
+        let failure = research
+            .research_until(&key(), &request, &Stop::never())
+            .unwrap_err();
+        assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
+        assert!(openai.requests().is_empty());
+        assert_eq!(claude.requests().len(), 1);
+        // OpenAI's own key researches there, and the text choice is left
+        // as it was.
+        research
+            .research_until(&openai_key(), &request, &Stop::never())
+            .unwrap();
+        assert_eq!(openai.requests().len(), 1);
+        assert_eq!(claude.requests().len(), 1);
+        assert_eq!(
+            research.route.choice.text(),
+            bardo_domain::TextProvider::Claude
+        );
+        // A text stand-in is never a research key.
+        let failure = research
+            .research_until(&openai_stand_in(), &request, &Stop::never())
+            .unwrap_err();
+        assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
+        assert_eq!(openai.requests().len(), 1);
     }
 }

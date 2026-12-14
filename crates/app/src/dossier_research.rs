@@ -735,7 +735,7 @@ fn call_failed(failure: &ProviderFailure) -> JobFailure {
     if failure.billed.is_some() && kind.is_transient() {
         kind = JobFailureKind::RequestFailed;
     }
-    JobFailure::new(kind, format!("Claude: {}", failure.detail))
+    JobFailure::new(kind, crate::text_choice::failed_detail(failure))
 }
 
 /// Researches videos' topics for their dossiers.
@@ -1050,11 +1050,33 @@ impl DossierResearchHandler {
         Ok(())
     }
 
+    /// The key a research on the web is paid with: the research
+    /// provider's own, as saved (#570, #550).
+    /// The research provider's own key, with the provider it is for: the
+    /// one a research sent with it is answered and billed by (#570).
+    fn research_key(&self) -> Result<(ApiKey, Provider), JobFailure> {
+        let provider = self.costs.research_provider();
+        crate::text_choice::research_key(&*self.secrets, self.owner, provider)
+            .map(|key| key.map(|key| (key, provider.provider())))
+            .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
+            .ok_or_else(|| {
+                JobFailure::new(
+                    JobFailureKind::MissingKey,
+                    format!("no {} key is saved for research", provider.code()),
+                )
+            })
+    }
+
     fn key(&self) -> Result<ApiKey, JobFailure> {
         self.secrets
             .get(self.owner, Provider::Claude)
             .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
-            .ok_or_else(|| JobFailure::new(JobFailureKind::MissingKey, "no Claude key is saved"))
+            .ok_or_else(|| {
+                JobFailure::new(
+                    JobFailureKind::MissingKey,
+                    "no key is saved for the text provider",
+                )
+            })
     }
 
     /// One pass: a web research with one focus.
@@ -1067,7 +1089,7 @@ impl DossierResearchHandler {
         job: JobId,
         stop: &Stop,
     ) -> Result<SavedPass, JobFailure> {
-        let key = self.key()?;
+        let (key, answered_by) = self.research_key()?;
         let request = pass_request(topic, focus, instruction);
         let call = PlannedCall::new(Provider::Claude, CostPurpose::DossierResearch, 1).on_the_web();
         // Noted on the job while it is out: a pass cut short by Bardo
@@ -1085,7 +1107,7 @@ impl DossierResearchHandler {
         let notes = notes?;
         self.costs.record_for_project(
             PaidCall {
-                provider: Provider::Claude,
+                provider: answered_by,
                 model: &notes.model,
                 purpose: CostPurpose::DossierResearch,
                 usage: notes.usage,
@@ -1435,9 +1457,12 @@ impl Bardo {
         let owner = video
             .channel
             .and_then(|channel| self.project_of_channel(channel));
-        // The passes search the web: they need the API key whatever the
-        // Claude route says (#550).
-        if self.saved_key_state_for(owner, Provider::Claude) == KeyState::NotSet {
+        // The passes search the web: they need the research provider's API
+        // key whatever the Claude route says (#550, #570); what they find
+        // is then written up by the text provider.
+        if self.research_key_state_for(owner) == KeyState::NotSet
+            || self.key_state_for(owner, Provider::Claude) == KeyState::NotSet
+        {
             return Err(DossierError::MissingKey);
         }
         let topic = topic_of(&*self.themes, &*self.channels, &video, &dossier)?;

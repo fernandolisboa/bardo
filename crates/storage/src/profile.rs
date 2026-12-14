@@ -21,7 +21,8 @@ impl ProfileRepository for Database {
                         research_depth, allow_share_alike, media_review_model,
                         reuse_threshold, scenes_view, ui_accent, ui_density,
                         ui_sidebar, start_screen, claude_code_path, claude_route,
-                        ui_size, claude_switch_to_plan, claude_switch_to_key
+                        ui_size, claude_switch_to_plan, claude_switch_to_key,
+                        text_provider, text_model, research_provider
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -58,6 +59,9 @@ impl ProfileRepository for Database {
                         row.get::<_, String>(28)?,
                         row.get::<_, bool>(29)?,
                         row.get::<_, bool>(30)?,
+                        row.get::<_, String>(31)?,
+                        row.get::<_, String>(32)?,
+                        row.get::<_, String>(33)?,
                     ))
                 },
             )
@@ -96,6 +100,9 @@ impl ProfileRepository for Database {
             ui_size,
             claude_switch_to_plan,
             claude_switch_to_key,
+            text_provider,
+            text_model,
+            research_provider,
         )) = row
         else {
             return Ok(None);
@@ -132,6 +139,9 @@ impl ProfileRepository for Database {
                 to_plan: claude_switch_to_plan,
                 to_key: claude_switch_to_key,
             },
+            text_provider: bardo_domain::TextProvider::from_code(&text_provider),
+            text_model,
+            research_provider: bardo_domain::ResearchProvider::from_code(&research_provider),
             privacy: match (privacy_version, privacy_accepted_at) {
                 (Some(version), Some(at)) => Some(PrivacyConsent {
                     version: u32::try_from(version).map_err(boxed)?,
@@ -155,9 +165,11 @@ impl ProfileRepository for Database {
                                            reuse_threshold, scenes_view, ui_accent,
                                            ui_density, ui_sidebar, start_screen,
                                            claude_code_path, claude_route, ui_size,
-                                           claude_switch_to_plan, claude_switch_to_key)
+                                           claude_switch_to_plan, claude_switch_to_key,
+                                           text_provider, text_model, research_provider)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                         ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31)
+                         ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
+                         ?32, ?33, ?34)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -188,7 +200,10 @@ impl ProfileRepository for Database {
                      claude_route = excluded.claude_route,
                      ui_size = excluded.ui_size,
                      claude_switch_to_plan = excluded.claude_switch_to_plan,
-                     claude_switch_to_key = excluded.claude_switch_to_key",
+                     claude_switch_to_key = excluded.claude_switch_to_key,
+                     text_provider = excluded.text_provider,
+                     text_model = excluded.text_model,
+                     research_provider = excluded.research_provider",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -226,6 +241,9 @@ impl ProfileRepository for Database {
                     profile.ui_size.code(),
                     profile.claude_switches.to_plan,
                     profile.claude_switches.to_key,
+                    profile.text_provider.code(),
+                    profile.text_model,
+                    profile.research_provider.code(),
                 ],
             )
             .map_err(boxed)?;
@@ -269,6 +287,45 @@ mod tests {
         profile.claude_code_path = None;
         db.save(&profile).unwrap();
         assert_eq!(db.load_default().unwrap().unwrap().claude_code_path, None);
+    }
+
+    #[test]
+    fn the_text_and_research_providers_are_kept_and_start_on_claude() {
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.text_provider, bardo_domain::TextProvider::Claude);
+        assert_eq!(loaded.text_model, "");
+        assert_eq!(
+            loaded.research_provider,
+            bardo_domain::ResearchProvider::Claude
+        );
+        profile.text_provider = bardo_domain::TextProvider::OpenAi;
+        profile.text_model = "gpt-6.3-astra".to_owned();
+        profile.research_provider = bardo_domain::ResearchProvider::OpenAi;
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.text_provider, bardo_domain::TextProvider::OpenAi);
+        assert_eq!(loaded.text_model, "gpt-6.3-astra");
+        assert_eq!(
+            loaded.research_provider,
+            bardo_domain::ResearchProvider::OpenAi
+        );
+        // A value a later Bardo wrote is read as Claude, never elsewhere.
+        db.conn()
+            .execute(
+                "UPDATE user_profile SET text_provider = 'mistral',
+                                         research_provider = 'google'",
+                [],
+            )
+            .unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.text_provider, bardo_domain::TextProvider::Claude);
+        assert_eq!(
+            loaded.research_provider,
+            bardo_domain::ResearchProvider::Claude
+        );
     }
 
     #[test]

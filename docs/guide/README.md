@@ -8,6 +8,7 @@ The guide Bardo shows on its Guide screen (F1), in two languages, also published
 | [Installing Bardo](en-US/install.md) | [Instalar o Bardo](pt-BR/install.md) |
 | [Your API keys](en-US/api-keys.md) | [Suas chaves de API](pt-BR/api-keys.md) |
 | [Getting each API key](en-US/get-api-keys.md) | [Como obter cada chave de API](pt-BR/get-api-keys.md) |
+| [Choose who does the AI work](en-US/ai-providers.md) | [Escolher quem faz o trabalho de IA](pt-BR/ai-providers.md) |
 | [Use your Claude plan](en-US/claude-plan.md) | [Usar o seu plano Claude](pt-BR/claude-plan.md) |
 | [Your first video](en-US/first-video.md) | [Seu primeiro vídeo](pt-BR/first-video.md) |
 | [Niche research](en-US/niche-research.md) | [Pesquisa de nichos](pt-BR/niche-research.md) |

@@ -300,7 +300,12 @@ impl MediaReviewHandler {
         self.secrets
             .get(self.owner, Provider::Claude)
             .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
-            .ok_or_else(|| JobFailure::new(JobFailureKind::MissingKey, "no Claude key is saved"))
+            .ok_or_else(|| {
+                JobFailure::new(
+                    JobFailureKind::MissingKey,
+                    "no key is saved for the text provider",
+                )
+            })
     }
 
     /// `candidate`'s thumbnail: the one kept, else fetched again through
@@ -371,7 +376,10 @@ impl MediaReviewHandler {
                 // An answer that was lost or cut may still have been billed.
                 self.costs
                     .record_failed_for_project(&failure, &call, Some(job), project);
-                JobFailure::new(failure.kind.into(), format!("Claude: {}", failure.detail))
+                JobFailure::new(
+                    failure.kind.into(),
+                    crate::text_choice::failed_detail(&failure),
+                )
             });
         drop(paying);
         let generated = generated?;
@@ -463,7 +471,7 @@ pub enum MediaReviewError {
     /// A review of this pool is queued or running.
     #[error("a review is running")]
     Reviewing,
-    #[error("no Claude key is saved")]
+    #[error("no key is saved for the text provider")]
     MissingKey,
     /// Past a budget: the estimate the user is to confirm.
     #[error("over budget")]

@@ -147,6 +147,7 @@ mod take_analysis;
 mod take_model;
 mod template;
 mod text;
+mod text_choice;
 mod theme;
 mod thumbnail;
 mod tiktok;
@@ -603,6 +604,7 @@ pub use text::{
     GeneratedText, Stop, TextEffort, TextFormat, TextGenerator, TextImage, TextModel, TextRequest,
     TokenUsage,
 };
+pub use text_choice::{ResearchProvider, TextProvider};
 pub use theme::{
     DEFAULT_LONG_CAP, DEFAULT_SHORT_CAP, Reason, SpendCap, Theme, ThemeFieldError, ThemeId,
     ThemeIdea, ThemeNotSuggested, ThemeRanking, ThemeRecord, ThemeRepository, ThemeStatus,

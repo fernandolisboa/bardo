@@ -54,7 +54,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 14: the policy says what a suggestion in the line of a learned
 /// style sends Claude: the style's Themes section and its reference
 /// videos' subjects, with the names it keeps out masked (#391).
-pub const PRIVACY_POLICY_VERSION: u32 = 14;
+/// Version 15: the policy says that text goes to OpenAI or Google's Gemini
+/// in place of Claude when the user picks them, and research to OpenAI
+/// (#570).
+pub const PRIVACY_POLICY_VERSION: u32 = 15;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

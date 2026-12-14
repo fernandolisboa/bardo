@@ -154,7 +154,12 @@ impl MusicPromptHandler {
         self.secrets
             .get(self.owner, Provider::Claude)
             .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
-            .ok_or_else(|| JobFailure::new(JobFailureKind::MissingKey, "no Claude key is saved"))
+            .ok_or_else(|| {
+                JobFailure::new(
+                    JobFailureKind::MissingKey,
+                    "no key is saved for the text provider",
+                )
+            })
     }
 
     /// Generates the prompt `job` asked for and saves it in place of the
@@ -188,7 +193,10 @@ impl MusicPromptHandler {
                     // An answer that was lost or cut may still have been billed.
                     self.costs
                         .record_failed_for_project(&failure, &paid_call, Some(job), project);
-                    JobFailure::new(failure.kind.into(), format!("Claude: {}", failure.detail))
+                    JobFailure::new(
+                        failure.kind.into(),
+                        crate::text_choice::failed_detail(&failure),
+                    )
                 })
         }?;
         self.costs.record_for_project(
@@ -408,6 +416,7 @@ mod tests {
                 video_stats: Arc::new(crate::testing::FakeVideoStats::default()),
                 text: Arc::clone(&self.text) as _,
                 researcher: Arc::new(crate::product_sheets::testing::FakeResearcher::default()),
+                others: Default::default(),
                 analyst: Arc::new(crate::style_learning::testing::FakeAnalyst::default()),
                 decisions: vec![Arc::new(FakeDecisionEngine::default())],
                 voices: Arc::new(crate::testing::FakeVoiceLibrary::default()),

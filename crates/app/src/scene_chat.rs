@@ -855,7 +855,12 @@ impl SceneChatHandler {
         self.secrets
             .get(self.owner, Provider::Claude)
             .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
-            .ok_or_else(|| JobFailure::new(JobFailureKind::MissingKey, "no Claude key is saved"))
+            .ok_or_else(|| {
+                JobFailure::new(
+                    JobFailureKind::MissingKey,
+                    "no key is saved for the text provider",
+                )
+            })
     }
 
     /// Sends the request to Claude with the scene's image and waits for
@@ -899,7 +904,10 @@ impl SceneChatHandler {
                         Some(cx.id()),
                         project,
                     );
-                    JobFailure::new(failure.kind.into(), format!("Claude: {}", failure.detail))
+                    JobFailure::new(
+                        failure.kind.into(),
+                        crate::text_choice::failed_detail(&failure),
+                    )
                 })
         }?;
         self.costs.record_for_project(

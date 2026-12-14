@@ -129,11 +129,35 @@ impl KeyRing {
     /// while the plan comes first.
     fn or_plan(&self, provider: Provider, key: Option<ApiKey>) -> Option<ApiKey> {
         match key {
-            None if provider == Provider::Claude && self.route.plan_counts_as_key() => {
+            None if provider == Provider::Claude
+                && !crate::text_choice::reading_as_saved()
+                && self.route.plan_counts_as_key() =>
+            {
                 Some(crate::claude_route::plan_key())
             }
             key => key,
         }
+    }
+}
+
+impl KeyRing {
+    /// The key a text job reads as "the Claude key" while another provider
+    /// writes (#570): a stand-in for that provider's key when it is there,
+    /// none when it is not. `None` while Claude writes.
+    fn text_stand_in(
+        &self,
+        owner: ProfileId,
+        provider: Provider,
+    ) -> Option<Result<Option<ApiKey>, SecretStoreError>> {
+        if provider != Provider::Claude || crate::text_choice::reading_as_saved() {
+            return None;
+        }
+        let chosen = self.route.choice.text();
+        let stand_in = crate::text_choice::stand_in(chosen)?;
+        Some(
+            crate::text_choice::key_as_saved(self, owner, chosen.provider())
+                .map(|key| key.map(|_| stand_in)),
+        )
     }
 }
 
@@ -143,6 +167,9 @@ impl SecretStore for KeyRing {
         owner: ProfileId,
         provider: Provider,
     ) -> Result<Option<ApiKey>, SecretStoreError> {
+        if let Some(stand_in) = self.text_stand_in(owner, provider) {
+            return stand_in;
+        }
         let project = working_for();
         let has_own = match project {
             Some(project) => self
@@ -262,6 +289,12 @@ impl Bardo {
     /// the project's own when it has one, else the app's (or a plan's
     /// sign-in). What screens check before queueing paid work.
     pub(crate) fn key_state_for(&self, project: Option<ProjectId>, provider: Provider) -> KeyState {
+        // A text task asks for Claude: it is the chosen text provider that
+        // must answer (#570).
+        let chosen = self.claude_route.choice.text();
+        if provider == Provider::Claude && chosen != bardo_domain::TextProvider::Claude {
+            return self.saved_key_state_for(project, chosen.provider());
+        }
         let state = self.saved_key_state_for(project, provider);
         // With the Claude plan first, a checked plan counts as a saved
         // Claude key (#548, ADR-0028 §1).
@@ -289,6 +322,14 @@ impl Bardo {
             }
             _ => self.provider_key(provider).state,
         }
+    }
+
+    /// The state of the key a research on the web for `project` is paid
+    /// with: the research provider's, as saved (#570, #550). The Claude
+    /// plan never stands in for it.
+    pub(crate) fn research_key_state_for(&self, project: Option<ProjectId>) -> KeyState {
+        let provider = self.claude_route.choice.research().provider();
+        self.saved_key_state_for(project, provider)
     }
 
     /// `key_state_for` the open project, where work screens queue.

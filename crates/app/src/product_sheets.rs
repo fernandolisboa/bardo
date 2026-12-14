@@ -652,7 +652,7 @@ fn call_failed(failure: &ProviderFailure) -> JobFailure {
     if failure.billed.is_some() && kind.is_transient() {
         kind = JobFailureKind::RequestFailed;
     }
-    JobFailure::new(kind, format!("Claude: {}", failure.detail))
+    JobFailure::new(kind, crate::text_choice::failed_detail(failure))
 }
 
 impl ProductSheetHandler {
@@ -663,6 +663,23 @@ impl ProductSheetHandler {
             .map_err(unexpected)?
             .filter(|product| product.owner == self.owner)
             .ok_or_else(|| JobFailure::unexpected("the product is gone"))
+    }
+
+    /// The key a research on the web is paid with: the research
+    /// provider's own, as saved (#570, #550).
+    /// The research provider's own key, with the provider it is for: the
+    /// one a research sent with it is answered and billed by (#570).
+    fn research_key(&self) -> Result<(ApiKey, Provider), JobFailure> {
+        let provider = self.costs.research_provider();
+        crate::text_choice::research_key(&*self.secrets, self.owner, provider)
+            .map(|key| key.map(|key| (key, provider.provider())))
+            .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
+            .ok_or_else(|| {
+                JobFailure::new(
+                    JobFailureKind::MissingKey,
+                    format!("no {} key is saved for research", provider.code()),
+                )
+            })
     }
 
     fn key(&self) -> Result<ApiKey, JobFailure> {
@@ -727,7 +744,7 @@ impl ProductSheetHandler {
         job: JobId,
         stop: &Stop,
     ) -> Result<SavedNotes, JobFailure> {
-        let key = self.key()?;
+        let (key, answered_by) = self.research_key()?;
         let request = research_request(product, self.pictures(product.id)?);
         let call = PlannedCall::new(Provider::Claude, CostPurpose::ProductResearch, 1).on_the_web();
         // Noted on the job while it is out: a research cut short by Bardo
@@ -747,7 +764,7 @@ impl ProductSheetHandler {
         let notes = notes?;
         self.costs.record(
             PaidCall {
-                provider: Provider::Claude,
+                provider: answered_by,
                 model: &notes.model,
                 purpose: CostPurpose::ProductResearch,
                 usage: notes.usage,
@@ -1135,10 +1152,14 @@ impl Bardo {
             return Err(SheetError::Busy);
         }
         let owner = product.owner_project;
-        // A research on the web needs the API key whatever the Claude
-        // route says (#550); the sheet itself may be written on the plan.
+        // A research on the web needs its provider's API key whatever the
+        // Claude route says (#550, #570); the sheet itself is written by
+        // the text provider, on the Claude plan too.
         let key = match source {
-            SheetRun::Research => self.saved_key_state_for(owner, Provider::Claude),
+            SheetRun::Research => match self.research_key_state_for(owner) {
+                KeyState::NotSet => KeyState::NotSet,
+                _ => self.key_state_for(owner, Provider::Claude),
+            },
             SheetRun::Brief => self.key_state_for(owner, Provider::Claude),
         };
         if key == KeyState::NotSet {

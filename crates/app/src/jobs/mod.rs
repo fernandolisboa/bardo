@@ -377,6 +377,11 @@ impl Bardo {
     pub fn claude_route_offer(&self, job: &Job) -> Option<ClaudeRouteOffer> {
         let failure = job.failure().filter(|_| job.state() == JobState::Failed)?;
         let other = failure.kind.other_claude_route()?;
+        // The other Claude route writes nothing while another provider
+        // writes (#570).
+        if self.ai_choice().text != bardo_domain::TextProvider::Claude {
+            return None;
+        }
         let project = job.origin().project;
         let other_can_write = match other {
             // A key of the user's, not the plan standing in for one.

@@ -130,6 +130,7 @@ pub(crate) const GUIDE_PAGES: &[PageSource] = &[
     page!("install"),
     page!("api-keys"),
     page!("get-api-keys"),
+    page!("ai-providers"),
     page!("claude-plan"),
     page!("first-video"),
     page!("your-projects"),
@@ -997,6 +998,7 @@ impl SetupTarget {
                 "get-api-keys",
                 match provider {
                     Provider::Claude => &["claude"],
+                    Provider::OpenAi => &["openai"],
                     Provider::ElevenLabs => &["elevenlabs"],
                     Provider::Gemini => &["gemini"],
                     Provider::Higgsfield => &["higgsfield"],

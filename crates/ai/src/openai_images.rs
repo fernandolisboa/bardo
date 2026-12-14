@@ -26,8 +26,9 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    ApiKey, GeneratedImage, ImageFormat, ImageRequest, ImageShape, Metered, ModelName,
-    ProviderFailure, ProviderFailureKind, ReferenceImage,
+    ApiKey, GeneratedImage, ImageFormat, ImageGenerator, ImageModel, ImageModelRef, ImageRequest,
+    ImageShape, Metered, ModelName, Provider, ProviderFailure, ProviderFailureKind, ReferenceImage,
+    model_takes,
 };
 use base64::Engine as _;
 use serde_json::{Value, json};
@@ -107,6 +108,18 @@ impl OpenAiImageModel {
     }
 }
 
+/// The catalog as the picture port lists it, the default first.
+pub fn image_models() -> Vec<ImageModel> {
+    MODELS
+        .into_iter()
+        .map(|entry| ImageModel {
+            id: ImageModelRef::new(Provider::OpenAi, entry.id).expect("catalog models are valid"),
+            name: entry.name(),
+            max_references: entry.max_references,
+        })
+        .collect()
+}
+
 /// The catalog entry `id` names.
 pub fn model(id: &str) -> Option<OpenAiImageModel> {
     MODELS.into_iter().find(|model| model.id == id)
@@ -157,24 +170,10 @@ fn data_url(reference: &ReferenceImage) -> String {
 
 /// The request that draws `request` with the catalog entry it names. A
 /// model not in the catalog, too many references or a reference too large
-/// fails here, before anything is sent. (The first two are the domain's
-/// `model_takes` on the catalog; it needs `Provider::OpenAi` to build the
-/// catalog's `ImageModel`s, so #570 replaces these checks with it.)
+/// fails here, before anything is sent.
 pub fn image_request(key: &ApiKey, request: &ImageRequest) -> Result<HttpRequest, ProviderFailure> {
-    let Some(entry) = model(&request.model) else {
-        return Err(not_allowed(format!(
-            "{} is not a picture model Bardo offers",
-            request.model
-        )));
-    };
-    if request.references.len() > entry.max_references {
-        return Err(not_allowed(format!(
-            "{} takes at most {} reference pictures, and the request has {}",
-            entry.id,
-            entry.max_references,
-            request.references.len()
-        )));
-    }
+    model_takes(&image_models(), request)?;
+    let entry = model(&request.model).expect("model_takes found it in the catalog");
     let mut body = json!({
         "model": entry.model,
         "prompt": prompt(request),
@@ -300,6 +299,24 @@ pub fn failure(response: &HttpResponse) -> ProviderFailure {
     refused(response)
 }
 
+impl<T: Transport> ImageGenerator for OpenAiImages<T> {
+    fn provider(&self) -> Provider {
+        Provider::OpenAi
+    }
+
+    fn models(&self) -> Vec<ImageModel> {
+        image_models()
+    }
+
+    fn generate(
+        &self,
+        key: &ApiKey,
+        request: &ImageRequest,
+    ) -> Result<GeneratedImage, ProviderFailure> {
+        self.draw(key, request)
+    }
+}
+
 /// Draws pictures with OpenAI over HTTPS.
 pub struct OpenAiImages<T = UreqTransport> {
     transport: T,
@@ -347,7 +364,7 @@ impl<T: Transport> OpenAiImages<T> {
     }
 
     /// Draws `request` with the catalog entry `request.model` names.
-    pub fn generate(
+    pub fn draw(
         &self,
         key: &ApiKey,
         request: &ImageRequest,

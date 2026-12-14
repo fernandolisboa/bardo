@@ -414,6 +414,7 @@ const SYNONYMS_EN: &[(&str, &str)] = &[
     ("horizontal", "long"),
     ("hotkey", "shortcut"),
     ("hotkeys", "shortcut"),
+    ("kill", "cancel"),
     ("laptop", "computer"),
     ("machine", "computer"),
     ("migrate", "moving computer"),

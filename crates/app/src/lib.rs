@@ -114,6 +114,7 @@ mod style_settings;
 mod styles;
 mod take_analysis;
 mod templates;
+mod text_choice;
 mod themes;
 mod thumbnails;
 mod tours;
@@ -262,7 +263,7 @@ pub use help::{
     ProjectFacts, SentPlace, Situation, SourceView, StepView, SwitcherState, TurnView, VideoFacts,
     check_answer, folded_bar_edge,
 };
-pub use i18n::{Catalog, Text};
+pub use i18n::{Catalog, Text, text_provider_name};
 pub use item_file::ItemFileError;
 pub use jobs::{
     ClaudeRouteOffer, JobActionError, JobContext, JobGroups, JobHandler, JobSettings, TestJob,
@@ -378,6 +379,9 @@ pub use style_settings::{
 };
 pub use take_analysis::{AnalysisStatus, TakeAnalysisView};
 pub use templates::{TemplateError, TemplateInUse, default_template};
+pub use text_choice::{
+    AiChoice, AiChoiceError, OtherProviders, TextResearcher, TextWriter, main_models, model_name,
+};
 pub use themes::{LineStyle, SUGGESTIONS_PER_RUN, ThemeError, ThemesView};
 pub use thumbnails::{
     BackgroundChoice, ThumbnailComposer, ThumbnailEdit, ThumbnailError, ThumbnailView,
@@ -746,6 +750,9 @@ pub struct Providers {
     /// Research on the web (Claude, with the provider's own search and
     /// fetch tools).
     pub researcher: Arc<dyn bardo_domain::WebResearcher>,
+    /// Text and research by the providers other than Claude, for the user
+    /// to choose (#570, ADR-0061).
+    pub others: OtherProviders,
     /// Reads a reference video's pictures and sound (Gemini).
     pub analyst: Arc<dyn bardo_domain::VideoAnalyst>,
     /// Typed decisions, one adapter per engine the user can pick in
@@ -827,6 +834,7 @@ impl Providers {
             video_stats: Arc::new(bardo_ai::YouTubeStats::new()),
             text: Arc::new(bardo_ai::ClaudeTextGenerator::new()),
             researcher: Arc::new(bardo_ai::ClaudeWebResearcher::new()),
+            others: OtherProviders::live(),
             analyst: Arc::new(bardo_ai::GeminiVideoAnalyst::new()),
             decisions: vec![Arc::new(bardo_ai::JevDecisionEngine::new())],
             voices: Arc::new(bardo_ai::ElevenLabsVoices::new()),
@@ -1174,13 +1182,25 @@ impl Bardo {
         );
         // Every feature writes through the route; research on the web
         // stays on the key whatever the route (#550, ADR-0060 §1).
+        claude_route.choice.set(text_choice::AiChoice {
+            text: profile.text_provider,
+            text_model: profile.text_model.clone(),
+            research: profile.research_provider,
+        });
         providers.text = Arc::new(claude_route::RoutedText {
             api: Arc::clone(&providers.text),
             claude: Arc::clone(&providers.claude_code),
             route: claude_route.clone(),
+            others: providers.others.clone(),
+            keys: Arc::clone(&secrets),
+            owner: profile.id,
         });
         providers.researcher = Arc::new(claude_route::KeyOnlyResearch {
             api: Arc::clone(&providers.researcher),
+            route: claude_route.clone(),
+            others: providers.others.clone(),
+            keys: Arc::clone(&secrets),
+            owner: profile.id,
         });
         if role == RunnerRole::App && personas.list(profile.id)?.is_empty() {
             personas.insert_all(&Persona::defaults(profile.id))?;
@@ -1191,7 +1211,8 @@ impl Bardo {
         let now = SystemTime::now();
         let others = jobs.runners(now.checked_sub(RUNNER_ALIVE).unwrap_or(now))?;
         let opened_at = running_since(now, &others);
-        let catalog = Catalog::load(profile.ui_language);
+        let mut catalog = Catalog::load(profile.ui_language);
+        catalog.set_text_provider(profile.text_provider);
         let guide = Guide::load(profile.ui_language);
         let tours = TourBook::load(profile.id, tours);
         let redactor = Redactor::new();
@@ -1885,6 +1906,7 @@ impl Bardo {
         self.profiles.save(&updated)?;
         self.profile = updated;
         self.catalog = Catalog::load(language);
+        self.catalog.set_text_provider(self.profile.text_provider);
         self.guide = Guide::load(language);
         Ok(())
     }
@@ -2403,9 +2425,19 @@ pub(crate) mod testing {
         /// What each call fails with, in order, before `answers` are
         /// taken: `None` lets that call answer.
         pub(crate) failures: Mutex<Vec<Option<ProviderFailure>>>,
+        /// The provider and main model it answers as, when it stands for
+        /// another text provider than Claude (#570).
+        pub(crate) answers_as: Mutex<Option<(bardo_domain::Provider, &'static str)>>,
     }
 
     impl FakeTextGenerator {
+        /// A generator that answers as `provider`'s `main` model.
+        pub(crate) fn answering_as(provider: bardo_domain::Provider, main: &'static str) -> Self {
+            let fake = Self::default();
+            *fake.answers_as.lock().unwrap() = Some((provider, main));
+            fake
+        }
+
         pub(crate) fn requests(&self) -> Vec<TextRequest> {
             self.requests.lock().unwrap().clone()
         }
@@ -2634,6 +2666,14 @@ pub(crate) mod testing {
             } else {
                 answers.remove(0)
             };
+            if let Some((provider, main)) = *self.answers_as.lock().unwrap() {
+                return Ok(GeneratedText {
+                    text,
+                    model: main.into(),
+                    usage: *self.usage.lock().unwrap(),
+                    provider,
+                });
+            }
             Ok(GeneratedText {
                 text,
                 // The quick model answers as itself, so its calls are
@@ -4496,6 +4536,7 @@ pub(crate) mod testing {
             video_stats: Arc::new(FakeVideoStats::default()),
             text: Arc::new(FakeTextGenerator::default()),
             researcher: Arc::new(crate::product_sheets::testing::FakeResearcher::default()),
+            others: Default::default(),
             analyst: Arc::new(crate::style_learning::testing::FakeAnalyst::default()),
             decisions: vec![Arc::new(FakeDecisionEngine::default())],
             voices: Arc::new(FakeVoiceLibrary::default()),

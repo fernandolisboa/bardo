@@ -849,7 +849,10 @@ impl TakePromptHandler {
                         Some(cx.id()),
                         project,
                     );
-                    JobFailure::new(failure.kind.into(), format!("Claude: {}", failure.detail))
+                    JobFailure::new(
+                        failure.kind.into(),
+                        crate::text_choice::failed_detail(&failure),
+                    )
                 })
         }?;
         self.costs.record_for_project(

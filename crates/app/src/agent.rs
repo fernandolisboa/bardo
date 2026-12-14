@@ -226,11 +226,20 @@ impl Bardo {
     /// (the app does both when it opens).
     pub(crate) fn agent_step(&self, renewed_at: &mut Option<Instant>) -> bool {
         match self.profiles.load_default() {
-            Ok(Some(UserProfile {
-                id,
-                background_agent: true,
-                ..
-            })) if id == self.profile.id => {}
+            Ok(Some(
+                saved @ UserProfile {
+                    background_agent: true,
+                    ..
+                },
+            )) if saved.id == self.profile.id => {
+                // Who does the AI work may have changed in the window since
+                // the agent started (#570): its jobs follow the saved choice.
+                self.claude_route.choice.set(crate::AiChoice {
+                    text: saved.text_provider,
+                    text_model: saved.text_model,
+                    research: saved.research_provider,
+                });
+            }
             Ok(_) => return false,
             Err(error) => {
                 tracing::warn!("could not read whether the agent is on: {error}");
@@ -416,7 +425,7 @@ mod tests {
     use std::time::{Duration, Instant, SystemTime};
 
     use bardo_domain::{
-        AgentTask, JobId, JobRepository, JobState, Network, ProfileRepository,
+        AgentTask, JobId, JobRepository, JobState, Network, ProfileRepository, Provider,
         PublicationRepository, UploadStatus,
     };
 
@@ -570,6 +579,27 @@ mod tests {
         });
         assert!(renewed.is_some());
         drop(h);
+    }
+
+    #[test]
+    fn the_agent_follows_who_does_the_ai_work_as_the_window_saved_it() {
+        use bardo_domain::{ResearchProvider, TextProvider};
+        let mut s = ready();
+        turn_on(&mut s);
+        let agent = s.h.start_agent().unwrap();
+        assert_eq!(agent.ai_choice().text, TextProvider::Claude);
+        s.app
+            .save_provider_key(Provider::OpenAi, "sk-proj-test-key-0001")
+            .unwrap();
+        s.app.set_text_provider(TextProvider::OpenAi).unwrap();
+        s.app
+            .set_research_provider(ResearchProvider::OpenAi)
+            .unwrap();
+        let mut renewed = None;
+        assert!(agent.agent_step(&mut renewed));
+        let choice = agent.ai_choice();
+        assert_eq!(choice.text, TextProvider::OpenAi);
+        assert_eq!(choice.research, ResearchProvider::OpenAi);
     }
 
     #[test]

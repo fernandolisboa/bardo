@@ -332,7 +332,10 @@ impl ThumbnailHandler {
                     // An answer that was lost or cut may still have been billed.
                     self.costs
                         .record_failed_for_project(&failure, &paid_call, Some(job), project);
-                    JobFailure::new(failure.kind.into(), format!("Claude: {}", failure.detail))
+                    JobFailure::new(
+                        failure.kind.into(),
+                        crate::text_choice::failed_detail(&failure),
+                    )
                 })
         }?;
         self.costs.record_for_project(

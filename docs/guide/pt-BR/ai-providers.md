@@ -1,0 +1,57 @@
+---
+id: ai-providers
+title: Escolher quem faz o trabalho de IA
+group: getting-started
+---
+
+# Escolher quem faz o trabalho de IA
+
+O Bardo escreve todo o texto com um provedor só: ideias de vídeo, roteiros, planos de cenas, prompts, títulos e descrições, o chat da cena e as respostas do Pergunte ao Bardo. O **Claude** é o padrão. Se você já paga a **OpenAI** ou o **Google**, qualquer um dos dois pode escrever no lugar, com a sua própria chave. A pesquisa na web, para [dossiês](dossier.md) e [fichas de produto](products.md), é uma escolha à parte.
+
+As duas escolhas ficam em [Configurações › Chaves de API](bardo:go/settings/keys), em **Quem faz o trabalho de IA**. Enquanto você não muda, nada muda.
+
+<a id="text"></a>
+## Texto
+
+**Texto** ([mostrar](bardo:show/settings/keys#text-provider)) escolhe quem escreve toda tarefa de texto:
+
+- **Claude**, o padrão, pela [rota do Claude](claude-plan.md#route): a sua chave do Claude ou o seu plano Claude.
+- **OpenAI**, os modelos GPT, pagos em dólares pela sua [chave da OpenAI](get-api-keys.md#openai).
+- **Gemini**, os modelos Gemini do Google, pagos em dólares pela sua [chave do Gemini](get-api-keys.md#gemini), a mesma que desenha as imagens das cenas.
+
+Um provedor cuja chave ainda não foi salva não pode ser escolhido; o campo diz qual chave salvar. Uma nova escolha vale a partir do próximo pedido. Uma tarefa que está rodando quando você troca falha no pedido seguinte sem enviar nada, então nenhuma tarefa fica dividida entre dois provedores; tente de novo para rodá-la com a nova escolha.
+
+Os modelos de texto do Bardo foram afinados no Claude. Outro provedor escreve a partir dos mesmos modelos, então leia o que ele escreve antes de seguir em cima disso.
+
+<a id="model"></a>
+## Modelo principal
+
+Com a OpenAI ou o Gemini, **Modelo principal** escolhe o modelo com que toda tarefa de texto é escrita:
+
+| Provedor | Modelo principal (o padrão primeiro) | Modelo rápido |
+| --- | --- | --- |
+| OpenAI | GPT-6.2 Sol, GPT-6.3 Astra | GPT-6 Luna |
+| Gemini | Gemini 4 Neon, Gemini 4 Carbon | Gemini 3.5 Flash-Lite |
+
+O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você escolheu o rápido lá. O modelo mais forte custa mais: a estimativa antes de cada job mostra o preço, e [Custos](costs.md) registra cada resposta no provedor e no modelo que a escreveu.
+
+<a id="research"></a>
+## Pesquisa na web
+
+**Pesquisa na web** ([mostrar](bardo:show/settings/keys#research-provider)) escolhe quem busca na web e lê páginas nas passadas de um dossiê e na pesquisa de um produto:
+
+- **Claude**, o padrão, com a sua chave do Claude. Com o plano Claude também a pesquisa continua na chave.
+- **OpenAI**, com a sua chave da OpenAI e a busca na web da OpenAI, no modelo principal que você escolheu quando a OpenAI também escreve (senão GPT-6.2 Sol). Cada busca ou página que a OpenAI abre custa US$ 0,01 além dos tokens; a estimativa mostra o máximo que uma pesquisa pode custar.
+- **Gemini** aparece na lista, mas não pode ser escolhido: o Google não aceita limite de quantas buscas uma pesquisa faz nem de quanto de cada página ela lê, então uma pesquisa ali não teria teto de custo.
+
+Escolher quem escreve nunca muda quem pesquisa, e vice-versa. Uma passada do dossiê pesquisa com o provedor de pesquisa e depois o provedor de texto escreve o que ela achou, então as duas chaves precisam estar salvas.
+
+<a id="failures"></a>
+## Quando um provedor falha
+
+Um provedor que falha, fica sem crédito ou não tem chave falha o job com o motivo, que [Jobs](jobs.md) mostra começando pelo nome do provedor. O Bardo nunca manda o pedido para outro provedor por conta própria: os modelos de texto foram afinados em um modelo, e o mesmo pedido seria pago duas vezes. Resolva o que o motivo diz, ou escolha outro provedor aqui, e rode o job de novo.
+
+<a id="privacy"></a>
+## O que é enviado
+
+O que uma tarefa de texto envia (o texto do pedido e, nas tarefas que olham imagens, as imagens) vai para o provedor que você escolheu, sob os termos dele. Veja [Privacidade](privacy.md).
