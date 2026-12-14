@@ -92,6 +92,54 @@ impl Default for ChatGptPlan {
 }
 
 impl<T: Transport> ChatGptPlan<T> {
+    /// What must hold before a sign-in's tokens are kept: the plan's
+    /// scopes, a verified ID token, and the same account as before.
+    fn checked(
+        &self,
+        issued: &str,
+        tokens: TokenGrant,
+        body: &Value,
+        request: &PlanConsentRequest,
+        context: &SignInContext<'_>,
+    ) -> Result<PlanGrant, SignInFailure> {
+        let missing: Vec<&str> = REQUIRED_SCOPES
+            .into_iter()
+            .filter(|scope| !tokens.scopes.iter().any(|granted| granted == scope))
+            .collect();
+        if !missing.is_empty() {
+            return Err(SignInFailure::new(
+                SignInFailureKind::NotAllowed,
+                format!(
+                    "the sign-in did not grant the plan's use ({} missing)",
+                    missing.join(", ")
+                ),
+            ));
+        }
+        let id_token = body["id_token"]
+            .as_str()
+            .filter(|token| !token.is_empty() && token.chars().all(|c| c.is_ascii_graphic()))
+            .ok_or_else(|| unexpected("the token answer has no ID token"))?;
+        let nonce = request
+            .nonce
+            .as_ref()
+            .ok_or_else(|| unexpected("the sign-in was started without a nonce"))?;
+        let identity = self.verify(id_token, issued, nonce)?;
+        if let Some(earlier) = context.earlier.and_then(PlanSession::identity)
+            && earlier.subject != identity.subject
+        {
+            return Err(SignInFailure::new(
+                SignInFailureKind::NotAllowed,
+                "another ChatGPT account signed in: sign out of the plan first",
+            ));
+        }
+        Ok(PlanGrant {
+            tokens,
+            client_id: issued.to_owned(),
+            identity: Some(identity),
+            id_token: Some(SecretText::new(id_token)),
+        })
+    }
+
     /// The adapter against other addresses: the tests' stand-in server.
     /// `auth_url` is also the issuer the ID token must name.
     pub fn with_endpoints(transport: T, auth_url: &str, api_url: &str) -> Self {
@@ -201,7 +249,12 @@ impl<T: Transport> ChatGptPlan<T> {
         }
         let audience = match &claims["aud"] {
             Value::String(one) => one == client_id,
-            Value::Array(many) => many.iter().any(|aud| aud.as_str() == Some(client_id)),
+            // Several audiences: the token must name this client as the
+            // party it was issued to (OpenID Connect Core 3.1.3.7).
+            Value::Array(many) => {
+                many.iter().any(|aud| aud.as_str() == Some(client_id))
+                    && (many.len() == 1 || claims["azp"].as_str() == Some(client_id))
+            }
             _ => false,
         };
         if !audience {
@@ -211,7 +264,7 @@ impl<T: Transport> ChatGptPlan<T> {
             .duration_since(SystemTime::UNIX_EPOCH)
             .unwrap_or_default();
         let expires = claims["exp"].as_u64().ok_or_else(|| refused("no expiry"))?;
-        if Duration::from_secs(expires) + CLOCK_LEEWAY <= now {
+        if Duration::from_secs(expires).saturating_add(CLOCK_LEEWAY) <= now {
             return Err(refused("expired"));
         }
         let carried = claims["nonce"].as_str().unwrap_or_default();
@@ -228,7 +281,8 @@ impl<T: Transport> ChatGptPlan<T> {
             .unwrap_or_default()
             .chars()
             .filter(|c| !c.is_control())
-            .take(120)
+            // At most 320 bytes, what a kept session's line holds.
+            .take(80)
             .collect();
         Ok(PlanIdentity {
             subject: subject.to_owned(),
@@ -415,7 +469,7 @@ impl<T: Transport> PlanSignIn for ChatGptPlan<T> {
             }
             (false, _) => client_id,
         };
-        let (tokens, body) = self.token_request(&[
+        let (mut tokens, body) = self.token_request(&[
             ("grant_type", "authorization_code"),
             ("client_id", issued),
             ("code", answer.code.expose()),
@@ -423,42 +477,20 @@ impl<T: Transport> PlanSignIn for ChatGptPlan<T> {
             ("redirect_uri", context.redirect_uri),
             ("resource", API_URL),
         ])?;
-        let missing: Vec<&str> = REQUIRED_SCOPES
-            .into_iter()
-            .filter(|scope| !tokens.scopes.iter().any(|granted| granted == scope))
-            .collect();
-        if !missing.is_empty() {
-            return Err(SignInFailure::new(
-                SignInFailureKind::NotAllowed,
-                format!(
-                    "the sign-in did not grant the plan's use ({} missing)",
-                    missing.join(", ")
-                ),
-            ));
+        // OAuth lets an answer leave `scope` out when it is what was asked.
+        if body.get("scope").is_none_or(Value::is_null) {
+            tokens.scopes = SCOPES.split(' ').map(str::to_owned).collect();
         }
-        let id_token = body["id_token"]
-            .as_str()
-            .filter(|token| !token.is_empty() && token.chars().all(|c| c.is_ascii_graphic()))
-            .ok_or_else(|| unexpected("the token answer has no ID token"))?;
-        let nonce = request
-            .nonce
-            .as_ref()
-            .ok_or_else(|| unexpected("the sign-in was started without a nonce"))?;
-        let identity = self.verify(id_token, issued, nonce)?;
-        if let Some(earlier) = context.earlier.and_then(PlanSession::identity)
-            && earlier.subject != identity.subject
-        {
-            return Err(SignInFailure::new(
-                SignInFailureKind::NotAllowed,
-                "another ChatGPT account signed in: sign out of the plan first",
-            ));
+        match self.checked(issued, tokens.clone(), &body, request, context) {
+            Ok(grant) => Ok(grant),
+            Err(failure) => {
+                // Tokens Bardo will not keep are handed back, best effort.
+                if let Some(refresh) = &tokens.refresh_token {
+                    let _ = self.revoke(issued, refresh.expose());
+                }
+                Err(failure)
+            }
         }
-        Ok(PlanGrant {
-            tokens,
-            client_id: issued.to_owned(),
-            identity: Some(identity),
-            id_token: Some(SecretText::new(id_token)),
-        })
     }
 
     fn refresh(&self, client_id: &str, refresh_token: &str) -> Result<TokenGrant, SignInFailure> {

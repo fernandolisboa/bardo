@@ -369,7 +369,8 @@ pub trait PlanSignIn: Send + Sync {
         Ok(())
     }
 
-    /// Asks the provider to forget the sign-in, before Bardo forgets it.
+    /// Asks the provider to end the sign-in Bardo has just forgotten
+    /// (also the tokens of a sign-in it refused to keep).
     /// Nothing by default.
     fn revoke(&self, _client_id: &str, _refresh_token: &str) -> Result<(), SignInFailure> {
         Ok(())

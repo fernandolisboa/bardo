@@ -336,7 +336,7 @@ mod split {
         target: &str,
         text: &str,
     ) -> Result<(), SecretStoreError> {
-        let earlier = store.read_blob(target).ok().flatten();
+        let earlier = store.read_blob(target)?;
         if text.len() <= MAX_BLOB_BYTES && !text.starts_with(HEAD) {
             store.write_blob(target, text)?;
         } else {
@@ -345,20 +345,39 @@ mod split {
             if pieces.len() > MAX_PARTS {
                 return Err(super::too_long(text.len()));
             }
-            for (index, piece) in pieces.iter().enumerate() {
-                store.write_blob(&part(target, &generation, index), piece)?;
+            let written = pieces
+                .iter()
+                .enumerate()
+                .try_for_each(|(index, piece)| {
+                    store.write_blob(&part(target, &generation, index), piece)
+                })
+                .and_then(|()| {
+                    store.write_blob(target, &format!("{HEAD}\n{generation}\n{}", pieces.len()))
+                });
+            if let Err(error) = written {
+                // No head names the new parts: take them back, so no
+                // token is left where nothing would find it.
+                for index in 0..pieces.len() {
+                    let _ = store.remove_blob(&part(target, &generation, index));
+                }
+                return Err(error);
             }
-            store.write_blob(target, &format!("{HEAD}\n{generation}\n{}", pieces.len()))?;
         }
         remove_parts(store, target, earlier.as_deref().map(|e| e.as_str()));
         Ok(())
     }
 
+    /// Removes the parts first and the head last, so a failure leaves a
+    /// head that still names what is left, and is an error: a sign-out
+    /// that could not remove a token says so.
     pub(super) fn remove(store: &impl Blobs, target: &str) -> Result<(), SecretStoreError> {
         let earlier = store.read_blob(target)?;
-        store.remove_blob(target)?;
-        remove_parts(store, target, earlier.as_deref().map(|e| e.as_str()));
-        Ok(())
+        if let Some(Some((generation, count))) = earlier.as_deref().and_then(|e| head(e)) {
+            for index in 0..count {
+                store.remove_blob(&part(target, generation, index))?;
+            }
+        }
+        store.remove_blob(target)
     }
 
     /// The parts an earlier head named, unless the head now names them.

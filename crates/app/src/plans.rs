@@ -281,6 +281,14 @@ impl PlanSessions {
             return self.key(provider, tokens);
         }
         let refused_refresh = |failure: SignInFailure| {
+            // A client the provider no longer knows cannot sign in again:
+            // the sign-in is forgotten, so the next one starts as a first.
+            // A refused token keeps it, to name it at the next sign-in.
+            if failure.kind == SignInFailureKind::ClientRejected
+                && let Err(error) = self.secrets.delete_plan_session(self.owner, provider)
+            {
+                let _ = self.store_failure("delete the plan's sign-in", error);
+            }
             let _ = self.sign_in_failure(provider, failure);
             self.set_reconnect(provider, true);
             Err(PlanError::ReconnectNeeded(provider))
@@ -374,12 +382,9 @@ impl PlanSessions {
     /// Waits for a refresh under way, so the refresh cannot save it again.
     fn forget(&self, provider: Provider) -> Result<Option<PlanSession>, PlanError> {
         let _one_at_a_time = lock(&self.refreshing);
-        let earlier = lock(&self.unsaved).remove(&provider).or_else(|| {
-            self.secrets
-                .plan_session(self.owner, provider)
-                .ok()
-                .flatten()
-        });
+        // Read through `session`, so its tokens are masked in whatever the
+        // revocation reports.
+        let earlier = self.session(provider).ok().flatten();
         self.secrets
             .delete_plan_session(self.owner, provider)
             .map_err(|error| self.store_failure("delete the plan's sign-in", error))?;
@@ -636,7 +641,19 @@ impl PlanConsent {
         let grant = connect
             .sign_in
             .exchange(&self.client_id, &answer, &self.request, &context)
-            .map_err(|failure| sessions.sign_in_failure(provider, failure))?;
+            .map_err(|failure| {
+                // The saved client is not the account's any more: forget
+                // the earlier sign-in, so the next one starts as a first.
+                if failure.kind == SignInFailureKind::ClientRejected
+                    && self.earlier.is_some()
+                    && let Err(error) = sessions
+                        .secrets
+                        .delete_plan_session(sessions.owner, provider)
+                {
+                    let _ = sessions.store_failure("delete the plan's sign-in", error);
+                }
+                sessions.sign_in_failure(provider, failure)
+            })?;
         let tokens = TokenSet::granted(&grant.tokens, SystemTime::now());
         sessions.redactor.add_parts(&tokens.sensitive_parts());
         if let Some(id_token) = &grant.id_token {
@@ -759,14 +776,17 @@ impl PlanCheck {
 
     fn check(&self) -> Result<PlanAccount, PlanError> {
         let provider = self.provider;
-        let mut account = self.call(|token| self.sign_in.account(token))?;
         let session = self
             .sessions
             .session(provider)?
             .ok_or(PlanError::NotConnected(provider))?;
+        // A sign-in that lacks the plan's scopes cannot be renewed into
+        // one that has them: only a new sign-in can, so nothing is asked.
         if !self.sessions.granted(self.sign_in.as_ref(), &session) {
+            self.sessions.set_reconnect(provider, true);
             return Err(PlanError::PlanNotGranted(provider));
         }
+        let mut account = self.call(|token| self.sign_in.account(token))?;
         account.name = account.name.or_else(|| identity_name(&session));
         if self.by_user {
             self.call(|token| self.sign_in.prove(token))?;
@@ -1839,7 +1859,7 @@ mod chatgpt_tests {
     #[test]
     fn this_build_offers_no_chatgpt_plan() {
         // The route is built switched off (#571); turning it on is #590.
-        assert!(!CHATGPT_PLAN_ROUTE_ON);
+        const { assert!(!CHATGPT_PLAN_ROUTE_ON) };
         let higgsfield: Arc<dyn PlanSignIn> = Arc::new(FakePlan::default());
         let offered = crate::plan_sign_ins(Arc::clone(&higgsfield), CHATGPT_PLAN_ROUTE_ON);
         assert!(offered.iter().all(|plan| plan.provider() != PLAN));
@@ -1992,6 +2012,29 @@ mod chatgpt_tests {
             "{outcome:?}"
         );
         assert_eq!(app.plan(PLAN).state, PlanState::ReconnectNeeded);
+    }
+
+    #[test]
+    fn a_client_openai_no_longer_knows_is_forgotten_for_a_first_sign_in() {
+        let h = Harness::new();
+        let mut app = h.start();
+        sign_in(&mut app).unwrap().unwrap();
+        *h.plan.account_refusals.lock().unwrap() = 1;
+        h.plan
+            .refreshes
+            .lock()
+            .unwrap()
+            .push_back(Err(SignInFailure::new(
+                SignInFailureKind::ClientRejected,
+                "invalid_client",
+            )));
+        let check = app.plan_check(PLAN).unwrap().run();
+        let outcome = app.record_plan_check(check);
+        assert!(
+            matches!(outcome, Err(PlanError::ReconnectNeeded(PLAN))),
+            "{outcome:?}"
+        );
+        assert_eq!(h.session(&app), None, "the dead client is not kept");
     }
 
     #[test]

@@ -165,10 +165,10 @@ fn now() -> u64 {
 }
 
 /// An ID token signed with a test key.
-fn id_token(key: &str, claims: &Value) -> String {
+fn signed_with(alg: &str, key: &str, claims: &Value) -> String {
     let pkcs8 = std::fs::read(format!("{FIXTURES}/{key}-key.pk8")).unwrap();
     let pair = ring::signature::RsaKeyPair::from_pkcs8(&pkcs8).unwrap();
-    let header = URL_SAFE_NO_PAD.encode(json!({"alg": "RS256", "kid": "test-key-1"}).to_string());
+    let header = URL_SAFE_NO_PAD.encode(json!({"alg": alg, "kid": "test-key-1"}).to_string());
     let claims = URL_SAFE_NO_PAD.encode(claims.to_string());
     let signed = format!("{header}.{claims}");
     let mut signature = vec![0; pair.public().modulus_len()];
@@ -187,12 +187,14 @@ fn id_token(key: &str, claims: &Value) -> String {
 #[derive(Clone)]
 struct Script {
     issuer: Option<String>,
-    audience: String,
+    audience: Value,
+    azp: Option<&'static str>,
+    alg: &'static str,
     nonce: Option<String>,
     expires: u64,
     subject: String,
     key: &'static str,
-    scope: String,
+    scope: Option<String>,
     token_error: Option<(u16, &'static str)>,
 }
 
@@ -201,11 +203,13 @@ impl Script {
         Self {
             issuer: None,
             audience: ISSUED.into(),
+            azp: None,
+            alg: "RS256",
             nonce: None,
             expires: now() + 3_600,
             subject: "user-abc".into(),
             key: "signing",
-            scope: SCOPES.into(),
+            scope: Some(SCOPES.into()),
             token_error: None,
         }
     }
@@ -226,7 +230,7 @@ fn openai(script: Script) -> StandIn {
                     return (status, json!({"error": code}).to_string());
                 }
                 let refreshing = seen.field("grant_type").as_deref() == Some("refresh_token");
-                let claims = json!({
+                let mut claims = json!({
                     "iss": script.issuer.clone().unwrap_or_else(|| url.lock().unwrap().clone()),
                     "aud": script.audience,
                     "sub": script.subject,
@@ -234,18 +238,22 @@ fn openai(script: Script) -> StandIn {
                     "exp": script.expires,
                     "nonce": script.nonce.clone().unwrap_or_else(|| nonce.lock().unwrap().clone()),
                 });
+                if let Some(azp) = script.azp {
+                    claims["azp"] = json!(azp);
+                }
                 let suffix = if refreshing { "2" } else { "1" };
                 (
                     200,
                     json!({
                         "access_token": format!("chatgpt-access-000{suffix}"),
                         "refresh_token": format!("chatgpt-refresh-000{suffix}"),
-                        "id_token": id_token(script.key, &claims),
+                        "id_token": signed_with(script.alg, script.key, &claims),
                         "token_type": "Bearer",
                         "expires_in": 3600,
                         "scope": script.scope,
                     })
-                    .to_string(),
+                    .to_string()
+                    .replace(r#","scope":null"#, ""),
                 )
             }
             "/api/accounts/oauth/revoke" => (200, String::new()),
@@ -458,6 +466,28 @@ fn an_id_token_that_does_not_hold_keeps_nothing() {
             },
         ),
         (
+            "not RS256",
+            Script {
+                alg: "HS256",
+                ..Script::good()
+            },
+        ),
+        (
+            "no algorithm",
+            Script {
+                alg: "none",
+                ..Script::good()
+            },
+        ),
+        (
+            "several audiences, issued to another",
+            Script {
+                audience: json!([ISSUED, "oaiapp_other"]),
+                azp: Some("oaiapp_other"),
+                ..Script::good()
+            },
+        ),
+        (
             "expired",
             Script {
                 expires: now() - 3_600,
@@ -475,12 +505,40 @@ fn an_id_token_that_does_not_hold_keeps_nothing() {
 #[test]
 fn a_sign_in_without_the_plans_scope_is_not_kept() {
     let standin = openai(Script {
-        scope: "openid profile email offline_access".into(),
+        scope: Some("openid profile email offline_access".into()),
         ..Script::good()
     });
     let failure = sign_in(&standin, Some(ISSUED), None).unwrap_err();
     assert_eq!(failure.kind, SignInFailureKind::NotAllowed);
     assert!(failure.detail.contains(PLAN_SCOPE), "{failure:?}");
+}
+
+#[test]
+fn an_answer_without_scope_granted_what_was_asked() {
+    let standin = openai(Script {
+        scope: None,
+        ..Script::good()
+    });
+    let grant = sign_in(&standin, Some(ISSUED), None).unwrap();
+    assert!(grant.tokens.scopes.iter().any(|scope| scope == PLAN_SCOPE));
+}
+
+#[test]
+fn tokens_bardo_will_not_keep_are_handed_back() {
+    let standin = openai(Script {
+        scope: Some("openid profile email offline_access".into()),
+        ..Script::good()
+    });
+    sign_in(&standin, Some(ISSUED), None).unwrap_err();
+    let revoked = standin
+        .seen()
+        .into_iter()
+        .find(|seen| seen.path == "/api/accounts/oauth/revoke")
+        .expect("a revocation");
+    assert_eq!(
+        revoked.field("token").as_deref(),
+        Some("chatgpt-refresh-0001")
+    );
 }
 
 #[test]
