@@ -2481,6 +2481,21 @@ pub enum Text {
     ClaudePlanChooseFile,
     ClaudePlanUseFound,
     ClaudePlanNotSaved,
+    /// Who does the AI work (#570, ADR-0061): the group in Settings.
+    AiProvidersTitle,
+    TextProviderLabel,
+    TextProviderHint,
+    TextProviderOption(bardo_domain::TextProvider),
+    TextModelLabel,
+    TextModelHint,
+    ResearchProviderLabel,
+    ResearchProviderHint,
+    ResearchProviderOption(bardo_domain::ResearchProvider),
+    /// Why Google is not offered for research.
+    ResearchGoogleNotOffered,
+    /// Why a provider cannot be picked yet. Placeholder: `{provider}`.
+    AiChoiceNeedsKey,
+    AiChoiceNotSaved,
     /// The Claude route (#548, ADR-0060): which way Claude text goes.
     ClaudeRouteLabel,
     ClaudeRouteHint,
@@ -6975,6 +6990,22 @@ impl Text {
             Text::ClaudePlanChooseFile => "claude_plan.choose_file",
             Text::ClaudePlanUseFound => "claude_plan.use_found",
             Text::ClaudePlanNotSaved => "claude_plan.not_saved",
+            Text::AiProvidersTitle => "ai_providers.title",
+            Text::TextProviderLabel => "ai_providers.text_label",
+            Text::TextProviderHint => "ai_providers.text_hint",
+            Text::TextProviderOption(provider) => {
+                return format!("ai_providers.text.{}", provider.code()).into();
+            }
+            Text::TextModelLabel => "ai_providers.model_label",
+            Text::TextModelHint => "ai_providers.model_hint",
+            Text::ResearchProviderLabel => "ai_providers.research_label",
+            Text::ResearchProviderHint => "ai_providers.research_hint",
+            Text::ResearchProviderOption(provider) => {
+                return format!("ai_providers.research.{}", provider.code()).into();
+            }
+            Text::ResearchGoogleNotOffered => "ai_providers.research_google_not_offered",
+            Text::AiChoiceNeedsKey => "ai_providers.needs_key",
+            Text::AiChoiceNotSaved => "ai_providers.not_saved",
             Text::ClaudeRouteLabel => "claude_route.label",
             Text::ClaudeRouteHint => "claude_route.hint",
             Text::ClaudeRouteOption(bardo_domain::ClaudeRoute::ApiKey) => "claude_route.api_key",
@@ -10166,11 +10197,30 @@ fn source(language: UiLanguage) -> &'static str {
     }
 }
 
+/// Where a text names who writes Bardo's text (#570).
+const TEXT_PROVIDER: &str = "{text_provider}";
+
+/// The text providers' names, in `TextProvider::ALL` order: brands, the
+/// same in every language.
+const TEXT_PROVIDER_NAMES: [&str; 3] = ["Claude", "OpenAI", "Gemini"];
+
+/// `provider` as people call it.
+pub fn text_provider_name(provider: bardo_domain::TextProvider) -> &'static str {
+    match provider {
+        bardo_domain::TextProvider::Claude => TEXT_PROVIDER_NAMES[0],
+        bardo_domain::TextProvider::OpenAi => TEXT_PROVIDER_NAMES[1],
+        bardo_domain::TextProvider::Google => TEXT_PROVIDER_NAMES[2],
+    }
+}
+
 /// Strings of one language, keyed by dotted path (`app.name`).
 #[derive(Debug, Clone)]
 pub struct Catalog {
     language: UiLanguage,
     strings: BTreeMap<String, String>,
+    /// The name `{text_provider}` stands for in a text that names who
+    /// writes (#570): Claude until the user picks another.
+    text_provider: &'static str,
 }
 
 impl Catalog {
@@ -10182,7 +10232,16 @@ impl Catalog {
             .unwrap_or_else(|e| panic!("locales/{language}.toml is invalid: {e}"));
         let mut strings = BTreeMap::new();
         flatten("", &table, &mut strings);
-        Self { language, strings }
+        Self {
+            language,
+            strings,
+            text_provider: TEXT_PROVIDER_NAMES[0],
+        }
+    }
+
+    /// Names `provider` wherever a text says who writes.
+    pub fn set_text_provider(&mut self, provider: bardo_domain::TextProvider) {
+        self.text_provider = text_provider_name(provider);
     }
 
     pub fn language(&self) -> UiLanguage {
@@ -10199,6 +10258,9 @@ impl Catalog {
     pub fn get(&self, text: Text) -> Cow<'_, str> {
         let key = text.key();
         match self.strings.get(key.as_ref()) {
+            Some(text) if text.contains(TEXT_PROVIDER) => {
+                Cow::Owned(text.replace(TEXT_PROVIDER, self.text_provider))
+            }
             Some(text) => Cow::Borrowed(text.as_str()),
             None => Cow::Owned(key.into_owned()),
         }
@@ -12719,6 +12781,16 @@ mod tests {
             Text::ClaudePlanChooseFile,
             Text::ClaudePlanUseFound,
             Text::ClaudePlanNotSaved,
+            Text::AiProvidersTitle,
+            Text::TextProviderLabel,
+            Text::TextProviderHint,
+            Text::TextModelLabel,
+            Text::TextModelHint,
+            Text::ResearchProviderLabel,
+            Text::ResearchProviderHint,
+            Text::ResearchGoogleNotOffered,
+            Text::AiChoiceNeedsKey,
+            Text::AiChoiceNotSaved,
             Text::ClaudeRouteLabel,
             Text::ClaudeRouteHint,
             Text::ClaudeRoutePlanNeedsCheck,
@@ -12746,6 +12818,8 @@ mod tests {
             Text::JobRanOnPlan,
         ]);
         texts.extend(bardo_domain::ClaudeRoute::ALL.map(Text::ClaudeRouteOption));
+        texts.extend(bardo_domain::TextProvider::ALL.map(Text::TextProviderOption));
+        texts.extend(bardo_domain::ResearchProvider::ALL.map(Text::ResearchProviderOption));
         texts.extend(
             [
                 bardo_domain::ClaudeSignIn::ApiKey,

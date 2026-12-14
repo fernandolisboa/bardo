@@ -123,6 +123,17 @@ You need this key only for video clips or performed clips straight from Kling. K
 4. Copy the key. It shows only this once. Use this API key, not an **Access Key** and **Secret Key** pair: Kling's newer endpoints, the ones Bardo calls, do not take the pair.
 5. Paste it into the **Kling** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
 
+<a id="openai"></a>
+## OpenAI
+
+You need this key only if OpenAI writes Bardo's text or researches on the web. Bardo's OpenAI key is the API's, paid from API credits: a ChatGPT subscription does not pay for it.
+
+1. Open the [OpenAI platform](https://platform.openai.com/) and sign in, or create an account. OpenAI may ask you to verify a phone number.
+2. Add credits: open [Settings › Billing](https://platform.openai.com/settings/organization/billing/overview) for the organization that will own the key and add a balance. The API does not answer without one; you can set a monthly limit on the same pages.
+3. Open [API keys](https://platform.openai.com/api-keys) and create a new secret key. Name it (for example `Bardo`) and pick the project it belongs to. Under permissions, **All** works; with **Restricted**, allow reading the models (the key test lists them) and writing with the model capabilities (the answers and the web search).
+4. Copy the key. It starts with `sk-` and shows only this once.
+5. Paste it into the **OpenAI** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**. Then pick OpenAI under **Who does the AI work**, at the top of the same tab.
+
 <a id="typesafe"></a>
 ## TypeSafe (JEV)
 

@@ -52,6 +52,10 @@ fn a_valid_key_is_valid_for_every_provider() {
 fn an_invalid_key_is_rejected_by_every_provider_with_its_message() {
     let messages = [
         (Provider::Claude, "API key is invalid."),
+        (
+            Provider::OpenAi,
+            "Incorrect API key provided: test-key**********cdef. You can find your API key at https://platform.openai.com/account/api-keys.",
+        ),
         (Provider::ElevenLabs, "Invalid API key"),
         (
             Provider::Gemini,
@@ -373,4 +377,18 @@ fn ureq_transport_posts_json_and_reads_response_headers() {
     assert_eq!(body, r#"{"a":1}"#);
     assert_eq!(response.status, 429);
     assert_eq!(response.header("Retry-After"), Some("20"));
+}
+
+#[test]
+fn an_openai_key_is_checked_on_the_model_list_and_a_restricted_one_is_not_allowed() {
+    let request = check_request(Provider::OpenAi, &key(Provider::OpenAi)).unwrap();
+    assert_eq!(request.url, "https://api.openai.com/v1/models");
+    assert!(
+        request
+            .headers
+            .iter()
+            .any(|(name, value)| name == "authorization" && value == "Bearer test-key-0001-abcdef")
+    );
+    let checked = check(Provider::OpenAi, "openai-restricted");
+    assert_eq!(checked.outcome, KeyCheckOutcome::NotAllowed);
 }

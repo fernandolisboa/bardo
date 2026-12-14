@@ -15,8 +15,9 @@ O Bardo não tem IA própria nem conta para criar. Ele trabalha com as suas cont
 
 - **Claude** escreve roteiros, títulos, descrições, ideias de vídeo, planos de cena e os prompts para os modelos de imagem e vídeo. Você precisa dele para o roteiro, as cenas, as ideias e os textos dos posts.
 - **Plano Claude** pode pagar os textos do Claude com o uso do seu plano Claude (Pro, Max ou Ultra), pelo Claude Code que você mesmo instala e em que faz login. Não usa chave ([Usar o seu plano Claude](claude-plan.md)).
+- **OpenAI** pode escrever todo o texto do Bardo no lugar do Claude, e pesquisar na web, com a sua chave da API da OpenAI. Você só precisa dela se escolher a OpenAI em [Quem faz o trabalho de IA](ai-providers.md).
 - **ElevenLabs** narra, lista as suas vozes (clones incluídos) e compõe a música do vídeo. Você precisa dela para a narração e as vozes das personas, e para a música só se gerar no Bardo (plano pago da ElevenLabs).
-- **Gemini** gera as imagens das cenas (Nano Banana) e clipes de vídeo (Gemini Omni Flash). Você precisa dele para as imagens das cenas e para desenhar a [aparência](personas.md#look) de uma persona e, para os clipes, só se usar os modelos do Google.
+- **Gemini** gera as imagens das cenas (Nano Banana) e clipes de vídeo (Gemini Omni Flash), e pode escrever todo o texto do Bardo no lugar do Claude se você escolher em [Quem faz o trabalho de IA](ai-providers.md). Você precisa dele para as imagens das cenas e para desenhar a [aparência](personas.md#look) de uma persona e, para os clipes, só se usar os modelos do Google.
 - **Higgsfield** gera clipes de vídeo pelos modelos que oferece. Você só precisa dela para clipes, se escolher os modelos dela.
 - **Plano Higgsfield** gera clipes de vídeo pagos com os créditos do seu plano no higgsfield.ai, sem chave de API. Você faz login nele pelo navegador ([abaixo](#higgsfield-plan)).
 - **Kling** gera clipes de vídeo direto dos modelos do próprio Kling (Kling 3.0, 2.6 e 2.5 Turbo), e clipes interpretados com o Kling 3.0 Motion Control ([Captura de atuação](capture.md#kling)). Você só precisa dela se escolher os modelos dele.
@@ -43,6 +44,11 @@ A Higgsfield vende duas coisas separadas: a API, com saldo em dólar e chave (o 
 Depois, escolha um modelo marcado **Plano Higgsfield** para os seus clipes ([Modelo de vídeo](clips.md#model)). Antes de cada clipe, o Bardo pergunta à Higgsfield quanto ele custa em créditos e recusa quando o plano não consegue pagar. Cada clipe é enviado uma vez só: se a resposta se perde no caminho, o Bardo procura o clipe na sua biblioteca da Higgsfield em vez de enviar de novo, e quando a biblioteca não o mostra a cena pede que você confira a biblioteca antes de animá-la de novo. Cada clipe fica registrado em [Custos](bardo:go/costs) pelas tarifas por segundo dos modelos do plano, calculadas a US$ 0,049 por crédito (quanto custa um crédito no plano Plus). Em outro plano, edite essas tarifas em Custos.
 
 O login fica no Gerenciador de Credenciais do Windows, como uma chave, e é renovado sozinho. Se a Higgsfield deixar de aceitá-lo, o campo diz **Login expirado**; clique em **Fazer login de novo** e tente de novo, em [Tarefas](jobs.md), os clipes que pararam por isso. **Encerrar login** esquece o login no Bardo; para encerrar o acesso do Bardo na Higgsfield também, remova-o na sua conta da Higgsfield.
+
+<a id="ai-providers"></a>
+## Quem faz o trabalho de IA
+
+No alto da aba, **Quem faz o trabalho de IA** escolhe quem escreve o texto do Bardo (Claude, OpenAI ou Gemini, com o modelo principal) e, à parte, quem pesquisa na web (Claude ou OpenAI). Os dois são o Claude até você mudar, e um provedor pode ser escolhido depois que a chave dele é salva ([Escolher quem faz o trabalho de IA](ai-providers.md)).
 
 <a id="decision-engine"></a>
 ## Motor de decisão

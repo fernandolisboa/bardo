@@ -232,6 +232,7 @@ impl PlannedCall {
     pub(crate) fn new(provider: Provider, purpose: CostPurpose, calls: u64) -> Self {
         let model = match provider {
             Provider::Claude | Provider::ClaudePlan => bardo_ai::claude::MODEL,
+            Provider::OpenAi => bardo_ai::openai::MODEL,
             Provider::ElevenLabs => bardo_ai::elevenlabs::SPEECH_MODEL,
             Provider::Gemini => bardo_ai::gemini::IMAGE_MODEL,
             Provider::TypeSafe => bardo_ai::jev::MODEL,
@@ -738,18 +739,55 @@ pub(crate) struct PaidCall<'a> {
 }
 
 impl CostBook {
-    /// `call` as the Claude route will send it: a Claude text call is the
-    /// Claude plan's while the plan comes first, or once this thread's job
-    /// is on the plan (#549). Web research stays on the key (#550).
+    /// `call` as it will be sent (#570, #549, #550): a Claude text call
+    /// goes to the chosen text provider, at the model it writes with (its
+    /// quick model for a quick-model call); while Claude writes, it is the
+    /// Claude plan's when the plan comes first or this thread's job is on
+    /// the plan. A web research goes to the chosen research provider, and
+    /// stays on Claude's key whatever the Claude route.
     pub(crate) fn routed(&self, call: &PlannedCall) -> PlannedCall {
+        use bardo_domain::{ResearchProvider, TextModel, TextProvider};
         let mut call = call.clone();
-        if call.provider == Provider::Claude
-            && !call.on_the_web
-            && self.route.now() == bardo_domain::ClaudeRoute::Plan
-        {
+        if call.provider != Provider::Claude {
+            return call;
+        }
+        let choice = self.route.choice.now();
+        if call.on_the_web {
+            if choice.research != ResearchProvider::Claude {
+                call.provider = choice.research.provider();
+                call.model =
+                    Cow::Borrowed(crate::text_choice::research_model(choice.research, &choice));
+            }
+            return call;
+        }
+        if choice.text != TextProvider::Claude {
+            let model = if call.model == bardo_ai::claude::QUICK_MODEL {
+                TextModel::Quick
+            } else {
+                TextModel::Main
+            };
+            call.provider = choice.text.provider();
+            call.model = Cow::Borrowed(crate::text_choice::model_id(
+                choice.text,
+                &choice.text_model,
+                model,
+            ));
+            return call;
+        }
+        if self.route.now() == bardo_domain::ClaudeRoute::Plan {
             call.provider = Provider::ClaudePlan;
         }
         call
+    }
+
+    /// Who researches on the web now (#570).
+    pub(crate) fn research_provider(&self) -> bardo_domain::ResearchProvider {
+        self.route.choice.research()
+    }
+
+    /// The longest answer the chosen text provider can be asked for (#570).
+    pub(crate) fn longest_answer(&self) -> u64 {
+        crate::text_choice::longest_answer(self.route.choice.text())
     }
 
     /// The calls of `calls` that cost money, as the route sends them.
@@ -1058,6 +1096,22 @@ impl CostBook {
         channel: Option<ChannelId>,
         project: Option<VideoProjectId>,
     ) {
+        // A call another text or research provider took (#570) is
+        // recorded there, at its model; the Claude route's own moves are
+        // the failure's to say.
+        // A failure names the provider that was asked; when the choice
+        // changed since, the routed call is another's and is not used.
+        let routed = self.routed(call);
+        let asked_routed = failure
+            .provider
+            .is_none_or(|asked| asked == routed.provider);
+        let call = if matches!(routed.provider, Provider::Claude | Provider::ClaudePlan)
+            || !asked_routed
+        {
+            call
+        } else {
+            &routed
+        };
         let (model, usage) = match &failure.billed {
             Some(billed) => (billed.model.clone(), billed.usage),
             None if failure.kind == ProviderFailureKind::AnswerLost => {

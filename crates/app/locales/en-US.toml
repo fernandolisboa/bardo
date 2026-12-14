@@ -550,6 +550,11 @@ name = "Claude"
 purpose = "Scripts, titles, descriptions and prompts for image and video models."
 placeholder = "sk-ant-…"
 
+[provider.openai]
+name = "OpenAI"
+purpose = "Bardo's text and research on the web, when you pick OpenAI under Who does the AI work above. API credits, not a ChatGPT subscription."
+placeholder = "sk-proj-…"
+
 [provider.elevenlabs]
 name = "ElevenLabs"
 purpose = "Narration, your voices and the video's music. The key needs Text to Speech, Voices (read), Forced Alignment and Music; music needs a paid plan."
@@ -557,7 +562,7 @@ placeholder = "Your ElevenLabs API key"
 
 [provider.gemini]
 name = "Gemini"
-purpose = "Images (Nano Banana) and video clips (Gemini Omni Flash), from Google AI Studio."
+purpose = "Images (Nano Banana), video clips (Gemini Omni Flash) and, when you pick Gemini under Who does the AI work above, Bardo's text. From Google AI Studio."
 placeholder = "Your Gemini API key"
 
 [provider.higgsfield]
@@ -687,7 +692,7 @@ style_without_themes = "This style has no Themes section to suggest from. Write 
 style_holds_name = "This style's Themes section holds a name the style keeps out. Remove it, or allow it in Themes, on Styles first."
 
 [themes.error.missing_key]
-claude = "Save a Claude key under Settings to have ideas proposed."
+claude = "Save a {text_provider} key under Settings to have ideas proposed."
 typesafe = "Save a TypeSafe key under Settings to have ideas ranked."
 
 [themes.in_line]
@@ -821,7 +826,7 @@ reject = "Keep current"
 [script.error]
 missing = "Generate a script first."
 nothing_to_review = "There is no new script to review."
-missing_key = "Save a Claude key under Settings to generate scripts."
+missing_key = "Save a {text_provider} key under Settings to generate scripts."
 busy = "A script is already being written for this project, or a cancelled job is still stopping."
 not_saved = "Could not save the script. Try again."
 text_required = "The script cannot be empty."
@@ -997,7 +1002,7 @@ model_label = "Take model"
 model_channel = "{model} (channel)"
 busy = "Something is already being made for this take, or a cancelled job is still stopping."
 pending = "The provider took this take's request. Check again before making another: it may still finish and bill it."
-missing_claude_key = "Save a Claude key under Settings to write take prompts."
+missing_claude_key = "Save a {text_provider} key under Settings to write take prompts."
 missing_higgsfield_key = "Save a Higgsfield key under Settings to make performed clips."
 missing_byteplus_key = "Save the BytePlus ModelArk fields under Settings to make performed clips."
 nothing = "Nothing was made for this take yet."
@@ -1249,7 +1254,7 @@ composed = "This scene's picture is composed by Bardo and never goes to a model.
 out_of_date = "The scene's image or clip changed since this was proposed. Send your request again."
 already_used = "You already used what this reply made."
 no_option = "That option is gone; the scenes may have been planned again."
-missing_key = "Save a Claude key under Settings to use the scene chat."
+missing_key = "Save a {text_provider} key under Settings to use the scene chat."
 not_saved = "Could not save the message. Try again."
 no_clip = "Animate this scene first; the chat adjusts its clip."
 pending_clip = "A new clip waits for review. Use it or keep the current one first."
@@ -1318,7 +1323,7 @@ no_narration = "Generate or import the narration first; scenes are timed on it."
 no_plan = "Plan the scenes first."
 narration_too_long = "This narration is too long to plan at once: its plan may not fit in one answer, and an answer that is cut is paid for and lost. Use a shorter narration or split the video into more than one."
 scene_not_found = "That scene is gone; the scenes may have been planned again."
-missing_claude_key = "Save a Claude key under Settings to plan scenes."
+missing_claude_key = "Save a {text_provider} key under Settings to plan scenes."
 missing_gemini_key = "Save a Gemini key under Settings to generate images and Google clips."
 busy = "Scenes, images or clips are already being made for this project, or a cancelled job is still stopping."
 narration_busy = "A narration is being made for this project. Wait for it, or cancel it on the Jobs panel: scenes planned, drawn or animated now would be out of date as soon as it is ready."
@@ -1557,7 +1562,7 @@ from_description = "From your description: {description}"
 not_loaded = "Could not load the look. Choose the persona again to retry."
 
 [persona.look.error]
-missing_claude_key = "Save a Claude key under Settings to draw a look."
+missing_claude_key = "Save a {text_provider} key under Settings to draw a look."
 missing_image_key = "Save a Gemini key under Settings to draw a look."
 busy = "This persona's look is already being drawn, or a cancelled job is still stopping."
 nothing_waiting = "No drawing is waiting for review."
@@ -2151,7 +2156,7 @@ discarded = "Track discarded."
 
 [music.error]
 missing = "Generate a music prompt first."
-missing_key = "Save a Claude key under Settings to generate the music prompt."
+missing_key = "Save a {text_provider} key under Settings to generate the music prompt."
 busy = "The music prompt is already being written for this project, or a cancelled job is still stopping."
 not_saved = "Could not save the music prompt. Try again."
 text_required = "The music prompt cannot be empty."
@@ -2621,7 +2626,7 @@ while_rendering = "Wait for the render to finish before exporting."
 not_loaded = "Couldn't load the publishing stage. Try again."
 
 [metadata.error]
-missing_key = "Save your Claude key under Settings to write the metadata."
+missing_key = "Save your {text_provider} key under Settings to write the metadata."
 busy = "The metadata is already being written, or a cancelled job is still stopping."
 missing = "This network has no metadata yet. Write it first."
 not_saved = "Couldn't save the metadata. Try again."
@@ -3103,6 +3108,28 @@ sign_in_refused = "Anthropic refused this sign-in. Run claude auth login in a te
 limit_reached = "Your plan's usage limit is reached right now. Check again after it resets."
 model_missing = "Your plan doesn't include the model Bardo checks with."
 failed = "Claude Code ended with an error. Try again; Bardo's log has what it said."
+
+[ai_providers]
+title = "Who does the AI work"
+text_label = "Text"
+text_hint = "Who writes Bardo's text: scripts, scene plans, prompts, titles and everything else written. Claude is the default; OpenAI and Gemini can be picked once their key is saved. Templates were tuned on Claude, so check what another provider writes. A provider that fails or has no key fails the job with its reason: Bardo never sends the request to another one."
+model_label = "Main model"
+model_hint = "The model every text task is written with. Ask Bardo uses the provider's quick model when you picked the quick one there. Prices differ: see the estimate before each job, and Costs after."
+research_label = "Research on the web"
+research_hint = "Who researches on the web for dossiers and product sheets: Claude with its API key (never the plan), or OpenAI with its key. A setting of its own: choosing who writes doesn't change it."
+research_google_not_offered = "Gemini doesn't research in Bardo: Google takes no limit on how much a research searches and reads, so its cost would have no ceiling."
+needs_key = "Save a {provider} key under API keys below first."
+not_saved = "Couldn't keep this choice. Try again."
+
+[ai_providers.text]
+claude = "Claude"
+openai = "OpenAI"
+google = "Gemini"
+
+[ai_providers.research]
+claude = "Claude"
+openai = "OpenAI"
+google = "Gemini"
 
 [claude_route]
 label = "Claude route"
@@ -4290,6 +4317,8 @@ style_render_line = "Render line"
 style_menu = "A style's actions"
 analysis_limit = "Analysis limit"
 claude_route = "Claude route"
+text_provider = "Who writes the text"
+research_provider = "Who researches on the web"
 script_dossier_check = "Dossier check"
 appearance_help_model = "Ask Bardo"
 scene_found = "What it shows"
@@ -4311,6 +4340,8 @@ style_render_line = "What a learned style sets for the render of the videos that
 style_menu = "The ⋯ button beside a learned style's name: Delete, which first shows where the style is used; Bring into the project for a global style; Export to another project, Make global, Unlink and Save to file; and, to bring a style in, Import from another project and Open item file."
 analysis_limit = "The most minutes of one reference video Bardo analyses when it learns a style. A longer video is analysed as an excerpt of this length."
 claude_route = "Which way Bardo's Claude text goes: the API key, paid in dollars, or your Claude plan through your Claude Code. The plan can be picked once its check passes."
+text_provider = "Who writes Bardo's text: Claude, OpenAI or Gemini, and, for OpenAI and Gemini, the main model. Another provider can be picked once its key is saved; nothing is ever sent to a provider you didn't pick."
+research_provider = "Who researches on the web for dossiers and product sheets: Claude or OpenAI, each with its own API key. Gemini doesn't research in Bardo."
 script_dossier_check = "Ties what the script states to the dossier's confirmed entries and lists the statements none backs, and the myths told as fact. It locks nothing. Shown on a video whose dossier was started."
 appearance_help_model = "Which model answers your questions about Bardo: the quick one, for a fraction of a cent, or the one Bardo writes everything else with. Each question shows its price before you ask."
 themes_in_line = "Proposes new ideas in the territory of a learned style's Themes section, never retelling a reference video's subject. Shown when a style of the project, or a global one, has a Themes section."
@@ -4654,7 +4685,7 @@ write_stopped = "The thumbnail was not written."
 draw_stopped = "The background was not drawn."
 
 [thumbnail.error]
-missing_key = "Save a Claude key under Settings to write the thumbnail."
+missing_key = "Save a {text_provider} key under Settings to write the thumbnail."
 draw_missing_key = "Save a Gemini key under Settings to draw the background."
 busy = "The thumbnail is already being written or drawn, or a cancelled job is still stopping."
 no_prompt = "Write a background prompt first."
@@ -4689,7 +4720,7 @@ stopped = "The chapters were not written."
 no_narration = "Make the narration first: chapters start at its sentences."
 missing = "Write the chapters first."
 cannot_move = "The chapter cannot move there: the first stays at the start, and chapters keep their order."
-missing_key = "Save a Claude key under Settings to write the chapters."
+missing_key = "Save a {text_provider} key under Settings to write the chapters."
 busy = "The chapters are already being written for this project, or a cancelled job is still stopping."
 not_saved = "Could not save the chapters. Try again."
 title_required = "A chapter needs a title."
@@ -5034,7 +5065,7 @@ none = "No research has read the web for this product yet."
 
 [sheet.error]
 none = "The product has no sheet yet."
-missing_key = "Add your Claude key in Settings to research the product or write its sheet."
+missing_key = "Add the keys of your research and text providers in Settings to research the product or write its sheet."
 busy = "The sheet is being filled, or a cancelled run is still stopping. It can be changed when the run ends."
 not_saved = "The sheet could not be saved."
 
@@ -5088,7 +5119,7 @@ archived = "This product is archived, so it takes no new ads. Restore it to prop
 channel = "There is no channel yet. Create one under Channels: an ad is made for a channel's audience."
 
 [ad_angles.error.missing_key]
-claude = "Save a Claude key under Settings to have angles proposed."
+claude = "Save a {text_provider} key under Settings to have angles proposed."
 typesafe = "Save a TypeSafe key under Settings to have angles ranked."
 
 [brief.error]
@@ -5473,7 +5504,7 @@ kept_notice = "Concept image kept."
 
 [product.concept.error]
 not_offered = "A concept image is drawn only for a product of kind Idea with no image of its own."
-claude_key = "Add a Claude key in Settings to draw a concept image: Claude writes its prompt."
+claude_key = "Add a {text_provider} key in Settings to draw a concept image: {text_provider} writes its prompt."
 image_key = "Add a Gemini key in Settings to draw a concept image."
 busy = "A concept image is already being drawn for this product."
 nothing_waiting = "No concept image is waiting for review."
@@ -6441,7 +6472,7 @@ start_invalid = "Type the start as minutes and seconds, like 1:30."
 missing_key = "The analysis uses Google's Gemini API. Save a Gemini key under Settings first."
 nothing_to_analyse = "Every reference video of this style is analysed."
 not_saved = "Could not save the reference video."
-missing_writing_key = "Bardo writes the style with Claude. Save a Claude key under Settings first."
+missing_writing_key = "Bardo writes the style with {text_provider}. Save a {text_provider} key under Settings first."
 not_youtube = "Bardo reads YouTube addresses only."
 link_twice = "This YouTube video is already on the list or among this style's reference videos."
 nothing_to_write = "Bardo writes a style from its analyses: add a reference video and have it analysed first."
@@ -6607,7 +6638,7 @@ row = "Ask Bardo"
 up_to = "up to {amount}"
 price_unknown = "price unknown"
 on_plan = "on your Claude plan"
-no_key = "Add a Claude key to ask. A project's own key is not used for help."
+no_key = "Add a {text_provider} key to ask. A project's own key is not used for help."
 open_keys = "Open {place}"
 busy = "Another question is being answered. Wait for it, or stop it on its page."
 saved = "Your earlier answer · free"
@@ -6624,7 +6655,7 @@ show_answer = "Show the answer"
 
 [help_model]
 title = "Ask Bardo"
-hint = "Ask Bardo answers how to use Bardo from its guide, paid with the app's Claude key. Each question shows its price before you ask."
+hint = "Ask Bardo answers how to use Bardo from its guide, paid with the app's {text_provider} key. Each question shows its price before you ask."
 not_saved = "Couldn't save the setting. Try again."
 
 [help_model.name]
@@ -6735,7 +6766,7 @@ question_too_long = "Use at most 200 characters for a question."
 questions_full = "The dossier holds 30 questions. Remove one first."
 question_not_found = "That question is gone; the list shows the dossier as it is now."
 busy = "The dossier is being researched or its story bible written. It can be edited again when the run ends, or once you stop it."
-missing_key = "Save a Claude key under Settings to research the dossier or write its story bible."
+missing_key = "Save the keys of your research and text providers under Settings to research the dossier or write its story bible."
 nothing_to_research = "Only Fiction is ticked, and fiction is not researched. Tick Real facts or Myths and legends to research."
 instruction_too_long = "Use at most 300 characters for the instruction."
 not_loaded = "The dossier could not be loaded."
@@ -7145,7 +7176,7 @@ look_placeholder = "How it looks, in English"
 [review.error]
 nothing = "No waiting candidate is left to review."
 running = "The candidates of this video are being reviewed already."
-missing_key = "Save a Claude key under Settings to review the candidates."
+missing_key = "Save a {text_provider} key under Settings to review the candidates."
 not_yet = "That candidate has not been reviewed yet."
 look_too_long = "A look line holds at most 200 characters."
 

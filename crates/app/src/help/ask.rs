@@ -135,13 +135,22 @@ impl Bardo {
 
     /// The most `sent` can cost with the help model: what the *Ask Bardo*
     /// row shows and the budget is checked against. `None` when the model
-    /// has no rate. Nothing when the Claude plan writes first (#548).
+    /// has no rate. Nothing when Claude writes on the Claude plan first (#548).
     pub fn help_bound(&self, sent: &HelpSent) -> Result<Option<Money>, RepositoryError> {
-        if self.profile.claude_route == bardo_domain::ClaudeRoute::Plan {
+        let choice = self.ai_choice();
+        if choice.text == bardo_domain::TextProvider::Claude
+            && self.profile.claude_route == bardo_domain::ClaudeRoute::Plan
+        {
             return Ok(Some(Money::ZERO));
         }
+        // Priced at the model of the provider that writes (#570).
+        let model = crate::text_choice::model_id(
+            choice.text,
+            &choice.text_model,
+            self.profile.help_model.text_model(),
+        );
         let rates = self.cost_book.rates()?;
-        Ok(self.help_estimate(sent).bound(&rates, self.help_model_id()))
+        Ok(self.help_estimate(sent).bound(&rates, model))
     }
 
     /// The calls of a question at their largest, the first `skip` left

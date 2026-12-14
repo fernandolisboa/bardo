@@ -550,6 +550,11 @@ name = "Claude"
 purpose = "Roteiros, títulos, descrições e prompts para modelos de imagem e vídeo."
 placeholder = "sk-ant-…"
 
+[provider.openai]
+name = "OpenAI"
+purpose = "Os textos do Bardo e a pesquisa na web, quando você escolhe a OpenAI em Quem faz o trabalho de IA, acima. Créditos da API, não uma assinatura do ChatGPT."
+placeholder = "sk-proj-…"
+
 [provider.elevenlabs]
 name = "ElevenLabs"
 purpose = "Narração, as suas vozes e a música do vídeo. A chave precisa de Text to Speech, Voices (leitura), Forced Alignment e Music; a música exige um plano pago."
@@ -557,7 +562,7 @@ placeholder = "Sua chave de API da ElevenLabs"
 
 [provider.gemini]
 name = "Gemini"
-purpose = "Imagens (Nano Banana) e clipes de vídeo (Gemini Omni Flash), pelo Google AI Studio."
+purpose = "Imagens (Nano Banana), clipes de vídeo (Gemini Omni Flash) e, quando você escolhe o Gemini em Quem faz o trabalho de IA, acima, os textos do Bardo. Pelo Google AI Studio."
 placeholder = "Sua chave de API do Gemini"
 
 [provider.higgsfield]
@@ -687,7 +692,7 @@ style_without_themes = "Este estilo não tem seção Temas para sugerir. Escreva
 style_holds_name = "A seção Temas deste estilo tem um nome que o estilo deixa de fora. Tire-o, ou permita-o em Temas, em Estilos antes."
 
 [themes.error.missing_key]
-claude = "Salve uma chave do Claude em Configurações para receber ideias."
+claude = "Salve uma chave do {text_provider} em Configurações para receber ideias."
 typesafe = "Salve uma chave da TypeSafe em Configurações para ranquear as ideias."
 
 [themes.in_line]
@@ -821,7 +826,7 @@ reject = "Manter o atual"
 [script.error]
 missing = "Gere um roteiro primeiro."
 nothing_to_review = "Não há roteiro novo para revisar."
-missing_key = "Salve uma chave do Claude em Configurações para gerar roteiros."
+missing_key = "Salve uma chave do {text_provider} em Configurações para gerar roteiros."
 busy = "Já há um roteiro sendo escrito para este projeto, ou uma tarefa cancelada ainda está parando."
 not_saved = "Não foi possível salvar o roteiro. Tente de novo."
 text_required = "O roteiro não pode ficar vazio."
@@ -997,7 +1002,7 @@ model_label = "Modelo de tomada"
 model_channel = "{model} (do canal)"
 busy = "Já há algo sendo feito para esta tomada, ou uma tarefa cancelada ainda está parando."
 pending = "O provedor recebeu o pedido desta tomada. Verifique de novo antes de fazer outro: ele ainda pode terminar e cobrar."
-missing_claude_key = "Salve uma chave do Claude em Configurações para escrever os prompts das tomadas."
+missing_claude_key = "Salve uma chave do {text_provider} em Configurações para escrever os prompts das tomadas."
 missing_higgsfield_key = "Salve uma chave do Higgsfield em Configurações para fazer clipes interpretados."
 missing_byteplus_key = "Salve os campos do BytePlus ModelArk em Configurações para fazer clipes interpretados."
 nothing = "Nada foi feito para esta tomada ainda."
@@ -1249,7 +1254,7 @@ composed = "A imagem desta cena é composta pelo Bardo e nunca vai para um model
 out_of_date = "A imagem ou o clipe da cena mudou desde esta proposta. Envie seu pedido de novo."
 already_used = "Você já usou o que esta resposta fez."
 no_option = "Essa opção não existe mais; as cenas podem ter sido planejadas de novo."
-missing_key = "Salve uma chave do Claude em Configurações para usar o chat da cena."
+missing_key = "Salve uma chave do {text_provider} em Configurações para usar o chat da cena."
 not_saved = "Não foi possível salvar a mensagem. Tente de novo."
 no_clip = "Anime esta cena primeiro; o chat ajusta o clipe."
 pending_clip = "Um novo clipe espera revisão. Use-o ou mantenha o atual antes."
@@ -1318,7 +1323,7 @@ no_narration = "Gere ou importe a narração primeiro; as cenas são cronometrad
 no_plan = "Planeje as cenas primeiro."
 narration_too_long = "Esta narração é longa demais para planejar de uma vez: o plano pode não caber numa resposta, e uma resposta cortada é paga e perdida. Use uma narração mais curta ou divida o vídeo em mais de um."
 scene_not_found = "Essa cena não existe mais; as cenas podem ter sido planejadas de novo."
-missing_claude_key = "Salve uma chave do Claude em Configurações para planejar cenas."
+missing_claude_key = "Salve uma chave do {text_provider} em Configurações para planejar cenas."
 missing_gemini_key = "Salve uma chave do Gemini em Configurações para gerar imagens e clipes do Google."
 busy = "Já há cenas, imagens ou clipes sendo gerados para este projeto, ou uma tarefa cancelada ainda está parando."
 narration_busy = "Há uma narração sendo feita para este projeto. Espere terminar, ou cancele no painel Tarefas: cenas planejadas, desenhadas ou animadas agora ficariam desatualizadas assim que ela ficasse pronta."
@@ -1529,7 +1534,7 @@ description_placeholder = "ex.: uma faroleira de uns sessenta anos, trança gris
 draw = "Desenhar"
 draw_again = "Desenhar de novo"
 draw_hint = "O Claude escreve o prompt da imagem com a versão {n} do modelo de prompt de aparência, só para personagens originais, e o Nano Banana desenha em formato vertical 2:3. As duas chamadas ficam registradas em Custos."
-drawing = "Desenhando a aparência: o Claude escreve o prompt e o Nano Banana desenha."
+drawing = "Desenhando a aparência: o {text_provider} escreve o prompt e o Nano Banana desenha."
 declined = "Não desenhada: {reason}"
 failed = "O desenho não terminou. O painel de Tarefas tem os detalhes."
 stopped = "O desenho foi interrompido."
@@ -1557,7 +1562,7 @@ from_description = "A partir da sua descrição: {description}"
 not_loaded = "Não foi possível carregar a aparência. Escolha a persona de novo para tentar outra vez."
 
 [persona.look.error]
-missing_claude_key = "Salve uma chave do Claude em Configurações para desenhar uma aparência."
+missing_claude_key = "Salve uma chave do {text_provider} em Configurações para desenhar uma aparência."
 missing_image_key = "Salve uma chave do Gemini em Configurações para desenhar uma aparência."
 busy = "A aparência desta persona já está sendo desenhada, ou uma tarefa cancelada ainda está parando."
 nothing_waiting = "Nenhum desenho está esperando revisão."
@@ -2151,7 +2156,7 @@ discarded = "Faixa descartada."
 
 [music.error]
 missing = "Gere um prompt de música primeiro."
-missing_key = "Salve uma chave do Claude em Configurações para gerar o prompt de música."
+missing_key = "Salve uma chave do {text_provider} em Configurações para gerar o prompt de música."
 busy = "Já há um prompt de música sendo escrito para este projeto, ou uma tarefa cancelada ainda está parando."
 not_saved = "Não foi possível salvar o prompt de música. Tente de novo."
 text_required = "O prompt de música não pode ficar vazio."
@@ -2620,7 +2625,7 @@ while_rendering = "Espere o render terminar antes de exportar."
 not_loaded = "Não foi possível carregar a etapa de publicação. Tente de novo."
 
 [metadata.error]
-missing_key = "Salve sua chave do Claude em Configurações para escrever os metadados."
+missing_key = "Salve sua chave do {text_provider} em Configurações para escrever os metadados."
 busy = "Os metadados já estão sendo escritos, ou uma tarefa cancelada ainda está parando."
 missing = "Esta rede ainda não tem metadados. Escreva-os primeiro."
 not_saved = "Não foi possível salvar os metadados. Tente de novo."
@@ -3102,6 +3107,28 @@ sign_in_refused = "A Anthropic recusou este login. Rode claude auth login em um 
 limit_reached = "O limite de uso do seu plano foi atingido agora. Confira de novo depois que ele renovar."
 model_missing = "O seu plano não inclui o modelo com que o Bardo confere."
 failed = "O Claude Code terminou com um erro. Tente de novo; o log do Bardo tem o que ele disse."
+
+[ai_providers]
+title = "Quem faz o trabalho de IA"
+text_label = "Texto"
+text_hint = "Quem escreve o texto do Bardo: roteiros, planos de cenas, prompts, títulos e tudo o que é escrito. O Claude é o padrão; OpenAI e Gemini podem ser escolhidos depois que a chave deles é salva. Os modelos de texto foram afinados no Claude, então confira o que outro provedor escreve. Um provedor que falha ou não tem chave falha o job com o motivo: o Bardo nunca manda o pedido para outro."
+model_label = "Modelo principal"
+model_hint = "O modelo com que toda tarefa de texto é escrita. O Pergunte ao Bardo usa o modelo rápido do provedor quando você escolheu o rápido lá. Os preços mudam: veja a estimativa antes de cada tarefa e Custos depois."
+research_label = "Pesquisa na web"
+research_hint = "Quem pesquisa na web para dossiês e fichas de produto: o Claude com a chave da API (nunca o plano) ou a OpenAI com a chave dela. É uma configuração própria: escolher quem escreve não muda ela."
+research_google_not_offered = "O Gemini não pesquisa no Bardo: o Google não aceita limite de quanto uma pesquisa busca e lê, então o custo dela não teria teto."
+needs_key = "Salve primeiro uma chave para {provider} em Chaves de API, abaixo."
+not_saved = "Não deu para guardar essa escolha. Tente de novo."
+
+[ai_providers.text]
+claude = "Claude"
+openai = "OpenAI"
+google = "Gemini"
+
+[ai_providers.research]
+claude = "Claude"
+openai = "OpenAI"
+google = "Gemini"
 
 [claude_route]
 label = "Rota do Claude"
@@ -3611,7 +3638,7 @@ body = "O que o modelo de tomada recebe desta tomada, montado aqui de graça dep
 
 [tour.capture.performed]
 title = "O clipe interpretado"
-body = "O modelo de tomada faz a persona interpretar a tomada aprovada: o Claude escreve o prompt, checagens grátis dizem o que corrigir antes, um rascunho vem quando o modelo faz um (opcional quando a versão final é uma tomada nova), depois a versão final. Assista a cada um com a voz da tomada; Usar adiciona a versão final à aba Mídia do editor."
+body = "O modelo de tomada faz a persona interpretar a tomada aprovada: o {text_provider} escreve o prompt, checagens grátis dizem o que corrigir antes, um rascunho vem quando o modelo faz um (opcional quando a versão final é uma tomada nova), depois a versão final. Assista a cada um com a voz da tomada; Usar adiciona a versão final à aba Mídia do editor."
 
 [tour.capture.remove]
 title = "Remova"
@@ -4289,6 +4316,8 @@ style_render_line = "Linha de renderização"
 style_menu = "Ações do estilo"
 analysis_limit = "Limite de análise"
 claude_route = "Rota do Claude"
+text_provider = "Quem escreve os textos"
+research_provider = "Quem pesquisa na web"
 script_dossier_check = "Checagem do dossiê"
 appearance_help_model = "Pergunte ao Bardo"
 scene_found = "O que mostra"
@@ -4310,6 +4339,8 @@ style_render_line = "O que um estilo aprendido define para a renderização dos 
 style_menu = "O botão ⋯ ao lado do nome de um estilo aprendido: Excluir, que antes mostra onde o estilo é usado; Trazer para o projeto, em um estilo global; Exportar para outro projeto, Tornar global, Desvincular e Salvar em arquivo; e, para trazer um estilo, Importar de outro projeto e Abrir arquivo de item."
 analysis_limit = "O máximo de minutos de um vídeo de referência que o Bardo analisa ao aprender um estilo. Um vídeo mais longo é analisado como um trecho com essa duração."
 claude_route = "Por onde vão os textos do Claude no Bardo: a chave de API, paga em dólares, ou o seu plano Claude pelo seu Claude Code. O plano pode ser escolhido depois que a conferência dele passa."
+text_provider = "Quem escreve os textos do Bardo: Claude, OpenAI ou Gemini e, para OpenAI e Gemini, o modelo principal. Outro provedor pode ser escolhido depois que a chave dele é salva; nada é enviado a um provedor que você não escolheu."
+research_provider = "Quem pesquisa na web para dossiês e fichas de produto: Claude ou OpenAI, cada um com a própria chave de API. O Gemini não pesquisa no Bardo."
 script_dossier_check = "Liga o que o roteiro diz às entradas confirmadas do dossiê e lista o que nenhuma sustenta e os mitos contados como fato. Não trava nada. Aparece em um vídeo cujo dossiê foi iniciado."
 appearance_help_model = "Qual modelo responde suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou aquele com que o Bardo escreve todo o resto. Cada pergunta mostra o preço antes de você perguntar."
 themes_in_line = "Propõe ideias novas no território da seção Temas de um estilo aprendido, sem recontar o assunto de um vídeo de referência. Aparece quando um estilo do projeto, ou um global, tem seção Temas."
@@ -4653,7 +4684,7 @@ write_stopped = "A miniatura não foi escrita."
 draw_stopped = "O fundo não foi desenhado."
 
 [thumbnail.error]
-missing_key = "Salve uma chave do Claude em Configurações para escrever a miniatura."
+missing_key = "Salve uma chave do {text_provider} em Configurações para escrever a miniatura."
 draw_missing_key = "Salve uma chave do Gemini em Configurações para desenhar o fundo."
 busy = "A miniatura já está sendo escrita ou desenhada, ou uma tarefa cancelada ainda está parando."
 no_prompt = "Escreva um prompt de fundo antes."
@@ -4688,7 +4719,7 @@ stopped = "Os capítulos não foram escritos."
 no_narration = "Gere a narração antes: os capítulos começam nas frases dela."
 missing = "Escreva os capítulos antes."
 cannot_move = "O capítulo não pode ir para lá: o primeiro fica no início e os capítulos mantêm a ordem."
-missing_key = "Salve uma chave do Claude em Configurações para escrever os capítulos."
+missing_key = "Salve uma chave do {text_provider} em Configurações para escrever os capítulos."
 busy = "Os capítulos já estão sendo escritos para este projeto, ou uma tarefa cancelada ainda está parando."
 not_saved = "Não foi possível salvar os capítulos. Tente de novo."
 title_required = "O capítulo precisa de um título."
@@ -5033,7 +5064,7 @@ none = "Nenhuma pesquisa leu a web para este produto ainda."
 
 [sheet.error]
 none = "O produto ainda não tem ficha."
-missing_key = "Adicione sua chave do Claude em Configurações para pesquisar o produto ou escrever a ficha."
+missing_key = "Adicione as chaves dos seus provedores de pesquisa e de texto em Configurações para pesquisar o produto ou escrever a ficha."
 busy = "A ficha está sendo preenchida, ou uma execução cancelada ainda está parando. Ela pode ser alterada quando a execução terminar."
 not_saved = "Não foi possível salvar a ficha."
 
@@ -5087,7 +5118,7 @@ archived = "Este produto está arquivado, então não recebe anúncios novos. Re
 channel = "Ainda não há nenhum canal. Crie um em Canais: um anúncio é feito para o público de um canal."
 
 [ad_angles.error.missing_key]
-claude = "Salve uma chave do Claude em Configurações para receber ângulos."
+claude = "Salve uma chave do {text_provider} em Configurações para receber ângulos."
 typesafe = "Salve uma chave da TypeSafe em Configurações para ranquear os ângulos."
 
 [brief.error]
@@ -5472,7 +5503,7 @@ kept_notice = "Imagem de conceito mantida."
 
 [product.concept.error]
 not_offered = "Uma imagem de conceito só é desenhada para um produto do tipo Ideia sem imagem própria."
-claude_key = "Adicione uma chave do Claude em Configurações para desenhar uma imagem de conceito: o Claude escreve o prompt."
+claude_key = "Adicione uma chave do {text_provider} em Configurações para desenhar uma imagem de conceito: o {text_provider} escreve o prompt."
 image_key = "Adicione uma chave do Gemini em Configurações para desenhar uma imagem de conceito."
 busy = "Uma imagem de conceito já está sendo desenhada para este produto."
 nothing_waiting = "Nenhuma imagem de conceito está esperando revisão."
@@ -6440,7 +6471,7 @@ start_invalid = "Digite o início em minutos e segundos, como 1:30."
 missing_key = "A análise usa a API Gemini do Google. Salve antes uma chave do Gemini em Configurações."
 nothing_to_analyse = "Todos os vídeos de referência deste estilo já foram analisados."
 not_saved = "Não foi possível salvar o vídeo de referência."
-missing_writing_key = "O Bardo escreve o estilo com o Claude. Salve uma chave do Claude em Configurações primeiro."
+missing_writing_key = "O Bardo escreve o estilo com o {text_provider}. Salve uma chave do {text_provider} em Configurações primeiro."
 not_youtube = "O Bardo lê apenas endereços do YouTube."
 link_twice = "Este vídeo do YouTube já está na lista ou entre os vídeos de referência deste estilo."
 nothing_to_write = "O Bardo escreve um estilo a partir das análises: adicione um vídeo de referência e deixe que ele seja analisado primeiro."
@@ -6606,7 +6637,7 @@ row = "Pergunte ao Bardo"
 up_to = "até {amount}"
 price_unknown = "preço desconhecido"
 on_plan = "no seu plano do Claude"
-no_key = "Adicione uma chave do Claude para perguntar. A chave própria de um projeto não é usada na ajuda."
+no_key = "Adicione uma chave do {text_provider} para perguntar. A chave própria de um projeto não é usada na ajuda."
 open_keys = "Abrir {place}"
 busy = "Outra pergunta está sendo respondida. Aguarde ou pare-a na página dela."
 saved = "Sua resposta anterior · grátis"
@@ -6623,7 +6654,7 @@ show_answer = "Ver a resposta"
 
 [help_model]
 title = "Pergunte ao Bardo"
-hint = "O Pergunte ao Bardo responde como usar o Bardo a partir do guia, pago com a chave do Claude do app. Cada pergunta mostra o preço antes de você perguntar."
+hint = "O Pergunte ao Bardo responde como usar o Bardo a partir do guia, pago com a chave do {text_provider} do app. Cada pergunta mostra o preço antes de você perguntar."
 not_saved = "Não foi possível salvar o ajuste. Tente de novo."
 
 [help_model.name]
@@ -6734,7 +6765,7 @@ question_too_long = "Use no máximo 200 caracteres numa pergunta."
 questions_full = "O dossiê guarda 30 perguntas. Remova uma primeiro."
 question_not_found = "Essa pergunta não existe mais; a lista mostra o dossiê como ele está agora."
 busy = "O dossiê está sendo pesquisado ou sua bíblia da história está sendo escrita. Ele pode ser editado de novo quando a execução terminar ou depois que você a parar."
-missing_key = "Salve uma chave do Claude em Configurações para pesquisar o dossiê ou escrever a bíblia da história."
+missing_key = "Salve as chaves dos seus provedores de pesquisa e de texto em Configurações para pesquisar o dossiê ou escrever a bíblia da história."
 nothing_to_research = "Só Ficção está marcada, e ficção não é pesquisada. Marque Fatos reais ou Mitos e lendas para pesquisar."
 instruction_too_long = "Use no máximo 300 caracteres na instrução."
 not_loaded = "Não foi possível carregar o dossiê."
@@ -7144,7 +7175,7 @@ look_placeholder = "Como ele é, em inglês"
 [review.error]
 nothing = "Não há candidato aguardando revisão."
 running = "Os candidatos deste vídeo já estão sendo revisados."
-missing_key = "Salve uma chave do Claude em Configurações para revisar os candidatos."
+missing_key = "Salve uma chave do {text_provider} em Configurações para revisar os candidatos."
 not_yet = "Esse candidato ainda não foi revisado."
 look_too_long = "A aparência tem no máximo 200 caracteres."
 

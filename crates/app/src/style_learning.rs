@@ -1194,7 +1194,7 @@ fn writing_failed(failure: &ProviderFailure) -> JobFailure {
     if failure.billed.is_some() && kind.is_transient() {
         kind = JobFailureKind::RequestFailed;
     }
-    JobFailure::new(kind, format!("Claude: {}", failure.detail))
+    JobFailure::new(kind, crate::text_choice::failed_detail(failure))
 }
 
 /// The writing an answer holds, or why it is not a style.

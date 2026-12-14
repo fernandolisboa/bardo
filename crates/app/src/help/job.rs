@@ -198,7 +198,12 @@ impl HelpQuestionHandler {
         self.secrets
             .get(self.owner, Provider::Claude)
             .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
-            .ok_or_else(|| JobFailure::new(JobFailureKind::MissingKey, "no Claude key is saved"))
+            .ok_or_else(|| {
+                JobFailure::new(
+                    JobFailureKind::MissingKey,
+                    "no key is saved for the text provider",
+                )
+            })
     }
 
     /// Sends `request` and waits for its reply, given up as soon as the
@@ -225,7 +230,10 @@ impl HelpQuestionHandler {
                     // A refusal, a cut answer or a lost one may be billed.
                     self.costs
                         .record_failed(&failure, &call, Some(cx.id()), None, None);
-                    JobFailure::new(failure.kind.into(), format!("Claude: {}", failure.detail))
+                    JobFailure::new(
+                        failure.kind.into(),
+                        crate::text_choice::failed_detail(&failure),
+                    )
                 })
         }?;
         let reply = self.record(&generated, cx);

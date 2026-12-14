@@ -1,0 +1,57 @@
+---
+id: ai-providers
+title: Choose who does the AI work
+group: getting-started
+---
+
+# Choose who does the AI work
+
+Bardo writes all its text with one provider: video ideas, scripts, scene plans, prompts, titles and descriptions, the scene chat and the answers of Ask Bardo. **Claude** is the default. If you already pay **OpenAI** or **Google**, either can write instead, with your own key. Research on the web, for [dossiers](dossier.md) and [product sheets](products.md), is a choice of its own.
+
+Both choices are in [Settings › API keys](bardo:go/settings/keys), under **Who does the AI work**. Until you change them, nothing changes.
+
+<a id="text"></a>
+## Text
+
+**Text** ([show me](bardo:show/settings/keys#text-provider)) picks who writes every text task:
+
+- **Claude**, the default, by the [Claude route](claude-plan.md#route): your Claude key, or your Claude plan.
+- **OpenAI**, the GPT models, paid in dollars from your [OpenAI key](get-api-keys.md#openai).
+- **Gemini**, Google's Gemini models, paid in dollars from your [Gemini key](get-api-keys.md#gemini), the same key that draws your scene images.
+
+A provider whose key is not saved yet can't be picked; the field says which key to save. A new choice applies to the next request. A job that is running when you change it fails at its next request with nothing sent, so no job is ever split between two providers; retry it to run it with the new choice.
+
+Bardo's templates were tuned on Claude. Another provider writes from the same templates, so read what it writes before you build on it.
+
+<a id="model"></a>
+## Main model
+
+With OpenAI or Gemini, **Main model** picks the model every text task is written with:
+
+| Provider | Main model (default first) | Quick model |
+| --- | --- | --- |
+| OpenAI | GPT-6.2 Sol, GPT-6.3 Astra | GPT-6 Luna |
+| Gemini | Gemini 4 Neon, Gemini 4 Carbon | Gemini 3.5 Flash-Lite |
+
+The quick model answers the short questions of Ask Bardo when you picked the quick one there. The stronger model costs more: the estimate before each job shows its price, and [Costs](costs.md) records each answer under the provider and model that wrote it.
+
+<a id="research"></a>
+## Research on the web
+
+**Research on the web** ([show me](bardo:show/settings/keys#research-provider)) picks who searches the web and reads pages for a dossier's passes and a product's research:
+
+- **Claude**, the default, with your Claude key. On the Claude plan too, research stays on the key.
+- **OpenAI**, with your OpenAI key and OpenAI's web search, at the main model you picked when OpenAI also writes (else GPT-6.2 Sol). Each search or page OpenAI opens costs US$ 0.01 on top of the tokens; the estimate shows the most a research can cost.
+- **Gemini** is listed but can't be picked: Google takes no limit on how many searches a research runs or how much of each page it reads, so a research there would have no ceiling on its cost.
+
+Choosing who writes never changes who researches, and the other way round. A dossier pass researches with the research provider, then the text provider writes up what it found, so both keys must be saved.
+
+<a id="failures"></a>
+## When a provider fails
+
+A provider that fails, runs out of credit or has no key fails the job with its reason, which [Jobs](jobs.md) shows led by the provider's name. Bardo never sends the request to another provider by itself: the templates were tuned on one model, and the same request would be paid twice. Fix what the reason says, or pick another provider here, then run the job again.
+
+<a id="privacy"></a>
+## What is sent
+
+What a text task sends (the request's text, and pictures for the tasks that look at them) goes to the provider you picked, under that provider's terms. See [Privacy](privacy.md).

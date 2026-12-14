@@ -20,6 +20,10 @@ pub enum Provider {
     /// in to it: it finds that program and checks it. Its runs are paid by
     /// the plan's monthly price, not in dollars.
     ClaudePlan,
+    /// OpenAI's API with the user's key (#570, ADR-0061): text and web
+    /// research when the user chooses it, and pictures once they can
+    /// choose a picture model.
+    OpenAi,
     /// Narration and the user's voices.
     ElevenLabs,
     /// Google's Gemini API: images (Nano Banana) and video (Gemini Omni
@@ -49,9 +53,10 @@ pub enum Provider {
 
 impl Provider {
     /// In the order the settings screen lists them.
-    pub const ALL: [Provider; 11] = [
+    pub const ALL: [Provider; 12] = [
         Provider::Claude,
         Provider::ClaudePlan,
+        Provider::OpenAi,
         Provider::ElevenLabs,
         Provider::Gemini,
         Provider::Higgsfield,
@@ -68,6 +73,7 @@ impl Provider {
         match self {
             Provider::Claude => "claude",
             Provider::ClaudePlan => "claude-plan",
+            Provider::OpenAi => "openai",
             Provider::ElevenLabs => "elevenlabs",
             Provider::Gemini => "gemini",
             Provider::Higgsfield => "higgsfield",
@@ -595,7 +601,8 @@ mod tests {
         for provider in Provider::ALL {
             assert_eq!(provider.code().parse::<Provider>(), Ok(provider));
         }
-        assert!("openai".parse::<Provider>().is_err());
+        assert!("chatgpt".parse::<Provider>().is_err());
+        assert_eq!("openai".parse(), Ok(Provider::OpenAi));
     }
 
     #[test]
@@ -607,6 +614,7 @@ mod tests {
             Provider::with_keys().collect::<Vec<_>>(),
             [
                 Provider::Claude,
+                Provider::OpenAi,
                 Provider::ElevenLabs,
                 Provider::Gemini,
                 Provider::Higgsfield,

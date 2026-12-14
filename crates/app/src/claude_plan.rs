@@ -341,7 +341,9 @@ impl Bardo {
     /// the card says so, and warns when no key is ready for it. The
     /// checked plan never stands in for that key.
     pub fn claude_plan_research_line(&self) -> Option<Text> {
-        if self.claude_route() != ClaudeRoute::Plan {
+        if self.claude_route() != ClaudeRoute::Plan
+            || self.claude_route.choice.research() != bardo_domain::ResearchProvider::Claude
+        {
             return None;
         }
         let project = self.open_project_id().ok().flatten();
@@ -499,9 +501,11 @@ impl Bardo {
 
     /// The check Bardo makes as it starts with the Claude plan first (the
     /// caller runs it off the UI thread); none with the key first or no
-    /// Claude Code in use.
+    /// Claude Code in use, or while another provider writes (#570).
     pub fn claude_plan_check_at_start(&self) -> Option<crate::claude_route::ClaudePlanStartCheck> {
-        if self.profile.claude_route != ClaudeRoute::Plan {
+        if self.profile.claude_route != ClaudeRoute::Plan
+            || self.profile.text_provider != bardo_domain::TextProvider::Claude
+        {
             return None;
         }
         let (program, _) = self.claude_plan().in_use?;

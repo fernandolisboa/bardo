@@ -122,6 +122,15 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Settings(SettingsTab::Keys),
         Control::ClaudeRoute,
     ),
+    // Who does the AI work (#570), named by pointers on its own too.
+    (
+        GuidePlace::Settings(SettingsTab::Keys),
+        Control::TextProvider,
+    ),
+    (
+        GuidePlace::Settings(SettingsTab::Keys),
+        Control::ResearchProvider,
+    ),
     (
         GuidePlace::Settings(SettingsTab::Appearance),
         Control::AppearanceHelpModel,
@@ -409,7 +418,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 233] = [
+    pub const ALL: [Control; 235] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -609,6 +618,8 @@ impl Control {
         Control::PlanCard,
         Control::ClaudePlanCard,
         Control::ClaudeRoute,
+        Control::TextProvider,
+        Control::ResearchProvider,
         Control::AppearanceStyle,
         Control::AppearanceScenesView,
         Control::AppearanceTheme,
@@ -849,6 +860,8 @@ impl Control {
             Control::PlanCard => "plan-card",
             Control::ClaudePlanCard => "claude-plan-card",
             Control::ClaudeRoute => "claude-route",
+            Control::TextProvider => "text-provider",
+            Control::ResearchProvider => "research-provider",
             Control::AppearanceStyle => "appearance-interface-style",
             Control::AppearanceScenesView => "appearance-scenes-view",
             Control::AppearanceTheme => "appearance-theme",

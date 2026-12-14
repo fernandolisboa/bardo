@@ -33,48 +33,46 @@ cache_write_tokens = "0.125"
 cache_read_tokens = "0.01"
 
 # OpenAI's text models (#565), standard prices for prompts up to 272,000
-# tokens, checked on 2026-12-13. They wait here as comments until OpenAI
-# is a provider the user saves a key for (#570), which uncomments them:
-# the table reads only providers Bardo knows. Bardo asks OpenAI for no
+# tokens, checked on 2026-12-13 and again on 2026-12-14. Bardo asks OpenAI for no
 # prompt cache, so no cache writes are billed; tokens OpenAI still reads
 # from its cache are priced as cache reads.
 # A web research (#567) adds US$ 10 per 1,000 web search calls, an opened
 # page or a look inside one counted as a call; the pages read are billed
 # as input tokens.
-# [openai."gpt-6.2-sol"]
-# input_tokens = "2.00"
-# cache_read_tokens = "0.10"
-# output_tokens = "10.00"
-# searches = "10.00"
-#
-# [openai."gpt-6.3-astra"]
-# input_tokens = "8.00"
-# cache_read_tokens = "0.40"
-# output_tokens = "40.00"
-# searches = "10.00"
-#
-# [openai."gpt-6-luna"]
-# input_tokens = "0.10"
-# cache_read_tokens = "0.01"
-# output_tokens = "0.50"
+[openai."gpt-6.2-sol"]
+input_tokens = "2.00"
+cache_read_tokens = "0.10"
+output_tokens = "10.00"
+searches = "10.00"
 
-# OpenAI's picture models (#568), checked on 2026-12-13, waiting with the
-# text models above: both GPT Image 2.6 models bill text input at US$ 5,
+[openai."gpt-6.3-astra"]
+input_tokens = "8.00"
+cache_read_tokens = "0.40"
+output_tokens = "40.00"
+searches = "10.00"
+
+[openai."gpt-6-luna"]
+input_tokens = "0.10"
+cache_read_tokens = "0.01"
+output_tokens = "0.50"
+
+# OpenAI's picture models (#568), checked on 2026-12-13 and again on
+# 2026-12-14: both GPT Image 2.6 models bill text input at US$ 5,
 # picture input at 8 and picture output at 30 per million tokens. Bardo
 # records all input at the picture rate (a prompt is a few hundred
 # tokens), so a recorded cost is never under the bill; the answer's few
 # text tokens are priced as picture output. A row covers both qualities
 # (`/medium`, `/high`): OpenAI prices tokens, and a finer picture takes
 # more of them.
-# [openai."gpt-image-2.6-sunburst"]
-# input_tokens = "8.00"
-# output_tokens = "30.00"
-# image_tokens = "30.00"
-#
-# [openai."gpt-image-2.6-flare"]
-# input_tokens = "8.00"
-# output_tokens = "30.00"
-# image_tokens = "30.00"
+[openai."gpt-image-2.6-sunburst"]
+input_tokens = "8.00"
+output_tokens = "30.00"
+image_tokens = "30.00"
+
+[openai."gpt-image-2.6-flare"]
+input_tokens = "8.00"
+output_tokens = "30.00"
+image_tokens = "30.00"
 
 # ElevenLabs bills credits from the plan; this is the pay-as-you-go API
 # price of Multilingual v2 and v3.

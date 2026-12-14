@@ -20,13 +20,15 @@ use bardo_app::bardo_domain::{
     Accent, AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION, BytePlusField,
     BytePlusFieldError, ChatPlacement, ClaudeRoute, DecisionEngineId, Density, HelpModel,
     InterfaceSize, KeyCheckOutcome, LicenceCode, MetricsSyncOnStart, ModeChoice, Network,
-    PlanLimitStatus, Provider, ResearchDepth, ReuseThreshold, ReviewModel, ScenesView, SidebarMode,
-    StartScreen, ThemeFamily, ThemeMode, UiLanguage, UiStyle, UiTheme,
+    PlanLimitStatus, Provider, ResearchDepth, ResearchProvider, ReuseThreshold, ReviewModel,
+    ScenesView, SidebarMode, StartScreen, TextProvider, ThemeFamily, ThemeMode, UiLanguage,
+    UiStyle, UiTheme,
 };
 use bardo_app::{
-    AgentStatus, AppCredentialsStatus, Bardo, ClaudeCodePick, ClaudePlanOutcome, Control,
-    Destination, DisplayInfo, GpuInfo, GuideLink, GuidePlace, GuideRef, KeyState, PlanError,
-    PlanState, PlanStatus, ProviderKeyStatus, SettingsTab, SetupTarget, Text, TourAnchor,
+    AgentStatus, AiChoiceError, AppCredentialsStatus, Bardo, ClaudeCodePick, ClaudePlanOutcome,
+    Control, Destination, DisplayInfo, GpuInfo, GuideLink, GuidePlace, GuideRef, KeyState,
+    PlanError, PlanState, PlanStatus, ProviderKeyStatus, SettingsTab, SetupTarget, Text,
+    TourAnchor,
 };
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -221,6 +223,11 @@ pub struct SettingsScreen {
     claude_said: Option<Text>,
     /// Why the Claude route was not changed, until it is picked again.
     route_said: Option<Text>,
+    /// Why who does the AI work was not changed (#570), until it is
+    /// picked again.
+    choice_said: Option<AiChoiceError>,
+    /// Why who researches was not changed (#570).
+    research_said: Option<AiChoiceError>,
     /// Why the Claude route's switches were not kept.
     switches_said: Option<Text>,
     byteplus: BytePlusFields,
@@ -440,6 +447,8 @@ impl SettingsScreen {
             claude_check: None,
             claude_said: None,
             route_said: None,
+            choice_said: None,
+            research_said: None,
             switches_said: None,
             byteplus,
             credentials,
@@ -2019,6 +2028,157 @@ impl SettingsScreen {
             .anchor(TourAnchor::Control(Control::ClaudeRoute))
     }
 
+    /// What a refused choice of who does the AI work says (#570).
+    fn choice_message(said: Option<AiChoiceError>, bardo: &Bardo) -> Option<SharedString> {
+        said.map(|error| match error {
+            AiChoiceError::NeedsKey(provider) => bardo
+                .text_with(
+                    error.message(),
+                    &[("provider", &bardo.text(Text::ProviderName(provider)))],
+                )
+                .into(),
+            _ => tr(bardo, error.message()),
+        })
+    }
+
+    /// Who writes Bardo's text (#570): Claude, OpenAI or Gemini. Another
+    /// provider can be picked once its key is saved.
+    fn text_provider_field(&self, cx: &mut Context<Self>) -> FormField {
+        let bardo = self.bardo.read(cx);
+        let chosen = bardo.ai_choice().text;
+        let segments = TextProvider::ALL.map(|option| {
+            kit::Segment::from(tr(bardo, Text::TextProviderOption(option)))
+                .disabled(option != chosen && !bardo.text_provider_ready(option))
+        });
+        let picker = kit::segmented(
+            "text-provider",
+            segments,
+            TextProvider::ALL
+                .iter()
+                .position(|option| *option == chosen),
+            cx.listener(|this, picked: &usize, _, cx| {
+                let Some(provider) = TextProvider::ALL.get(*picked).copied() else {
+                    return;
+                };
+                let set = this.bardo.update(cx, |bardo, cx| {
+                    let set = bardo.set_text_provider(provider);
+                    cx.notify();
+                    set
+                });
+                this.choice_said = set.err();
+                cx.notify();
+            }),
+            cx,
+        );
+        FormField::new(tr(bardo, Text::TextProviderLabel), h_flex().child(picker))
+            .failed(Self::choice_message(self.choice_said, bardo))
+            .hint(FieldHint::while_focused(
+                tr(bardo, Text::TextProviderHint),
+                tr(bardo, Text::GuideMoreInGuide),
+                guide::refs::TEXT_PROVIDER,
+                true,
+            ))
+            .anchor(TourAnchor::Control(Control::TextProvider))
+    }
+
+    /// The main model of the chosen text provider, shown for OpenAI and
+    /// Gemini (Claude's model is Bardo's own).
+    fn text_model_field(&self, cx: &mut Context<Self>) -> Option<FormField> {
+        let bardo = self.bardo.read(cx);
+        let choice = bardo.ai_choice();
+        let models = bardo_app::main_models(choice.text);
+        if choice.text == TextProvider::Claude || models.len() < 2 {
+            return None;
+        }
+        let current = choice.main_model();
+        let segments: Vec<kit::Segment> = models
+            .iter()
+            .map(|model| {
+                kit::Segment::from(SharedString::from(bardo_app::model_name(model).to_owned()))
+            })
+            .collect();
+        let picker = kit::segmented(
+            "text-model",
+            segments,
+            models.iter().position(|model| *model == current),
+            cx.listener(move |this, picked: &usize, _, cx| {
+                let Some(model) = models.get(*picked).copied() else {
+                    return;
+                };
+                let set = this.bardo.update(cx, |bardo, cx| {
+                    let set = bardo.set_text_model(model);
+                    cx.notify();
+                    set
+                });
+                this.choice_said = set.err();
+                cx.notify();
+            }),
+            cx,
+        );
+        Some(
+            FormField::new(tr(bardo, Text::TextModelLabel), h_flex().child(picker)).hint(
+                FieldHint::while_focused(
+                    tr(bardo, Text::TextModelHint),
+                    tr(bardo, Text::GuideMoreInGuide),
+                    guide::refs::TEXT_MODEL,
+                    true,
+                ),
+            ),
+        )
+    }
+
+    /// Who researches on the web (#570): its own setting, unchanged by
+    /// the text provider's. Gemini is listed and cannot be picked.
+    fn research_provider_field(&self, cx: &mut Context<Self>) -> FormField {
+        let bardo = self.bardo.read(cx);
+        let chosen = bardo.ai_choice().research;
+        let segments = ResearchProvider::ALL.map(|option| {
+            kit::Segment::from(tr(bardo, Text::ResearchProviderOption(option)))
+                .disabled(option != chosen && !bardo.research_provider_ready(option))
+        });
+        let picker = kit::segmented(
+            "research-provider",
+            segments,
+            ResearchProvider::ALL
+                .iter()
+                .position(|option| *option == chosen),
+            cx.listener(|this, picked: &usize, _, cx| {
+                let Some(provider) = ResearchProvider::ALL.get(*picked).copied() else {
+                    return;
+                };
+                let set = this.bardo.update(cx, |bardo, cx| {
+                    let set = bardo.set_research_provider(provider);
+                    cx.notify();
+                    set
+                });
+                this.research_said = set.err();
+                cx.notify();
+            }),
+            cx,
+        );
+        // Why Gemini cannot be picked, said where the choice is.
+        let control = v_flex()
+            .min_w_0()
+            .gap_1()
+            .child(h_flex().child(picker))
+            .child(
+                div()
+                    .min_w_0()
+                    .text_caption()
+                    .text_color(look(cx).tokens.text2)
+                    .child(tr(bardo, Text::ResearchGoogleNotOffered)),
+            );
+        FormField::new(tr(bardo, Text::ResearchProviderLabel), control)
+            .failed(Self::choice_message(self.research_said, bardo))
+            .hint(FieldHint::while_focused(
+                tr(bardo, Text::ResearchProviderHint),
+                tr(bardo, Text::GuideMoreInGuide),
+                guide::refs::RESEARCH_PROVIDER,
+                true,
+            ))
+            .anchor(TourAnchor::Control(Control::ResearchProvider))
+    }
+
     /// When the other Claude route takes over a request the first one
     /// refused (#549): one switch for each direction, both off until the
     /// user turns them on.
@@ -2155,10 +2315,17 @@ impl SettingsScreen {
             );
         // Where the keys are kept, which the mark beside this title said,
         // is a sentence of the help menu; so is what a plan is.
+        let mut work = FormGroup::new(tr(bardo, Text::AiProvidersTitle));
+        work = work.field(self.text_provider_field(cx));
+        if let Some(model) = self.text_model_field(cx) {
+            work = work.field(model);
+        }
+        work = work.field(self.research_provider_field(cx));
+        let bardo = self.bardo.read(cx);
         let kept = FormGroup::new(tr(bardo, Text::ProviderKeysTitle))
             .fields(keys)
             .head_anchor(TourAnchor::Control(Control::KeysKept));
-        let mut groups = vec![choices, kept];
+        let mut groups = vec![choices, work, kept];
         groups.push(FormGroup::new(tr(bardo, Text::PlansTitle)).fields(plans));
         self.tab_form(groups, cx)
     }

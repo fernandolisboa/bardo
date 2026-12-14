@@ -31,6 +31,10 @@ pub fn check_request(provider: Provider, key: &ApiKey) -> Option<HttpRequest> {
         Provider::Claude => HttpRequest::get("https://api.anthropic.com/v1/models?limit=1")
             .header("x-api-key", key)
             .header("anthropic-version", "2023-06-01"),
+        // Listing the models spends nothing; a project key restricted to
+        // other endpoints answers 403 (not allowed), a bad one 401.
+        Provider::OpenAi => HttpRequest::get("https://api.openai.com/v1/models")
+            .header("authorization", format!("Bearer {key}")),
         Provider::ElevenLabs => HttpRequest::get("https://api.elevenlabs.io/v2/voices?page_size=1")
             .header("xi-api-key", key),
         Provider::Gemini => {

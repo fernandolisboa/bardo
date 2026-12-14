@@ -18,8 +18,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    HelpConversationId, HelpConversationSummary, HelpModel, JobId, Money, Provider, TourId,
-    UiLanguage, VideoProjectId,
+    HelpConversationId, HelpConversationSummary, HelpModel, JobId, Money, TourId, UiLanguage,
+    VideoProjectId,
 };
 use bardo_app::{
     AnswerAction, AnswerKind, AskCursor, AskOffer, AskPick, AskRow, AskRows, AskState, Bardo,
@@ -135,8 +135,10 @@ struct OfferKey {
     video: Option<VideoProjectId>,
     revision: u64,
     model: HelpModel,
-    /// The app's Claude key: saved or removed in Settings.
+    /// The text provider's app key: saved or removed in Settings.
     keys: KeyState,
+    /// Who writes, and with which model (#570).
+    writer: bardo_app::AiChoice,
 }
 
 /// A section to bring to the top of the page, or the page's top.
@@ -507,7 +509,8 @@ impl GuideScreen {
             video: self.open_video,
             revision: bardo.jobs_revision(),
             model: bardo.help_model(),
-            keys: bardo.provider_key(Provider::Claude).state,
+            keys: bardo.provider_key(bardo.ai_choice().text.provider()).state,
+            writer: bardo.ai_choice(),
         };
         let mut cached = cache.borrow_mut();
         if let Some(offered) = &*cached
