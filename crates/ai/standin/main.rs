@@ -12,6 +12,13 @@
 //!   its process id to `log/child.pid` and waits a long time, and
 //!   `#exit <code>` ends the run there.
 //!
+//! It also stands in for the Antigravity command line (`agy`, #577):
+//! `login --status` exits with `login-status.exit` (0 when absent),
+//! `models` and `usage --json` print `models.txt` and `usage.json` and
+//! exit with `models.exit` and `usage.exit`, and a run is one with
+//! `--input-format`; it copies the file given to `--settings` to
+//! `log/settings.json`.
+//!
 //! A `-p` run also writes its arguments to `log/args.txt` (one a line),
 //! its environment to `log/env.txt` and the names in its working folder to
 //! `log/cwd.txt`.
@@ -45,12 +52,34 @@ fn main() {
             .unwrap_or(0);
         std::process::exit(code);
     }
-    if !args.iter().any(|arg| arg == "-p") {
+    let first = args.first().map(String::as_str);
+    if first == Some("login") {
+        print!("{}", read(&here.join("login-status.txt")));
+        std::process::exit(exit_code(&here.join("login-status.exit")));
+    }
+    if first == Some("models") || first == Some("usage") {
+        let (text, code) = if first == Some("models") {
+            ("models.txt", "models.exit")
+        } else {
+            ("usage.json", "usage.exit")
+        };
+        print!("{}", read(&here.join(text)));
+        std::process::exit(exit_code(&here.join(code)));
+    }
+    if !args
+        .iter()
+        .any(|arg| arg == "-p" || arg == "--input-format")
+    {
         eprintln!("stand-in: unexpected arguments {args:?}");
         std::process::exit(2);
     }
     let _ = std::fs::create_dir_all(&log);
     let _ = std::fs::write(log.join("args.txt"), args.join("\n"));
+    if let Some(at) = args.iter().position(|arg| arg == "--settings")
+        && let Some(file) = args.get(at + 1)
+    {
+        let _ = std::fs::write(log.join("settings.json"), read(Path::new(file)));
+    }
     let env: Vec<String> = std::env::vars_os()
         .map(|(name, value)| format!("{}={}", name.to_string_lossy(), value.to_string_lossy()))
         .collect();
@@ -115,6 +144,10 @@ fn main() {
             }
         }
     }
+}
+
+fn exit_code(path: &Path) -> i32 {
+    read(path).trim().parse().unwrap_or(0)
 }
 
 fn read(path: &Path) -> String {

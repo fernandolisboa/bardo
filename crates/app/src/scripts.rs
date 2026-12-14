@@ -939,6 +939,7 @@ mod tests {
                 sign_ins: Vec::new(),
                 plans: Vec::new(),
                 claude_code: Arc::new(crate::claude_plan::testing::FakeClaudeCode::default()),
+                antigravity: Arc::new(crate::google_plan::testing::FakeAntigravity::default()),
                 consent: Arc::new(crate::connections::testing::NoConsent),
                 uploaders: Vec::new(),
                 analytics: Vec::new(),

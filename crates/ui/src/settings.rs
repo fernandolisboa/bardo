@@ -26,8 +26,8 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     AgentStatus, AiChoiceError, AppCredentialsStatus, Bardo, ClaudeCodePick, ClaudePlanOutcome,
-    Control, Destination, DisplayInfo, GpuInfo, GuideLink, GuidePlace, GuideRef, KeyState,
-    PlanError, PlanState, PlanStatus, ProviderKeyStatus, SettingsTab, SetupTarget, Text,
+    Control, Destination, DisplayInfo, GooglePlanOutcome, GpuInfo, GuideLink, GuidePlace, GuideRef,
+    KeyState, PlanError, PlanState, PlanStatus, ProviderKeyStatus, SettingsTab, SetupTarget, Text,
     TourAnchor,
 };
 use gpui_kit::component::button::Button;
@@ -221,6 +221,12 @@ pub struct SettingsScreen {
     /// What the Claude plan's field says of the last choice of a file
     /// that failed (the dialog, or keeping the choice).
     claude_said: Option<Text>,
+    /// The Google AI plan's check under way (#577); dropping it stops
+    /// waiting.
+    google_check: Option<Task<()>>,
+    /// What the Google AI plan's field says of the last choice of a file,
+    /// or of the tick, that failed.
+    google_said: Option<Text>,
     /// Why the Claude route was not changed, until it is picked again.
     route_said: Option<Text>,
     /// Why who does the AI work was not changed (#570), until it is
@@ -454,6 +460,8 @@ impl SettingsScreen {
             plan_rows: HashMap::new(),
             claude_check: None,
             claude_said: None,
+            google_check: None,
+            google_said: None,
             route_said: None,
             choice_said: None,
             research_said: None,
@@ -1233,6 +1241,103 @@ impl SettingsScreen {
             }
             Err(_) => self.claude_said = Some(Text::ClaudePlanNotSaved),
         }
+        cx.notify();
+    }
+
+    /// Checks the Antigravity command line in use, off the UI thread
+    /// (#577).
+    fn check_google_plan(&mut self, cx: &mut Context<Self>) {
+        let Some(check) = self.bardo.update(cx, |bardo, cx| {
+            let check = bardo.google_plan_check();
+            cx.notify();
+            check
+        }) else {
+            return;
+        };
+        self.google_said = None;
+        let bardo = self.bardo.clone();
+        self.google_check = Some(cx.spawn(async move |this, cx| {
+            let done = cx
+                .background_executor()
+                .spawn(async move { check.run() })
+                .await;
+            bardo.update(cx, |bardo, cx| {
+                bardo.record_google_plan_check(done);
+                cx.notify();
+            });
+            let _ = this.update(cx, |this, cx| {
+                this.google_check = None;
+                cx.notify();
+            });
+        }));
+        cx.notify();
+    }
+
+    /// Asks for the Antigravity command line's file, keeps it as the one
+    /// to use, and checks it.
+    fn choose_antigravity(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let chosen = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(tr(self.bardo.read(cx), Text::ClaudePlanChooseFile)),
+        });
+        cx.spawn_in(window, async move |this, cx| {
+            let path = match chosen.await {
+                Ok(Ok(Some(paths))) => paths.into_iter().next(),
+                Ok(Err(_)) => {
+                    let _ = this.update(cx, |this, cx| {
+                        this.google_said = Some(Text::FileDialogFailed);
+                        cx.notify();
+                    });
+                    None
+                }
+                _ => None,
+            };
+            let Some(path) = path else { return };
+            let _ = this.update(cx, |this, cx| {
+                let saved = this.bardo.update(cx, |bardo, cx| {
+                    let saved = bardo.choose_antigravity(path);
+                    cx.notify();
+                    saved
+                });
+                match saved {
+                    Ok(()) => this.check_google_plan(cx),
+                    Err(_) => this.google_said = Some(Text::ClaudePlanNotSaved),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Forgets the chosen file: the one found is used, and checked.
+    fn use_found_antigravity(&mut self, cx: &mut Context<Self>) {
+        let saved = self.bardo.update(cx, |bardo, cx| {
+            let saved = bardo.use_found_antigravity();
+            cx.notify();
+            saved
+        });
+        match saved {
+            Ok(()) => {
+                self.google_said = None;
+                if self.bardo.read(cx).google_plan().in_use.is_some() {
+                    self.check_google_plan(cx);
+                }
+            }
+            Err(_) => self.google_said = Some(Text::ClaudePlanNotSaved),
+        }
+        cx.notify();
+    }
+
+    /// Ticks or unticks that the user read Google's terms (#577).
+    fn tick_google_plan_terms(&mut self, ticked: bool, cx: &mut Context<Self>) {
+        let saved = self.bardo.update(cx, |bardo, cx| {
+            let saved = bardo.tick_google_plan_terms(ticked);
+            cx.notify();
+            saved
+        });
+        self.google_said = saved.err().map(|_| Text::ClaudePlanNotSaved);
         cx.notify();
     }
 
@@ -2097,6 +2202,256 @@ impl SettingsScreen {
             .anchor(TourAnchor::Control(Control::ClaudePlanCard))
     }
 
+    /// The Google AI plan as a field of the form (#577): which Antigravity
+    /// command line is used and how it was picked, what the last check
+    /// read (version, models, quota, AI credits), what Google's terms say
+    /// with the tick, and checking it or choosing another file. No sign-in
+    /// or sign-out: those are the program's.
+    fn google_plan_field(&self, cx: &mut Context<Self>) -> FormField {
+        let bardo = self.bardo.read(cx);
+        let status = bardo.google_plan();
+        let checking = status.checking || self.google_check.is_some();
+        let outcome = status.outcome.as_ref();
+        let ticked = status.terms_ticked_at.is_some();
+        let state = if checking {
+            kit::chip(Tone::Neutral, tr(bardo, Text::ClaudePlanCheckingChip), cx)
+        } else if status.in_use.is_none() {
+            kit::chip_with(
+                Tone::Neutral,
+                IconName::Minus,
+                tr(bardo, Text::ClaudePlanNotFoundChip),
+                cx,
+            )
+        } else {
+            match outcome {
+                None => kit::chip_with(
+                    Tone::Neutral,
+                    IconName::Minus,
+                    tr(bardo, Text::ClaudePlanNotChecked),
+                    cx,
+                ),
+                Some(GooglePlanOutcome::Passed { .. }) if ticked => {
+                    kit::chip(Tone::Success, tr(bardo, Text::ClaudePlanSignedIn), cx)
+                }
+                // Passed once, then unticked: it waits for the tick again.
+                Some(
+                    GooglePlanOutcome::Passed { .. } | GooglePlanOutcome::WaitsForTerms { .. },
+                ) => kit::chip(Tone::Warning, tr(bardo, Text::GooglePlanTermsChip), cx),
+                Some(GooglePlanOutcome::NotSignedIn { .. }) => {
+                    kit::chip(Tone::Warning, tr(bardo, Text::ClaudePlanNeedsSignIn), cx)
+                }
+                Some(GooglePlanOutcome::TooOld { .. }) => {
+                    kit::chip(Tone::Warning, tr(bardo, Text::ClaudePlanUnusable), cx)
+                }
+                Some(_) => kit::chip(Tone::Danger, tr(bardo, Text::ClaudePlanUnusable), cx),
+            }
+        };
+        let mut lines: Vec<SharedString> = Vec::new();
+        match &status.in_use {
+            Some((path, pick)) => {
+                let text = match pick {
+                    ClaudeCodePick::Found => Text::GooglePlanInUseFound,
+                    ClaudeCodePick::Chosen => Text::GooglePlanInUseChosen,
+                };
+                lines.push(
+                    bardo
+                        .text_with(text, &[("path", &path.display().to_string())])
+                        .into(),
+                );
+            }
+            None => lines.push(tr(bardo, Text::GooglePlanNotFound)),
+        }
+        let in_use = status.in_use.as_ref().map(|(path, _)| path);
+        let others: Vec<String> = status
+            .found
+            .iter()
+            .filter(|path| Some(*path) != in_use)
+            .map(|path| path.display().to_string())
+            .collect();
+        if !others.is_empty() {
+            lines.push(
+                bardo
+                    .text_with(Text::ClaudePlanAlsoFound, &[("paths", &others.join(", "))])
+                    .into(),
+            );
+        }
+        if let Some(version) = outcome.and_then(GooglePlanOutcome::version) {
+            lines.push(
+                bardo
+                    .text_with(
+                        Text::ClaudePlanVersion,
+                        &[("version", &version.to_string())],
+                    )
+                    .into(),
+            );
+        }
+        if let Some(models) = outcome
+            .map(GooglePlanOutcome::models)
+            .filter(|models| !models.is_empty())
+        {
+            lines.push(
+                bardo
+                    .text_with(Text::GooglePlanModels, &[("models", &models.join(", "))])
+                    .into(),
+            );
+        }
+        // The quota as the program last said it: a fact while some is
+        // left, a warning once a part is used up.
+        let mut used_up: Vec<String> = Vec::new();
+        for (empty, line) in bardo.google_plan_quota_lines() {
+            if empty {
+                used_up.push(line);
+            } else {
+                lines.push(line.into());
+            }
+        }
+        if status.ai_credits_on {
+            lines.push(tr(bardo, Text::GooglePlanAiCreditsOn));
+        }
+        // What the check found, or why the file in use cannot be checked.
+        let notice = if status.chosen_missing && !checking {
+            Some((Tone::Danger, tr(bardo, Text::GooglePlanChosenMissing)))
+        } else if let Some(said) = self.google_said {
+            Some((Tone::Danger, tr(bardo, said)))
+        } else if checking {
+            None
+        } else {
+            outcome.map(|outcome| {
+                let tone = match outcome {
+                    GooglePlanOutcome::Passed { .. } if ticked => Tone::Success,
+                    GooglePlanOutcome::Passed { .. }
+                    | GooglePlanOutcome::WaitsForTerms { .. }
+                    | GooglePlanOutcome::NotSignedIn { .. }
+                    | GooglePlanOutcome::TooOld { .. } => Tone::Warning,
+                    _ => Tone::Danger,
+                };
+                let text: SharedString = match outcome {
+                    GooglePlanOutcome::TooOld { version } => bardo
+                        .text_with(
+                            Text::GooglePlanTooOld,
+                            &[
+                                ("version", &version.to_string()),
+                                (
+                                    "minimum",
+                                    &bardo_app::bardo_domain::AntigravityVersion::MINIMUM
+                                        .to_string(),
+                                ),
+                            ],
+                        )
+                        .into(),
+                    // Unticked after it passed: the tick is what is missing.
+                    GooglePlanOutcome::Passed { .. } if !ticked => {
+                        tr(bardo, Text::GooglePlanWaitsForTerms)
+                    }
+                    other => tr(bardo, other.message()),
+                };
+                (tone, text)
+            })
+        };
+        let chosen = matches!(status.in_use, Some((_, ClaudeCodePick::Chosen)));
+        let check = kit::button(
+            "google-plan-check",
+            tr(
+                bardo,
+                if checking {
+                    Text::ClaudePlanChecking
+                } else {
+                    Text::ClaudePlanCheck
+                },
+            ),
+            kit::Rank::Secondary,
+        )
+        .loading(checking)
+        .disabled(status.in_use.is_none() || checking)
+        // One field among many: none is the screen's primary action.
+        .outline()
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.check_google_plan(cx)));
+        let choose = kit::button(
+            "google-plan-choose",
+            tr(bardo, Text::ClaudePlanChooseFile),
+            kit::Rank::Quiet,
+        )
+        .disabled(checking)
+        .on_click(
+            cx.listener(|this, _: &ClickEvent, window, cx| this.choose_antigravity(window, cx)),
+        );
+        let actions = h_flex()
+            .gap_2()
+            .flex_wrap()
+            .child(check)
+            .child(choose)
+            .when(chosen, |actions| {
+                actions.child(
+                    kit::button(
+                        "google-plan-use-found",
+                        tr(bardo, Text::ClaudePlanUseFound),
+                        kit::Rank::Quiet,
+                    )
+                    .disabled(checking)
+                    .on_click(
+                        cx.listener(|this, _: &ClickEvent, _, cx| this.use_found_antigravity(cx)),
+                    ),
+                )
+            });
+        let caption = |text: SharedString, cx: &App| {
+            div()
+                .min_w_0()
+                .text_caption()
+                .text_color(look(cx).tokens.text2)
+                .child(text)
+        };
+        let facts = v_flex()
+            .min_w_0()
+            .gap_1()
+            .children(lines.into_iter().map(|line| caption(line, cx)));
+        // What Google's terms say, Bardo's reading of the risk, what is
+        // sent and kept, and the tick: read before the plan is ever used.
+        let ticked_on = status.terms_ticked_at.map(|at| {
+            let date = bardo.google_plan_terms_day(at);
+            caption(
+                bardo
+                    .text_with(Text::GooglePlanTickedOn, &[("date", &date)])
+                    .into(),
+                cx,
+            )
+        });
+        let terms = v_flex()
+            .min_w_0()
+            .gap_1()
+            .child(caption(tr(bardo, Text::GooglePlanTermsPermit), cx))
+            .child(caption(tr(bardo, Text::GooglePlanTermsRisk), cx))
+            .child(caption(tr(bardo, Text::GooglePlanTermsData), cx))
+            .child(caption(tr(bardo, Text::GooglePlanTermsAccounts), cx))
+            .child(
+                kit::checkbox("google-plan-tick", tr(bardo, Text::GooglePlanTick), ticked)
+                    .disabled(checking)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.tick_google_plan_terms(*checked, cx)
+                    })),
+            )
+            .children(ticked_on);
+        let control = v_flex()
+            .min_w_0()
+            .gap_2()
+            .child(facts)
+            .child(terms)
+            .child(actions)
+            .children(notice.map(|(tone, text)| kit::notice(tone, text, cx)))
+            .when(!used_up.is_empty(), |control| {
+                control.child(kit::notice(Tone::Warning, used_up.join(" "), cx))
+            });
+        FormField::new(tr(bardo, Text::ProviderName(Provider::GooglePlan)), control)
+            .info(state)
+            .hint(FieldHint::while_focused(
+                tr(bardo, Text::ProviderPurpose(Provider::GooglePlan)),
+                tr(bardo, Text::GuideMoreInGuide),
+                guide::refs::GOOGLE_PLAN,
+                true,
+            ))
+            .wide()
+            .anchor(TourAnchor::Control(Control::GooglePlanCard))
+    }
+
     /// Which way Claude text goes (#548): the API key, or the Claude plan
     /// once a check of the card above passed.
     fn claude_route_field(&self, cx: &mut Context<Self>) -> FormField {
@@ -2559,6 +2914,7 @@ impl SettingsScreen {
             .map(|(index, status)| self.plan_field(status, index == 0, cx))
             .collect();
         plans.push(self.claude_plan_field(cx));
+        plans.push(self.google_plan_field(cx));
         plans.push(self.claude_route_field(cx));
         plans.push(self.claude_switches_field(cx));
         plans.extend(self.openai_route_fields(cx));

@@ -1,6 +1,7 @@
 //! Adapters for the decision engine, generative providers, voices, market
 //! data, public video statistics and Bardo's own releases.
 
+pub mod antigravity;
 pub mod byteplus;
 pub mod chatgpt_plan;
 pub mod chatgpt_plan_text;
@@ -36,6 +37,7 @@ pub mod retry;
 pub mod sse;
 pub mod youtube_stats;
 
+pub use antigravity::LocalAntigravity;
 pub use byteplus::BytePlusTakes;
 pub use chatgpt_plan::ChatGptPlan;
 pub use chatgpt_plan_text::ChatGptPlanText;

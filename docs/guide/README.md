@@ -10,6 +10,7 @@ The guide Bardo shows on its Guide screen (F1), in two languages, also published
 | [Getting each API key](en-US/get-api-keys.md) | [Como obter cada chave de API](pt-BR/get-api-keys.md) |
 | [Choose who does the AI work](en-US/ai-providers.md) | [Escolher quem faz o trabalho de IA](pt-BR/ai-providers.md) |
 | [Use your Claude plan](en-US/claude-plan.md) | [Usar o seu plano Claude](pt-BR/claude-plan.md) |
+| [Use your Google AI plan](en-US/google-plan.md) | [Usar o seu plano Google AI](pt-BR/google-plan.md) |
 | [Your first video](en-US/first-video.md) | [Seu primeiro vídeo](pt-BR/first-video.md) |
 | [Niche research](en-US/niche-research.md) | [Pesquisa de nichos](pt-BR/niche-research.md) |
 | [Themes and ranking](en-US/themes-ranking.md) | [Temas e ranqueamento](pt-BR/themes-ranking.md) |

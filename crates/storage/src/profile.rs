@@ -25,7 +25,7 @@ impl ProfileRepository for Database {
                         text_provider, text_model, research_provider,
                         chatgpt_plan_on_its_own, openai_route, openai_switch_to_plan,
                         openai_switch_to_key, picture_provider, picture_model,
-                        transcription_provider
+                        transcription_provider, antigravity_path, google_plan_terms_at
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -76,6 +76,10 @@ impl ProfileRepository for Database {
                             ),
                             row.get::<_, String>(40)?,
                         ),
+                        (
+                            row.get::<_, Option<String>>(41)?,
+                            row.get::<_, Option<i64>>(42)?,
+                        ),
                     ))
                 },
             )
@@ -122,6 +126,7 @@ impl ProfileRepository for Database {
             openai_switch_to_plan,
             openai_switch_to_key,
             (picture_model, transcription_provider),
+            (antigravity_path, google_plan_terms_at),
         )) = row
         else {
             return Ok(None);
@@ -165,6 +170,8 @@ impl ProfileRepository for Database {
                 &transcription_provider,
             ),
             chatgpt_plan_on_its_own,
+            antigravity_path: antigravity_path.map(std::path::PathBuf::from),
+            google_plan_terms_at: google_plan_terms_at.map(from_unix_millis),
             openai_route: bardo_domain::ClaudeRoute::from_openai_code(&openai_route),
             openai_switches: bardo_domain::ClaudeRouteSwitches {
                 to_plan: openai_switch_to_plan,
@@ -199,10 +206,11 @@ impl ProfileRepository for Database {
                                            chatgpt_plan_on_its_own, openai_route,
                                            openai_switch_to_plan, openai_switch_to_key,
                                            picture_provider, picture_model,
-                                           transcription_provider)
+                                           transcription_provider, antigravity_path,
+                                           google_plan_terms_at)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
-                         ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41)
+                         ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -243,7 +251,9 @@ impl ProfileRepository for Database {
                      openai_switch_to_key = excluded.openai_switch_to_key,
                      picture_provider = excluded.picture_provider,
                      picture_model = excluded.picture_model,
-                     transcription_provider = excluded.transcription_provider",
+                     transcription_provider = excluded.transcription_provider,
+                     antigravity_path = excluded.antigravity_path,
+                     google_plan_terms_at = excluded.google_plan_terms_at",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -297,6 +307,11 @@ impl ProfileRepository for Database {
                         .as_ref()
                         .map(|model| model.model().to_owned()),
                     profile.transcription_provider.code(),
+                    profile
+                        .antigravity_path
+                        .as_ref()
+                        .map(|path| path.to_string_lossy().into_owned()),
+                    profile.google_plan_terms_at.map(to_unix_millis),
                 ],
             )
             .map_err(boxed)?;

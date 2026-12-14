@@ -131,6 +131,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0127_openai_route.sql"),
     include_str!("../migrations/0128_picture_model.sql"),
     include_str!("../migrations/0129_transcription_and_music_by_google.sql"),
+    include_str!("../migrations/0130_google_plan.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's

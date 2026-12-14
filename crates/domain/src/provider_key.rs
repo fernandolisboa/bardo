@@ -35,6 +35,12 @@ pub enum Provider {
     /// Google's Gemini API: images (Nano Banana) and video (Gemini Omni
     /// Flash).
     Gemini,
+    /// Google's text written from the usage of the user's Google AI plan
+    /// (Pro or Ultra), through the Antigravity command line the user
+    /// installed and signed in to (#577, ADR-0061). Bardo neither saves a
+    /// key for it nor signs in to it: it finds that program and checks it,
+    /// and keeps no secret at all. Paid by the plan's monthly price.
+    GooglePlan,
     /// Video clips through the models Higgsfield aggregates, paid from
     /// the API's dollar balance.
     Higgsfield,
@@ -59,13 +65,14 @@ pub enum Provider {
 
 impl Provider {
     /// In the order the settings screen lists them.
-    pub const ALL: [Provider; 13] = [
+    pub const ALL: [Provider; 14] = [
         Provider::Claude,
         Provider::ClaudePlan,
         Provider::OpenAi,
         Provider::ChatGptPlan,
         Provider::ElevenLabs,
         Provider::Gemini,
+        Provider::GooglePlan,
         Provider::Higgsfield,
         Provider::HiggsfieldPlan,
         Provider::Kling,
@@ -84,6 +91,7 @@ impl Provider {
             Provider::ChatGptPlan => "chatgpt-plan",
             Provider::ElevenLabs => "elevenlabs",
             Provider::Gemini => "gemini",
+            Provider::GooglePlan => "google-plan",
             Provider::Higgsfield => "higgsfield",
             Provider::HiggsfieldPlan => "higgsfield-plan",
             Provider::Kling => "kling",
@@ -101,7 +109,11 @@ impl Provider {
     pub fn has_key(self) -> bool {
         !matches!(
             self,
-            Provider::X | Provider::HiggsfieldPlan | Provider::ClaudePlan | Provider::ChatGptPlan
+            Provider::X
+                | Provider::HiggsfieldPlan
+                | Provider::ClaudePlan
+                | Provider::ChatGptPlan
+                | Provider::GooglePlan
         )
     }
 
@@ -119,12 +131,15 @@ impl Provider {
     }
 
     /// Whether calls cost money. The YouTube Data API is free within a
-    /// daily quota, and the Claude and ChatGPT plans are paid by the month
+    /// daily quota, and the Claude, ChatGPT and Google AI plans are paid by the month
     /// (ADR-0060, ADR-0061), so none has rates or a budget.
     pub fn is_paid(self) -> bool {
         !matches!(
             self,
-            Provider::YouTubeData | Provider::ClaudePlan | Provider::ChatGptPlan
+            Provider::YouTubeData
+                | Provider::ClaudePlan
+                | Provider::ChatGptPlan
+                | Provider::GooglePlan
         )
     }
 
@@ -680,6 +695,11 @@ mod tests {
         assert_eq!(Provider::ChatGptPlan.code(), "chatgpt-plan");
         assert_eq!("chatgpt-plan".parse(), Ok(Provider::ChatGptPlan));
         assert!(Provider::with_keys().all(|provider| provider != Provider::ClaudePlan));
+        assert!(!Provider::GooglePlan.has_key());
+        assert!(!Provider::GooglePlan.signs_in());
+        assert!(!Provider::GooglePlan.is_paid());
+        assert_eq!(Provider::GooglePlan.code(), "google-plan");
+        assert_eq!("google-plan".parse(), Ok(Provider::GooglePlan));
     }
 
     #[test]
