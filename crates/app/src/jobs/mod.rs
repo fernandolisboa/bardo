@@ -386,11 +386,16 @@ impl Bardo {
             ),
             // A Claude Code in use whose check did not fail: one not
             // checked in this session is checked before it writes.
+            // Nor while the job still has research on the web to pay for:
+            // it stays on the used-up key whatever the route (#550).
             bardo_domain::ClaudeRoute::Plan => {
                 let plan = self.claude_plan();
                 plan.in_use.is_some()
                     && !plan.chosen_missing
                     && plan.outcome.as_ref().is_none_or(|outcome| outcome.passed())
+                    && !self
+                        .retry_calls_left(job)
+                        .is_some_and(|(_, calls)| research_left(&calls))
             }
         };
         let price = (other_can_write && other == bardo_domain::ClaudeRoute::ApiKey)
@@ -607,6 +612,12 @@ impl Bardo {
             .or_else(|| self.media_review_calls_left(job))?;
         Some((PaidAgainst::Video(project), calls))
     }
+}
+
+/// Whether `calls` hold a research on the web, which only the Claude API
+/// key pays (#550): the plan cannot take such a job over.
+fn research_left(calls: &[crate::costs::PlannedCall]) -> bool {
+    calls.iter().any(|call| call.on_the_web)
 }
 
 #[cfg(test)]
@@ -2600,5 +2611,17 @@ mod tests {
         assert_eq!(groups.finished, [jobs[4].clone(), jobs[0].clone()]);
         assert_eq!(groups.active(), 3);
         assert!(JobGroups::group(Vec::new()).is_empty());
+    }
+
+    #[test]
+    fn the_plan_cannot_take_over_a_job_with_research_left() {
+        use crate::costs::PlannedCall;
+        use bardo_domain::CostPurpose;
+        let writing = PlannedCall::new(Provider::Claude, CostPurpose::DossierWriting, 1);
+        let research =
+            PlannedCall::new(Provider::Claude, CostPurpose::DossierResearch, 1).on_the_web();
+        assert!(!research_left(&[]));
+        assert!(!research_left(std::slice::from_ref(&writing)));
+        assert!(research_left(&[writing, research]));
     }
 }

@@ -1172,8 +1172,8 @@ impl Bardo {
                 .clone()
                 .or_else(|| claude_card.first_found()),
         );
-        // Every feature writes through the route; research stays on the
-        // key until it moves to the plan in its own slice (#550).
+        // Every feature writes through the route; research on the web
+        // stays on the key whatever the route (#550, ADR-0060 §1).
         providers.text = Arc::new(claude_route::RoutedText {
             api: Arc::clone(&providers.text),
             claude: Arc::clone(&providers.claude_code),

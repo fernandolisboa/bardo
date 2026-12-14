@@ -1842,6 +1842,17 @@ impl SettingsScreen {
                 }
             }
         }
+        // Research on the web stays on the API key whatever the route
+        // (#550): said with the plan first, as a warning when no key is
+        // ready for it.
+        let mut research_notice = None;
+        match bardo.claude_plan_research_line() {
+            Some(Text::ClaudePlanResearchNeedsKey) => {
+                research_notice = Some(tr(bardo, Text::ClaudePlanResearchNeedsKey));
+            }
+            Some(research) => lines.push(tr(bardo, research)),
+            None => {}
+        }
         // What the check found, or why the file in use cannot be checked.
         let notice = if status.chosen_missing && !checking {
             Some((Tone::Danger, tr(bardo, Text::ClaudePlanChosenMissing)))
@@ -1941,7 +1952,8 @@ impl SettingsScreen {
             .child(facts)
             .child(actions)
             .children(notice.map(|(tone, text)| kit::notice(tone, text, cx)))
-            .children(limit_notice.map(|(tone, said)| kit::notice(tone, said.join(" "), cx)));
+            .children(limit_notice.map(|(tone, said)| kit::notice(tone, said.join(" "), cx)))
+            .children(research_notice.map(|said| kit::notice(Tone::Warning, said, cx)));
         FormField::new(tr(bardo, Text::ProviderName(Provider::ClaudePlan)), control)
             .info(state)
             .hint(FieldHint::while_focused(

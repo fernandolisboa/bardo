@@ -336,6 +336,25 @@ impl Bardo {
         self.claude_plan().usable()
     }
 
+    /// What the Claude plan card says about research on the web (#550):
+    /// it stays on the API key whatever the route, so with the plan first
+    /// the card says so, and warns when no key is ready for it. The
+    /// checked plan never stands in for that key.
+    pub fn claude_plan_research_line(&self) -> Option<Text> {
+        if self.claude_route() != ClaudeRoute::Plan {
+            return None;
+        }
+        let project = self.open_project_id().ok().flatten();
+        Some(
+            match self.saved_key_state_for(project, bardo_domain::Provider::Claude) {
+                crate::KeyState::Saved { .. } => Text::ClaudePlanResearchOnKey,
+                crate::KeyState::NotSet | crate::KeyState::Unreadable => {
+                    Text::ClaudePlanResearchNeedsKey
+                }
+            },
+        )
+    }
+
     /// Sends Claude text `route`'s way from now on, and keeps it. The plan
     /// is refused until a check of the Claude Code in use passed; the API
     /// key can always be picked.
@@ -967,6 +986,34 @@ mod tests {
         assert_eq!(
             app.claude_plan().in_use,
             Some((installed, ClaudeCodePick::Found))
+        );
+    }
+
+    #[test]
+    fn with_the_plan_first_the_card_says_research_stays_on_the_key() {
+        let h = Harness::new();
+        let installed = h.installed("claude.exe", Answers::signed_in());
+        h.found(&[&installed]);
+        let mut app = h.start();
+        // Nothing to say before the plan can be used.
+        assert_eq!(app.claude_plan_research_line(), None);
+        checked(&mut app);
+        // With the key first every request uses the key: nothing to add.
+        assert_eq!(app.claude_plan_research_line(), None);
+        app.set_claude_route(ClaudeRoute::Plan).unwrap();
+        assert_eq!(
+            app.claude_plan_research_line(),
+            Some(Text::ClaudePlanResearchNeedsKey),
+            "the checked plan stands in for a key for text, never for research"
+        );
+        app.save_provider_key(
+            bardo_domain::Provider::Claude,
+            "sk-ant-api03-plan-research-0001",
+        )
+        .unwrap();
+        assert_eq!(
+            app.claude_plan_research_line(),
+            Some(Text::ClaudePlanResearchOnKey)
         );
     }
 }
