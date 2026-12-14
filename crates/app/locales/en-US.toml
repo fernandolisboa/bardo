@@ -3147,7 +3147,7 @@ not_saved = "Couldn't keep this choice. Try again."
 picture_label = "Picture model"
 picture_hint = "The model that draws every picture: scene images, cast portraits, world pictures, thumbnails' backgrounds, product backdrops and concepts, and narrators' looks. Nano Banana 2 is the default; Google's other Nano Banana models and OpenAI's GPT Image can be picked once their key is saved. A channel can pick its own. A picture job never changes model by itself: if the model can't draw, the job stops with the reason."
 picture_per_picture = "about {price} a picture"
-picture_needs_key = "Needs a {provider} key (Settings › API keys)"
+picture_needs_key = "Needs your {provider} key (Settings › API keys)"
 
 [ai_providers.text]
 claude = "Claude"
