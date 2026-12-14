@@ -337,11 +337,11 @@ impl Bardo {
     }
 
     /// What the Claude plan card says about research on the web (#550):
-    /// it stays on the API key whatever the route, so once the plan can
-    /// be used (or is the route) the card says so, and says when no key
-    /// is saved for it. The checked plan never stands in for that key.
+    /// it stays on the API key whatever the route, so with the plan first
+    /// the card says so, and warns when no key is ready for it. The
+    /// checked plan never stands in for that key.
     pub fn claude_plan_research_line(&self) -> Option<Text> {
-        if !self.claude_plan_can_be_chosen() && self.claude_route() != ClaudeRoute::Plan {
+        if self.claude_route() != ClaudeRoute::Plan {
             return None;
         }
         let project = self.open_project_id().ok().flatten();
@@ -990,7 +990,7 @@ mod tests {
     }
 
     #[test]
-    fn the_card_says_research_stays_on_the_key_once_the_plan_can_be_used() {
+    fn with_the_plan_first_the_card_says_research_stays_on_the_key() {
         let h = Harness::new();
         let installed = h.installed("claude.exe", Answers::signed_in());
         h.found(&[&installed]);
@@ -998,11 +998,8 @@ mod tests {
         // Nothing to say before the plan can be used.
         assert_eq!(app.claude_plan_research_line(), None);
         checked(&mut app);
-        // Usable, no key saved: research cannot run, whatever the route.
-        assert_eq!(
-            app.claude_plan_research_line(),
-            Some(Text::ClaudePlanResearchNeedsKey)
-        );
+        // With the key first every request uses the key: nothing to add.
+        assert_eq!(app.claude_plan_research_line(), None);
         app.set_claude_route(ClaudeRoute::Plan).unwrap();
         assert_eq!(
             app.claude_plan_research_line(),

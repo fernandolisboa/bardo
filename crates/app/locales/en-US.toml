@@ -3063,8 +3063,8 @@ unreachable = "Couldn't reach the plan. Check your internet connection."
 unexpected = "The plan answered in a way Bardo doesn't understand. Try again."
 
 [claude_plan]
-research_on_key = "Research on the web (product sheets and dossiers) uses your Claude API key, whichever route comes first."
-research_needs_key = "Research on the web (product sheets and dossiers) uses your Claude API key, whichever route comes first, and none is saved: save one to research."
+research_on_key = "Research on the web (product sheets and dossiers) still uses your Claude API key, even with the plan first."
+research_needs_key = "Research on the web (product sheets and dossiers) still uses your Claude API key, even with the plan first, and no key can be used: save one to research."
 not_checked = "Not checked"
 signed_in = "Signed in"
 needs_sign_in = "Not signed in"

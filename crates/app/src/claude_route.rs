@@ -608,10 +608,10 @@ impl TextGenerator for RoutedText {
 }
 
 /// Web research through the Claude API whatever the route says (#550,
-/// ADR-0060 §1 as amended): Claude Code's web tools give Claude a smaller
-/// model's answer about a page rather than its text and take no limit
-/// Bardo could send, so the research of ADR-0037 cannot be held to its
-/// sources and limits on the plan. The plan's stand-in key is refused
+/// ADR-0060 §1 as amended): for most pages Claude Code's web tools give
+/// Claude a smaller model's answer about the page rather than its text,
+/// and take none of the limits the API route sends, so the research of
+/// ADR-0037 cannot be held to its sources and limits on the plan. The plan's stand-in key is refused
 /// here, with nothing sent, and a research's failure never offers the
 /// other route: no switch applies to it.
 pub(crate) struct KeyOnlyResearch {

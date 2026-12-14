@@ -33,7 +33,7 @@ Right under the card, **Claude route** ([show me](bardo:show/settings/keys#claud
 The choice is kept after Bardo restarts, and the key stays saved either way. With the plan first:
 
 - every text feature writes on the plan, with or without a Claude key saved: ideas, scripts, scene plans, the scene chat, checks, titles, translations and Ask Bardo;
-- research on the web (product sheets and a video's dossier) still uses the Claude API key, paid in dollars, and needs one saved; no [switch](#switches) moves it to the plan. On the plan, Claude Code would read each page through a second, smaller model and could not be held to the research's limits, so the sources a dossier sorts into facts and myths could not be trusted the same way. The card says so once the plan can be used;
+- research on the web (product sheets and a video's dossier) still uses the Claude API key, paid in dollars, and needs one saved; no [switch](#switches) moves it to the plan. On the plan, Claude Code would read each page through a second, smaller model and could not be held to the research's limits, so the sources a dossier sorts into facts and myths could not be trusted the same way. With the plan first, the card says so;
 - before the first run of each session Bardo checks Claude Code again (also as it starts). If the check does not pass, the job stops with the card's reason and nothing is sent; fix what the card says and run the job again;
 - in [Costs](bardo:go/costs), plan runs cost nothing in dollars; under the month's total, a line says how many ran and what the same text would have cost on the API;
 - Bardo changes route by itself only where you turned a [switch](#switches) on; otherwise a job that the plan's limit stops says so and offers your key for that job.

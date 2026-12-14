@@ -223,8 +223,8 @@ pub(crate) struct PlannedCall {
     /// Input tokens of the pictures it sends, on top of its prompt's
     /// characters (the media review's thumbnails, #441).
     pub(crate) picture_tokens: u64,
-    /// A web research (#550 moves it): it stays on the Claude API key
-    /// whatever the Claude route says.
+    /// A web research: it stays on the Claude API key whatever the Claude
+    /// route says (#550).
     pub(crate) on_the_web: bool,
 }
 
