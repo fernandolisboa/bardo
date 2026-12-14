@@ -62,7 +62,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 17: the policy says that a capture's sound goes to Google's
 /// Gemini Transcribe when the user picks Google for transcription, and the
 /// music prompt to Lyria when the user composes with it (#574).
-pub const PRIVACY_POLICY_VERSION: u32 = 17;
+/// Version 18: the policy says that a narrator with one of Google's voices
+/// sends the script's text to Gemini to read, and the reading back to
+/// Gemini Transcribe to time its words (#575).
+pub const PRIVACY_POLICY_VERSION: u32 = 18;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

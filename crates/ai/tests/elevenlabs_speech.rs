@@ -106,7 +106,8 @@ fn returns_the_audio_timings_of_the_text_as_sent_and_the_billed_cost() {
 
     assert!(result.audio.starts_with(&[0xFF, 0xFB]), "MP3 frames");
     assert_eq!(result.model, SPEECH_MODEL);
-    assert_eq!(result.billed_characters, 25);
+    assert_eq!(result.billed[0].usage.characters, 25);
+    assert_eq!(result.billed.len(), 1);
     let text: String = result
         .alignment
         .chars
@@ -131,7 +132,10 @@ fn falls_back_to_normalized_timings_and_the_text_length() {
         .map(|c| c.text.as_str())
         .collect();
     assert_eq!(text, "Hello, world. It is nineteen sixty-nine.");
-    assert_eq!(result.billed_characters, TEXT.chars().count() as u64);
+    assert_eq!(
+        result.billed[0].usage.characters,
+        TEXT.chars().count() as u64
+    );
 }
 
 #[test]

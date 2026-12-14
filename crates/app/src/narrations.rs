@@ -19,9 +19,9 @@ use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
     Alignment, ApiKey, Capture, CaptureRepository, CharTiming, CostPurpose, GenerationPresets, Job,
-    JobFailure, JobFailureKind, JobId, JobKind, Metered, Narration, NarrationId,
-    NarrationRepository, NarrationSource, PaidPictures, Persona, ProfileId, Progress, ProjectFiles,
-    Provider, RepositoryError, Script, ScriptText, SecretStore, SpeechRequest, SpeechSynthesizer,
+    JobFailure, JobFailureKind, JobId, JobKind, Narration, NarrationId, NarrationRepository,
+    NarrationSource, PaidPictures, Persona, ProfileId, Progress, ProjectFiles, Provider,
+    RepositoryError, Script, ScriptText, SecretStore, SpeechRequest, SpeechSynthesizer,
     VideoProject, VideoProjectId, VoiceFlag, VoiceRef, WordTimings, split_for_speech,
 };
 use bardo_media::{Playback, PlaybackError, mp3};
@@ -97,6 +97,7 @@ impl NarrationError {
             NarrationError::NoScript => Text::NarrationNoScript,
             NarrationError::NoPersona => Text::NarrationNoPersona,
             NarrationError::VoiceFlagged(flag) => Text::NarrationVoiceFlagged(*flag),
+            NarrationError::MissingKey(Provider::Gemini) => Text::NarrationMissingGeminiKey,
             NarrationError::MissingKey(_) => Text::NarrationMissingKey,
             NarrationError::Busy => Text::NarrationBusy,
             NarrationError::ScenesBusy => Text::NarrationScenesBusy,
@@ -199,10 +200,51 @@ pub struct NarrationView {
     pub delivery_notes: Option<String>,
 }
 
-/// The provider's calls that read `text` aloud: billed per character.
-fn narration_call(text: &ScriptText) -> PlannedCall {
-    PlannedCall::new(Provider::ElevenLabs, CostPurpose::Narration, 1)
-        .with_characters(text.as_str().chars().count())
+/// Characters a narrator reads a second, read slowly: a Google voice's
+/// audio is sized from it before it is read, so an estimate is never
+/// under what the reading bills.
+const SLOW_CHARS_PER_SECOND: u64 = 10;
+
+/// The paid calls that read `text` aloud with `provider`'s voices (#575):
+/// ElevenLabs bills the characters; a Google voice bills its text and
+/// audio tokens, then Gemini Transcribe the audio it hears.
+pub(crate) fn narration_calls(provider: Provider, characters: usize) -> Vec<PlannedCall> {
+    match provider {
+        Provider::Gemini => {
+            let seconds = (characters as u64).div_ceil(SLOW_CHARS_PER_SECOND);
+            let style = bardo_ai::gemini_speech::style_line(GenerationPresets::default());
+            let mut voice = PlannedCall::new(provider, CostPurpose::Narration, 1)
+                .with_model(bardo_ai::gemini_speech::MODEL)
+                .with_output_tokens(seconds * bardo_ai::gemini_speech::AUDIO_TOKENS_PER_SECOND);
+            voice.prompt_chars = Some(characters + style.chars().count());
+            vec![
+                voice,
+                PlannedCall::new(provider, CostPurpose::Narration, 1)
+                    .with_model(bardo_ai::gemini_transcribe::MODEL)
+                    .with_audio_seconds(seconds),
+            ]
+        }
+        _ => {
+            vec![PlannedCall::new(provider, CostPurpose::Narration, 1).with_characters(characters)]
+        }
+    }
+}
+
+/// The provider's name in a job's failure, as the jobs panel shows it.
+/// The name a voice provider goes by on screen and in messages.
+pub fn voice_provider_name(provider: Provider) -> &'static str {
+    match provider {
+        Provider::Gemini => "Google",
+        _ => "ElevenLabs",
+    }
+}
+
+/// `narration_calls` for the persona that reads, ElevenLabs without one.
+fn narration_calls_by(persona: Option<&Persona>, text: &ScriptText) -> Vec<PlannedCall> {
+    let provider = persona.map_or(Provider::ElevenLabs, |persona| {
+        persona.details.voice().provider()
+    });
+    narration_calls(provider, text.as_str().chars().count())
 }
 
 impl NarrationView {
@@ -293,6 +335,7 @@ impl Reading {
 #[derive(Debug, Serialize, Deserialize)]
 struct PartRecord {
     model: String,
+    /// Characters of the text the part read: what ElevenLabs bills.
     billed_characters: u64,
     /// Character timings: text, start and end in microseconds.
     chars: Vec<(String, u64, u64)>,
@@ -351,18 +394,21 @@ pub(crate) struct NarrationHandler {
     pub(crate) captures: Arc<dyn CaptureRepository>,
     pub(crate) staging: Arc<dyn bardo_domain::StagingRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
-    pub(crate) speech: Arc<dyn SpeechSynthesizer>,
+    pub(crate) speech: crate::speakers::Speakers,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
 }
 
 impl NarrationHandler {
-    fn key(&self) -> Result<ApiKey, JobFailure> {
+    fn key(&self, provider: Provider) -> Result<ApiKey, JobFailure> {
         self.secrets
-            .get(self.owner, Provider::ElevenLabs)
+            .get(self.owner, provider)
             .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
             .ok_or_else(|| {
-                JobFailure::new(JobFailureKind::MissingKey, "no ElevenLabs key is saved")
+                JobFailure::new(
+                    JobFailureKind::MissingKey,
+                    format!("no {provider} key is saved"),
+                )
             })
     }
 
@@ -410,7 +456,17 @@ impl NarrationHandler {
             .map_err(unexpected);
         }
         let text = reading.text.as_str();
-        let parts = split_for_speech(text, self.speech.max_chars());
+        let provider = reading.voice.provider();
+        let speaker = self.speech.of(provider).ok_or_else(|| {
+            JobFailure::new(
+                JobFailureKind::NotAllowed,
+                format!(
+                    "Bardo reads with no {} voices",
+                    voice_provider_name(provider)
+                ),
+            )
+        })?;
+        let parts = split_for_speech(text, speaker.max_chars());
         let piece = |index: usize| parts.get(index).map(|range| text[range.clone()].to_owned());
 
         let mut key = None;
@@ -423,7 +479,7 @@ impl NarrationHandler {
             }
             let key = match &key {
                 Some(key) => key,
-                None => key.insert(self.key()?),
+                None => key.insert(self.key(provider)?),
             };
             let request = SpeechRequest {
                 voice: reading.voice.clone(),
@@ -432,33 +488,47 @@ impl NarrationHandler {
                 previous_text: index.checked_sub(1).and_then(piece),
                 next_text: piece(index + 1),
             };
-            let paid_call = PlannedCall::new(Provider::ElevenLabs, CostPurpose::Narration, 1)
-                .with_characters(request.text.chars().count());
+            // The voice's call is the one noted while it runs; the
+            // transcriber's, for a Google voice, is quick and follows it.
+            let paid_call = narration_calls(provider, request.text.chars().count()).swap_remove(0);
             let speech = {
                 let _paying = self.costs.paying_for_project(job, &paid_call, project)?;
-                self.speech.synthesize(key, &request).map_err(|failure| {
+                speaker.synthesize(key, &request).map_err(|failure| {
                     // A reading that was lost or cannot be used may still have
-                    // been billed, by its characters.
+                    // been billed, by its characters or tokens.
                     self.costs
                         .record_failed_for_project(&failure, &paid_call, Some(job), project);
                     JobFailure::new(
                         failure.kind.into(),
-                        format!("ElevenLabs: {}", failure.detail),
+                        format!("{}: {}", voice_provider_name(provider), failure.detail),
                     )
                 })
             }?;
-            self.costs.record_for_project(
-                PaidCall {
-                    provider: Provider::ElevenLabs,
-                    model: &speech.model,
-                    purpose: CostPurpose::Narration,
-                    usage: Metered::characters(speech.billed_characters),
-                    job: Some(job),
-                    reported: None,
-                },
-                project,
-            );
-            let record = PartRecord::new(speech.model, speech.billed_characters, &speech.alignment);
+            for billed in &speech.billed {
+                self.costs.record_for_project(
+                    PaidCall {
+                        provider,
+                        model: &billed.model,
+                        purpose: CostPurpose::Narration,
+                        usage: billed.usage,
+                        job: Some(job),
+                        reported: None,
+                    },
+                    project,
+                );
+            }
+            // What ElevenLabs billed in characters; a Google voice bills
+            // tokens, so the part's own characters stand for it.
+            let read = match speech
+                .billed
+                .iter()
+                .map(|b| b.usage.characters)
+                .sum::<u64>()
+            {
+                0 => request.text.chars().count() as u64,
+                billed => billed,
+            };
+            let record = PartRecord::new(speech.model, read, &speech.alignment);
             let record = serde_json::to_vec(&record).map_err(unexpected)?;
             self.files
                 .write(project, &part_audio(id, index), &speech.audio)
@@ -530,7 +600,10 @@ impl NarrationHandler {
         let joined = mp3::join(&slices).map_err(|error| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("ElevenLabs: the audio is not usable ({error})"),
+                format!(
+                    "{}: the audio is not usable ({error})",
+                    voice_provider_name(voice.provider())
+                ),
             )
         })?;
         let mut alignment = Alignment::default();
@@ -743,8 +816,11 @@ impl Bardo {
             (Some(narration), Some(script)) => narration.is_stale(script),
             _ => false,
         };
+        let persona = self.narrator(&project)?;
         let estimate = match &script {
-            Some(script) => Some(self.estimate(&[narration_call(script.text())])?),
+            Some(script) => {
+                Some(self.estimate(&narration_calls_by(persona.as_ref(), script.text()))?)
+            }
             None => None,
         };
         let capture = self.capture_of(narration.as_ref(), project.id)?;
@@ -774,7 +850,7 @@ impl Bardo {
             narration,
             stale,
             job: self.latest_narration_job(project.id),
-            persona: self.narrator(&project)?,
+            persona,
             delivery_notes: self.style_section(&project, bardo_domain::StyleSection::Narration)?,
             project,
         })
@@ -810,9 +886,11 @@ impl Bardo {
         if let Some(stake) = self.pictures_to_ask(project.id, script.text().as_str(), pictures)? {
             return Err(NarrationError::WouldOutdatePictures(stake));
         }
-        if let Err(estimate) =
-            self.check_video_budget(project.id, &[narration_call(script.text())], consent)?
-        {
+        if let Err(estimate) = self.check_video_budget(
+            project.id,
+            &narration_calls_by(Some(&persona), script.text()),
+            consent,
+        )? {
             return Err(NarrationError::OverBudget(estimate));
         }
         let voice = persona.details.voice();
@@ -1030,6 +1108,8 @@ pub(crate) mod tests {
         pub(crate) transcriber: Arc<FakeTranscriber>,
         /// Gemini Transcribe's stand-in (#574).
         pub(crate) google_transcriber: Arc<FakeTranscriber>,
+        /// Gemini's voices' stand-in (#575).
+        pub(crate) reader: Arc<crate::testing::FakeReader>,
         pub(crate) voice_changer: Arc<FakeVoiceChanger>,
         pub(crate) voice_isolator: Arc<FakeVoiceIsolator>,
         pub(crate) vision: Arc<crate::take_analysis::testing::FakeVision>,
@@ -1055,6 +1135,7 @@ pub(crate) mod tests {
                 media: Arc::default(),
                 transcriber: Arc::default(),
                 google_transcriber: Arc::new(FakeTranscriber::google()),
+                reader: Arc::default(),
                 voice_changer: Arc::default(),
                 voice_isolator: Arc::default(),
                 vision: Arc::default(),
@@ -1075,7 +1156,8 @@ pub(crate) mod tests {
                 others: Default::default(),
                 analyst: Arc::new(crate::style_learning::testing::FakeAnalyst::default()),
                 decisions: vec![Arc::new(FakeDecisionEngine::default())],
-                voices: Arc::new(crate::testing::FakeVoiceLibrary::default()),
+                voices: crate::testing::FakeVoiceLibrary::both(),
+                reader: Arc::clone(&self.reader) as _,
                 speech: Arc::clone(&self.speech) as _,
                 previews: Arc::new(crate::testing::NoPreviews),
                 aligner: Arc::clone(&self.aligner) as _,
@@ -1224,6 +1306,155 @@ pub(crate) mod tests {
         Duration::from_millis(duration.as_millis() as u64)
     }
 
+    use bardo_domain::Metered;
+
+    const GEMINI_KEY: &str = "AIzaSyBardoTestKey00000000000000000000";
+
+    /// The channel's narrator reads with Gemini's Kore, and the Gemini key
+    /// is saved.
+    fn with_google_voice(app: &mut Bardo) {
+        let persona = documentary_narrator(app);
+        app.update_persona(
+            persona.id,
+            bardo_domain::PersonaDraft {
+                voice: Some(VoiceRef::gemini("Kore", "Kore").unwrap()),
+                ..bardo_domain::PersonaDraft::from(&persona.details)
+            },
+            true,
+        )
+        .unwrap();
+        app.save_provider_key(Provider::Gemini, GEMINI_KEY).unwrap();
+    }
+
+    fn narration_costs(h: &Harness, project: VideoProjectId) -> Vec<(String, Metered)> {
+        use bardo_domain::CostRepository;
+        let mut costs: Vec<(String, Metered)> =
+            h.db.project_costs(project)
+                .unwrap()
+                .into_iter()
+                .filter(|record| record.purpose == CostPurpose::Narration)
+                .map(|record| {
+                    assert_eq!(record.provider, Provider::Gemini);
+                    (record.model, record.usage)
+                })
+                .collect();
+        costs.sort_by(|a, b| a.0.cmp(&b.0));
+        costs
+    }
+
+    #[test]
+    fn a_google_voice_reads_and_the_transcriber_times_its_words() {
+        let h = Harness::new();
+        h.google_transcriber
+            .hears(SCRIPT, Duration::from_millis(100));
+        let mut app = h.start();
+        let project = project(&app);
+        with_google_voice(&mut app);
+        let view = app.narration(project.id).unwrap();
+        let estimate = view.estimate.unwrap();
+        assert_eq!(estimate.providers.len(), 1);
+        assert_eq!(estimate.providers[0].provider, Provider::Gemini);
+        assert!(estimate.unpriced.is_empty(), "{:?}", estimate.unpriced);
+
+        let narration = narrate(&app, &project);
+
+        assert!(h.speech.requests().is_empty(), "ElevenLabs is not asked");
+        let read = h.reader.requests.lock().unwrap().clone();
+        assert_eq!(read.len(), 1);
+        assert_eq!(read[0].voice.id(), "Kore");
+        assert_eq!(h.media.encoded.lock().unwrap().len(), 1);
+        assert_eq!(h.google_transcriber.requests.lock().unwrap().len(), 1);
+        assert!(h.transcriber.requests.lock().unwrap().is_empty());
+
+        assert_eq!(narration.source.provider(), Provider::Gemini);
+        let words = narration.words.as_slice();
+        assert_eq!(
+            words.len(),
+            SCRIPT.split_whitespace().filter(|w| *w != "—").count()
+        );
+        assert_eq!(words[0].start, Duration::ZERO);
+        assert_eq!(words[1].start, Duration::from_millis(100));
+        assert!(narration.audio_file.ends_with(".mp3"));
+
+        // Both calls are in Costs, each at its own model.
+        assert_eq!(
+            narration_costs(&h, project.id),
+            [
+                (
+                    bardo_ai::gemini_speech::MODEL.to_owned(),
+                    crate::testing::READ_USAGE
+                ),
+                (
+                    bardo_ai::gemini_transcribe::MODEL.to_owned(),
+                    Metered::audio_seconds(
+                        mp3::frames(PART_AUDIO)
+                            .unwrap()
+                            .duration()
+                            .as_millis()
+                            .div_ceil(1000) as u64
+                    )
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_google_reading_whose_words_do_not_match_fails_with_both_calls_billed() {
+        let h = Harness::new();
+        h.google_transcriber.hears(
+            "something else entirely was said here instead",
+            Duration::from_millis(100),
+        );
+        let mut app = h.start();
+        let project = project(&app);
+        with_google_voice(&mut app);
+        let id = app
+            .generate_narration(project.id, crate::PicturesConsent::Ask, BudgetConsent::Ask)
+            .unwrap();
+
+        let job = wait_done(&app, id);
+        assert_eq!(job.state(), JobState::Failed);
+        let failure = job.failure().unwrap();
+        assert_eq!(failure.kind, JobFailureKind::UnexpectedAnswer);
+        assert!(failure.detail.starts_with("Google: "), "{}", failure.detail);
+        // Not read again by itself.
+        assert_eq!(h.reader.requests.lock().unwrap().len(), 1);
+        assert_eq!(app.narration(project.id).unwrap().narration, None);
+        assert_eq!(
+            narration_costs(&h, project.id),
+            [
+                (
+                    bardo_ai::gemini_speech::MODEL.to_owned(),
+                    crate::testing::READ_USAGE
+                ),
+                (
+                    bardo_ai::gemini_transcribe::MODEL.to_owned(),
+                    Metered::audio_seconds(
+                        mp3::frames(PART_AUDIO)
+                            .unwrap()
+                            .duration()
+                            .as_millis()
+                            .div_ceil(1000) as u64
+                    )
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_google_voice_needs_the_gemini_key() {
+        let h = Harness::new();
+        let mut app = h.start();
+        let project = project(&app);
+        with_google_voice(&mut app);
+        app.remove_provider_key(Provider::Gemini).unwrap();
+        assert!(matches!(
+            app.generate_narration(project.id, crate::PicturesConsent::Ask, BudgetConsent::Ask),
+            Err(NarrationError::MissingKey(Provider::Gemini))
+        ));
+        assert!(h.reader.requests.lock().unwrap().is_empty());
+    }
+
     #[test]
     fn the_channel_persona_reads_the_script_into_the_project_folder() {
         let h = Harness::new();
@@ -1361,7 +1592,10 @@ pub(crate) mod tests {
             captures: Arc::clone(&h.db) as _,
             staging: Arc::clone(&h.db) as _,
             files: Arc::clone(&h.files),
-            speech: Arc::clone(&h.speech) as _,
+            speech: crate::speakers::Speakers::new(
+                vec![Arc::clone(&h.speech) as _],
+                vec![Arc::clone(&h.speech) as _],
+            ),
             secrets: Arc::clone(&h.secrets) as _,
             costs: crate::costs::CostBook {
                 owner: app.profile().id,

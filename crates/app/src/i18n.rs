@@ -1081,6 +1081,7 @@ pub enum Text {
     NarrationNoPersona,
     NarrationVoiceFlagged(VoiceFlag),
     NarrationMissingKey,
+    NarrationMissingGeminiKey,
     NarrationBusy,
     NarrationScenesBusy,
     NarrationOutdatesPictures,
@@ -7289,6 +7290,7 @@ impl Text {
                 VoiceFlag::Unavailable => "narration.error.voice_unavailable",
             },
             Text::NarrationMissingKey => "narration.error.missing_key",
+            Text::NarrationMissingGeminiKey => "narration.error.missing_gemini_key",
             Text::NarrationBusy => "narration.error.busy",
             Text::NarrationScenesBusy => "narration.error.scenes_busy",
             Text::NarrationOutdatesPictures => "narration.error.outdates_pictures",
@@ -11509,6 +11511,7 @@ mod tests {
             Text::NarrationNoScript,
             Text::NarrationNoPersona,
             Text::NarrationMissingKey,
+            Text::NarrationMissingGeminiKey,
             Text::NarrationBusy,
             Text::NarrationScenesBusy,
             Text::NarrationOutdatesPictures,
@@ -15825,7 +15828,12 @@ mod tests {
                 (Text::TemplateSaved, &[("n", "4")][..]),
                 (
                     Text::NarrationGenerateHint,
-                    &[("persona", "Narrator"), ("voice", "Wyatt"), ("n", "1520")][..],
+                    &[
+                        ("persona", "Narrator"),
+                        ("voice", "Wyatt"),
+                        ("provider", "ElevenLabs"),
+                        ("n", "1520"),
+                    ][..],
                 ),
                 (Text::NarrationCostValue, &[("n", "1520")][..]),
                 (

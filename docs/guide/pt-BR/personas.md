@@ -8,7 +8,7 @@ tour: personas
 
 # Narradores
 
-Uma persona é um narrador: uma voz da sua conta na ElevenLabs, um tom, um estilo de roteiro e os ajustes com que a ElevenLabs lê. Uma persona pertence a um projeto, ou à [Biblioteca global](global-library.md) para todo projeto usar: uma pode narrar para vários canais, e cada canal tem uma padrão ([Projetos e etapas](projects.md#narrator)). Elas ficam em [Narradores](bardo:go/narrators). [Mostre a tela para mim](bardo:tour/personas).
+Uma persona é um narrador: uma voz da sua conta na ElevenLabs ou uma das vozes do Gemini, do Google, um tom, um estilo de roteiro e os ajustes com que a voz lê. Uma persona pertence a um projeto, ou à [Biblioteca global](global-library.md) para todo projeto usar: uma pode narrar para vários canais, e cada canal tem uma padrão ([Projetos e etapas](projects.md#narrator)). Elas ficam em [Narradores](bardo:go/narrators). [Mostre a tela para mim](bardo:tour/personas).
 
 <a id="library"></a>
 ## Seus narradores
@@ -22,7 +22,12 @@ Uma persona global é usada por referência: salvá-la muda o narrador de todo c
 <a id="voice"></a>
 ## A voz
 
-**Escolher entre minhas vozes da ElevenLabs** lista as vozes da sua conta na ElevenLabs, clones incluídos; cada uma tem uma prévia gratuita da ElevenLabs. A persona guarda só uma referência à voz, nunca áudio ou chaves. Sob a voz escolhida, o Bardo diz se ela ainda está na sua conta; narrar com uma voz que sumiu falharia. É preciso uma chave da ElevenLabs ([Suas chaves de API](api-keys.md#providers)).
+**Escolher uma voz** lista as vozes de cada provedor cuja chave está salva, cada provedor sob o próprio título:
+
+- **ElevenLabs**: as vozes da sua conta na ElevenLabs, clones incluídos; cada uma tem uma prévia gratuita da ElevenLabs.
+- **Google**: as trinta vozes prontas do Gemini, cada uma com o seu caráter (*Bright*, *Firm*, *Warm*…). Elas não têm prévia gratuita: ouça uma amostra com seus ajustes ([Ouvir antes](#sample)). Clones e troca de voz ficam com a ElevenLabs.
+
+Um provedor que não responde avisa sob o próprio título; os outros listam do mesmo jeito. A persona guarda só uma referência à voz, nunca áudio ou chaves. Sob a voz escolhida, o Bardo diz se o provedor ainda a lista; narrar com uma voz que sumiu falharia. É preciso a chave do provedor da voz ([Suas chaves de API](api-keys.md#providers)): ElevenLabs, ou Gemini para as vozes do Google.
 
 <a id="style"></a>
 ## Tom e estilo de roteiro
@@ -32,7 +37,7 @@ O **Tom** diz como o narrador soa ("sóbrio, comedido, sem exagero"), e o **Esti
 <a id="presets"></a>
 ## Presets de geração
 
-Os presets definem como a ElevenLabs lê com esta voz:
+Os presets definem como a voz lê. A ElevenLabs usa os valores como são. O Google recebe uma instrução curta em palavras, lida junto com o texto (*ritmo*, *firme ou animada*, *expressiva*); ele não tem ajuste de **Similaridade**, que ignora:
 
 - **Estabilidade**: mais alto é mais estável e uniforme; mais baixo é mais expressivo.
 - **Similaridade**: o quanto a narração se mantém fiel à voz original.
@@ -42,7 +47,7 @@ Os presets definem como a ElevenLabs lê com esta voz:
 <a id="sample"></a>
 ## Ouvir antes
 
-**Ouvir com estes ajustes** lê uma frase curta (que você pode mudar, até 250 caracteres) com a voz escolhida e os presets como estão agora, salvos ou não. Cada combinação nova é uma chamada paga curta à ElevenLabs, registrada em Custos; uma combinação que você já ouviu toca de novo de graça, a partir deste computador.
+**Ouvir com estes ajustes** lê uma frase curta (que você pode mudar, até 250 caracteres) com a voz escolhida e os presets como estão agora, salvos ou não. Cada combinação nova é uma chamada paga curta ao provedor da voz, registrada em Custos; uma combinação que você já ouviu toca de novo de graça, a partir deste computador.
 
 <a id="share"></a>
 ## Salvar e compartilhar

@@ -8,7 +8,7 @@ tour: personas
 
 # Narrators
 
-A persona is a narrator: a voice from your ElevenLabs account, a tone, a script style and the settings ElevenLabs reads with. A persona belongs to a project, or to the [Global library](global-library.md) for every project to use: one can narrate for several channels, and each channel has a default ([Projects and stages](projects.md#narrator)). They live on [Narrators](bardo:go/narrators). [Show me the screen](bardo:tour/personas).
+A persona is a narrator: a voice from your ElevenLabs account or one of Google's Gemini voices, a tone, a script style and the settings the voice reads with. A persona belongs to a project, or to the [Global library](global-library.md) for every project to use: one can narrate for several channels, and each channel has a default ([Projects and stages](projects.md#narrator)). They live on [Narrators](bardo:go/narrators). [Show me the screen](bardo:tour/personas).
 
 <a id="library"></a>
 ## Your narrators
@@ -22,7 +22,12 @@ A global persona is used by reference: saving it changes the narrator of every c
 <a id="voice"></a>
 ## The voice
 
-**Choose from my ElevenLabs voices** lists the voices in your ElevenLabs account, clones included; each has a free ElevenLabs preview. The persona keeps only a reference to the voice, never audio or keys. Under the chosen voice, Bardo says whether it is still in your account; narration with a missing voice would fail. You need an ElevenLabs key ([Your API keys](api-keys.md#providers)).
+**Choose a voice** lists the voices of every provider whose key is saved, each provider under its own heading:
+
+- **ElevenLabs**: the voices in your ElevenLabs account, clones included; each has a free ElevenLabs preview.
+- **Google**: the thirty ready-made Gemini voices, each named with its character (*Bright*, *Firm*, *Warm*…). They have no free preview: play a sample with your settings instead ([Hearing it first](#sample)). Clones and voice changing stay with ElevenLabs.
+
+A provider that can't be reached says so under its heading; the others still list. The persona keeps only a reference to the voice, never audio or keys. Under the chosen voice, Bardo says whether its provider still lists it; narration with a missing voice would fail. You need the key of the voice's provider ([Your API keys](api-keys.md#providers)): ElevenLabs, or Gemini for Google's voices.
 
 <a id="style"></a>
 ## Tone and script style
@@ -32,7 +37,7 @@ A global persona is used by reference: saving it changes the narrator of every c
 <a id="presets"></a>
 ## Generation presets
 
-The presets set how ElevenLabs reads with this voice:
+The presets set how the voice reads. ElevenLabs takes them as they are. Google takes them as a short direction in words read with the text (*pace*, *steady or lively*, *expressive*); it has no setting for **Similarity**, which it ignores:
 
 - **Stability**: higher is steadier and more even; lower is more expressive.
 - **Similarity**: how closely the narration sticks to the original voice.
@@ -42,7 +47,7 @@ The presets set how ElevenLabs reads with this voice:
 <a id="sample"></a>
 ## Hearing it first
 
-**Hear it with these settings** reads a short sentence (yours to change, up to 250 characters) with the chosen voice and the presets as they are now, saved or not. Each new combination is a short paid ElevenLabs call, recorded in Costs; a combination you already heard plays again for free from this computer.
+**Hear it with these settings** reads a short sentence (yours to change, up to 250 characters) with the chosen voice and the presets as they are now, saved or not. Each new combination is a short paid call to the voice's provider, recorded in Costs; a combination you already heard plays again for free from this computer.
 
 <a id="share"></a>
 ## Saving and sharing

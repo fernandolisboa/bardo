@@ -29,7 +29,7 @@ use bardo_app::{
     NarrationError, NarrationPlayer, NarrationView, PicturesConsent, ProductionView, Recording,
     Removable, RenderReview, RenderSummary, ScenesView, ScriptError, ScriptView, SpendEstimate,
     Stage, StageState, StageStatus, Text, ThumbnailView, TourAnchor, UploadChoices, UploadReview,
-    opening_stage, project_stages,
+    opening_stage, project_stages, voice_provider_name,
 };
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::menu::DropdownMenu as _;
@@ -3543,6 +3543,10 @@ impl ProjectsScreen {
                     &[
                         ("persona", persona.details.name()),
                         ("voice", persona.details.voice().name()),
+                        (
+                            "provider",
+                            voice_provider_name(persona.details.voice().provider()),
+                        ),
                         ("n", &view.characters().to_string()),
                     ],
                 )),

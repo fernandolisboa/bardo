@@ -69,6 +69,11 @@ Um trabalho de imagem nunca troca de modelo sozinho. Ele desenha com o modelo em
 
 A voz de uma captura, a limpeza dela e o tempo das palavras ficam com a ElevenLabs, seja qual for a escolha. Uma captura que já está sendo importada fica com o provedor com que começou, e a estimativa antes de importar calcula com o que está valendo.
 
+<a id="narration-voices"></a>
+## Vozes de narração
+
+Não há ajuste de quem narra: a voz do narrador decide. Uma voz da sua conta na ElevenLabs é lida pela ElevenLabs; uma das vozes prontas do Gemini, do Google, é lida pelo Gemini 3.8 Flash TTS na sua chave do Gemini, cerca de US$ 18 por milhão de tokens de saída (25 tokens por segundo de fala), e depois ouvida pelo Gemini Transcribe para dar o tempo de cada palavra às legendas. Escolha a voz em [Personas](personas.md#voice). Vozes clonadas, troca de voz, limpeza de uma gravação e o tempo de uma gravação importada ficam com a ElevenLabs.
+
 <a id="failures"></a>
 ## Quando um provedor falha
 

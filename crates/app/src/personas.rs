@@ -131,31 +131,40 @@ pub enum VoiceStatus {
     Missing,
 }
 
-/// A voice listing ready to run. `run` calls the provider and blocks, so
+/// A voice listing ready to run. `run` calls the providers and blocks, so
 /// the UI runs it on a background thread and hands the result to
-/// `Bardo::record_voice_list`.
+/// `Bardo::record_voice_list`. It lists every voice provider whose key is
+/// saved (#575): the user's ElevenLabs voices, Gemini's named voices.
 pub struct VoiceListing {
-    key: ApiKey,
-    library: Arc<dyn VoiceLibrary>,
+    libraries: Vec<(Arc<dyn VoiceLibrary>, ApiKey)>,
     redactor: Redactor,
 }
 
 impl VoiceListing {
     pub fn run(self) -> VoiceList {
-        let voices = self.library.voices(&self.key).map_err(|mut failure| {
-            failure.detail = self.redactor.redact(&failure.detail);
-            tracing::warn!(
-                kind = ?failure.kind,
-                detail = %failure.detail,
-                "could not list the ElevenLabs voices"
-            );
-            failure
-        });
-        if let Ok(voices) = &voices {
-            tracing::info!(count = voices.len(), "listed the ElevenLabs voices");
-        }
+        let groups = self
+            .libraries
+            .into_iter()
+            .map(|(library, key)| {
+                let provider = library.provider();
+                let voices = library.voices(&key).map_err(|mut failure| {
+                    failure.detail = self.redactor.redact(&failure.detail);
+                    tracing::warn!(
+                        %provider,
+                        kind = ?failure.kind,
+                        detail = %failure.detail,
+                        "could not list the voices"
+                    );
+                    failure
+                });
+                if let Ok(voices) = &voices {
+                    tracing::info!(%provider, count = voices.len(), "listed the voices");
+                }
+                VoiceGroup { provider, voices }
+            })
+            .collect();
         VoiceList {
-            voices,
+            groups,
             listed_at: SystemTime::now(),
         }
     }
@@ -167,12 +176,32 @@ impl std::fmt::Debug for VoiceListing {
     }
 }
 
-/// How a voice listing ended: the account's voices in picker order, or
-/// why there are none (already redacted).
+/// One provider's voices in picker order, or why there are none (already
+/// redacted).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VoiceGroup {
+    pub provider: Provider,
+    pub voices: Result<Vec<Voice>, ProviderFailure>,
+}
+
+/// How a voice listing ended: a group per voice provider whose key is
+/// saved, in `VoiceRef::PROVIDERS` order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VoiceList {
-    pub voices: Result<Vec<Voice>, ProviderFailure>,
+    pub groups: Vec<VoiceGroup>,
     pub listed_at: SystemTime,
+}
+
+impl VoiceList {
+    /// The group of `provider`, if it was listed.
+    pub fn group(&self, provider: Provider) -> Option<&VoiceGroup> {
+        self.groups.iter().find(|group| group.provider == provider)
+    }
+
+    /// Whether any listed provider failed.
+    pub fn any_failed(&self) -> bool {
+        self.groups.iter().any(|group| group.voices.is_err())
+    }
 }
 
 impl Bardo {
@@ -619,19 +648,28 @@ impl Bardo {
         }
     }
 
-    /// Prepares a listing of the account's ElevenLabs voices with the saved
-    /// key, read fresh from the secret store.
+    /// Prepares a listing of the voices of every voice provider whose key
+    /// is saved, each key read fresh from the secret store. Without any,
+    /// there is nothing to list.
     pub fn voice_listing(&self) -> Result<VoiceListing, PersonaError> {
-        let key = self
-            .provider_keys
-            .read(self.profile.id, Provider::ElevenLabs)
-            .map_err(|error| match error {
-                ProviderKeyError::NotSet => PersonaError::MissingKey,
-                _ => PersonaError::KeyUnreadable,
-            })?;
+        let mut libraries = Vec::new();
+        let mut unreadable = false;
+        for library in &self.voices {
+            match self.provider_keys.read(self.profile.id, library.provider()) {
+                Ok(key) => libraries.push((Arc::clone(library), key)),
+                Err(ProviderKeyError::NotSet) => {}
+                Err(_) => unreadable = true,
+            }
+        }
+        if libraries.is_empty() {
+            return Err(if unreadable {
+                PersonaError::KeyUnreadable
+            } else {
+                PersonaError::MissingKey
+            });
+        }
         Ok(VoiceListing {
-            key,
-            library: Arc::clone(&self.voices),
+            libraries,
             redactor: self.provider_keys.redactor().clone(),
         })
     }
@@ -690,9 +728,14 @@ impl Bardo {
         self.voice_list.as_ref()
     }
 
-    /// Whether `voice` is in the account, by the last successful listing.
+    /// Whether `voice` is in the account, by the last successful listing
+    /// of its provider's voices.
     pub fn voice_status(&self, voice: &VoiceRef) -> VoiceStatus {
-        match self.voice_list.as_ref().map(|list| &list.voices) {
+        let group = self
+            .voice_list
+            .as_ref()
+            .and_then(|list| list.group(voice.provider()));
+        match group.map(|group| &group.voices) {
             Some(Ok(voices)) => {
                 if voices.iter().any(|v| v.reference.same_voice(voice)) {
                     VoiceStatus::Available
@@ -723,6 +766,7 @@ mod tests {
         db: Arc<Database>,
         secrets: Arc<MemorySecretStore>,
         voices: Arc<FakeVoiceLibrary>,
+        google: Arc<FakeVoiceLibrary>,
     }
 
     impl Harness {
@@ -735,12 +779,13 @@ mod tests {
                 db,
                 secrets: Arc::default(),
                 voices: Arc::default(),
+                google: Arc::new(FakeVoiceLibrary::google(Vec::new())),
             }
         }
 
         fn start(&self) -> Bardo {
             let providers = Providers {
-                voices: Arc::clone(&self.voices) as _,
+                voices: vec![Arc::clone(&self.voices) as _, Arc::clone(&self.google) as _],
                 ..testing::providers()
             };
             let mut app = Bardo::start(
@@ -1058,7 +1103,15 @@ mod tests {
         app.record_voice_list(list);
 
         assert_eq!(*h.voices.calls.lock().unwrap(), [ELEVENLABS_KEY]);
-        let voices = app.voice_list().unwrap().voices.as_ref().unwrap();
+        let list = app.voice_list().unwrap();
+        // Only providers with a key are listed: no Gemini key here.
+        assert_eq!(list.groups.len(), 1);
+        let voices = list
+            .group(Provider::ElevenLabs)
+            .unwrap()
+            .voices
+            .as_ref()
+            .unwrap();
         assert_eq!(voices.len(), 2);
         assert_eq!(app.voice_status(&wyatt), VoiceStatus::Available);
         assert_eq!(
@@ -1078,6 +1131,52 @@ mod tests {
     }
 
     #[test]
+    fn gemini_voices_are_listed_beside_elevenlabs_in_their_own_group() {
+        const GEMINI_KEY: &str = "AIzaSyBardoTestKey00000000000000000000";
+        let h = Harness::new();
+        *h.voices.voices.lock().unwrap() = vec![listed(
+            "FrS6cKLB1wg4WYgPa9GW",
+            "Wyatt",
+            VoiceCategory::Default,
+        )];
+        *h.google.voices.lock().unwrap() = vec![Voice {
+            reference: VoiceRef::gemini("Kore", "Kore").unwrap(),
+            category: VoiceCategory::Default,
+            description: String::new(),
+            labels: vec!["Firm".into()],
+            preview_url: None,
+        }];
+        // Only the Gemini key: its voices alone are listed.
+        let mut app = h.start();
+        app.save_provider_key(Provider::Gemini, GEMINI_KEY).unwrap();
+        let list = app.voice_listing().unwrap().run();
+        app.record_voice_list(list);
+        assert!(h.voices.calls.lock().unwrap().is_empty());
+        let kore = VoiceRef::gemini("Kore", "Kore").unwrap();
+        assert_eq!(app.voice_status(&kore), VoiceStatus::Available);
+        // ElevenLabs was not listed: its voices' status is unknown.
+        assert_eq!(
+            app.voice_status(&voice("FrS6cKLB1wg4WYgPa9GW", "Wyatt")),
+            VoiceStatus::Unknown
+        );
+
+        // With both keys, one group each, ElevenLabs first.
+        app.save_provider_key(Provider::ElevenLabs, ELEVENLABS_KEY)
+            .unwrap();
+        let list = app.voice_listing().unwrap().run();
+        app.record_voice_list(list);
+        let providers: Vec<Provider> = app
+            .voice_list()
+            .unwrap()
+            .groups
+            .iter()
+            .map(|group| group.provider)
+            .collect();
+        assert_eq!(providers, [Provider::ElevenLabs, Provider::Gemini]);
+        assert_eq!(app.voice_status(&kore), VoiceStatus::Available);
+    }
+
+    #[test]
     fn a_failed_listing_is_kept_redacted_and_leaves_status_unknown() {
         let h = Harness::new();
         *h.voices.failure.lock().unwrap() = Some(ProviderFailure::new(
@@ -1088,7 +1187,14 @@ mod tests {
         let list = app.voice_listing().unwrap().run();
         app.record_voice_list(list);
 
-        let failure = app.voice_list().unwrap().voices.clone().unwrap_err();
+        let failure = app
+            .voice_list()
+            .unwrap()
+            .group(Provider::ElevenLabs)
+            .unwrap()
+            .voices
+            .clone()
+            .unwrap_err();
         assert_eq!(failure.kind, ProviderFailureKind::Rejected);
         assert!(
             !failure.detail.contains(ELEVENLABS_KEY),
@@ -1111,7 +1217,7 @@ mod tests {
         let mut app = h.start_with_key();
         let list = app.voice_listing().unwrap().run();
         app.record_voice_list(list);
-        let picked = app.voice_list().unwrap().voices.as_ref().unwrap()[0]
+        let picked = app.voice_list().unwrap().groups[0].voices.as_ref().unwrap()[0]
             .reference
             .clone();
         app.create_persona(PersonaDraft {
@@ -1341,7 +1447,10 @@ mod tests {
     /// Records an empty listing and saves an unrelated key after it.
     fn recorded_without_key_check(app: &mut Bardo) {
         app.record_voice_list(VoiceList {
-            voices: Ok(vec![]),
+            groups: vec![VoiceGroup {
+                provider: Provider::ElevenLabs,
+                voices: Ok(vec![]),
+            }],
             listed_at: SystemTime::now(),
         });
         app.save_provider_key(Provider::Claude, "sk-ant-api03-test-key-0001")

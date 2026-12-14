@@ -18,7 +18,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex};
 
 use bardo_domain::{
-    ApiKey, CostPurpose, GenerationPresets, InvalidSampleText, JobFailureKind, Metered, Provider,
+    ApiKey, CostPurpose, GenerationPresets, InvalidSampleText, JobFailureKind, Provider,
     ProviderFailure, ProviderFailureKind, Redactor, RepositoryError, SampleSource, SampleText,
     SpeechRequest, SpeechSynthesizer, Voice, VoicePreviews, VoiceRef, VoiceSampleStore,
 };
@@ -237,26 +237,28 @@ impl VoiceSampling {
                 };
                 let speech = speech.synthesize(api_key, &request).map_err(|failure| {
                     // A reading that may have been made is money too.
-                    let call = PlannedCall::new(voice.provider(), CostPurpose::VoiceSample, 1)
-                        .with_characters(request.text.chars().count());
+                    let call = sample_call(voice.provider(), request.text.chars().count());
                     self.costs.record_failed(&failure, &call, None, None, None);
                     redacted(failure)
                 })?;
                 // The money is spent whether or not the audio can be kept.
-                self.costs.record(
-                    PaidCall {
-                        provider: voice.provider(),
-                        model: &speech.model,
-                        purpose: CostPurpose::VoiceSample,
-                        usage: Metered::characters(speech.billed_characters),
-                        job: None,
-                        reported: None,
-                    },
-                    None,
-                    None,
-                );
-                tracing::info!(characters = speech.billed_characters, "read a voice sample");
-                (speech.audio, Some(speech.billed_characters))
+                for billed in &speech.billed {
+                    self.costs.record(
+                        PaidCall {
+                            provider: voice.provider(),
+                            model: &billed.model,
+                            purpose: CostPurpose::VoiceSample,
+                            usage: billed.usage,
+                            job: None,
+                            reported: None,
+                        },
+                        None,
+                        None,
+                    );
+                }
+                let characters = request.text.chars().count() as u64;
+                tracing::info!(characters, "read a voice sample");
+                (speech.audio, Some(characters))
             }
         };
         let path = self
@@ -270,6 +272,22 @@ impl VoiceSampling {
     }
 }
 
+/// The model a sample with `provider`'s voices is read with.
+fn sample_model(provider: Provider) -> &'static str {
+    match provider {
+        Provider::Gemini => bardo_ai::gemini_speech::MODEL,
+        _ => bardo_ai::elevenlabs::SPEECH_MODEL,
+    }
+}
+
+/// The paid call that reads a sample of `characters` with `provider`'s
+/// voices: the voice's alone, as a sample is not heard back.
+fn sample_call(provider: Provider, characters: usize) -> PlannedCall {
+    let mut call = crate::narrations::narration_calls(provider, characters).swap_remove(0);
+    call.purpose = CostPurpose::VoiceSample;
+    call
+}
+
 /// How making a sample ended.
 #[derive(Debug)]
 pub struct VoiceSample {
@@ -281,8 +299,9 @@ pub struct VoiceSample {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SampleAudio {
     pub path: PathBuf,
-    /// What the provider billed to read it just now; `None` when it cost
-    /// nothing (kept from before, or a stock preview).
+    /// The characters read just now, which the provider billed (by
+    /// characters or by their tokens); `None` when it cost nothing (kept
+    /// from before, or a stock preview).
     pub billed_characters: Option<u64>,
 }
 
@@ -338,14 +357,13 @@ impl Bardo {
             voice: voice.clone(),
             presets,
             text,
-            model: bardo_ai::elevenlabs::SPEECH_MODEL.to_owned(),
+            model: sample_model(voice.provider()).to_owned(),
         };
         let work = match self.voice_samples.find(&source.key()) {
             Some(path) => Work::Kept(path),
             None => {
                 let provider = voice.provider();
-                let call = PlannedCall::new(provider, CostPurpose::VoiceSample, 1)
-                    .with_characters(text_chars(&source));
+                let call = sample_call(provider, text_chars(&source));
                 // A sample is read with the app's key, whatever project is
                 // open, so it answers to the app's budget.
                 if let Err(estimate) = self.check_budget_for(None, &[call], consent)? {
@@ -358,10 +376,12 @@ impl Bardo {
                         ProviderKeyError::NotSet => VoiceSampleError::MissingKey(provider),
                         _ => VoiceSampleError::KeyUnreadable(provider),
                     })?;
-                Work::Read {
-                    key,
-                    speech: Arc::clone(&self.speech),
-                }
+                let speech = self
+                    .speech
+                    .sampler(provider)
+                    .cloned()
+                    .ok_or(VoiceSampleError::NoVoice)?;
+                Work::Read { key, speech }
             }
         };
         Ok(self.sampling(source, work))
@@ -419,7 +439,9 @@ mod tests {
     use std::sync::Mutex;
     use std::time::SystemTime;
 
-    use bardo_domain::{CostRepository, Month, ProviderFailureKind, UiLanguage, VoiceCategory};
+    use bardo_domain::{
+        CostRepository, Metered, Month, ProviderFailureKind, UiLanguage, VoiceCategory,
+    };
     use bardo_storage::{Database, MemorySecretStore, MemoryVoiceSamples};
 
     use super::*;
@@ -517,6 +539,56 @@ mod tests {
             labels: vec![],
             preview_url: preview_url.map(str::to_owned),
         }
+    }
+
+    #[test]
+    fn a_google_voice_sample_is_read_by_gemini_and_not_heard_back() {
+        let h = Harness::new();
+        let reader = Arc::new(crate::testing::FakeReader::default());
+        let transcriber = Arc::new(crate::captures::testing::FakeTranscriber::google());
+        let media = Arc::new(crate::editor::testing::FakeMedia::default());
+        let mut app = Bardo::start(
+            Repositories {
+                voice_samples: Arc::clone(&h.samples) as _,
+                ..Repositories::shared(Arc::clone(&h.db), Arc::new(MemorySecretStore::default()))
+            },
+            Providers {
+                speech: Arc::clone(&h.speech) as _,
+                reader: Arc::clone(&reader) as _,
+                media: Arc::clone(&media) as _,
+                transcribers: vec![Arc::clone(&transcriber) as _],
+                ..testing::providers()
+            },
+            Some("en-US"),
+        )
+        .unwrap();
+        app.save_provider_key(Provider::Gemini, "AIzaSyBardoTestKey00000000000000000000")
+            .unwrap();
+        let kore = VoiceRef::gemini("Kore", "Kore").unwrap();
+
+        let sample = app
+            .voice_sample(
+                Some(&kore),
+                presets(30),
+                "Testing, one two.",
+                BudgetConsent::Ask,
+            )
+            .unwrap()
+            .run();
+        let audio = sample.result.unwrap();
+        assert_eq!(audio.billed_characters, Some(17));
+        assert!(h.speech.requests().is_empty());
+        assert_eq!(reader.requests.lock().unwrap().len(), 1);
+        assert_eq!(media.encoded.lock().unwrap().len(), 1);
+        assert!(
+            transcriber.requests.lock().unwrap().is_empty(),
+            "no timings"
+        );
+        let costs = h.sample_costs(&app);
+        assert_eq!(costs.len(), 1);
+        assert_eq!(costs[0].provider, Provider::Gemini);
+        assert_eq!(costs[0].model, bardo_ai::gemini_speech::MODEL);
+        assert_eq!(costs[0].usage, crate::testing::READ_USAGE);
     }
 
     #[test]

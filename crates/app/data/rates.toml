@@ -159,6 +159,15 @@ output_tokens = "2.50"
 [gemini."gemini-transcribe-1"]
 audio_seconds = "0.192"
 
+# Gemini 3.8 Flash TTS reads a narration with a Google voice (#575),
+# checked on 2026-12-14: text tokens in, audio tokens out (25 a second of
+# speech). US$ 0.50 and 9.00 per million until 2026-12-31, then the prices
+# below, which are used from the start so an estimate is never under the
+# bill. The part's words are then heard by Gemini Transcribe (above).
+[gemini."gemini-3.8-flash-tts"]
+input_tokens = "1.00"
+output_tokens = "18.00"
+
 # Lyria composes a song of a couple of minutes (#569), checked on
 # 2026-12-13: US$ 0.08 a track whatever its length.
 [gemini."lyria-3.5"]

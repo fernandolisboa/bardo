@@ -140,6 +140,10 @@ pub trait MediaEngine: Send + Sync {
         monitor: &dyn Monitor,
     ) -> Result<(), MediaError>;
 
+    /// Encodes speech a voice read as WAV (#575) at `source` into the MP3
+    /// narration is kept in, at `destination`.
+    fn encode_speech(&self, source: &Path, destination: &Path) -> Result<(), MediaError>;
+
     /// The frames of the recording at `path` (`size` its picture) from
     /// `from` for `length`, at a steady `fps_milli` thousandths a second,
     /// as RGB no larger than 1080p (#190).
@@ -403,6 +407,10 @@ impl MediaEngine for BundledFfmpeg {
         monitor: &dyn Monitor,
     ) -> Result<(), MediaError> {
         self.ffmpeg()?.extract_sound(source, destination, monitor)
+    }
+
+    fn encode_speech(&self, source: &Path, destination: &Path) -> Result<(), MediaError> {
+        self.ffmpeg()?.encode_speech(source, destination)
     }
 
     fn rgb_frames(

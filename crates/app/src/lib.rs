@@ -107,6 +107,7 @@ mod sheets;
 mod shortcuts;
 mod shot_looks;
 mod showcase;
+mod speakers;
 mod stage_help;
 mod stages;
 mod style_in_use;
@@ -293,6 +294,7 @@ pub use music_tracks::{
 pub use narration_import::{MAX_RECORDING_BYTES, Recording};
 pub use narrations::{
     NarrationError, NarrationPlayer, NarrationView, PicturesAtStake, PicturesConsent,
+    voice_provider_name,
 };
 pub use navigation::{Destination, LibraryTab, NavEntry, NavSection, SettingsTab};
 pub use network_accounts::NetworkAccountError;
@@ -311,7 +313,8 @@ pub use performed_takes::{
 pub use persona_looks::{LookError, LookView};
 pub use persona_package::PackageError;
 pub use personas::{
-    PersonaError, PersonaExport, VoiceList, VoiceListing, VoiceStatus, persona_package_folder,
+    PersonaError, PersonaExport, VoiceGroup, VoiceList, VoiceListing, VoiceStatus,
+    persona_package_folder,
 };
 pub use pictures::{PictureCatalog, PictureModelError, PictureOption};
 pub use place_catalog::{
@@ -765,10 +768,15 @@ pub struct Providers {
     /// Typed decisions, one adapter per engine the user can pick in
     /// Settings (JEV for now). Never empty.
     pub decisions: Vec<Arc<dyn DecisionEngine>>,
-    /// The user's voices (ElevenLabs).
-    pub voices: Arc<dyn VoiceLibrary>,
-    /// Narration and voice samples (ElevenLabs).
+    /// The voices the user can pick, one library per provider that holds
+    /// voices (#575): the user's ElevenLabs voices, then Gemini's named
+    /// voices.
+    pub voices: Vec<Arc<dyn VoiceLibrary>>,
+    /// Narration and voice samples with ElevenLabs voices.
     pub speech: Arc<dyn SpeechSynthesizer>,
+    /// Gemini's voices reading without timings (#575): the app composes
+    /// them with the media engine and Gemini Transcribe into narration.
+    pub reader: Arc<dyn bardo_domain::VoiceReader>,
     /// The voices' stock previews (ElevenLabs).
     pub previews: Arc<dyn VoicePreviews>,
     /// Word timings of narration the user recorded (ElevenLabs forced
@@ -863,8 +871,12 @@ impl Providers {
             others: OtherProviders::live(),
             analyst: Arc::new(bardo_ai::GeminiVideoAnalyst::new()),
             decisions: vec![Arc::new(bardo_ai::JevDecisionEngine::new())],
-            voices: Arc::new(bardo_ai::ElevenLabsVoices::new()),
+            voices: vec![
+                Arc::new(bardo_ai::ElevenLabsVoices::new()),
+                Arc::new(bardo_ai::GeminiVoices::new()),
+            ],
             speech: Arc::new(bardo_ai::ElevenLabsSpeech::new()),
+            reader: Arc::new(bardo_ai::GeminiSpeech::new()),
             previews: Arc::new(bardo_ai::ElevenLabsPreviews::new()),
             aligner: Arc::new(bardo_ai::ElevenLabsAlignment::new()),
             transcribers: vec![
@@ -1005,7 +1017,8 @@ pub struct Bardo {
     files: Arc<dyn ProjectFiles>,
     voice_samples: Arc<dyn VoiceSampleStore>,
     audio: Arc<dyn AudioOutput>,
-    speech: Arc<dyn SpeechSynthesizer>,
+    /// Who reads with each provider's voices (#575).
+    speech: speakers::Speakers,
     music: Vec<Arc<dyn MusicGenerator>>,
     previews: Arc<dyn VoicePreviews>,
     samples_in_flight: Arc<voice_samples::SamplesInFlight>,
@@ -1013,7 +1026,7 @@ pub struct Bardo {
     researcher: Arc<dyn bardo_domain::WebResearcher>,
     analyst: Arc<dyn bardo_domain::VideoAnalyst>,
     market_data: Arc<dyn MarketData>,
-    voices: Arc<dyn VoiceLibrary>,
+    voices: Vec<Arc<dyn VoiceLibrary>>,
     clips: Vec<Arc<dyn ClipGenerator>>,
     takes: Vec<Arc<dyn bardo_domain::TakeGenerator>>,
     decision_engines: decision_engines::DecisionEngines,
@@ -1323,13 +1336,35 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
+        // Google's voices need Gemini Transcribe to time them.
+        let mut narrators: Vec<Arc<dyn SpeechSynthesizer>> = vec![Arc::clone(&providers.speech)];
+        if let Some(transcriber) = providers
+            .transcribers
+            .iter()
+            .find(|transcriber| transcriber.provider() == providers.reader.provider())
+        {
+            narrators.push(Arc::new(speakers::GoogleNarration {
+                reader: Arc::clone(&providers.reader),
+                media: Arc::clone(&providers.media),
+                transcriber: Some(Arc::clone(transcriber)),
+            }));
+        }
+        let samplers: Vec<Arc<dyn SpeechSynthesizer>> = vec![
+            Arc::clone(&providers.speech),
+            Arc::new(speakers::GoogleNarration {
+                reader: Arc::clone(&providers.reader),
+                media: Arc::clone(&providers.media),
+                transcriber: None,
+            }),
+        ];
+        let speakers = speakers::Speakers::new(narrators, samplers);
         let narration_handler = NarrationHandler {
             owner: profile.id,
             narrations: Arc::clone(&narrations),
             captures: Arc::clone(&captures),
             staging: Arc::clone(&staging),
             files: Arc::clone(&files),
-            speech: Arc::clone(&providers.speech),
+            speech: speakers.clone(),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
@@ -1861,7 +1896,7 @@ impl Bardo {
             files,
             voice_samples,
             audio: providers.audio,
-            speech: providers.speech,
+            speech: speakers,
             music: providers.music,
             previews: providers.previews,
             samples_in_flight: Arc::default(),
@@ -2300,7 +2335,7 @@ pub(crate) mod testing {
         ClipModel, ClipModelRef, ClipRequest, ClipStatus, ClipSubmission, ComposedMusic,
         Confidence, DecisionEngine, Decisions, GeneratedClip, GeneratedImage, GeneratedText,
         ImageFormat, ImageGenerator, ImageRequest, KeyCheck, KeyCheckOutcome, KeyChecker, Market,
-        MarketData, MarketSample, Money, MusicGenerator, MusicRequest, Niche, Provider,
+        MarketData, MarketSample, Metered, Money, MusicGenerator, MusicRequest, Niche, Provider,
         ProviderFailure, Question, Questions, ScoreAnswer, Speech, SpeechRequest,
         SpeechSynthesizer, StagedFile, StagedImage, Stop, TakeDone, TakeGenerator, TakeInput,
         TakeMode, TakeModel, TakeRequest, TakeStatus, TakeTier, TextGenerator, TextRequest,
@@ -2977,9 +3012,90 @@ pub(crate) mod testing {
         pub(crate) voices: Mutex<Vec<Voice>>,
         pub(crate) failure: Mutex<Option<ProviderFailure>>,
         pub(crate) calls: Mutex<Vec<String>>,
+        /// Lists Gemini's voices in place of ElevenLabs' (#575).
+        pub(crate) google: bool,
+    }
+
+    impl FakeVoiceLibrary {
+        /// Gemini's voices' stand-in, with `voices` listed.
+        pub(crate) fn google(voices: Vec<Voice>) -> Self {
+            Self {
+                voices: Mutex::new(voices),
+                google: true,
+                ..Self::default()
+            }
+        }
+
+        /// `elevenlabs` and an empty Gemini library after it, as the app
+        /// lists them.
+        pub(crate) fn with_google(elevenlabs: Arc<FakeVoiceLibrary>) -> Vec<Arc<dyn VoiceLibrary>> {
+            vec![elevenlabs as _, Arc::new(Self::google(Vec::new())) as _]
+        }
+
+        /// A stand-in for each voice provider, ElevenLabs first.
+        pub(crate) fn both() -> Vec<Arc<dyn VoiceLibrary>> {
+            Self::with_google(Arc::default())
+        }
+    }
+
+    /// Reads every request as a short WAV, `failure` winning when set;
+    /// keeps the requests (#575).
+    #[derive(Default)]
+    pub(crate) struct FakeReader {
+        pub(crate) requests: Mutex<Vec<SpeechRequest>>,
+        pub(crate) failure: Mutex<Option<ProviderFailure>>,
+    }
+
+    /// The fake reader's usage per request.
+    pub(crate) const READ_USAGE: Metered = Metered {
+        input_tokens: 20,
+        output_tokens: 100,
+        image_tokens: 0,
+        characters: 0,
+        video_seconds: 0,
+        audio_seconds: 0,
+        posts: 0,
+        searches: 0,
+        cache_write_tokens: 0,
+        cache_read_tokens: 0,
+        tracks: 0,
+    };
+
+    impl bardo_domain::VoiceReader for FakeReader {
+        fn provider(&self) -> Provider {
+            Provider::Gemini
+        }
+
+        fn max_chars(&self) -> usize {
+            bardo_ai::gemini_speech::MAX_SPEECH_CHARS
+        }
+
+        fn read(
+            &self,
+            _key: &ApiKey,
+            request: &SpeechRequest,
+        ) -> Result<bardo_domain::ReadSpeech, ProviderFailure> {
+            self.requests.lock().unwrap().push(request.clone());
+            if let Some(failure) = self.failure.lock().unwrap().clone() {
+                return Err(failure);
+            }
+            Ok(bardo_domain::ReadSpeech {
+                audio: b"RIFF\x24\x00\x00\x00WAVEfmt fake".to_vec(),
+                model: bardo_ai::gemini_speech::MODEL.into(),
+                usage: READ_USAGE,
+            })
+        }
     }
 
     impl VoiceLibrary for FakeVoiceLibrary {
+        fn provider(&self) -> Provider {
+            if self.google {
+                Provider::Gemini
+            } else {
+                Provider::ElevenLabs
+            }
+        }
+
         fn voices(&self, key: &ApiKey) -> Result<Vec<Voice>, ProviderFailure> {
             self.calls.lock().unwrap().push(key.expose().to_owned());
             if let Some(failure) = self.failure.lock().unwrap().clone() {
@@ -3087,7 +3203,10 @@ pub(crate) mod testing {
                         .collect(),
                 },
                 model: "eleven-fake".into(),
-                billed_characters: chars.len() as u64,
+                billed: vec![bardo_domain::BilledUse {
+                    model: "eleven-fake".into(),
+                    usage: Metered::characters(chars.len() as u64),
+                }],
             })
         }
     }
@@ -4631,8 +4750,9 @@ pub(crate) mod testing {
             others: Default::default(),
             analyst: Arc::new(crate::style_learning::testing::FakeAnalyst::default()),
             decisions: vec![Arc::new(FakeDecisionEngine::default())],
-            voices: Arc::new(FakeVoiceLibrary::default()),
+            voices: FakeVoiceLibrary::both(),
             speech: Arc::new(FakeSpeech::default()),
+            reader: Arc::new(FakeReader::default()),
             previews: Arc::new(NoPreviews),
             aligner: Arc::new(crate::narration_import::testing::FakeAligner::default()),
             transcribers: crate::captures::testing::FakeTranscriber::both(),

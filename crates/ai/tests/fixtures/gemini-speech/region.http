@@ -1,0 +1,10 @@
+HTTP/2 400
+content-type: application/json; charset=UTF-8
+
+{
+  "error": {
+    "code": 400,
+    "message": "User location is not supported for the API use.",
+    "status": "FAILED_PRECONDITION"
+  }
+}

@@ -854,7 +854,7 @@ brief_not_ready = "O briefing tem algo a resolver primeiro: abra a etapa Briefin
 title = "Narração"
 empty = "Ainda não há narração."
 generate = "Gerar narração"
-generate_hint = "{persona} lê o roteiro atual com a voz {voice}: {n} caracteres, cobrados pela ElevenLabs."
+generate_hint = "{persona} lê o roteiro atual com a voz {voice}, do provedor {provider}: {n} caracteres."
 regenerate = "Gerar de novo"
 running = "Gravando a narração…"
 stopped = "A última narração parou:"
@@ -883,9 +883,10 @@ imported = "Importada"
 [narration.error]
 no_script = "Gere o roteiro primeiro; a narração lê o roteiro."
 no_persona = "Escolha um narrador para este vídeo, ou uma persona padrão para o canal dele na tela Canais."
-voice_unchecked = "A voz do narrador ainda não foi verificada na sua conta ElevenLabs. Verifique na tela Narradores."
-voice_unavailable = "A voz do narrador não está na sua conta ElevenLabs. Resolva na tela Narradores ou escolha outro narrador."
+voice_unchecked = "A voz do narrador ainda não foi verificada com o provedor dela. Verifique na tela Narradores."
+voice_unavailable = "A voz do narrador não está entre as vozes que o provedor lista para você. Resolva na tela Narradores ou escolha outro narrador."
 missing_key = "Salve uma chave da ElevenLabs em Configurações para gerar ou importar narração."
+missing_gemini_key = "Salve uma chave do Gemini em Configurações: a voz deste narrador é do Google."
 busy = "Já há uma narração sendo feita para este projeto."
 scenes_busy = "Há cenas, imagens ou clipes sendo feitos para este projeto na narração atual, ou uma tarefa cancelada ainda está parando. Espere terminarem, ou cancele no painel Tarefas, antes de trocar a narração."
 outdates_pictures = "Uma nova narração deixa desatualizadas as imagens e os clipes das cenas deste vídeo. Confirme para continuar."
@@ -1515,13 +1516,13 @@ name = "Nome"
 name_placeholder = "ex.: Narrador Documental Calmo"
 voice = "Voz"
 voice_none = "Nenhuma voz escolhida ainda."
-voice_hint = "A voz fica na sua conta ElevenLabs. O narrador guarda só uma referência a ela, nunca áudio nem chaves; as amostras que você ouve ficam só neste computador, para tocar de novo de graça."
+voice_hint = "A voz fica com o provedor: sua conta da ElevenLabs, ou as vozes prontas do Gemini, do Google. O narrador guarda só uma referência a ela, nunca áudio nem chaves; as amostras que você ouve ficam só neste computador, para tocar de novo de graça."
 tone = "Tom"
 tone_placeholder = "Como o narrador soa: ex.: sóbrio, ponderado, sem exageros."
 script_style = "Estilo de roteiro"
 script_style_placeholder = "Como os roteiros são escritos para este narrador: estrutura, tamanho das frases, ganchos."
 presets = "Presets de geração"
-presets_hint = "Como a ElevenLabs lê a narração com esta voz."
+presets_hint = "Como a voz lê a narração. O Google recebe os ajustes como uma instrução curta e ignora a similaridade."
 create = "Criar narrador"
 save = "Salvar alterações"
 duplicate = "Duplicar"
@@ -1623,7 +1624,7 @@ file_too_large = "O arquivo tem {mb} MB; o máximo é 10 MB."
 [persona.voice_flag]
 unchecked_tag = "Voz não verificada"
 unavailable_tag = "Voz indisponível"
-unchecked = "Esta persona foi importada e a voz dela ainda não foi procurada na sua conta ElevenLabs. Ela não narra até isso acontecer. Salve sua chave da ElevenLabs em Configurações e verifique suas vozes."
+unchecked = "Esta persona foi importada e a voz dela ainda não foi procurada no provedor. Ela não narra até isso acontecer. Salve a chave do provedor (ElevenLabs, ou Gemini para as vozes do Google) em Configurações e verifique suas vozes."
 unavailable = "Esta persona foi importada e a voz dela não está na sua conta ElevenLabs, então ela não pode narrar. Adicione a voz na ElevenLabs (o dono pode compartilhá-la, ou você a clona lá com o consentimento de quem fala) e verifique de novo, ou escolha outra voz e salve."
 check = "Verificar minhas vozes da ElevenLabs"
 
@@ -1667,37 +1668,37 @@ not_found = "Esta persona não existe mais."
 not_saved = "Não foi possível salvar a persona. Tente de novo."
 
 [voices]
-choose = "Escolher entre minhas vozes da ElevenLabs"
+choose = "Escolher uma voz"
 reload = "Recarregar vozes"
 hide = "Ocultar vozes"
-loading = "Carregando suas vozes da ElevenLabs…"
-title = "Suas vozes da ElevenLabs"
-empty = "Sua conta ElevenLabs não tem vozes."
-failed = "Não foi possível listar suas vozes da ElevenLabs."
-missing_key = "Salve sua chave da ElevenLabs em Configurações para escolher uma voz."
-available = "Está nas suas vozes da ElevenLabs."
-missing = "Não está nas suas vozes da ElevenLabs: a narração com ela falharia. Escolha outra voz ou adicione esta na ElevenLabs."
+loading = "Carregando suas vozes…"
+title = "Suas vozes, por provedor"
+empty = "Esta conta não tem vozes."
+failed = "Não foi possível listar estas vozes."
+missing_key = "Salve sua chave da ElevenLabs ou do Gemini em Configurações para escolher uma voz."
+available = "Está entre as vozes que o provedor lista para você."
+missing = "Não está entre as vozes que o provedor lista para você: a narração com ela falharia. Escolha outra voz ou adicione esta na sua conta da ElevenLabs."
 selected = "Selecionada"
 
 [voices.preview]
-play = "Ouvir a prévia da ElevenLabs"
+play = "Ouvir a prévia da voz"
 stop = "Parar a prévia"
-none = "A ElevenLabs não tem prévia desta voz. Escolha a voz e ouça uma amostra com seus ajustes."
-note = "Prévia da ElevenLabs de {voice}: grátis, e ignora os ajustes desta persona."
+none = "Não há prévia desta voz. Escolha a voz e ouça uma amostra com seus ajustes."
+note = "Prévia de {voice}: grátis, e ignora os ajustes desta persona."
 
 [voices.sample]
 title = "Ouvir com estes ajustes"
-hint = "Lê a frase com a voz escolhida e os ajustes como estão agora, salvos ou não. Cada combinação nova é uma chamada curta e paga à ElevenLabs, registrada em Custos; uma combinação que você já ouviu toca de novo de graça."
+hint = "Lê a frase com a voz escolhida e os ajustes como estão agora, salvos ou não. Cada combinação nova é uma chamada curta e paga ao provedor da voz, registrada em Custos; uma combinação que você já ouviu toca de novo de graça."
 sentence = "Olá, eu sou a voz deste canal. É assim que eu soo com estes ajustes."
 play = "Ouvir amostra"
 stop = "Parar"
-reading = "Lendo a amostra com a ElevenLabs…"
+reading = "Lendo a amostra…"
 free = "Você já ouviu esta combinação, então tocou de graça."
-billed = "A ElevenLabs cobrou {n} caracteres por esta amostra; está em Custos."
+billed = "A amostra leu {n} caracteres e foi cobrada; está em Custos."
 no_voice = "Escolha uma voz para ouvir uma amostra."
-missing_key = "Salve sua chave da ElevenLabs em Configurações para ouvir amostras com seus ajustes."
+missing_key = "Salve a chave do provedor desta voz em Configurações para ouvir amostras com seus ajustes."
 too_long = "Use no máximo 250 caracteres na amostra."
-failed = "Não foi possível obter a amostra da ElevenLabs."
+failed = "Não foi possível obter a amostra."
 not_kept = "Não foi possível salvar a amostra neste computador. Verifique o espaço livre e tente de novo."
 cannot_play = "Não foi possível tocar a amostra. Verifique se há uma saída de som conectada."
 
@@ -1705,7 +1706,7 @@ cannot_play = "Não foi possível tocar a amostra. Verifique se há uma saída d
 cloned = "Seu clone"
 professional = "Clone profissional"
 generated = "Criada por descrição"
-default = "Padrão da ElevenLabs"
+default = "Pronta"
 other = "Adicionada da biblioteca"
 
 [money]
@@ -3655,7 +3656,7 @@ name = "Tour da Narração"
 
 [tour.narration.generate]
 title = "Gere a narração"
-body = "O narrador lê o roteiro atual com a voz e os presets dele na ElevenLabs. A ElevenLabs cobra por caractere, e o ⓘ diz quantos antes de você começar."
+body = "O narrador lê o roteiro atual com a voz e os presets dele, da ElevenLabs ou do Google. O ⓘ diz quantos caracteres ele lê antes de você começar, e a estimativa quanto isso custa."
 
 [tour.narration.play]
 title = "Ouça"
@@ -3775,7 +3776,7 @@ body = "Os narradores deste projeto, mais os globais que ele usa, marcados como 
 
 [tour.personas.voice]
 title = "A voz"
-body = "Uma persona fala com uma voz da sua conta na ElevenLabs. Escolher entre minhas vozes da ElevenLabs lista as vozes, com uma prévia gratuita de cada uma."
+body = "Uma persona fala com uma voz da sua conta na ElevenLabs ou uma das vozes do Gemini, do Google. Escolher uma voz lista as vozes sob cada provedor cuja chave está salva; as vozes da ElevenLabs têm prévia gratuita."
 
 [tour.personas.style]
 title = "Tom e estilo de roteiro"
@@ -3783,7 +3784,7 @@ body = "O tom diz como o narrador soa; o estilo de roteiro, como os roteiros sã
 
 [tour.personas.presets]
 title = "Presets de geração"
-body = "Estabilidade, similaridade, exagero de estilo e velocidade definem como a ElevenLabs lê com esta voz. Ouvir com estes ajustes toca uma amostra curta antes de você salvar."
+body = "Estabilidade, similaridade, exagero de estilo e velocidade definem como a voz lê; o Google recebe uma instrução curta e ignora a similaridade. Ouvir com estes ajustes toca uma amostra curta antes de você salvar."
 
 [tour.personas.share]
 title = "O menu da persona"

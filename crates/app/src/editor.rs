@@ -2561,6 +2561,8 @@ pub(crate) mod testing {
         pub(crate) sound: Mutex<Option<Vec<u8>>>,
         /// The recordings whose sound was extracted.
         pub(crate) extracted: Mutex<Vec<PathBuf>>,
+        /// The speech encoded into MP3 (#575): one second of tone each.
+        pub(crate) encoded: Mutex<Vec<PathBuf>>,
         /// The stretches decoded for the take analysis: from, length and
         /// frame rate.
         pub(crate) decoded: Mutex<Vec<(Duration, Duration, u32)>>,
@@ -3036,6 +3038,13 @@ pub(crate) mod testing {
             jpeg.extend((height as u16).to_be_bytes());
             jpeg.extend((width as u16).to_be_bytes());
             std::fs::write(destination, jpeg)?;
+            Ok(())
+        }
+
+        fn encode_speech(&self, source: &Path, destination: &Path) -> Result<(), MediaError> {
+            self.check(source)?;
+            self.encoded.lock().unwrap().push(source.to_owned());
+            std::fs::write(destination, crate::testing::PART_AUDIO)?;
             Ok(())
         }
 

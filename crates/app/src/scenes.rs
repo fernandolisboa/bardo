@@ -3932,7 +3932,8 @@ pub(crate) mod tests {
                     .clone()
                     .unwrap_or_else(|| Arc::clone(&self.analyst) as _),
                 decisions: vec![Arc::clone(&self.decisions) as _],
-                voices: Arc::new(FakeVoiceLibrary::default()),
+                voices: FakeVoiceLibrary::both(),
+                reader: Arc::new(crate::testing::FakeReader::default()),
                 speech: Arc::clone(&self.speech) as _,
                 previews: Arc::new(crate::testing::NoPreviews),
                 aligner: Arc::new(crate::narration_import::testing::FakeAligner::default()),
