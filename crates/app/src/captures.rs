@@ -70,6 +70,10 @@ pub enum CaptureError {
     /// The persona's voice is flagged: fix it on the personas screen.
     #[error("the persona's voice is flagged ({0:?})")]
     VoiceFlagged(VoiceFlag),
+    /// The persona's voice is not an ElevenLabs voice: voice changing
+    /// stays with ElevenLabs (#575), so the capture keeps the user's own.
+    #[error("the persona's voice cannot take over a recording")]
+    VoiceNotChangeable,
     #[error("no {0} key saved")]
     MissingKey(Provider),
     /// A narration of the project is being made or imported.
@@ -173,6 +177,7 @@ impl CaptureError {
             CaptureError::NoScript => Text::NarrationNoScript,
             CaptureError::NoPersona => Text::CaptureNoPersona,
             CaptureError::VoiceFlagged(flag) => Text::NarrationVoiceFlagged(*flag),
+            CaptureError::VoiceNotChangeable => Text::CaptureVoiceNotChangeable,
             // Only the performed clips of a capture ask Claude and the take
             // models' providers.
             CaptureError::MissingKey(Provider::Claude) => Text::PerformedMissingClaudeKey,
@@ -1235,6 +1240,9 @@ impl Bardo {
         if let Some(flag) = persona.voice_flag {
             return Err(CaptureError::VoiceFlagged(flag));
         }
+        if persona.details.voice().provider() != Provider::ElevenLabs {
+            return Err(CaptureError::VoiceNotChangeable);
+        }
         Ok(persona)
     }
 
@@ -1915,6 +1923,29 @@ pub(crate) mod tests {
                 Text::CaptureProblem(problem)
             );
         }
+    }
+
+    #[test]
+    fn a_google_voice_never_takes_over_a_capture() {
+        let mut s = setup(13);
+        let project = project(&s.app);
+        crate::narrations::tests::with_google_voice(&mut s.app);
+        let refused = s.app.capture_persona(project.id).unwrap_err();
+        assert!(matches!(refused, CaptureError::VoiceNotChangeable));
+        assert_eq!(refused.message(), Text::CaptureVoiceNotChangeable);
+        let chosen = s.chosen(13);
+        assert!(matches!(
+            s.app.import_capture(
+                project.id,
+                &chosen,
+                CaptureVoiceChoice::Persona,
+                true,
+                PicturesConsent::Ask,
+                BudgetConsent::Ask,
+            ),
+            Err(CaptureError::VoiceNotChangeable)
+        ));
+        assert!(s.h.transcriber.requests.lock().unwrap().is_empty());
     }
 
     #[test]

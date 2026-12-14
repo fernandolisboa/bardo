@@ -1337,18 +1337,18 @@ impl Bardo {
             costs: cost_book.clone(),
         };
         // Google's voices need Gemini Transcribe to time them.
-        let mut narrators: Vec<Arc<dyn SpeechSynthesizer>> = vec![Arc::clone(&providers.speech)];
-        if let Some(transcriber) = providers
+        let narrators: Vec<Arc<dyn SpeechSynthesizer>> = vec![Arc::clone(&providers.speech)];
+        let heard = providers
             .transcribers
             .iter()
             .find(|transcriber| transcriber.provider() == providers.reader.provider())
-        {
-            narrators.push(Arc::new(speakers::GoogleNarration {
-                reader: Arc::clone(&providers.reader),
-                media: Arc::clone(&providers.media),
-                transcriber: Some(Arc::clone(transcriber)),
-            }));
-        }
+            .map(|transcriber| {
+                Arc::new(speakers::GoogleNarration {
+                    reader: Arc::clone(&providers.reader),
+                    media: Arc::clone(&providers.media),
+                    transcriber: Some(Arc::clone(transcriber)),
+                })
+            });
         let samplers: Vec<Arc<dyn SpeechSynthesizer>> = vec![
             Arc::clone(&providers.speech),
             Arc::new(speakers::GoogleNarration {
@@ -1357,7 +1357,7 @@ impl Bardo {
                 transcriber: None,
             }),
         ];
-        let speakers = speakers::Speakers::new(narrators, samplers);
+        let speakers = speakers::Speakers::new(narrators, heard, samplers);
         let narration_handler = NarrationHandler {
             owner: profile.id,
             narrations: Arc::clone(&narrations),

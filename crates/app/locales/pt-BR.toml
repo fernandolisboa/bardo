@@ -574,7 +574,7 @@ placeholder = "Sua chave de API da ElevenLabs"
 
 [provider.gemini]
 name = "Gemini"
-purpose = "Imagens (Nano Banana), clipes de vídeo (Gemini Omni Flash) e, quando você escolhe o Gemini em Quem faz o trabalho de IA, acima, os textos do Bardo. Pelo Google AI Studio."
+purpose = "Imagens (Nano Banana), clipes de vídeo (Gemini Omni Flash), narração com as vozes do Google e, quando você escolhe o Gemini em Quem faz o trabalho de IA, acima, os textos do Bardo. Pelo Google AI Studio."
 placeholder = "Sua chave de API do Gemini"
 
 [provider.higgsfield]
@@ -1157,6 +1157,7 @@ passed = "Checagens ok: um rosto, grande o bastante, de frente para a câmera."
 
 [capture.error]
 no_persona = "Nenhuma persona dá voz a este projeto: escolha um narrador para ele, ou uma persona padrão para o canal. Ou use a sua própria voz."
+voice_not_changeable = "A voz deste narrador é do Google, e só vozes da ElevenLabs podem tomar o lugar de uma gravação. Fique com a sua própria voz, ou escolha um narrador com voz da ElevenLabs."
 not_confirmed = "Confirme que a gravação mostra só você para importá-la."
 missing = "Este projeto não tem captura."
 no_cut_point = "Não há fim de frase ou pausa nesse sentido que deixe as duas tomadas entre 4 e 30 segundos."
@@ -1533,7 +1534,7 @@ unused = "Nenhum canal ou vídeo usa este narrador ainda."
 copy_suffix = "cópia"
 imported_suffix = "importada"
 export = "Exportar para arquivo…"
-export_hint = "Exporta um pacote com o narrador, uma referência à voz dele e a aparência quando ela é desenhada; nunca áudio, chaves nem uma foto sua. Quem importar precisa ter a mesma voz na própria conta ElevenLabs."
+export_hint = "Exporta um pacote com o narrador, uma referência à voz dele e a aparência quando ela é desenhada; nunca áudio, chaves nem uma foto sua. Quem importar precisa ter a mesma voz na própria conta ElevenLabs, ou só uma chave do Gemini para uma voz do Google."
 exported = "Exportada para {path}."
 exported_no_look = "Exportada para {path}. A aparência ficou aqui: é uma foto sua, e uma foto nunca vai num pacote."
 imported = "{name} importada."
@@ -1625,8 +1626,8 @@ file_too_large = "O arquivo tem {mb} MB; o máximo é 10 MB."
 unchecked_tag = "Voz não verificada"
 unavailable_tag = "Voz indisponível"
 unchecked = "Esta persona foi importada e a voz dela ainda não foi procurada no provedor. Ela não narra até isso acontecer. Salve a chave do provedor (ElevenLabs, ou Gemini para as vozes do Google) em Configurações e verifique suas vozes."
-unavailable = "Esta persona foi importada e a voz dela não está na sua conta ElevenLabs, então ela não pode narrar. Adicione a voz na ElevenLabs (o dono pode compartilhá-la, ou você a clona lá com o consentimento de quem fala) e verifique de novo, ou escolha outra voz e salve."
-check = "Verificar minhas vozes da ElevenLabs"
+unavailable = "Esta persona foi importada e a voz dela não está entre as vozes que o provedor lista para você, então ela não pode narrar. Adicione a voz na ElevenLabs (o dono pode compartilhá-la, ou você a clona lá com o consentimento de quem fala) e verifique de novo, ou escolha outra voz e salve."
+check = "Verificar minhas vozes"
 
 [persona.package]
 unreadable = "Não foi possível ler esse arquivo."

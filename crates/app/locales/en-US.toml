@@ -574,7 +574,7 @@ placeholder = "Your ElevenLabs API key"
 
 [provider.gemini]
 name = "Gemini"
-purpose = "Images (Nano Banana), video clips (Gemini Omni Flash) and, when you pick Gemini under Who does the AI work above, Bardo's text. From Google AI Studio."
+purpose = "Images (Nano Banana), video clips (Gemini Omni Flash), narration with Google's voices and, when you pick Gemini under Who does the AI work above, Bardo's text. From Google AI Studio."
 placeholder = "Your Gemini API key"
 
 [provider.higgsfield]
@@ -1157,6 +1157,7 @@ passed = "Checks passed: one face, big enough, facing the camera."
 
 [capture.error]
 no_persona = "No persona voices this project: choose a narrator for it, or a default persona for its channel. Or use your own voice."
+voice_not_changeable = "This narrator's voice is one of Google's, and only ElevenLabs voices can take over a recording. Keep your own voice, or choose a narrator with an ElevenLabs voice."
 not_confirmed = "Confirm the recording shows only you to import it."
 missing = "This project has no capture."
 no_cut_point = "There is no sentence end or pause that way that keeps both takes between 4 and 30 seconds."
@@ -1533,7 +1534,7 @@ unused = "No channel or video uses it yet."
 copy_suffix = "copy"
 imported_suffix = "imported"
 export = "Export to file…"
-export_hint = "Exports a package with the narrator, a reference to its voice and its look when it is a drawing; never audio, keys or a photo of you. Whoever imports it needs the same voice in their own ElevenLabs account."
+export_hint = "Exports a package with the narrator, a reference to its voice and its look when it is a drawing; never audio, keys or a photo of you. Whoever imports it needs the same voice in their own ElevenLabs account, or only a Gemini key for one of Google's voices."
 exported = "Exported to {path}."
 exported_no_look = "Exported to {path}. The look stayed here: it is a photo of you, and a photo never leaves in a package."
 imported = "Imported {name}."
@@ -1625,8 +1626,8 @@ file_too_large = "The file has {mb} MB; the most is 10 MB."
 unchecked_tag = "Voice not checked"
 unavailable_tag = "Voice unavailable"
 unchecked = "This persona was imported and its voice has not been looked up with its provider yet. It cannot narrate until it is. Save the provider's key (ElevenLabs, or Gemini for Google's voices) under Settings, then check your voices."
-unavailable = "This persona was imported and its voice is not in your ElevenLabs account, so it cannot narrate. Add the voice in ElevenLabs (the owner can share it, or clone it there with the speaker's consent) and check again, or choose another voice and save."
-check = "Check my ElevenLabs voices"
+unavailable = "This persona was imported and its voice is not among the voices its provider lists for you, so it cannot narrate. Add the voice in ElevenLabs (the owner can share it, or clone it there with the speaker's consent) and check again, or choose another voice and save."
+check = "Check my voices"
 
 [persona.package]
 unreadable = "Could not read that file."
