@@ -1756,13 +1756,21 @@ pub const KEYS: Tour = {
                 .on(AT)
                 .missing(CARD)
                 .learn(PAGE, "where-kept"),
-            // Both plans in one step (a place tour has at most seven):
+            // Every plan in one step (a place tour has at most seven):
             // the Claude plan's card is always there; the Higgsfield
-            // plan's sits above it.
-            TourStep::at("plan", control(Control::ClaudePlanCard))
-                .on(AT)
-                .missing(WhenMissing::LightPart(TourAnchor::Content))
-                .learn(PAGE, "plans"),
+            // plan's sits above it. The step that also names the ChatGPT
+            // plan comes only with that route on.
+            if crate::CHATGPT_PLAN_ROUTE_ON {
+                TourStep::at("plan-chatgpt", control(Control::ClaudePlanCard))
+                    .on(AT)
+                    .missing(WhenMissing::LightPart(TourAnchor::Content))
+                    .learn(PAGE, "plans")
+            } else {
+                TourStep::at("plan", control(Control::ClaudePlanCard))
+                    .on(AT)
+                    .missing(WhenMissing::LightPart(TourAnchor::Content))
+                    .learn(PAGE, "plans")
+            },
         ],
     }
 };

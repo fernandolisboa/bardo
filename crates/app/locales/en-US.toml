@@ -574,6 +574,10 @@ placeholder = "Key ID:Key secret"
 name = "Claude plan"
 purpose = "Claude text written from the usage of your Claude plan (Pro, Max or Ultra), through the Claude Code you installed and signed in to. No key: Bardo never signs in for you."
 
+[provider.chatgpt-plan]
+name = "ChatGPT plan"
+purpose = "OpenAI's text written from the usage of your ChatGPT plan (Plus or Pro), through Sign in with ChatGPT. No key: you sign in with your OpenAI account in the browser."
+
 [provider.higgsfield-plan]
 name = "Higgsfield plan"
 purpose = "Video clips paid from the credits of your higgsfield.ai plan. No key needed: you sign in with your Higgsfield account."
@@ -3045,6 +3049,12 @@ check = "Check credits"
 checking = "Checking…"
 sign_out = "Sign out"
 checked = "{credits} credits left on the {plan} plan."
+connected_as = "Signed in as {name}"
+checked_as = "The plan answered. Signed in as {name}."
+check_plain = "Check"
+on_its_own = "Let Bardo use this plan while it works on its own"
+on_its_own_hint = "Off: the plan is used only for work you start or continue yourself. On: also for a run ahead's later steps, jobs picked up again after a restart and the background agent. OpenAI asks for your yes to that."
+on_its_own_not_saved = "Couldn't keep this choice. Try again."
 
 [plan.error]
 not_signed_in = "Sign in to the plan first."
@@ -3057,6 +3067,8 @@ listen_failed = "Bardo couldn't wait for the browser's answer on this computer. 
 port_in_use = "Another program on this computer is using the port Bardo waits on for the browser's answer. Close it, or wait a minute if you just tried, and sign in again."
 tokens_too_large = "The plan's sign-in is too large for Windows Credential Manager, so it wasn't kept."
 store_failed = "Could not reach Windows Credential Manager. Try again."
+not_granted = "The sign-in didn't allow the use of your ChatGPT plan, so nothing was kept. Sign in again and allow everything Bardo asks for."
+not_revoked = "Signed out in Bardo, but OpenAI couldn't be told. To remove Bardo there too, open ChatGPT's settings and disconnect it from your connected apps."
 
 [plan.failure]
 refused = "The plan refused the sign-in. Sign in again."
@@ -4135,6 +4147,10 @@ body = "Keys go to Windows Credential Manager under your Windows account, never 
 [tour.keys.plan]
 title = "Plans you sign in to"
 body = "Two plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers. Once it passes, Claude route under it sends Bardo's text to the plan, and its two switches say whether the other route takes over when the first one cannot pay."
+
+[tour.keys.plan-chatgpt]
+title = "Plans you sign in to"
+body = "Three plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The ChatGPT plan pays OpenAI's text from your ChatGPT plan: Sign in opens OpenAI in the browser, and Check proves a tiny request answers. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers. Once it passes, Claude route under it sends Bardo's text to the plan, and its two switches say whether the other route takes over when the first one cannot pay."
 
 [tour.appearance]
 name = "Appearance tour"

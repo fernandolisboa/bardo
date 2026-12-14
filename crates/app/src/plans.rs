@@ -1,6 +1,8 @@
 //! Plans Bardo signs in to instead of saving a key (ADR-0028): the
 //! Higgsfield plan, whose credits pay for clips through Higgsfield's MCP
-//! server.
+//! server, and the ChatGPT plan (#571, ADR-0061), whose usage pays for
+//! OpenAI's text through *Sign in with ChatGPT*. The ChatGPT plan is built
+//! switched off ([`CHATGPT_PLAN_ROUTE_ON`]).
 //!
 //! Signing in waits for the user, so like a network's sign-in it is not a
 //! job: each step is prepared here, run on a background thread and handed
@@ -18,10 +20,22 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    ApiKey, ConnectionSecrets, ConsentCallback, ConsentError, ConsentPages, ConsentReceiver,
-    ConsentRequest, PlanAccount, PlanSession, PlanSignIn, ProfileId, Provider, Redactor,
-    SecretStoreError, SignInFailure, SignInFailureKind, TokenSet, TokenSetTooLarge,
+    ApiKey, ConnectionSecrets, ConsentAnswer, ConsentCallback, ConsentError, ConsentPages,
+    ConsentReceiver, PlanAccount, PlanConsentRequest, PlanSession, PlanSignIn, ProfileId, Provider,
+    Redactor, SecretStoreError, SignInContext, SignInFailure, SignInFailureKind, TokenSet,
+    TokenSetTooLarge,
 };
+
+/// Whether this build offers the ChatGPT plan (#571, ADR-0061 decision 4).
+///
+/// Off: the route is built and tested, but no adapter for it is made, so
+/// its card is drawn nowhere, `Provider::ChatGptPlan` is offered nowhere,
+/// no tour step or guide link points to it, and Bardo never opens or
+/// contacts OpenAI's sign-in. A constant in the code, not a setting or a
+/// value in any file a user can edit: turning it on is a change to this
+/// line (#590), once the source has an open-source licence or OpenAI has
+/// said none is needed.
+pub const CHATGPT_PLAN_ROUTE_ON: bool = false;
 
 use crate::connections::CONSENT_TIMEOUT;
 use crate::{Bardo, KeyState, Text};
@@ -50,6 +64,14 @@ pub enum PlanError {
     TooLarge(#[from] TokenSetTooLarge),
     #[error(transparent)]
     Store(SecretStoreError),
+    /// Bardo forgot the sign-in but the provider could not be told: the
+    /// user can remove Bardo in the provider's own settings.
+    #[error("the provider could not be told: {1}")]
+    NotRevoked(Provider, SignInFailure),
+    /// The sign-in did not grant what the plan needs (the ChatGPT plan's
+    /// use): kept nothing, or the check found it missing.
+    #[error("the sign-in did not grant the plan's use")]
+    PlanNotGranted(Provider),
 }
 
 impl PlanError {
@@ -67,6 +89,8 @@ impl PlanError {
             PlanError::SignIn(_, failure) => Text::PlanFailure(failure.kind),
             PlanError::TooLarge(_) => Text::PlanTokensTooLarge,
             PlanError::Store(_) => Text::PlanStoreFailed,
+            PlanError::PlanNotGranted(_) => Text::PlanNotGranted,
+            PlanError::NotRevoked(..) => Text::PlanNotRevoked,
         }
     }
 
@@ -108,6 +132,10 @@ pub struct PlanStatus {
     pub account: Option<PlanAccount>,
     /// A sign-in waits for the browser.
     pub connecting: bool,
+    /// Whether Bardo may use the plan while it works on its own, for a
+    /// plan whose terms ask for that consent (the ChatGPT plan); `None`
+    /// for the others.
+    pub on_its_own: Option<bool>,
 }
 
 /// Everything that touches a plan's tokens, shared with the clip jobs: it
@@ -206,6 +234,32 @@ impl PlanSessions {
         lock(&self.refused).insert(provider);
     }
 
+    /// This computer's id for a provider that asks for one: made at the
+    /// first sign-in and kept from then on, sign-outs included.
+    fn host_id(&self, provider: Provider) -> Result<String, PlanError> {
+        let stored = self
+            .secrets
+            .plan_host_id(provider)
+            .map_err(|error| self.store_failure("read this computer's id", error))?;
+        if let Some(id) = stored.filter(|id| is_host_id(id)) {
+            return Ok(id);
+        }
+        let id = format!("bardo-{}", uuid::Uuid::new_v4().simple());
+        self.secrets
+            .set_plan_host_id(provider, &id)
+            .map_err(|error| self.store_failure("save this computer's id", error))?;
+        Ok(id)
+    }
+
+    /// Whether the session still has what the plan needs, for a plan that
+    /// says what it needs (`PlanSignIn::required_scopes`).
+    fn granted(&self, sign_in: &dyn PlanSignIn, session: &PlanSession) -> bool {
+        sign_in
+            .required_scopes()
+            .iter()
+            .all(|needed| session.scopes().iter().any(|scope| scope == needed))
+    }
+
     /// The access token as a key the clip adapter sends, fresh: refreshed
     /// first when it expires within `RENEW_AHEAD`. A refused
     /// refresh marks the plan "sign in again". Blocks on the provider when
@@ -245,7 +299,7 @@ impl PlanSessions {
             Ok(grant) => {
                 let fresh = tokens.refreshed(&grant, now);
                 self.redactor.add_parts(&fresh.sensitive_parts());
-                let renewed = session.with_tokens(fresh);
+                let renewed = session.renewed(fresh, &grant.scopes);
                 renewed.encode()?;
                 match self
                     .secrets
@@ -316,17 +370,22 @@ impl PlanSessions {
         Ok(())
     }
 
-    /// Forgets the sign-in. Waits for a refresh under way, so the refresh
-    /// cannot save it again.
-    fn forget(&self, provider: Provider) -> Result<(), PlanError> {
+    /// Forgets the sign-in, and gives what it was, for the revocation.
+    /// Waits for a refresh under way, so the refresh cannot save it again.
+    fn forget(&self, provider: Provider) -> Result<Option<PlanSession>, PlanError> {
         let _one_at_a_time = lock(&self.refreshing);
-        lock(&self.unsaved).remove(&provider);
+        let earlier = lock(&self.unsaved).remove(&provider).or_else(|| {
+            self.secrets
+                .plan_session(self.owner, provider)
+                .ok()
+                .flatten()
+        });
         self.secrets
             .delete_plan_session(self.owner, provider)
             .map_err(|error| self.store_failure("delete the plan's sign-in", error))?;
         self.reset(provider);
         tracing::info!(provider = provider.code(), "signed out of the plan");
-        Ok(())
+        Ok(earlier)
     }
 
     /// Clears what this session learned about the earlier sign-in.
@@ -458,29 +517,54 @@ impl PlanConnect {
         self.provider
     }
 
-    /// Registers Bardo as a client that returns to the listener, and
-    /// builds the consent address. The `Err` is the attempt's end, for
+    /// Registers Bardo as a client that returns to the listener (or takes
+    /// the provider's first-sign-in client, or the one it issued before),
+    /// and builds the consent address. The `Err` is the attempt's end, for
     /// `Bardo::record_plan_connect`.
     pub fn register(self) -> Result<PlanConsent, PlanConnectResult> {
         let provider = self.provider;
         let redirect_uri = self.callback.redirect_uri().to_owned();
+        // A sign-in kept before tells the provider who is back; one the
+        // store cannot read is no reason not to sign in again.
+        let earlier = self.sessions.session(provider).ok().flatten();
+        let host_id = if self.sign_in.needs_host_id() {
+            match self.sessions.host_id(provider) {
+                Ok(id) => Some(id),
+                Err(error) => return Err(self.end(Err(error))),
+            }
+        } else {
+            None
+        };
         let registered = self
             .sign_in
-            .register(&redirect_uri)
+            .register(&redirect_uri, earlier.as_ref())
             .map_err(|failure| self.sessions.sign_in_failure(provider, failure));
         let client_id = match registered {
             Ok(client_id) if !self.cancel.load(Ordering::SeqCst) => client_id,
             Ok(_) => return Err(self.end(Err(ConsentError::Cancelled.into()))),
             Err(error) => return Err(self.end(Err(error))),
         };
-        let request = self.sign_in.consent_request(&client_id, &redirect_uri);
+        let request = self.sign_in.consent_request(
+            &client_id,
+            &SignInContext {
+                redirect_uri: &redirect_uri,
+                earlier: earlier.as_ref(),
+                host_id: host_id.as_deref(),
+            },
+        );
+        let consent = &request.consent;
         self.sessions
             .redactor
-            .add_parts(&[request.state.expose(), request.verifier.expose()]);
+            .add_parts(&[consent.state.expose(), consent.verifier.expose()]);
+        if let Some(nonce) = &request.nonce {
+            self.sessions.redactor.add_parts(&[nonce.expose()]);
+        }
         Ok(PlanConsent {
             client_id,
             redirect_uri,
             request,
+            earlier,
+            host_id,
             connect: self,
         })
     }
@@ -501,7 +585,9 @@ impl PlanConnect {
 pub struct PlanConsent {
     client_id: String,
     redirect_uri: String,
-    request: ConsentRequest,
+    request: PlanConsentRequest,
+    earlier: Option<PlanSession>,
+    host_id: Option<String>,
     connect: PlanConnect,
 }
 
@@ -516,7 +602,7 @@ impl std::fmt::Debug for PlanConsent {
 impl PlanConsent {
     /// The provider's consent page, for the system browser.
     pub fn consent_url(&self) -> &str {
-        &self.request.url
+        &self.request.consent.url
     }
 
     pub fn provider(&self) -> Provider {
@@ -535,30 +621,28 @@ impl PlanConsent {
     fn finish(&self, callback: Box<dyn ConsentCallback>) -> Result<PlanAccount, PlanError> {
         let connect = &self.connect;
         let (provider, sessions) = (connect.provider, &connect.sessions);
-        let code = callback.wait(
-            &self.request.state,
+        let answer: ConsentAnswer = callback.wait(
+            &self.request.consent.state,
             connect.timeout,
             &connect.cancel,
             &connect.pages,
         )?;
-        sessions.redactor.add_parts(&[code.expose()]);
+        sessions.redactor.add_parts(&[answer.code.expose()]);
+        let context = SignInContext {
+            redirect_uri: &self.redirect_uri,
+            earlier: self.earlier.as_ref(),
+            host_id: self.host_id.as_deref(),
+        };
         let grant = connect
             .sign_in
-            .exchange(
-                &self.client_id,
-                &code,
-                &self.request.verifier,
-                &self.redirect_uri,
-            )
+            .exchange(&self.client_id, &answer, &self.request, &context)
             .map_err(|failure| sessions.sign_in_failure(provider, failure))?;
-        let tokens = TokenSet::granted(&grant, SystemTime::now());
+        let tokens = TokenSet::granted(&grant.tokens, SystemTime::now());
         sessions.redactor.add_parts(&tokens.sensitive_parts());
-        // Kept only once the tokens are shown to reach the plan.
-        let account = connect
-            .sign_in
-            .account(tokens.access_token())
-            .map_err(|failure| sessions.sign_in_failure(provider, failure))?;
-        let session = PlanSession::new(&self.client_id, tokens).ok_or_else(|| {
+        if let Some(id_token) = &grant.id_token {
+            sessions.redactor.add_parts(&[id_token.expose()]);
+        }
+        let not_a_client = || {
             sessions.sign_in_failure(
                 provider,
                 SignInFailure::new(
@@ -566,10 +650,44 @@ impl PlanConsent {
                     "the registration gave a client id that is not one",
                 ),
             )
-        })?;
+        };
+        let mut session = PlanSession::new(&grant.client_id, tokens).ok_or_else(not_a_client)?;
+        if let Some(identity) = grant.identity.clone() {
+            session = session
+                .with_sign_in(
+                    identity,
+                    grant.tokens.scopes.clone(),
+                    grant.id_token.clone(),
+                )
+                .ok_or_else(not_a_client)?;
+        }
+        if !sessions.granted(connect.sign_in.as_ref(), &session) {
+            return Err(PlanError::PlanNotGranted(provider));
+        }
+        // Kept only once the tokens are shown to reach the plan.
+        let mut account = connect
+            .sign_in
+            .account(session.tokens().access_token())
+            .map_err(|failure| sessions.sign_in_failure(provider, failure))?;
+        account.name = account.name.or_else(|| identity_name(&session));
         sessions.keep(provider, &session, &connect.cancel)?;
         Ok(account)
     }
+}
+
+/// The name an OpenID Connect sign-in gave, for the card.
+fn identity_name(session: &PlanSession) -> Option<String> {
+    session
+        .identity()
+        .map(|identity| identity.name.clone())
+        .filter(|name| !name.is_empty())
+}
+
+/// What `host_id` keeps: Bardo's own form, nothing else.
+fn is_host_id(id: &str) -> bool {
+    id.len() <= 64
+        && id.starts_with("bardo-")
+        && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
 /// Stands in for the callback once `run` took it.
@@ -586,7 +704,7 @@ impl ConsentCallback for Spent {
         _: Duration,
         _: &AtomicBool,
         _: &ConsentPages,
-    ) -> Result<bardo_domain::SecretText, ConsentError> {
+    ) -> Result<ConsentAnswer, ConsentError> {
         Err(ConsentError::Cancelled)
     }
 }
@@ -605,6 +723,9 @@ pub struct PlanCheck {
     provider: Provider,
     sign_in: Arc<dyn PlanSignIn>,
     sessions: PlanSessions,
+    /// Pressed by the user: also proves the plan where only a finished
+    /// request does (`PlanSignIn::prove`). Bardo's own check never does.
+    by_user: bool,
 }
 
 impl std::fmt::Debug for PlanCheck {
@@ -627,24 +748,125 @@ impl PlanCheck {
         self.provider
     }
 
-    /// Reads the plan. A token the provider refuses is renewed and the
-    /// read made once more.
+    /// Reads the plan, and proves it when the user asked. A token the
+    /// provider refuses is renewed and the call made once more; refused
+    /// again, the plan needs signing in again.
     pub fn run(self) -> PlanCheckResult {
         let provider = self.provider;
-        let read = || {
+        let outcome = self.check();
+        PlanCheckResult { provider, outcome }
+    }
+
+    fn check(&self) -> Result<PlanAccount, PlanError> {
+        let provider = self.provider;
+        let mut account = self.call(|token| self.sign_in.account(token))?;
+        let session = self
+            .sessions
+            .session(provider)?
+            .ok_or(PlanError::NotConnected(provider))?;
+        if !self.sessions.granted(self.sign_in.as_ref(), &session) {
+            return Err(PlanError::PlanNotGranted(provider));
+        }
+        account.name = account.name.or_else(|| identity_name(&session));
+        if self.by_user {
+            self.call(|token| self.sign_in.prove(token))?;
+        }
+        Ok(account)
+    }
+
+    fn call<T>(&self, call: impl Fn(&str) -> Result<T, SignInFailure>) -> Result<T, PlanError> {
+        let provider = self.provider;
+        let once = || {
             self.sessions
                 .access_token(provider)
-                .map(|token| self.sign_in.account(token.expose()))
+                .map(|token| call(token.expose()))
         };
-        let outcome = match read() {
-            Ok(Err(failure)) if failure.kind == SignInFailureKind::Refused => {
+        match once()? {
+            Err(failure) if failure.kind == SignInFailureKind::Refused => {
                 self.sessions.renew(provider);
-                read()
+                match once()? {
+                    Err(failure) if failure.kind == SignInFailureKind::Refused => {
+                        let _ = self.sessions.sign_in_failure(provider, failure);
+                        self.sessions.set_reconnect(provider, true);
+                        Err(PlanError::ReconnectNeeded(provider))
+                    }
+                    second => {
+                        second.map_err(|failure| self.sessions.sign_in_failure(provider, failure))
+                    }
+                }
             }
-            first => first,
+            first => first.map_err(|failure| self.sessions.sign_in_failure(provider, failure)),
         }
-        .and_then(|read| read.map_err(|failure| self.sessions.sign_in_failure(provider, failure)));
-        PlanCheckResult { provider, outcome }
+    }
+}
+
+/// Tells the provider to forget a sign-in Bardo already forgot (the
+/// ChatGPT plan revokes its refresh token). `run` blocks on the provider
+/// and tries again while it cannot be reached; hand its result to the
+/// card.
+pub struct PlanRevoke {
+    provider: Provider,
+    sign_in: Arc<dyn PlanSignIn>,
+    session: PlanSession,
+    redactor: Redactor,
+}
+
+impl std::fmt::Debug for PlanRevoke {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PlanRevoke")
+            .field("provider", &self.provider)
+            .finish_non_exhaustive()
+    }
+}
+
+/// How often a revocation is tried while the provider cannot be reached.
+const REVOKE_ATTEMPTS: u32 = 3;
+
+impl PlanRevoke {
+    pub fn provider(&self) -> Provider {
+        self.provider
+    }
+
+    /// `Ok` once the provider took it; `Err` when it could not be told,
+    /// for the card to say where the user can remove Bardo themselves.
+    pub fn run(self) -> Result<(), PlanError> {
+        let Some(refresh_token) = self.session.tokens().refresh_token() else {
+            return Ok(());
+        };
+        let mut pause = Duration::from_secs(1);
+        for attempt in 1..=REVOKE_ATTEMPTS {
+            match self.sign_in.revoke(self.session.client_id(), refresh_token) {
+                Ok(()) => {
+                    tracing::info!(
+                        provider = self.provider.code(),
+                        "revoked the plan's sign-in"
+                    );
+                    return Ok(());
+                }
+                Err(failure)
+                    if attempt < REVOKE_ATTEMPTS
+                        && matches!(
+                            failure.kind,
+                            SignInFailureKind::Unreachable | SignInFailureKind::NetworkDown
+                        ) =>
+                {
+                    std::thread::sleep(pause);
+                    pause *= 2;
+                }
+                Err(failure) => {
+                    let failure =
+                        SignInFailure::new(failure.kind, self.redactor.redact(&failure.detail));
+                    tracing::warn!(
+                        provider = self.provider.code(),
+                        kind = ?failure.kind,
+                        detail = %failure.detail,
+                        "could not revoke the plan's sign-in"
+                    );
+                    return Err(PlanError::NotRevoked(self.provider, failure));
+                }
+            }
+        }
+        Ok(())
     }
 }
 
@@ -666,7 +888,46 @@ impl Bardo {
             state: book.state(provider),
             account: book.accounts.get(&provider).cloned(),
             connecting: book.attempts.contains_key(&provider),
+            on_its_own: (provider == Provider::ChatGptPlan)
+                .then_some(self.profile.chatgpt_plan_on_its_own),
         }
+    }
+
+    /// Lets Bardo use the ChatGPT plan while it works on its own, or stops
+    /// it (#571): the express consent OpenAI's terms ask for background
+    /// use. Saved at once; off by default.
+    pub fn set_plan_on_its_own(&mut self, on: bool) -> Result<(), crate::AppError> {
+        if self.profile.chatgpt_plan_on_its_own == on {
+            return Ok(());
+        }
+        let profile = bardo_domain::UserProfile {
+            chatgpt_plan_on_its_own: on,
+            ..self.profile.clone()
+        };
+        self.profiles.save(&profile)?;
+        self.profile = profile;
+        tracing::info!(on, "ChatGPT plan use while Bardo works on its own changed");
+        Ok(())
+    }
+
+    /// The reads Bardo makes as it starts, of the plans signed in that ask
+    /// for one (the ChatGPT plan): each lists what the account reaches and
+    /// uses none of the plan. Run them off the UI thread and hand each
+    /// result to `record_plan_check`.
+    pub fn plan_checks_at_start(&self) -> Vec<PlanCheck> {
+        let sessions = &self.plan_book.sessions;
+        sessions
+            .sign_ins
+            .iter()
+            .filter(|sign_in| sign_in.reads_at_start())
+            .filter(|sign_in| self.plan_book.state(sign_in.provider()) == PlanState::Connected)
+            .map(|sign_in| PlanCheck {
+                provider: sign_in.provider(),
+                sign_in: Arc::clone(sign_in),
+                sessions: sessions.clone(),
+                by_user: false,
+            })
+            .collect()
     }
 
     /// Prepares a sign-in (or a new one after a refusal) to the plan:
@@ -746,13 +1007,16 @@ impl Bardo {
         Some(result.outcome)
     }
 
-    /// Prepares a read of the plan and its credits.
+    /// Prepares the user's check of the plan: a read of the plan and its
+    /// credits, and for a plan only a finished request proves, that one
+    /// tiny request.
     pub fn plan_check(&self, provider: Provider) -> Result<PlanCheck, PlanError> {
         let sessions = self.plan_book.sessions.clone();
         Ok(PlanCheck {
             provider,
             sign_in: sessions.sign_in(provider)?,
             sessions,
+            by_user: true,
         })
     }
 
@@ -768,20 +1032,31 @@ impl Bardo {
                 book.states.insert(result.provider, PlanState::NotConnected);
                 book.accounts.remove(&result.provider);
             }
+            Err(PlanError::ReconnectNeeded(_)) => {
+                book.accounts.remove(&result.provider);
+            }
             Err(_) => {}
         }
         result.outcome
     }
 
     /// Signs out: forgets the plan's client id and tokens. Credits already
-    /// spent stay spent; clips under way stop at their next step.
-    pub fn disconnect_plan(&mut self, provider: Provider) -> Result<(), PlanError> {
+    /// spent stay spent; clips under way stop at their next step. For a
+    /// provider that is told (the ChatGPT plan), gives the revocation to
+    /// run off the UI thread.
+    pub fn disconnect_plan(&mut self, provider: Provider) -> Result<Option<PlanRevoke>, PlanError> {
         self.cancel_plan_connect(provider);
         let book = &mut self.plan_book;
-        book.sessions.forget(provider)?;
+        let sign_in = book.sessions.sign_in(provider)?;
+        let earlier = book.sessions.forget(provider)?;
         book.states.insert(provider, PlanState::NotConnected);
         book.accounts.remove(&provider);
-        Ok(())
+        Ok(earlier.map(|session| PlanRevoke {
+            provider,
+            sign_in,
+            session,
+            redactor: book.sessions.redactor.clone(),
+        }))
     }
 }
 
@@ -789,7 +1064,7 @@ impl Bardo {
 pub(crate) mod testing {
     use std::collections::VecDeque;
 
-    use bardo_domain::{Credits, SecretText, TokenGrant};
+    use bardo_domain::{ConsentRequest, Credits, PlanGrant, PlanIdentity, SecretText, TokenGrant};
 
     use super::*;
 
@@ -797,6 +1072,11 @@ pub(crate) mod testing {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub(crate) enum PlanCall {
         Register(String),
+        Consent {
+            client_id: String,
+            host_id: Option<String>,
+            id_token_hint: Option<String>,
+        },
         Exchange {
             client_id: String,
             code: String,
@@ -808,11 +1088,24 @@ pub(crate) mod testing {
             refresh_token: String,
         },
         Account(String),
+        Prove(String),
+        Revoke {
+            client_id: String,
+            refresh_token: String,
+        },
     }
 
+    /// The client a ChatGPT-like fake starts with, and the one it issues.
+    pub(crate) const FIRST_CLIENT: &str = "dynamic_agent_client";
+    pub(crate) const ISSUED_CLIENT: &str = "oaiapp_fake0001";
+    pub(crate) const PLAN_SCOPE: &str = "chatgpt.tokens.use.direct";
+
     /// A plan that signs in without a network: each refresh hands out the
-    /// next numbered access token.
+    /// next numbered access token. `FakePlan::chatgpt` plays the ChatGPT
+    /// plan's OpenID Connect sign-in (an issued client, a host id, an ID
+    /// token, the plan's scope).
     pub(crate) struct FakePlan {
+        pub(crate) provider: Provider,
         pub(crate) calls: Mutex<Vec<PlanCall>>,
         pub(crate) register: Mutex<Result<String, SignInFailure>>,
         pub(crate) exchange: Mutex<Option<SignInFailure>>,
@@ -821,28 +1114,57 @@ pub(crate) mod testing {
         pub(crate) expires_in: Mutex<Duration>,
         /// How many plan reads refuse the token first.
         pub(crate) account_refusals: Mutex<u32>,
+        pub(crate) prove: Mutex<Result<(), SignInFailure>>,
+        pub(crate) revoke: Mutex<VecDeque<Result<(), SignInFailure>>>,
+        /// The scopes a ChatGPT-like grant carries.
+        pub(crate) scopes: Mutex<Vec<String>>,
         issued: Mutex<u32>,
     }
 
     impl Default for FakePlan {
         fn default() -> Self {
             Self {
+                provider: Provider::HiggsfieldPlan,
                 calls: Mutex::default(),
                 register: Mutex::new(Ok("client-0001".into())),
                 exchange: Mutex::default(),
                 refreshes: Mutex::default(),
                 account: Mutex::new(Ok(PlanAccount {
                     plan: "plus".into(),
-                    credits: Credits::from_hundredths(98_250),
+                    credits: Some(Credits::from_hundredths(98_250)),
+                    ..PlanAccount::default()
                 })),
                 expires_in: Mutex::new(Duration::from_secs(3_600)),
                 account_refusals: Mutex::default(),
+                prove: Mutex::new(Ok(())),
+                revoke: Mutex::default(),
+                scopes: Mutex::new(vec!["openid".into(), "offline_access".into()]),
                 issued: Mutex::new(0),
             }
         }
     }
 
     impl FakePlan {
+        pub(crate) fn chatgpt() -> Self {
+            Self {
+                provider: Provider::ChatGptPlan,
+                account: Mutex::new(Ok(PlanAccount {
+                    models: vec!["gpt-6.2-sol".into()],
+                    ..PlanAccount::default()
+                })),
+                scopes: Mutex::new(vec![
+                    "openid".into(),
+                    "resource.invoke".into(),
+                    PLAN_SCOPE.into(),
+                ]),
+                ..Self::default()
+            }
+        }
+
+        fn oidc(&self) -> bool {
+            self.provider == Provider::ChatGptPlan
+        }
+
         pub(crate) fn calls(&self) -> Vec<PlanCall> {
             self.calls.lock().unwrap().clone()
         }
@@ -854,51 +1176,108 @@ pub(crate) mod testing {
                 access_token: SecretText::new(format!("plan-access-{issued:04}")),
                 refresh_token: Some(SecretText::new(format!("plan-refresh-{issued:04}"))),
                 expires_in: *self.expires_in.lock().unwrap(),
-                scopes: vec!["openid".into(), "offline_access".into()],
+                scopes: self.scopes.lock().unwrap().clone(),
             }
         }
     }
 
     impl PlanSignIn for FakePlan {
         fn provider(&self) -> Provider {
-            Provider::HiggsfieldPlan
+            self.provider
         }
 
-        fn register(&self, redirect_uri: &str) -> Result<String, SignInFailure> {
+        fn needs_host_id(&self) -> bool {
+            self.oidc()
+        }
+
+        fn reads_at_start(&self) -> bool {
+            self.oidc()
+        }
+
+        fn required_scopes(&self) -> &'static [&'static str] {
+            if self.oidc() { &[PLAN_SCOPE] } else { &[] }
+        }
+
+        fn register(
+            &self,
+            redirect_uri: &str,
+            earlier: Option<&PlanSession>,
+        ) -> Result<String, SignInFailure> {
             self.calls
                 .lock()
                 .unwrap()
                 .push(PlanCall::Register(redirect_uri.into()));
+            if self.oidc() {
+                return Ok(earlier
+                    .map_or(FIRST_CLIENT, PlanSession::client_id)
+                    .to_owned());
+            }
             self.register.lock().unwrap().clone()
         }
 
-        fn consent_request(&self, client_id: &str, redirect_uri: &str) -> ConsentRequest {
-            ConsentRequest {
-                url: format!(
-                    "https://plan.example/authorize?client_id={client_id}&redirect_uri={redirect_uri}"
-                ),
-                state: SecretText::new("plan-state-0001"),
-                verifier: SecretText::new("plan-verifier-0001"),
+        fn consent_request(
+            &self,
+            client_id: &str,
+            context: &SignInContext<'_>,
+        ) -> PlanConsentRequest {
+            // Only the ChatGPT-like fake says what its consent carried.
+            if self.oidc() {
+                self.calls.lock().unwrap().push(PlanCall::Consent {
+                    client_id: client_id.into(),
+                    host_id: context.host_id.map(str::to_owned),
+                    id_token_hint: context
+                        .earlier
+                        .and_then(PlanSession::id_token)
+                        .map(str::to_owned),
+                });
+            }
+            PlanConsentRequest {
+                consent: ConsentRequest {
+                    url: format!(
+                        "https://plan.example/authorize?client_id={client_id}&redirect_uri={}",
+                        context.redirect_uri
+                    ),
+                    state: SecretText::new("plan-state-0001"),
+                    verifier: SecretText::new("plan-verifier-0001"),
+                },
+                nonce: self.oidc().then(|| SecretText::new("plan-nonce-0001")),
             }
         }
 
         fn exchange(
             &self,
             client_id: &str,
-            code: &SecretText,
-            verifier: &SecretText,
-            redirect_uri: &str,
-        ) -> Result<TokenGrant, SignInFailure> {
+            answer: &ConsentAnswer,
+            request: &PlanConsentRequest,
+            context: &SignInContext<'_>,
+        ) -> Result<PlanGrant, SignInFailure> {
             self.calls.lock().unwrap().push(PlanCall::Exchange {
                 client_id: client_id.into(),
-                code: code.expose().into(),
-                verifier: verifier.expose().into(),
-                redirect: redirect_uri.into(),
+                code: answer.code.expose().into(),
+                verifier: request.consent.verifier.expose().into(),
+                redirect: context.redirect_uri.into(),
             });
-            match self.exchange.lock().unwrap().take() {
-                Some(failure) => Err(failure),
-                None => Ok(self.grant()),
+            if let Some(failure) = self.exchange.lock().unwrap().take() {
+                return Err(failure);
             }
+            let tokens = self.grant();
+            if !self.oidc() {
+                return Ok(PlanGrant {
+                    tokens,
+                    client_id: client_id.into(),
+                    identity: None,
+                    id_token: None,
+                });
+            }
+            Ok(PlanGrant {
+                tokens,
+                client_id: ISSUED_CLIENT.into(),
+                identity: Some(PlanIdentity {
+                    subject: "user-abc".into(),
+                    name: "pat@example.com".into(),
+                }),
+                id_token: Some(SecretText::new("plan-id-token-0001")),
+            })
         }
 
         fn refresh(
@@ -928,6 +1307,27 @@ pub(crate) mod testing {
                 ));
             }
             self.account.lock().unwrap().clone()
+        }
+
+        /// Only the ChatGPT-like fake proves; the other does nothing, as
+        /// the Higgsfield plan.
+        fn prove(&self, access_token: &str) -> Result<(), SignInFailure> {
+            if !self.oidc() {
+                return Ok(());
+            }
+            self.calls
+                .lock()
+                .unwrap()
+                .push(PlanCall::Prove(access_token.into()));
+            self.prove.lock().unwrap().clone()
+        }
+
+        fn revoke(&self, client_id: &str, refresh_token: &str) -> Result<(), SignInFailure> {
+            self.calls.lock().unwrap().push(PlanCall::Revoke {
+                client_id: client_id.into(),
+                refresh_token: refresh_token.into(),
+            });
+            self.revoke.lock().unwrap().pop_front().unwrap_or(Ok(()))
         }
     }
 }
@@ -1070,7 +1470,7 @@ mod tests {
         assert!(!status.connecting);
         assert_eq!(
             status.account.unwrap().credits,
-            Credits::from_hundredths(98_250)
+            Some(Credits::from_hundredths(98_250))
         );
         assert_eq!(
             app.provider_key(PLAN).state,
@@ -1341,7 +1741,7 @@ mod tests {
         let mut app = harness.stored(3_600);
         let check = app.plan_check(PLAN).unwrap();
         let account = app.record_plan_check(check.run()).unwrap();
-        assert_eq!(account.credits.to_string(), "982.5");
+        assert_eq!(account.credits.unwrap().to_string(), "982.5");
         assert_eq!(
             harness.plan.calls(),
             [PlanCall::Account("stored-access".into())]
@@ -1369,5 +1769,309 @@ mod tests {
             Err(PlanError::NotOffered(Provider::Kling))
         ));
         assert_eq!(app.plans().len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod chatgpt_tests {
+    use bardo_storage::MemorySecretStore;
+
+    use super::testing::{FakePlan, ISSUED_CLIENT, PlanCall};
+    use super::*;
+    use crate::connections::testing::FakeConsent;
+    use crate::testing;
+    use crate::{Providers, Repositories};
+
+    const PLAN: Provider = Provider::ChatGptPlan;
+
+    struct Harness {
+        db: Arc<bardo_storage::Database>,
+        secrets: Arc<MemorySecretStore>,
+        plan: Arc<FakePlan>,
+        consent: Arc<FakeConsent>,
+    }
+
+    impl Harness {
+        fn new() -> Self {
+            Self {
+                db: Arc::new(bardo_storage::Database::open_in_memory().unwrap()),
+                secrets: Arc::default(),
+                plan: Arc::new(FakePlan::chatgpt()),
+                consent: Arc::default(),
+            }
+        }
+
+        fn start(&self) -> Bardo {
+            let repositories = Repositories {
+                connection_secrets: Arc::clone(&self.secrets) as _,
+                ..Repositories::shared(Arc::clone(&self.db), Arc::new(MemorySecretStore::default()))
+            };
+            let providers = Providers {
+                plans: vec![Arc::clone(&self.plan) as _],
+                consent: Arc::clone(&self.consent) as _,
+                ..testing::providers()
+            };
+            Bardo::start(repositories, providers, Some("en-US")).unwrap()
+        }
+
+        fn session(&self, app: &Bardo) -> Option<PlanSession> {
+            self.secrets.plan_session(app.profile().id, PLAN).unwrap()
+        }
+
+        fn consents(&self) -> Vec<PlanCall> {
+            self.plan
+                .calls()
+                .into_iter()
+                .filter(|call| matches!(call, PlanCall::Consent { .. }))
+                .collect()
+        }
+    }
+
+    fn sign_in(app: &mut Bardo) -> Option<Result<PlanAccount, PlanError>> {
+        let connect = app.connect_plan(PLAN).unwrap();
+        let result = match connect.register() {
+            Ok(consent) => consent.run(),
+            Err(ended) => ended,
+        };
+        app.record_plan_connect(result)
+    }
+
+    #[test]
+    fn this_build_offers_no_chatgpt_plan() {
+        // The route is built switched off (#571); turning it on is #590.
+        assert!(!CHATGPT_PLAN_ROUTE_ON);
+        let higgsfield: Arc<dyn PlanSignIn> = Arc::new(FakePlan::default());
+        let offered = crate::plan_sign_ins(Arc::clone(&higgsfield), CHATGPT_PLAN_ROUTE_ON);
+        assert!(offered.iter().all(|plan| plan.provider() != PLAN));
+        // The real wiring: no ChatGPT plan adapter is made at all, so no
+        // card is drawn and nothing can reach OpenAI's sign-in.
+        let live = Providers::live();
+        assert!(live.plans.iter().all(|plan| plan.provider() != PLAN));
+        // The same switch on makes one.
+        let on = crate::plan_sign_ins(higgsfield, true);
+        assert!(on.iter().any(|plan| plan.provider() == PLAN));
+    }
+
+    #[test]
+    fn with_the_route_off_no_card_and_no_setting_shows_the_plan() {
+        let h = Harness::new();
+        let repositories = Repositories {
+            connection_secrets: Arc::clone(&h.secrets) as _,
+            ..Repositories::shared(Arc::clone(&h.db), Arc::new(MemorySecretStore::default()))
+        };
+        let providers = Providers {
+            plans: crate::plan_sign_ins(Arc::new(FakePlan::default()), CHATGPT_PLAN_ROUTE_ON),
+            consent: Arc::clone(&h.consent) as _,
+            ..testing::providers()
+        };
+        let mut app = Bardo::start(repositories, providers, Some("en-US")).unwrap();
+        assert!(app.connect_plan(PLAN).is_err());
+        assert!(app.plans().iter().all(|plan| plan.provider != PLAN));
+        assert!(app.plan_checks_at_start().is_empty());
+        assert!(matches!(
+            app.plan_check(PLAN),
+            Err(PlanError::NotOffered(PLAN))
+        ));
+        // A key list never offers it either.
+        assert!(Provider::with_keys().all(|provider| provider != PLAN));
+        assert!(Provider::paid().all(|provider| provider != PLAN));
+    }
+
+    #[test]
+    fn a_first_sign_in_keeps_the_issued_client_the_identity_and_the_host_id() {
+        let h = Harness::new();
+        let mut app = h.start();
+        let account = sign_in(&mut app).unwrap().unwrap();
+        assert_eq!(account.name.as_deref(), Some("pat@example.com"));
+        let session = h.session(&app).unwrap();
+        assert_eq!(session.client_id(), ISSUED_CLIENT);
+        assert_eq!(session.identity().unwrap().subject, "user-abc");
+        assert_eq!(session.id_token(), Some("plan-id-token-0001"));
+        let PlanCall::Consent {
+            client_id,
+            host_id,
+            id_token_hint,
+        } = h.consents().remove(0)
+        else {
+            unreachable!()
+        };
+        assert_eq!(client_id, testing_first());
+        assert_eq!(id_token_hint, None);
+        let host_id = host_id.unwrap();
+        assert!(host_id.starts_with("bardo-"));
+        assert_eq!(h.secrets.plan_host_id(PLAN).unwrap(), Some(host_id.clone()));
+        // The tokens and ID token are masked from the logs.
+        let masked = app.redactor().redact("plan-access-0001 plan-id-token-0001");
+        assert!(!masked.contains("plan-access-0001") && !masked.contains("plan-id-token"));
+
+        // A later sign-in, after a sign-out, keeps the same host id.
+        app.disconnect_plan(PLAN).unwrap();
+        sign_in(&mut app).unwrap().unwrap();
+        let PlanCall::Consent { host_id: again, .. } = h.consents().remove(1) else {
+            unreachable!()
+        };
+        assert_eq!(again.as_deref(), Some(host_id.as_str()));
+    }
+
+    fn testing_first() -> &'static str {
+        super::testing::FIRST_CLIENT
+    }
+
+    #[test]
+    fn a_later_sign_in_tells_openai_who_is_back() {
+        let h = Harness::new();
+        let mut app = h.start();
+        sign_in(&mut app).unwrap().unwrap();
+        sign_in(&mut app).unwrap().unwrap();
+        let PlanCall::Consent {
+            client_id,
+            id_token_hint,
+            ..
+        } = h.consents().remove(1)
+        else {
+            unreachable!()
+        };
+        assert_eq!(client_id, ISSUED_CLIENT);
+        assert_eq!(id_token_hint.as_deref(), Some("plan-id-token-0001"));
+    }
+
+    #[test]
+    fn a_sign_in_without_the_plans_use_keeps_nothing() {
+        let h = Harness::new();
+        *h.plan.scopes.lock().unwrap() = vec!["openid".into(), "offline_access".into()];
+        let mut app = h.start();
+        let outcome = sign_in(&mut app).unwrap();
+        assert!(
+            matches!(outcome, Err(PlanError::PlanNotGranted(PLAN))),
+            "{outcome:?}"
+        );
+        assert_eq!(outcome.unwrap_err().message(), Text::PlanNotGranted);
+        assert!(h.session(&app).is_none());
+        assert_eq!(app.plan(PLAN).state, PlanState::NotConnected);
+    }
+
+    #[test]
+    fn bardos_own_check_reads_the_plan_and_the_users_check_proves_it() {
+        let h = Harness::new();
+        let mut app = h.start();
+        sign_in(&mut app).unwrap().unwrap();
+        let app = h.start();
+        let checks = app.plan_checks_at_start();
+        assert_eq!(checks.len(), 1);
+        let before = h.plan.calls().len();
+        let result = checks.into_iter().next().unwrap().run();
+        let mut app = app;
+        let account = app.record_plan_check(result).unwrap();
+        assert_eq!(account.name.as_deref(), Some("pat@example.com"));
+        let calls = h.plan.calls()[before..].to_vec();
+        assert_eq!(calls, [PlanCall::Account("plan-access-0001".into())]);
+        assert!(
+            !calls.iter().any(|call| matches!(call, PlanCall::Prove(_))),
+            "Bardo's own check sends no request to a model"
+        );
+
+        let check = app.plan_check(PLAN).unwrap().run();
+        app.record_plan_check(check).unwrap();
+        assert!(
+            h.plan
+                .calls()
+                .contains(&PlanCall::Prove("plan-access-0001".into()))
+        );
+    }
+
+    #[test]
+    fn a_check_refused_after_a_renewal_asks_to_sign_in_again() {
+        let h = Harness::new();
+        let mut app = h.start();
+        sign_in(&mut app).unwrap().unwrap();
+        *h.plan.account_refusals.lock().unwrap() = 2;
+        let check = app.plan_check(PLAN).unwrap().run();
+        let outcome = app.record_plan_check(check);
+        assert!(
+            matches!(outcome, Err(PlanError::ReconnectNeeded(PLAN))),
+            "{outcome:?}"
+        );
+        assert_eq!(app.plan(PLAN).state, PlanState::ReconnectNeeded);
+    }
+
+    #[test]
+    fn a_plan_the_account_cannot_use_says_so_and_is_not_tried_again() {
+        let h = Harness::new();
+        let mut app = h.start();
+        sign_in(&mut app).unwrap().unwrap();
+        *h.plan.prove.lock().unwrap() = Err(SignInFailure::new(
+            SignInFailureKind::NotAllowed,
+            "subscription_sharing_user_not_eligible",
+        ));
+        let check = app.plan_check(PLAN).unwrap().run();
+        let outcome = app.record_plan_check(check);
+        assert_eq!(
+            outcome.unwrap_err().message(),
+            Text::PlanFailure(SignInFailureKind::NotAllowed)
+        );
+        let proves = h
+            .plan
+            .calls()
+            .into_iter()
+            .filter(|call| matches!(call, PlanCall::Prove(_)))
+            .count();
+        assert_eq!(proves, 1);
+    }
+
+    #[test]
+    fn signing_out_forgets_everything_and_revokes_at_openai() {
+        let h = Harness::new();
+        let mut app = h.start();
+        sign_in(&mut app).unwrap().unwrap();
+        let revoke = app.disconnect_plan(PLAN).unwrap().unwrap();
+        // Forgotten at once, before OpenAI is told.
+        assert!(h.session(&app).is_none());
+        assert_eq!(app.plan(PLAN).state, PlanState::NotConnected);
+        revoke.run().unwrap();
+        assert!(h.plan.calls().contains(&PlanCall::Revoke {
+            client_id: ISSUED_CLIENT.into(),
+            refresh_token: "plan-refresh-0001".into(),
+        }));
+        // The host id stays: it is the computer's.
+        assert!(h.secrets.plan_host_id(PLAN).unwrap().is_some());
+        // Nothing to revoke once signed out.
+        assert!(app.disconnect_plan(PLAN).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_revocation_openai_refuses_says_where_to_remove_bardo() {
+        let h = Harness::new();
+        let mut app = h.start();
+        sign_in(&mut app).unwrap().unwrap();
+        h.plan
+            .revoke
+            .lock()
+            .unwrap()
+            .push_back(Err(SignInFailure::new(
+                SignInFailureKind::Unexpected,
+                "HTTP 400: plan-refresh-0001 unknown",
+            )));
+        let error = app
+            .disconnect_plan(PLAN)
+            .unwrap()
+            .unwrap()
+            .run()
+            .unwrap_err();
+        assert_eq!(error.message(), Text::PlanNotRevoked);
+        assert!(!error.to_string().contains("plan-refresh-0001"), "{error}");
+        assert!(h.session(&app).is_none());
+    }
+
+    #[test]
+    fn working_on_its_own_is_off_until_the_user_allows_it() {
+        let h = Harness::new();
+        let mut app = h.start();
+        assert_eq!(app.plan(PLAN).on_its_own, Some(false));
+        assert_eq!(app.plan(Provider::HiggsfieldPlan).on_its_own, None);
+        app.set_plan_on_its_own(true).unwrap();
+        assert_eq!(h.start().plan(PLAN).on_its_own, Some(true));
+        let mut app = h.start();
+        app.set_plan_on_its_own(false).unwrap();
+        assert_eq!(h.start().plan(PLAN).on_its_own, Some(false));
     }
 }

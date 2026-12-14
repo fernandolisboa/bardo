@@ -9,8 +9,9 @@ use bardo_ai::http::{HttpResponse, Method, TransportError};
 use bardo_ai::mcp::PROTOCOL_VERSION;
 use bardo_domain::{
     ApiKey, AspectRatio, ClipDurations, ClipGenerator, ClipHandle, ClipImage, ClipRequest,
-    ClipStatus, Credits, ImageFormat, LastFrame, PlanSignIn, Provider, ProviderFailureKind,
-    SecretText, SignInFailureKind, StagedImage,
+    ClipStatus, ConsentAnswer, ConsentRequest, Credits, ImageFormat, LastFrame, PlanConsentRequest,
+    PlanSignIn, Provider, ProviderFailureKind, SecretText, SignInContext, SignInFailureKind,
+    StagedImage,
 };
 use common::{Scripted, fixture};
 
@@ -100,10 +101,10 @@ fn a_session_opens_once_and_every_request_carries_its_id_and_version() {
     let adapter = plan(&["balance", "balance-plus"]);
     let first = adapter.account(TOKEN).unwrap();
     assert_eq!(first.plan, "free");
-    assert_eq!(first.credits, Credits::from_hundredths(1_000));
+    assert_eq!(first.credits, Some(Credits::from_hundredths(1_000)));
     let second = adapter.account(TOKEN).unwrap();
     assert_eq!(second.plan, "plus");
-    assert_eq!(second.credits.to_string(), "982.5");
+    assert_eq!(second.credits.unwrap().to_string(), "982.5");
 
     let sent = adapter.transport().sent();
     assert_eq!(sent.len(), 4, "initialize, initialized, then two calls");
@@ -175,10 +176,20 @@ fn a_refused_token_is_a_refused_sign_in_and_drops_the_session() {
     );
 }
 
+fn context() -> SignInContext<'static> {
+    SignInContext {
+        redirect_uri: "http://127.0.0.1:53682/callback",
+        earlier: None,
+        host_id: None,
+    }
+}
+
 #[test]
 fn registration_asks_for_a_public_client_that_returns_to_the_loopback() {
     let adapter = bare(&["register"]);
-    let client = adapter.register("http://127.0.0.1:53682/callback").unwrap();
+    let client = adapter
+        .register("http://127.0.0.1:53682/callback", None)
+        .unwrap();
     assert_eq!(client, "bardoTestClient1");
     let sent = adapter.transport().sent();
     assert_eq!(sent[0].url, format!("{AUTH_URL}/register"));
@@ -192,7 +203,9 @@ fn registration_asks_for_a_public_client_that_returns_to_the_loopback() {
 #[test]
 fn the_consent_address_carries_pkce_state_and_the_resource() {
     let adapter = bare(&[]);
-    let consent = adapter.consent_request("bardoTestClient1", "http://127.0.0.1:53682/callback");
+    let consent = adapter
+        .consent_request("bardoTestClient1", &context())
+        .consent;
     let (address, query) = consent.url.split_once('?').unwrap();
     assert_eq!(address, format!("{AUTH_URL}/authorize"));
     let fields: Vec<(String, String)> = form_urlencoded::parse(query.as_bytes())
@@ -216,7 +229,9 @@ fn the_consent_address_carries_pkce_state_and_the_resource() {
     assert_eq!(field("state"), Some(consent.state.expose()));
     assert_eq!(field("code_challenge").unwrap().len(), 43);
     assert!(consent.verifier.expose().len() >= 43);
-    let again = adapter.consent_request("bardoTestClient1", "http://127.0.0.1:53682/callback");
+    let again = adapter
+        .consent_request("bardoTestClient1", &context())
+        .consent;
     assert_ne!(again.state, consent.state);
     assert_ne!(again.verifier, consent.verifier);
 }
@@ -227,11 +242,20 @@ fn the_code_and_the_refresh_token_are_traded_at_the_token_endpoint() {
     let grant = adapter
         .exchange(
             "bardoTestClient1",
-            &SecretText::new("code-0001"),
-            &SecretText::new("verifier-0001"),
-            "http://127.0.0.1:53682/callback",
+            &ConsentAnswer::code(SecretText::new("code-0001")),
+            &PlanConsentRequest {
+                consent: ConsentRequest {
+                    url: String::new(),
+                    state: SecretText::new("state-0001"),
+                    verifier: SecretText::new("verifier-0001"),
+                },
+                nonce: None,
+            },
+            &context(),
         )
         .unwrap();
+    assert_eq!(grant.client_id, "bardoTestClient1");
+    let grant = grant.tokens;
     assert_eq!(grant.access_token.expose(), "hf-access-test-0001");
     assert_eq!(
         grant.refresh_token.as_ref().map(SecretText::expose),

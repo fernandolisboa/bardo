@@ -822,7 +822,9 @@ impl ConnectAttempt {
     ) -> Result<ConnectedIdentity, ConnectionError> {
         let network = self.account.network;
         let redirect_uri = callback.redirect_uri().to_owned();
-        let code = callback.wait(&self.request.state, self.timeout, &self.cancel, &self.pages)?;
+        let code = callback
+            .wait(&self.request.state, self.timeout, &self.cancel, &self.pages)?
+            .code;
         let connections = &self.connections;
         connections.redactor.add_parts(&[code.expose()]);
         let grant = self
@@ -882,7 +884,7 @@ impl ConsentCallback for Spent {
         _: Duration,
         _: &AtomicBool,
         _: &ConsentPages,
-    ) -> Result<bardo_domain::SecretText, ConsentError> {
+    ) -> Result<bardo_domain::ConsentAnswer, ConsentError> {
         Err(ConsentError::Cancelled)
     }
 }
@@ -1658,12 +1660,12 @@ pub(crate) mod testing {
             _: Duration,
             cancel: &AtomicBool,
             _: &ConsentPages,
-        ) -> Result<SecretText, ConsentError> {
+        ) -> Result<bardo_domain::ConsentAnswer, ConsentError> {
             self.states.lock().unwrap().push(state.expose().to_owned());
             if cancel.load(Ordering::Relaxed) {
                 return Err(ConsentError::Cancelled);
             }
-            self.outcome
+            self.outcome.map(bardo_domain::ConsentAnswer::code)
         }
     }
 

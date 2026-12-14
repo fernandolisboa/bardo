@@ -485,7 +485,8 @@ fn fingerprint_trigger(sql: &str) -> String {
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "ALTER TABLE user_profile DROP COLUMN research_provider;
+        "ALTER TABLE user_profile DROP COLUMN chatgpt_plan_on_its_own;
+         ALTER TABLE user_profile DROP COLUMN research_provider;
          ALTER TABLE user_profile DROP COLUMN text_model;
          ALTER TABLE user_profile DROP COLUMN text_provider;
          ALTER TABLE user_profile DROP COLUMN claude_switch_to_key;

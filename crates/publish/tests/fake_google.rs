@@ -205,6 +205,7 @@ fn a_full_sign_in_refresh_and_revoke_against_a_fake_google() {
             },
         )
         .unwrap();
+    let code = code.code;
     assert_eq!(code.expose(), CODE);
 
     let grant = youtube

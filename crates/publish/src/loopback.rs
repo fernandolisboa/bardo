@@ -11,7 +11,9 @@ use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use bardo_domain::{ConsentCallback, ConsentError, ConsentPages, ConsentReceiver, SecretText};
+use bardo_domain::{
+    ConsentAnswer, ConsentCallback, ConsentError, ConsentPages, ConsentReceiver, SecretText,
+};
 
 use crate::oauth::same_secret;
 
@@ -93,8 +95,9 @@ fn is_path(path: &str) -> bool {
 
 /// What one browser request said.
 enum Callback {
-    /// The consent came back with a code.
-    Code(SecretText),
+    /// The consent came back with a code (and the client id a provider
+    /// issued with it, if any).
+    Code(ConsentAnswer),
     /// The network answered with an error code, e.g. `access_denied`.
     Denied(String),
     /// Not the callback (a favicon, a wrong `state`, a malformed request):
@@ -113,7 +116,7 @@ impl ConsentCallback for LoopbackCallback {
         timeout: Duration,
         cancel: &AtomicBool,
         pages: &ConsentPages,
-    ) -> Result<SecretText, ConsentError> {
+    ) -> Result<ConsentAnswer, ConsentError> {
         let deadline = Instant::now() + timeout;
         loop {
             if cancel.load(Ordering::Relaxed) {
@@ -160,11 +163,13 @@ fn answer(
         return Callback::Ignored;
     }
     let mut code = None;
+    let mut client_id = None;
     let mut error = None;
     let mut returned_state = None;
     for (name, value) in form_urlencoded::parse(query.as_bytes()) {
         match name.as_ref() {
             "code" => code = Some(SecretText::new(value.into_owned())),
+            "client_id" => client_id = Some(value.into_owned()),
             "error" => error = Some(value.into_owned()),
             "state" => returned_state = Some(SecretText::new(value.into_owned())),
             _ => {}
@@ -183,15 +188,25 @@ fn answer(
         return Callback::Denied(error);
     }
     match code {
-        Some(code) if is_code(code.expose()) => {
+        Some(code) if is_code(code.expose()) && client_id.as_deref().is_none_or(is_client_id) => {
             respond(&mut stream, 200, "OK", &pages.done);
-            Callback::Code(code)
+            Callback::Code(ConsentAnswer { code, client_id })
         }
         _ => {
             respond(&mut stream, 400, "Bad Request", &pages.failed);
             Callback::Ignored
         }
     }
+}
+
+/// A client id a provider issued with the code (*Sign in with ChatGPT*):
+/// an identifier, never anything else.
+fn is_client_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 256
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-._~:".contains(c))
 }
 
 fn is_code(code: &str) -> bool {
@@ -290,7 +305,7 @@ mod tests {
         timeout: Duration,
     ) -> (
         String,
-        thread::JoinHandle<Result<SecretText, ConsentError>>,
+        thread::JoinHandle<Result<bardo_domain::ConsentAnswer, ConsentError>>,
         Arc<AtomicBool>,
     ) {
         start_on("/", timeout)
@@ -301,7 +316,7 @@ mod tests {
         timeout: Duration,
     ) -> (
         String,
-        thread::JoinHandle<Result<SecretText, ConsentError>>,
+        thread::JoinHandle<Result<bardo_domain::ConsentAnswer, ConsentError>>,
         Arc<AtomicBool>,
     ) {
         let callback = Box::new(LoopbackCallback::bind(path, None).unwrap());
@@ -342,7 +357,10 @@ mod tests {
             "{uri}?code=tiktok-code%2A1&scopes=user.info.basic%2Cvideo.upload&state=state-123"
         ));
         assert_eq!(status, 200);
-        assert_eq!(waiting.join().unwrap().unwrap().expose(), "tiktok-code*1");
+        assert_eq!(
+            waiting.join().unwrap().unwrap().code.expose(),
+            "tiktok-code*1"
+        );
     }
 
     #[test]
@@ -390,9 +408,24 @@ mod tests {
             body.contains("Connected. You can close this tab."),
             "{body}"
         );
-        assert_eq!(waiting.join().unwrap().unwrap().expose(), "4/0Abc-def");
+        assert_eq!(waiting.join().unwrap().unwrap().code.expose(), "4/0Abc-def");
         // Exactly one: nothing listens any more.
         assert!(TcpStream::connect(uri.trim_start_matches("http://")).is_err());
+    }
+
+    #[test]
+    fn an_issued_client_id_comes_back_with_the_code() {
+        let (uri, waiting, _) = start(Duration::from_secs(10));
+        let (status, _) = browse(&format!(
+            "{uri}/?state=state-123&code=c0de&client_id=bad%20id"
+        ));
+        assert_eq!(status, 400, "a client id that is not one is refused");
+        browse(&format!(
+            "{uri}/?state=state-123&code=c0de&client_id=oaiapp_123"
+        ));
+        let answer = waiting.join().unwrap().unwrap();
+        assert_eq!(answer.code.expose(), "c0de");
+        assert_eq!(answer.client_id.as_deref(), Some("oaiapp_123"));
     }
 
     #[test]
@@ -406,7 +439,7 @@ mod tests {
         let (status, _) = browse(&format!("{uri}/favicon.ico"));
         assert_eq!(status, 404);
         browse(&format!("{uri}/?state=state-123&code=real-code"));
-        assert_eq!(waiting.join().unwrap().unwrap().expose(), "real-code");
+        assert_eq!(waiting.join().unwrap().unwrap().code.expose(), "real-code");
     }
 
     #[test]

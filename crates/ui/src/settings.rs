@@ -479,7 +479,37 @@ impl SettingsScreen {
             _subscriptions: subscriptions,
         };
         screen.relabel(window, cx);
+        screen.check_plans_at_start(cx);
         screen
+    }
+
+    /// Bardo's own reads of the plans that ask for one when it starts (the
+    /// ChatGPT plan): what the account reaches, none of the plan used. Off
+    /// the UI thread; the card shows what each found.
+    fn check_plans_at_start(&mut self, cx: &mut Context<Self>) {
+        for check in self.bardo.read(cx).plan_checks_at_start() {
+            let provider = check.provider();
+            let bardo = self.bardo.clone();
+            let task = cx.spawn(async move |this, cx| {
+                let result = cx
+                    .background_executor()
+                    .spawn(async move { check.run() })
+                    .await;
+                let outcome = bardo.update(cx, |bardo, cx| {
+                    let outcome = bardo.record_plan_check(result);
+                    cx.notify();
+                    outcome
+                });
+                let _ = this.update(cx, |this, cx| {
+                    this.plan_row(provider).work = None;
+                    if let Err(error) = outcome {
+                        this.plan_failed(provider, &error, cx);
+                    }
+                    cx.notify();
+                });
+            });
+            self.plan_row(provider).work = Some(task);
+        }
     }
 
     fn row_mut(&mut self, provider: Provider) -> &mut KeyRow {
@@ -1030,13 +1060,19 @@ impl SettingsScreen {
                 match outcome {
                     Ok(account) => {
                         let bardo = this.bardo.read(cx);
-                        let text = bardo.text_with(
-                            Text::PlanChecked,
-                            &[
-                                ("plan", &bardo.plan_name(&account.plan)),
-                                ("credits", &bardo.credits(account.credits)),
-                            ],
-                        );
+                        let text = match (account.credits, &account.name) {
+                            (Some(credits), _) => bardo.text_with(
+                                Text::PlanChecked,
+                                &[
+                                    ("plan", &bardo.plan_name(&account.plan)),
+                                    ("credits", &bardo.credits(credits)),
+                                ],
+                            ),
+                            (None, Some(name)) => {
+                                bardo.text_with(Text::PlanCheckedAs, &[("name", name)])
+                            }
+                            (None, None) => bardo.text(Text::PlanConnectedPlain).into_owned(),
+                        };
                         this.plan_row(provider).notice =
                             Some((Tone::Success, SharedString::from(text)));
                     }
@@ -1052,6 +1088,9 @@ impl SettingsScreen {
         cx.notify();
     }
 
+    /// Signs out at once; a plan whose provider is told (the ChatGPT plan)
+    /// then revokes off the UI thread, and the card says so when the
+    /// provider could not be told.
     fn sign_out_plan(&mut self, provider: Provider, cx: &mut Context<Self>) {
         let result = self.bardo.update(cx, |bardo, cx| {
             let result = bardo.disconnect_plan(provider);
@@ -1062,8 +1101,40 @@ impl SettingsScreen {
         row.work = None;
         row.checking = false;
         row.notice = None;
-        if let Err(error) = result {
-            self.plan_failed(provider, &error, cx);
+        match result {
+            Err(error) => self.plan_failed(provider, &error, cx),
+            Ok(None) => {}
+            Ok(Some(revoke)) => {
+                let task = cx.spawn(async move |this, cx| {
+                    let revoked = cx
+                        .background_executor()
+                        .spawn(async move { revoke.run() })
+                        .await;
+                    let _ = this.update(cx, |this, cx| {
+                        if let Err(error) = revoked {
+                            let text = tr(this.bardo.read(cx), error.message());
+                            this.plan_row(provider).notice = Some((Tone::Warning, text));
+                        }
+                        cx.notify();
+                    });
+                });
+                // Not the row's work: signing in again need not wait for it.
+                task.detach();
+            }
+        }
+        cx.notify();
+    }
+
+    /// Lets Bardo use the ChatGPT plan while it works on its own, or not.
+    fn set_plan_on_its_own(&mut self, provider: Provider, on: bool, cx: &mut Context<Self>) {
+        let saved = self.bardo.update(cx, |bardo, cx| {
+            let saved = bardo.set_plan_on_its_own(on);
+            cx.notify();
+            saved
+        });
+        if saved.is_err() {
+            let text = tr(self.bardo.read(cx), Text::PlanOnItsOwnNotSaved);
+            self.plan_row(provider).notice = Some((Tone::Danger, text));
         }
         cx.notify();
     }
@@ -1607,15 +1678,52 @@ impl SettingsScreen {
             .account
             .as_ref()
             .filter(|_| status.state == PlanState::Connected)
-            .map(|account| {
-                bardo.text_with(
+            .and_then(|account| match (account.credits, &account.name) {
+                (Some(credits), _) => Some(bardo.text_with(
                     Text::PlanConnected,
                     &[
                         ("plan", &bardo.plan_name(&account.plan)),
-                        ("credits", &bardo.credits(account.credits)),
+                        ("credits", &bardo.credits(credits)),
                     ],
-                )
+                )),
+                (None, Some(name)) => {
+                    Some(bardo.text_with(Text::PlanConnectedAs, &[("name", name)]))
+                }
+                (None, None) => None,
             });
+        // A plan without credits to read (the ChatGPT plan) is checked,
+        // not counted.
+        let check_label = if status.on_its_own.is_some() {
+            Text::PlanCheckPlain
+        } else {
+            Text::PlanCheck
+        };
+        // The consent OpenAI's terms ask for background use, asked before
+        // the browser opens and changeable at any time.
+        let on_its_own = status.on_its_own.map(|on| {
+            v_flex()
+                .min_w_0()
+                .gap_1()
+                .child(
+                    kit::checkbox(
+                        ("plan-on-its-own", provider as usize),
+                        tr(bardo, Text::PlanOnItsOwn),
+                        on,
+                    )
+                    .on_click(cx.listener(
+                        move |this, checked: &bool, _, cx| {
+                            this.set_plan_on_its_own(provider, *checked, cx)
+                        },
+                    )),
+                )
+                .child(
+                    div()
+                        .min_w_0()
+                        .text_caption()
+                        .text_color(look(cx).tokens.text2)
+                        .child(tr(bardo, Text::PlanOnItsOwnHint)),
+                )
+        });
         let signed_in = matches!(status.state, PlanState::Connected);
         let actions = if signing_in {
             h_flex()
@@ -1673,7 +1781,7 @@ impl SettingsScreen {
                                 if checking {
                                     Text::PlanChecking
                                 } else {
-                                    Text::PlanCheck
+                                    check_label
                                 },
                             ),
                             kit::Rank::Secondary,
@@ -1712,6 +1820,7 @@ impl SettingsScreen {
             .min_w_0()
             .gap_2()
             .children(account.map(|account| div().text_body().font_semibold().child(account)))
+            .children(on_its_own)
             .child(actions)
             .children(notice);
         let field = FormField::new(tr(bardo, Text::ProviderName(provider)), control)

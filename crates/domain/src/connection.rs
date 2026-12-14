@@ -355,17 +355,7 @@ impl TokenSet {
     /// The form the secret store keeps. Over `MAX_STORED_BYTES` it is
     /// refused.
     pub fn encode(&self) -> Result<Zeroizing<String>, TokenSetTooLarge> {
-        let expires = self
-            .expires_at
-            .duration_since(SystemTime::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
-        let encoded = Zeroizing::new(format!(
-            "{}\n{expires}\n{}\n{}",
-            Self::FORMAT,
-            self.access_token.expose(),
-            self.refresh_token().unwrap_or_default()
-        ));
+        let encoded = self.encode_whole();
         if encoded.len() > Self::MAX_STORED_BYTES {
             return Err(TokenSetTooLarge {
                 bytes: encoded.len(),
@@ -373,6 +363,22 @@ impl TokenSet {
             });
         }
         Ok(encoded)
+    }
+
+    /// `encode`'s form whatever its length: a plan's sign-in keeps it
+    /// over as many credentials as it needs (`PlanSession`).
+    pub(crate) fn encode_whole(&self) -> Zeroizing<String> {
+        let expires = self
+            .expires_at
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        Zeroizing::new(format!(
+            "{}\n{expires}\n{}\n{}",
+            Self::FORMAT,
+            self.access_token.expose(),
+            self.refresh_token().unwrap_or_default()
+        ))
     }
 
     /// Reads what `encode` wrote; `None` for anything else.
@@ -598,6 +604,13 @@ pub trait ConnectionSecrets: Send + Sync {
         owner: ProfileId,
         provider: Provider,
     ) -> Result<(), SecretStoreError>;
+
+    /// The id this computer gives itself when it signs in to a plan that
+    /// asks for one (the ChatGPT plan's host id, ADR-0061): one per
+    /// computer, kept across sign-outs, never in a backup or export.
+    fn plan_host_id(&self, provider: Provider) -> Result<Option<String>, SecretStoreError>;
+
+    fn set_plan_host_id(&self, provider: Provider, host_id: &str) -> Result<(), SecretStoreError>;
 }
 
 impl<T: ConnectionSecrets + ?Sized> ConnectionSecrets for Arc<T> {
@@ -674,6 +687,14 @@ impl<T: ConnectionSecrets + ?Sized> ConnectionSecrets for Arc<T> {
         provider: Provider,
     ) -> Result<(), SecretStoreError> {
         (**self).delete_plan_session(owner, provider)
+    }
+
+    fn plan_host_id(&self, provider: Provider) -> Result<Option<String>, SecretStoreError> {
+        (**self).plan_host_id(provider)
+    }
+
+    fn set_plan_host_id(&self, provider: Provider, host_id: &str) -> Result<(), SecretStoreError> {
+        (**self).set_plan_host_id(provider, host_id)
     }
 }
 
@@ -875,6 +896,25 @@ pub struct ConsentPages {
     pub failed: String,
 }
 
+/// What the browser brought back to the callback: the code, and the client
+/// id the provider issued with it when it issues one at the first sign-in
+/// (*Sign in with ChatGPT*, ADR-0061).
+#[derive(Debug)]
+pub struct ConsentAnswer {
+    pub code: SecretText,
+    pub client_id: Option<String>,
+}
+
+impl ConsentAnswer {
+    /// A code without an issued client id.
+    pub fn code(code: SecretText) -> Self {
+        Self {
+            code,
+            client_id: None,
+        }
+    }
+}
+
 /// A callback listening for one consent.
 pub trait ConsentCallback: Send {
     /// The address the network sends the browser back to.
@@ -889,7 +929,7 @@ pub trait ConsentCallback: Send {
         timeout: Duration,
         cancel: &AtomicBool,
         pages: &ConsentPages,
-    ) -> Result<SecretText, ConsentError>;
+    ) -> Result<ConsentAnswer, ConsentError>;
 }
 
 /// Starts callbacks: a one-shot loopback listener on `127.0.0.1`.

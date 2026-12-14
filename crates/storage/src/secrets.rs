@@ -200,10 +200,7 @@ impl ConnectionSecrets for MemorySecretStore {
         owner: ProfileId,
         provider: Provider,
     ) -> Result<Option<PlanSession>, SecretStoreError> {
-        self.blobs()
-            .get(&plan_target(owner, provider))
-            .map(|stored| PlanSession::decode(stored).ok_or_else(|| malformed("plan session")))
-            .transpose()
+        read_plan_session(self, &plan_target(owner, provider))
     }
 
     fn set_plan_session(
@@ -212,10 +209,7 @@ impl ConnectionSecrets for MemorySecretStore {
         provider: Provider,
         session: &PlanSession,
     ) -> Result<(), SecretStoreError> {
-        let encoded = session
-            .encode()
-            .map_err(|error| SecretStoreError(Box::new(error)))?;
-        self.put(plan_target(owner, provider), encoded)
+        write_plan_session(self, &plan_target(owner, provider), session)
     }
 
     fn delete_plan_session(
@@ -223,8 +217,188 @@ impl ConnectionSecrets for MemorySecretStore {
         owner: ProfileId,
         provider: Provider,
     ) -> Result<(), SecretStoreError> {
-        self.blobs().remove(&plan_target(owner, provider));
+        split::remove(self, &plan_target(owner, provider))
+    }
+
+    fn plan_host_id(&self, provider: Provider) -> Result<Option<String>, SecretStoreError> {
+        Ok(self
+            .blobs()
+            .get(&host_target(provider))
+            .map(|id| id.as_str().to_owned()))
+    }
+
+    fn set_plan_host_id(&self, provider: Provider, host_id: &str) -> Result<(), SecretStoreError> {
+        self.put(host_target(provider), Zeroizing::new(host_id.to_owned()))
+    }
+}
+
+impl split::Blobs for MemorySecretStore {
+    fn read_blob(&self, target: &str) -> Result<Option<Zeroizing<String>>, SecretStoreError> {
+        Ok(self.blobs().get(target).cloned())
+    }
+
+    fn write_blob(&self, target: &str, text: &str) -> Result<(), SecretStoreError> {
+        self.put(target.to_owned(), Zeroizing::new(text.to_owned()))
+    }
+
+    fn remove_blob(&self, target: &str) -> Result<(), SecretStoreError> {
+        self.blobs().remove(target);
         Ok(())
+    }
+}
+
+fn read_plan_session(
+    store: &impl split::Blobs,
+    target: &str,
+) -> Result<Option<PlanSession>, SecretStoreError> {
+    split::read(store, target)?
+        .map(|stored| PlanSession::decode(&stored).ok_or_else(|| malformed("plan session")))
+        .transpose()
+}
+
+fn write_plan_session(
+    store: &impl split::Blobs,
+    target: &str,
+    session: &PlanSession,
+) -> Result<(), SecretStoreError> {
+    let encoded = session
+        .encode()
+        .map_err(|error| SecretStoreError(Box::new(error)))?;
+    split::write(store, target, &encoded)
+}
+
+/// A secret longer than one credential holds (a ChatGPT plan's sign-in,
+/// whose tokens are long, ADR-0061), kept over several. The credential
+/// named by the target holds the secret itself when it fits, as every
+/// secret was kept before; otherwise a head that names a generation and
+/// how many parts it has, the parts under `target/generation/n`. A new
+/// secret's parts are written first and the head last, so a write that
+/// stops half-way leaves the earlier secret whole; the earlier parts go
+/// once the head names the new ones.
+mod split {
+    use bardo_domain::SecretStoreError;
+    use zeroize::Zeroizing;
+
+    use super::{MAX_BLOB_BYTES, malformed};
+
+    const HEAD: &str = "bardo-parts-1";
+    /// `PlanSession::MAX_STORED_BYTES` over parts of one credential each.
+    const MAX_PARTS: usize = bardo_domain::PlanSession::MAX_STORED_BYTES / MAX_BLOB_BYTES;
+
+    pub(super) trait Blobs {
+        fn read_blob(&self, target: &str) -> Result<Option<Zeroizing<String>>, SecretStoreError>;
+        fn write_blob(&self, target: &str, text: &str) -> Result<(), SecretStoreError>;
+        fn remove_blob(&self, target: &str) -> Result<(), SecretStoreError>;
+    }
+
+    /// The generation and part count a head names; `None` for a secret
+    /// kept whole.
+    fn head(stored: &str) -> Option<Option<(&str, usize)>> {
+        let rest = stored.strip_prefix(HEAD)?.strip_prefix('\n');
+        Some(rest.and_then(|rest| {
+            let (generation, count) = rest.split_once('\n')?;
+            let count: usize = count.parse().ok()?;
+            let fits = !generation.is_empty()
+                && generation.chars().all(|c| c.is_ascii_alphanumeric())
+                && (1..=MAX_PARTS).contains(&count);
+            fits.then_some((generation, count))
+        }))
+    }
+
+    fn part(target: &str, generation: &str, index: usize) -> String {
+        format!("{target}/{generation}/{index}")
+    }
+
+    pub(super) fn read(
+        store: &impl Blobs,
+        target: &str,
+    ) -> Result<Option<Zeroizing<String>>, SecretStoreError> {
+        let Some(stored) = store.read_blob(target)? else {
+            return Ok(None);
+        };
+        let (generation, count) = match head(&stored) {
+            None => return Ok(Some(stored)),
+            Some(None) => return Err(malformed("parts")),
+            Some(Some(parts)) => parts,
+        };
+        let mut whole = Zeroizing::new(String::new());
+        for index in 0..count {
+            let piece = store
+                .read_blob(&part(target, generation, index))?
+                .ok_or_else(|| malformed("parts"))?;
+            whole.push_str(&piece);
+        }
+        Ok(Some(whole))
+    }
+
+    pub(super) fn write(
+        store: &impl Blobs,
+        target: &str,
+        text: &str,
+    ) -> Result<(), SecretStoreError> {
+        let earlier = store.read_blob(target).ok().flatten();
+        if text.len() <= MAX_BLOB_BYTES && !text.starts_with(HEAD) {
+            store.write_blob(target, text)?;
+        } else {
+            let generation = uuid::Uuid::new_v4().simple().to_string();
+            let pieces = pieces(text);
+            if pieces.len() > MAX_PARTS {
+                return Err(super::too_long(text.len()));
+            }
+            for (index, piece) in pieces.iter().enumerate() {
+                store.write_blob(&part(target, &generation, index), piece)?;
+            }
+            store.write_blob(target, &format!("{HEAD}\n{generation}\n{}", pieces.len()))?;
+        }
+        remove_parts(store, target, earlier.as_deref().map(|e| e.as_str()));
+        Ok(())
+    }
+
+    pub(super) fn remove(store: &impl Blobs, target: &str) -> Result<(), SecretStoreError> {
+        let earlier = store.read_blob(target)?;
+        store.remove_blob(target)?;
+        remove_parts(store, target, earlier.as_deref().map(|e| e.as_str()));
+        Ok(())
+    }
+
+    /// The parts an earlier head named, unless the head now names them.
+    /// A part left behind holds a secret that no longer works; it is
+    /// logged, not an error.
+    fn remove_parts(store: &impl Blobs, target: &str, earlier: Option<&str>) {
+        let Some(Some((generation, count))) = earlier.and_then(head) else {
+            return;
+        };
+        let current = store.read_blob(target).ok().flatten();
+        if current
+            .as_deref()
+            .and_then(|stored| head(stored))
+            .flatten()
+            .is_some_and(|(now, _)| now == generation)
+        {
+            return;
+        }
+        for index in 0..count {
+            if let Err(error) = store.remove_blob(&part(target, generation, index)) {
+                tracing::warn!(error = %error.0, "could not remove an earlier part of a secret");
+            }
+        }
+    }
+
+    /// `text` cut into pieces of at most one credential, at character
+    /// boundaries.
+    fn pieces(text: &str) -> Vec<&str> {
+        let mut pieces = Vec::new();
+        let mut rest = text;
+        while !rest.is_empty() {
+            let mut end = rest.len().min(MAX_BLOB_BYTES);
+            while !rest.is_char_boundary(end) {
+                end -= 1;
+            }
+            let (piece, tail) = rest.split_at(end);
+            pieces.push(piece);
+            rest = tail;
+        }
+        pieces
     }
 }
 
@@ -333,6 +507,12 @@ pub fn plan_target(owner: ProfileId, provider: Provider) -> String {
     format!("Bardo/{owner}/plan/{}", provider.code())
 }
 
+/// Name of the credential holding this computer's id for a plan that asks
+/// for one (the ChatGPT plan's host id): one per computer, not per profile.
+pub fn host_target(provider: Provider) -> String {
+    format!("Bardo/host/{}", provider.code())
+}
+
 /// Name of the credential holding a profile's key for a media bank
 /// (#440).
 pub fn bank_target(owner: ProfileId, bank: BankCode) -> String {
@@ -431,8 +611,9 @@ mod credential_manager {
 
     use super::{
         MAX_BLOB_BYTES, SETTLE_PAUSE, StoreFailure, app_credentials_target, bank_target,
-        credential_target, kept, malformed, not_kept, plan_target, project_credential_target,
-        tokens_target, too_long,
+        credential_target, host_target, kept, malformed, not_kept, plan_target,
+        project_credential_target, read_plan_session, split, tokens_target, too_long,
+        write_plan_session,
     };
 
     /// Generic credentials in Windows Credential Manager, readable only by
@@ -542,6 +723,7 @@ mod credential_manager {
     const APP_CREDENTIALS: &str = "app credentials";
     const TOKENS: &str = "tokens";
     const PLAN: &str = "plan session";
+    const HOST: &str = "plan host";
     const BANK_KEY: &str = "bank key";
 
     impl BankKeys for CredentialManager {
@@ -643,9 +825,7 @@ mod credential_manager {
             owner: ProfileId,
             provider: Provider,
         ) -> Result<Option<PlanSession>, SecretStoreError> {
-            self.read(&plan_target(owner, provider), PLAN)?
-                .map(|stored| PlanSession::decode(&stored).ok_or_else(|| malformed(PLAN)))
-                .transpose()
+            read_plan_session(self, &plan_target(owner, provider))
         }
 
         fn set_plan_session(
@@ -654,10 +834,7 @@ mod credential_manager {
             provider: Provider,
             session: &PlanSession,
         ) -> Result<(), SecretStoreError> {
-            let encoded = session
-                .encode()
-                .map_err(|error| SecretStoreError(Box::new(error)))?;
-            self.write(&plan_target(owner, provider), PLAN, &encoded)
+            write_plan_session(self, &plan_target(owner, provider), session)
         }
 
         fn delete_plan_session(
@@ -665,7 +842,35 @@ mod credential_manager {
             owner: ProfileId,
             provider: Provider,
         ) -> Result<(), SecretStoreError> {
-            self.remove(&plan_target(owner, provider), PLAN)
+            split::remove(self, &plan_target(owner, provider))
+        }
+
+        fn plan_host_id(&self, provider: Provider) -> Result<Option<String>, SecretStoreError> {
+            Ok(self
+                .read(&host_target(provider), HOST)?
+                .map(|id| id.as_str().to_owned()))
+        }
+
+        fn set_plan_host_id(
+            &self,
+            provider: Provider,
+            host_id: &str,
+        ) -> Result<(), SecretStoreError> {
+            self.write(&host_target(provider), HOST, host_id)
+        }
+    }
+
+    impl split::Blobs for CredentialManager {
+        fn read_blob(&self, target: &str) -> Result<Option<Zeroizing<String>>, SecretStoreError> {
+            self.read(target, PLAN)
+        }
+
+        fn write_blob(&self, target: &str, text: &str) -> Result<(), SecretStoreError> {
+            self.write(target, PLAN, text)
+        }
+
+        fn remove_blob(&self, target: &str) -> Result<(), SecretStoreError> {
+            self.remove(target, PLAN)
         }
     }
 
@@ -992,12 +1197,55 @@ mod tests {
             Some(session.clone())
         );
         assert_eq!(store.plan_session(other, plan).unwrap(), None);
-        let too_large = PlanSession::new("client-0001", tokens(&"a".repeat(2_540), None)).unwrap();
+        // A sign-in longer than one credential is kept over several, and
+        // replaced as a whole.
+        let long =
+            PlanSession::new("client-0001", tokens(&"a".repeat(6_000), Some("r-1"))).unwrap();
+        store.set_plan_session(owner, plan, &long).unwrap();
+        assert_eq!(store.plan_session(owner, plan).unwrap(), Some(long));
+        let longer =
+            PlanSession::new("client-0001", tokens(&"b".repeat(9_000), Some("r-2"))).unwrap();
+        store.set_plan_session(owner, plan, &longer).unwrap();
+        assert_eq!(store.plan_session(owner, plan).unwrap(), Some(longer));
+        let too_large = PlanSession::new(
+            "client-0001",
+            tokens(&"a".repeat(PlanSession::MAX_STORED_BYTES), None),
+        )
+        .unwrap();
         assert!(store.set_plan_session(owner, plan, &too_large).is_err());
+        store.set_plan_session(owner, plan, &session).unwrap();
         assert_eq!(store.plan_session(owner, plan).unwrap(), Some(session));
         store.delete_plan_session(owner, plan).unwrap();
         store.delete_plan_session(owner, plan).unwrap();
         assert_eq!(store.plan_session(owner, plan).unwrap(), None);
+
+        // The host id is the computer's, kept across sign-outs.
+        let chatgpt = Provider::ChatGptPlan;
+        let earlier = store.plan_host_id(chatgpt).unwrap();
+        store.set_plan_host_id(chatgpt, "bardo-host-0001").unwrap();
+        assert_eq!(
+            store.plan_host_id(chatgpt).unwrap().as_deref(),
+            Some("bardo-host-0001")
+        );
+        if let Some(earlier) = earlier {
+            store.set_plan_host_id(chatgpt, &earlier).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_long_secret_leaves_no_parts_behind() {
+        let store = MemorySecretStore::default();
+        let owner = ProfileId::new();
+        let plan = Provider::ChatGptPlan;
+        let long = |fill: &str| {
+            PlanSession::new("client-0001", tokens(&fill.repeat(6_000), Some("r"))).unwrap()
+        };
+        store.set_plan_session(owner, plan, &long("a")).unwrap();
+        store.set_plan_session(owner, plan, &long("b")).unwrap();
+        // The head and the three parts of the second, nothing of the first.
+        assert_eq!(store.blobs().len(), 4);
+        store.delete_plan_session(owner, plan).unwrap();
+        assert!(store.blobs().is_empty());
     }
 
     #[test]

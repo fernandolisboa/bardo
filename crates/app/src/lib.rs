@@ -314,8 +314,8 @@ pub use placements::{
     AD_FILE, PlacementClip, PlacementError, PlacementReview, PlacementShape, placement_job_shapes,
 };
 pub use plans::{
-    PlanCheck, PlanCheckResult, PlanConnect, PlanConnectResult, PlanConsent, PlanError, PlanState,
-    PlanStatus,
+    CHATGPT_PLAN_ROUTE_ON, PlanCheck, PlanCheckResult, PlanConnect, PlanConnectResult, PlanConsent,
+    PlanError, PlanRevoke, PlanState, PlanStatus,
 };
 pub use pointers::{
     OfferKind, PointerError, PointerMove, PointerOffer, PointerTarget, PointerView,
@@ -819,6 +819,21 @@ pub struct Providers {
     pub custom_banks: CustomBankMaker,
 }
 
+/// The plans Bardo signs in to, in settings order: the Higgsfield plan,
+/// and the ChatGPT plan only in a build that turns its route on
+/// (`CHATGPT_PLAN_ROUTE_ON`, #571). Off, no ChatGPT plan adapter exists, so
+/// nothing can reach OpenAI's sign-in.
+fn plan_sign_ins(
+    higgsfield_plan: Arc<dyn PlanSignIn>,
+    chatgpt_plan_on: bool,
+) -> Vec<Arc<dyn PlanSignIn>> {
+    let mut plans = vec![higgsfield_plan];
+    if chatgpt_plan_on {
+        plans.push(Arc::new(bardo_ai::ChatGptPlan::new()));
+    }
+    plans
+}
+
 impl Providers {
     /// The real providers, over HTTPS.
     pub fn live() -> Self {
@@ -865,7 +880,7 @@ impl Providers {
                 Arc::new(bardo_publish::InstagramSignIn::new()),
                 Arc::new(bardo_publish::XSignIn::new()),
             ],
-            plans: vec![higgsfield_plan],
+            plans: plan_sign_ins(higgsfield_plan, CHATGPT_PLAN_ROUTE_ON),
             claude_code: Arc::new(bardo_ai::LocalClaudeCode::new(
                 bardo_storage::data_home()
                     .local()

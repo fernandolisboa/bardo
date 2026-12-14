@@ -2,6 +2,7 @@
 //! data, public video statistics and Bardo's own releases.
 
 pub mod byteplus;
+pub mod chatgpt_plan;
 pub mod claude;
 pub mod claude_code;
 pub mod claude_research;
@@ -34,6 +35,7 @@ pub mod sse;
 pub mod youtube_stats;
 
 pub use byteplus::BytePlusTakes;
+pub use chatgpt_plan::ChatGptPlan;
 pub use claude::ClaudeTextGenerator;
 pub use claude_code::LocalClaudeCode;
 pub use claude_research::ClaudeWebResearcher;

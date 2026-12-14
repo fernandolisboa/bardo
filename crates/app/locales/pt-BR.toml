@@ -574,6 +574,10 @@ placeholder = "ID da chave:chave secreta"
 name = "Plano Claude"
 purpose = "Textos do Claude escritos com o uso incluído no seu plano Claude (Pro, Max ou Ultra), pelo Claude Code que você instalou e em que fez login. Sem chave: o Bardo nunca faz login por você."
 
+[provider.chatgpt-plan]
+name = "Plano do ChatGPT"
+purpose = "Textos da OpenAI escritos com o uso incluído no seu plano do ChatGPT (Plus ou Pro), pelo Entrar com o ChatGPT. Sem chave: você faz login com a sua conta da OpenAI no navegador."
+
 [provider.higgsfield-plan]
 name = "Plano Higgsfield"
 purpose = "Clipes de vídeo pagos com os créditos do seu plano no higgsfield.ai. Não precisa de chave: você faz login com a sua conta da Higgsfield."
@@ -3044,6 +3048,12 @@ check = "Ver créditos"
 checking = "Verificando…"
 sign_out = "Encerrar login"
 checked = "{credits} créditos restantes no plano {plan}."
+connected_as = "Login como {name}"
+checked_as = "O plano respondeu. Login como {name}."
+check_plain = "Verificar"
+on_its_own = "Deixar o Bardo usar este plano enquanto trabalha sozinho"
+on_its_own_hint = "Desligado: o plano só é usado no trabalho que você começa ou continua. Ligado: também nos passos seguintes de um modo adiantar, em trabalhos retomados depois de reiniciar e no agente em segundo plano. A OpenAI pede o seu sim para isso."
+on_its_own_not_saved = "Não foi possível guardar esta escolha. Tente de novo."
 
 [plan.error]
 not_signed_in = "Faça login no plano primeiro."
@@ -3056,6 +3066,8 @@ listen_failed = "O Bardo não conseguiu esperar a resposta do navegador neste co
 port_in_use = "Outro programa deste computador está usando a porta em que o Bardo espera a resposta do navegador. Feche-o, ou espere um minuto se acabou de tentar, e faça login de novo."
 tokens_too_large = "O login do plano é grande demais para o Gerenciador de Credenciais do Windows, então não foi guardado."
 store_failed = "Não foi possível acessar o Gerenciador de Credenciais do Windows. Tente de novo."
+not_granted = "O login não permitiu o uso do seu plano do ChatGPT, então nada foi guardado. Faça login de novo e permita tudo o que o Bardo pede."
+not_revoked = "Login encerrado no Bardo, mas não foi possível avisar a OpenAI. Para remover o Bardo lá também, abra as configurações do ChatGPT e desconecte-o dos seus apps conectados."
 
 [plan.failure]
 refused = "O plano recusou o login. Faça login de novo."
@@ -4134,6 +4146,10 @@ body = "As chaves vão para o Gerenciador de Credenciais do Windows, na sua cont
 [tour.keys.plan]
 title = "Planos com login"
 body = "Dois planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano, e as duas trocas dela dizem se a outra rota assume quando a primeira não pode pagar."
+
+[tour.keys.plan-chatgpt]
+title = "Planos com login"
+body = "Três planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano do ChatGPT paga os textos da OpenAI com o seu plano do ChatGPT: Fazer login abre a OpenAI no navegador, e Verificar prova que um pedido mínimo responde. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano, e as duas trocas dela dizem se a outra rota assume quando a primeira não pode pagar."
 
 [tour.appearance]
 name = "Tour de Aparência"
