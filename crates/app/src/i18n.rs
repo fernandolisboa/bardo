@@ -2284,6 +2284,21 @@ pub enum Text {
     MusicTrackCannotPlay,
     MusicTrackNotSaved,
     MusicTrackNoRoom,
+    MusicTrackMissingGeminiKey,
+    MusicLyriaTooLong,
+    MusicTrackPlayFirst,
+    MusicTrackProviderLabel,
+    MusicTrackGenerateHintLyria,
+    MusicTrackMarkShorter,
+    MusicTrackMarkVocals,
+    MusicTrackMarksHint,
+    MusicTrackWatermark,
+    CaptureMissingGeminiKey,
+    TranscriptionProviderLabel,
+    TranscriptionProviderHint,
+    /// A music provider's name on the music step (#574).
+    MusicProviderName(Provider),
+    TranscriptionProviderOption(bardo_domain::TranscriptionProvider),
     SettingsKeysTab,
     SettingsAppearanceTab,
     AppearanceTheme,
@@ -8429,6 +8444,24 @@ impl Text {
             Text::MusicTrackCannotPlay => "music.error.track_cannot_play",
             Text::MusicTrackNotSaved => "music.error.track_not_saved",
             Text::MusicTrackNoRoom => "music.error.track_no_room",
+            Text::MusicTrackMissingGeminiKey => "music.error.track_missing_gemini_key",
+            Text::MusicLyriaTooLong => "music.error.lyria_too_long",
+            Text::MusicTrackPlayFirst => "music.error.play_first",
+            Text::MusicTrackProviderLabel => "music.track.provider_label",
+            Text::MusicTrackGenerateHintLyria => "music.track.generate_hint_lyria",
+            Text::MusicTrackMarkShorter => "music.track.mark_shorter",
+            Text::MusicTrackMarkVocals => "music.track.mark_vocals",
+            Text::MusicTrackMarksHint => "music.track.marks_hint",
+            Text::MusicTrackWatermark => "music.track.watermark",
+            Text::CaptureMissingGeminiKey => "capture.error.missing_gemini_key",
+            Text::TranscriptionProviderLabel => "ai_providers.transcription_label",
+            Text::TranscriptionProviderHint => "ai_providers.transcription_hint",
+            Text::MusicProviderName(provider) => {
+                return format!("music.track.provider.{}", provider.code()).into();
+            }
+            Text::TranscriptionProviderOption(provider) => {
+                return format!("ai_providers.transcription.{}", provider.code()).into();
+            }
             Text::SettingsKeysTab => "settings.keys_tab",
             Text::SettingsAppearanceTab => "settings.appearance_tab",
             Text::AppearanceTheme => "appearance.theme",
@@ -12370,6 +12403,20 @@ mod tests {
             Text::MusicTrackCannotPlay,
             Text::MusicTrackNotSaved,
             Text::MusicTrackNoRoom,
+            Text::MusicTrackMissingGeminiKey,
+            Text::MusicLyriaTooLong,
+            Text::MusicTrackPlayFirst,
+            Text::MusicTrackProviderLabel,
+            Text::MusicTrackGenerateHintLyria,
+            Text::MusicTrackMarkShorter,
+            Text::MusicTrackMarkVocals,
+            Text::MusicTrackMarksHint,
+            Text::MusicTrackWatermark,
+            Text::CaptureMissingGeminiKey,
+            Text::TranscriptionProviderLabel,
+            Text::TranscriptionProviderHint,
+            Text::MusicProviderName(Provider::ElevenLabs),
+            Text::MusicProviderName(Provider::Gemini),
         ];
         texts.extend(NicheSeedError::ALL.map(Text::NicheSeedError));
         texts.extend(Provider::ALL.map(Text::ProviderName));
@@ -12922,6 +12969,9 @@ mod tests {
         texts.extend(bardo_domain::ClaudeRoute::ALL.map(Text::ClaudeRouteOption));
         texts.extend(bardo_domain::TextProvider::ALL.map(Text::TextProviderOption));
         texts.extend(bardo_domain::ResearchProvider::ALL.map(Text::ResearchProviderOption));
+        texts.extend(
+            bardo_domain::TranscriptionProvider::ALL.map(Text::TranscriptionProviderOption),
+        );
         texts.extend(
             [
                 bardo_domain::ClaudeSignIn::ApiKey,

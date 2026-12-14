@@ -6,7 +6,7 @@ group: getting-started
 
 # Escolher quem faz o trabalho de IA
 
-O Bardo escreve todo o texto com um provedor só: ideias de vídeo, roteiros, planos de cenas, prompts, títulos e descrições, o chat da cena e as respostas do Pergunte ao Bardo. O **Claude** é o padrão. Se você já paga a **OpenAI** ou o **Google**, qualquer um dos dois pode escrever no lugar, com a sua própria chave. A pesquisa na web, para [dossiês](dossier.md) e [fichas de produto](products.md), é uma escolha à parte, e o modelo que desenha todas as imagens também.
+O Bardo escreve todo o texto com um provedor só: ideias de vídeo, roteiros, planos de cenas, prompts, títulos e descrições, o chat da cena e as respostas do Pergunte ao Bardo. O **Claude** é o padrão. Se você já paga a **OpenAI** ou o **Google**, qualquer um dos dois pode escrever no lugar, com a sua própria chave. A pesquisa na web, para [dossiês](dossier.md) e [fichas de produto](products.md), é uma escolha à parte, e o modelo que desenha todas as imagens e quem escreve o que uma captura diz também.
 
 Essas escolhas ficam em [Configurações › Chaves de API](bardo:go/settings/keys), em **Quem faz o trabalho de IA**. Enquanto você não muda, nada muda.
 
@@ -58,6 +58,16 @@ Escolher quem escreve nunca muda quem pesquisa, e vice-versa. Uma passada do dos
 O menu mostra quanto custa uma imagem de cena com cada modelo. Um modelo cujo provedor não tem chave salva aparece na lista e não pode ser escolhido: ele diz qual chave salvar. Um [canal](channels.md#defaults) pode escolher o seu próprio modelo, com que os vídeos dele desenham no lugar deste.
 
 Um trabalho de imagem nunca troca de modelo sozinho. Ele desenha com o modelo em vigor quando começa, pago com a chave desse modelo; sem a chave, ele para e diz qual salvar. Um modelo que o provedor descontinua desenha como o que o provedor indica no lugar; uma escolha que nenhum provedor oferece mais para o trabalho com esse motivo até você escolher outra. [Custos](costs.md) e os detalhes de cada imagem dizem o modelo que a desenhou, e a estimativa antes de cada trabalho já conta o modelo que ele vai usar.
+
+<a id="transcription"></a>
+## Transcrição
+
+**Transcrição** ([mostrar](bardo:show/settings/keys#transcription-provider)) escolhe quem escreve o que uma [captura](capture.md) diz, palavra por palavra com o tempo de cada uma, para conferir se ela segue o roteiro antes de a voz ser paga:
+
+- **ElevenLabs**, o padrão, com a sua chave da ElevenLabs.
+- **Google**, com o Gemini Transcribe na sua chave do Gemini (cerca de US$ 0,19 por hora de som). Dá para escolher depois que a chave do Gemini é salva.
+
+A voz de uma captura, a limpeza dela e o tempo das palavras ficam com a ElevenLabs, seja qual for a escolha. Uma captura que já está sendo importada fica com o provedor com que começou, e a estimativa antes de importar calcula com o que está valendo.
 
 <a id="failures"></a>
 ## Quando um provedor falha

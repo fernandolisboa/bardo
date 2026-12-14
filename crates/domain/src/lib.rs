@@ -413,8 +413,9 @@ pub use motion::{
 };
 pub use music_prompt::{MusicPrompt, MusicPromptFieldError, MusicPromptRepository};
 pub use music_track::{
-    ComposedMusic, MAX_MUSIC_LENGTH, MIN_MUSIC_LENGTH, MusicGenerator, MusicRequest, MusicTrack,
-    MusicTrackRepository, MusicTracks, music_length,
+    ComposedMusic, MAX_MUSIC_LENGTH, MIN_MUSIC_LENGTH, MUSIC_FIT_FADE, MUSIC_SHORT_BY,
+    MusicGenerator, MusicRequest, MusicTrack, MusicTrackRepository, MusicTracks, may_sing,
+    music_length,
 };
 pub use narration::{
     InvalidWordTimings, Narration, NarrationId, NarrationRepository, NarrationSource, WordTiming,
@@ -607,7 +608,7 @@ pub use text::{
     GeneratedText, Stop, TextEffort, TextFormat, TextGenerator, TextImage, TextModel, TextRequest,
     TokenUsage,
 };
-pub use text_choice::{ResearchProvider, TextProvider};
+pub use text_choice::{ResearchProvider, TextProvider, TranscriptionProvider};
 pub use theme::{
     DEFAULT_LONG_CAP, DEFAULT_SHORT_CAP, Reason, SpendCap, Theme, ThemeFieldError, ThemeId,
     ThemeIdea, ThemeNotSuggested, ThemeRanking, ThemeRecord, ThemeRepository, ThemeStatus,

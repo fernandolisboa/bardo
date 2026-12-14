@@ -90,16 +90,26 @@ Abaixo do roteiro, **Gerar prompt de música** pede ao Claude um prompt para a m
 <a id="generated-music"></a>
 ## Música a partir do prompt
 
-Abaixo do prompt, **Gerar música** pede ao ElevenLabs Music uma faixa instrumental composta a partir do prompt salvo, com a duração da narração (de 3 segundos a 10 minutos). Faça a narração primeiro. Roda como tarefa e precisa de uma chave da ElevenLabs com a permissão **Music** num plano pago da ElevenLabs ([Como obter cada chave de API](get-api-keys.md#elevenlabs)). A estimativa ao lado do botão é calculada por minuto de música, e uma faixa que passaria do orçamento da ElevenLabs pergunta antes ([Custos e orçamentos](costs.md)).
+Abaixo do prompt, escolha quem compõe em **Composta por**, cada um com quanto custa uma faixa, e então **Gerar música**:
 
-A faixa nova espera no cartão, marcada como **Faixa nova**, com a duração e o modelo. **Ouça** e então:
+- **ElevenLabs Music**, o padrão, compõe uma faixa instrumental a partir do prompt salvo, com a duração da narração (de 3 segundos a 10 minutos). Precisa de uma chave da ElevenLabs com a permissão **Music** num plano pago da ElevenLabs ([Como obter cada chave de API](get-api-keys.md#elevenlabs)), e é calculado por minuto de música.
+- **Lyria (Google)** compõe a partir do prompt na sua chave do Gemini, a US$ 0,08 por faixa, seja qual for a duração. O Lyria faz músicas de até uns três minutos, então só aparece para uma narração de três minutos ou menos (todo Short); para uma mais longa ele fica apagado, com esse motivo. O Lyria lê a duração e o "instrumental" do prompt, não de um ajuste, então o Bardo pede os dois por escrito.
 
-- **Usar esta faixa** coloca a faixa na trilha de música (A2) desde 0:00, abaixada sob a narração como o seu corte já faz, no lugar da faixa gerada usada antes. A música que você mesmo colocou fica. Todo corte feito depois (o primeiro corte, ou um corte que recomeça depois de cenas ou narração novas) já começa com a faixa em uso.
+Faça a narração primeiro. Roda como tarefa, e uma faixa que passaria do orçamento do provedor pergunta antes ([Custos e orçamentos](costs.md)).
+
+A faixa nova espera no cartão, marcada como **Faixa nova**, com a duração e o modelo. Uma faixa do Lyria pode vir diferente do pedido; ela já foi paga, então nunca é jogada fora. A revisão marca a faixa:
+
+- **Mais curta que o vídeo** quando ela acaba mais de alguns segundos antes da narração (cinco segundos, ou um décimo de um vídeo muito curto).
+- **Pode ter voz** quando o que o Lyria escreveu junto diz que ela é cantada (uma letra, ou uma descrição da música com voz). Uma faixa assim só pode ser usada depois que você a **Ouve**.
+
+**Ouça** e então:
+
+- **Usar esta faixa** coloca a faixa na trilha de música (A2) desde 0:00, abaixada sob a narração como o seu corte já faz, no lugar da faixa gerada usada antes. A música que você mesmo colocou fica. Todo corte feito depois (o primeiro corte, ou um corte que recomeça depois de cenas ou narração novas) já começa com a faixa em uso. Uma faixa mais longa que o corte para no fim do corte, sumindo nos últimos dois segundos.
 - **Descartar** apaga a faixa.
 
 **Gerar outra** faz uma faixa nova, que toma o lugar da que espera revisão; a faixa em uso fica até você usar outra. Uma faixa usada é um arquivo de mídia do projeto, então também aparece na aba Mídia do editor ([O editor](editor.md)), onde dá para colocá-la de novo à mão. Uma faixa esperando revisão não aparece.
 
-Cada faixa guarda o prompt, a duração pedida, o modelo e a tarefa que a fez. A ElevenLabs assina a faixa com credenciais de conteúdo C2PA, que dizem que ela foi feita por IA. Uma tarefa que falhou mostra o motivo dado pela ElevenLabs: plano sem acesso ao Music, chave sem a permissão Music, créditos esgotados ou um prompt recusado (por exemplo, um que cita um artista; a ElevenLabs sugere outra redação).
+Cada faixa guarda o prompt, a duração pedida, o modelo, o que o Lyria escreveu junto e a tarefa que a fez. A ElevenLabs assina as faixas dela com credenciais de conteúdo C2PA, que dizem que elas foram feitas por IA; o Google marca toda faixa do Lyria com a marca d'água SynthID, e o cartão diz isso. Uma tarefa que falhou mostra o motivo dado pelo provedor. Os da ElevenLabs: plano sem acesso ao Music, chave sem a permissão Music, créditos esgotados ou um prompt recusado (por exemplo, um que cita um artista; a ElevenLabs sugere outra redação).
 
 <a id="versions"></a>
 ## Versões em outros idiomas

@@ -34,9 +34,9 @@ use bardo_domain::{
     JobKind, JobRepository, MIN_SCRIPT_COVERAGE, Metered, Narration, NarrationId,
     NarrationRepository, NarrationSource, Persona, ProfileId, Progress, ProjectFiles, Provider,
     ProviderFailure, RecordingFacts, RepositoryError, ScriptText, SecretStore, SpeechAligner,
-    SpeechTranscriber, TakeMode, TakeSource, Takes, TranscriptionRequest, VideoProjectId,
-    VoiceChangeRequest, VoiceChanger, VoiceFlag, VoiceIsolator, VoiceRef, WordTimings, audio_parts,
-    script_coverage,
+    SpeechTranscriber, TakeMode, TakeSource, Takes, TranscriptionProvider, TranscriptionRequest,
+    VideoProjectId, VoiceChangeRequest, VoiceChanger, VoiceFlag, VoiceIsolator, VoiceRef,
+    WordTimings, audio_parts, script_coverage,
 };
 use bardo_media::ffmpeg::{MediaError, Monitor};
 use bardo_media::{MediaEngine, audio, mp3};
@@ -47,7 +47,9 @@ use crate::jobs::{JobContext, JobHandler};
 use crate::narrations::{PicturesAtStake, PicturesConsent};
 use crate::{Bardo, KeyState, Text};
 
-/// Every provider a capture calls: ElevenLabs.
+/// The provider of a capture's voice and of its words' timing:
+/// ElevenLabs. Its script check is the chosen transcription provider's
+/// (#574), pinned in the job when it is queued.
 const PROVIDER: Provider = Provider::ElevenLabs;
 /// More parts than a capture is ever voiced in: parts are cut in the second
 /// half of the provider's longest (about five minutes), so 15 minutes take
@@ -177,6 +179,8 @@ impl CaptureError {
             CaptureError::MissingKey(Provider::Higgsfield) => Text::PerformedMissingHiggsfieldKey,
             CaptureError::MissingKey(Provider::BytePlus) => Text::PerformedMissingBytePlusKey,
             CaptureError::MissingKey(Provider::Kling) => Text::PerformedMissingKlingKey,
+            // The script check, when Google transcribes (#574).
+            CaptureError::MissingKey(Provider::Gemini) => Text::CaptureMissingGeminiKey,
             CaptureError::MissingKey(_) => Text::NarrationMissingKey,
             CaptureError::Busy => Text::NarrationBusy,
             CaptureError::ScenesBusy => Text::NarrationScenesBusy,
@@ -236,9 +240,17 @@ fn billed_seconds(duration: Duration) -> u64 {
     duration.as_millis().div_ceil(1_000) as u64
 }
 
+/// The model that writes down a capture's words for `provider`.
+fn transcription_model(provider: TranscriptionProvider) -> &'static str {
+    match provider {
+        TranscriptionProvider::ElevenLabs => bardo_ai::elevenlabs::TRANSCRIPTION_MODEL,
+        TranscriptionProvider::Google => bardo_ai::gemini_transcribe::MODEL,
+    }
+}
+
 /// The paid call over `sound`, as planned before it is sent.
-fn planned(purpose: CostPurpose, model: &str, sound: Duration) -> PlannedCall {
-    PlannedCall::new(PROVIDER, purpose, 1)
+fn planned(provider: Provider, purpose: CostPurpose, model: &str, sound: Duration) -> PlannedCall {
+    PlannedCall::new(provider, purpose, 1)
         .with_model(model)
         .with_audio_seconds(billed_seconds(sound))
 }
@@ -311,15 +323,21 @@ pub enum CaptureVoiceChoice {
     Own,
 }
 
-/// The calls importing `chosen` makes: the script check, the voice and
-/// the timing of the words, each billed per second of sound.
-fn capture_calls(chosen: &ChosenCapture, voice: CaptureVoiceChoice) -> Vec<PlannedCall> {
+/// The calls importing `chosen` makes: the script check (by
+/// `transcription`), the voice and the timing of the words, each billed
+/// per second of sound.
+fn capture_calls(
+    chosen: &ChosenCapture,
+    voice: CaptureVoiceChoice,
+    transcription: TranscriptionProvider,
+) -> Vec<PlannedCall> {
     let seconds = chosen.billed_seconds();
-    let call = |purpose, model| {
-        PlannedCall::new(PROVIDER, purpose, 1)
+    let by = |provider, purpose, model| {
+        PlannedCall::new(provider, purpose, 1)
             .with_model(model)
             .with_audio_seconds(seconds)
     };
+    let call = |purpose, model| by(PROVIDER, purpose, model);
     let voicing = match voice {
         CaptureVoiceChoice::Persona => call(
             CostPurpose::VoiceChange,
@@ -331,9 +349,10 @@ fn capture_calls(chosen: &ChosenCapture, voice: CaptureVoiceChoice) -> Vec<Plann
         ),
     };
     vec![
-        call(
+        by(
+            transcription.provider(),
             CostPurpose::ScriptCheck,
-            bardo_ai::elevenlabs::TRANSCRIPTION_MODEL,
+            transcription_model(transcription),
         ),
         voicing,
         call(
@@ -382,9 +401,21 @@ pub(crate) struct CapturePayload {
     /// (#192). Missing in jobs queued before, which start in Recording.
     #[serde(default)]
     mode: Option<String>,
+    /// Who checks the script (#574), as chosen when the job was queued.
+    /// Missing in jobs queued before, which ElevenLabs checks.
+    #[serde(default)]
+    transcription: Option<String>,
 }
 
 impl CapturePayload {
+    /// The transcription provider pinned in the job.
+    fn transcription(&self) -> TranscriptionProvider {
+        self.transcription
+            .as_deref()
+            .map(TranscriptionProvider::from_code)
+            .unwrap_or_default()
+    }
+
     fn to_json(&self) -> String {
         serde_json::to_string(self).expect("a capture payload serializes")
     }
@@ -437,11 +468,12 @@ fn unexpected(error: impl std::fmt::Display) -> JobFailure {
     JobFailure::unexpected(error.to_string())
 }
 
-fn provider_failure(failure: ProviderFailure) -> JobFailure {
-    JobFailure::new(
-        failure.kind.into(),
-        format!("ElevenLabs: {}", failure.detail),
-    )
+fn provider_failure(provider: Provider, failure: ProviderFailure) -> JobFailure {
+    let name = match provider {
+        Provider::Gemini => "Google",
+        _ => "ElevenLabs",
+    };
+    JobFailure::new(failure.kind.into(), format!("{name}: {}", failure.detail))
 }
 
 /// The capture's video in the project folder.
@@ -542,7 +574,8 @@ pub(crate) struct CaptureHandler {
     pub(crate) narrations: Arc<dyn NarrationRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) media: Arc<dyn MediaEngine>,
-    pub(crate) transcriber: Arc<dyn SpeechTranscriber>,
+    /// One per transcription provider; a job uses the one it pinned.
+    pub(crate) transcribers: Vec<Arc<dyn SpeechTranscriber>>,
     pub(crate) voice_changer: Arc<dyn VoiceChanger>,
     pub(crate) voice_isolator: Arc<dyn VoiceIsolator>,
     pub(crate) aligner: Arc<dyn SpeechAligner>,
@@ -570,12 +603,33 @@ struct Work {
 
 impl CaptureHandler {
     fn key(&self) -> Result<ApiKey, JobFailure> {
+        self.key_of(PROVIDER)
+    }
+
+    fn key_of(&self, provider: Provider) -> Result<ApiKey, JobFailure> {
         self.secrets
-            .get(self.owner, PROVIDER)
+            .get(self.owner, provider)
             .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
             .ok_or_else(|| {
-                JobFailure::new(JobFailureKind::MissingKey, "no ElevenLabs key is saved")
+                JobFailure::new(
+                    JobFailureKind::MissingKey,
+                    match provider {
+                        Provider::Gemini => "no Gemini key is saved",
+                        _ => "no ElevenLabs key is saved",
+                    },
+                )
             })
+    }
+
+    /// The adapter of the transcription provider the job pinned.
+    fn transcriber(
+        &self,
+        provider: TranscriptionProvider,
+    ) -> Result<&Arc<dyn SpeechTranscriber>, JobFailure> {
+        self.transcribers
+            .iter()
+            .find(|transcriber| transcriber.provider() == provider.provider())
+            .ok_or_else(|| JobFailure::unexpected(format!("no {} transcriber", provider.code())))
     }
 
     fn record(
@@ -585,9 +639,20 @@ impl CaptureHandler {
         model: &str,
         sound: Duration,
     ) -> Result<(), JobFailure> {
+        self.record_by(PROVIDER, work, purpose, model, sound)
+    }
+
+    fn record_by(
+        &self,
+        provider: Provider,
+        work: &Work,
+        purpose: CostPurpose,
+        model: &str,
+        sound: Duration,
+    ) -> Result<(), JobFailure> {
         self.costs.record_for_project(
             PaidCall {
-                provider: PROVIDER,
+                provider,
                 model,
                 purpose,
                 usage: Metered::audio_seconds(billed_seconds(sound)),
@@ -609,13 +674,25 @@ impl CaptureHandler {
         sound: Duration,
         failure: ProviderFailure,
     ) -> JobFailure {
+        self.failed_by(PROVIDER, work, purpose, model, sound, failure)
+    }
+
+    fn failed_by(
+        &self,
+        provider: Provider,
+        work: &Work,
+        purpose: CostPurpose,
+        model: &str,
+        sound: Duration,
+        failure: ProviderFailure,
+    ) -> JobFailure {
         self.costs.record_failed_for_project(
             &failure,
-            &planned(purpose, model, sound),
+            &planned(provider, purpose, model, sound),
             Some(work.job),
             work.project,
         );
-        provider_failure(failure)
+        provider_failure(provider, failure)
     }
 
     /// Notes the paid call over `sound` before it is sent, so a run cut
@@ -627,8 +704,22 @@ impl CaptureHandler {
         model: &str,
         sound: Duration,
     ) -> Result<crate::costs::Paying, JobFailure> {
-        self.costs
-            .paying_for_project(work.job, &planned(purpose, model, sound), work.project)
+        self.paying_by(PROVIDER, work, purpose, model, sound)
+    }
+
+    fn paying_by(
+        &self,
+        provider: Provider,
+        work: &Work,
+        purpose: CostPurpose,
+        model: &str,
+        sound: Duration,
+    ) -> Result<crate::costs::Paying, JobFailure> {
+        self.costs.paying_for_project(
+            work.job,
+            &planned(provider, purpose, model, sound),
+            work.project,
+        )
     }
 
     /// Imports the recording `job` asks for. Without a context (tests
@@ -754,15 +845,16 @@ impl CaptureHandler {
             if stopped(&cx) {
                 return Ok(());
             }
-            let key = key.insert(self.key()?);
-            let paying = self.paying(
-                &work,
-                CostPurpose::ScriptCheck,
-                bardo_ai::elevenlabs::TRANSCRIPTION_MODEL,
-                length,
-            )?;
-            let transcript = self.transcriber.transcribe(
-                key,
+            // Paid with the key of the provider the job pinned: the voice's
+            // key is read apart below.
+            let transcription = payload.transcription();
+            let by = transcription.provider();
+            let transcriber = self.transcriber(transcription)?;
+            let transcription_key = self.key_of(by)?;
+            let model = transcription_model(transcription);
+            let paying = self.paying_by(by, &work, CostPurpose::ScriptCheck, model, length)?;
+            let transcript = transcriber.transcribe(
+                &transcription_key,
                 &TranscriptionRequest {
                     audio: &sound,
                     file_name: &sound_name,
@@ -771,13 +863,7 @@ impl CaptureHandler {
             );
             drop(paying);
             let transcript = transcript.map_err(|failure| {
-                self.failed(
-                    &work,
-                    CostPurpose::ScriptCheck,
-                    bardo_ai::elevenlabs::TRANSCRIPTION_MODEL,
-                    length,
-                    failure,
-                )
+                self.failed_by(by, &work, CostPurpose::ScriptCheck, model, length, failure)
             })?;
             let record = HeardRecord {
                 model: transcript.model.clone(),
@@ -794,7 +880,13 @@ impl CaptureHandler {
                     &serde_json::to_vec(&record).map_err(unexpected)?,
                 )
                 .map_err(unexpected)?;
-            self.record(&work, CostPurpose::ScriptCheck, &transcript.model, length)?;
+            self.record_by(
+                by,
+                &work,
+                CostPurpose::ScriptCheck,
+                &transcript.model,
+                length,
+            )?;
             transcript.words
         };
         let coverage = script_coverage(work.text.as_str(), &heard);
@@ -1152,7 +1244,8 @@ impl Bardo {
         chosen: &ChosenCapture,
         voice: CaptureVoiceChoice,
     ) -> Result<SpendEstimate, CaptureError> {
-        Ok(self.estimate(&capture_calls(chosen, voice))?)
+        let transcription = self.ai_choice().transcription;
+        Ok(self.estimate(&capture_calls(chosen, voice, transcription))?)
     }
 
     /// Starts a job that imports `chosen` as the project's capture: its
@@ -1205,15 +1298,19 @@ impl Bardo {
         if self.scenes_busy(project.id) || self.clips_busy(project.id) {
             return Err(CaptureError::ScenesBusy);
         }
-        if self.work_key_state(PROVIDER) == KeyState::NotSet {
-            return Err(CaptureError::MissingKey(PROVIDER));
+        // The script check is the chosen transcription provider's (#574):
+        // its key is needed too, and the job keeps the choice.
+        let transcription = self.ai_choice().transcription;
+        for provider in [transcription.provider(), PROVIDER] {
+            if self.work_key_state(provider) == KeyState::NotSet {
+                return Err(CaptureError::MissingKey(provider));
+            }
         }
         if let Some(stake) = self.pictures_to_ask(project.id, script.text().as_str(), pictures)? {
             return Err(CaptureError::WouldOutdatePictures(stake));
         }
-        if let Err(estimate) =
-            self.check_video_budget(project.id, &capture_calls(chosen, voice), consent)?
-        {
+        let calls = capture_calls(chosen, voice, transcription);
+        if let Err(estimate) = self.check_video_budget(project.id, &calls, consent)? {
             return Err(CaptureError::OverBudget(estimate));
         }
         let language = self
@@ -1241,6 +1338,7 @@ impl Bardo {
             mode: self
                 .capture_take_model(&project)
                 .map(|model| model.default_mode().code().to_owned()),
+            transcription: Some(transcription.code().to_owned()),
         };
         // Only now, when the import goes ahead: what an earlier capture
         // job left can no longer be retried once this one is queued.
@@ -1420,9 +1518,27 @@ pub(crate) mod testing {
         pub(crate) words: Mutex<Vec<HeardWord>>,
         pub(crate) failure: Mutex<Option<ProviderFailure>>,
         pub(crate) requests: Mutex<Vec<(usize, Option<String>)>>,
+        /// Stands in for Gemini Transcribe in place of ElevenLabs.
+        pub(crate) google: bool,
     }
 
     impl FakeTranscriber {
+        /// Gemini Transcribe's stand-in.
+        pub(crate) fn google() -> Self {
+            Self {
+                google: true,
+                ..Self::default()
+            }
+        }
+
+        /// A stand-in for each provider, ElevenLabs first.
+        pub(crate) fn both() -> Vec<std::sync::Arc<dyn SpeechTranscriber>> {
+            vec![
+                std::sync::Arc::new(Self::default()),
+                std::sync::Arc::new(Self::google()),
+            ]
+        }
+
         /// Hears `text` one word a `step` after the other.
         pub(crate) fn hears(&self, text: &str, step: Duration) {
             *self.words.lock().unwrap() = text
@@ -1439,7 +1555,11 @@ pub(crate) mod testing {
 
     impl SpeechTranscriber for FakeTranscriber {
         fn provider(&self) -> bardo_domain::Provider {
-            bardo_domain::Provider::ElevenLabs
+            if self.google {
+                bardo_domain::Provider::Gemini
+            } else {
+                bardo_domain::Provider::ElevenLabs
+            }
         }
 
         fn transcribe(
@@ -1456,7 +1576,11 @@ pub(crate) mod testing {
             }
             Ok(Transcript {
                 words: self.words.lock().unwrap().clone(),
-                model: "scribe_v2".into(),
+                model: if self.google {
+                    bardo_ai::gemini_transcribe::MODEL.into()
+                } else {
+                    "scribe_v2".into()
+                },
             })
         }
     }
@@ -1944,6 +2068,126 @@ pub(crate) mod tests {
         // In the persona's voice it is disclosed.
         s.imported(project.id, CaptureVoiceChoice::Persona);
         assert!(s.app.needs_disclosure(project.id).unwrap());
+    }
+
+    #[test]
+    fn google_checks_the_script_when_transcription_is_set_to_it_and_the_job_keeps_it() {
+        let mut s = setup(13);
+        let project = project(&s.app);
+        s.h.google_transcriber.hears(SCRIPT, Duration::from_secs(1));
+        let chosen = s.chosen(13);
+        let before = s
+            .app
+            .capture_estimate(&chosen, CaptureVoiceChoice::Persona)
+            .unwrap();
+        assert!(
+            before
+                .providers
+                .iter()
+                .all(|p| p.provider == Provider::ElevenLabs)
+        );
+
+        // Google needs the Gemini key, to pick and to import.
+        assert_eq!(
+            s.app
+                .set_transcription_provider(TranscriptionProvider::Google),
+            Err(crate::AiChoiceError::NeedsKey(Provider::Gemini))
+        );
+        s.app
+            .save_provider_key(Provider::Gemini, crate::scenes::tests::GEMINI_KEY)
+            .unwrap();
+        s.app
+            .set_transcription_provider(TranscriptionProvider::Google)
+            .unwrap();
+        let estimate = s
+            .app
+            .capture_estimate(&chosen, CaptureVoiceChoice::Persona)
+            .unwrap();
+        assert!(
+            estimate
+                .providers
+                .iter()
+                .any(|p| p.provider == Provider::Gemini)
+        );
+
+        let id = s
+            .app
+            .import_capture(
+                project.id,
+                &chosen,
+                CaptureVoiceChoice::Persona,
+                true,
+                crate::PicturesConsent::Ask,
+                BudgetConsent::Ask,
+            )
+            .unwrap();
+        // Picked back before it ran: the job keeps the one it was queued with.
+        s.app
+            .set_transcription_provider(TranscriptionProvider::ElevenLabs)
+            .unwrap();
+        let job = wait_done(&s.app, id);
+        assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
+        assert_eq!(s.h.google_transcriber.requests.lock().unwrap().len(), 1);
+        assert!(s.h.transcriber.requests.lock().unwrap().is_empty());
+        let checks: Vec<_> =
+            s.h.db
+                .project_costs(project.id)
+                .unwrap()
+                .into_iter()
+                .filter(|record| record.purpose == CostPurpose::ScriptCheck)
+                .map(|record| (record.provider, record.model, record.usage.audio_seconds))
+                .collect();
+        assert_eq!(
+            checks,
+            [(
+                Provider::Gemini,
+                bardo_ai::gemini_transcribe::MODEL.to_owned(),
+                13
+            )]
+        );
+        // The voice stays with ElevenLabs.
+        assert_eq!(s.h.voice_changer.requests.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_google_script_check_without_the_gemini_key_is_not_queued() {
+        let mut s = setup(13);
+        let project = project(&s.app);
+        s.app
+            .save_provider_key(Provider::Gemini, crate::scenes::tests::GEMINI_KEY)
+            .unwrap();
+        s.app
+            .set_transcription_provider(TranscriptionProvider::Google)
+            .unwrap();
+        s.app.remove_provider_key(Provider::Gemini).unwrap();
+        let refused = s.app.import_capture(
+            project.id,
+            &s.chosen(13),
+            CaptureVoiceChoice::Persona,
+            true,
+            crate::PicturesConsent::Ask,
+            BudgetConsent::Ask,
+        );
+        assert!(matches!(
+            refused,
+            Err(CaptureError::MissingKey(Provider::Gemini))
+        ));
+        assert_eq!(
+            CaptureError::MissingKey(Provider::Gemini).message(),
+            Text::CaptureMissingGeminiKey
+        );
+    }
+
+    #[test]
+    fn a_capture_queued_before_the_choice_existed_is_checked_by_elevenlabs() {
+        let payload = serde_json::json!({
+            "project": "p", "capture": "c", "narration": "n", "source": "x.mov",
+            "file_name": "x.mov", "size": 1, "width": 1, "height": 1, "fps_milli": 1,
+            "duration_ms": 1, "confirmation": "", "confirmed_at": 0, "voice": null,
+            "language": "en", "text": "t"
+        });
+        let payload = CapturePayload::parse(&payload.to_string()).unwrap();
+        assert_eq!(payload.transcription(), TranscriptionProvider::ElevenLabs);
     }
 
     #[test]

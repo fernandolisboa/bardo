@@ -6,9 +6,19 @@
 //! **Discard** removes it. A new track takes the place of the one waiting
 //! for review, never of the one in use.
 //!
-//! Composing calls ElevenLabs, so it runs as a job. Its audio is saved in
-//! the project folder before the track is recorded, so a job that stops in
-//! between does not pay for it again when it resumes.
+//! Composing calls the music provider, so it runs as a job. Its audio is
+//! saved in the project folder before the track is recorded, so a job that
+//! stops in between does not pay for it again when it resumes.
+//!
+//! Lyria composes too (#574, ADR-0061): the user picks the provider beside
+//! **Generate**, each with its price. Lyria makes songs of a couple of
+//! minutes, so it is offered only for a narration its longest track
+//! covers. Lyria takes its length and *instrumental* from the prompt, so a
+//! paid track may come back short or singing: it is never thrown away, it
+//! waits for review marked *shorter than the video* or *may have vocals*,
+//! and one that may sing is chosen only once the user has played it. A
+//! track longer than the cut stops at the cut's end, fading out
+//! (`Timeline::use_music`).
 
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
@@ -40,6 +50,16 @@ pub enum MusicTrackError {
     /// Composing calls this provider, and no key is saved for it.
     #[error("no {0} key saved")]
     MissingKey(Provider),
+    /// The provider does not compose music in Bardo.
+    #[error("{0} does not compose music")]
+    NotOffered(Provider),
+    /// The narration is longer than the provider's longest track.
+    #[error("the narration is longer than the provider's longest track")]
+    TooLong { longest: Duration },
+    /// The track may sing and has not been played yet: only an ear can
+    /// tell, so it is chosen once the user has listened to it.
+    #[error("the track has not been played yet")]
+    NotHeard,
     /// A track is being composed for the project.
     #[error("music is already being composed for this project")]
     Busy,
@@ -71,7 +91,11 @@ impl MusicTrackError {
             MusicTrackError::ProjectNotFound => Text::ProjectNotFound,
             MusicTrackError::NoPrompt => Text::MusicPromptMissing,
             MusicTrackError::NoNarration => Text::MusicTrackNoNarration,
+            MusicTrackError::MissingKey(Provider::Gemini) => Text::MusicTrackMissingGeminiKey,
             MusicTrackError::MissingKey(_) => Text::MusicTrackMissingKey,
+            MusicTrackError::NotOffered(_) => Text::MusicTrackNotSaved,
+            MusicTrackError::TooLong { .. } => Text::MusicLyriaTooLong,
+            MusicTrackError::NotHeard => Text::MusicTrackPlayFirst,
             MusicTrackError::Busy => Text::MusicTrackBusy,
             MusicTrackError::OverBudget(_) => Text::BudgetReachedTitle,
             MusicTrackError::NotFound => Text::MusicTrackNotFound,
@@ -101,6 +125,53 @@ pub struct GeneratedTrack {
     pub asset: MediaAsset,
 }
 
+/// What a track's review says about it (#574).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MusicMark {
+    /// It ends more than a few seconds before the video.
+    Shorter,
+    /// What the provider wrote says it sings.
+    MayHaveVocals,
+}
+
+impl GeneratedTrack {
+    /// What its review says, in order.
+    pub fn marks(&self) -> Vec<MusicMark> {
+        let mut marks = Vec::new();
+        if self.track.is_short(self.asset.duration) {
+            marks.push(MusicMark::Shorter);
+        }
+        if self.track.may_have_vocals() {
+            marks.push(MusicMark::MayHaveVocals);
+        }
+        marks
+    }
+
+    /// Whether it carries the provider's watermark: Google's SynthID.
+    pub fn watermarked(&self) -> bool {
+        self.track.provider == Provider::Gemini
+    }
+}
+
+/// Why the music step cannot compose with a provider now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MusicUnavailable {
+    /// The narration is longer than its longest track.
+    TooLong { longest: Duration },
+    /// Its key is not saved.
+    NeedsKey(Provider),
+}
+
+/// A provider the music step offers beside **Generate**, with its price.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MusicOffer {
+    pub provider: Provider,
+    /// What a track for this narration costs; `None` without a narration.
+    pub estimate: Option<SpendEstimate>,
+    /// Why it cannot be picked now; `None` when it can.
+    pub unavailable: Option<MusicUnavailable>,
+}
+
 /// A video project's generated music, on the music card.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MusicTracksView {
@@ -113,16 +184,44 @@ pub struct MusicTracksView {
     /// How long a new track is: the narration's length, within what the
     /// provider composes. `None` until there is a narration.
     pub length: Option<Duration>,
-    /// What composing a track that long would cost; `None` without a
-    /// narration.
-    pub estimate: Option<SpendEstimate>,
+    /// The providers to compose with, the default (ElevenLabs) first.
+    pub offers: Vec<MusicOffer>,
 }
 
-/// The call that composes `length` of music: billed per second of it.
+impl MusicTracksView {
+    /// The offer of `provider`.
+    pub fn offer(&self, provider: Provider) -> Option<&MusicOffer> {
+        self.offers.iter().find(|offer| offer.provider == provider)
+    }
+}
+
+/// The call that composes `length` of music: ElevenLabs bills per second
+/// of it, Lyria per track whatever its length.
 fn music_call(provider: Provider, length: Duration) -> PlannedCall {
-    PlannedCall::new(provider, CostPurpose::Music, 1)
-        .with_model(bardo_ai::elevenlabs::MUSIC_MODEL)
-        .with_audio_seconds(billed_seconds(length))
+    match provider {
+        Provider::Gemini => PlannedCall::new(provider, CostPurpose::Music, 1)
+            .with_model(bardo_ai::lyria::MODEL)
+            .with_limit(Metered::tracks(1)),
+        _ => PlannedCall::new(provider, CostPurpose::Music, 1)
+            .with_model(bardo_ai::elevenlabs::MUSIC_MODEL)
+            .with_audio_seconds(billed_seconds(length)),
+    }
+}
+
+/// What a composed track is recorded as using.
+fn music_usage(provider: Provider, length: Duration) -> Metered {
+    match provider {
+        Provider::Gemini => Metered::tracks(1),
+        _ => Metered::audio_seconds(billed_seconds(length)),
+    }
+}
+
+/// The name a track of `provider` takes in the media bin.
+fn track_name(provider: Provider, number: usize) -> String {
+    match provider {
+        Provider::Gemini => format!("Lyria {number}.mp3"),
+        _ => format!("ElevenLabs Music {number}.mp3"),
+    }
 }
 
 fn billed_seconds(length: Duration) -> u64 {
@@ -149,9 +248,20 @@ struct MusicPayload {
     number: usize,
     prompt: String,
     length_ms: u64,
+    /// The provider chosen beside **Generate** (#574). Missing in jobs
+    /// queued before, which ElevenLabs composes.
+    #[serde(default)]
+    provider: Option<String>,
 }
 
 impl MusicPayload {
+    fn provider(&self) -> Result<Provider, JobFailure> {
+        match &self.provider {
+            None => Ok(Provider::ElevenLabs),
+            Some(code) => code.parse().map_err(unexpected),
+        }
+    }
+
     fn to_json(&self) -> String {
         serde_json::to_string(self).expect("a music payload serializes")
     }
@@ -174,10 +284,13 @@ impl MusicPayload {
     }
 }
 
-/// The model that composed audio an attempt saved.
+/// The model that composed audio an attempt saved, and what it wrote
+/// beside it.
 #[derive(Serialize, Deserialize)]
 struct TrackRecord {
     model: String,
+    #[serde(default)]
+    structure: Option<String>,
 }
 
 fn unexpected(error: impl std::fmt::Display) -> JobFailure {
@@ -189,7 +302,8 @@ pub(crate) struct MusicHandler {
     pub(crate) owner: ProfileId,
     pub(crate) tracks: Arc<dyn MusicTrackRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
-    pub(crate) music: Arc<dyn MusicGenerator>,
+    /// One per provider the music step offers.
+    pub(crate) music: Vec<Arc<dyn MusicGenerator>>,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
 }
@@ -201,8 +315,14 @@ impl JobHandler for MusicHandler {
 }
 
 impl MusicHandler {
-    fn key(&self) -> Result<ApiKey, JobFailure> {
-        let provider = self.music.provider();
+    fn generator(&self, provider: Provider) -> Result<&Arc<dyn MusicGenerator>, JobFailure> {
+        self.music
+            .iter()
+            .find(|music| music.provider() == provider)
+            .ok_or_else(|| JobFailure::unexpected(format!("{} composes no music", provider.code())))
+    }
+
+    fn key(&self, provider: Provider) -> Result<ApiKey, JobFailure> {
         self.secrets
             .get(self.owner, provider)
             .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
@@ -216,11 +336,15 @@ impl MusicHandler {
 
     /// The audio and model an earlier attempt of the job paid for and
     /// saved (its record is written after its audio).
-    fn saved(&self, project: VideoProjectId, id: MediaAssetId) -> Option<(Vec<u8>, String)> {
+    fn saved(
+        &self,
+        project: VideoProjectId,
+        id: MediaAssetId,
+    ) -> Option<(Vec<u8>, String, Option<String>)> {
         let record = self.files.read(project, &track_record(id)).ok()?;
         let record: TrackRecord = serde_json::from_slice(&record).ok()?;
         let audio = self.files.read(project, &track_file(id)).ok()?;
-        Some((audio, record.model))
+        Some((audio, record.model, record.structure))
     }
 
     /// Composes the track `job` asks for and records it for review. Without
@@ -233,6 +357,8 @@ impl MusicHandler {
     ) -> Result<(), JobFailure> {
         let payload = MusicPayload::parse(payload)?;
         let (project, id) = (payload.project()?, payload.track()?);
+        let music = self.generator(payload.provider()?)?;
+        let provider = music.provider();
         // An earlier attempt may have recorded the track and stopped before
         // the queue recorded the job as done.
         let tracks = self.tracks.music_tracks(project).map_err(unexpected)?;
@@ -243,17 +369,17 @@ impl MusicHandler {
             prompt: payload.prompt.clone(),
             length: Duration::from_millis(payload.length_ms),
         };
-        let (audio, model) = match self.saved(project, id) {
+        let (audio, model, structure) = match self.saved(project, id) {
             Some(saved) => saved,
             None => {
                 if cx.as_ref().is_some_and(|cx| cx.should_stop()) {
                     return Ok(());
                 }
-                let key = self.key()?;
-                let paid_call = music_call(self.music.provider(), request.length);
+                let key = self.key(provider)?;
+                let paid_call = music_call(provider, request.length);
                 let composed = {
                     let _paying = self.costs.paying_for_project(job, &paid_call, project)?;
-                    self.music.compose(&key, &request).map_err(|failure| {
+                    music.compose(&key, &request).map_err(|failure| {
                         // A track whose answer was lost may still have been
                         // composed and billed, by its length.
                         self.costs.record_failed_for_project(
@@ -264,16 +390,16 @@ impl MusicHandler {
                         );
                         JobFailure::new(
                             failure.kind.into(),
-                            format!("{}: {}", self.music.provider().code(), failure.detail),
+                            format!("{}: {}", provider.code(), failure.detail),
                         )
                     })
                 }?;
                 self.costs.record_for_project(
                     PaidCall {
-                        provider: self.music.provider(),
+                        provider,
                         model: &composed.model,
                         purpose: CostPurpose::Music,
-                        usage: Metered::audio_seconds(billed_seconds(request.length)),
+                        usage: music_usage(provider, request.length),
                         job: Some(job),
                         reported: None,
                     },
@@ -281,6 +407,7 @@ impl MusicHandler {
                 );
                 let record = TrackRecord {
                     model: composed.model.clone(),
+                    structure: composed.structure.clone(),
                 };
                 let record = serde_json::to_vec(&record).map_err(unexpected)?;
                 self.files
@@ -289,17 +416,14 @@ impl MusicHandler {
                 self.files
                     .write(project, &track_record(id), &record)
                     .map_err(unexpected)?;
-                (composed.audio, composed.model)
+                (composed.audio, composed.model, composed.structure)
             }
         };
         let duration = mp3::frames(&audio)
             .map_err(|error| {
                 JobFailure::new(
                     JobFailureKind::UnexpectedAnswer,
-                    format!(
-                        "{}: the audio is not usable ({error})",
-                        self.music.provider().code()
-                    ),
+                    format!("{}: the audio is not usable ({error})", provider.code()),
                 )
             })?
             .duration();
@@ -311,7 +435,7 @@ impl MusicHandler {
             kind: MediaKind::Audio,
             source: AssetSource::Generated,
             file: track_file(id),
-            name: format!("ElevenLabs Music {}.mp3", payload.number),
+            name: track_name(provider, payload.number),
             duration,
             picture: None,
             imported_at: now,
@@ -320,13 +444,15 @@ impl MusicHandler {
             asset: id,
             project,
             owner: self.owner,
-            provider: self.music.provider(),
+            provider,
             model,
             prompt: payload.prompt,
             length: request.length,
             job: Some(job),
             generated_at: now,
             chosen_at: None,
+            structure,
+            heard_at: None,
         };
         self.tracks
             .add_music_track(&track, &asset)
@@ -458,28 +584,59 @@ impl Bardo {
             })
         };
         let length = self.music_length_for(project.id)?;
-        let estimate = match length {
-            Some(length) => Some(self.estimate(&[music_call(self.music.provider(), length)])?),
-            None => None,
-        };
+        let mut offers = Vec::new();
+        for music in &self.music {
+            let provider = music.provider();
+            let estimate = match length {
+                Some(length) => Some(self.estimate(&[music_call(provider, length)])?),
+                None => None,
+            };
+            offers.push(MusicOffer {
+                provider,
+                estimate,
+                unavailable: self.music_unavailable(music.as_ref(), length),
+            });
+        }
         Ok(MusicTracksView {
             in_use: with_asset(tracks.in_use()),
             in_review: with_asset(tracks.in_review()),
             job: self.latest_music_job(project.id),
             length,
-            estimate,
+            offers,
         })
     }
 
-    /// Starts a job in which the music provider composes an instrumental
-    /// track from the project's music prompt, as long as its narration.
-    /// The track waits for review. Past the provider's budget it needs
-    /// `consent`.
+    /// Why `music` cannot compose a track of `length` now, if it cannot.
+    fn music_unavailable(
+        &self,
+        music: &dyn MusicGenerator,
+        length: Option<Duration>,
+    ) -> Option<MusicUnavailable> {
+        let longest = music.longest();
+        if length.is_some_and(|length| length > longest) {
+            return Some(MusicUnavailable::TooLong { longest });
+        }
+        let provider = music.provider();
+        (self.work_key_state(provider) == KeyState::NotSet)
+            .then_some(MusicUnavailable::NeedsKey(provider))
+    }
+
+    /// Starts a job in which `provider` composes an instrumental track
+    /// from the project's music prompt, as long as its narration. The
+    /// track waits for review. Past the provider's budget it needs
+    /// `consent`. A provider whose longest track is shorter than the
+    /// narration is refused before anything is queued.
     pub fn generate_music(
         &self,
         project: VideoProjectId,
+        provider: Provider,
         consent: BudgetConsent,
     ) -> Result<JobId, MusicTrackError> {
+        let music = self
+            .music
+            .iter()
+            .find(|music| music.provider() == provider)
+            .ok_or(MusicTrackError::NotOffered(provider))?;
         let project = self.music_project(project)?;
         let prompt = self
             .music_prompts
@@ -494,9 +651,14 @@ impl Bardo {
         {
             return Err(MusicTrackError::Busy);
         }
-        let provider = self.music.provider();
-        if self.work_key_state(provider) == KeyState::NotSet {
-            return Err(MusicTrackError::MissingKey(provider));
+        match self.music_unavailable(music.as_ref(), Some(length)) {
+            Some(MusicUnavailable::TooLong { longest }) => {
+                return Err(MusicTrackError::TooLong { longest });
+            }
+            Some(MusicUnavailable::NeedsKey(provider)) => {
+                return Err(MusicTrackError::MissingKey(provider));
+            }
+            None => {}
         }
         if let Err(estimate) =
             self.check_video_budget(project.id, &[music_call(provider, length)], consent)?
@@ -510,6 +672,7 @@ impl Bardo {
             number: tracks.all().len() + 1,
             prompt: prompt.text().to_owned(),
             length_ms: length.as_millis() as u64,
+            provider: Some(provider.code().to_owned()),
         };
         let job = Job::new(self.profile.id, JobKind::Music, payload.to_json());
         Ok(self.jobs.enqueue(job)?)
@@ -525,9 +688,13 @@ impl Bardo {
     ) -> Result<(), MusicTrackError> {
         let project = self.music_project(project)?;
         let (tracks, assets) = self.generated_tracks(project.id)?;
-        let chosen = tracks
-            .get(asset)
-            .and_then(|track| assets.iter().find(|asset| asset.id == track.asset))
+        let track = tracks.get(asset).ok_or(MusicTrackError::NotFound)?;
+        if track.must_be_heard() {
+            return Err(MusicTrackError::NotHeard);
+        }
+        let chosen = assets
+            .iter()
+            .find(|asset| asset.id == track.asset)
             .ok_or(MusicTrackError::NotFound)?;
         let previous = tracks
             .in_use()
@@ -584,6 +751,9 @@ impl Bardo {
             return Err(MusicTrackError::AudioMissing);
         }
         let playback = self.audio.open(&self.files.path(project.id, &asset.file))?;
+        // Played: a track that may sing can now be chosen.
+        self.music_tracks
+            .hear_music_track(asset.id, SystemTime::now())?;
         Ok(MusicTrackPlayer { asset, playback })
     }
 }
@@ -623,7 +793,8 @@ mod tests {
     fn compose(app: &Bardo, project: VideoProjectId) -> GeneratedTrack {
         let job = done(
             app,
-            app.generate_music(project, BudgetConsent::Ask).unwrap(),
+            app.generate_music(project, Provider::ElevenLabs, BudgetConsent::Ask)
+                .unwrap(),
         );
         let track = app.music_tracks(project).unwrap().in_review.unwrap();
         assert_eq!(track.track.job, Some(job.id()));
@@ -647,7 +818,7 @@ mod tests {
         let narration = app.narration(project.id).unwrap().narration.unwrap();
         let view = app.music_tracks(project.id).unwrap();
         assert_eq!(view.length, Some(music_length(narration.duration)));
-        assert!(view.estimate.is_some());
+        assert!(view.offer(Provider::ElevenLabs).unwrap().estimate.is_some());
 
         let track = compose(&app, project.id);
         let request = &h.music.requests()[0];
@@ -801,14 +972,14 @@ mod tests {
         let mut app = h.start();
         let project = crate::scenes::tests::project(&app);
         let error = app
-            .generate_music(project.id, BudgetConsent::Ask)
+            .generate_music(project.id, Provider::ElevenLabs, BudgetConsent::Ask)
             .unwrap_err();
         assert!(matches!(error, MusicTrackError::NoPrompt));
         assert_eq!(error.message(), Text::MusicPromptMissing);
 
         prompt(&h, &app, project.id);
         let error = app
-            .generate_music(project.id, BudgetConsent::Ask)
+            .generate_music(project.id, Provider::ElevenLabs, BudgetConsent::Ask)
             .unwrap_err();
         assert!(matches!(error, MusicTrackError::NoNarration));
         assert_eq!(error.message(), Text::MusicTrackNoNarration);
@@ -826,7 +997,7 @@ mod tests {
         );
         app.remove_provider_key(Provider::ElevenLabs).unwrap();
         let error = app
-            .generate_music(project.id, BudgetConsent::Ask)
+            .generate_music(project.id, Provider::ElevenLabs, BudgetConsent::Ask)
             .unwrap_err();
         assert!(matches!(
             error,
@@ -837,13 +1008,18 @@ mod tests {
         app.save_provider_key(Provider::ElevenLabs, crate::scenes::tests::ELEVENLABS_KEY)
             .unwrap();
         *h.music.delay.lock().unwrap() = Duration::from_millis(100);
-        let id = app.generate_music(project.id, BudgetConsent::Ask).unwrap();
+        let id = app
+            .generate_music(project.id, Provider::ElevenLabs, BudgetConsent::Ask)
+            .unwrap();
         assert!(matches!(
-            app.generate_music(project.id, BudgetConsent::Ask),
+            app.generate_music(project.id, Provider::ElevenLabs, BudgetConsent::Ask),
             Err(MusicTrackError::Busy)
         ));
         wait_done(&app, id);
-        assert!(app.generate_music(project.id, BudgetConsent::Ask).is_ok());
+        assert!(
+            app.generate_music(project.id, Provider::ElevenLabs, BudgetConsent::Ask)
+                .is_ok()
+        );
     }
 
     #[test]
@@ -857,7 +1033,8 @@ mod tests {
         ));
         let job = wait_done(
             &app,
-            app.generate_music(project.id, BudgetConsent::Ask).unwrap(),
+            app.generate_music(project.id, Provider::ElevenLabs, BudgetConsent::Ask)
+                .unwrap(),
         );
         assert_eq!(job.state(), JobState::Failed);
         let failure = job.failure().unwrap();
@@ -884,7 +1061,8 @@ mod tests {
         ));
         let job = wait_done(
             &app,
-            app.generate_music(project.id, BudgetConsent::Ask).unwrap(),
+            app.generate_music(project.id, Provider::ElevenLabs, BudgetConsent::Ask)
+                .unwrap(),
         );
         assert_eq!(job.state(), JobState::Failed);
         assert_eq!(job.attempts(), 1, "the queue allows two");
@@ -921,7 +1099,7 @@ mod tests {
             owner: app.profile().id,
             tracks: Arc::clone(&h.db) as _,
             files: Arc::clone(&h.files) as _,
-            music: Arc::clone(&h.music) as _,
+            music: vec![Arc::clone(&h.music) as _],
             secrets: Arc::clone(&h.secrets) as _,
             costs: CostBook {
                 owner: app.profile().id,
@@ -938,6 +1116,7 @@ mod tests {
             number: 1,
             prompt: PROMPT.into(),
             length_ms: 3_000,
+            provider: None,
         }
         .to_json();
         let job = JobId::new();
@@ -947,6 +1126,7 @@ mod tests {
         h.files.write(project.id, &track_file(id), &audio).unwrap();
         let record = serde_json::to_vec(&TrackRecord {
             model: "music-earlier".into(),
+            structure: None,
         })
         .unwrap();
         h.files
@@ -987,5 +1167,148 @@ mod tests {
             app.music_tracks(VideoProjectId::new()),
             Err(MusicTrackError::ProjectNotFound)
         ));
+    }
+
+    /// Composes with Lyria (its key saved first) and returns the track.
+    fn compose_with_lyria(app: &Bardo, project: VideoProjectId) -> GeneratedTrack {
+        let job = done(
+            app,
+            app.generate_music(project, Provider::Gemini, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let track = app.music_tracks(project).unwrap().in_review.unwrap();
+        assert_eq!(track.track.job, Some(job.id()));
+        track
+    }
+
+    #[test]
+    fn lyria_is_offered_beside_elevenlabs_with_its_price_once_its_key_is_saved() {
+        let h = Harness::new();
+        let mut app = h.start();
+        let project = ready(&h, &app, false);
+        let view = app.music_tracks(project.id).unwrap();
+        let providers: Vec<_> = view.offers.iter().map(|offer| offer.provider).collect();
+        assert_eq!(providers, [Provider::ElevenLabs, Provider::Gemini]);
+        assert_eq!(
+            view.offers[0].unavailable, None,
+            "ElevenLabs stays the default"
+        );
+        // Without the Gemini key, Lyria is listed and says why.
+        app.remove_provider_key(Provider::Gemini).unwrap();
+        let view = app.music_tracks(project.id).unwrap();
+        assert_eq!(
+            view.offer(Provider::Gemini).unwrap().unavailable,
+            Some(MusicUnavailable::NeedsKey(Provider::Gemini))
+        );
+        assert!(matches!(
+            app.generate_music(project.id, Provider::Gemini, BudgetConsent::Ask),
+            Err(MusicTrackError::MissingKey(Provider::Gemini))
+        ));
+        assert!(h.lyria.requests().is_empty());
+
+        app.save_provider_key(Provider::Gemini, crate::scenes::tests::GEMINI_KEY)
+            .unwrap();
+        let view = app.music_tracks(project.id).unwrap();
+        let lyria = view.offer(Provider::Gemini).unwrap();
+        assert_eq!(lyria.unavailable, None);
+        // One track, whatever its length.
+        let estimate = lyria.estimate.as_ref().unwrap();
+        assert_eq!(estimate.total(), bardo_domain::Money::from_micros(80_000));
+        assert!(matches!(
+            app.generate_music(project.id, Provider::Claude, BudgetConsent::Ask),
+            Err(MusicTrackError::NotOffered(Provider::Claude))
+        ));
+    }
+
+    #[test]
+    fn lyria_is_not_offered_for_a_narration_its_longest_track_cannot_cover() {
+        let h = Harness::new();
+        let mut app = h.start();
+        app.save_provider_key(Provider::Gemini, crate::scenes::tests::GEMINI_KEY)
+            .unwrap();
+        let lyria = crate::testing::FakeMusic::google();
+        let longest = bardo_ai::lyria::LONGEST;
+        assert_eq!(app.music_unavailable(&lyria, Some(longest)), None);
+        assert_eq!(
+            app.music_unavailable(&lyria, Some(longest + Duration::from_millis(1))),
+            Some(MusicUnavailable::TooLong { longest })
+        );
+        // ElevenLabs composes up to ten minutes.
+        let elevenlabs = crate::testing::FakeMusic::default();
+        assert_eq!(
+            app.music_unavailable(&elevenlabs, Some(bardo_domain::MAX_MUSIC_LENGTH)),
+            Some(MusicUnavailable::NeedsKey(Provider::ElevenLabs))
+                .filter(|_| app.work_key_state(Provider::ElevenLabs) == KeyState::NotSet)
+        );
+    }
+
+    #[test]
+    fn a_short_or_singing_lyria_track_waits_for_review_marked_and_is_heard_before_use() {
+        let h = Harness::new();
+        let mut app = h.start();
+        let project = ready(&h, &app, true);
+        app.save_provider_key(Provider::Gemini, crate::scenes::tests::GEMINI_KEY)
+            .unwrap();
+        // Lyria came back with one second of a song.
+        *h.lyria.seconds.lock().unwrap() = Some(1);
+        *h.lyria.structure.lock().unwrap() = Some("[Verse 1]\nWake up, wake up".into());
+        let track = compose_with_lyria(&app, project.id);
+        assert!(h.music.requests().is_empty(), "ElevenLabs is not asked");
+        assert_eq!(h.lyria.requests().len(), 1);
+        assert_eq!(track.track.provider, Provider::Gemini);
+        assert_eq!(track.track.model, bardo_ai::lyria::MODEL);
+        assert_eq!(track.asset.name, "Lyria 1.mp3");
+        assert_eq!(
+            track.marks(),
+            [MusicMark::Shorter, MusicMark::MayHaveVocals]
+        );
+        assert!(track.watermarked());
+        assert!(track.track.must_be_heard());
+        // Recorded per track, under Gemini.
+        let records =
+            h.db.recent_costs(app.profile().id, CostPurpose::Music, 10)
+                .unwrap();
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].provider, Provider::Gemini);
+        assert_eq!(records[0].usage, Metered::tracks(1));
+        assert_eq!(
+            records[0].cost.amount(),
+            bardo_domain::Money::from_micros(80_000)
+        );
+
+        // Paid for, so kept; chosen only once played.
+        assert!(matches!(
+            app.use_music_track(project.id, track.asset.id),
+            Err(MusicTrackError::NotHeard)
+        ));
+        assert!(music_files(&app, project.id).is_empty());
+        app.play_music_track(project.id, track.asset.id).unwrap();
+        let heard = app.music_tracks(project.id).unwrap().in_review.unwrap();
+        assert!(!heard.track.must_be_heard());
+        app.use_music_track(project.id, track.asset.id).unwrap();
+        assert_eq!(music_files(&app, project.id), [track.asset.file]);
+    }
+
+    #[test]
+    fn an_instrumental_lyria_track_of_the_right_length_has_no_marks() {
+        let h = Harness::new();
+        let mut app = h.start();
+        let project = ready(&h, &app, true);
+        app.save_provider_key(Provider::Gemini, crate::scenes::tests::GEMINI_KEY)
+            .unwrap();
+        *h.lyria.structure.lock().unwrap() =
+            Some(r#"{"sections": [{"name": "Intro"}], "vocals": false}"#.into());
+        let track = compose_with_lyria(&app, project.id);
+        assert_eq!(track.marks(), []);
+        assert!(!track.track.must_be_heard());
+        app.use_music_track(project.id, track.asset.id).unwrap();
+        assert_eq!(music_files(&app, project.id), [track.asset.file]);
+    }
+
+    #[test]
+    fn a_job_queued_before_providers_were_offered_is_composed_by_elevenlabs() {
+        let payload = r#"{"project":"p","track":"t","number":1,"prompt":"x","length_ms":5000}"#;
+        let payload = MusicPayload::parse(payload).unwrap();
+        assert_eq!(payload.provider().unwrap(), Provider::ElevenLabs);
     }
 }

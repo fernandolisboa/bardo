@@ -1160,6 +1160,7 @@ not_confirmed = "Confirm the recording shows only you to import it."
 missing = "This project has no capture."
 no_cut_point = "There is no sentence end or pause that way that keeps both takes between 4 and 30 seconds."
 not_saved = "Could not save the capture. Try again."
+missing_gemini_key = "Transcription is set to Google: save a Gemini key under Settings, or pick ElevenLabs under Settings › API keys › Transcription."
 
 [capture.problem]
 not_mp4_or_mov = "Bardo imports captures as MP4 or MOV. Export the recording as one of them."
@@ -2169,7 +2170,17 @@ use_hint = "Puts it on the music track from 0:00, ducked under the narration, in
 discard = "Discard"
 used = "The track is on the music track. Open the editor to hear it with the narration."
 discarded = "Track discarded."
+provider_label = "Composed by"
+generate_hint_lyria = "Lyria (Google) composes a track from the prompt above, asked to be instrumental and as long as the narration ({length}). Google bills it per track, whatever its length. It needs a Gemini key on a paid tier."
+mark_shorter = "Shorter than the video"
+mark_vocals = "May have vocals"
+marks_hint = "Lyria takes the length and \"instrumental\" from the prompt, so a track can come back shorter or singing. It is already paid for, so it is kept: listen to it, then use it or discard it."
+watermark = "Google marks every Lyria track with its SynthID watermark."
 
+
+[music.track.provider]
+elevenlabs = "ElevenLabs Music"
+gemini = "Lyria (Google)"
 [music.error]
 missing = "Generate a music prompt first."
 missing_key = "Save a {text_provider} key under Settings to generate the music prompt."
@@ -2185,6 +2196,9 @@ track_audio_missing = "The track's file is missing from the project folder."
 track_cannot_play = "Could not play the track."
 track_not_saved = "Could not change the track. Try again."
 track_no_room = "Music you placed fills the start of the music track. Move or delete it in the editor, then try again."
+track_missing_gemini_key = "Save a Gemini key under Settings to compose with Lyria."
+lyria_too_long = "Lyria makes songs of up to three minutes, and this narration is longer: compose with ElevenLabs Music."
+play_first = "Play this track before using it: Lyria's notes say it may sing."
 
 [appearance]
 theme = "Theme"
@@ -3148,7 +3162,13 @@ picture_label = "Picture model"
 picture_hint = "The model that draws every picture: scene images, cast portraits, world pictures, thumbnails' backgrounds, product backdrops and concepts, and narrators' looks. Nano Banana 2 is the default; Google's other Nano Banana models and OpenAI's GPT Image can be picked once their key is saved. A channel can pick its own. A picture job never changes model by itself: if the model can't draw, the job stops with the reason."
 picture_per_picture = "about {price} a picture"
 picture_needs_key = "Needs your {provider} key (Settings › API keys)"
+transcription_label = "Transcription"
+transcription_hint = "Who writes down what a capture says, word by word, to check it follows the script: ElevenLabs, or Google's Gemini Transcribe with your Gemini key. A capture already importing keeps the one it started with."
 
+
+[ai_providers.transcription]
+elevenlabs = "ElevenLabs"
+google = "Google"
 [ai_providers.text]
 claude = "Claude"
 openai = "OpenAI"
@@ -4362,6 +4382,7 @@ claude_route = "Claude route"
 text_provider = "Who writes the text"
 research_provider = "Who researches on the web"
 picture_model = "Picture model"
+transcription_provider = "Transcription"
 script_dossier_check = "Dossier check"
 appearance_help_model = "Ask Bardo"
 scene_found = "What it shows"
@@ -4386,6 +4407,7 @@ claude_route = "Which way Bardo's Claude text goes: the API key, paid in dollars
 text_provider = "Who writes Bardo's text: Claude, OpenAI or Gemini, and, for OpenAI and Gemini, the main model. Another provider can be picked once its key is saved; nothing is ever sent to a provider you didn't pick."
 research_provider = "Who researches on the web for dossiers and product sheets: Claude or OpenAI, each with its own API key. Gemini doesn't research in Bardo."
 picture_model = "The model that draws every picture: Nano Banana 2 by default, another Nano Banana model or OpenAI's GPT Image once its key is saved, each with what a picture costs. A channel can pick its own; a picture job never changes model by itself."
+transcription_provider = "Who writes down what a capture says, word by word, to check it follows the script: ElevenLabs by default, or Google's Gemini Transcribe once the Gemini key is saved."
 script_dossier_check = "Ties what the script states to the dossier's confirmed entries and lists the statements none backs, and the myths told as fact. It locks nothing. Shown on a video whose dossier was started."
 appearance_help_model = "Which model answers your questions about Bardo: the quick one, for a fraction of a cent, or the one Bardo writes everything else with. Each question shows its price before you ask."
 themes_in_line = "Proposes new ideas in the territory of a learned style's Themes section, never retelling a reference video's subject. Shown when a style of the project, or a global one, has a Themes section."

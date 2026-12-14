@@ -452,6 +452,10 @@ struct PreferencesEntry {
     text_model: Option<String>,
     #[serde(default)]
     research_provider: Option<String>,
+    /// Who transcribes (#574). Missing from older files: the current
+    /// choice stays; Google without the Gemini key here keeps it too.
+    #[serde(default)]
+    transcription_provider: Option<String>,
     /// The default picture model (#573). Missing from older files, or
     /// none chosen: the current choice stays. A model this copy does not
     /// offer, or whose provider's key is not here, keeps it too.
@@ -1174,6 +1178,7 @@ impl Bardo {
                 text_provider: Some(profile.text_provider.code().to_owned()),
                 text_model: Some(profile.text_model.clone()),
                 research_provider: Some(profile.research_provider.code().to_owned()),
+                transcription_provider: Some(profile.transcription_provider.code().to_owned()),
                 picture_model: profile.picture_model.as_ref().map(|model| ClipEntry {
                     provider: model.provider().code().to_owned(),
                     model: model.model().to_owned(),
@@ -1568,6 +1573,12 @@ impl Bardo {
             let provider = bardo_domain::ResearchProvider::from_code(code);
             if provider.code() == code {
                 let _ = self.set_research_provider(provider);
+            }
+        }
+        if let Some(code) = entry.transcription_provider.as_deref() {
+            let provider = bardo_domain::TranscriptionProvider::from_code(code);
+            if provider.code() == code {
+                let _ = self.set_transcription_provider(provider);
             }
         }
         if let Some(model) = entry
@@ -3214,6 +3225,8 @@ pub(crate) mod tests {
         from.set_text_model("gpt-6.3-astra").unwrap();
         from.set_research_provider(ResearchProvider::OpenAi)
             .unwrap();
+        from.set_transcription_provider(bardo_domain::TranscriptionProvider::Google)
+            .unwrap();
 
         // The key comes in with the preferences: the choice follows it.
         let other = Harness::new();
@@ -3223,6 +3236,10 @@ pub(crate) mod tests {
         assert_eq!(choice.text, TextProvider::OpenAi);
         assert_eq!(choice.main_model(), "gpt-6.3-astra");
         assert_eq!(choice.research, ResearchProvider::OpenAi);
+        assert_eq!(
+            choice.transcription,
+            bardo_domain::TranscriptionProvider::Google
+        );
 
         // Without the key, the choice here stays as it was.
         let third = Harness::new();

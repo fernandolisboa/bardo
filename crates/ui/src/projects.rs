@@ -19,9 +19,9 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{
     CaptureVoice, Channel, ChannelId, Generation, Job, JobKind, JobState, Narration,
-    NarrationSource, Network, NetworkAccountId, PersonaId, ProductionMode, RenderSettingsDraft,
-    SceneFieldError, ScenePlanId, ScriptFieldError, SpendCap, StyleChoice, TemplateKind,
-    VideoFormat, VideoLength, VideoMetadataDraft, VideoProject, VideoProjectId,
+    NarrationSource, Network, NetworkAccountId, PersonaId, ProductionMode, Provider,
+    RenderSettingsDraft, SceneFieldError, ScenePlanId, ScriptFieldError, SpendCap, StyleChoice,
+    TemplateKind, VideoFormat, VideoLength, VideoMetadataDraft, VideoProject, VideoProjectId,
 };
 use bardo_app::{
     Bardo, BudgetConsent, ChaptersView, Control, Destination, ExportSummary, ExportView,
@@ -284,6 +284,8 @@ pub struct ProjectsScreen {
     track_player: Option<MusicTrackPlayer>,
     track_error: Option<Text>,
     track_notice: Option<Text>,
+    /// The provider picked beside **Generate music** (#574).
+    music_provider: Provider,
     /// A track waiting on a budget answer.
     track_ask: Option<SpendEstimate>,
     /// A long video's YouTube thumbnail, and its text and background
@@ -767,6 +769,7 @@ impl ProjectsScreen {
             track_player: None,
             track_error: None,
             track_notice: None,
+            music_provider: Provider::ElevenLabs,
             track_ask: None,
             thumbnail: None,
             thumbnail_text,

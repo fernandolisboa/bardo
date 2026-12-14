@@ -38,7 +38,7 @@ Só o som da gravação vai para a ElevenLabs; o vídeo fica na pasta do projeto
 <a id="check"></a>
 ## Conferir se segue o roteiro
 
-Antes de pagar pela voz, a ElevenLabs transcreve o som e o Bardo confere se ele diz pelo menos 80% do roteiro na ordem, e se pelo menos 80% do que ele diz é o roteiro. Uma gravação que não diz para dizendo que a gravação não segue o roteiro de perto o bastante, tendo pago só a transcrição. Grave de novo lendo o roteiro atual e importe o novo arquivo.
+Antes de pagar pela voz, o provedor escolhido em [Transcrição](ai-providers.md#transcription) (a ElevenLabs por padrão, ou o Google) transcreve o som e o Bardo confere se ele diz pelo menos 80% do roteiro na ordem, e se pelo menos 80% do que ele diz é o roteiro. Uma gravação que não diz para dizendo que a gravação não segue o roteiro de perto o bastante, tendo pago só a transcrição. Grave de novo lendo o roteiro atual e importe o novo arquivo.
 
 <a id="takes"></a>
 ## Tomadas

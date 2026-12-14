@@ -6,6 +6,24 @@ installer, and its notes there are the section below.
 
 ## Unreleased
 
+### Music and transcription
+
+- **Music by Lyria** (#574): beside **Generate music**, pick who composes,
+  each with what a track costs: ElevenLabs Music (the default) or Google's
+  Lyria on your Gemini key, at US$ 0.08 a track. Lyria makes songs of up
+  to about three minutes, so it is offered for narrations of three
+  minutes or less, and shown greyed out with that reason above. A Lyria
+  track that comes back shorter than the video or that may sing is kept
+  for review with a mark (it is already paid for); one that may sing can
+  be used only after you play it. A track longer than the cut ends with
+  the cut, fading out.
+- **Choose who transcribes** (#574): **Transcription**, under *Who does
+  the AI work* in Settings › API keys, picks who writes down what a
+  capture says to check it follows the script: ElevenLabs (the default)
+  or Google's Gemini Transcribe on your Gemini key. The capture's voice
+  stays with ElevenLabs. The privacy policy (version 17) says what goes
+  to Google for each.
+
 ### Pictures
 
 - **Choose the picture model** (#573): **Picture model**, under *Who does

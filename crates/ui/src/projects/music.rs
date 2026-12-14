@@ -1,16 +1,21 @@
 //! The music panel of the projects screen: Claude writes a prompt for the
-//! video's music; the user edits it, then has ElevenLabs Music compose a
-//! track from it (reviewed here: play, use or discard), or copies it into
-//! their own music tool and imports the track in the editor's Media tab.
-//! Generating the prompt again replaces it, edits included.
+//! video's music; the user edits it, then has ElevenLabs Music or Lyria
+//! compose a track from it (picked beside **Generate music**, each with its
+//! price; reviewed here: play, use or discard, with Lyria's marks), or
+//! copies it into their own music tool and imports the track in the
+//! editor's Media tab. Generating the prompt again replaces it, edits
+//! included.
 
 use crate::kit::Leading as _;
-use bardo_app::bardo_domain::{JobState, MediaAssetId, TemplateKind, VideoProjectId};
+use bardo_app::bardo_domain::{JobState, MediaAssetId, Provider, TemplateKind, VideoProjectId};
 use bardo_app::{
-    BudgetConsent, Control, GeneratedTrack, MusicPromptError, MusicTrackError, Text, TourAnchor,
+    BudgetConsent, Control, GeneratedTrack, MusicMark, MusicPromptError, MusicTrackError,
+    MusicTracksView, MusicUnavailable, Text, TourAnchor,
 };
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
+};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, ClipboardItem, SharedString, Window, div};
 
@@ -71,6 +76,23 @@ impl ProjectsScreen {
         }
     }
 
+    /// The provider **Generate music** composes with: the one picked, while
+    /// it can compose for this narration; else the first that can (the
+    /// default, ElevenLabs).
+    fn music_provider_in_force(&self, view: &MusicTracksView) -> Provider {
+        let can = |provider: Provider| {
+            view.offer(provider)
+                .is_some_and(|offer| offer.unavailable.is_none())
+        };
+        if can(self.music_provider) {
+            return self.music_provider;
+        }
+        view.offers
+            .iter()
+            .find(|offer| offer.unavailable.is_none())
+            .map_or(Provider::ElevenLabs, |offer| offer.provider)
+    }
+
     fn track_running(&self) -> bool {
         self.tracks
             .as_ref()
@@ -89,7 +111,10 @@ impl ProjectsScreen {
         let Some(id) = self.project else {
             return;
         };
-        self.track_error = match self.bardo.read(cx).generate_music(id, consent) {
+        let provider = self.tracks.as_ref().map_or(Provider::ElevenLabs, |view| {
+            self.music_provider_in_force(view)
+        });
+        self.track_error = match self.bardo.read(cx).generate_music(id, provider, consent) {
             Ok(_) => None,
             Err(MusicTrackError::OverBudget(estimate)) => {
                 self.track_ask = Some(estimate);
@@ -429,8 +454,15 @@ impl ProjectsScreen {
         let generate = match view.length {
             None => muted(cx, tr(bardo, Text::MusicTrackNoNarration)).into_any_element(),
             Some(length) => {
-                let hint =
-                    bardo.text_with(Text::MusicTrackGenerateHint, &[("length", &clock(length))]);
+                let provider = self.music_provider_in_force(view);
+                let hint = bardo.text_with(
+                    if provider == Provider::Gemini {
+                        Text::MusicTrackGenerateHintLyria
+                    } else {
+                        Text::MusicTrackGenerateHint
+                    },
+                    &[("length", &clock(length))],
+                );
                 let hint: SharedString = if any {
                     format!("{hint} {}", bardo.text(Text::MusicTrackRegenerateHint)).into()
                 } else {
@@ -455,8 +487,58 @@ impl ProjectsScreen {
                     "generate-music-track",
                     kit::lead_if(!any, kit::Lead::NextStep),
                 );
+                let offers = view.offers.clone();
+                let segments = offers.iter().map(|offer| {
+                    let name = bardo.text(Text::MusicProviderName(offer.provider));
+                    let label: SharedString = match &offer.estimate {
+                        Some(estimate) if !estimate.is_partial() => {
+                            format!("{name} · {}", bardo.money(estimate.total())).into()
+                        }
+                        _ => name.into_owned().into(),
+                    };
+                    kit::Segment::from(label).disabled(offer.unavailable.is_some())
+                });
+                let picker = kit::segmented(
+                    "music-provider",
+                    segments.collect::<Vec<_>>(),
+                    offers.iter().position(|offer| offer.provider == provider),
+                    cx.listener(move |this, picked: &usize, _, cx| {
+                        if let Some(offer) = offers.get(*picked) {
+                            this.music_provider = offer.provider;
+                            this.track_error = None;
+                            cx.notify();
+                        }
+                    }),
+                    cx,
+                );
+                // Why a provider cannot compose now, said where the choice
+                // is.
+                let reasons = view.offers.iter().filter_map(|offer| {
+                    let reason = match offer.unavailable? {
+                        MusicUnavailable::TooLong { .. } => Text::MusicLyriaTooLong,
+                        MusicUnavailable::NeedsKey(Provider::Gemini) => {
+                            Text::MusicTrackMissingGeminiKey
+                        }
+                        MusicUnavailable::NeedsKey(_) => Text::MusicTrackMissingKey,
+                    };
+                    Some(muted(cx, tr(bardo, reason)))
+                });
+                let chosen = view.offer(provider);
                 v_flex()
                     .gap_1()
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .flex_wrap()
+                            .items_center()
+                            .child(
+                                div()
+                                    .text_caption()
+                                    .child(tr(bardo, Text::MusicTrackProviderLabel)),
+                            )
+                            .child(picker),
+                    )
+                    .children(reasons)
                     .children((!self.track_running()).then(|| {
                         h_flex()
                             .gap_1()
@@ -469,9 +551,9 @@ impl ProjectsScreen {
                                 guide::refs::SCRIPT_MUSIC_TRACK,
                             ))
                     }))
-                    .children(view.estimate.as_ref().and_then(|estimate| {
-                        estimate_note(bardo, estimate, Text::EstimateCost, cx)
-                    }))
+                    .children(chosen.and_then(|offer| offer.estimate.as_ref()).and_then(
+                        |estimate| estimate_note(bardo, estimate, Text::EstimateCost, cx),
+                    ))
                     .into_any_element()
             }
         };
@@ -556,6 +638,26 @@ impl ProjectsScreen {
         } else {
             (Tone::Success, Text::MusicTrackInUse)
         };
+        // What the review says of a Lyria track (#574); one that may sing
+        // is chosen once it has been played.
+        let marks = track.marks();
+        let must_hear = in_review && track.track.must_be_heard();
+        let mark_chips: Vec<_> = marks
+            .iter()
+            .map(|mark| {
+                kit::chip(
+                    Tone::Warning,
+                    tr(
+                        bardo,
+                        match mark {
+                            MusicMark::Shorter => Text::MusicTrackMarkShorter,
+                            MusicMark::MayHaveVocals => Text::MusicTrackMarkVocals,
+                        },
+                    ),
+                    cx,
+                )
+            })
+            .collect();
         let play = kit::button(
             ("toggle-music-track", usize::from(in_review)),
             tr(
@@ -588,6 +690,7 @@ impl ProjectsScreen {
                         tr(bardo, Text::MusicTrackUse),
                         kit::Lead::Decision,
                     )
+                    .disabled(must_hear)
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, window, cx| this.use_track(asset, window, cx),
                     )),
@@ -623,9 +726,19 @@ impl ProjectsScreen {
                             .font_semibold()
                             .child(track.asset.name.clone()),
                     )
-                    .child(muted(cx, details.into())),
+                    .child(muted(cx, details.into()))
+                    .children(mark_chips),
             )
+            .when(in_review && !marks.is_empty(), |card| {
+                card.child(muted(cx, tr(bardo, Text::MusicTrackMarksHint)))
+            })
             .child(actions)
+            .when(must_hear, |card| {
+                card.child(muted(cx, tr(bardo, Text::MusicTrackPlayFirst)))
+            })
+            .when(track.watermarked(), |card| {
+                card.child(muted(cx, tr(bardo, Text::MusicTrackWatermark)))
+            })
             // What *Use this track* does, under the choice it is one
             // side of (#558).
             .when(in_review, |card| {

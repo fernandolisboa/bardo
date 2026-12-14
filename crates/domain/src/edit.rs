@@ -32,6 +32,10 @@ use crate::{
     Transition, VideoItem, VideoSource, caption_text, min_length,
 };
 
+/// Less than this left out of a generated track is cut without a fade:
+/// a provider asked for the cut's length lands within it.
+const FIT_FADE_FROM: Duration = Duration::from_millis(500);
+
 /// A track of the timeline that edits reach.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Track {
@@ -539,8 +543,10 @@ impl Timeline {
     /// (#169): the music items playing `previous`, the track it takes
     /// over from, come out first, while music the user placed stays. It
     /// goes in from the start, or where the music playing there ends, as
-    /// `place` puts it. A cut whose music track already plays `asset` is
-    /// left as it is.
+    /// `place` puts it. A track longer than the cut stops at the cut's end,
+    /// fading out over [`crate::MUSIC_FIT_FADE`] when more than a moment of
+    /// it is left out (#574). A cut whose music track already plays `asset`
+    /// is left as it is.
     pub fn use_music(
         &self,
         previous: Option<&str>,
@@ -553,8 +559,23 @@ impl Timeline {
         if timeline.music.iter().any(|item| item.file == asset.file) {
             return Ok(timeline);
         }
-        let (edit, _) = timeline.place(asset, Track::Music, Duration::ZERO)?;
+        // The cut's length without the track: a longer track ends there,
+        // fading out when more than a moment of it is cut away (#574).
+        let end = timeline.duration();
+        let (edit, placed) = timeline.place(asset, Track::Music, Duration::ZERO)?;
         timeline.apply(&edit)?;
+        if let Some(item) = timeline.music.get_mut(placed.index)
+            && !end.is_zero()
+            && item.at < end
+            && item.end() > end
+        {
+            let cut = item.end() - end;
+            item.duration = end - item.at;
+            if cut > FIT_FADE_FROM {
+                item.fade_out = crate::MUSIC_FIT_FADE.min(item.duration / 2);
+            }
+            timeline.relayout();
+        }
         Ok(timeline)
     }
 
@@ -2663,6 +2684,34 @@ mod tests {
         );
         assert_eq!(swapped.narration(), timeline().narration());
         assert_eq!(swapped.video(), timeline().video());
+    }
+
+    #[test]
+    fn a_track_longer_than_the_cut_ends_with_it_fading_out() {
+        let mut long = asset(MediaKind::Audio, "media-long.mp3", 70_000);
+        long.source = crate::AssetSource::Generated;
+        let used = timeline().use_music(None, &long).unwrap();
+        let music = &used.music()[0];
+        assert_eq!((music.at, music.duration), (ms(0), ms(4_000)));
+        assert_eq!(
+            (music.fade_in, music.fade_out),
+            (ms(0), crate::MUSIC_FIT_FADE)
+        );
+        assert_eq!(used.duration(), timeline().duration());
+
+        // A few frames over: cut, with no fade of its own.
+        let mut close = asset(MediaKind::Audio, "media-close.mp3", 4_200);
+        close.source = crate::AssetSource::Generated;
+        let used = timeline().use_music(None, &close).unwrap();
+        let music = &used.music()[0];
+        assert_eq!((music.duration, music.fade_out), (ms(4_000), ms(0)));
+
+        // A shorter one plays whole.
+        let mut short = asset(MediaKind::Audio, "media-short.mp3", 3_000);
+        short.source = crate::AssetSource::Generated;
+        let used = timeline().use_music(None, &short).unwrap();
+        assert_eq!(used.music()[0].duration, ms(3_000));
+        assert_eq!(used.music()[0].fade_out, ms(0));
     }
 
     fn fade_black(frames: u32) -> Transition {

@@ -6,7 +6,7 @@ group: getting-started
 
 # Choose who does the AI work
 
-Bardo writes all its text with one provider: video ideas, scripts, scene plans, prompts, titles and descriptions, the scene chat and the answers of Ask Bardo. **Claude** is the default. If you already pay **OpenAI** or **Google**, either can write instead, with your own key. Research on the web, for [dossiers](dossier.md) and [product sheets](products.md), is a choice of its own, and so is the model that draws every picture.
+Bardo writes all its text with one provider: video ideas, scripts, scene plans, prompts, titles and descriptions, the scene chat and the answers of Ask Bardo. **Claude** is the default. If you already pay **OpenAI** or **Google**, either can write instead, with your own key. Research on the web, for [dossiers](dossier.md) and [product sheets](products.md), is a choice of its own, and so are the model that draws every picture and who writes down what a capture says.
 
 These choices are in [Settings › API keys](bardo:go/settings/keys), under **Who does the AI work**. Until you change them, nothing changes.
 
@@ -58,6 +58,16 @@ Choosing who writes never changes who researches, and the other way round. A dos
 The menu shows what one scene picture costs with each model. A model whose provider's key is not saved is listed and can't be picked: it says which key to save. A [channel](channels.md#defaults) can pick its own model, which its videos draw with instead of this one.
 
 A picture job never changes model by itself. It draws with the model in force when it starts, paid with that model's key; without the key, it stops and says which one to save. A model its provider retires draws as the one the provider names in its place; a choice no provider offers any more stops the job with that reason until you pick another. [Costs](costs.md) and each picture's details name the model that drew it, and the estimate before each job prices the model it will use.
+
+<a id="transcription"></a>
+## Transcription
+
+**Transcription** ([show me](bardo:show/settings/keys#transcription-provider)) picks who writes down what a [capture](capture.md) says, word by word with each word's time, to check it follows the script before its voice is paid for:
+
+- **ElevenLabs**, the default, with your ElevenLabs key.
+- **Google**, with Gemini Transcribe on your Gemini key (about US$ 0.19 an hour of sound). It can be picked once the Gemini key is saved.
+
+The voice of a capture, its cleaning and the timing of its words stay with ElevenLabs whichever you pick. A capture already importing keeps the provider it started with, and the estimate before you import prices the one in force.
 
 <a id="failures"></a>
 ## When a provider fails

@@ -401,6 +401,8 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         | CostPurpose::VoiceIsolation => Metered::audio_seconds(600),
         // A short paragraph.
         CostPurpose::MusicPrompt => tokens(500, 200),
+        // Lyria bills per track whatever its length (#574).
+        CostPurpose::Music if provider == Provider::Gemini => Metered::tracks(1),
         // Music for a ten-minute narration, the longest a track is.
         CostPurpose::Music => Metered::audio_seconds(600),
         // A post per network for a script of a few minutes.

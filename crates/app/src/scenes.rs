@@ -3703,6 +3703,8 @@ pub(crate) mod tests {
         pub(crate) images: Arc<FakeImages>,
         /// The video's music.
         pub(crate) music: Arc<crate::testing::FakeMusic>,
+        /// Lyria's stand-in (#574).
+        pub(crate) lyria: Arc<crate::testing::FakeMusic>,
         pub(crate) clips: Arc<FakeClips>,
         /// Video providers after the fake one.
         pub(crate) more_clips: Vec<Arc<dyn bardo_domain::ClipGenerator>>,
@@ -3766,6 +3768,7 @@ pub(crate) mod tests {
                 other_analyst: None,
                 images: Arc::default(),
                 music: Arc::default(),
+                lyria: Arc::new(crate::testing::FakeMusic::google()),
                 clips: Arc::default(),
                 more_clips: Vec::new(),
                 closing_wait: None,
@@ -3933,12 +3936,12 @@ pub(crate) mod tests {
                 speech: Arc::clone(&self.speech) as _,
                 previews: Arc::new(crate::testing::NoPreviews),
                 aligner: Arc::new(crate::narration_import::testing::FakeAligner::default()),
-                transcriber: Arc::new(crate::captures::testing::FakeTranscriber::default()),
+                transcribers: crate::captures::testing::FakeTranscriber::both(),
                 voice_changer: Arc::new(crate::captures::testing::FakeVoiceChanger::default()),
                 voice_isolator: Arc::new(crate::captures::testing::FakeVoiceIsolator::default()),
                 vision: Arc::new(crate::take_analysis::testing::FakeVision::default()),
                 images: Arc::clone(&self.images) as _,
-                music: Arc::clone(&self.music) as _,
+                music: vec![Arc::clone(&self.music) as _, Arc::clone(&self.lyria) as _],
                 clips: std::iter::once(Arc::clone(&self.clips) as _)
                     .chain(self.more_clips.iter().cloned())
                     .collect(),

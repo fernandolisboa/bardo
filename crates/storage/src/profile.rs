@@ -24,7 +24,8 @@ impl ProfileRepository for Database {
                         ui_size, claude_switch_to_plan, claude_switch_to_key,
                         text_provider, text_model, research_provider,
                         chatgpt_plan_on_its_own, openai_route, openai_switch_to_plan,
-                        openai_switch_to_key, picture_provider, picture_model
+                        openai_switch_to_key, picture_provider, picture_model,
+                        transcription_provider
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -69,8 +70,11 @@ impl ProfileRepository for Database {
                         row.get::<_, bool>(36)?,
                         row.get::<_, bool>(37)?,
                         (
-                            row.get::<_, Option<String>>(38)?,
-                            row.get::<_, Option<String>>(39)?,
+                            (
+                                row.get::<_, Option<String>>(38)?,
+                                row.get::<_, Option<String>>(39)?,
+                            ),
+                            row.get::<_, String>(40)?,
                         ),
                     ))
                 },
@@ -117,7 +121,7 @@ impl ProfileRepository for Database {
             openai_route,
             openai_switch_to_plan,
             openai_switch_to_key,
-            picture_model,
+            (picture_model, transcription_provider),
         )) = row
         else {
             return Ok(None);
@@ -157,6 +161,9 @@ impl ProfileRepository for Database {
             text_provider: bardo_domain::TextProvider::from_code(&text_provider),
             text_model,
             research_provider: bardo_domain::ResearchProvider::from_code(&research_provider),
+            transcription_provider: bardo_domain::TranscriptionProvider::from_code(
+                &transcription_provider,
+            ),
             chatgpt_plan_on_its_own,
             openai_route: bardo_domain::ClaudeRoute::from_openai_code(&openai_route),
             openai_switches: bardo_domain::ClaudeRouteSwitches {
@@ -191,10 +198,11 @@ impl ProfileRepository for Database {
                                            text_provider, text_model, research_provider,
                                            chatgpt_plan_on_its_own, openai_route,
                                            openai_switch_to_plan, openai_switch_to_key,
-                                           picture_provider, picture_model)
+                                           picture_provider, picture_model,
+                                           transcription_provider)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
-                         ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40)
+                         ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -234,7 +242,8 @@ impl ProfileRepository for Database {
                      openai_switch_to_plan = excluded.openai_switch_to_plan,
                      openai_switch_to_key = excluded.openai_switch_to_key,
                      picture_provider = excluded.picture_provider,
-                     picture_model = excluded.picture_model",
+                     picture_model = excluded.picture_model,
+                     transcription_provider = excluded.transcription_provider",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -287,6 +296,7 @@ impl ProfileRepository for Database {
                         .picture_model
                         .as_ref()
                         .map(|model| model.model().to_owned()),
+                    profile.transcription_provider.code(),
                 ],
             )
             .map_err(boxed)?;
@@ -369,6 +379,35 @@ mod tests {
         assert_eq!(
             loaded.research_provider,
             bardo_domain::ResearchProvider::Claude
+        );
+    }
+
+    #[test]
+    fn the_transcription_provider_is_kept_and_starts_on_elevenlabs() {
+        use bardo_domain::TranscriptionProvider;
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(
+            loaded.transcription_provider,
+            TranscriptionProvider::ElevenLabs
+        );
+        profile.transcription_provider = TranscriptionProvider::Google;
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.transcription_provider, TranscriptionProvider::Google);
+        // A value a later Bardo wrote is read as ElevenLabs.
+        db.conn()
+            .execute(
+                "UPDATE user_profile SET transcription_provider = 'whisper'",
+                [],
+            )
+            .unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(
+            loaded.transcription_provider,
+            TranscriptionProvider::ElevenLabs
         );
     }
 

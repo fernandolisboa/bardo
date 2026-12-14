@@ -347,6 +347,7 @@ pub mod refs {
     pub const TEXT_PROVIDER: GuideRef = at("ai-providers", "text");
     pub const TEXT_MODEL: GuideRef = at("ai-providers", "model");
     pub const RESEARCH_PROVIDER: GuideRef = at("ai-providers", "research");
+    pub const TRANSCRIPTION_PROVIDER: GuideRef = at("ai-providers", "transcription");
     pub const PICTURE_MODEL: GuideRef = at("ai-providers", "pictures");
     pub const SETTINGS_INTERFACE_STYLE: GuideRef = at("settings", "interface-style");
     pub const SETTINGS_FOLLOW: GuideRef = at("settings", "follow");
@@ -548,6 +549,7 @@ pub mod refs {
         TEXT_PROVIDER,
         TEXT_MODEL,
         RESEARCH_PROVIDER,
+        TRANSCRIPTION_PROVIDER,
         PICTURE_MODEL,
         SETTINGS_INTERFACE_STYLE,
         SETTINGS_FOLLOW,
