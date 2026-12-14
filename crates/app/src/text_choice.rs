@@ -162,6 +162,8 @@ pub struct AiChoice {
     /// The default picture model, as saved (#573); `None` for the
     /// catalog's default. Read through [`crate::pictures::PictureChoice`].
     pub picture: Option<bardo_domain::ImageModelRef>,
+    /// Who writes down a recording's words (#574).
+    pub transcription: bardo_domain::TranscriptionProvider,
 }
 
 impl AiChoice {
@@ -172,6 +174,7 @@ impl AiChoice {
             text_model: profile.text_model.clone(),
             research: profile.research_provider,
             picture: profile.picture_model.clone(),
+            transcription: profile.transcription_provider,
         }
     }
 
@@ -379,6 +382,36 @@ impl crate::Bardo {
         })
     }
 
+    /// Whether `provider` can be picked for transcription: ElevenLabs
+    /// always (its key is asked for where a capture is imported), Google
+    /// once the Gemini key is saved.
+    pub fn transcription_provider_ready(
+        &self,
+        provider: bardo_domain::TranscriptionProvider,
+    ) -> bool {
+        provider == bardo_domain::TranscriptionProvider::ElevenLabs
+            || self.app_key_saved(provider.provider())
+    }
+
+    /// Writes down recordings' words with `provider` from the next capture
+    /// on (#574); a capture already queued keeps the one it was queued
+    /// with.
+    pub fn set_transcription_provider(
+        &mut self,
+        provider: bardo_domain::TranscriptionProvider,
+    ) -> Result<(), AiChoiceError> {
+        if provider == self.profile.transcription_provider {
+            return Ok(());
+        }
+        if !self.transcription_provider_ready(provider) {
+            return Err(AiChoiceError::NeedsKey(provider.provider()));
+        }
+        self.save_choice(bardo_domain::UserProfile {
+            transcription_provider: provider,
+            ..self.profile.clone()
+        })
+    }
+
     pub(crate) fn save_choice(
         &mut self,
         updated: bardo_domain::UserProfile,
@@ -479,6 +512,7 @@ mod tests {
             text_model: "gpt-6.3-astra".into(),
             research: ResearchProvider::OpenAi,
             picture: None,
+            transcription: Default::default(),
         };
         assert_eq!(
             research_model(ResearchProvider::OpenAi, &choice),

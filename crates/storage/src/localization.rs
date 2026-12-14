@@ -684,6 +684,8 @@ mod tests {
             job: None,
             generated_at: time(1_800_000_013),
             chosen_at: Some(time(1_800_000_014)),
+            structure: None,
+            heard_at: None,
         };
         let mut mix = Mix::default();
         mix.ducking = Ducking {

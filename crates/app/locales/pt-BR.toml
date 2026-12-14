@@ -914,7 +914,7 @@ voice_persona = "A voz da persona: {voice}, de {persona}"
 voice_own = "Minha própria voz, limpa de música e ruído do ambiente"
 voice_own_short = "Minha própria voz"
 confirm = "Só eu apareço nesta gravação."
-steps = "A ElevenLabs confere se a fala segue o roteiro antes de dar a voz, depois marca o tempo das palavras. Só o som sai deste computador."
+steps = "O provedor de transcrição escolhido nas Configurações (ElevenLabs ou Google) confere se a fala segue o roteiro, depois a ElevenLabs dá a voz e marca o tempo das palavras. Só o som sai deste computador."
 use = "Importar esta captura"
 running = "Conferindo sua gravação com o roteiro…"
 replaces_note = "Gerar ou importar outra narração remove a captura."
@@ -1160,6 +1160,7 @@ not_confirmed = "Confirme que a gravação mostra só você para importá-la."
 missing = "Este projeto não tem captura."
 no_cut_point = "Não há fim de frase ou pausa nesse sentido que deixe as duas tomadas entre 4 e 30 segundos."
 not_saved = "Não foi possível salvar a captura. Tente de novo."
+missing_gemini_key = "A transcrição está com o Google: salve uma chave do Gemini em Configurações, ou escolha a ElevenLabs em Configurações › Chaves de API › Transcrição."
 
 [capture.problem]
 not_mp4_or_mov = "O Bardo importa capturas em MP4 ou MOV. Exporte a gravação em um deles."
@@ -2169,7 +2170,17 @@ use_hint = "Coloca a faixa na trilha de música desde 0:00, abaixada sob a narra
 discard = "Descartar"
 used = "A faixa está na trilha de música. Abra o editor para ouvir com a narração."
 discarded = "Faixa descartada."
+provider_label = "Composta por"
+generate_hint_lyria = "O Lyria (Google) compõe uma faixa a partir do prompt acima, pedida instrumental e com a duração da narração ({length}). O Google cobra por faixa, seja qual for a duração. Precisa de uma chave do Gemini num nível pago."
+mark_shorter = "Mais curta que o vídeo"
+mark_vocals = "Pode ter voz"
+marks_hint = "O Lyria lê a duração e o \"instrumental\" do prompt, então uma faixa pode vir mais curta ou cantada. Ela já foi paga, então fica guardada: ouça, depois use ou descarte."
+watermark = "O Google marca toda faixa do Lyria com a marca d'água SynthID."
 
+
+[music.track.provider]
+elevenlabs = "ElevenLabs Music"
+gemini = "Lyria (Google)"
 [music.error]
 missing = "Gere um prompt de música primeiro."
 missing_key = "Salve uma chave do {text_provider} em Configurações para gerar o prompt de música."
@@ -2185,6 +2196,11 @@ track_audio_missing = "O arquivo da faixa sumiu da pasta do projeto."
 track_cannot_play = "Não foi possível tocar a faixa."
 track_not_saved = "Não foi possível alterar a faixa. Tente de novo."
 track_no_room = "A música que você colocou ocupa o início da trilha de música. Mova ou apague no editor e tente de novo."
+track_missing_gemini_key = "Salve uma chave do Gemini em Configurações para compor com o Lyria."
+lyria_too_long = "O Lyria faz músicas de até três minutos, e esta narração é mais longa: componha com o ElevenLabs Music."
+play_first = "Ouça esta faixa antes de usá-la: as notas do Lyria dizem que ela pode ser cantada."
+review_not_heard = "Ouça a faixa que espera revisão, ou descarte-a, antes de compor outra: ela tem marcas, e uma faixa paga nunca é jogada fora sem ser ouvida."
+not_offered = "Esse provedor não compõe música no Bardo."
 
 [appearance]
 theme = "Tema"
@@ -3147,7 +3163,13 @@ picture_label = "Modelo de imagem"
 picture_hint = "O modelo que desenha todas as imagens: imagens das cenas, retratos do elenco, imagens do mundo, fundos de miniatura, fundos e conceitos de produto e os visuais dos narradores. O Nano Banana 2 é o padrão; os outros modelos Nano Banana do Google e o GPT Image da OpenAI podem ser escolhidos depois que a chave deles estiver salva. Cada canal pode escolher o seu. Um trabalho de imagem nunca troca de modelo sozinho: se o modelo não puder desenhar, o trabalho para e diz o motivo."
 picture_per_picture = "cerca de {price} por imagem"
 picture_needs_key = "Precisa de uma chave da {provider} (Configurações › Chaves de API)"
+transcription_label = "Transcrição"
+transcription_hint = "Quem escreve o que uma captura diz, palavra por palavra, para conferir se ela segue o roteiro: a ElevenLabs, ou o Gemini Transcribe do Google com a sua chave do Gemini. Uma captura que já está sendo importada fica com o que começou."
 
+
+[ai_providers.transcription]
+elevenlabs = "ElevenLabs"
+google = "Google"
 [ai_providers.text]
 claude = "Claude"
 openai = "OpenAI"
@@ -3622,7 +3644,7 @@ body = "Detalhes diz qual modelo de IA escreveu o roteiro, a partir de qual vers
 
 [tour.script.music]
 title = "A música"
-body = "O Claude escreve um prompt para a música do vídeo a partir do canal, do tema e da duração. Edite-o; depois Gerar música faz o ElevenLabs Music compor uma faixa para revisar, ou faça a música numa ferramenta sua."
+body = "O Claude escreve um prompt para a música do vídeo a partir do canal, do tema e da duração. Edite-o; depois Gerar música faz o provedor que você escolher, o ElevenLabs Music ou o Lyria do Google, compor uma faixa para revisar, ou faça a música numa ferramenta sua."
 
 [tour.script.versions]
 title = "Versões em outros idiomas"
@@ -4361,6 +4383,7 @@ claude_route = "Rota do Claude"
 text_provider = "Quem escreve os textos"
 research_provider = "Quem pesquisa na web"
 picture_model = "Modelo de imagem"
+transcription_provider = "Transcrição"
 script_dossier_check = "Checagem do dossiê"
 appearance_help_model = "Pergunte ao Bardo"
 scene_found = "O que mostra"
@@ -4385,6 +4408,7 @@ claude_route = "Por onde vão os textos do Claude no Bardo: a chave de API, paga
 text_provider = "Quem escreve os textos do Bardo: Claude, OpenAI ou Gemini e, para OpenAI e Gemini, o modelo principal. Outro provedor pode ser escolhido depois que a chave dele é salva; nada é enviado a um provedor que você não escolheu."
 research_provider = "Quem pesquisa na web para dossiês e fichas de produto: Claude ou OpenAI, cada um com a própria chave de API. O Gemini não pesquisa no Bardo."
 picture_model = "O modelo que desenha todas as imagens: o Nano Banana 2 por padrão, outro modelo Nano Banana ou o GPT Image da OpenAI depois que a chave dele é salva, cada um com quanto custa uma imagem. Cada canal pode escolher o seu; um trabalho de imagem nunca troca de modelo sozinho."
+transcription_provider = "Quem escreve o que uma captura diz, palavra por palavra, para conferir se ela segue o roteiro: a ElevenLabs por padrão, ou o Gemini Transcribe do Google depois que a chave do Gemini é salva."
 script_dossier_check = "Liga o que o roteiro diz às entradas confirmadas do dossiê e lista o que nenhuma sustenta e os mitos contados como fato. Não trava nada. Aparece em um vídeo cujo dossiê foi iniciado."
 appearance_help_model = "Qual modelo responde suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou aquele com que o Bardo escreve todo o resto. Cada pergunta mostra o preço antes de você perguntar."
 themes_in_line = "Propõe ideias novas no território da seção Temas de um estilo aprendido, sem recontar o assunto de um vídeo de referência. Aparece quando um estilo do projeto, ou um global, tem seção Temas."

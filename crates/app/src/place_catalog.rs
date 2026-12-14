@@ -136,6 +136,10 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         Control::PictureModel,
     ),
     (
+        GuidePlace::Settings(SettingsTab::Keys),
+        Control::TranscriptionProvider,
+    ),
+    (
         GuidePlace::Settings(SettingsTab::Appearance),
         Control::AppearanceHelpModel,
     ),
@@ -422,7 +426,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 236] = [
+    pub const ALL: [Control; 237] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -625,6 +629,7 @@ impl Control {
         Control::TextProvider,
         Control::ResearchProvider,
         Control::PictureModel,
+        Control::TranscriptionProvider,
         Control::AppearanceStyle,
         Control::AppearanceScenesView,
         Control::AppearanceTheme,
@@ -868,6 +873,7 @@ impl Control {
             Control::TextProvider => "text-provider",
             Control::ResearchProvider => "research-provider",
             Control::PictureModel => "picture-model",
+            Control::TranscriptionProvider => "transcription-provider",
             Control::AppearanceStyle => "appearance-interface-style",
             Control::AppearanceScenesView => "appearance-scenes-view",
             Control::AppearanceTheme => "appearance-theme",

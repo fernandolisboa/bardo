@@ -286,7 +286,10 @@ pub use media_pool::{
 pub use media_review::{LOOK_LINE_MAX, MediaReviewError, MediaReviewPlan};
 pub use miniatures::{MiniatureBook, MiniatureSlot, MiniatureWorker};
 pub use music_prompts::{MusicPromptError, MusicPromptView};
-pub use music_tracks::{GeneratedTrack, MusicTrackError, MusicTrackPlayer, MusicTracksView};
+pub use music_tracks::{
+    GeneratedTrack, MusicMark, MusicOffer, MusicTrackError, MusicTrackPlayer, MusicTracksView,
+    MusicUnavailable,
+};
 pub use narration_import::{MAX_RECORDING_BYTES, Recording};
 pub use narrations::{
     NarrationError, NarrationPlayer, NarrationView, PicturesAtStake, PicturesConsent,
@@ -771,9 +774,11 @@ pub struct Providers {
     /// Word timings of narration the user recorded (ElevenLabs forced
     /// alignment).
     pub aligner: Arc<dyn SpeechAligner>,
-    /// The words of a capture's sound, to check it follows the script
-    /// (ElevenLabs speech-to-text).
-    pub transcriber: Arc<dyn SpeechTranscriber>,
+    /// The words of a capture's sound, to check it follows the script:
+    /// one adapter per provider the user can pick in Settings ›
+    /// Transcription (#574), ElevenLabs speech-to-text (the default) first,
+    /// then Gemini Transcribe.
+    pub transcribers: Vec<Arc<dyn SpeechTranscriber>>,
     /// A capture's speech in the persona's voice (ElevenLabs Voice
     /// Changer).
     pub voice_changer: Arc<dyn VoiceChanger>,
@@ -783,8 +788,9 @@ pub struct Providers {
     /// Pictures: every picture provider's models as one catalog (#573),
     /// Google's Nano Banana models first (the default), then OpenAI's.
     pub images: Arc<dyn ImageGenerator>,
-    /// The video's music (ElevenLabs Music).
-    pub music: Arc<dyn MusicGenerator>,
+    /// The video's music, one adapter per provider the music step offers
+    /// (#574): ElevenLabs Music (the default) first, then Lyria.
+    pub music: Vec<Arc<dyn MusicGenerator>>,
     /// Scene clips, one adapter per video provider (Higgsfield, then Google
     /// through the Gemini API).
     pub clips: Vec<Arc<dyn ClipGenerator>>,
@@ -861,11 +867,17 @@ impl Providers {
             speech: Arc::new(bardo_ai::ElevenLabsSpeech::new()),
             previews: Arc::new(bardo_ai::ElevenLabsPreviews::new()),
             aligner: Arc::new(bardo_ai::ElevenLabsAlignment::new()),
-            transcriber: Arc::new(bardo_ai::ElevenLabsTranscription::new()),
+            transcribers: vec![
+                Arc::new(bardo_ai::ElevenLabsTranscription::new()),
+                Arc::new(bardo_ai::GeminiTranscription::new()),
+            ],
             voice_changer: Arc::new(bardo_ai::ElevenLabsVoiceChanger::new()),
             voice_isolator: Arc::new(bardo_ai::ElevenLabsVoiceIsolator::new()),
             images: Arc::new(pictures::PictureCatalog::live()),
-            music: Arc::new(bardo_ai::ElevenLabsMusic::new()),
+            music: vec![
+                Arc::new(bardo_ai::ElevenLabsMusic::new()),
+                Arc::new(bardo_ai::LyriaMusic::new()),
+            ],
             clips: vec![
                 Arc::new(bardo_ai::HiggsfieldClips::new()),
                 Arc::new(bardo_ai::KlingClips::new()),
@@ -994,7 +1006,7 @@ pub struct Bardo {
     voice_samples: Arc<dyn VoiceSampleStore>,
     audio: Arc<dyn AudioOutput>,
     speech: Arc<dyn SpeechSynthesizer>,
-    music: Arc<dyn MusicGenerator>,
+    music: Vec<Arc<dyn MusicGenerator>>,
     previews: Arc<dyn VoicePreviews>,
     samples_in_flight: Arc<voice_samples::SamplesInFlight>,
     media: Arc<dyn MediaEngine>,
@@ -1337,7 +1349,7 @@ impl Bardo {
             narrations: Arc::clone(&narrations),
             files: Arc::clone(&files),
             media: Arc::clone(&providers.media),
-            transcriber: Arc::clone(&providers.transcriber),
+            transcribers: providers.transcribers.clone(),
             voice_changer: Arc::clone(&providers.voice_changer),
             voice_isolator: Arc::clone(&providers.voice_isolator),
             aligner: Arc::clone(&providers.aligner),
@@ -1528,7 +1540,7 @@ impl Bardo {
             owner: profile.id,
             tracks: Arc::clone(&music_tracks),
             files: Arc::clone(&files),
-            music: Arc::clone(&providers.music),
+            music: providers.music.clone(),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
@@ -3088,17 +3100,53 @@ pub(crate) mod testing {
         pub(crate) failure: Mutex<Option<ProviderFailure>>,
         /// How long each call takes, to catch a job mid-run.
         pub(crate) delay: Mutex<Duration>,
+        /// Stands in for Lyria in place of ElevenLabs Music: three minutes
+        /// at most, and the text it sends beside the track.
+        pub(crate) google: bool,
+        pub(crate) structure: Mutex<Option<String>>,
+        /// Seconds of audio it answers with, in place of the length asked.
+        pub(crate) seconds: Mutex<Option<usize>>,
+        /// Its longest track, in place of the provider's.
+        pub(crate) longest: Mutex<Option<Duration>>,
     }
 
     impl FakeMusic {
         pub(crate) fn requests(&self) -> Vec<MusicRequest> {
             self.requests.lock().unwrap().clone()
         }
+
+        /// Lyria's stand-in.
+        pub(crate) fn google() -> Self {
+            Self {
+                google: true,
+                ..Self::default()
+            }
+        }
+
+        /// A stand-in for each provider, ElevenLabs first.
+        pub(crate) fn both() -> Vec<Arc<dyn MusicGenerator>> {
+            vec![Arc::new(Self::default()), Arc::new(Self::google())]
+        }
     }
 
     impl MusicGenerator for FakeMusic {
         fn provider(&self) -> Provider {
-            Provider::ElevenLabs
+            if self.google {
+                Provider::Gemini
+            } else {
+                Provider::ElevenLabs
+            }
+        }
+
+        fn longest(&self) -> Duration {
+            if let Some(longest) = *self.longest.lock().unwrap() {
+                return longest;
+            }
+            if self.google {
+                bardo_ai::lyria::LONGEST
+            } else {
+                bardo_domain::MAX_MUSIC_LENGTH
+            }
         }
 
         fn compose(
@@ -3112,11 +3160,19 @@ pub(crate) mod testing {
             if let Some(failure) = self.failure.lock().unwrap().clone() {
                 return Err(failure);
             }
-            let seconds = request.length.as_secs_f64().ceil().max(1.0) as usize;
+            let seconds = self
+                .seconds
+                .lock()
+                .unwrap()
+                .unwrap_or_else(|| request.length.as_secs_f64().ceil().max(1.0) as usize);
             Ok(ComposedMusic {
                 audio: PART_AUDIO.repeat(seconds),
-                model: "music-fake".into(),
-                structure: None,
+                model: if self.google {
+                    bardo_ai::lyria::MODEL.into()
+                } else {
+                    "music-fake".into()
+                },
+                structure: self.structure.lock().unwrap().clone(),
             })
         }
     }
@@ -4579,12 +4635,12 @@ pub(crate) mod testing {
             speech: Arc::new(FakeSpeech::default()),
             previews: Arc::new(NoPreviews),
             aligner: Arc::new(crate::narration_import::testing::FakeAligner::default()),
-            transcriber: Arc::new(crate::captures::testing::FakeTranscriber::default()),
+            transcribers: crate::captures::testing::FakeTranscriber::both(),
             voice_changer: Arc::new(crate::captures::testing::FakeVoiceChanger::default()),
             voice_isolator: Arc::new(crate::captures::testing::FakeVoiceIsolator::default()),
             vision: Arc::new(crate::take_analysis::testing::FakeVision::default()),
             images: Arc::new(FakeImages::default()),
-            music: Arc::new(FakeMusic::default()),
+            music: FakeMusic::both(),
             clips: vec![Arc::new(FakeClips::default())],
             takes: vec![Arc::new(FakeTakes::default())],
             audio: Arc::new(crate::narrations::testing::FakeAudioOutput::default()),

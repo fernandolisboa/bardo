@@ -118,9 +118,80 @@ impl ResearchProvider {
     }
 }
 
+/// Who writes down what a recording says, word by word, with each word's
+/// time (#574, ADR-0061): the captures' script check reads it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum TranscriptionProvider {
+    /// ElevenLabs speech-to-text, as before.
+    #[default]
+    ElevenLabs,
+    /// Gemini Transcribe, on the Gemini key.
+    Google,
+}
+
+impl TranscriptionProvider {
+    /// In the order Settings lists them.
+    pub const ALL: [TranscriptionProvider; 2] = [
+        TranscriptionProvider::ElevenLabs,
+        TranscriptionProvider::Google,
+    ];
+
+    /// As stored. Never change one.
+    pub fn code(self) -> &'static str {
+        match self {
+            TranscriptionProvider::ElevenLabs => "elevenlabs",
+            TranscriptionProvider::Google => "google",
+        }
+    }
+
+    /// The stored code read back; an unknown one is ElevenLabs.
+    pub fn from_code(code: &str) -> Self {
+        TranscriptionProvider::ALL
+            .into_iter()
+            .find(|provider| provider.code() == code)
+            .unwrap_or_default()
+    }
+
+    /// The provider whose key pays it and whose adapter does it.
+    pub fn provider(self) -> Provider {
+        match self {
+            TranscriptionProvider::ElevenLabs => Provider::ElevenLabs,
+            TranscriptionProvider::Google => Provider::Gemini,
+        }
+    }
+
+    /// The choice that `provider` does; `None` for a provider that does
+    /// not transcribe.
+    pub fn of(provider: Provider) -> Option<Self> {
+        TranscriptionProvider::ALL
+            .into_iter()
+            .find(|choice| choice.provider() == provider)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn transcription_codes_read_back_and_unknown_ones_are_elevenlabs() {
+        for provider in TranscriptionProvider::ALL {
+            assert_eq!(TranscriptionProvider::from_code(provider.code()), provider);
+            assert_eq!(
+                TranscriptionProvider::of(provider.provider()),
+                Some(provider)
+            );
+        }
+        assert_eq!(
+            TranscriptionProvider::from_code("whisper"),
+            TranscriptionProvider::ElevenLabs
+        );
+        assert_eq!(
+            TranscriptionProvider::default().provider(),
+            Provider::ElevenLabs
+        );
+        assert_eq!(TranscriptionProvider::of(Provider::Claude), None);
+    }
 
     #[test]
     fn codes_read_back_and_unknown_ones_are_claude() {

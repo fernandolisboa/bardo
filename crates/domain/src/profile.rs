@@ -171,6 +171,9 @@ pub struct UserProfile {
     /// Who researches on the web (#570): Claude until the user picks
     /// another; never changed by the text provider.
     pub research_provider: crate::ResearchProvider,
+    /// Who writes down what a recording says (#574): ElevenLabs until the
+    /// user picks Google.
+    pub transcription_provider: crate::TranscriptionProvider,
     /// Whether Bardo may use the ChatGPT plan while it works on its own
     /// (#571, ADR-0061 §4): the express consent OpenAI's terms ask for
     /// background use. Off until the user turns it on.
@@ -225,6 +228,7 @@ impl UserProfile {
             text_provider: crate::TextProvider::Claude,
             text_model: String::new(),
             research_provider: crate::ResearchProvider::Claude,
+            transcription_provider: crate::TranscriptionProvider::ElevenLabs,
             chatgpt_plan_on_its_own: false,
             openai_route: crate::ClaudeRoute::ApiKey,
             openai_switches: crate::ClaudeRouteSwitches::default(),

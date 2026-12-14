@@ -38,7 +38,7 @@ Only the recording's sound is sent to ElevenLabs; the video stays in the project
 <a id="check"></a>
 ## Checking it follows the script
 
-Before the voice is paid for, ElevenLabs transcribes the sound and Bardo checks it says at least 80% of the script in order, and that at least 80% of what it says is the script. A recording that does not stops, saying it does not follow the script closely enough, having paid only for the transcription. Record it again reading the current script and import the new file.
+Before the voice is paid for, the provider picked under [Transcription](ai-providers.md#transcription) (ElevenLabs by default, or Google) transcribes the sound and Bardo checks it says at least 80% of the script in order, and that at least 80% of what it says is the script. A recording that does not stops, saying it does not follow the script closely enough, having paid only for the transcription. Record it again reading the current script and import the new file.
 
 <a id="takes"></a>
 ## Takes

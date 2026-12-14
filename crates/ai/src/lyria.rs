@@ -271,6 +271,10 @@ impl<T: Transport> MusicGenerator for LyriaMusic<T> {
         Provider::Gemini
     }
 
+    fn longest(&self) -> Duration {
+        LONGEST
+    }
+
     fn compose(
         &self,
         key: &ApiKey,

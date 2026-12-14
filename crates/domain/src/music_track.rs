@@ -21,6 +21,13 @@ use crate::{
 pub const MIN_MUSIC_LENGTH: Duration = Duration::from_secs(3);
 /// The longest track a provider composes in one go.
 pub const MAX_MUSIC_LENGTH: Duration = Duration::from_secs(600);
+/// How much shorter than asked a track may be before its review marks it
+/// *shorter than the video* (#574): a provider that takes the length from
+/// the prompt lands within a few seconds of it. A very short video
+/// tolerates a tenth of its length instead.
+pub const MUSIC_SHORT_BY: Duration = Duration::from_secs(5);
+/// How long a track cut to the video's end takes to fade out (#574).
+pub const MUSIC_FIT_FADE: Duration = Duration::from_secs(2);
 
 /// The length of the track for a narration of `narration`: as long as it,
 /// within what a provider composes. Whole milliseconds, as providers take.
@@ -58,6 +65,12 @@ pub trait MusicGenerator: Send + Sync {
     /// The provider whose key it needs and whose prices it is billed at.
     fn provider(&self) -> Provider;
 
+    /// The longest track it is asked for: a narration longer than this is
+    /// not offered to it (#574). Most compose up to [`MAX_MUSIC_LENGTH`].
+    fn longest(&self) -> Duration {
+        MAX_MUSIC_LENGTH
+    }
+
     fn compose(
         &self,
         key: &ApiKey,
@@ -68,6 +81,10 @@ pub trait MusicGenerator: Send + Sync {
 impl<T: MusicGenerator + ?Sized> MusicGenerator for Arc<T> {
     fn provider(&self) -> Provider {
         (**self).provider()
+    }
+
+    fn longest(&self) -> Duration {
+        (**self).longest()
     }
 
     fn compose(
@@ -98,12 +115,148 @@ pub struct MusicTrack {
     /// When the user chose it for the cut; `None` while it waits for
     /// review.
     pub chosen_at: Option<SystemTime>,
+    /// What the provider wrote beside the audio ([`ComposedMusic::structure`]).
+    pub structure: Option<String>,
+    /// When the user first played it; `None` until then.
+    pub heard_at: Option<SystemTime>,
 }
 
 impl MusicTrack {
     pub fn in_review(&self) -> bool {
         self.chosen_at.is_none()
     }
+
+    /// Whether what the provider wrote says the track sings.
+    pub fn may_have_vocals(&self) -> bool {
+        self.structure.as_deref().is_some_and(may_sing)
+    }
+
+    /// Whether a track that lasts `duration` falls short of the length
+    /// asked by more than [`MUSIC_SHORT_BY`] (or a tenth of it, if less).
+    pub fn is_short(&self, duration: Duration) -> bool {
+        duration + MUSIC_SHORT_BY.min(self.length / 10) < self.length
+    }
+
+    /// Whether the user must play it before choosing it: a track that may
+    /// sing is paid for, so it is kept, but only an ear can tell (#574).
+    pub fn must_be_heard(&self) -> bool {
+        self.may_have_vocals() && self.heard_at.is_none()
+    }
+}
+
+/// Whether a provider's text about a track says it sings. Lyria writes
+/// either the song's lyrics or a JSON description of its structure
+/// (Google's music guide, read on 2026-12-14): lyrics, a JSON part that
+/// says it has vocals or carries lyrics, or anything Bardo cannot read
+/// as a structure, count as singing; a track is never taken for
+/// instrumental on a guess.
+pub fn may_sing(text: &str) -> bool {
+    let text = text.trim();
+    if text.is_empty() {
+        return false;
+    }
+    if let Ok(value) = serde_json::from_str::<serde_json::Value>(text) {
+        return json_sings(&value);
+    }
+    text.split("\n\n")
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .any(|part| {
+            serde_json::from_str::<serde_json::Value>(part).map_or(true, |value| json_sings(&value))
+        })
+}
+
+/// Whether a structure description says the song sings: a vocals field
+/// that is `true` or names a voice, or lyrics with words in them, anywhere
+/// in it. Keys are matched on whole words (`vocals`, `has_vocals`,
+/// `singer`), so `rising` or `closing` say nothing.
+fn json_sings(value: &serde_json::Value) -> bool {
+    use serde_json::Value;
+    let has_words = |value: &Value| match value {
+        Value::String(text) => !text.trim().is_empty(),
+        Value::Array(items) => !items.is_empty(),
+        Value::Null | Value::Bool(false) => false,
+        _ => true,
+    };
+    match value {
+        Value::Object(fields) => fields.iter().any(|(name, field)| {
+            let words = key_words(name);
+            if words.iter().any(|word| word.starts_with("lyric")) {
+                has_words(field)
+            } else if words.iter().any(|word| {
+                word.starts_with("vocal")
+                    || matches!(
+                        word.as_str(),
+                        "sing" | "sings" | "singer" | "singers" | "singing"
+                    )
+            }) {
+                vocals_field_sings(field)
+            } else {
+                json_sings(field)
+            }
+        }),
+        Value::Array(items) => items.iter().any(json_sings),
+        _ => false,
+    }
+}
+
+/// Whether the value of a vocals field says there are vocals.
+fn vocals_field_sings(field: &serde_json::Value) -> bool {
+    use serde_json::Value;
+    match field {
+        Value::Bool(sings) => *sings,
+        Value::Null => false,
+        Value::Number(number) => number.as_f64().is_some_and(|number| number != 0.0),
+        Value::String(text) => {
+            let text = text.trim().to_ascii_lowercase();
+            !matches!(
+                text.as_str(),
+                "" | "none"
+                    | "false"
+                    | "no"
+                    | "0"
+                    | "off"
+                    | "n/a"
+                    | "na"
+                    | "absent"
+                    | "instrumental"
+                    | "no vocals"
+                    | "no vocal"
+                    | "without vocals"
+            )
+        }
+        Value::Object(fields) => {
+            json_sings(field)
+                || fields
+                    .values()
+                    .any(|value| matches!(value, Value::Bool(true)))
+        }
+        Value::Array(items) => {
+            json_sings(field)
+                || items
+                    .iter()
+                    .any(|item| matches!(item, Value::String(text) if !text.trim().is_empty()))
+        }
+    }
+}
+
+/// A key's words, lower case: split on anything not a letter or digit and
+/// before an upper-case letter (`hasVocals` → `has`, `vocals`).
+fn key_words(name: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut word = String::new();
+    for character in name.chars() {
+        if (!character.is_alphanumeric() || character.is_uppercase()) && !word.is_empty() {
+            words.push(std::mem::take(&mut word));
+        }
+        if character.is_alphanumeric() {
+            word.extend(character.to_lowercase());
+        }
+    }
+    if !word.is_empty() {
+        words.push(word);
+    }
+    words
 }
 
 /// A project's tracks, as stored.
@@ -172,6 +325,10 @@ pub trait MusicTrackRepository: Send + Sync {
 
     /// Removes the track `asset` and its media asset; all or none.
     fn remove_music_track(&self, asset: MediaAssetId) -> Result<(), RepositoryError>;
+
+    /// Notes that the user played the track `asset` at `at`; a track
+    /// already heard keeps its first time.
+    fn hear_music_track(&self, asset: MediaAssetId, at: SystemTime) -> Result<(), RepositoryError>;
 }
 
 impl<T: MusicTrackRepository + ?Sized> MusicTrackRepository for Arc<T> {
@@ -198,6 +355,10 @@ impl<T: MusicTrackRepository + ?Sized> MusicTrackRepository for Arc<T> {
     fn remove_music_track(&self, asset: MediaAssetId) -> Result<(), RepositoryError> {
         (**self).remove_music_track(asset)
     }
+
+    fn hear_music_track(&self, asset: MediaAssetId, at: SystemTime) -> Result<(), RepositoryError> {
+        (**self).hear_music_track(asset, at)
+    }
 }
 
 #[cfg(test)]
@@ -217,7 +378,62 @@ mod tests {
             job: Some(JobId::new()),
             generated_at: at(generated),
             chosen_at: chosen.map(at),
+            structure: None,
+            heard_at: None,
         }
+    }
+
+    #[test]
+    fn lyrics_or_a_structure_that_says_so_mean_the_track_may_sing() {
+        // Lyria's structure, as its guide describes it: instrumental.
+        assert!(!may_sing(
+            r#"{"title": "Morning Roast", "sections": [{"name": "Intro"}], "vocals": false}"#
+        ));
+        assert!(!may_sing(
+            r#"{"sections": [{"name": "Theme"}], "lyrics": ""}"#
+        ));
+        assert!(!may_sing("  "));
+        // It sings: lyrics as text, or a structure that says so.
+        assert!(may_sing(
+            "[Verse 1]\nSteam on the window\n[Chorus]\nMorning roast"
+        ));
+        assert!(may_sing(r#"{"vocals": true}"#));
+        assert!(may_sing(
+            r#"{"sections": [{"name": "Verse", "lyrics": "la la"}]}"#
+        ));
+        assert!(may_sing(r#"{"vocals": "female, soft"}"#));
+        // A structure, then lyrics: the lyrics count.
+        assert!(may_sing("{\"vocals\": false}\n\nWake up, wake up"));
+        assert!(!may_sing("{\"vocals\": false}\n\n{\"sections\": []}"));
+        // Words that say instrumental, and keys that only look like it.
+        assert!(!may_sing(r#"{"vocals": "instrumental"}"#));
+        assert!(!may_sing(r#"{"vocals": "No vocals"}"#));
+        assert!(!may_sing(r#"{"vocals": "n/a", "vocal_count": 0}"#));
+        assert!(!may_sing(r#"{"vocals": {"present": false}}"#));
+        assert!(!may_sing(
+            r#"{"rising": "strings", "closing": "piano", "phrasing": "legato", "increasing": true}"#
+        ));
+        assert!(may_sing(r#"{"hasVocals": true}"#));
+        assert!(may_sing(r#"{"vocals": {"present": true}}"#));
+        assert!(may_sing(r#"{"singer": "baritone"}"#));
+    }
+
+    #[test]
+    fn a_track_that_may_sing_must_be_heard_and_a_short_one_is_marked() {
+        let mut lyria = track(10, None);
+        assert!(!lyria.must_be_heard());
+        lyria.structure = Some("Wake up, wake up".into());
+        assert!(lyria.may_have_vocals() && lyria.must_be_heard());
+        lyria.heard_at = Some(SystemTime::UNIX_EPOCH);
+        assert!(!lyria.must_be_heard());
+        // Asked for 60 s: five seconds short is still the video's length.
+        assert!(!lyria.is_short(Duration::from_secs(55)));
+        assert!(lyria.is_short(Duration::from_millis(54_999)));
+        assert!(!lyria.is_short(Duration::from_secs(70)));
+        // A 15-second video tolerates a second and a half.
+        lyria.length = Duration::from_secs(15);
+        assert!(!lyria.is_short(Duration::from_millis(13_500)));
+        assert!(lyria.is_short(Duration::from_millis(13_499)));
     }
 
     #[test]

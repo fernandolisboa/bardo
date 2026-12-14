@@ -59,7 +59,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// (#570).
 /// Version 16: the policy says that pictures go to OpenAI when the user
 /// picks one of its picture models, for the default or a channel (#573).
-pub const PRIVACY_POLICY_VERSION: u32 = 16;
+/// Version 17: the policy says that a capture's sound goes to Google's
+/// Gemini Transcribe when the user picks Google for transcription, and the
+/// music prompt to Lyria when the user composes with it (#574).
+pub const PRIVACY_POLICY_VERSION: u32 = 17;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

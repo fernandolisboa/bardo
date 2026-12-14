@@ -288,6 +288,8 @@ struct TrackRow {
     job_id: Option<String>,
     generated_at: i64,
     chosen_at: Option<i64>,
+    structure: Option<String>,
+    heard_at: Option<i64>,
 }
 
 impl TrackRow {
@@ -307,6 +309,8 @@ impl TrackRow {
                 .transpose()?,
             generated_at: from_unix_millis(self.generated_at),
             chosen_at: self.chosen_at.map(from_unix_millis),
+            structure: self.structure,
+            heard_at: self.heard_at.map(from_unix_millis),
         })
     }
 }
@@ -318,8 +322,9 @@ pub(crate) fn insert_track(
 ) -> Result<(), RepositoryError> {
     conn.execute(
         "INSERT INTO music_track (asset_id, project_id, profile_id, provider, model, prompt,
-                                  length_ms, job_id, generated_at, chosen_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                                  length_ms, job_id, generated_at, chosen_at, structure,
+                                  heard_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
         params![
             track.asset.to_string(),
             track.project.to_string(),
@@ -331,6 +336,8 @@ pub(crate) fn insert_track(
             track.job.map(|job| job.to_string()),
             to_unix_millis(track.generated_at),
             track.chosen_at.map(to_unix_millis),
+            track.structure,
+            track.heard_at.map(to_unix_millis),
         ],
     )
     .map_err(boxed)?;
@@ -343,7 +350,7 @@ impl MusicTrackRepository for Database {
         let mut statement = conn
             .prepare(
                 "SELECT asset_id, project_id, profile_id, provider, model, prompt, length_ms,
-                        job_id, generated_at, chosen_at
+                        job_id, generated_at, chosen_at, structure, heard_at
                  FROM music_track WHERE project_id = ?1
                  ORDER BY generated_at, rowid",
             )
@@ -361,6 +368,8 @@ impl MusicTrackRepository for Database {
                     job_id: row.get(7)?,
                     generated_at: row.get(8)?,
                     chosen_at: row.get(9)?,
+                    structure: row.get(10)?,
+                    heard_at: row.get(11)?,
                 })
             })
             .map_err(boxed)?
@@ -403,6 +412,16 @@ impl MusicTrackRepository for Database {
         // The track goes with its asset (ON DELETE CASCADE).
         self.conn()
             .execute("DELETE FROM media_asset WHERE id = ?1", [asset.to_string()])
+            .map_err(boxed)?;
+        Ok(())
+    }
+
+    fn hear_music_track(&self, asset: MediaAssetId, at: SystemTime) -> Result<(), RepositoryError> {
+        self.conn()
+            .execute(
+                "UPDATE music_track SET heard_at = ?2 WHERE asset_id = ?1 AND heard_at IS NULL",
+                params![asset.to_string(), to_unix_millis(at)],
+            )
             .map_err(boxed)?;
         Ok(())
     }
@@ -629,6 +648,8 @@ pub(crate) mod tests {
             job: Some(JobId::new()),
             generated_at: time(generated),
             chosen_at: None,
+            structure: None,
+            heard_at: None,
         }
     }
 
@@ -724,6 +745,9 @@ pub(crate) mod tests {
         let first = track(&first_asset, 1_000);
         let second = MusicTrack {
             job: None,
+            provider: Provider::Gemini,
+            model: "lyria-3.5".into(),
+            structure: Some("[Verse]\nla la".into()),
             ..track(&second_asset, 2_000)
         };
         db.add_music_track(&first, &first_asset).unwrap();
@@ -741,6 +765,14 @@ pub(crate) mod tests {
         let tracks = db.music_tracks(project.id).unwrap();
         assert_eq!(tracks.in_use().map(|track| track.asset), Some(first.asset));
         assert_eq!(tracks.in_review(), Some(&second));
+
+        // Heard once: the first time stays.
+        db.hear_music_track(second.asset, time(4_000)).unwrap();
+        db.hear_music_track(second.asset, time(5_000)).unwrap();
+        let heard = db.music_tracks(project.id).unwrap();
+        let heard = heard.get(second.asset).unwrap();
+        assert_eq!(heard.heard_at, Some(time(4_000)));
+        assert_eq!(heard.structure.as_deref(), Some("[Verse]\nla la"));
 
         db.remove_music_track(second.asset).unwrap();
         assert_eq!(db.music_tracks(project.id).unwrap().all().len(), 1);
