@@ -89,8 +89,8 @@ so the pull request still gets a result.
 `cargo build -p bardo-ui --release --features showcase` builds a `bardo.exe`
 that, started with `--showcase <folder>` (and `--style <code>` to keep to
 one interface style, as each look job does, or `--only <text>` to walk the
-shots whose name holds that text), walks through every shot of
-(with `--sheets`, only the shots of the design sheets, `bardo_app::Sheet::shots_of`)
+shots whose name holds that text; `--sheets` walks the shots of the design
+sheets, `bardo_app::Sheet::shots_of`, instead), walks through every shot of
 `bardo_app::Shot::plan`: every place (screens, project stages, Settings tabs,
 the editor, the Guide) in every interface style and both languages at
 1000 × 700, the Scenes and Clips stages in every scenes view (the table and

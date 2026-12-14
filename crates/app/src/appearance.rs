@@ -502,8 +502,9 @@ mod tests {
 
     /// Issue #409: a terminal or high contrast theme draws its panels and
     /// cards by their outline, not by a tone, so the outline is a
-    /// component's edge and meets the 3:1 of non-text contrast on every
-    /// level it can lie on or around.
+    /// component's edge and meets the 3:1 of non-text contrast on each
+    /// of the four levels a panel or card lies on or is: the ground, the
+    /// surface, raised and overlay.
     #[test]
     fn a_shaped_theme_s_outline_holds_on_every_level() {
         for theme in UiTheme::ALL {

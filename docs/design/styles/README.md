@@ -1,6 +1,6 @@
 # Interface styles: screens
 
-Every place of Bardo in each of the three interface styles (`docs/spec/interface-styles.md`, ADR-0053; the screens in words are in [`../styles.md`](../styles.md)), as contact sheets. Each style has a sheet per language in the light and the dark theme a new profile has (Paper and Graphite), and a sheet of three places across the ten themes. All at 1000 × 700, 100% interface size and comfortable density, each style's scenes in its own view, the accent on *Automatic*.
+Every place of Bardo in each interface style (`docs/spec/interface-styles.md`, ADR-0053; the screens in words are in [`../styles.md`](../styles.md)), as contact sheets. Each style has a sheet per language in the light and the dark theme a new profile has (Paper and Graphite), and a sheet of a few places across every theme. All at 1000 × 700, 100% interface size and comfortable density, each style's scenes in its own view, the accent on *Automatic*.
 
 | Style | Paper, pt-BR | Paper, en-US | Graphite, pt-BR | Graphite, en-US | Every theme |
 | --- | --- | --- | --- | --- | --- |
@@ -17,11 +17,11 @@ A sheet of every theme has a pair of rows per place, the light themes over the d
 The sheets are made from a walk of the showcase build, which shows just the screens they need (`Sheet::shots_of` in `crates/app/src/sheets.rs`), then laid out by `bardo-e2e`:
 
 ```sh
-cargo build -p bardo-e2e && cargo build -p bardo-ui --features showcase
+cargo build -p bardo-e2e && cargo build -p bardo-ui --release --features showcase
 # With the sample data seeded (`bardo-e2e seed-showcase`, `bardo-e2e render youtube`),
 # take each screenshot as the walk hands it over (see e2e/README.md):
-bardo --showcase <folder> --sheets [--style <code>] [--only <text>]
-bardo-e2e sheets <folder> docs/design/styles
+target/release/bardo --showcase <folder> --sheets [--style <code>] [--only <text>]
+target/debug/bardo-e2e sheets <folder> docs/design/styles
 ```
 
 Taken on Linux, so the high contrast themes show the Linux system font; on Windows they use the system's UI font. The theme tokens live in `crates/app/data/themes.json`, the styles' values in `crates/app/data/styles.json`. The sheets of the interface before the styles are in [`../earlier/`](../earlier/README.md).

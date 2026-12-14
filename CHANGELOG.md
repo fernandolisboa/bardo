@@ -23,6 +23,12 @@ installer, and its notes there are the section below.
 
 ### Appearance
 
+- **The last pass over the interface styles** (#409): the outlines of the
+  Black Gold and Brass themes are a little stronger, so every panel and
+  card stands out from what is under it; under a terminal or high
+  contrast theme the Appearance panel's note on the accent wraps instead
+  of running out of the panel; and the Guide's Settings page shows a
+  video's scenes in each interface style.
 - **Interface size: 90, 100, 110 or 125%** (#408): Settings › Appearance
   gains **Interface size**, under Density. Text and spacing grow or
   shrink together, with rows, fields, buttons, the sidebar and the

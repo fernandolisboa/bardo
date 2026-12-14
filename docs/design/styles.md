@@ -54,7 +54,7 @@ A popover under the Appearance button, on the overlay level, 436 wide:
 
 Rows two to five have their label in a column 84 wide at the left. Every choice applies at once; the panel stays open. Over the editor, a line at the top says "O editor mantém a própria aparência" (The editor keeps its own look).
 
-As built (#404, #408): the panel is as drawn. The theme's select picks the theme of the mode showing, and the rest of the choices (the theme of the other mode, the interface size, the sidebar, the start screen) are in Settings › Appearance, which the link opens.
+As built (#404, #408): the panel is as drawn. The theme's select picks the theme of the mode showing, and the rest of the choices (among them the theme of the other mode, the interface size, the sidebar and the start screen) are in Settings › Appearance, which the link opens.
 
 ## 3. Bancada
 
