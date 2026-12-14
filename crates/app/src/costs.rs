@@ -1205,13 +1205,13 @@ impl CostBook {
             // A picture model's pictures say nothing of another's (#573).
             .filter(|record| {
                 !crate::pictures::is_picture(call.purpose, call.provider)
-                    || record.model == call.model
+                    || crate::pictures::same_picture_model(&record.model, &call.model)
             })
             .map(|record| record.usage)
             .filter(|usage| rates.price(call.provider, &call.model, usage).is_some())
             .collect();
-        let usage =
-            Metered::mean(&samples).unwrap_or_else(|| first_guess(call.purpose, call.provider, &call.model));
+        let usage = Metered::mean(&samples)
+            .unwrap_or_else(|| first_guess(call.purpose, call.provider, &call.model));
         Ok(call.known(usage).times(call.calls))
     }
 

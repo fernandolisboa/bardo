@@ -16,13 +16,12 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, AspectRatio, BackgroundSource, CostPurpose, DrawnBackground, Generation, GenerationId,
-    ImageRequest, Job, JobFailure, JobFailureKind, JobId, JobKind, JobState,
-    MAX_THUMBNAIL_TEXT, Network, ProfileId, ProjectFiles, Provider, RenderedPrompt,
-    RepositoryError, SecretStore, Stop, TemplateKind, TemplateUsed, TemplateValues,
-    TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat, TextGenerator,
-    TextPlacement, TextRequest, Thumbnail, ThumbnailBackground, ThumbnailDesign,
-    ThumbnailFieldError, ThumbnailLook, ThumbnailRepository, VideoFormat, VideoProject,
-    VideoProjectId, thumbnail_text,
+    ImageRequest, Job, JobFailure, JobFailureKind, JobId, JobKind, JobState, MAX_THUMBNAIL_TEXT,
+    Network, ProfileId, ProjectFiles, Provider, RenderedPrompt, RepositoryError, SecretStore, Stop,
+    TemplateKind, TemplateUsed, TemplateValues, TemplateVariable, TemplateVersion,
+    TemplateVersionId, TextEffort, TextFormat, TextGenerator, TextPlacement, TextRequest,
+    Thumbnail, ThumbnailBackground, ThumbnailDesign, ThumbnailFieldError, ThumbnailLook,
+    ThumbnailRepository, VideoFormat, VideoProject, VideoProjectId, thumbnail_text,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::{MediaError, ThumbnailSpec};
@@ -273,7 +272,9 @@ impl From<crate::pictures::PictureNotReady> for ThumbnailError {
             crate::pictures::PictureNotReady::MissingKey(provider) => {
                 ThumbnailError::MissingKey(provider)
             }
-            crate::pictures::PictureNotReady::Model(_) => ThumbnailError::PictureModelNotOffered,
+            crate::pictures::PictureNotReady::Model(error) => {
+                error.or_repository(ThumbnailError::PictureModelNotOffered)
+            }
         }
     }
 }
@@ -420,6 +421,7 @@ impl ThumbnailHandler {
     /// project's; the first one drawn becomes the background when none is
     /// picked yet.
     pub(crate) fn draw(&self, payload: &str, job: JobId) -> Result<(), JobFailure> {
+        let raw = payload;
         let payload: DrawPayload = parse(payload)?;
         let project = project_id(&payload.project)?;
         let drawn = self
@@ -438,7 +440,7 @@ impl ThumbnailHandler {
         )?;
         let pen = self
             .pictures
-            .pen(&*self.secrets, self.owner, Some(project))?;
+            .pen(&*self.secrets, self.owner, raw, Some(project))?;
         let request = ImageRequest {
             model: pen.model.model().to_owned(),
             prompt: payload.prompt.clone(),
@@ -453,8 +455,12 @@ impl ThumbnailHandler {
         };
         let image = drawn.map_err(|failure| {
             // An answer that was lost may still have been billed.
-            self.costs
-                .record_failed_for_project(&failure, &draw_call(&pen.model), Some(job), project);
+            self.costs.record_failed_for_project(
+                &failure,
+                &draw_call(&pen.model),
+                Some(job),
+                project,
+            );
             JobFailure::new(
                 failure.kind.into(),
                 format!("{}: {}", pen.name(), failure.detail),
@@ -674,9 +680,8 @@ impl Bardo {
             write_job: self.latest_job_of(JobKind::Thumbnail, project.id),
             draw_job: self.latest_job_of(JobKind::ThumbnailImage, project.id),
             write_estimate: self.estimate(&[write_call(&rendered)])?,
-            draw_estimate: self.estimate(&[draw_call(
-                &self.estimate_picture_model(Some(project.id)),
-            )])?,
+            draw_estimate: self
+                .estimate(&[draw_call(&self.estimate_picture_model(Some(project.id)))])?,
             template,
         })
     }
@@ -749,6 +754,7 @@ impl Bardo {
             prompt: self.video_look(&project)?.applied(&thumbnail.prompt),
         };
         let payload = serde_json::to_string(&payload).expect("a thumbnail payload serializes");
+        let payload = crate::pictures::pin(payload, &picture);
         let job = Job::new(self.profile.id, JobKind::ThumbnailImage, payload);
         Ok(self.jobs.enqueue(job)?)
     }

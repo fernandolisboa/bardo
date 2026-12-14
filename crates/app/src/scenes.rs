@@ -49,12 +49,12 @@ use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
     ApiKey, AspectRatio, CastDraft, CastKind, CastMember, CostPurpose, DossierUse, GeneratedText,
-    Generation, GenerationId, ImageFormat, ImageRequest, ImageShape, Job,
-    JobFailure, JobFailureKind, JobId, JobKind, LearnedLook, Narration, NarrationId,
-    NarrationRepository, NoPendingClip, NoPendingImage, NoSuchCastMember, NoSuchPlace, NoSuchScene,
-    OtherShot, OtherText, PlaceDraft, PlanDraft, PortraitsUsed, ProductId, ProductRepository,
-    ProfileId, Progress, ProjectFiles, Provider, ReferenceImage, RenderedPrompt, RepositoryError,
-    SceneDraft, SceneFieldError, SceneImage, SceneKindError, SceneObject, ScenePlan, ScenePlanId,
+    Generation, GenerationId, ImageFormat, ImageRequest, ImageShape, Job, JobFailure,
+    JobFailureKind, JobId, JobKind, LearnedLook, Narration, NarrationId, NarrationRepository,
+    NoPendingClip, NoPendingImage, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot,
+    OtherText, PlaceDraft, PlanDraft, PortraitsUsed, ProductId, ProductRepository, ProfileId,
+    Progress, ProjectFiles, Provider, ReferenceImage, RenderedPrompt, RepositoryError, SceneDraft,
+    SceneFieldError, SceneImage, SceneKindError, SceneObject, ScenePlan, ScenePlanId,
     ScenePlanRepository, ScenePlanSize, ScenePrompt, SceneSetting, SecretStore, ShotComposer,
     StyleChoice, TemplateKind, TemplateUsed, TemplateVariable, TemplateVersion, TemplateVersionId,
     TextEffort, TextFormat, TextGenerator, TextRequest, VideoLook, VideoProject, VideoProjectId,
@@ -194,7 +194,9 @@ impl From<crate::pictures::PictureNotReady> for SceneError {
             crate::pictures::PictureNotReady::MissingKey(provider) => {
                 SceneError::MissingKey(provider)
             }
-            crate::pictures::PictureNotReady::Model(_) => SceneError::PictureModelNotOffered,
+            crate::pictures::PictureNotReady::Model(error) => {
+                error.or_repository(SceneError::PictureModelNotOffered)
+            }
         }
     }
 }
@@ -1512,6 +1514,7 @@ impl SceneHandler {
         job: JobId,
         mut cx: Option<&mut JobContext>,
     ) -> Result<(), JobFailure> {
+        let raw = payload;
         let payload: ImagesPayload = parse(payload)?;
         let project: VideoProjectId = id(&payload.project)?;
         let plan_id: ScenePlanId = id(&payload.plan)?;
@@ -1655,7 +1658,12 @@ impl SceneHandler {
                 self.on_narration(&plan)?;
                 let key = match &key {
                     Some(key) => key,
-                    None => key.insert(self.pictures.pen(&*self.secrets, self.owner, Some(project))?),
+                    None => key.insert(self.pictures.pen(
+                        &*self.secrets,
+                        self.owner,
+                        raw,
+                        Some(project),
+                    )?),
                 };
                 self.draw_portrait(key, project, plan_id, (member, style), job, &mut failed)?;
             }
@@ -1702,7 +1710,12 @@ impl SceneHandler {
             self.on_narration(&plan)?;
             let key = match &key {
                 Some(key) => key,
-                None => key.insert(self.pictures.pen(&*self.secrets, self.owner, Some(project))?),
+                None => {
+                    key.insert(
+                        self.pictures
+                            .pen(&*self.secrets, self.owner, raw, Some(project))?,
+                    )
+                }
             };
             // The people it shows get their portrait first, in the video's
             // style. Once one of them is left without (it failed now, or
@@ -2023,9 +2036,9 @@ impl SceneHandler {
                 references,
             };
             let generated = {
-                let _paying = self
-                    .costs
-                    .paying_for_project(job, &images_call(&key.model, 1), project)?;
+                let _paying =
+                    self.costs
+                        .paying_for_project(job, &images_call(&key.model, 1), project)?;
                 self.pictures.draw(key, &request)
             };
             match generated {
@@ -2202,20 +2215,29 @@ impl SceneHandler {
             references: Vec::new(),
         };
         let generated = {
-            let _paying = self
-                .costs
-                .paying_for_project(job, &images_call(&key.model, 1), project)?;
+            let _paying =
+                self.costs
+                    .paying_for_project(job, &images_call(&key.model, 1), project)?;
             self.pictures.draw(key, &request)
         };
         let image = match generated {
             Ok(image) => image,
             Err(failure) => {
-                self.costs
-                    .record_failed_for_project(&failure, &images_call(&key.model, 1), Some(job), project);
+                self.costs.record_failed_for_project(
+                    &failure,
+                    &images_call(&key.model, 1),
+                    Some(job),
+                    project,
+                );
                 let kind = JobFailureKind::from(failure.kind);
                 let failure = JobFailure::new(
                     kind,
-                    format!("{}, picture of {}: {}", key.name(), item.name(), failure.detail),
+                    format!(
+                        "{}, picture of {}: {}",
+                        key.name(),
+                        item.name(),
+                        failure.detail
+                    ),
                 );
                 if !is_about_the_scene(kind) {
                     return Err(failure);
@@ -2390,9 +2412,9 @@ impl SceneHandler {
             references: Vec::new(),
         };
         let generated = {
-            let _paying = self
-                .costs
-                .paying_for_project(job, &images_call(&key.model, 1), project)?;
+            let _paying =
+                self.costs
+                    .paying_for_project(job, &images_call(&key.model, 1), project)?;
             self.pictures.draw(key, &request)
         };
         match generated {
@@ -2476,8 +2498,12 @@ impl SceneHandler {
             }
             Err(failure) => {
                 // An answer that was lost may still have been billed.
-                self.costs
-                    .record_failed_for_project(&failure, &images_call(&key.model, 1), Some(job), project);
+                self.costs.record_failed_for_project(
+                    &failure,
+                    &images_call(&key.model, 1),
+                    Some(job),
+                    project,
+                );
                 let kind = JobFailureKind::from(failure.kind);
                 let failure = JobFailure::new(
                     kind,
@@ -3368,7 +3394,8 @@ impl Bardo {
             composed: self.scenes_to_compose(&project, plan)?,
             compose_look: Some(self.compose_look(&project)?),
         };
-        let job = Job::new(self.profile.id, JobKind::SceneImages, to_json(&payload));
+        let payload = crate::pictures::pin(to_json(&payload), &picture);
+        let job = Job::new(self.profile.id, JobKind::SceneImages, payload);
         Ok(self.jobs.enqueue(job)?)
     }
 
@@ -4702,7 +4729,10 @@ pub(crate) mod tests {
         assert_eq!(view.missing_images(), 0);
         assert_eq!(
             view.old_portraits_estimate,
-            Some(app.estimate(&[images_call(&crate::pictures::default_picture(), 3)]).unwrap()),
+            Some(
+                app.estimate(&[images_call(&crate::pictures::default_picture(), 3)])
+                    .unwrap()
+            ),
             "two scenes and the portrait"
         );
         let asked = h.images.requests.lock().unwrap().len();
@@ -4767,7 +4797,8 @@ pub(crate) mod tests {
         assert_eq!(plan.cast()[0].failure(), Some(JobFailureKind::Files));
         assert_eq!(
             view.image_estimates[0],
-            app.estimate(&[images_call(&crate::pictures::default_picture(), 2)]).unwrap()
+            app.estimate(&[images_call(&crate::pictures::default_picture(), 2)])
+                .unwrap()
         );
 
         // A retry draws the portrait again, then the scene with it.
@@ -4945,7 +4976,10 @@ pub(crate) mod tests {
         assert_eq!(view.old_portraits, [0, 2], "they show the old face");
         assert_eq!(
             view.old_portraits_estimate,
-            Some(app.estimate(&[images_call(&crate::pictures::default_picture(), 2)]).unwrap())
+            Some(
+                app.estimate(&[images_call(&crate::pictures::default_picture(), 2)])
+                    .unwrap()
+            )
         );
         assert_eq!(view.missing_images(), 0, "not counted as missing");
 
@@ -5515,7 +5549,10 @@ pub(crate) mod tests {
         let crate::jobs::JobActionError::OverBudget(estimate) = refused else {
             panic!("{refused:?}");
         };
-        let one = app.estimate(&[images_call(&crate::pictures::default_picture(), 1)]).unwrap().total();
+        let one = app
+            .estimate(&[images_call(&crate::pictures::default_picture(), 1)])
+            .unwrap()
+            .total();
         assert_eq!(estimate.total(), one);
         assert_eq!(
             estimate.cap.unwrap().cap,

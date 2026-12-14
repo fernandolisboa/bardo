@@ -1,8 +1,8 @@
 use bardo_domain::{
     Channel, ChannelDetails, ChannelDraft, ChannelId, ChannelRepository, ClipFit, ClipModelRef,
-    ImageModelRef,
-    Finish, Graphics, MotionDefault, PersonaId, ProfileId, ProjectId, Provider, RepositoryError,
-    ResearchDepth, StretchLimit, StyleChoice, Transition, TransitionKind, VideoSettings,
+    Finish, Graphics, ImageModelRef, MotionDefault, PersonaId, ProfileId, ProjectId, Provider,
+    RepositoryError, ResearchDepth, StretchLimit, StyleChoice, Transition, TransitionKind,
+    VideoSettings,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use uuid::Uuid;

@@ -17,10 +17,10 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, ConceptDrawing, CostPurpose, ImageRequest, ImageShape, Job, JobFailure,
-    JobFailureKind, JobId, JobKind, PRODUCT_IMAGE_MAX_BYTES, Product, ProductConcept, ProductId,
-    ProductImageError, ProductImageId, ProductPicture, ProductRepository, ProfileId, Provider,
-    RenderedPrompt, RepositoryError, SecretStore, Stop, TemplateKind, TemplateUsed, TemplateValues,
+    ApiKey, ConceptDrawing, CostPurpose, ImageRequest, ImageShape, Job, JobFailure, JobFailureKind,
+    JobId, JobKind, PRODUCT_IMAGE_MAX_BYTES, Product, ProductConcept, ProductId, ProductImageError,
+    ProductImageId, ProductPicture, ProductRepository, ProfileId, Provider, RenderedPrompt,
+    RepositoryError, SecretStore, Stop, TemplateKind, TemplateUsed, TemplateValues,
     TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat, TextGenerator,
     TextRequest, may_draw_concept,
 };
@@ -235,6 +235,7 @@ pub(crate) struct ProductConceptHandler {
 
 impl JobHandler for ProductConceptHandler {
     fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
+        let raw = payload;
         let payload: DrawPayload = parse(payload)?;
         let product: ProductId = id(&payload.product)?;
         // An earlier attempt may have saved the drawing and stopped before
@@ -263,7 +264,7 @@ impl JobHandler for ProductConceptHandler {
         // The product may have gained an image, or changed kind, since:
         // nothing more is paid for a drawing that would not be used.
         self.still_offered(product)?;
-        let (picture, image_model) = self.draw(&written.prompt, cx.id())?;
+        let (picture, image_model) = self.draw(raw, &written.prompt, cx.id())?;
         // Stopped while drawing: the paid drawing is not put up for review.
         if cx.should_stop() {
             return Ok(());
@@ -392,8 +393,13 @@ impl ProductConceptHandler {
 
     /// The image provider's drawing of `prompt` as a product picture, and
     /// the model that drew it. No reference image goes with it.
-    fn draw(&self, prompt: &str, job: JobId) -> Result<(ProductPicture, String), JobFailure> {
-        let pen = self.pictures.pen(&*self.secrets, self.owner, None)?;
+    fn draw(
+        &self,
+        raw: &str,
+        prompt: &str,
+        job: JobId,
+    ) -> Result<(ProductPicture, String), JobFailure> {
+        let pen = self.pictures.pen(&*self.secrets, self.owner, raw, None)?;
         let request = ImageRequest {
             model: pen.model.model().to_owned(),
             prompt: image_prompt(prompt),
@@ -601,7 +607,7 @@ impl Bardo {
         }
         let picture = self
             .picture_model()
-            .map_err(|_| ConceptError::PictureModelNotOffered)?;
+            .map_err(|error| error.or_repository(ConceptError::PictureModelNotOffered))?;
         for provider in [Provider::Claude, picture.provider()] {
             if self.key_state_for(found.owner_project, provider) == KeyState::NotSet {
                 return Err(ConceptError::MissingKey(provider));
@@ -614,8 +620,7 @@ impl Bardo {
             found.owner_project,
             &draw_calls(&rendered, &picture),
             consent,
-        )?
-        {
+        )? {
             return Err(ConceptError::OverBudget(estimate));
         }
         let payload = DrawPayload {
@@ -626,7 +631,11 @@ impl Bardo {
             prompt: rendered.prompt,
             owner_project: found.owner_project.map(|id| id.to_string()),
         };
-        let job = Job::new(self.profile.id, JobKind::ProductConcept, to_json(&payload));
+        let job = Job::new(
+            self.profile.id,
+            JobKind::ProductConcept,
+            crate::pictures::pin(to_json(&payload), &picture),
+        );
         Ok(self.jobs.enqueue(job)?)
     }
 

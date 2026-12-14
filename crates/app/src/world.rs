@@ -26,13 +26,12 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     CastMember, CastRecord, ChannelRepository, CostPurpose, FolderPlaces, FolderRepository,
-    GLOBAL_DIR, Generation, GenerationId, ImageRequest, Job, JobFailure,
-    JobFailureKind, JobId, JobKind, Look, PictureOrigin, PictureProvenance, ProfileId,
-    ProjectFiles, ProjectId, ProjectRepository, Provider, ReferencePicture, ReferencePictureId,
-    RepositoryError, SceneImage, ScenePlan, ScenePrompt, SecretStore, TokenUsage, VideoLook,
-    VideoProject, VideoProjectId, WORLD_DIR, WorldFiles, WorldItem, WorldItemDetails,
-    WorldItemDraft, WorldItemFieldError, WorldItemId, WorldItemUse, WorldKind, WorldPick,
-    WorldRepository,
+    GLOBAL_DIR, Generation, GenerationId, ImageRequest, Job, JobFailure, JobFailureKind, JobId,
+    JobKind, Look, PictureOrigin, PictureProvenance, ProfileId, ProjectFiles, ProjectId,
+    ProjectRepository, Provider, ReferencePicture, ReferencePictureId, RepositoryError, SceneImage,
+    ScenePlan, ScenePrompt, SecretStore, TokenUsage, VideoLook, VideoProject, VideoProjectId,
+    WORLD_DIR, WorldFiles, WorldItem, WorldItemDetails, WorldItemDraft, WorldItemFieldError,
+    WorldItemId, WorldItemUse, WorldKind, WorldPick, WorldRepository,
 };
 use serde::{Deserialize, Serialize};
 
@@ -954,6 +953,7 @@ pub(crate) struct WorldPictureHandler {
 impl JobHandler for WorldPictureHandler {
     fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
         let job = cx.id();
+        let raw = payload;
         let payload: PicturePayload = parse(payload)?;
         let character: WorldItemId = id(&payload.character)?;
         let look = payload
@@ -987,7 +987,9 @@ impl JobHandler for WorldPictureHandler {
             .as_deref()
             .map(id::<bardo_domain::ChannelId>)
             .transpose()?;
-        let model = self.pictures.in_force_for_channel(channel)?;
+        let model = self
+            .pictures
+            .pinned_or(raw, || self.pictures.in_force_for_channel(channel))?;
         let pen = crate::pictures::PictureChoice::pen_with(&*self.secrets, self.owner, model)?;
         if cx.should_stop() {
             return Ok(());
@@ -1438,7 +1440,7 @@ impl Bardo {
         let picture = self
             .pictures
             .in_force_for_channel(look.channel())
-            .map_err(|_| WorldError::PictureModelNotOffered)?;
+            .map_err(|error| error.or_repository(WorldError::PictureModelNotOffered))?;
         if self.key_state_for(work, picture.provider()) == crate::KeyState::NotSet {
             return Err(WorldError::MissingKey(picture.provider()));
         }
@@ -1460,7 +1462,8 @@ impl Bardo {
             appearance: character.details.appearance().to_owned(),
             prompt,
         };
-        let job = Job::new(self.profile.id, JobKind::WorldPicture, to_json(&payload));
+        let payload = crate::pictures::pin(to_json(&payload), &picture);
+        let job = Job::new(self.profile.id, JobKind::WorldPicture, payload);
         Ok(self.jobs.enqueue(job)?)
     }
 

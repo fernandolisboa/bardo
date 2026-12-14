@@ -1473,7 +1473,9 @@ impl Bardo {
                 Some(draft) => match (draft.clip_model, draft.take_model, draft.picture_model) {
                     // A model retired since the file was made imports as
                     // the one that took its place.
-                    (Some(model), _, _) if !self.offers_clip_model(&self.clip_model_now(&model)) => {
+                    (Some(model), _, _)
+                        if !self.offers_clip_model(&self.clip_model_now(&model)) =>
+                    {
                         Some(ItemProblem::ModelNotOffered)
                     }
                     (_, Some(model), _) if !self.offers_take_model(&model) => {
@@ -1568,7 +1570,10 @@ impl Bardo {
                 let _ = self.set_research_provider(provider);
             }
         }
-        if let Some(model) = entry.picture_model.as_ref().and_then(ClipEntry::picture_model)
+        if let Some(model) = entry
+            .picture_model
+            .as_ref()
+            .and_then(ClipEntry::picture_model)
             && let Some(now) = self.picture_model_now(&model)
         {
             let _ = self.set_picture_model(&now);

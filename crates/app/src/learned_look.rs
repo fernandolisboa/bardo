@@ -329,7 +329,13 @@ mod tests {
         assert_eq!(view.restyled, [0, 1], "the declined scene has no image");
         assert_eq!(
             view.restyle_estimate,
-            Some(app.estimate(&[crate::scenes::images_call(&crate::pictures::default_picture(), 3)]).unwrap())
+            Some(
+                app.estimate(&[crate::scenes::images_call(
+                    &crate::pictures::default_picture(),
+                    3
+                )])
+                .unwrap()
+            )
         );
         // A job of the earlier line is not run again.
         let refused = app.retry_job(failed).unwrap_err();

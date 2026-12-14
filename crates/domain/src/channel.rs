@@ -5,10 +5,9 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::{
-    ImageModelRef,
-    CaptionHighlight, CaptionStyle, ClipFit, ClipModelRef, ContentLanguage, Country, Market,
-    MotionDefault, PersonaId, ProductionMode, ProfileId, ProjectId, RepositoryError, StretchLimit,
-    StyleChoice, ThumbnailLook, Transition, VideoFormat,
+    CaptionHighlight, CaptionStyle, ClipFit, ClipModelRef, ContentLanguage, Country, ImageModelRef,
+    Market, MotionDefault, PersonaId, ProductionMode, ProfileId, ProjectId, RepositoryError,
+    StretchLimit, StyleChoice, ThumbnailLook, Transition, VideoFormat,
 };
 
 /// Identifies a channel.

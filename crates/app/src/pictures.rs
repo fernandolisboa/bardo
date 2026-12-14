@@ -102,6 +102,19 @@ pub enum PictureModelError {
     Unreadable(String),
 }
 
+impl PictureModelError {
+    /// The error a screen reports: `not_offered` for a choice nobody
+    /// offers, a repository error for one that would not read.
+    pub(crate) fn or_repository<E: From<bardo_domain::RepositoryError>>(self, not_offered: E) -> E {
+        match self {
+            PictureModelError::NotOffered(_) => not_offered,
+            PictureModelError::Unreadable(detail) => {
+                E::from(bardo_domain::RepositoryError(detail.into()))
+            }
+        }
+    }
+}
+
 impl From<PictureModelError> for JobFailure {
     fn from(error: PictureModelError) -> Self {
         match error {
@@ -175,9 +188,8 @@ impl PictureChoice {
         &self,
         video: VideoProjectId,
     ) -> Result<Option<ImageModelRef>, PictureModelError> {
-        let unreadable = |error: bardo_domain::RepositoryError| {
-            PictureModelError::Unreadable(error.to_string())
-        };
+        let unreadable =
+            |error: bardo_domain::RepositoryError| PictureModelError::Unreadable(error.to_string());
         let Some(project) = self.themes.project(video).map_err(unreadable)? else {
             return Ok(None);
         };
@@ -197,20 +209,54 @@ impl PictureChoice {
     ) -> Result<GeneratedImage, ProviderFailure> {
         let mut request = request.clone();
         request.model = pen.model.model().to_owned();
-        let mut image = self.images.generate(&pen.key, &request)?;
+        let mut image = self
+            .images
+            .generate(&pen.key, &request)
+            .map_err(|mut failure| {
+                // A failure that was billed is recorded under the model too.
+                if let Some(billed) = failure.billed.as_mut() {
+                    billed.model = drawn_by(&pen.model, &billed.model);
+                }
+                failure
+            })?;
         image.model = drawn_by(&pen.model, &image.model);
         Ok(image)
     }
 
-    /// The picture model in force for `video` with the key of its
-    /// provider, read from `secrets`: what a picture job draws with.
+    /// What a picture job draws with: the model pinned in its `payload`
+    /// when it was queued ([`pin`]), read as offered today, else (a job
+    /// queued before #573) the model in force for `video`, with the key of
+    /// its provider, read from `secrets`. A job keeps the model its
+    /// estimate priced, across a restart and whatever the user picks
+    /// meanwhile.
     pub(crate) fn pen(
         &self,
         secrets: &dyn bardo_domain::SecretStore,
         owner: bardo_domain::ProfileId,
+        payload: &str,
         video: Option<VideoProjectId>,
     ) -> Result<Pen, JobFailure> {
-        Self::pen_with(secrets, owner, self.in_force(video)?)
+        Self::pen_with(
+            secrets,
+            owner,
+            self.pinned_or(payload, || self.in_force(video))?,
+        )
+    }
+
+    /// The model pinned in `payload`, as offered today, else `now`.
+    pub(crate) fn pinned_or(
+        &self,
+        payload: &str,
+        now: impl FnOnce() -> Result<ImageModelRef, PictureModelError>,
+    ) -> Result<ImageModelRef, PictureModelError> {
+        let Some(pinned) = pinned(payload) else {
+            return now();
+        };
+        let models = self.images.models();
+        let retired = self.images.retired();
+        bardo_domain::current_image_model(&models, &retired, &pinned)
+            .map(|offered| offered.model.id.clone())
+            .ok_or(PictureModelError::NotOffered(pinned))
     }
 
     /// `pen` for `model`.
@@ -231,6 +277,30 @@ impl PictureChoice {
             })?;
         Ok(Pen { key, model })
     }
+}
+
+/// The JSON key a picture job's payload pins its model under.
+const PINNED: &str = "picture_model";
+
+/// `payload` (a job's JSON object) with `model` pinned in it, so the job
+/// draws with the model its estimate priced.
+pub(crate) fn pin(payload: String, model: &ImageModelRef) -> String {
+    let Ok(serde_json::Value::Object(mut object)) = serde_json::from_str(&payload) else {
+        return payload;
+    };
+    object.insert(
+        PINNED.to_owned(),
+        serde_json::json!({ "provider": model.provider().code(), "model": model.model() }),
+    );
+    serde_json::Value::Object(object).to_string()
+}
+
+/// The model pinned in a job's `payload`, if any.
+pub(crate) fn pinned(payload: &str) -> Option<ImageModelRef> {
+    let value: serde_json::Value = serde_json::from_str(payload).ok()?;
+    let pinned = value.get(PINNED)?;
+    let provider: Provider = pinned.get("provider")?.as_str()?.parse().ok()?;
+    ImageModelRef::new(provider, pinned.get("model")?.as_str()?).ok()
 }
 
 /// What a picture job draws with: the picture model in force and the key
@@ -330,10 +400,7 @@ impl crate::Bardo {
     /// Draws every picture with `model` from the next one on, unless a
     /// channel names its own, and keeps it. Only a model Bardo offers,
     /// whose provider's key is saved.
-    pub fn set_picture_model(
-        &mut self,
-        model: &ImageModelRef,
-    ) -> Result<(), crate::AiChoiceError> {
+    pub fn set_picture_model(&mut self, model: &ImageModelRef) -> Result<(), crate::AiChoiceError> {
         if !self.offers_picture_model(model) {
             return Err(crate::AiChoiceError::UnknownModel);
         }
@@ -360,7 +427,7 @@ impl crate::Bardo {
 
     /// `model` as offered today: itself, or the model its provider names
     /// in its place when it retired it; `None` when nobody offers it.
-    pub(crate) fn picture_model_now(&self, model: &ImageModelRef) -> Option<ImageModelRef> {
+    pub fn picture_model_now(&self, model: &ImageModelRef) -> Option<ImageModelRef> {
         let models = self.pictures.images.models();
         let retired = self.pictures.images.retired();
         bardo_domain::current_image_model(&models, &retired, model).map(|now| now.model.id.clone())
@@ -395,14 +462,33 @@ pub(crate) enum PictureNotReady {
 /// in its provenance: the catalog's own name for it (OpenAI's names its
 /// quality, `gpt-image-2.6-sunburst/high`) when the provider answered as
 /// the model asked for, else the provider's own name for what drew it (a
-/// dated version, which the rate of its model covers).
+/// dated version, which the rate of its model covers), with the quality
+/// the catalog's name carries.
 pub(crate) fn drawn_by(asked: &ImageModelRef, answered: &str) -> String {
-    let base = asked.model().split('/').next().unwrap_or_default();
+    let (base, quality) = match asked.model().split_once('/') {
+        Some((base, quality)) => (base, Some(quality)),
+        None => (asked.model(), None),
+    };
     if answered.is_empty() || answered == base || answered == asked.model() {
-        asked.model().to_owned()
-    } else {
-        answered.to_owned()
+        return asked.model().to_owned();
     }
+    match quality {
+        Some(quality) if !answered.contains('/') => format!("{answered}/{quality}"),
+        _ => answered.to_owned(),
+    }
+}
+
+/// Whether a picture recorded under `recorded` was drawn with the catalog
+/// entry `planned`: the same name, or a version of it (the provider's
+/// dated name) at the same quality.
+pub(crate) fn same_picture_model(recorded: &str, planned: &str) -> bool {
+    let split = |name: &str| match name.split_once('/') {
+        Some((base, quality)) => (base.to_owned(), Some(quality.to_owned())),
+        None => (name.to_owned(), None),
+    };
+    let (recorded, recorded_quality) = split(recorded);
+    let (planned, planned_quality) = split(planned);
+    recorded_quality == planned_quality && recorded.starts_with(&planned)
 }
 
 /// `calls` pictures of `purpose` drawn with `model`, as an estimate plans
@@ -475,7 +561,8 @@ mod tests {
     #[test]
     fn a_model_nobody_offers_is_refused_before_anything_is_sent() {
         let catalog = PictureCatalog::new(Vec::new());
-        let key = ApiKey::parse(Provider::Gemini, "AIzaSyTestKey0000000000000000000000000").unwrap();
+        let key =
+            ApiKey::parse(Provider::Gemini, "AIzaSyTestKey0000000000000000000000000").unwrap();
         let failure = catalog
             .generate(
                 &key,
@@ -493,13 +580,38 @@ mod tests {
     #[test]
     fn a_picture_is_recorded_under_the_catalogs_name_for_its_model() {
         let fine = ImageModelRef::new(Provider::OpenAi, "gpt-image-2.6-sunburst/high").unwrap();
-        assert_eq!(drawn_by(&fine, "gpt-image-2.6-sunburst"), "gpt-image-2.6-sunburst/high");
+        assert_eq!(
+            drawn_by(&fine, "gpt-image-2.6-sunburst"),
+            "gpt-image-2.6-sunburst/high"
+        );
         assert_eq!(
             drawn_by(&fine, "gpt-image-2.6-sunburst-2026-12-01"),
-            "gpt-image-2.6-sunburst-2026-12-01"
+            "gpt-image-2.6-sunburst-2026-12-01/high"
         );
+        assert!(same_picture_model(
+            "gpt-image-2.6-sunburst-2026-12-01/high",
+            "gpt-image-2.6-sunburst/high"
+        ));
+        assert!(!same_picture_model(
+            "gpt-image-2.6-sunburst-2026-12-01/medium",
+            "gpt-image-2.6-sunburst/high"
+        ));
+        assert!(!same_picture_model(
+            bardo_ai::gemini::NANO_BANANA_PRO,
+            bardo_ai::gemini::IMAGE_MODEL
+        ));
         let nb2 = ImageModelRef::new(Provider::Gemini, bardo_ai::gemini::IMAGE_MODEL).unwrap();
         assert_eq!(drawn_by(&nb2, ""), bardo_ai::gemini::IMAGE_MODEL);
+    }
+
+    #[test]
+    fn a_job_keeps_the_model_pinned_in_its_payload() {
+        let fine = ImageModelRef::new(Provider::OpenAi, "gpt-image-2.6-flare/high").unwrap();
+        let payload = pin(r#"{"project":"p"}"#.to_owned(), &fine);
+        assert_eq!(pinned(&payload), Some(fine));
+        let value: serde_json::Value = serde_json::from_str(&payload).unwrap();
+        assert_eq!(value["project"], "p", "the rest is kept");
+        assert_eq!(pinned(r#"{"project":"p"}"#), None, "a job from before #573");
     }
 
     #[test]
@@ -519,8 +631,8 @@ mod tests {
             Provider, VideoProject,
         };
 
-        use crate::scenes::tests::{GEMINI_KEY, Harness, wait_done};
         use crate::costs::BudgetConsent;
+        use crate::scenes::tests::{GEMINI_KEY, Harness, wait_done};
         use crate::{AiChoiceError, Bardo};
 
         const OPENAI_KEY: &str = "sk-proj-test-picture-key-0001";
@@ -534,7 +646,12 @@ mod tests {
         }
 
         /// Gives the project's channel its own picture model.
-        fn channel_draws_with(h: &Harness, app: &Bardo, project: &VideoProject, model: ImageModelRef) {
+        fn channel_draws_with(
+            h: &Harness,
+            app: &Bardo,
+            project: &VideoProject,
+            model: ImageModelRef,
+        ) {
             let mut channel = app
                 .channels()
                 .unwrap()
@@ -569,7 +686,10 @@ mod tests {
                 Err(AiChoiceError::NeedsKey(Provider::OpenAi))
             );
             let unknown = ImageModelRef::new(Provider::OpenAi, "dall-e-9").unwrap();
-            assert_eq!(app.set_picture_model(&unknown), Err(AiChoiceError::UnknownModel));
+            assert_eq!(
+                app.set_picture_model(&unknown),
+                Err(AiChoiceError::UnknownModel)
+            );
             assert_eq!(app.picture_model(), Ok(super::default_picture()));
 
             app.save_provider_key(Provider::OpenAi, OPENAI_KEY).unwrap();
@@ -591,22 +711,72 @@ mod tests {
 
             let requests = h.images.requests.lock().unwrap().clone();
             assert!(!requests.is_empty());
-            assert!(requests.iter().all(|request| request.model == fine().model()));
-            assert!(h.images.keys.lock().unwrap().iter().all(|key| key == OPENAI_KEY));
+            assert!(
+                requests
+                    .iter()
+                    .all(|request| request.model == fine().model())
+            );
+            assert!(
+                h.images
+                    .keys
+                    .lock()
+                    .unwrap()
+                    .iter()
+                    .all(|key| key == OPENAI_KEY)
+            );
             for scene in plan.scenes() {
                 let generation = &scene.image().unwrap().generation;
                 assert_eq!(generation.provider, Provider::OpenAi);
                 assert_eq!(generation.model, fine().model(), "the model that drew");
             }
-            let record = h
-                .db
-                .project_costs(project.id)
-                .unwrap()
-                .into_iter()
-                .find(|record| record.purpose == CostPurpose::SceneImage)
-                .unwrap();
+            let record =
+                h.db.project_costs(project.id)
+                    .unwrap()
+                    .into_iter()
+                    .find(|record| record.purpose == CostPurpose::SceneImage)
+                    .unwrap();
             assert_eq!(record.provider, Provider::OpenAi);
             assert_eq!(record.model, fine().model());
+        }
+
+        #[test]
+        fn a_queued_job_keeps_its_model_whatever_is_picked_after() {
+            let h = Harness::new();
+            let mut app = h.start();
+            app.save_provider_key(Provider::OpenAi, OPENAI_KEY).unwrap();
+            app.set_picture_model(&fine()).unwrap();
+            h.drawn_project(&app);
+            let job = app
+                .jobs()
+                .into_iter()
+                .find(|job| job.kind() == bardo_domain::JobKind::SceneImages)
+                .unwrap();
+            assert_eq!(super::pinned(job.payload()), Some(fine()));
+            app.set_picture_model(&pro()).unwrap();
+            // A retry or a resume of that job still draws with GPT Image.
+            assert_eq!(
+                app.pictures
+                    .pinned_or(job.payload(), || app.picture_model()),
+                Ok(fine())
+            );
+        }
+
+        #[test]
+        fn the_whole_videos_estimate_prices_and_asks_for_the_picture_models_key() {
+            let h = Harness::new();
+            let app = h.start();
+            let (project, _) = h.planned_project(&app);
+            let before = app.production(project.id).unwrap();
+            let economy = |view: &crate::production::ProductionView| {
+                view.estimate(bardo_domain::ProductionMode::Economy)
+                    .unwrap()
+                    .clone()
+            };
+            assert_eq!(economy(&before).missing_key, None);
+            channel_draws_with(&h, &app, &project, fine());
+            let after = app.production(project.id).unwrap();
+            assert_eq!(economy(&after).missing_key, Some(Provider::OpenAi));
+            assert!(economy(&after).remaining > economy(&before).remaining);
         }
 
         #[test]
@@ -623,8 +793,19 @@ mod tests {
             let finished = wait_done(&app, job);
             assert_eq!(finished.state(), JobState::Done, "{:?}", finished.failure());
             let requests = h.images.requests.lock().unwrap().clone();
-            assert!(requests.iter().all(|request| request.model == pro().model()));
-            assert!(h.images.keys.lock().unwrap().iter().all(|key| key == GEMINI_KEY));
+            assert!(
+                requests
+                    .iter()
+                    .all(|request| request.model == pro().model())
+            );
+            assert!(
+                h.images
+                    .keys
+                    .lock()
+                    .unwrap()
+                    .iter()
+                    .all(|key| key == GEMINI_KEY)
+            );
         }
 
         #[test]
@@ -681,4 +862,3 @@ mod tests {
         }
     }
 }
-

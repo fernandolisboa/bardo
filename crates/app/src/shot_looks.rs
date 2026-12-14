@@ -13,8 +13,8 @@
 use std::time::SystemTime;
 
 use bardo_domain::{
-    BackdropId, CostPurpose, ImageRequest, Job, JobFailure, JobId, JobKind,
-    ShotBackdropDrawing, ShotLook, VideoProjectId,
+    BackdropId, CostPurpose, ImageRequest, Job, JobFailure, JobId, JobKind, ShotBackdropDrawing,
+    ShotLook, VideoProjectId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -60,6 +60,7 @@ impl SceneHandler {
     /// waiting for the user's review. Run again, a job that already drew
     /// its backdrop draws nothing.
     pub(crate) fn draw_backdrop(&self, payload: &str, job: JobId) -> Result<(), JobFailure> {
+        let raw = payload;
         let payload: BackdropPayload = serde_json::from_str(payload)
             .map_err(|e| unexpected(format!("bad backdrop payload: {e}")))?;
         let project = VideoProjectId::from(
@@ -76,7 +77,7 @@ impl SceneHandler {
         }
         let pen = self
             .pictures
-            .pen(&*self.secrets, self.owner, Some(project))?;
+            .pen(&*self.secrets, self.owner, raw, Some(project))?;
         // No reference: no image of the product goes to a model.
         let request = ImageRequest {
             model: pen.model.model().to_owned(),
@@ -85,15 +86,19 @@ impl SceneHandler {
             references: Vec::new(),
         };
         let drawn = {
-            let _paying = self
-                .costs
-                .paying_for_project(job, &backdrop_call(&pen.model), project)?;
+            let _paying =
+                self.costs
+                    .paying_for_project(job, &backdrop_call(&pen.model), project)?;
             self.pictures.draw(&pen, &request)
         };
         let image = drawn.map_err(|failure| {
             // An answer that was lost may still have been billed.
-            self.costs
-                .record_failed_for_project(&failure, &backdrop_call(&pen.model), Some(job), project);
+            self.costs.record_failed_for_project(
+                &failure,
+                &backdrop_call(&pen.model),
+                Some(job),
+                project,
+            );
             JobFailure::new(
                 failure.kind.into(),
                 format!("{}: {}", pen.name(), failure.detail),
@@ -212,6 +217,7 @@ impl Bardo {
             aspect: self.video_format(&project)?.aspect().code().to_owned(),
         };
         let payload = serde_json::to_string(&payload).expect("a backdrop payload serializes");
+        let payload = crate::pictures::pin(payload, &picture);
         let job = Job::new(self.profile.id, JobKind::ShotBackdrop, payload);
         Ok(self.jobs.enqueue(job)?)
     }

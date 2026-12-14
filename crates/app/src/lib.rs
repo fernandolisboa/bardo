@@ -310,6 +310,7 @@ pub use persona_package::PackageError;
 pub use personas::{
     PersonaError, PersonaExport, VoiceList, VoiceListing, VoiceStatus, persona_package_folder,
 };
+pub use pictures::{PictureCatalog, PictureModelError, PictureOption};
 pub use place_catalog::{
     CatalogPlace, PlaceAnchor, PlaceBlock, PlaceNeed, PlaceState, settings_tab_name,
 };
@@ -382,7 +383,6 @@ pub use style_settings::{
 };
 pub use take_analysis::{AnalysisStatus, TakeAnalysisView};
 pub use templates::{TemplateError, TemplateInUse, default_template};
-pub use pictures::{PictureCatalog, PictureModelError, PictureOption};
 pub use text_choice::{
     AiChoice, AiChoiceError, OtherProviders, TextResearcher, TextWriter, main_models, model_name,
 };

@@ -981,8 +981,11 @@ impl ChannelsScreen {
                 .any(|offered| offered.id == *model)
         });
         // As the clip model: a retired picture model shows as the one that
-        // took its place (the app saves the channel that way).
-        self.picture_model = draft.picture_model.clone();
+        // took its place, and one nobody offers as the default.
+        self.picture_model = draft
+            .picture_model
+            .as_ref()
+            .and_then(|model| bardo.picture_model_now(model));
         self.caption_style.update(cx, |select, cx| {
             select.set_selected_value(&draft.caption_style, window, cx)
         });

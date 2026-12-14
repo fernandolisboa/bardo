@@ -504,20 +504,30 @@ mod tests {
             replacement: models[1].id.clone(),
         }];
         let in_force = |channel: Option<&ImageModelRef>, default: Option<&ImageModelRef>| {
-            picture_model_in_force(&models, &retired, channel, default).map(|now| now.model.id.clone())
+            picture_model_in_force(&models, &retired, channel, default)
+                .map(|now| now.model.id.clone())
         };
         assert_eq!(in_force(None, None), Ok(models[0].id.clone()));
-        assert_eq!(in_force(None, Some(&models[2].id)), Ok(models[2].id.clone()));
+        assert_eq!(
+            in_force(None, Some(&models[2].id)),
+            Ok(models[2].id.clone())
+        );
         assert_eq!(
             in_force(Some(&models[1].id), Some(&models[2].id)),
             Ok(models[1].id.clone())
         );
         // A retired choice reads as its replacement, as its provider names it.
-        assert_eq!(in_force(None, Some(&retired[0].id)), Ok(models[1].id.clone()));
+        assert_eq!(
+            in_force(None, Some(&retired[0].id)),
+            Ok(models[1].id.clone())
+        );
         // A choice nobody offers is the caller's to ask about: no other
         // model takes its place, not even the default.
         let gone = ImageModelRef::new(Provider::OpenAi, "gpt-image-1").unwrap();
-        assert_eq!(in_force(Some(&gone), Some(&models[2].id)), Err(gone.clone()));
+        assert_eq!(
+            in_force(Some(&gone), Some(&models[2].id)),
+            Err(gone.clone())
+        );
         assert_eq!(in_force(None, Some(&gone)), Err(gone));
     }
 

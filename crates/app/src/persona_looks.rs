@@ -20,12 +20,12 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, CostPurpose, ImageRequest, ImageShape, Job, JobFailure, JobFailureKind,
-    JobId, JobKind, LOOK_MAX_BYTES, LookAsset, LookAssetError, LookAssetKind, LookDescriptionError,
-    LookDrawing, LookImage, LookImageError, LookSource, PersonaId, PersonaLook, PersonaRepository,
-    ProfileId, Provider, RenderedPrompt, RepositoryError, SecretStore, Stop, TemplateKind,
-    TemplateUsed, TemplateValues, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort,
-    TextFormat, TextGenerator, TextRequest, look_description,
+    ApiKey, CostPurpose, ImageRequest, ImageShape, Job, JobFailure, JobFailureKind, JobId, JobKind,
+    LOOK_MAX_BYTES, LookAsset, LookAssetError, LookAssetKind, LookDescriptionError, LookDrawing,
+    LookImage, LookImageError, LookSource, PersonaId, PersonaLook, PersonaRepository, ProfileId,
+    Provider, RenderedPrompt, RepositoryError, SecretStore, Stop, TemplateKind, TemplateUsed,
+    TemplateValues, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat,
+    TextGenerator, TextRequest, look_description,
 };
 use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
@@ -240,6 +240,7 @@ pub(crate) struct PersonaLookHandler {
 
 impl JobHandler for PersonaLookHandler {
     fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
+        let raw = payload;
         let payload: DrawPayload = parse(payload)?;
         let persona: PersonaId = id(&payload.persona)?;
         if self.personas.get(persona).map_err(unexpected)?.is_none() {
@@ -268,7 +269,7 @@ impl JobHandler for PersonaLookHandler {
         if cx.should_stop() {
             return Ok(());
         }
-        let image = self.draw(&written.prompt, cx.id())?;
+        let image = self.draw(raw, &written.prompt, cx.id())?;
         // Stopped while drawing: the paid drawing is not put up for review.
         if cx.should_stop() {
             return Ok(());
@@ -382,8 +383,8 @@ impl PersonaLookHandler {
 
     /// The image provider's drawing of `prompt`, fitted to the look's
     /// limits, and the model that drew it.
-    fn draw(&self, prompt: &str, job: JobId) -> Result<(LookImage, String), JobFailure> {
-        let pen = self.pictures.pen(&*self.secrets, self.owner, None)?;
+    fn draw(&self, raw: &str, prompt: &str, job: JobId) -> Result<(LookImage, String), JobFailure> {
+        let pen = self.pictures.pen(&*self.secrets, self.owner, raw, None)?;
         let request = ImageRequest {
             model: pen.model.model().to_owned(),
             prompt: prompt.to_owned(),
@@ -633,7 +634,7 @@ impl Bardo {
         }
         let picture = self
             .picture_model()
-            .map_err(|_| LookError::PictureModelNotOffered)?;
+            .map_err(|error| error.or_repository(LookError::PictureModelNotOffered))?;
         for provider in [Provider::Claude, picture.provider()] {
             if self.key_state_for(found.owner_project, provider) == KeyState::NotSet {
                 return Err(LookError::MissingKey(provider));
@@ -646,8 +647,7 @@ impl Bardo {
             found.owner_project,
             &draw_calls(&rendered, &picture),
             consent,
-        )?
-        {
+        )? {
             return Err(LookError::OverBudget(estimate));
         }
         let payload = DrawPayload {
@@ -659,7 +659,11 @@ impl Bardo {
             prompt: rendered.prompt,
             owner_project: found.owner_project.map(|id| id.to_string()),
         };
-        let job = Job::new(self.profile.id, JobKind::PersonaLook, to_json(&payload));
+        let job = Job::new(
+            self.profile.id,
+            JobKind::PersonaLook,
+            crate::pictures::pin(to_json(&payload), &picture),
+        );
         Ok(self.jobs.enqueue(job)?)
     }
 
