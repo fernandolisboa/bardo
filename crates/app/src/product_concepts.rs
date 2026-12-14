@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, ConceptDrawing, CostPurpose, ImageGenerator, ImageRequest, ImageShape, Job, JobFailure,
+    ApiKey, ConceptDrawing, CostPurpose, ImageRequest, ImageShape, Job, JobFailure,
     JobFailureKind, JobId, JobKind, PRODUCT_IMAGE_MAX_BYTES, Product, ProductConcept, ProductId,
     ProductImageError, ProductImageId, ProductPicture, ProductRepository, ProfileId, Provider,
     RenderedPrompt, RepositoryError, SecretStore, Stop, TemplateKind, TemplateUsed, TemplateValues,
@@ -46,6 +46,9 @@ pub enum ConceptError {
     /// Drawing calls this provider, and no key is saved for it.
     #[error("no {0} key saved")]
     MissingKey(Provider),
+    /// The default picture model is no longer offered (#573).
+    #[error("the picture model is not offered")]
+    PictureModelNotOffered,
     /// A concept image is being drawn for the product.
     #[error("a concept image is already being drawn")]
     Busy,
@@ -70,7 +73,9 @@ impl ConceptError {
             ConceptError::Linked => Text::SharingLinkedReadOnly,
             ConceptError::NotOffered => Text::ConceptNotOffered,
             ConceptError::MissingKey(Provider::Claude) => Text::ConceptMissingClaudeKey,
+            ConceptError::MissingKey(Provider::OpenAi) => Text::PictureMissingOpenAiKey,
             ConceptError::MissingKey(_) => Text::ConceptMissingImageKey,
+            ConceptError::PictureModelNotOffered => Text::PictureModelNotOffered,
             ConceptError::Busy => Text::ConceptBusy,
             ConceptError::OverBudget(_) => Text::BudgetReachedTitle,
             ConceptError::NothingWaiting => Text::ConceptNothingWaiting,
@@ -182,16 +187,20 @@ fn image_prompt(prompt: &str) -> String {
 
 /// The calls one drawing makes: Claude writes the prompt from `rendered`,
 /// then the image provider draws it.
-fn draw_calls(rendered: &RenderedPrompt) -> [PlannedCall; 2] {
+fn draw_calls(
+    rendered: &RenderedPrompt,
+    picture: &bardo_domain::ImageModelRef,
+) -> [PlannedCall; 2] {
     [
         PlannedCall::new(Provider::Claude, CostPurpose::ProductConcept, 1)
             .with_prompt(&rendered.instructions, &rendered.prompt),
-        drawing_call(),
+        drawing_call(picture),
     ]
 }
 
-fn drawing_call() -> PlannedCall {
-    PlannedCall::new(Provider::Gemini, CostPurpose::ProductConcept, 1)
+/// The drawing, with `picture`, the picture model in force (#573).
+fn drawing_call(picture: &bardo_domain::ImageModelRef) -> PlannedCall {
+    crate::pictures::picture_call(picture, CostPurpose::ProductConcept, 1)
 }
 
 /// What the concept prompt template reads of the product: its brief as
@@ -217,7 +226,8 @@ pub(crate) struct ProductConceptHandler {
     pub(crate) owner: ProfileId,
     pub(crate) products: Arc<dyn ProductRepository>,
     pub(crate) text: Arc<dyn TextGenerator>,
-    pub(crate) images: Arc<dyn ImageGenerator>,
+    /// The picture model in force and the catalog that draws (#573).
+    pub(crate) pictures: crate::pictures::PictureChoice,
     pub(crate) media: Arc<dyn MediaEngine>,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
@@ -383,26 +393,29 @@ impl ProductConceptHandler {
     /// The image provider's drawing of `prompt` as a product picture, and
     /// the model that drew it. No reference image goes with it.
     fn draw(&self, prompt: &str, job: JobId) -> Result<(ProductPicture, String), JobFailure> {
-        let key = self.key(Provider::Gemini)?;
+        let pen = self.pictures.pen(&*self.secrets, self.owner, None)?;
         let request = ImageRequest {
-            model: crate::default_picture_model(&*self.images),
+            model: pen.model.model().to_owned(),
             prompt: image_prompt(prompt),
             shape: ImageShape::Portrait,
             references: Vec::new(),
         };
-        let paid_call = drawing_call();
+        let paid_call = drawing_call(&pen.model);
         let image = {
             let _paying = self.costs.paying(job, &paid_call, None, None)?;
-            self.images.generate(&key, &request).map_err(|failure| {
+            self.pictures.draw(&pen, &request).map_err(|failure| {
                 // An answer that was lost may still have been billed.
                 self.costs
                     .record_failed(&failure, &paid_call, Some(job), None, None);
-                JobFailure::new(failure.kind.into(), format!("Gemini: {}", failure.detail))
+                JobFailure::new(
+                    failure.kind.into(),
+                    format!("{}: {}", pen.name(), failure.detail),
+                )
             })
         }?;
         self.costs.record(
             PaidCall {
-                provider: Provider::Gemini,
+                provider: pen.provider(),
                 model: &image.model,
                 purpose: CostPurpose::ProductConcept,
                 usage: image.usage,
@@ -422,7 +435,10 @@ impl ProductConceptHandler {
             Err(error) => {
                 return Err(JobFailure::new(
                     JobFailureKind::UnexpectedAnswer,
-                    format!("Gemini: the drawing cannot be a product image ({error})"),
+                    format!(
+                        "{}: the drawing cannot be a product image ({error})",
+                        pen.name()
+                    ),
                 ));
             }
         };
@@ -512,7 +528,7 @@ impl Bardo {
             instructions: payload.instructions,
             prompt: payload.prompt,
         };
-        let [write, draw] = draw_calls(&rendered);
+        let [write, draw] = draw_calls(&rendered, &self.estimate_picture_model(None));
         Some(match prompt_left {
             true => vec![write, draw],
             false => vec![draw],
@@ -558,7 +574,10 @@ impl Bardo {
             concept: self.stored_concept(self.products.concept(product)),
             pending: self.stored_concept(self.products.pending_concept(product)),
             job: self.product_concept_job(product),
-            estimate: self.estimate_for(found.owner_project, &draw_calls(&rendered))?,
+            estimate: self.estimate_for(
+                found.owner_project,
+                &draw_calls(&rendered, &self.estimate_picture_model(None)),
+            )?,
         })
     }
 
@@ -580,7 +599,10 @@ impl Bardo {
         if self.work_busy(&Work::Concept(product.to_string())) {
             return Err(ConceptError::Busy);
         }
-        for provider in [Provider::Claude, Provider::Gemini] {
+        let picture = self
+            .picture_model()
+            .map_err(|_| ConceptError::PictureModelNotOffered)?;
+        for provider in [Provider::Claude, picture.provider()] {
             if self.key_state_for(found.owner_project, provider) == KeyState::NotSet {
                 return Err(ConceptError::MissingKey(provider));
             }
@@ -588,8 +610,11 @@ impl Bardo {
         let template =
             self.current_template_in(TemplateKind::ConceptPrompt, found.owner_project)?;
         let rendered = self.render_concept_prompt(&found, &template)?;
-        if let Err(estimate) =
-            self.check_budget_for(found.owner_project, &draw_calls(&rendered), consent)?
+        if let Err(estimate) = self.check_budget_for(
+            found.owner_project,
+            &draw_calls(&rendered, &picture),
+            consent,
+        )?
         {
             return Err(ConceptError::OverBudget(estimate));
         }
@@ -728,7 +753,7 @@ mod tests {
             pending.drawing.prompt,
             "A folding wooden loom, studio light"
         );
-        assert_eq!(pending.drawing.image_model, "nano-banana-fake");
+        assert_eq!(pending.drawing.image_model, bardo_ai::gemini::IMAGE_MODEL);
         // Not used while it waits.
         assert!(
             crate::ad_scenes::ad_product_images(h.db.as_ref(), product.id)

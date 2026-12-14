@@ -347,6 +347,7 @@ pub mod refs {
     pub const TEXT_PROVIDER: GuideRef = at("ai-providers", "text");
     pub const TEXT_MODEL: GuideRef = at("ai-providers", "model");
     pub const RESEARCH_PROVIDER: GuideRef = at("ai-providers", "research");
+    pub const PICTURE_MODEL: GuideRef = at("ai-providers", "pictures");
     pub const SETTINGS_INTERFACE_STYLE: GuideRef = at("settings", "interface-style");
     pub const SETTINGS_FOLLOW: GuideRef = at("settings", "follow");
     pub const SETTINGS_ACCENT: GuideRef = at("settings", "accent");
@@ -377,7 +378,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 188] = [
+    pub const ALL: [GuideRef; 189] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -547,6 +548,7 @@ pub mod refs {
         TEXT_PROVIDER,
         TEXT_MODEL,
         RESEARCH_PROVIDER,
+        PICTURE_MODEL,
         SETTINGS_INTERFACE_STYLE,
         SETTINGS_FOLLOW,
         SETTINGS_ACCENT,

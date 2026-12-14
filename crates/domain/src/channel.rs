@@ -5,6 +5,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::{
+    ImageModelRef,
     CaptionHighlight, CaptionStyle, ClipFit, ClipModelRef, ContentLanguage, Country, Market,
     MotionDefault, PersonaId, ProductionMode, ProfileId, ProjectId, RepositoryError, StretchLimit,
     StyleChoice, ThumbnailLook, Transition, VideoFormat,
@@ -61,6 +62,9 @@ pub struct ChannelDraft {
     /// The take model the channel's takes use unless a take picks another
     /// (#192); `None` uses the app's default.
     pub take_model: Option<ClipModelRef>,
+    /// The picture model the channel's pictures are drawn with (#573);
+    /// `None` uses the app's default picture model.
+    pub picture_model: Option<ImageModelRef>,
     /// How the captions of the channel's new projects look.
     pub caption_style: CaptionStyle,
     /// Whether the captions of the channel's new projects light the
@@ -136,6 +140,7 @@ pub struct ChannelDetails {
     default_persona: Option<PersonaId>,
     clip_model: Option<ClipModelRef>,
     take_model: Option<ClipModelRef>,
+    picture_model: Option<ImageModelRef>,
     caption_style: CaptionStyle,
     caption_highlight: CaptionHighlight,
     thumbnail_look: ThumbnailLook,
@@ -206,6 +211,7 @@ impl ChannelDetails {
             default_persona: draft.default_persona,
             clip_model: draft.clip_model,
             take_model: draft.take_model,
+            picture_model: draft.picture_model,
             caption_style: draft.caption_style,
             caption_highlight: draft.caption_highlight,
             thumbnail_look: draft.thumbnail_look,
@@ -263,6 +269,12 @@ impl ChannelDetails {
     /// Whether the provider offers the model is the app's to check.
     pub fn take_model(&self) -> Option<&ClipModelRef> {
         self.take_model.as_ref()
+    }
+
+    /// The channel's own picture model (#573); whether it is offered is
+    /// the app's to check.
+    pub fn picture_model(&self) -> Option<&ImageModelRef> {
+        self.picture_model.as_ref()
     }
 
     /// How the captions of the channel's new projects look.
@@ -366,6 +378,7 @@ impl From<&ChannelDetails> for ChannelDraft {
             default_persona: details.default_persona,
             clip_model: details.clip_model.clone(),
             take_model: details.take_model.clone(),
+            picture_model: details.picture_model.clone(),
             caption_style: details.caption_style,
             caption_highlight: details.caption_highlight,
             thumbnail_look: details.thumbnail_look,
@@ -569,6 +582,9 @@ mod tests {
             format: VideoFormat::Long,
             default_persona: Some(PersonaId::new()),
             clip_model: Some(ClipModelRef::new(crate::Provider::Higgsfield, "kling").unwrap()),
+            picture_model: Some(
+                ImageModelRef::new(crate::Provider::OpenAi, "gpt-image-2.6-flare/medium").unwrap(),
+            ),
             take_model: Some(
                 ClipModelRef::new(
                     crate::Provider::Higgsfield,

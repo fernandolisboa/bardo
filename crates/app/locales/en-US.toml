@@ -129,6 +129,9 @@ clip_model_default = "{model} (default)"
 clip_model_hint = "The model that animates this channel's scene images into clips, through Higgsfield, Kling or Google, in the production mode All animated, channel's model (the other modes pick their own). The default is that of the first provider with a key saved. Any scene can pick another."
 take_model = "Take model"
 take_model_hint = "The model that makes the persona perform each take of a capture, through Higgsfield, BytePlus ModelArk or Kling. Any take can pick another."
+picture_model = "Picture model"
+picture_model_default = "{model} (the default in Settings)"
+picture_model_hint = "The model that draws this channel's pictures: scene images, cast portraits, world pictures in its look, product backdrops and the thumbnail's background. Only models whose provider's key is saved can be picked. Left on the default, the channel follows Settings › API keys › Who does the AI work."
 caption_style = "Caption style"
 caption_style_hint = "How captions look in this channel's new projects. Each project can pick another in the editor."
 caption_highlight = "Spoken word"
@@ -167,6 +170,7 @@ needs_project = "No project is open. Open a project on the switcher, then add th
 persona_not_found = "That persona no longer exists. Pick another one."
 clip_model_not_offered = "That video model is no longer offered. Pick another one."
 take_model_not_offered = "That take model is no longer offered. Pick another one."
+picture_model_not_offered = "That picture model is no longer offered. Pick another one."
 
 [network_accounts]
 title = "Network accounts"
@@ -3140,6 +3144,10 @@ research_hint = "Who researches on the web for dossiers and product sheets: Clau
 research_google_not_offered = "Gemini doesn't research in Bardo: Google takes no limit on how much a research searches and reads, so its cost would have no ceiling."
 needs_key = "Save a {provider} key under API keys below first."
 not_saved = "Couldn't keep this choice. Try again."
+picture_label = "Picture model"
+picture_hint = "The model that draws every picture: scene images, cast portraits, world pictures, thumbnails' backgrounds, product backdrops and concepts, and narrators' looks. Nano Banana 2 is the default; Google's other Nano Banana models and OpenAI's GPT Image can be picked once their key is saved. A channel can pick its own. A picture job never changes model by itself: if the model can't draw, the job stops with the reason."
+picture_per_picture = "about {price} a picture"
+picture_needs_key = "Needs a {provider} key (Settings › API keys)"
 
 [ai_providers.text]
 claude = "Claude"
@@ -7543,3 +7551,7 @@ videos = "Videos"
 projects = "Projects"
 appearance = "Appearance"
 help = "Help"
+
+[pictures]
+missing_openai_key = "The picture model chosen here is OpenAI's: save an OpenAI key under Settings, or choose another picture model."
+not_offered = "The picture model chosen for this (the channel's, or the default under Settings) is no longer offered. Choose another, then try again."

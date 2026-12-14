@@ -109,6 +109,31 @@ pub fn current_image_model<'a>(
     })
 }
 
+/// The picture model a picture is drawn with (#573): the channel's own
+/// choice when it has one, else the user's default, else the catalog's
+/// first model, each read through [`current_image_model`]. `Err` names a
+/// saved choice that no provider offers, retired or not: the caller says
+/// so and asks, and nothing is drawn with another model by itself.
+pub fn picture_model_in_force<'a>(
+    models: &'a [ImageModel],
+    retired: &'a [RetiredImageModel],
+    channel: Option<&ImageModelRef>,
+    default: Option<&ImageModelRef>,
+) -> Result<CurrentImageModel<'a>, ImageModelRef> {
+    match channel.or(default) {
+        Some(saved) => current_image_model(models, retired, saved).ok_or_else(|| saved.clone()),
+        None => models
+            .first()
+            .map(|model| CurrentImageModel {
+                model,
+                replaces: None,
+            })
+            .ok_or_else(|| {
+                ImageModelRef::new(crate::Provider::Gemini, "none").expect("a valid model name")
+            }),
+    }
+}
+
 /// The file format of a generated image.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ImageFormat {
@@ -464,6 +489,36 @@ mod tests {
         let id = ImageModelRef::new(Provider::Gemini, " gemini-3-pro-image ").unwrap();
         assert_eq!(id.model(), "gemini-3-pro-image");
         assert_eq!(id.to_string(), "gemini:gemini-3-pro-image");
+    }
+
+    #[test]
+    fn the_channels_choice_leads_then_the_default_then_the_catalogs_first() {
+        let models = vec![
+            model(Provider::Gemini, "gemini-3.1-flash-image"),
+            model(Provider::Gemini, "gemini-3-pro-image"),
+            model(Provider::OpenAi, "gpt-image-2.6-flare/medium"),
+        ];
+        let retired = vec![RetiredImageModel {
+            id: ImageModelRef::new(Provider::Gemini, "gemini-3-pro-image-preview").unwrap(),
+            name: "Nano Banana Pro Preview".to_owned(),
+            replacement: models[1].id.clone(),
+        }];
+        let in_force = |channel: Option<&ImageModelRef>, default: Option<&ImageModelRef>| {
+            picture_model_in_force(&models, &retired, channel, default).map(|now| now.model.id.clone())
+        };
+        assert_eq!(in_force(None, None), Ok(models[0].id.clone()));
+        assert_eq!(in_force(None, Some(&models[2].id)), Ok(models[2].id.clone()));
+        assert_eq!(
+            in_force(Some(&models[1].id), Some(&models[2].id)),
+            Ok(models[1].id.clone())
+        );
+        // A retired choice reads as its replacement, as its provider names it.
+        assert_eq!(in_force(None, Some(&retired[0].id)), Ok(models[1].id.clone()));
+        // A choice nobody offers is the caller's to ask about: no other
+        // model takes its place, not even the default.
+        let gone = ImageModelRef::new(Provider::OpenAi, "gpt-image-1").unwrap();
+        assert_eq!(in_force(Some(&gone), Some(&models[2].id)), Err(gone.clone()));
+        assert_eq!(in_force(None, Some(&gone)), Err(gone));
     }
 
     #[test]

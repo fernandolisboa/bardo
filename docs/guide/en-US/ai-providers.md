@@ -6,9 +6,9 @@ group: getting-started
 
 # Choose who does the AI work
 
-Bardo writes all its text with one provider: video ideas, scripts, scene plans, prompts, titles and descriptions, the scene chat and the answers of Ask Bardo. **Claude** is the default. If you already pay **OpenAI** or **Google**, either can write instead, with your own key. Research on the web, for [dossiers](dossier.md) and [product sheets](products.md), is a choice of its own.
+Bardo writes all its text with one provider: video ideas, scripts, scene plans, prompts, titles and descriptions, the scene chat and the answers of Ask Bardo. **Claude** is the default. If you already pay **OpenAI** or **Google**, either can write instead, with your own key. Research on the web, for [dossiers](dossier.md) and [product sheets](products.md), is a choice of its own, and so is the model that draws every picture.
 
-Both choices are in [Settings › API keys](bardo:go/settings/keys), under **Who does the AI work**. Until you change them, nothing changes.
+These choices are in [Settings › API keys](bardo:go/settings/keys), under **Who does the AI work**. Until you change them, nothing changes.
 
 <a id="text"></a>
 ## Text
@@ -45,6 +45,19 @@ The quick model answers the short questions of Ask Bardo when you picked the qui
 - **Gemini** is listed but can't be picked: Google takes no limit on how many searches a research runs or how much of each page it reads, so a research there would have no ceiling on its cost.
 
 Choosing who writes never changes who researches, and the other way round. A dossier pass researches with the research provider, then the text provider writes up what it found, so both keys must be saved.
+
+<a id="pictures"></a>
+## Picture model
+
+**Picture model** ([show me](bardo:show/settings/keys#picture-model)) picks the model that draws every picture: scene images and the cast's portraits, world pictures, thumbnails' backgrounds, product backdrops and concepts, and narrators' looks.
+
+- **Nano Banana 2**, Google's, is the default, paid from your [Gemini key](get-api-keys.md#gemini).
+- Google's other **Nano Banana** models (3, and Pro, which reads up to 14 reference pictures) are paid from the same key.
+- OpenAI's **GPT Image** models, at standard or fine quality, are paid from your [OpenAI key](get-api-keys.md#openai).
+
+The menu shows what one scene picture costs with each model. A model whose provider's key is not saved is listed and can't be picked: it says which key to save. A [channel](channels.md#defaults) can pick its own model, which its videos draw with instead of this one.
+
+A picture job never changes model by itself. It draws with the model in force when it starts, paid with that model's key; without the key, it stops and says which one to save. A model its provider retires draws as the one the provider names in its place; a choice no provider offers any more stops the job with that reason until you pick another. [Costs](costs.md) and each picture's details name the model that drew it, and the estimate before each job prices the model it will use.
 
 <a id="failures"></a>
 ## When a provider fails

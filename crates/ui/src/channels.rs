@@ -279,6 +279,8 @@ pub struct ChannelsScreen {
     /// The picked clip and take models; `None` follows the default.
     clip_model: Option<ClipModelRef>,
     take_model: Option<ClipModelRef>,
+    /// The channel's own picture model (#573); `None` follows Settings.
+    picture_model: Option<bardo_app::bardo_domain::ImageModelRef>,
     /// The depth its dossiers are researched at; `None` follows Settings
     /// (#436).
     research_depth: Option<ResearchDepth>,
@@ -462,6 +464,7 @@ impl ChannelsScreen {
             persona,
             clip_model: None,
             take_model: None,
+            picture_model: None,
             research_depth: None,
             caption_style,
             caption_highlight,
@@ -977,6 +980,9 @@ impl ChannelsScreen {
                 .iter()
                 .any(|offered| offered.id == *model)
         });
+        // As the clip model: a retired picture model shows as the one that
+        // took its place (the app saves the channel that way).
+        self.picture_model = draft.picture_model.clone();
         self.caption_style.update(cx, |select, cx| {
             select.set_selected_value(&draft.caption_style, window, cx)
         });
@@ -1104,6 +1110,7 @@ impl ChannelsScreen {
             default_persona: self.persona.read(cx).selected_value().copied().flatten(),
             clip_model: self.clip_model.clone(),
             take_model: self.take_model.clone(),
+            picture_model: self.picture_model.clone(),
             caption_style: self
                 .caption_style
                 .read(cx)
@@ -1352,6 +1359,36 @@ impl ChannelsScreen {
         )
     }
 
+    /// The channel's picture model (#573): the default in Settings, or
+    /// one of the models whose provider's key is saved.
+    fn picture_picker(&self, cx: &mut Context<Self>) -> AnyElement {
+        let screen = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        let options = bardo.picture_options();
+        let default = bardo
+            .picture_model()
+            .ok()
+            .or_else(|| options.first().map(|option| option.model.id.clone()));
+        let mut picker = crate::picture_picker::PicturePicker::new(
+            "channel-picture-model",
+            options,
+            self.picture_model.clone(),
+            Rc::new(move |model, _, cx| {
+                let _ = screen.update(cx, |this, cx| {
+                    this.picture_model = model;
+                    if matches!(this.notice, Some(Notice::Saved)) {
+                        this.notice = None;
+                    }
+                    cx.notify();
+                });
+            }),
+        );
+        if let Some(default) = default {
+            picker = picker.follow(Text::ChannelPictureModelDefault, default);
+        }
+        picker.render(bardo)
+    }
+
     /// Whether the form holds something the saved channel does not:
     /// *Save* leads while it does.
     fn changed(&self, cx: &App) -> bool {
@@ -1362,6 +1399,7 @@ impl ChannelsScreen {
     /// sight.
     fn form(&self, window: &Window, cx: &mut Context<Self>) -> (Form, AnyElement) {
         let (clip_picker, take_picker) = self.model_pickers(cx);
+        let picture_picker = self.picture_picker(cx);
         let project = self.render_project(cx);
         let changed = self.changed(cx);
         let stretches = self.clip_fit.read(cx).selected_value() == Some(&ClipFit::Stretch);
@@ -1526,6 +1564,15 @@ impl ChannelsScreen {
                             .info(info(
                                 "channel-clip-model-info",
                                 Text::ChannelClipModelHint,
+                                guide::refs::CHANNELS_DEFAULTS,
+                            ))
+                            .wide(),
+                    )
+                    .field(
+                        FormField::new(tr(bardo, Text::ChannelPictureModel), picture_picker)
+                            .info(info(
+                                "channel-picture-model-info",
+                                Text::ChannelPictureModelHint,
                                 guide::refs::CHANNELS_DEFAULTS,
                             ))
                             .wide(),

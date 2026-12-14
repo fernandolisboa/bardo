@@ -27,6 +27,9 @@ pub enum ChannelError {
     /// The chosen take model is not one the providers offer.
     #[error("take model not offered")]
     TakeModelNotOffered,
+    /// The chosen picture model is not one the providers offer (#573).
+    #[error("picture model not offered")]
+    PictureModelNotOffered,
     /// *No project* is open while the profile has projects: a new channel
     /// has no project to join.
     #[error("no project is open")]
@@ -46,6 +49,7 @@ impl ChannelError {
             ChannelError::PersonaNotFound => Some(Text::ChannelPersonaNotFound),
             ChannelError::ClipModelNotOffered => Some(Text::ChannelClipModelNotOffered),
             ChannelError::TakeModelNotOffered => Some(Text::ChannelTakeModelNotOffered),
+            ChannelError::PictureModelNotOffered => Some(Text::ChannelPictureModelNotOffered),
             ChannelError::NeedsProject => Some(Text::ChannelNeedsProject),
             ChannelError::Repository(_) => Some(Text::ChannelNotSaved),
         }
@@ -79,6 +83,11 @@ impl Bardo {
     /// settings file may still name one its provider has since retired.
     fn with_current_clip_model(&self, mut draft: ChannelDraft) -> ChannelDraft {
         draft.clip_model = draft.clip_model.map(|model| self.clip_model_now(&model));
+        // A retired picture model reads as the one in its place (#573); one
+        // nobody offers stays, and is refused when the channel is saved.
+        draft.picture_model = draft
+            .picture_model
+            .map(|model| self.picture_model_now(&model).unwrap_or(model));
         draft
     }
 
@@ -198,7 +207,12 @@ impl Bardo {
     fn ensure_offered_take_model(&self, details: &ChannelDetails) -> Result<(), ChannelError> {
         match details.take_model() {
             Some(model) if !self.offers_take_model(model) => Err(ChannelError::TakeModelNotOffered),
-            _ => Ok(()),
+            _ => match details.picture_model() {
+                Some(model) if !self.offers_picture_model(model) => {
+                    Err(ChannelError::PictureModelNotOffered)
+                }
+                _ => Ok(()),
+            },
         }
     }
 
@@ -316,6 +330,7 @@ mod tests {
             default_persona: None,
             clip_model: None,
             take_model: None,
+            picture_model: None,
             caption_style: Default::default(),
             caption_highlight: Default::default(),
             transition: Default::default(),

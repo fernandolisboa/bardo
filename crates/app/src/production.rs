@@ -848,7 +848,7 @@ mod tests {
         let nameless = PlannedCall::new(Provider::Kling, CostPurpose::SceneClip, 1)
             .with_model("nameless-9")
             .with_video_seconds(5);
-        let priced = crate::scenes::images_call(2);
+        let priced = crate::scenes::images_call(&crate::pictures::default_picture(), 2);
 
         // No cap and no budget, and it still asks: its price is unknown.
         let estimate = app

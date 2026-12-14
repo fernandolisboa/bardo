@@ -4,6 +4,20 @@ What changed in each version of Bardo, newest first. Each version is a
 [release on GitHub](https://github.com/fernandolisboa/bardo/releases) with the
 installer, and its notes there are the section below.
 
+## Unreleased
+
+### Pictures
+
+- **Choose the picture model** (#573): **Picture model**, under *Who does
+  the AI work* in Settings › API keys, picks the model that draws every
+  picture: Nano Banana 2 (the default), Nano Banana 3 or Pro on your
+  Gemini key, or OpenAI's GPT Image at standard or fine quality on your
+  OpenAI key. The menu shows what a picture costs with each one; a model
+  whose key is not saved says which key it needs. A channel can pick its
+  own, beside its video model. A picture job never changes model by
+  itself, and Costs and each picture's details name the model that drew
+  it.
+
 ## 0.6.0
 
 ### Search

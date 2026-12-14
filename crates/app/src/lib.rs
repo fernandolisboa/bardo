@@ -73,6 +73,7 @@ mod performed_takes;
 mod persona_looks;
 mod persona_package;
 mod personas;
+mod pictures;
 mod place_catalog;
 mod placements;
 mod plans;
@@ -381,6 +382,7 @@ pub use style_settings::{
 };
 pub use take_analysis::{AnalysisStatus, TakeAnalysisView};
 pub use templates::{TemplateError, TemplateInUse, default_template};
+pub use pictures::{PictureCatalog, PictureModelError, PictureOption};
 pub use text_choice::{
     AiChoice, AiChoiceError, OtherProviders, TextResearcher, TextWriter, main_models, model_name,
 };
@@ -778,7 +780,8 @@ pub struct Providers {
     /// A capture's speech in the user's own voice, cleaned (ElevenLabs
     /// Voice Isolator).
     pub voice_isolator: Arc<dyn VoiceIsolator>,
-    /// Scene images (Nano Banana, through the Gemini API).
+    /// Pictures: every picture provider's models as one catalog (#573),
+    /// Google's Nano Banana models first (the default), then OpenAI's.
     pub images: Arc<dyn ImageGenerator>,
     /// The video's music (ElevenLabs Music).
     pub music: Arc<dyn MusicGenerator>,
@@ -861,7 +864,7 @@ impl Providers {
             transcriber: Arc::new(bardo_ai::ElevenLabsTranscription::new()),
             voice_changer: Arc::new(bardo_ai::ElevenLabsVoiceChanger::new()),
             voice_isolator: Arc::new(bardo_ai::ElevenLabsVoiceIsolator::new()),
-            images: Arc::new(bardo_ai::GeminiImages::new()),
+            images: Arc::new(pictures::PictureCatalog::live()),
             music: Arc::new(bardo_ai::ElevenLabsMusic::new()),
             clips: vec![
                 Arc::new(bardo_ai::HiggsfieldClips::new()),
@@ -914,17 +917,6 @@ impl Providers {
             }),
         }
     }
-}
-
-/// The picture model every picture job draws with: the image provider's
-/// default, until the user can choose another (#573). Empty when the
-/// provider offers none, which the provider then refuses before sending.
-pub(crate) fn default_picture_model(images: &dyn ImageGenerator) -> String {
-    images
-        .models()
-        .first()
-        .map(|model| model.id.model().to_owned())
-        .unwrap_or_default()
 }
 
 /// GitHub's releases. A debug build reads `BARDO_RELEASES_API` for another
@@ -1030,6 +1022,8 @@ pub struct Bardo {
     claude_plan: claude_plan::ClaudePlanCard,
     /// Which way Claude text goes, shared with the jobs (#548).
     claude_route: claude_route::ClaudeRouteHandle,
+    /// The picture model in force, shared with the jobs (#573).
+    pictures: pictures::PictureChoice,
     tours: TourBook,
     profile: UserProfile,
     catalog: Catalog,
@@ -1204,11 +1198,7 @@ impl Bardo {
         );
         // Every feature writes through the route; research on the web
         // stays on the key whatever the route (#550, ADR-0060 §1).
-        claude_route.choice.set(text_choice::AiChoice {
-            text: profile.text_provider,
-            text_model: profile.text_model.clone(),
-            research: profile.research_provider,
-        });
+        claude_route.choice.set(text_choice::AiChoice::of(&profile));
         providers.text = Arc::new(claude_route::RoutedText {
             api: Arc::clone(&providers.text),
             claude: Arc::clone(&providers.claude_code),
@@ -1435,10 +1425,16 @@ impl Bardo {
             in_use: staged_in_use,
             world: world_book.clone(),
         };
+        let pictures = pictures::PictureChoice {
+            images: Arc::clone(&providers.images),
+            choice: claude_route.choice.clone(),
+            themes: Arc::clone(&themes),
+            channels: Arc::clone(&channels),
+        };
         let world_picture_handler = world::WorldPictureHandler {
             owner: profile.id,
             book: world_book.clone(),
-            images: Arc::clone(&providers.images),
+            pictures: pictures.clone(),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
@@ -1452,7 +1448,7 @@ impl Bardo {
             narrations: Arc::clone(&narrations),
             files: Arc::clone(&files),
             text: Arc::clone(&providers.text),
-            images: Arc::clone(&providers.images),
+            pictures: pictures.clone(),
             media: Arc::clone(&providers.media),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
@@ -1542,7 +1538,7 @@ impl Bardo {
             thumbnails: Arc::clone(&thumbnails),
             files: Arc::clone(&files),
             text: Arc::clone(&providers.text),
-            images: Arc::clone(&providers.images),
+            pictures: pictures.clone(),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
@@ -1550,7 +1546,7 @@ impl Bardo {
             owner: profile.id,
             personas: Arc::clone(&personas),
             text: Arc::clone(&providers.text),
-            images: Arc::clone(&providers.images),
+            pictures: pictures.clone(),
             media: Arc::clone(&providers.media),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
@@ -1595,7 +1591,7 @@ impl Bardo {
             owner: profile.id,
             products: Arc::clone(&products),
             text: Arc::clone(&providers.text),
-            images: Arc::clone(&providers.images),
+            pictures: pictures.clone(),
             media: Arc::clone(&providers.media),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
@@ -1874,6 +1870,7 @@ impl Bardo {
             plan_book,
             claude_plan: claude_card,
             claude_route,
+            pictures,
             claude_code: providers.claude_code,
             tours,
             profile,
@@ -3146,6 +3143,8 @@ pub(crate) mod testing {
         pub(crate) oversized: std::sync::atomic::AtomicBool,
         /// What every drawing comes back as instead, when set.
         pub(crate) drawing: Mutex<Option<Vec<u8>>>,
+        /// The key each drawing was paid with, in order.
+        pub(crate) keys: Mutex<Vec<String>>,
     }
 
     impl FakeImages {
@@ -3174,22 +3173,23 @@ pub(crate) mod testing {
             Provider::Gemini
         }
 
+        /// Both providers' catalogs, as the live [`PictureCatalog`] lists
+        /// them: Google's first, so the catalog's default is Nano Banana 2.
         fn models(&self) -> Vec<bardo_domain::ImageModel> {
-            bardo_ai::gemini::image_models()
+            let mut models = bardo_ai::gemini::image_models();
+            models.extend(bardo_ai::openai_images::image_models());
+            models
         }
 
         fn generate(
             &self,
-            _key: &ApiKey,
+            key: &ApiKey,
             request: &ImageRequest,
         ) -> Result<GeneratedImage, ProviderFailure> {
-            // Every picture job draws with the provider's default until the
-            // user can choose a model (#573): the request it always sent.
-            assert_eq!(
-                request.model,
-                bardo_ai::gemini::IMAGE_MODEL,
-                "a picture job drew with another model than the default"
-            );
+            // A job only ever sends a model the catalog offers (#573).
+            bardo_domain::model_takes(&self.models(), request)
+                .expect("a picture job sent a model nobody offers");
+            self.keys.lock().unwrap().push(key.expose().to_owned());
             let delay = *self.delay.lock().unwrap();
             std::thread::sleep(delay);
             self.requests.lock().unwrap().push(request.clone());
@@ -3222,7 +3222,9 @@ pub(crate) mod testing {
             Ok(GeneratedImage {
                 bytes,
                 format: ImageFormat::Png,
-                model: "nano-banana-fake".into(),
+                // Answers under the provider's own name for the model, as
+                // OpenAI's leaves out the quality.
+                model: request.model.split('/').next().unwrap_or_default().into(),
                 usage: bardo_domain::Metered {
                     input_tokens: 12,
                     output_tokens: 210,

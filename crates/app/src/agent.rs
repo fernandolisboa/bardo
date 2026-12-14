@@ -232,13 +232,10 @@ impl Bardo {
                     ..
                 },
             )) if saved.id == self.profile.id => {
-                // Who does the AI work may have changed in the window since
-                // the agent started (#570): its jobs follow the saved choice.
-                self.claude_route.choice.set(crate::AiChoice {
-                    text: saved.text_provider,
-                    text_model: saved.text_model,
-                    research: saved.research_provider,
-                });
+                // Who does the AI work, and the picture model (#573), may
+                // have changed in the window since the agent started
+                // (#570): its jobs follow the saved choice.
+                self.claude_route.choice.set(crate::AiChoice::of(&saved));
             }
             Ok(_) => return false,
             Err(error) => {

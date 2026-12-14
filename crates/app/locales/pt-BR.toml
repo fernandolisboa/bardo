@@ -129,6 +129,9 @@ clip_model_default = "{model} (padrão)"
 clip_model_hint = "O modelo que anima as imagens das cenas deste canal em clipes, pelo Higgsfield, pelo Kling ou pelo Google, no modo de produção Tudo animado, modelo do canal (os outros modos escolhem o seu). O padrão é o do primeiro provedor com chave salva. Qualquer cena pode escolher outro."
 take_model = "Modelo de tomada"
 take_model_hint = "O modelo que faz a persona interpretar cada tomada de uma captura, pelo Higgsfield, pelo BytePlus ModelArk ou pelo Kling. Qualquer tomada pode escolher outro."
+picture_model = "Modelo de imagem"
+picture_model_default = "{model} (o padrão das Configurações)"
+picture_model_hint = "O modelo que desenha as imagens deste canal: imagens das cenas, retratos do elenco, imagens do mundo no visual dele, fundos de produto e o fundo da miniatura. Só dá para escolher modelos cujo provedor tem chave salva. No padrão, o canal segue Configurações › Chaves de API › Quem faz o trabalho de IA."
 caption_style = "Estilo de legenda"
 caption_style_hint = "Como as legendas aparecem nos novos projetos deste canal. Cada projeto pode escolher outro no editor."
 caption_highlight = "Palavra falada"
@@ -167,6 +170,7 @@ needs_project = "Nenhum projeto está aberto. Abra um projeto no seletor e adici
 persona_not_found = "Essa persona não existe mais. Escolha outra."
 clip_model_not_offered = "Esse modelo de vídeo não é mais oferecido. Escolha outro."
 take_model_not_offered = "Esse modelo de tomada não é mais oferecido. Escolha outro."
+picture_model_not_offered = "Esse modelo de imagem não é mais oferecido. Escolha outro."
 
 [network_accounts]
 title = "Contas de rede"
@@ -3139,6 +3143,10 @@ research_hint = "Quem pesquisa na web para dossiês e fichas de produto: o Claud
 research_google_not_offered = "O Gemini não pesquisa no Bardo: o Google não aceita limite de quanto uma pesquisa busca e lê, então o custo dela não teria teto."
 needs_key = "Salve primeiro uma chave para {provider} em Chaves de API, abaixo."
 not_saved = "Não deu para guardar essa escolha. Tente de novo."
+picture_label = "Modelo de imagem"
+picture_hint = "O modelo que desenha todas as imagens: imagens das cenas, retratos do elenco, imagens do mundo, fundos de miniatura, fundos e conceitos de produto e os visuais dos narradores. O Nano Banana 2 é o padrão; os outros modelos Nano Banana do Google e o GPT Image da OpenAI podem ser escolhidos depois que a chave deles estiver salva. Cada canal pode escolher o seu. Um trabalho de imagem nunca troca de modelo sozinho: se o modelo não puder desenhar, o trabalho para e diz o motivo."
+picture_per_picture = "cerca de {price} por imagem"
+picture_needs_key = "Precisa de uma chave da {provider} (Configurações › Chaves de API)"
 
 [ai_providers.text]
 claude = "Claude"
@@ -7542,3 +7550,7 @@ videos = "Vídeos"
 projects = "Projetos"
 appearance = "Aparência"
 help = "Ajuda"
+
+[pictures]
+missing_openai_key = "O modelo de imagem escolhido aqui é da OpenAI: salve uma chave da OpenAI em Configurações ou escolha outro modelo de imagem."
+not_offered = "O modelo de imagem escolhido para isto (o do canal ou o padrão das Configurações) não é mais oferecido. Escolha outro e tente de novo."

@@ -343,6 +343,7 @@ pub use help_question::{
 pub use image::{
     CurrentImageModel, GeneratedImage, ImageFormat, ImageGenerator, ImageModel, ImageModelRef,
     ImageRequest, ImageShape, ReferenceImage, RetiredImageModel, current_image_model,
+    picture_model_in_force,
     image_declares_transparency, image_dimensions, model_takes, shape_of,
 };
 pub use job::{

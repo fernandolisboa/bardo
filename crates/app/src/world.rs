@@ -25,8 +25,8 @@ use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, CastMember, CastRecord, ChannelRepository, CostPurpose, FolderPlaces, FolderRepository,
-    GLOBAL_DIR, Generation, GenerationId, ImageGenerator, ImageRequest, Job, JobFailure,
+    CastMember, CastRecord, ChannelRepository, CostPurpose, FolderPlaces, FolderRepository,
+    GLOBAL_DIR, Generation, GenerationId, ImageRequest, Job, JobFailure,
     JobFailureKind, JobId, JobKind, Look, PictureOrigin, PictureProvenance, ProfileId,
     ProjectFiles, ProjectId, ProjectRepository, Provider, ReferencePicture, ReferencePictureId,
     RepositoryError, SceneImage, ScenePlan, ScenePrompt, SecretStore, TokenUsage, VideoLook,
@@ -768,8 +768,13 @@ pub enum WorldError {
     /// No picture waits for review.
     #[error("nothing waiting")]
     NothingWaiting,
+    /// The picture model's provider has no key.
     #[error("missing key")]
-    MissingKey,
+    MissingKey(Provider),
+    /// The picture model saved for the look's channel, or the default, is
+    /// no longer offered (#573).
+    #[error("the picture model is not offered")]
+    PictureModelNotOffered,
     /// The owner's folder cannot be reached: nothing is drawn or kept.
     #[error("the folder cannot be reached")]
     FolderNotFound,
@@ -804,7 +809,9 @@ impl WorldError {
             WorldError::RealPerson => Text::DossierWorldRealPerson,
             WorldError::DossierBusy => Text::DossierBusy,
             WorldError::NothingWaiting => Text::WorldPictureNothingWaiting,
-            WorldError::MissingKey => Text::WorldPictureMissingKey,
+            WorldError::MissingKey(Provider::OpenAi) => Text::PictureMissingOpenAiKey,
+            WorldError::MissingKey(_) => Text::WorldPictureMissingKey,
+            WorldError::PictureModelNotOffered => Text::PictureModelNotOffered,
             WorldError::FolderNotFound => Text::FolderNotFound,
             WorldError::OverBudget(_) => Text::WorldPictureOverBudget,
             WorldError::NotConfirmed => Text::WorldImportNotConfirmed,
@@ -928,9 +935,9 @@ impl PicturePayload {
     }
 }
 
-/// One picture drawn from the World screen.
-fn picture_call() -> PlannedCall {
-    PlannedCall::new(Provider::Gemini, CostPurpose::WorldPicture, 1)
+/// One picture drawn from the World screen with `model` (#573).
+fn picture_call(model: &bardo_domain::ImageModelRef) -> PlannedCall {
+    crate::pictures::picture_call(model, CostPurpose::WorldPicture, 1)
 }
 
 /// Draws a character's picture from the World screen (`JobKind::WorldPicture`):
@@ -938,18 +945,10 @@ fn picture_call() -> PlannedCall {
 pub(crate) struct WorldPictureHandler {
     pub(crate) owner: ProfileId,
     pub(crate) book: WorldBook,
-    pub(crate) images: Arc<dyn ImageGenerator>,
+    /// The picture model in force and the catalog that draws (#573).
+    pub(crate) pictures: crate::pictures::PictureChoice,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
-}
-
-impl WorldPictureHandler {
-    fn key(&self) -> Result<ApiKey, JobFailure> {
-        self.secrets
-            .get(self.owner, Provider::Gemini)
-            .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
-            .ok_or_else(|| JobFailure::new(JobFailureKind::MissingKey, "no gemini key is saved"))
-    }
 }
 
 impl JobHandler for WorldPictureHandler {
@@ -982,28 +981,38 @@ impl JobHandler for WorldPictureHandler {
                 format!("the world folder {} cannot be reached", folder.display()),
             ));
         }
-        let key = self.key()?;
+        // In a channel's look, the channel's picture model draws it.
+        let channel = payload
+            .channel
+            .as_deref()
+            .map(id::<bardo_domain::ChannelId>)
+            .transpose()?;
+        let model = self.pictures.in_force_for_channel(channel)?;
+        let pen = crate::pictures::PictureChoice::pen_with(&*self.secrets, self.owner, model)?;
         if cx.should_stop() {
             return Ok(());
         }
         let request = ImageRequest {
-            model: crate::default_picture_model(&*self.images),
+            model: pen.model.model().to_owned(),
             prompt: payload.prompt.clone(),
             shape: found.kind.picture_shape(),
             references: Vec::new(),
         };
-        let call = picture_call();
+        let call = picture_call(&pen.model);
         let image = {
             let _paying = self.costs.paying(job, &call, None, None)?;
-            self.images.generate(&key, &request).map_err(|failure| {
+            self.pictures.draw(&pen, &request).map_err(|failure| {
                 self.costs
                     .record_failed(&failure, &call, Some(job), None, None);
-                JobFailure::new(failure.kind.into(), format!("Gemini: {}", failure.detail))
+                JobFailure::new(
+                    failure.kind.into(),
+                    format!("{}: {}", pen.name(), failure.detail),
+                )
             })
         }?;
         self.costs.record_for_owner(
             PaidCall {
-                provider: Provider::Gemini,
+                provider: pen.provider(),
                 model: &image.model,
                 purpose: CostPurpose::WorldPicture,
                 usage: image.usage,
@@ -1033,7 +1042,7 @@ impl JobHandler for WorldPictureHandler {
                     look,
                     file,
                     provenance: PictureProvenance {
-                        provider: Some(Provider::Gemini),
+                        provider: Some(pen.provider()),
                         model: image.model,
                         prompt: payload.prompt,
                         generated_at: SystemTime::now(),
@@ -1399,7 +1408,7 @@ impl Bardo {
 
     /// What drawing one picture costs, as the World screen shows it.
     pub fn world_picture_estimate(&self) -> Result<SpendEstimate, WorldError> {
-        Ok(self.estimate(&[picture_call()])?)
+        Ok(self.estimate(&[picture_call(&self.estimate_picture_model(None))])?)
     }
 
     /// Starts a job that draws the character's picture for `look`; it waits
@@ -1426,14 +1435,18 @@ impl Bardo {
             .channel()
             .and_then(|channel| self.project_of_channel(channel))
             .or(character.owner_project);
-        if self.key_state_for(work, Provider::Gemini) == crate::KeyState::NotSet {
-            return Err(WorldError::MissingKey);
+        let picture = self
+            .pictures
+            .in_force_for_channel(look.channel())
+            .map_err(|_| WorldError::PictureModelNotOffered)?;
+        if self.key_state_for(work, picture.provider()) == crate::KeyState::NotSet {
+            return Err(WorldError::MissingKey(picture.provider()));
         }
         let folder = self.world_book.folder(character.owner_project);
         if !self.world_book.files.reachable(&folder) {
             return Err(WorldError::FolderNotFound);
         }
-        if let Err(estimate) = self.check_budget_for(work, &[picture_call()], consent)? {
+        if let Err(estimate) = self.check_budget_for(work, &[picture_call(&picture)], consent)? {
             return Err(WorldError::OverBudget(estimate));
         }
         let prompt = picture_in_look(&character, &look)

@@ -159,9 +159,22 @@ pub struct AiChoice {
     /// As saved; read through [`main_model`].
     pub text_model: String,
     pub research: ResearchProvider,
+    /// The default picture model, as saved (#573); `None` for the
+    /// catalog's default. Read through [`crate::pictures::PictureChoice`].
+    pub picture: Option<bardo_domain::ImageModelRef>,
 }
 
 impl AiChoice {
+    /// The choices `profile` saved.
+    pub fn of(profile: &bardo_domain::UserProfile) -> Self {
+        Self {
+            text: profile.text_provider,
+            text_model: profile.text_model.clone(),
+            research: profile.research_provider,
+            picture: profile.picture_model.clone(),
+        }
+    }
+
     /// The main model text tasks are written with now.
     pub fn main_model(&self) -> &'static str {
         main_model(self.text, &self.text_model)
@@ -366,15 +379,14 @@ impl crate::Bardo {
         })
     }
 
-    fn save_choice(&mut self, updated: bardo_domain::UserProfile) -> Result<(), AiChoiceError> {
+    pub(crate) fn save_choice(
+        &mut self,
+        updated: bardo_domain::UserProfile,
+    ) -> Result<(), AiChoiceError> {
         self.profiles
             .save(&updated)
             .map_err(|_| AiChoiceError::NotSaved)?;
-        self.claude_route.choice.set(AiChoice {
-            text: updated.text_provider,
-            text_model: updated.text_model.clone(),
-            research: updated.research_provider,
-        });
+        self.claude_route.choice.set(AiChoice::of(&updated));
         self.catalog.set_text_provider(updated.text_provider);
         self.profile = updated;
         Ok(())
@@ -466,6 +478,7 @@ mod tests {
             text: TextProvider::OpenAi,
             text_model: "gpt-6.3-astra".into(),
             research: ResearchProvider::OpenAi,
+            picture: None,
         };
         assert_eq!(
             research_model(ResearchProvider::OpenAi, &choice),
