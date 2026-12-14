@@ -234,6 +234,15 @@ pub struct ClaudeRouteOffer {
     /// Whether waiting for the reset helps: a plan limit, not a plan out
     /// of included usage or a key out of credits.
     pub waits_for_reset: bool,
+    /// The plan the offer is about (#572): the Claude plan, or the ChatGPT
+    /// plan for a job OpenAI's route stopped.
+    pub plan: bardo_domain::Provider,
+    /// A job the ChatGPT plan refused because Bardo worked on its own:
+    /// *Allow it* lets Bardo use the plan on its own and runs it again.
+    pub allow_on_its_own: bool,
+    /// Where the plan's usage is shown, for a ChatGPT plan limit: OpenAI
+    /// gives no reset time, so the job points there instead.
+    pub usage_page: Option<&'static str>,
 }
 
 impl JobActionError {
@@ -376,7 +385,10 @@ impl Bardo {
     /// again after it. `None` for any other job.
     pub fn claude_route_offer(&self, job: &Job) -> Option<ClaudeRouteOffer> {
         let failure = job.failure().filter(|_| job.state() == JobState::Failed)?;
-        let other = failure.kind.other_claude_route()?;
+        let other = failure.kind.other_route()?;
+        if failure.kind.is_openai_route() {
+            return self.openai_route_offer(job, failure.kind, other);
+        }
         // The other Claude route writes nothing while another provider
         // writes (#570).
         if self.ai_choice().text != bardo_domain::TextProvider::Claude {
@@ -406,7 +418,7 @@ impl Bardo {
         let price = (other_can_write && other == bardo_domain::ClaudeRoute::ApiKey)
             .then(|| {
                 let (_, calls) = self.retry_calls_left(job)?;
-                let _on_key = crate::claude_route::for_job(Some(other));
+                let _on_key = crate::claude_route::for_job(Some(other), true);
                 match self.cost_book.price(&calls) {
                     Ok((amount, false)) => Some(amount),
                     _ => None,
@@ -420,7 +432,71 @@ impl Bardo {
                 .resets_at()
                 .filter(|at| *at > std::time::SystemTime::now()),
             waits_for_reset: failure.kind == bardo_domain::JobFailureKind::PlanLimit,
+            plan: bardo_domain::Provider::ClaudePlan,
+            allow_on_its_own: false,
+            usage_page: None,
         })
+    }
+
+    /// What a failed job that the OpenAI route stopped offers (#572): the
+    /// other OpenAI route for this job only, when it can write, with the
+    /// key's price; for a job refused because Bardo worked on its own,
+    /// also *Allow it*. Only while OpenAI writes and the ChatGPT plan is
+    /// offered.
+    fn openai_route_offer(
+        &self,
+        job: &Job,
+        kind: bardo_domain::JobFailureKind,
+        other: bardo_domain::ClaudeRoute,
+    ) -> Option<ClaudeRouteOffer> {
+        use bardo_domain::{ClaudeRoute, JobFailureKind, Provider, TextProvider};
+        if self.ai_choice().text != TextProvider::OpenAi || !self.claude_route.chatgpt_offered() {
+            return None;
+        }
+        let project = job.origin().project;
+        let other_can_write = match other {
+            ClaudeRoute::ApiKey => matches!(
+                self.saved_key_state_for(project, Provider::OpenAi),
+                crate::KeyState::Saved { .. }
+            ),
+            // A plan signed in; and, as for Claude's, not while the job
+            // still has research on the web to pay for on the key.
+            ClaudeRoute::Plan => {
+                self.chatgpt_plan_signed_in()
+                    && !self
+                        .retry_calls_left(job)
+                        .is_some_and(|(_, calls)| research_left(&calls))
+            }
+        };
+        let price = (other_can_write && other == ClaudeRoute::ApiKey)
+            .then(|| {
+                let (_, calls) = self.retry_calls_left(job)?;
+                let _on_key = crate::claude_route::for_job(Some(other), true);
+                match self.cost_book.price(&calls) {
+                    Ok((amount, false)) => Some(amount),
+                    _ => None,
+                }
+            })
+            .flatten();
+        Some(ClaudeRouteOffer {
+            other: other_can_write.then_some(other),
+            price,
+            resets_at: None,
+            waits_for_reset: false,
+            plan: Provider::ChatGptPlan,
+            allow_on_its_own: kind == JobFailureKind::ChatGptPlanNotOnItsOwn,
+            usage_page: (kind == JobFailureKind::ChatGptPlanLimit)
+                .then_some(bardo_ai::chatgpt_plan_text::USAGE_PAGE),
+        })
+    }
+
+    /// *Allow it* on a job the ChatGPT plan refused because Bardo worked
+    /// on its own (#572): lets Bardo use the plan while it works on its
+    /// own, as the card's choice does, and runs the job again.
+    pub fn allow_plan_on_its_own_and_retry(&mut self, id: JobId) -> Result<(), JobActionError> {
+        self.set_plan_on_its_own(true)
+            .map_err(|crate::AppError::Repository(error)| JobActionError::Repository(error))?;
+        self.retry_job(id)
     }
 
     /// Runs a failed job again on the other Claude route, for this job
@@ -443,7 +519,7 @@ impl Bardo {
         // What the retry would cost is asked as the job will run: on the
         // other route.
         let asked = {
-            let _on_other = crate::claude_route::for_job(Some(other));
+            let _on_other = crate::claude_route::for_job(Some(other), true);
             self.retry_question_before(id, consent)
         };
         if let Some(estimate) = asked? {
@@ -464,7 +540,7 @@ impl Bardo {
             .find(|job| job.id() == id)
             .and_then(|job| self.claude_route_offer(job))
             .and_then(|offer| offer.other)?;
-        let _on_other = crate::claude_route::for_job(Some(other));
+        let _on_other = crate::claude_route::for_job(Some(other), true);
         self.retry_question(id)
     }
 
@@ -1262,6 +1338,44 @@ mod tests {
         let id = enqueue(&q, owner);
         let failed = wait_for(|| q.jobs(), id, |j| j.state() == JobState::Failed);
         assert_eq!(failed.failure().unwrap().kind, JobFailureKind::Unexpected);
+    }
+
+    #[test]
+    fn a_job_is_the_users_own_when_queued_or_retried_and_not_when_resumed() {
+        // #572: Bardo works on its own when it runs a job nobody started
+        // or continued since it opened (a resumed one).
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("bardo.db");
+        let (db, owner) = database_with_profile(Database::open(&path).unwrap());
+        let seen = Arc::new(Mutex::new(Vec::<bool>::new()));
+        let saw = Arc::clone(&seen);
+        let run = move |_: &str, cx: &mut JobContext| {
+            saw.lock().unwrap().push(cx.by_hand());
+            match cx.checkpoint() {
+                None => {
+                    cx.save_checkpoint("step-1", Progress::from_permille(500))
+                        .unwrap();
+                    until_stopped(cx);
+                    Ok(())
+                }
+                Some("step-1") => Err(JobFailure::new(JobFailureKind::NotAllowed, "refused")),
+                Some(_) => Ok(()),
+            }
+        };
+        let run: Arc<RunFn> = Arc::new(run);
+
+        let first = queue(&db, owner, shared_handlers(&run), settings());
+        let id = enqueue(&first, owner);
+        wait_for(|| first.jobs(), id, |j| j.checkpoint() == Some("step-1"));
+        drop(first);
+        drop(db);
+
+        let reopened = Arc::new(Database::open(&path).unwrap());
+        let second = queue(&reopened, owner, shared_handlers(&run), settings());
+        wait_for(|| second.jobs(), id, |j| j.state() == JobState::Failed);
+        second.retry(id).unwrap();
+        wait_for(|| second.jobs(), id, |j| !j.state().is_active());
+        assert_eq!(*seen.lock().unwrap(), [true, false, true]);
     }
 
     #[test]

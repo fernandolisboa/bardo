@@ -1,0 +1,5 @@
+HTTP/2 403 
+content-type: application/json
+x-request-id: req_fixture
+
+{"error":{"message":"This ChatGPT account cannot share its plan with this app.","type":"invalid_request_error","param":null,"code":"subscription_sharing_user_not_eligible"}}

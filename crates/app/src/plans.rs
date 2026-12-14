@@ -138,6 +138,42 @@ pub struct PlanStatus {
     pub on_its_own: Option<bool>,
 }
 
+/// The OpenAI route as Settings › AI shows it (#572, ADR-0061 §5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OpenAiRouteView {
+    /// Which way OpenAI's text goes first.
+    pub first: bardo_domain::ClaudeRoute,
+    pub switches: bardo_domain::ClaudeRouteSwitches,
+    /// The ChatGPT plan is signed in, so it can come first or take over.
+    pub plan_ready: bool,
+    /// An OpenAI key is saved, so it can take over from the plan.
+    pub key_saved: bool,
+}
+
+/// Why the OpenAI route did not change.
+#[derive(Debug, thiserror::Error)]
+pub enum OpenAiRouteError {
+    /// This build does not offer the ChatGPT plan.
+    #[error("the ChatGPT plan is not offered")]
+    NotOffered,
+    /// The plan comes first only once it is signed in.
+    #[error("the ChatGPT plan is not signed in")]
+    PlanNotReady,
+    #[error(transparent)]
+    NotSaved(bardo_domain::RepositoryError),
+}
+
+impl OpenAiRouteError {
+    /// What Settings says.
+    pub fn message(&self) -> Text {
+        match self {
+            OpenAiRouteError::NotOffered => Text::PlanNotOffered,
+            OpenAiRouteError::PlanNotReady => Text::OpenAiRoutePlanNeedsSignIn,
+            OpenAiRouteError::NotSaved(_) => Text::ClaudeRouteNotSaved,
+        }
+    }
+}
+
 /// Everything that touches a plan's tokens, shared with the clip jobs: it
 /// reads and writes the secret store and refreshes.
 #[derive(Clone)]
@@ -341,6 +377,70 @@ impl PlanSessions {
                 self.key(provider, tokens)
             }
             Err(failure) => Err(self.sign_in_failure(provider, failure)),
+        }
+    }
+
+    /// Whether Bardo signs in to `provider` in this build.
+    pub(crate) fn offers(&self, provider: Provider) -> bool {
+        self.sign_in(provider).is_ok()
+    }
+
+    /// Whether a sign-in to the plan is kept and usable as far as this
+    /// session knows: not refused for good, and with the plan's scopes.
+    pub(crate) fn signed_in(&self, provider: Provider) -> bool {
+        if self.needs_reconnect(provider) {
+            return false;
+        }
+        let Ok(sign_in) = self.sign_in(provider) else {
+            return false;
+        };
+        self.session(provider)
+            .ok()
+            .flatten()
+            .is_some_and(|session| self.granted(&*sign_in, &session))
+    }
+
+    /// The access token a plan request is sent with (#572): fresh, as
+    /// [`Self::access_token`] gives it, from a sign-in that still has what
+    /// the plan needs. One without the plan's scopes cannot get them by a
+    /// refresh: the plan reads "sign in again" at once.
+    pub(crate) fn plan_token(&self, provider: Provider) -> Result<ApiKey, PlanError> {
+        let sign_in = self.sign_in(provider)?;
+        if let Some(session) = self.session(provider)?
+            && !self.granted(&*sign_in, &session)
+        {
+            self.set_reconnect(provider, true);
+            return Err(PlanError::PlanNotGranted(provider));
+        }
+        self.access_token(provider)
+    }
+
+    /// The provider refused the plan's sign-in again after a renewal: the
+    /// card turns to *Sign in again* for the rest of the session (#572).
+    pub(crate) fn sign_in_again(&self, provider: Provider) {
+        tracing::info!(
+            provider = provider.code(),
+            "plan refused its renewed sign-in; it needs a new one"
+        );
+        self.set_reconnect(provider, true);
+    }
+
+    /// Sessions over `secrets` and `sign_ins`, for the route's tests.
+    #[cfg(test)]
+    pub(crate) fn for_tests(
+        owner: ProfileId,
+        secrets: Arc<dyn ConnectionSecrets>,
+        sign_ins: Vec<Arc<dyn PlanSignIn>>,
+    ) -> Self {
+        Self {
+            owner,
+            secrets,
+            sign_ins: sign_ins.into(),
+            redactor: Redactor::new(),
+            refreshing: Arc::default(),
+            reconnect: Arc::default(),
+            refused: Arc::default(),
+            unsaved: Arc::default(),
         }
     }
 
@@ -926,7 +1026,77 @@ impl Bardo {
         };
         self.profiles.save(&profile)?;
         self.profile = profile;
+        self.claude_route.set_plan_on_its_own(on);
         tracing::info!(on, "ChatGPT plan use while Bardo works on its own changed");
+        Ok(())
+    }
+
+    /// Whether the ChatGPT plan is signed in and usable as far as this
+    /// session knows (#572).
+    pub(crate) fn chatgpt_plan_signed_in(&self) -> bool {
+        self.plan_book.sessions().signed_in(Provider::ChatGptPlan)
+    }
+
+    /// The OpenAI route as Settings › AI shows it (#572); `None` in a build
+    /// that does not offer the ChatGPT plan, where nothing of it is drawn.
+    pub fn openai_route(&self) -> Option<OpenAiRouteView> {
+        self.claude_route
+            .chatgpt_offered()
+            .then(|| OpenAiRouteView {
+                first: self.claude_route.openai_first(),
+                switches: self.claude_route.openai_switches(),
+                plan_ready: self.chatgpt_plan_signed_in(),
+                key_saved: self.app_key_saved(Provider::OpenAi),
+            })
+    }
+
+    /// Sends OpenAI's text first by `first` from the next job on, and keeps
+    /// it (#572). The plan can come first only once it is signed in.
+    pub fn set_openai_route(
+        &mut self,
+        first: bardo_domain::ClaudeRoute,
+    ) -> Result<(), OpenAiRouteError> {
+        if !self.claude_route.chatgpt_offered() {
+            return Err(OpenAiRouteError::NotOffered);
+        }
+        if first == bardo_domain::ClaudeRoute::Plan && !self.chatgpt_plan_signed_in() {
+            return Err(OpenAiRouteError::PlanNotReady);
+        }
+        let profile = bardo_domain::UserProfile {
+            openai_route: first,
+            ..self.profile.clone()
+        };
+        self.profiles
+            .save(&profile)
+            .map_err(OpenAiRouteError::NotSaved)?;
+        self.profile = profile;
+        self.claude_route.set_openai_first(first);
+        tracing::info!(first = first.openai_code(), "OpenAI route changed");
+        Ok(())
+    }
+
+    /// Turns the OpenAI route's switches on or off, and keeps them (#572).
+    pub fn set_openai_switches(
+        &mut self,
+        switches: bardo_domain::ClaudeRouteSwitches,
+    ) -> Result<(), OpenAiRouteError> {
+        if !self.claude_route.chatgpt_offered() {
+            return Err(OpenAiRouteError::NotOffered);
+        }
+        let profile = bardo_domain::UserProfile {
+            openai_switches: switches,
+            ..self.profile.clone()
+        };
+        self.profiles
+            .save(&profile)
+            .map_err(OpenAiRouteError::NotSaved)?;
+        self.profile = profile;
+        self.claude_route.set_openai_switches(switches);
+        tracing::info!(
+            to_plan = switches.to_plan,
+            to_key = switches.to_key,
+            "OpenAI route switches changed"
+        );
         Ok(())
     }
 
@@ -1071,6 +1241,16 @@ impl Bardo {
         let earlier = book.sessions.forget(provider)?;
         book.states.insert(provider, PlanState::NotConnected);
         book.accounts.remove(&provider);
+        // Signed out of the ChatGPT plan, OpenAI's text goes back to the
+        // key first (#572): the user picks the plan again after a new
+        // sign-in, rather than every job failing for want of one.
+        if provider == Provider::ChatGptPlan
+            && self.claude_route.openai_first() == bardo_domain::ClaudeRoute::Plan
+            && let Err(error) = self.set_openai_route(bardo_domain::ClaudeRoute::ApiKey)
+        {
+            tracing::warn!("the OpenAI route stays on the plan after the sign-out: {error:?}");
+        }
+        let book = &mut self.plan_book;
         Ok(earlier.map(|session| PlanRevoke {
             provider,
             sign_in,
@@ -2116,5 +2296,276 @@ mod chatgpt_tests {
         let mut app = h.start();
         app.set_plan_on_its_own(false).unwrap();
         assert_eq!(h.start().plan(PLAN).on_its_own, Some(false));
+    }
+
+    // ---- #572: OpenAI's text on the ChatGPT plan, through a real job ----
+
+    const OPENAI_KEY: &str = "sk-proj-test-key-0001";
+
+    struct OpenAiText {
+        sol: Arc<testing::FakeTextGenerator>,
+        plan: Arc<crate::openai_route::testing::FakeChatGpt>,
+    }
+
+    /// Bardo with the ChatGPT plan's route on, as a build that offers it
+    /// would start (the shipped build does not: `CHATGPT_PLAN_ROUTE_ON`).
+    fn start_with_route(h: &Harness) -> (Bardo, OpenAiText) {
+        use bardo_domain::TextProvider;
+        let writers = bardo_ai::openai::MAIN_MODELS.map(|model| {
+            Arc::new(testing::FakeTextGenerator::answering_as(
+                Provider::OpenAi,
+                model,
+            ))
+        });
+        let plan = Arc::new(crate::openai_route::testing::FakeChatGpt::default());
+        let repositories = Repositories {
+            connection_secrets: Arc::clone(&h.secrets) as _,
+            ..Repositories::shared(Arc::clone(&h.db), Arc::new(MemorySecretStore::default()))
+        };
+        let providers = Providers {
+            plans: vec![Arc::clone(&h.plan) as _],
+            consent: Arc::clone(&h.consent) as _,
+            others: crate::text_choice::OtherProviders {
+                writers: writers
+                    .iter()
+                    .zip(bardo_ai::openai::MAIN_MODELS)
+                    .map(|(writer, model)| crate::text_choice::TextWriter {
+                        provider: TextProvider::OpenAi,
+                        main_model: model,
+                        generator: Arc::clone(writer) as _,
+                    })
+                    .collect(),
+                chatgpt_plan: Some(Arc::clone(&plan) as _),
+                ..Default::default()
+            },
+            ..testing::providers()
+        };
+        let mut app = Bardo::start(repositories, providers, Some("en-US")).unwrap();
+        app.save_provider_key(Provider::Claude, "sk-ant-api03-test-key-0001")
+            .unwrap();
+        app.save_provider_key(Provider::TypeSafe, "ts-test-key-0001")
+            .unwrap();
+        app.save_provider_key(Provider::OpenAi, OPENAI_KEY).unwrap();
+        app.set_text_provider(TextProvider::OpenAi).unwrap();
+        let [sol, _] = writers;
+        (app, OpenAiText { sol, plan })
+    }
+
+    fn channel(app: &Bardo, name: &str) -> bardo_domain::Channel {
+        app.create_channel(bardo_domain::ChannelDraft {
+            name: name.into(),
+            niche: "space history".into(),
+            themes: vec!["lost missions".into()],
+            ..bardo_domain::ChannelDraft::default()
+        })
+        .unwrap()
+    }
+
+    fn suggest(app: &Bardo, channel: &bardo_domain::Channel) -> bardo_domain::Job {
+        let id = app
+            .suggest_themes(channel.id, "space history", crate::BudgetConsent::Ask)
+            .unwrap();
+        wait_done(app, id)
+    }
+
+    fn wait_done(app: &Bardo, id: bardo_domain::JobId) -> bardo_domain::Job {
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        loop {
+            if let Some(job) = app
+                .jobs()
+                .into_iter()
+                .find(|job| job.id() == id && !job.state().is_active())
+            {
+                return job;
+            }
+            assert!(std::time::Instant::now() < deadline, "job {id} never ended");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn the_openai_route_offers_the_plan_once_signed_in_and_keeps_the_choice() {
+        use bardo_domain::{ClaudeRoute, ClaudeRouteSwitches};
+        let h = Harness::new();
+        let (mut app, _) = start_with_route(&h);
+        let view = app.openai_route().unwrap();
+        assert_eq!(
+            view.first,
+            ClaudeRoute::ApiKey,
+            "the key until the user picks"
+        );
+        assert!(!view.plan_ready && view.key_saved);
+        assert!(!view.switches.to_plan && !view.switches.to_key);
+        assert!(matches!(
+            app.set_openai_route(ClaudeRoute::Plan),
+            Err(OpenAiRouteError::PlanNotReady)
+        ));
+        sign_in(&mut app).unwrap().unwrap();
+        assert!(app.openai_route().unwrap().plan_ready);
+        app.set_openai_route(ClaudeRoute::Plan).unwrap();
+        let switches = ClaudeRouteSwitches {
+            to_plan: false,
+            to_key: true,
+        };
+        app.set_openai_switches(switches).unwrap();
+        drop(app);
+        let (app, _) = start_with_route(&h);
+        let view = app.openai_route().unwrap();
+        assert_eq!(view.first, ClaudeRoute::Plan);
+        assert_eq!(view.switches, switches);
+    }
+
+    #[test]
+    fn with_the_route_off_the_openai_route_is_neither_shown_nor_set() {
+        use bardo_domain::ClaudeRoute;
+        let h = Harness::new();
+        let mut app = h.start();
+        assert!(app.openai_route().is_none());
+        assert!(matches!(
+            app.set_openai_route(ClaudeRoute::Plan),
+            Err(OpenAiRouteError::NotOffered)
+        ));
+        assert!(matches!(
+            app.set_openai_switches(bardo_domain::ClaudeRouteSwitches::default()),
+            Err(OpenAiRouteError::NotOffered)
+        ));
+    }
+
+    fn idea_records(h: &Harness, app: &Bardo) -> Vec<bardo_domain::CostRecord> {
+        use bardo_domain::CostRepository;
+        h.db.costs_between(
+            app.profile().id,
+            std::time::SystemTime::UNIX_EPOCH,
+            std::time::SystemTime::now(),
+        )
+        .unwrap()
+        .into_iter()
+        .filter(|record| record.purpose == bardo_domain::CostPurpose::ThemeIdeas)
+        .collect()
+    }
+
+    fn plan_limit() -> bardo_domain::ProviderFailure {
+        bardo_domain::ProviderFailure::new(
+            bardo_domain::ProviderFailureKind::LimitReached,
+            "subscription_sharing_usage_limit_exceeded: the usage limit is reached",
+        )
+        .limited(bardo_domain::LimitReason::PlanLimit { resets_at: None })
+        .by(Provider::ChatGptPlan)
+    }
+
+    #[test]
+    fn with_its_switch_on_a_plan_limit_moves_the_job_to_the_key_and_costs_say_so() {
+        use bardo_domain::{ClaudeRoute, ClaudeRouteSwitches, JobState};
+        let h = Harness::new();
+        let (mut app, openai) = start_with_route(&h);
+        sign_in(&mut app).unwrap().unwrap();
+        app.set_openai_route(ClaudeRoute::Plan).unwrap();
+        app.set_openai_switches(ClaudeRouteSwitches {
+            to_plan: false,
+            to_key: true,
+        })
+        .unwrap();
+        openai.plan.failing(plan_limit());
+        let job = suggest(&app, &channel(&app, "Space Archives"));
+        assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
+        assert_eq!(openai.plan.sent().len(), 1, "the refused one");
+        assert_eq!(*openai.sol.keys.lock().unwrap(), [OPENAI_KEY]);
+        let ideas = idea_records(&h, &app);
+        assert_eq!(ideas.len(), 1);
+        assert_eq!(ideas[0].provider, Provider::OpenAi, "the key paid it");
+        assert_eq!(
+            app.job_ran_on(job.id()),
+            Some((ClaudeRoute::ApiKey, Provider::ChatGptPlan))
+        );
+    }
+
+    #[test]
+    fn the_switch_to_the_key_stops_at_openais_budget() {
+        use bardo_domain::{ClaudeRoute, ClaudeRouteSwitches, JobState};
+        let h = Harness::new();
+        let (mut app, openai) = start_with_route(&h);
+        sign_in(&mut app).unwrap().unwrap();
+        app.set_openai_route(ClaudeRoute::Plan).unwrap();
+        app.set_openai_switches(ClaudeRouteSwitches {
+            to_plan: false,
+            to_key: true,
+        })
+        .unwrap();
+        app.set_budget(Provider::OpenAi, "0.01").unwrap();
+        openai.plan.failing(plan_limit());
+        let job = suggest(&app, &channel(&app, "Space Archives"));
+        assert_eq!(job.state(), JobState::Failed);
+        let failure = job.failure().unwrap();
+        assert!(
+            failure.detail.contains("not moved to the API key"),
+            "{failure:?}"
+        );
+        assert!(openai.sol.requests().is_empty(), "nothing paid");
+        assert!(idea_records(&h, &app).is_empty());
+    }
+
+    #[test]
+    fn signing_out_of_the_plan_puts_the_openai_route_back_on_the_key() {
+        use bardo_domain::ClaudeRoute;
+        let h = Harness::new();
+        let (mut app, _) = start_with_route(&h);
+        sign_in(&mut app).unwrap().unwrap();
+        app.set_openai_route(ClaudeRoute::Plan).unwrap();
+        app.disconnect_plan(PLAN).unwrap();
+        assert_eq!(app.openai_route().unwrap().first, ClaudeRoute::ApiKey);
+        drop(app);
+        let (app, _) = start_with_route(&h);
+        assert_eq!(app.openai_route().unwrap().first, ClaudeRoute::ApiKey);
+    }
+
+    #[test]
+    fn a_job_on_the_chatgpt_plan_costs_nothing_and_a_limit_offers_the_key_for_that_job() {
+        use bardo_domain::{ClaudeRoute, JobFailureKind, JobState};
+        let h = Harness::new();
+        let (mut app, openai) = start_with_route(&h);
+        sign_in(&mut app).unwrap().unwrap();
+        app.set_openai_route(ClaudeRoute::Plan).unwrap();
+        let channel = channel(&app, "Space Archives");
+
+        let job = suggest(&app, &channel);
+        assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
+        assert_eq!(openai.plan.sent().len(), 1);
+        assert!(openai.sol.requests().is_empty(), "nothing on the key");
+        let month = bardo_domain::Month::of(std::time::SystemTime::now());
+        let costs = app.costs(month).unwrap();
+        let runs = costs.chatgpt_plan.unwrap();
+        assert_eq!(runs.runs, 1);
+        let openai_spent = costs
+            .providers
+            .iter()
+            .find(|spend| spend.provider == Provider::OpenAi)
+            .map(|spend| spend.spent);
+        assert_eq!(
+            openai_spent,
+            Some(bardo_domain::Money::ZERO),
+            "the plan's runs cost nothing"
+        );
+
+        openai.plan.failing(plan_limit());
+        // Another channel, so its ideas are not the first job's again.
+        let channel = self::channel(&app, "Ocean Archives");
+        let job = suggest(&app, &channel);
+        assert_eq!(job.state(), JobState::Failed);
+        assert_eq!(
+            job.failure().unwrap().kind,
+            JobFailureKind::ChatGptPlanLimit
+        );
+        assert!(openai.sol.requests().is_empty(), "no money without a yes");
+        let offer = app.claude_route_offer(&job).unwrap();
+        assert_eq!(offer.plan, Provider::ChatGptPlan);
+        assert_eq!(offer.other, Some(ClaudeRoute::ApiKey));
+        assert!(offer.usage_page.is_some());
+        assert!(!offer.waits_for_reset, "OpenAI gives no reset time");
+        app.retry_job_on_other_route(job.id(), crate::BudgetConsent::Ask)
+            .unwrap();
+        let job = wait_done(&app, job.id());
+        assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
+        assert_eq!(openai.sol.requests().len(), 1);
+        assert_eq!(*openai.sol.keys.lock().unwrap(), [OPENAI_KEY]);
     }
 }

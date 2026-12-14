@@ -311,6 +311,11 @@ impl ClaudeRoute {
 /// How Bardo reaches Claude for text (#548, ADR-0060): which route comes
 /// first. One setting for every text task, in Settings › API keys under
 /// the Claude plan's card.
+///
+/// The same two ways serve OpenAI's text (#572, ADR-0061 §5): the API key
+/// or the user's ChatGPT plan. A job's route is the way of the provider
+/// that writes it: `Plan` is the Claude plan while Claude writes and the
+/// ChatGPT plan while OpenAI does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum ClaudeRoute {
     /// The Claude API, with the saved key: the default.
@@ -337,6 +342,23 @@ impl ClaudeRoute {
     pub fn from_code(code: &str) -> Self {
         match code {
             "claude-plan" => ClaudeRoute::Plan,
+            _ => ClaudeRoute::ApiKey,
+        }
+    }
+
+    /// As the OpenAI route is stored (#572, ADR-0061 §5): the same two
+    /// ways, the API key or the user's ChatGPT plan.
+    pub fn openai_code(self) -> &'static str {
+        match self {
+            ClaudeRoute::ApiKey => "api-key",
+            ClaudeRoute::Plan => "chatgpt-plan",
+        }
+    }
+
+    /// The stored OpenAI route read back; an unknown code is the key.
+    pub fn from_openai_code(code: &str) -> Self {
+        match code {
+            "chatgpt-plan" => ClaudeRoute::Plan,
             _ => ClaudeRoute::ApiKey,
         }
     }

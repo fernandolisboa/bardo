@@ -1,0 +1,5 @@
+HTTP/2 503 
+content-type: application/json
+x-request-id: req_fixture
+
+{"detail":"Direct routing is not available."}

@@ -622,8 +622,15 @@ pub(crate) fn in_flight_moved_to(provider: Provider) -> Result<(), String> {
         let Some((log, job, note)) = sending.as_mut().and_then(|s| s.noted.as_mut()) else {
             return Ok(());
         };
-        let claude = [Provider::Claude.code(), Provider::ClaudePlan.code()];
-        if !claude.contains(&note.provider.as_str()) || note.provider == provider.code() {
+        // A text call moves between the key and the plan of its provider:
+        // Claude's (#549) or OpenAI's (#572).
+        let text = [
+            Provider::Claude.code(),
+            Provider::ClaudePlan.code(),
+            Provider::OpenAi.code(),
+            Provider::ChatGptPlan.code(),
+        ];
+        if !text.contains(&note.provider.as_str()) || note.provider == provider.code() {
             return Ok(());
         }
         let mut moved = note.clone();
@@ -701,7 +708,8 @@ impl crate::JobHandler for SentOnce {
                 // route from a switch on. Its failure says which Claude
                 // limit stopped it.
                 let id = cx.id();
-                let _route = crate::claude_route::for_job(self.costs.route.asked_for(id));
+                let _route =
+                    crate::claude_route::for_job(self.costs.route.asked_for(id), cx.by_hand());
                 let result = self.handler.run(payload, cx);
                 self.costs.route.note_ran_on(id);
                 match result {
@@ -772,6 +780,13 @@ impl CostBook {
                 &choice.text_model,
                 model,
             ));
+            // On the ChatGPT plan when the OpenAI route sends it there
+            // (#572): no money, at the same model.
+            if choice.text == TextProvider::OpenAi
+                && self.route.openai_now() == bardo_domain::ClaudeRoute::Plan
+            {
+                call.provider = Provider::ChatGptPlan;
+            }
             return call;
         }
         if self.route.now() == bardo_domain::ClaudeRoute::Plan {
@@ -1030,6 +1045,8 @@ impl CostBook {
         failure(match provider {
             Provider::Claude => "Claude",
             Provider::ClaudePlan => "Claude plan",
+            Provider::ChatGptPlan => "ChatGPT plan",
+            Provider::OpenAi => "OpenAI",
             Provider::ElevenLabs => "ElevenLabs",
             Provider::Gemini => "Gemini",
             Provider::TypeSafe => "JEV",
@@ -1317,7 +1334,12 @@ impl CostBook {
     /// The video's cap is the one of the video's own format; a video that
     /// takes its format from the channel is held to the default format's,
     /// which is the lower one.
-    pub(crate) fn key_may_pay(&self, request: &TextRequest) -> Result<(), String> {
+    pub(crate) fn key_may_pay(
+        &self,
+        provider: Provider,
+        model: Option<&'static str>,
+        request: &TextRequest,
+    ) -> Result<(), String> {
         let (mut call, project) = SENDING
             .with(|sending| {
                 sending
@@ -1326,17 +1348,21 @@ impl CostBook {
                     .filter(|sending| {
                         matches!(
                             sending.call.provider,
-                            Provider::Claude | Provider::ClaudePlan
+                            Provider::Claude
+                                | Provider::ClaudePlan
+                                | Provider::OpenAi
+                                | Provider::ChatGptPlan
                         ) && !sending.call.on_the_web
                     })
                     .map(|sending| (sending.call.clone(), sending.project))
             })
             .unwrap_or_else(|| {
                 let most = Metered {
-                    output_tokens: u64::from(bardo_ai::claude::max_tokens(
-                        request.effort,
-                        request.answer_tokens,
-                    )),
+                    output_tokens: u64::from(if provider == Provider::OpenAi {
+                        bardo_ai::openai::max_output_tokens(request.effort, request.answer_tokens)
+                    } else {
+                        bardo_ai::claude::max_tokens(request.effort, request.answer_tokens)
+                    }),
                     ..Metered::default()
                 };
                 let call = PlannedCall::text(CostPurpose::Script, request)
@@ -1350,15 +1376,25 @@ impl CostBook {
                     None,
                 )
             });
-        call.provider = Provider::Claude;
-        let payer = crate::project_keys::payer_used(Provider::Claude).unwrap_or(KeyPayer::App);
+        call.provider = provider;
+        if let Some(model) = model {
+            call.model = Cow::Borrowed(model);
+        }
+        let payer = crate::project_keys::payer_used(provider).unwrap_or(KeyPayer::App);
         let unknown = |error: RepositoryError| format!("its price could not be checked ({error})");
         let estimate = self.estimate_of(&[call], &|_| payer).map_err(unknown)?;
         if estimate.is_partial() {
             return Err("it has no price in the rate table".to_owned());
         }
         if estimate.level() == BudgetLevel::Reached {
-            return Err("it would reach Claude's budget this month".to_owned());
+            return Err(format!(
+                "it would reach {}'s budget this month",
+                if provider == Provider::OpenAi {
+                    "OpenAI"
+                } else {
+                    "Claude"
+                }
+            ));
         }
         if let Some(project) = project
             && let Some(video) = self.themes.project(project).map_err(unknown)?
@@ -1515,6 +1551,9 @@ pub struct CostsView {
     /// The month's runs on the user's Claude plan (#548), under the
     /// filter; `None` without any.
     pub plan: Option<PlanSpend>,
+    /// The month's requests on the user's ChatGPT plan (#572), valued at
+    /// OpenAI's API rates; `None` without any.
+    pub chatgpt_plan: Option<PlanSpend>,
 }
 
 /// What the Claude plan wrote in a month: no money, and what the same
@@ -1531,16 +1570,24 @@ fn plan_spend<'a>(
     records: impl IntoIterator<Item = &'a CostRecord>,
     rates: &RateTable,
 ) -> Option<PlanSpend> {
+    plan_spend_of(Provider::ClaudePlan, Provider::Claude, records, rates)
+}
+
+/// The runs on `plan` among `records`, with their value at the rates of
+/// `api`, the provider whose API the plan stands in for.
+fn plan_spend_of<'a>(
+    plan: Provider,
+    api: Provider,
+    records: impl IntoIterator<Item = &'a CostRecord>,
+    rates: &RateTable,
+) -> Option<PlanSpend> {
     let mut spend = PlanSpend {
         runs: 0,
         api_value: Money::ZERO,
     };
-    for record in records
-        .into_iter()
-        .filter(|record| record.provider == Provider::ClaudePlan)
-    {
+    for record in records.into_iter().filter(|record| record.provider == plan) {
         spend.runs += 1;
-        if let Some(value) = rates.price(Provider::Claude, &record.model, &record.usage) {
+        if let Some(value) = rates.price(api, &record.model, &record.usage) {
             spend.api_value = spend.api_value.saturating_add(value);
         }
     }
@@ -1866,6 +1913,19 @@ impl Bardo {
                 .filter(|record| filter.keeps(record.origin.project)),
             &book.rates()?,
         );
+        // Nothing of the ChatGPT plan shows while its route is off (#572).
+        let chatgpt_plan = if self.claude_route.chatgpt_offered() {
+            plan_spend_of(
+                Provider::ChatGptPlan,
+                Provider::OpenAi,
+                records
+                    .iter()
+                    .filter(|record| filter.keeps(record.origin.project)),
+                &book.rates()?,
+            )
+        } else {
+            None
+        };
         let changes = book.costs.rate_changes(self.profile.id)?;
         let defaults = default_rates();
         let rates = RateTable::with_changes(defaults, &changes)
@@ -1898,6 +1958,7 @@ impl Bardo {
             rates,
             project_keys,
             plan,
+            chatgpt_plan,
         })
     }
 
@@ -2308,6 +2369,7 @@ pub(crate) mod tests {
             rates: Vec::new(),
             project_keys: Vec::new(),
             plan: None,
+            chatgpt_plan: None,
         }
     }
 

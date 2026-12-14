@@ -1,0 +1,5 @@
+HTTP/2 401 
+content-type: application/json
+x-request-id: req_fixture
+
+{"error":{"message":"The ChatGPT user for this token is not valid.","type":"invalid_request_error","param":null,"code":"subscription_sharing_invalid_user"}}

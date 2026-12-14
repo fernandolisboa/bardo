@@ -595,10 +595,27 @@ pub enum JobFailureKind {
     /// written. The user adds credits, or runs the job on the Claude
     /// plan.
     ApiCreditsUsedUp,
+    /// The ChatGPT plan's usage limit is reached (#572): nothing was
+    /// written. OpenAI gives no reset time, so Bardo names none; the user
+    /// runs the job on the API key or tries again later.
+    ChatGptPlanLimit,
+    /// The ChatGPT plan refused a part of the request that the API key
+    /// takes (#572), such as JSON by schema: nothing was written. The user
+    /// runs the job on the API key, as after a plan limit.
+    ChatGptPlanCannotTake,
+    /// The job was not one the user started or continued by hand since
+    /// Bardo opened, and the user has not let Bardo use the ChatGPT plan
+    /// while it works on its own (#572, ADR-0061 §4): nothing was sent.
+    /// Not a limit: no switch moves it to the key.
+    ChatGptPlanNotOnItsOwn,
+    /// The OpenAI API key's credit, spend or usage is used up (#572):
+    /// nothing was written. The user adds credits, or runs the job on the
+    /// ChatGPT plan.
+    OpenAiCreditsUsedUp,
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 25] = [
+    pub const ALL: [JobFailureKind; 29] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -624,6 +641,10 @@ impl JobFailureKind {
         JobFailureKind::PlanLimit,
         JobFailureKind::PlanCreditsRequired,
         JobFailureKind::ApiCreditsUsedUp,
+        JobFailureKind::ChatGptPlanLimit,
+        JobFailureKind::ChatGptPlanCannotTake,
+        JobFailureKind::ChatGptPlanNotOnItsOwn,
+        JobFailureKind::OpenAiCreditsUsedUp,
     ];
 
     /// Stable name stored in the database.
@@ -654,6 +675,10 @@ impl JobFailureKind {
             JobFailureKind::PlanLimit => "plan_limit",
             JobFailureKind::PlanCreditsRequired => "plan_credits_required",
             JobFailureKind::ApiCreditsUsedUp => "api_credits_used_up",
+            JobFailureKind::ChatGptPlanLimit => "chatgpt_plan_limit",
+            JobFailureKind::ChatGptPlanCannotTake => "chatgpt_plan_cannot_take",
+            JobFailureKind::ChatGptPlanNotOnItsOwn => "chatgpt_plan_not_on_its_own",
+            JobFailureKind::OpenAiCreditsUsedUp => "openai_credits_used_up",
         }
     }
 
@@ -684,7 +709,11 @@ impl JobFailureKind {
             // setting or a click: the queue never asks again by itself.
             JobFailureKind::PlanLimit
             | JobFailureKind::PlanCreditsRequired
-            | JobFailureKind::ApiCreditsUsedUp => false,
+            | JobFailureKind::ApiCreditsUsedUp
+            | JobFailureKind::ChatGptPlanLimit
+            | JobFailureKind::ChatGptPlanCannotTake
+            | JobFailureKind::ChatGptPlanNotOnItsOwn
+            | JobFailureKind::OpenAiCreditsUsedUp => false,
         }
     }
 
@@ -697,19 +726,50 @@ impl JobFailureKind {
             crate::LimitReason::CreditsUsedUp => Some(JobFailureKind::ApiCreditsUsedUp),
             crate::LimitReason::PlanLimit { .. } => Some(JobFailureKind::PlanLimit),
             crate::LimitReason::UsageCreditsRequired => Some(JobFailureKind::PlanCreditsRequired),
+            crate::LimitReason::PlanCannotTake => Some(JobFailureKind::ChatGptPlanCannotTake),
         }
     }
 
-    /// The Claude route a job that failed this way may run on instead,
-    /// for that job only, when the user asks (#549).
-    pub fn other_claude_route(self) -> Option<crate::ClaudeRoute> {
-        match self {
-            JobFailureKind::PlanLimit | JobFailureKind::PlanCreditsRequired => {
-                Some(crate::ClaudeRoute::ApiKey)
+    /// The failure of an OpenAI text call `reason` stopped (#572): the
+    /// OpenAI route's limits, each with its own way on. A rate limit stays
+    /// the general kind.
+    pub fn of_openai_limit(reason: crate::LimitReason) -> Option<Self> {
+        match reason {
+            crate::LimitReason::RateLimit => None,
+            crate::LimitReason::CreditsUsedUp => Some(JobFailureKind::OpenAiCreditsUsedUp),
+            crate::LimitReason::PlanLimit { .. } | crate::LimitReason::UsageCreditsRequired => {
+                Some(JobFailureKind::ChatGptPlanLimit)
             }
-            JobFailureKind::ApiCreditsUsedUp => Some(crate::ClaudeRoute::Plan),
+            crate::LimitReason::PlanCannotTake => Some(JobFailureKind::ChatGptPlanCannotTake),
+        }
+    }
+
+    /// The route a job that failed this way may run on instead, for that
+    /// job only, when the user asks: the other Claude route (#549), or the
+    /// other OpenAI route (#572).
+    pub fn other_route(self) -> Option<crate::ClaudeRoute> {
+        match self {
+            JobFailureKind::PlanLimit
+            | JobFailureKind::PlanCreditsRequired
+            | JobFailureKind::ChatGptPlanLimit
+            | JobFailureKind::ChatGptPlanCannotTake
+            | JobFailureKind::ChatGptPlanNotOnItsOwn => Some(crate::ClaudeRoute::ApiKey),
+            JobFailureKind::ApiCreditsUsedUp | JobFailureKind::OpenAiCreditsUsedUp => {
+                Some(crate::ClaudeRoute::Plan)
+            }
             _ => None,
         }
+    }
+
+    /// Whether the failure is the OpenAI route's (#572), not Claude's.
+    pub fn is_openai_route(self) -> bool {
+        matches!(
+            self,
+            JobFailureKind::ChatGptPlanLimit
+                | JobFailureKind::ChatGptPlanCannotTake
+                | JobFailureKind::ChatGptPlanNotOnItsOwn
+                | JobFailureKind::OpenAiCreditsUsedUp
+        )
     }
 }
 
@@ -1404,18 +1464,18 @@ mod tests {
     fn a_claude_limit_offers_the_other_route_and_is_never_retried_by_itself() {
         use crate::ClaudeRoute;
         assert_eq!(
-            JobFailureKind::PlanLimit.other_claude_route(),
+            JobFailureKind::PlanLimit.other_route(),
             Some(ClaudeRoute::ApiKey)
         );
         assert_eq!(
-            JobFailureKind::PlanCreditsRequired.other_claude_route(),
+            JobFailureKind::PlanCreditsRequired.other_route(),
             Some(ClaudeRoute::ApiKey)
         );
         assert_eq!(
-            JobFailureKind::ApiCreditsUsedUp.other_claude_route(),
+            JobFailureKind::ApiCreditsUsedUp.other_route(),
             Some(ClaudeRoute::Plan)
         );
-        assert_eq!(JobFailureKind::LimitReached.other_claude_route(), None);
+        assert_eq!(JobFailureKind::LimitReached.other_route(), None);
         for kind in [
             JobFailureKind::PlanLimit,
             JobFailureKind::PlanCreditsRequired,
@@ -1423,6 +1483,45 @@ mod tests {
         ] {
             assert!(!kind.is_transient(), "{kind:?}");
         }
+    }
+
+    #[test]
+    fn the_openai_routes_limits_have_their_own_kinds_and_ways_on() {
+        use crate::{ClaudeRoute, LimitReason};
+        assert_eq!(
+            JobFailureKind::of_openai_limit(LimitReason::RateLimit),
+            None
+        );
+        assert_eq!(
+            JobFailureKind::of_openai_limit(LimitReason::CreditsUsedUp),
+            Some(JobFailureKind::OpenAiCreditsUsedUp)
+        );
+        assert_eq!(
+            JobFailureKind::of_openai_limit(LimitReason::PlanLimit { resets_at: None }),
+            Some(JobFailureKind::ChatGptPlanLimit)
+        );
+        assert_eq!(
+            JobFailureKind::of_openai_limit(LimitReason::PlanCannotTake),
+            Some(JobFailureKind::ChatGptPlanCannotTake)
+        );
+        assert!(LimitReason::PlanCannotTake.is_plan());
+        for kind in [
+            JobFailureKind::ChatGptPlanLimit,
+            JobFailureKind::ChatGptPlanCannotTake,
+            JobFailureKind::ChatGptPlanNotOnItsOwn,
+        ] {
+            assert_eq!(kind.other_route(), Some(ClaudeRoute::ApiKey), "{kind:?}");
+            assert!(kind.is_openai_route() && !kind.is_transient(), "{kind:?}");
+            assert_eq!(kind.code().parse::<JobFailureKind>(), Ok(kind));
+        }
+        assert_eq!(
+            JobFailureKind::OpenAiCreditsUsedUp.other_route(),
+            Some(ClaudeRoute::Plan)
+        );
+        assert!(!JobFailureKind::PlanLimit.is_openai_route());
+        // No reset time is ever read off the ChatGPT plan's limit.
+        let failure = JobFailure::new(JobFailureKind::ChatGptPlanLimit, "limit");
+        assert_eq!(failure.resets_at(), None);
     }
 
     fn now() -> SystemTime {

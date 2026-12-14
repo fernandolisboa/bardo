@@ -470,6 +470,17 @@ impl CostsScreen {
                 ],
             )))
         });
+        // The ChatGPT plan's runs, the same way (#572); none while its
+        // route is switched off.
+        let chatgpt_plan = view.chatgpt_plan.as_ref().map(|plan| {
+            small(SharedString::from(bardo.text_with(
+                Text::CostsChatGptPlanRuns,
+                &[
+                    ("runs", &plan.runs.to_string()),
+                    ("value", &bardo.money(plan.api_value)),
+                ],
+            )))
+        });
         // The plan's limit as Claude Code last reported it in this session
         // (#549): a fact about now, so only the current month says it.
         let limit: Vec<AnyElement> = if view.month == bardo.current_month() {
@@ -481,16 +492,19 @@ impl CostsScreen {
         } else {
             Vec::new()
         };
-        spent.line = Some(if plan.is_none() && limit.is_empty() {
-            across
-        } else {
-            v_flex()
-                .gap_1()
-                .child(across)
-                .children(plan)
-                .children(limit)
-                .into_any_element()
-        });
+        spent.line = Some(
+            if plan.is_none() && chatgpt_plan.is_none() && limit.is_empty() {
+                across
+            } else {
+                v_flex()
+                    .gap_1()
+                    .child(across)
+                    .children(plan)
+                    .children(chatgpt_plan)
+                    .children(limit)
+                    .into_any_element()
+            },
+        );
         spent.brief = Some(
             h_flex()
                 .gap_1()

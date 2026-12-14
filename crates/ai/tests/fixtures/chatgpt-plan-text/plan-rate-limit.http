@@ -1,0 +1,5 @@
+HTTP/2 429 
+content-type: application/json
+x-request-id: req_fixture
+
+{"error":{"message":"Rate limit reached for requests. Please try again in 1s.","type":"requests","param":null,"code":"rate_limit_exceeded"}}

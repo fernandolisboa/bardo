@@ -1,0 +1,5 @@
+HTTP/2 503 
+content-type: application/json
+x-request-id: req_fixture
+
+{"error":{"message":"The ChatGPT user is temporarily unavailable.","type":"server_error","param":null,"code":"subscription_sharing_user_unavailable"}}

@@ -1,0 +1,5 @@
+HTTP/2 400 
+content-type: application/json
+x-request-id: req_fixture
+
+{"error":{"message":"The model gpt-6.3-astra is not available with ChatGPT plan usage.","type":"invalid_request_error","param":"model","code":"subscription_sharing_unsupported_capability"}}

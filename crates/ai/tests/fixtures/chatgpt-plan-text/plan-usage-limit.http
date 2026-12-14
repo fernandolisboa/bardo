@@ -1,0 +1,5 @@
+HTTP/2 429 
+content-type: application/json
+x-request-id: req_fixture
+
+{"error":{"message":"You have reached your ChatGPT plan usage limit for this app.","type":"usage_limit_reached","param":null,"code":"subscription_sharing_usage_limit_exceeded"}}

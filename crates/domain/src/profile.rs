@@ -175,6 +175,13 @@ pub struct UserProfile {
     /// (#571, ADR-0061 §4): the express consent OpenAI's terms ask for
     /// background use. Off until the user turns it on.
     pub chatgpt_plan_on_its_own: bool,
+    /// Which route OpenAI's text takes first (#572, ADR-0061 §5): the API
+    /// key until the user picks the ChatGPT plan. Read only while the
+    /// ChatGPT plan's route is built switched on.
+    pub openai_route: crate::ClaudeRoute,
+    /// When the other OpenAI route takes over a refused request (#572):
+    /// both off until the user turns one on.
+    pub openai_switches: crate::ClaudeRouteSwitches,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -215,6 +222,8 @@ impl UserProfile {
             text_model: String::new(),
             research_provider: crate::ResearchProvider::Claude,
             chatgpt_plan_on_its_own: false,
+            openai_route: crate::ClaudeRoute::ApiKey,
+            openai_switches: crate::ClaudeRouteSwitches::default(),
             privacy: None,
         }
     }

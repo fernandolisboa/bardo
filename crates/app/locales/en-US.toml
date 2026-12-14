@@ -382,6 +382,10 @@ retry_after_reset = "Try again after the reset"
 retry_after_reset_at = "Try again after the reset ({time})"
 ran_on_api_key = "This job ran on your API key."
 ran_on_plan = "This job ran on your Claude plan."
+use_chatgpt_plan = "Use the ChatGPT plan for this job"
+ran_on_chatgpt_plan = "This job ran on your ChatGPT plan."
+allow_plan_on_its_own = "Allow it and try again"
+open_chatgpt_usage = "See ChatGPT usage"
 
 [job.kind]
 media_search = "Media bank search"
@@ -474,6 +478,10 @@ real_person = "The prompt names a real person of the video's dossier, so it was 
 plan_limit = "Your Claude plan's usage limit is reached, so nothing was written. Wait for the limit to reset, or run this job on your API key."
 plan_credits_required = "Your Claude plan's included usage is used up until you buy usage credits in your Claude account, so nothing was written. Buy usage credits and retry, or run this job on your API key."
 api_credits_used_up = "The Claude API key's credit balance is used up, so nothing was written. Add credits in the Claude Console and retry, or run this job on your Claude plan."
+chatgpt_plan_limit = "Your ChatGPT plan's usage limit is reached, so nothing was written. See your usage under Settings › Usage in ChatGPT and try again later, or run this job on your OpenAI API key."
+chatgpt_plan_cannot_take = "Your ChatGPT plan doesn't take this kind of request, so nothing was written. Run this job on your OpenAI API key."
+chatgpt_plan_not_on_its_own = "Bardo may not use your ChatGPT plan for a job you didn't start yourself, so nothing was sent. Allow it, or start the job again yourself."
+openai_credits_used_up = "The OpenAI API key's credits or spending limit are used up, so nothing was written. Add credits or raise the limit in the OpenAI dashboard and retry, or run this job on your ChatGPT plan."
 
 [job.error]
 not_updated = "Could not update the job. Try again."
@@ -3156,6 +3164,16 @@ switch_to_plan = "When the API credits run out, use the Claude plan"
 switch_to_key = "When the plan's limit is reached, use the API key"
 switches_hint = "Both are off until you turn them on; with both off Bardo never changes route by itself, and a job a limit stops offers the other route for that job. A switch moves only a request that was refused (nothing written, nothing billed) and the rest of its job. Moving to the key is paid in dollars, after the usual price estimate and budget check."
 
+[openai_route]
+label = "OpenAI route"
+hint = "How Bardo writes its text with OpenAI. API key: the OpenAI API, paid in dollars from your key. ChatGPT plan: your own ChatGPT plan's usage, at no charge in Bardo. Research on the web still uses the API key."
+api_key = "API key"
+chatgpt_plan = "ChatGPT plan"
+plan_needs_sign_in = "Sign in with ChatGPT above first: the plan can be chosen once it is connected."
+switch_to_plan = "When the API credits run out, use the ChatGPT plan"
+switch_to_key = "When the plan's limit is reached, use the API key"
+costs_plan_runs = "ChatGPT plan: {runs} runs this month, at no charge. At the API's rates they would cost {value}."
+
 [claude_plan.limit]
 used_resets = "Plan limit: {percent}% used, resets at {time}."
 used = "Plan limit: {percent}% used."
@@ -4150,7 +4168,7 @@ body = "Two plans take no key. The Higgsfield plan pays clips from your plan's c
 
 [tour.keys.plan-chatgpt]
 title = "Plans you sign in to"
-body = "Three plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The ChatGPT plan pays OpenAI's text from your ChatGPT plan: Sign in opens OpenAI in the browser, and Check proves a tiny request answers. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers. Once it passes, Claude route under it sends Bardo's text to the plan, and its two switches say whether the other route takes over when the first one cannot pay."
+body = "Three plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The ChatGPT plan pays OpenAI's text from your ChatGPT plan: Sign in opens OpenAI in the browser, Check proves a tiny request answers, and OpenAI route, below, sends OpenAI's text to the plan, with two switches of its own. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers. Once it passes, Claude route under it sends Bardo's text to the plan, and its two switches say whether the other route takes over when the first one cannot pay."
 
 [tour.appearance]
 name = "Appearance tour"

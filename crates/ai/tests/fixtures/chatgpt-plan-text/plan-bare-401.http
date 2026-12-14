@@ -1,0 +1,5 @@
+HTTP/2 401 
+content-type: application/json
+x-request-id: req_fixture
+
+{"detail":"Could not validate the signed identity."}

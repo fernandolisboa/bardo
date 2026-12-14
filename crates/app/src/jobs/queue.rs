@@ -265,6 +265,9 @@ pub struct JobContext {
     paid_call: Option<String>,
     /// Set by `defer`: the attempt ends waiting, not done.
     deferred: Option<SystemTime>,
+    /// Whether the user queued this job, or queued it again, in this
+    /// runner since it started (#572).
+    by_hand: bool,
     stop: Arc<StopSignal>,
     shared: Arc<Shared>,
 }
@@ -278,6 +281,13 @@ impl JobContext {
     /// The running job's kind, for handlers that serve several.
     pub fn kind(&self) -> JobKind {
         self.kind
+    }
+
+    /// Whether the user started or continued this job by hand since Bardo
+    /// opened (#572): a job the queue picks up again after a restart is
+    /// Bardo working on its own.
+    pub fn by_hand(&self) -> bool {
+        self.by_hand
     }
 
     /// 1 for the first attempt, counting automatic retries.
@@ -475,9 +485,49 @@ struct Shared {
     /// Wakes the scheduler: a job was queued or finished, or the app closes.
     wake: Condvar,
     revision: AtomicU64,
+    /// The jobs this queue took from the user since it started (#572):
+    /// queued, or queued again, here. Any other job this runner runs (one
+    /// a closed app left, one another runner queued) is Bardo working on
+    /// its own. Bardo queues no text job by itself today: run ahead
+    /// (ADR-0058) is not built, and the background agent runs uploads.
+    by_hand: Mutex<HashSet<JobId>>,
 }
 
 impl Shared {
+    /// Marks `id` as the user's own; whether it was not marked yet.
+    fn take_by_hand(&self, id: JobId) -> bool {
+        self.by_hand
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(id)
+    }
+
+    /// Marks `id` as the user's own before `queue_again` queues it, so
+    /// the worker that picks it up at once already sees the mark; takes
+    /// the mark back if it was not queued.
+    fn by_hand_while(
+        &self,
+        id: JobId,
+        queue_again: impl FnOnce() -> Result<(), JobActionError>,
+    ) -> Result<(), JobActionError> {
+        let marked = self.take_by_hand(id);
+        let queued = queue_again();
+        if queued.is_err() && marked {
+            self.by_hand
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(&id);
+        }
+        queued
+    }
+
+    fn is_by_hand(&self, id: JobId) -> bool {
+        self.by_hand
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains(&id)
+    }
+
     fn state(&self) -> MutexGuard<'_, State> {
         lock(&self.state)
     }
@@ -782,6 +832,7 @@ impl JobQueue {
                 next_tick: Instant::now() + settings.tick,
             }),
             wake: Condvar::new(),
+            by_hand: Mutex::default(),
             revision: AtomicU64::new(0),
         });
         let scheduler = {
@@ -911,6 +962,7 @@ impl JobQueue {
         let mut state = self.shared.state();
         self.shared.repository.save(&job)?;
         let id = job.id();
+        self.shared.take_by_hand(id);
         // The store fills in what the job is for (its project, channel and
         // video, with their names) when it first saves it. The job is saved
         // by now, so a failed re-read keeps the job as built rather than
@@ -927,23 +979,27 @@ impl JobQueue {
     }
 
     pub(crate) fn retry(&self, id: JobId) -> Result<(), JobActionError> {
-        self.shared
-            .transition(id, |job| self.shared.ask_again(job))
-            .map(drop)
+        self.shared.by_hand_while(id, || {
+            self.shared
+                .transition(id, |job| self.shared.ask_again(job))
+                .map(drop)
+        })
     }
 
     /// Queues a failed or cancelled job again, like `retry`, to start no
     /// earlier than `at` (now when `None`).
     pub(crate) fn retry_at(&self, id: JobId, at: Option<SystemTime>) -> Result<(), JobActionError> {
-        self.shared
-            .transition(id, |job| {
-                self.shared.ask_again(job)?;
-                match at {
-                    Some(at) => job.wait_until(at),
-                    None => Ok(()),
-                }
-            })
-            .map(drop)
+        self.shared.by_hand_while(id, || {
+            self.shared
+                .transition(id, |job| {
+                    self.shared.ask_again(job)?;
+                    match at {
+                        Some(at) => job.wait_until(at),
+                        None => Ok(()),
+                    }
+                })
+                .map(drop)
+        })
     }
 }
 
@@ -1311,6 +1367,7 @@ fn spawn_worker(shared: &Arc<Shared>, job: &Job, stop: Arc<StopSignal>) -> std::
         external_handle: job.external_handle().map(str::to_owned),
         paid_call: job.paid_call().map(str::to_owned),
         deferred: None,
+        by_hand: shared.is_by_hand(job.id()),
         stop,
         shared: Arc::clone(shared),
     };

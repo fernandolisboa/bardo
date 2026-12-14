@@ -3,6 +3,7 @@
 
 pub mod byteplus;
 pub mod chatgpt_plan;
+pub mod chatgpt_plan_text;
 pub mod claude;
 pub mod claude_code;
 pub mod claude_research;
@@ -36,6 +37,7 @@ pub mod youtube_stats;
 
 pub use byteplus::BytePlusTakes;
 pub use chatgpt_plan::ChatGptPlan;
+pub use chatgpt_plan_text::ChatGptPlanText;
 pub use claude::ClaudeTextGenerator;
 pub use claude_code::LocalClaudeCode;
 pub use claude_research::ClaudeWebResearcher;
