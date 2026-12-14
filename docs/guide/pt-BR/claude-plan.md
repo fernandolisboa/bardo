@@ -33,7 +33,7 @@ Logo abaixo do cartão, **Rota do Claude** ([mostrar](bardo:show/settings/keys#c
 A escolha fica guardada quando o Bardo reinicia, e a chave continua salva nos dois casos. Com o plano primeiro:
 
 - todo recurso de texto escreve pelo plano, com ou sem chave do Claude salva: ideias, roteiros, planos de cena, o chat da cena, conferências, títulos, traduções e o Pergunte ao Bardo;
-- a pesquisa na web (fichas de produto e o dossiê de um vídeo) continua usando a chave de API do Claude: ela precisa estar salva;
+- a pesquisa na web (fichas de produto e o dossiê de um vídeo) continua usando a chave de API do Claude, paga em dólares, e precisa dela salva; nenhuma [troca](#switches) a leva para o plano. No plano, o Claude Code leria cada página por um segundo modelo, menor, e não daria para segurar a pesquisa nos limites dela, então as fontes com que o dossiê separa fatos de mitos não seriam confiáveis do mesmo jeito. O cartão avisa isso assim que o plano pode ser usado;
 - antes da primeira execução de cada sessão o Bardo confere o Claude Code de novo (também ao abrir). Se a conferência não passar, o trabalho para com o motivo do cartão e nada é enviado; corrija o que o cartão diz e rode o trabalho de novo;
 - em [Custos](bardo:go/costs), as execuções no plano não custam nada em dólares; abaixo do total do mês, uma linha diz quantas rodaram e quanto o mesmo texto custaria na API;
 - o Bardo só troca de rota sozinho onde você ligou uma [troca](#switches); sem isso, uma tarefa parada pelo limite do plano avisa e oferece a sua chave para aquela tarefa.

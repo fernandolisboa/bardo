@@ -1842,6 +1842,11 @@ impl SettingsScreen {
                 }
             }
         }
+        // Research on the web stays on the API key whatever the route
+        // (#550): said once the plan can be used.
+        if let Some(research) = bardo.claude_plan_research_line() {
+            lines.push(tr(bardo, research));
+        }
         // What the check found, or why the file in use cannot be checked.
         let notice = if status.chosen_missing && !checking {
             Some((Tone::Danger, tr(bardo, Text::ClaudePlanChosenMissing)))

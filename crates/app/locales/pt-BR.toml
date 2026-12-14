@@ -3062,6 +3062,8 @@ unreachable = "Não foi possível falar com o plano. Verifique sua conexão com 
 unexpected = "O plano respondeu de um jeito que o Bardo não entende. Tente de novo."
 
 [claude_plan]
+research_on_key = "A pesquisa na web (fichas de produto e dossiês) usa a sua chave de API do Claude, seja qual for a rota escolhida primeiro."
+research_needs_key = "A pesquisa na web (fichas de produto e dossiês) usa a sua chave de API do Claude, seja qual for a rota escolhida primeiro, e nenhuma está salva: salve uma para pesquisar."
 not_checked = "Não conferido"
 signed_in = "Com login"
 needs_sign_in = "Sem login"

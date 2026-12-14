@@ -607,9 +607,13 @@ impl TextGenerator for RoutedText {
     }
 }
 
-/// Web research through the Claude API whatever the route says: it moves
-/// to the plan in its own slice (#550), so the plan's stand-in key is
-/// refused here, with nothing sent.
+/// Web research through the Claude API whatever the route says (#550,
+/// ADR-0060 §1 as amended): Claude Code's web tools give Claude a smaller
+/// model's answer about a page rather than its text and take no limit
+/// Bardo could send, so the research of ADR-0037 cannot be held to its
+/// sources and limits on the plan. The plan's stand-in key is refused
+/// here, with nothing sent, and a research's failure never offers the
+/// other route: no switch applies to it.
 pub(crate) struct KeyOnlyResearch {
     pub(crate) api: Arc<dyn WebResearcher>,
 }
@@ -627,7 +631,11 @@ impl WebResearcher for KeyOnlyResearch {
                 "research on the web uses the Claude API key, and none is saved",
             ));
         }
-        self.api.research_until(key, request, stop)
+        let done = self.api.research_until(key, request, stop);
+        // The job's last Claude request is this research: an earlier text
+        // request's limit no longer speaks for the job's failure.
+        note_stopped_by(None);
+        done
     }
 
     fn ceiling(&self, limits: &bardo_domain::ResearchLimits, sent: u64) -> bardo_domain::Metered {
@@ -1311,5 +1319,45 @@ mod tests {
             .unwrap_err();
         assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
         assert!(api.requests().is_empty());
+    }
+
+    #[test]
+    fn a_research_that_hits_a_limit_offers_no_other_route() {
+        use bardo_domain::JobFailureKind;
+        // A text request of the job ran out of API credits first, with the
+        // same words the research's failure will carry.
+        let (text, api_text, _) = switching(ClaudeRoute::ApiKey, NEITHER, Ok(()));
+        let _job = for_job(None);
+        api_text
+            .failures
+            .lock()
+            .unwrap()
+            .push(Some(credits_used_up()));
+        let failure = text
+            .generate_until(&key(), &request(), &Stop::never())
+            .unwrap_err();
+        assert_eq!(failure.limit, Some(LimitReason::CreditsUsedUp));
+        // Then the research runs out too: it stays on the key whatever the
+        // route, so the job must not offer the plan for it.
+        let api = Arc::new(FakeResearcher::default());
+        *api.failure.lock().unwrap() = Some(credits_used_up());
+        let research = KeyOnlyResearch {
+            api: Arc::clone(&api) as _,
+        };
+        let request = ResearchRequest {
+            instructions: String::new(),
+            prompt: "Find it.".into(),
+            images: Vec::new(),
+            limits: ResearchLimits::PRODUCT,
+        };
+        let failure = research
+            .research_until(&key(), &request, &Stop::never())
+            .unwrap_err();
+        let failed = job_failure(JobFailure::new(
+            JobFailureKind::LimitReached,
+            format!("Claude: {}", failure.detail),
+        ));
+        assert_eq!(failed.kind, JobFailureKind::LimitReached);
+        assert_eq!(failed.kind.other_claude_route(), None);
     }
 }

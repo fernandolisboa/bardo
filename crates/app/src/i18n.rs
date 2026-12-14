@@ -2487,6 +2487,8 @@ pub enum Text {
     ClaudeRouteOption(bardo_domain::ClaudeRoute),
     /// Why the plan cannot be picked yet.
     ClaudeRoutePlanNeedsCheck,
+    ClaudePlanResearchOnKey,
+    ClaudePlanResearchNeedsKey,
     ClaudeRouteNotSaved,
     /// Costs: the month's plan runs. Placeholders: `{runs}`, `{value}`.
     CostsPlanRuns,
@@ -6978,6 +6980,8 @@ impl Text {
             Text::ClaudeRouteOption(bardo_domain::ClaudeRoute::ApiKey) => "claude_route.api_key",
             Text::ClaudeRouteOption(bardo_domain::ClaudeRoute::Plan) => "claude_route.plan",
             Text::ClaudeRoutePlanNeedsCheck => "claude_route.plan_needs_check",
+            Text::ClaudePlanResearchOnKey => "claude_plan.research_on_key",
+            Text::ClaudePlanResearchNeedsKey => "claude_plan.research_needs_key",
             Text::ClaudeRouteNotSaved => "claude_route.not_saved",
             Text::CostsPlanRuns => "claude_route.costs_plan_runs",
             Text::ClaudeSwitchesLabel => "claude_route.switches_label",
@@ -12718,6 +12722,8 @@ mod tests {
             Text::ClaudeRouteLabel,
             Text::ClaudeRouteHint,
             Text::ClaudeRoutePlanNeedsCheck,
+            Text::ClaudePlanResearchOnKey,
+            Text::ClaudePlanResearchNeedsKey,
             Text::ClaudeRouteNotSaved,
             Text::CostsPlanRuns,
             Text::ClaudeSwitchesLabel,
