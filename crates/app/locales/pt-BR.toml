@@ -130,7 +130,6 @@ clip_model_hint = "O modelo que anima as imagens das cenas deste canal em clipes
 take_model = "Modelo de tomada"
 take_model_hint = "O modelo que faz a persona interpretar cada tomada de uma captura, pelo Higgsfield, pelo BytePlus ModelArk ou pelo Kling. Qualquer tomada pode escolher outro."
 picture_model = "Modelo de imagem"
-transcription_provider = "Transcrição"
 picture_model_default = "{model} (o padrão das Configurações)"
 picture_model_hint = "O modelo que desenha as imagens deste canal: imagens das cenas, retratos do elenco, imagens do mundo no visual dele, fundos de produto e o fundo da miniatura. Só dá para escolher modelos cujo provedor tem chave salva. No padrão, o canal segue Configurações › Chaves de API › Quem faz o trabalho de IA."
 caption_style = "Estilo de legenda"
@@ -915,7 +914,7 @@ voice_persona = "A voz da persona: {voice}, de {persona}"
 voice_own = "Minha própria voz, limpa de música e ruído do ambiente"
 voice_own_short = "Minha própria voz"
 confirm = "Só eu apareço nesta gravação."
-steps = "A ElevenLabs confere se a fala segue o roteiro antes de dar a voz, depois marca o tempo das palavras. Só o som sai deste computador."
+steps = "O provedor de transcrição escolhido nas Configurações (ElevenLabs ou Google) confere se a fala segue o roteiro, depois a ElevenLabs dá a voz e marca o tempo das palavras. Só o som sai deste computador."
 use = "Importar esta captura"
 running = "Conferindo sua gravação com o roteiro…"
 replaces_note = "Gerar ou importar outra narração remove a captura."
@@ -2200,6 +2199,8 @@ track_no_room = "A música que você colocou ocupa o início da trilha de músic
 track_missing_gemini_key = "Salve uma chave do Gemini em Configurações para compor com o Lyria."
 lyria_too_long = "O Lyria faz músicas de até três minutos, e esta narração é mais longa: componha com o ElevenLabs Music."
 play_first = "Ouça esta faixa antes de usá-la: as notas do Lyria dizem que ela pode ser cantada."
+review_not_heard = "Ouça a faixa que espera revisão, ou descarte-a, antes de compor outra: ela tem marcas, e uma faixa paga nunca é jogada fora sem ser ouvida."
+not_offered = "Esse provedor não compõe música no Bardo."
 
 [appearance]
 theme = "Tema"
@@ -3643,7 +3644,7 @@ body = "Detalhes diz qual modelo de IA escreveu o roteiro, a partir de qual vers
 
 [tour.script.music]
 title = "A música"
-body = "O Claude escreve um prompt para a música do vídeo a partir do canal, do tema e da duração. Edite-o; depois Gerar música faz o ElevenLabs Music compor uma faixa para revisar, ou faça a música numa ferramenta sua."
+body = "O Claude escreve um prompt para a música do vídeo a partir do canal, do tema e da duração. Edite-o; depois Gerar música faz o provedor que você escolher, o ElevenLabs Music ou o Lyria do Google, compor uma faixa para revisar, ou faça a música numa ferramenta sua."
 
 [tour.script.versions]
 title = "Versões em outros idiomas"
@@ -4382,6 +4383,7 @@ claude_route = "Rota do Claude"
 text_provider = "Quem escreve os textos"
 research_provider = "Quem pesquisa na web"
 picture_model = "Modelo de imagem"
+transcription_provider = "Transcrição"
 script_dossier_check = "Checagem do dossiê"
 appearance_help_model = "Pergunte ao Bardo"
 scene_found = "O que mostra"

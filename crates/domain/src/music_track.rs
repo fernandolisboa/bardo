@@ -166,9 +166,10 @@ pub fn may_sing(text: &str) -> bool {
         })
 }
 
-/// Whether a structure description says the song sings: `"vocals": true`
-/// (or any value but `false` and none), or lyrics with words in them,
-/// anywhere in it.
+/// Whether a structure description says the song sings: a vocals field
+/// that is `true` or names a voice, or lyrics with words in them, anywhere
+/// in it. Keys are matched on whole words (`vocals`, `has_vocals`,
+/// `singer`), so `rising` or `closing` say nothing.
 fn json_sings(value: &serde_json::Value) -> bool {
     use serde_json::Value;
     let has_words = |value: &Value| match value {
@@ -179,19 +180,17 @@ fn json_sings(value: &serde_json::Value) -> bool {
     };
     match value {
         Value::Object(fields) => fields.iter().any(|(name, field)| {
-            let name = name.to_ascii_lowercase();
-            if name.contains("lyric") {
+            let words = key_words(name);
+            if words.iter().any(|word| word.starts_with("lyric")) {
                 has_words(field)
-            } else if name.contains("vocal") || name.contains("sing") {
-                match field {
-                    Value::Bool(sings) => *sings,
-                    Value::Null => false,
-                    Value::String(text) => {
-                        let text = text.trim().to_ascii_lowercase();
-                        !(text.is_empty() || text == "none" || text == "false" || text == "no")
-                    }
-                    other => json_sings(other) || has_words(other),
-                }
+            } else if words.iter().any(|word| {
+                word.starts_with("vocal")
+                    || matches!(
+                        word.as_str(),
+                        "sing" | "sings" | "singer" | "singers" | "singing"
+                    )
+            }) {
+                vocals_field_sings(field)
             } else {
                 json_sings(field)
             }
@@ -199,6 +198,65 @@ fn json_sings(value: &serde_json::Value) -> bool {
         Value::Array(items) => items.iter().any(json_sings),
         _ => false,
     }
+}
+
+/// Whether the value of a vocals field says there are vocals.
+fn vocals_field_sings(field: &serde_json::Value) -> bool {
+    use serde_json::Value;
+    match field {
+        Value::Bool(sings) => *sings,
+        Value::Null => false,
+        Value::Number(number) => number.as_f64().is_some_and(|number| number != 0.0),
+        Value::String(text) => {
+            let text = text.trim().to_ascii_lowercase();
+            !matches!(
+                text.as_str(),
+                "" | "none"
+                    | "false"
+                    | "no"
+                    | "0"
+                    | "off"
+                    | "n/a"
+                    | "na"
+                    | "absent"
+                    | "instrumental"
+                    | "no vocals"
+                    | "no vocal"
+                    | "without vocals"
+            )
+        }
+        Value::Object(fields) => {
+            json_sings(field)
+                || fields
+                    .values()
+                    .any(|value| matches!(value, Value::Bool(true)))
+        }
+        Value::Array(items) => {
+            json_sings(field)
+                || items
+                    .iter()
+                    .any(|item| matches!(item, Value::String(text) if !text.trim().is_empty()))
+        }
+    }
+}
+
+/// A key's words, lower case: split on anything not a letter or digit and
+/// before an upper-case letter (`hasVocals` → `has`, `vocals`).
+fn key_words(name: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut word = String::new();
+    for character in name.chars() {
+        if (!character.is_alphanumeric() || character.is_uppercase()) && !word.is_empty() {
+            words.push(std::mem::take(&mut word));
+        }
+        if character.is_alphanumeric() {
+            word.extend(character.to_lowercase());
+        }
+    }
+    if !word.is_empty() {
+        words.push(word);
+    }
+    words
 }
 
 /// A project's tracks, as stored.
@@ -347,6 +405,17 @@ mod tests {
         // A structure, then lyrics: the lyrics count.
         assert!(may_sing("{\"vocals\": false}\n\nWake up, wake up"));
         assert!(!may_sing("{\"vocals\": false}\n\n{\"sections\": []}"));
+        // Words that say instrumental, and keys that only look like it.
+        assert!(!may_sing(r#"{"vocals": "instrumental"}"#));
+        assert!(!may_sing(r#"{"vocals": "No vocals"}"#));
+        assert!(!may_sing(r#"{"vocals": "n/a", "vocal_count": 0}"#));
+        assert!(!may_sing(r#"{"vocals": {"present": false}}"#));
+        assert!(!may_sing(
+            r#"{"rising": "strings", "closing": "piano", "phrasing": "legato", "increasing": true}"#
+        ));
+        assert!(may_sing(r#"{"hasVocals": true}"#));
+        assert!(may_sing(r#"{"vocals": {"present": true}}"#));
+        assert!(may_sing(r#"{"singer": "baritone"}"#));
     }
 
     #[test]

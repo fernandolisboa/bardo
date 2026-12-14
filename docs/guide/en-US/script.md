@@ -102,9 +102,11 @@ The new track waits on the card, marked **New track**, with its length and model
 - **Shorter than the video** when it ends more than a few seconds before the narration (five seconds, or a tenth of a very short video).
 - **May have vocals** when what Lyria wrote beside it says it sings (lyrics, or a description of the song with vocals). Such a track can be used only after you **Play** it.
 
+While a marked track waits unplayed, Bardo composes no other: play it or discard it first, so a paid track is never thrown away unheard.
+
 **Play** it, then:
 
-- **Use this track** puts it on the music track (A2) from 0:00, ducked under the narration as your cut has it, in place of the generated track used before. Music you placed yourself stays. Every cut made later (the rough cut, or a cut that starts over after new scenes or a new narration) starts with the track in use. A track longer than the cut stops at the cut's end, fading out over its last two seconds.
+- **Use this track** puts it on the music track (A2) from 0:00, ducked under the narration as your cut has it, in place of the generated track used before. Music you placed yourself stays. Every cut made later (the rough cut, or a cut that starts over after new scenes or a new narration) starts with the track in use. A track longer than the cut stops at the cut's end, fading out over its last two seconds. If the cut grows later, choose **Use this track** again to fit it to the new length.
 - **Discard** deletes it.
 
 **Generate another** makes a new track that takes the place of the one waiting for review; the track in use stays until you use another. A track you used is a media file of the project, so it is also in the editor's Media tab ([The editor](editor.md)), where you can place it again by hand. A track waiting for review is not.

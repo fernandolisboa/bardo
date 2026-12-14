@@ -60,6 +60,11 @@ pub enum MusicTrackError {
     /// tell, so it is chosen once the user has listened to it.
     #[error("the track has not been played yet")]
     NotHeard,
+    /// The track in review may sing or is short and has not been played:
+    /// a new track would take its place, so it is played or discarded
+    /// first and a paid track is never thrown away unheard.
+    #[error("the track in review has not been played yet")]
+    ReviewNotHeard,
     /// A track is being composed for the project.
     #[error("music is already being composed for this project")]
     Busy,
@@ -93,9 +98,10 @@ impl MusicTrackError {
             MusicTrackError::NoNarration => Text::MusicTrackNoNarration,
             MusicTrackError::MissingKey(Provider::Gemini) => Text::MusicTrackMissingGeminiKey,
             MusicTrackError::MissingKey(_) => Text::MusicTrackMissingKey,
-            MusicTrackError::NotOffered(_) => Text::MusicTrackNotSaved,
+            MusicTrackError::NotOffered(_) => Text::MusicTrackNotOffered,
             MusicTrackError::TooLong { .. } => Text::MusicLyriaTooLong,
             MusicTrackError::NotHeard => Text::MusicTrackPlayFirst,
+            MusicTrackError::ReviewNotHeard => Text::MusicTrackReviewNotHeard,
             MusicTrackError::Busy => Text::MusicTrackBusy,
             MusicTrackError::OverBudget(_) => Text::BudgetReachedTitle,
             MusicTrackError::NotFound => Text::MusicTrackNotFound,
@@ -665,7 +671,18 @@ impl Bardo {
         {
             return Err(MusicTrackError::OverBudget(estimate));
         }
-        let tracks = self.music_tracks.music_tracks(project.id)?;
+        let (tracks, assets) = self.generated_tracks(project.id)?;
+        // A marked track in review that was never played would be thrown
+        // away unheard by the new one (ADR-0061).
+        if tracks.in_review().is_some_and(|track| {
+            let short = assets
+                .iter()
+                .find(|asset| asset.id == track.asset)
+                .is_some_and(|asset| track.is_short(asset.duration));
+            track.heard_at.is_none() && (short || track.may_have_vocals())
+        }) {
+            return Err(MusicTrackError::ReviewNotHeard);
+        }
         let payload = MusicPayload {
             project: project.id.to_string(),
             track: MediaAssetId::new().to_string(),
@@ -1235,11 +1252,32 @@ mod tests {
         );
         // ElevenLabs composes up to ten minutes.
         let elevenlabs = crate::testing::FakeMusic::default();
-        assert_eq!(
+        assert!(!matches!(
             app.music_unavailable(&elevenlabs, Some(bardo_domain::MAX_MUSIC_LENGTH)),
-            Some(MusicUnavailable::NeedsKey(Provider::ElevenLabs))
-                .filter(|_| app.work_key_state(Provider::ElevenLabs) == KeyState::NotSet)
+            Some(MusicUnavailable::TooLong { .. })
+        ));
+    }
+
+    #[test]
+    fn lyria_refuses_a_narration_too_long_for_it_before_anything_is_queued() {
+        let h = Harness::new();
+        let mut app = h.start();
+        let project = ready(&h, &app, true);
+        app.save_provider_key(Provider::Gemini, crate::scenes::tests::GEMINI_KEY)
+            .unwrap();
+        let longest = Duration::from_secs(1);
+        *h.lyria.longest.lock().unwrap() = Some(longest);
+        assert!(matches!(
+            app.generate_music(project.id, Provider::Gemini, BudgetConsent::Ask),
+            Err(MusicTrackError::TooLong { longest: said }) if said == longest
+        ));
+        let view = app.music_tracks(project.id).unwrap();
+        assert!(view.job.is_none(), "nothing is queued");
+        assert_eq!(
+            view.offer(Provider::Gemini).unwrap().unavailable,
+            Some(MusicUnavailable::TooLong { longest })
         );
+        assert!(h.lyria.requests().is_empty());
     }
 
     #[test]
@@ -1282,6 +1320,12 @@ mod tests {
             Err(MusicTrackError::NotHeard)
         ));
         assert!(music_files(&app, project.id).is_empty());
+        // Nor thrown away unheard by the next one.
+        assert!(matches!(
+            app.generate_music(project.id, Provider::Gemini, BudgetConsent::Ask),
+            Err(MusicTrackError::ReviewNotHeard)
+        ));
+        assert_eq!(h.lyria.requests().len(), 1);
         app.play_music_track(project.id, track.asset.id).unwrap();
         let heard = app.music_tracks(project.id).unwrap().in_review.unwrap();
         assert!(!heard.track.must_be_heard());

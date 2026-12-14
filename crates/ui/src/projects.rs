@@ -287,7 +287,8 @@ pub struct ProjectsScreen {
     /// The provider picked beside **Generate music** (#574).
     music_provider: Provider,
     /// A track waiting on a budget answer.
-    track_ask: Option<SpendEstimate>,
+    /// The budget question, with the provider whose estimate it shows.
+    track_ask: Option<(Provider, SpendEstimate)>,
     /// A long video's YouTube thumbnail, and its text and background
     /// prompt as typed.
     thumbnail: Option<ThumbnailView>,
@@ -1097,6 +1098,7 @@ impl ProjectsScreen {
         self.track_error = None;
         self.track_notice = None;
         self.track_ask = None;
+        self.music_provider = Provider::ElevenLabs;
         self.thumbnail_loaded = None;
         self.thumbnail_error = None;
         self.thumbnail_notice = None;

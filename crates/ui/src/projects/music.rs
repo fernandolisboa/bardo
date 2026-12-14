@@ -76,21 +76,15 @@ impl ProjectsScreen {
         }
     }
 
-    /// The provider **Generate music** composes with: the one picked, while
-    /// it can compose for this narration; else the first that can (the
-    /// default, ElevenLabs).
+    /// The provider **Generate music** composes with: the one picked
+    /// (ElevenLabs by default). It never changes by itself: one that
+    /// cannot compose now leaves Generate off, with its reason.
     fn music_provider_in_force(&self, view: &MusicTracksView) -> Provider {
-        let can = |provider: Provider| {
-            view.offer(provider)
-                .is_some_and(|offer| offer.unavailable.is_none())
-        };
-        if can(self.music_provider) {
-            return self.music_provider;
+        if view.offer(self.music_provider).is_some() {
+            self.music_provider
+        } else {
+            Provider::ElevenLabs
         }
-        view.offers
-            .iter()
-            .find(|offer| offer.unavailable.is_none())
-            .map_or(Provider::ElevenLabs, |offer| offer.provider)
     }
 
     fn track_running(&self) -> bool {
@@ -100,8 +94,11 @@ impl ProjectsScreen {
             .is_some_and(|job| job.state().is_active())
     }
 
+    /// Composes with `provider`: the one in force, or the one whose
+    /// estimate the budget question showed.
     fn generate_track(
         &mut self,
+        provider: Provider,
         consent: BudgetConsent,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -111,13 +108,10 @@ impl ProjectsScreen {
         let Some(id) = self.project else {
             return;
         };
-        let provider = self.tracks.as_ref().map_or(Provider::ElevenLabs, |view| {
-            self.music_provider_in_force(view)
-        });
         self.track_error = match self.bardo.read(cx).generate_music(id, provider, consent) {
             Ok(_) => None,
             Err(MusicTrackError::OverBudget(estimate)) => {
-                self.track_ask = Some(estimate);
+                self.track_ask = Some((provider, estimate));
                 None
             }
             Err(error) => Some(error.message()),
@@ -141,7 +135,23 @@ impl ProjectsScreen {
         }
         if self.track_player.is_none() {
             match self.bardo.read(cx).play_music_track(id, asset) {
-                Ok(player) => self.track_player = Some(player),
+                Ok(player) => {
+                    self.track_player = Some(player);
+                    // Played now: the card lets it be used without waiting
+                    // for the next reload.
+                    if let Some(view) = self.tracks.as_mut() {
+                        for track in [&mut view.in_review, &mut view.in_use]
+                            .into_iter()
+                            .flatten()
+                            .filter(|track| track.asset.id == asset)
+                        {
+                            track
+                                .track
+                                .heard_at
+                                .get_or_insert_with(std::time::SystemTime::now);
+                        }
+                    }
+                }
                 Err(error) => {
                     self.track_error = Some(error.message());
                     cx.notify();
@@ -480,8 +490,12 @@ impl ProjectsScreen {
                     ),
                     kit::Rank::Secondary,
                 )
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.generate_track(BudgetConsent::Ask, window, cx)
+                .disabled(
+                    view.offer(provider)
+                        .is_none_or(|offer| offer.unavailable.is_some()),
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.generate_track(provider, BudgetConsent::Ask, window, cx)
                 }));
                 let button = button.leading(
                     "generate-music-track",
@@ -506,14 +520,16 @@ impl ProjectsScreen {
                         if let Some(offer) = offers.get(*picked) {
                             this.music_provider = offer.provider;
                             this.track_error = None;
+                            // The question showed another provider's price.
+                            this.track_ask = None;
                             cx.notify();
                         }
                     }),
                     cx,
                 );
-                // Why a provider cannot compose now, said where the choice
-                // is.
-                let reasons = view.offers.iter().filter_map(|offer| {
+                // Why the provider picked cannot compose now, said where
+                // the choice is.
+                let reasons = view.offer(provider).into_iter().filter_map(|offer| {
                     let reason = match offer.unavailable? {
                         MusicUnavailable::TooLong { .. } => Text::MusicLyriaTooLong,
                         MusicUnavailable::NeedsKey(Provider::Gemini) => {
@@ -557,14 +573,15 @@ impl ProjectsScreen {
                     .into_any_element()
             }
         };
-        let ask = self.track_ask.as_ref().map(|estimate| {
+        let ask = self.track_ask.as_ref().map(|(provider, estimate)| {
+            let provider = *provider;
             budget_question(
                 "music-track-budget",
                 bardo,
                 estimate,
                 cx,
-                cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.generate_track(BudgetConsent::Confirmed, window, cx)
+                cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.generate_track(provider, BudgetConsent::Confirmed, window, cx)
                 }),
                 cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.track_ask = None;

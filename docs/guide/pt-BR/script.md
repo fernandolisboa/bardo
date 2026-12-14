@@ -102,9 +102,11 @@ A faixa nova espera no cartão, marcada como **Faixa nova**, com a duração e o
 - **Mais curta que o vídeo** quando ela acaba mais de alguns segundos antes da narração (cinco segundos, ou um décimo de um vídeo muito curto).
 - **Pode ter voz** quando o que o Lyria escreveu junto diz que ela é cantada (uma letra, ou uma descrição da música com voz). Uma faixa assim só pode ser usada depois que você a **Ouve**.
 
+Enquanto uma faixa marcada espera sem ser ouvida, o Bardo não compõe outra: ouça-a ou descarte-a antes, para que uma faixa paga nunca seja jogada fora sem ser ouvida.
+
 **Ouça** e então:
 
-- **Usar esta faixa** coloca a faixa na trilha de música (A2) desde 0:00, abaixada sob a narração como o seu corte já faz, no lugar da faixa gerada usada antes. A música que você mesmo colocou fica. Todo corte feito depois (o primeiro corte, ou um corte que recomeça depois de cenas ou narração novas) já começa com a faixa em uso. Uma faixa mais longa que o corte para no fim do corte, sumindo nos últimos dois segundos.
+- **Usar esta faixa** coloca a faixa na trilha de música (A2) desde 0:00, abaixada sob a narração como o seu corte já faz, no lugar da faixa gerada usada antes. A música que você mesmo colocou fica. Todo corte feito depois (o primeiro corte, ou um corte que recomeça depois de cenas ou narração novas) já começa com a faixa em uso. Uma faixa mais longa que o corte para no fim do corte, sumindo nos últimos dois segundos. Se o corte crescer depois, escolha **Usar esta faixa** de novo para ajustá-la à nova duração.
 - **Descartar** apaga a faixa.
 
 **Gerar outra** faz uma faixa nova, que toma o lugar da que espera revisão; a faixa em uso fica até você usar outra. Uma faixa usada é um arquivo de mídia do projeto, então também aparece na aba Mídia do editor ([O editor](editor.md)), onde dá para colocá-la de novo à mão. Uma faixa esperando revisão não aparece.

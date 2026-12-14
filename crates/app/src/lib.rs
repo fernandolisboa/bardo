@@ -3106,6 +3106,8 @@ pub(crate) mod testing {
         pub(crate) structure: Mutex<Option<String>>,
         /// Seconds of audio it answers with, in place of the length asked.
         pub(crate) seconds: Mutex<Option<usize>>,
+        /// Its longest track, in place of the provider's.
+        pub(crate) longest: Mutex<Option<Duration>>,
     }
 
     impl FakeMusic {
@@ -3137,6 +3139,9 @@ pub(crate) mod testing {
         }
 
         fn longest(&self) -> Duration {
+            if let Some(longest) = *self.longest.lock().unwrap() {
+                return longest;
+            }
             if self.google {
                 bardo_ai::lyria::LONGEST
             } else {

@@ -914,7 +914,7 @@ voice_persona = "The persona's voice: {voice}, from {persona}"
 voice_own = "My own voice, cleaned of music and room sound"
 voice_own_short = "My own voice"
 confirm = "This recording shows only me."
-steps = "ElevenLabs checks the speech follows the script before voicing it, then times its words. Only the sound leaves this computer."
+steps = "The transcription provider picked in Settings (ElevenLabs or Google) checks the speech follows the script, then ElevenLabs voices it and times its words. Only the sound leaves this computer."
 use = "Import this capture"
 running = "Matching your recording to the script…"
 replaces_note = "Generating or importing another narration removes the capture."
@@ -2199,6 +2199,8 @@ track_no_room = "Music you placed fills the start of the music track. Move or de
 track_missing_gemini_key = "Save a Gemini key under Settings to compose with Lyria."
 lyria_too_long = "Lyria makes songs of up to three minutes, and this narration is longer: compose with ElevenLabs Music."
 play_first = "Play this track before using it: Lyria's notes say it may sing."
+review_not_heard = "Play the track waiting for review, or discard it, before composing another: it is marked, and a paid track is never thrown away unheard."
+not_offered = "That provider does not compose music in Bardo."
 
 [appearance]
 theme = "Theme"
@@ -3643,7 +3645,7 @@ body = "Details tells which model wrote the script, from which template version 
 
 [tour.script.music]
 title = "The music"
-body = "Claude writes a prompt for the video's music from the channel, the theme and the video's length. Edit it, then Generate music has ElevenLabs Music compose a track to review, or make the music in a tool of your own."
+body = "Claude writes a prompt for the video's music from the channel, the theme and the video's length. Edit it, then Generate music has the provider you pick, ElevenLabs Music or Google's Lyria, compose a track to review, or make the music in a tool of your own."
 
 [tour.script.versions]
 title = "Versions in other languages"
