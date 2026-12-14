@@ -4,7 +4,7 @@ The screens the interface styles spec (`docs/spec/interface-styles.md`) was desi
 
 The sample project has two channels and three videos in progress; the open video is an upright short of five scenes, one with a new picture waiting for review.
 
-`docs/design/styles/` holds contact sheets of the interface before this work (Workspace and Studio, Paper, pt-BR, 1000 × 700), which the spec's audit refers to.
+The screens as they were built are in the contact sheets of `docs/design/styles/` ([README](styles/README.md)): every place in each style in Paper and Graphite, pt-BR and en-US, and a few places across the ten themes. Where the build differs from the drawings below, each style's *As built* says how and why. The sheets of the interface before this work (Workspace and Studio), which the spec's audit refers to, are in `docs/design/earlier/`.
 
 ## Reading these screens
 
@@ -39,6 +39,8 @@ One row, 32 high as today, the same in every style, drawn in the theme (the edit
 
 Under 960 px of window the field and the Appearance button show their icons only, and the jobs line goes to the navigation's Jobs entry.
 
+As built (#404, #407, #408): the field is 340 wide and narrows down to 160 as the bar gets short; clicking it, or Ctrl K anywhere, opens the command palette (560 wide) under it. The title bar is 32 high at 100% and grows with the interface size like everything else.
+
 ## 2. The Appearance panel
 
 A popover under the Appearance button, on the overlay level, 436 wide:
@@ -51,6 +53,8 @@ A popover under the Appearance button, on the overlay level, 436 wide:
 - a rule, then the link *Todas as opções em Configurações › Aparência* (All options in Settings › Appearance).
 
 Rows two to five have their label in a column 84 wide at the left. Every choice applies at once; the panel stays open. Over the editor, a line at the top says "O editor mantém a própria aparência" (The editor keeps its own look).
+
+As built (#404, #408): the panel is as drawn. The theme's select picks the theme of the mode showing, and the rest of the choices (among them the theme of the other mode, the interface size, the sidebar and the start screen) are in Settings › Appearance, which the link opens.
 
 ## 3. Bancada
 
@@ -74,6 +78,14 @@ Drawn here in a dark base theme. Panels differ from the ground by tone; hairline
 - **Notice**, one line in a panel.
 - **Table** (the default view): a caption row (#, *Quadro*, *Narração e imagem*, *Tempo*, *Estado*), then one row per scene, 64 high: the number, the miniature in the video's shape and 54 high, the narration over the prompt on one line, the time span in the figures family, the facts as columns while the width allows (*Modelo*, *Custo* first to leave), the state. The picked row is raised. With no notice, the table starts 168 px from the top of the window.
 - **Inspector**, 372 wide, a panel with a hairline at its left: the heading and time; the two pictures side by side; the two buttons; a hairline; *Narração*; *Prompt da imagem* in a field; *Lugar* and *Clipe*; at the foot *Ajustar com IA* and *Detalhes da geração*.
+
+### As built (#395 to #402)
+
+Where the build differs from the drawing above, and why:
+
+- The sidebar is 204 wide, or as wide as its longest entry needs in the theme's font (about 220 in a terminal theme, 226 in a high contrast one, in en-US), so no entry is cut.
+- Between 960 and 1200 px of window the aside goes under the content and the inspector narrows to 320. Under 960 the sidebar is a rail 48 wide with each entry's name in its tooltip, and the inspector lies over the right side of the table with a close button; the jobs line leaves the title bar.
+- A screen with tabs shows them as a row 36 high under the header.
 
 ## 4. Palco
 

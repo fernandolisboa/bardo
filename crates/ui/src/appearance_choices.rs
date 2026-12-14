@@ -511,10 +511,11 @@ pub(crate) fn accent_control(
     if theme.family() != ThemeFamily::Base {
         let own = bardo_app::palette(theme).accent;
         let why = tr(bardo.read(cx), Text::AppearanceAccentOfTheme);
+        // The line wraps beside the swatch: in a terminal theme's font it
+        // is wider than the Appearance panel (#409).
         return h_flex()
-            .flex_wrap()
             .gap_2()
-            .items_center()
+            .items_start()
             .child(
                 div()
                     .flex_none()
@@ -522,7 +523,7 @@ pub(crate) fn accent_control(
                     .rounded_full()
                     .bg(Hsla::from(rgb(own.0))),
             )
-            .child(note(why))
+            .child(div().flex_1().min_w_0().child(note(why)))
             .into_any_element();
     }
     let kinds = [Accent::Automatic, Accent::Project];

@@ -500,6 +500,29 @@ mod tests {
         }
     }
 
+    /// Issue #409: a terminal or high contrast theme draws its panels and
+    /// cards by their outline, not by a tone, so the outline is a
+    /// component's edge and meets the 3:1 of non-text contrast on each
+    /// of the four levels a panel or card lies on or is: the ground, the
+    /// surface, raised and overlay.
+    #[test]
+    fn a_shaped_theme_s_outline_holds_on_every_level() {
+        for theme in UiTheme::ALL {
+            if theme.family() == ThemeFamily::Base {
+                continue;
+            }
+            let p = palette(theme);
+            for (name, level) in [
+                ("app", p.app),
+                ("surface", p.surface),
+                ("raised", p.raised),
+                ("overlay", p.overlay),
+            ] {
+                assert_contrast(theme, &format!("frame on {name}"), p.frame, level, 3.0);
+            }
+        }
+    }
+
     #[test]
     fn the_scrim_makes_what_is_under_it_recede() {
         for theme in UiTheme::ALL {

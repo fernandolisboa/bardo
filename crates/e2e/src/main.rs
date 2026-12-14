@@ -27,13 +27,14 @@ use serde_json::{Value, json};
 
 mod media;
 mod seed;
+mod sheets;
 mod shots;
 
 const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
                      | restore <zip> | window-lock | seed-showcase \
-                     | check-shots <folder> | proxies | edit-cut | cut-state \
+                     | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title]>";
 
@@ -57,6 +58,11 @@ fn main() -> anyhow::Result<()> {
     // Reads screenshots only: no Bardo opens.
     if let ("check-shots", [folder]) = (command.as_str(), &args[1..]) {
         let out = shots::check_shots(Path::new(folder))?;
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
+    if let ("sheets", [folder, out]) = (command.as_str(), &args[1..]) {
+        let out = sheets::sheets(Path::new(folder), Path::new(out))?;
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }

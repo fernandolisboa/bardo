@@ -101,6 +101,7 @@ mod selection;
 mod settings_file;
 mod settings_transfer;
 mod sharing;
+mod sheets;
 mod shortcuts;
 mod shot_looks;
 mod showcase;
@@ -354,6 +355,7 @@ pub use settings_transfer::{
     inspect_settings_file, settings_file_name,
 };
 pub use sharing::{ItemSharing, PictureFollowing, SharingError};
+pub use sheets::{SHEET_THEMED_PLACES, Sheet};
 pub use shortcuts::{SHORTCUTS, Shortcut, ShortcutGroup};
 pub use showcase::{Bar, BarsSeen, HeaderTitle, Shot, ShotReady, ShotSize, ShowcasePlace};
 pub use stage_help::{CaptureShown, PublishShown, RenderShown, StageHelp, StagePage};

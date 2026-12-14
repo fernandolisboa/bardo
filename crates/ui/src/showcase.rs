@@ -1,4 +1,4 @@
-//! `bardo --showcase <folder> [--style <code>] [--only <text>]`, in a build with the
+//! `bardo --showcase <folder> [--style <code>] [--only <text>] [--sheets]`, in a build with the
 //! `showcase` feature only: the look job's walk through the screens
 //! (issue #166, see e2e/README.md), every interface style's or one's. The window shows each shot of [`Shot::plan`] in turn,
 //! the way a person would get there (Settings' own calls for the interface
@@ -32,6 +32,9 @@ const STYLE_ARGUMENT: &str = "--style";
 /// The argument that keeps the walk to the shots whose name holds the
 /// text that follows (`-size-125`), for a look at a few of them.
 const ONLY_ARGUMENT: &str = "--only";
+/// The argument that walks the shots of the design sheets
+/// ([`bardo_app::Sheet::shots_of`], #409) in place of the look job's.
+const SHEETS_ARGUMENT: &str = "--sheets";
 
 /// How long a shot draws before its jobs are looked at: a few frames,
 /// and images read from disk.
@@ -99,9 +102,15 @@ async fn walk(
     shell: &Entity<Shell>,
     cx: &mut AsyncWindowContext,
 ) -> Result<usize, String> {
-    let plan = match style() {
-        Some(style) => Shot::plan_of(style),
-        None => Shot::plan(),
+    let sheets = std::env::args().any(|arg| arg == SHEETS_ARGUMENT);
+    let plan = match (style(), sheets) {
+        (Some(style), false) => Shot::plan_of(style),
+        (None, false) => Shot::plan(),
+        (Some(style), true) => bardo_app::Sheet::shots_of(style),
+        (None, true) => UiStyle::ALL
+            .iter()
+            .flat_map(|style| bardo_app::Sheet::shots_of(*style))
+            .collect(),
     };
     let plan: Vec<Shot> = match only() {
         Some(text) => plan
