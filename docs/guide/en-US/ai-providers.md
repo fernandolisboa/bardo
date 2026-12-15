@@ -17,7 +17,7 @@ These choices are in [Settings › API keys](bardo:go/settings/keys), under **Wh
 
 - **Claude**, the default, by the [Claude route](claude-plan.md#route): your Claude key, or your Claude plan.
 - **OpenAI**, the GPT models, paid in dollars from your [OpenAI key](get-api-keys.md#openai).
-- **Gemini**, Google's Gemini models, paid in dollars from your [Gemini key](get-api-keys.md#gemini), the same key that draws your scene images.
+- **Gemini**, Google's Gemini models, by the [Google route](google-plan.md#route): paid in dollars from your [Gemini key](get-api-keys.md#gemini), the same key that draws your scene images, or your Google AI plan.
 
 A provider whose key is not saved yet can't be picked; the field says which key to save. A new choice applies to the next request. A job that is running when you change it fails at its next request with nothing sent, so no job is ever split between two providers; retry it to run it with the new choice.
 

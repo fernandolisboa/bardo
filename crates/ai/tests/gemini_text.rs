@@ -514,6 +514,11 @@ fn a_daily_quota_credit_used_up_or_a_long_wait_is_a_limit_never_waited_on() {
         assert_eq!(failure.kind, ProviderFailureKind::LimitReached, "{name}");
         assert_eq!(gemini.transport().sent().len(), 1, "{name}");
         assert!(waits.lock().unwrap().is_empty(), "{name}");
+        // Only the used-up prepaid credit is the key's credit (#578): the
+        // Google route's switch to the plan is for it alone.
+        let credit =
+            (name == "text-prepay-depleted").then_some(bardo_domain::LimitReason::CreditsUsedUp);
+        assert_eq!(failure.limit, credit, "{name}");
     }
 }
 

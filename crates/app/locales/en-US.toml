@@ -388,6 +388,11 @@ ran_on_api_key = "This job ran on your API key."
 ran_on_plan = "This job ran on your Claude plan."
 use_chatgpt_plan = "Use the ChatGPT plan for this job"
 ran_on_chatgpt_plan = "This job ran on your ChatGPT plan."
+use_gemini_key = "Use the Gemini key for this job"
+use_gemini_key_priced = "Use the Gemini key for this job (about {price})"
+use_google_plan = "Use the Google AI plan for this job"
+ran_on_gemini_key = "This job ran on your Gemini key."
+ran_on_google_plan = "This job ran on your Google AI plan."
 allow_plan_on_its_own = "Allow it and try again"
 open_chatgpt_usage = "See ChatGPT usage"
 
@@ -486,6 +491,9 @@ chatgpt_plan_limit = "Your ChatGPT plan's usage limit is reached, so nothing was
 chatgpt_plan_cannot_take = "Your ChatGPT plan doesn't take this kind of request, so nothing was written. Run this job on your OpenAI API key."
 chatgpt_plan_not_on_its_own = "Bardo may not use your ChatGPT plan for a job you didn't start yourself, so nothing was sent. Allow it, or start the job again yourself."
 openai_credits_used_up = "The OpenAI API key's credits or spending limit are used up, so nothing was written. Add credits or raise the limit in the OpenAI dashboard and retry, or run this job on your ChatGPT plan."
+google_plan_limit = "Your Google AI plan's quota is used up, so nothing was written. Try again once it fills again (the Google AI plan card in Settings › API keys shows when, if the plan says), or run this job on your Gemini key."
+google_plan_cannot_take = "Your Google AI plan can't take this request (it carries pictures, or asks for a model your plan doesn't list), so nothing was written. Run this job on your Gemini key."
+gemini_credits_used_up = "The Gemini key's prepaid credit is used up, so nothing was written. Add credit in Google AI Studio and retry, or run this job on your Google AI plan."
 
 [job.error]
 not_updated = "Could not update the job. Try again."
@@ -3166,6 +3174,7 @@ sign_in_steps = "The Antigravity command line isn't signed in. 1. Open a termina
 no_model = "Your plan lists none of the main Gemini models Bardo writes with, so Bardo can't use it."
 waits_for_terms = "Signed in, and the plan pays. Read what Google's terms say below and tick the box; then Check makes one tiny run, which uses a little of the plan."
 models = "Gemini models on your plan: {models}"
+init_late = "The tiny run answered, but the Antigravity command line showed its tools only after a message was written. Bardo never writes your request before it sees every tool denied, so it can't use the plan with this version. Update the Antigravity command line (agy update), then Check again."
 ai_credits_on = "AI credits are on in Antigravity's settings: once the plan's quota runs out they would pay. Bardo's runs turn them off for themselves, and never change your settings."
 
 [google_plan.not_the_plan]
@@ -3252,6 +3261,16 @@ plan_needs_sign_in = "Sign in with ChatGPT above first: the plan can be chosen o
 switch_to_plan = "When the API credits run out, use the ChatGPT plan"
 switch_to_key = "When the plan's limit is reached, use the API key"
 costs_plan_runs = "ChatGPT plan: {runs} runs this month, at no charge. At the API's rates they would cost {value}."
+
+[google_route]
+label = "Google route"
+hint = "How Bardo writes its text with Gemini. Gemini key: the Gemini API, paid in dollars from your key. Google AI plan: your own plan's quota, through your Antigravity command line, at no charge in Bardo. Pictures, voices, transcription and music by Google always use the Gemini key."
+gemini_key = "Gemini key"
+google_plan = "Google AI plan"
+plan_not_ready = "Tick the terms on the Google AI plan card above and check it first: the plan can be chosen once a check passes."
+switch_to_plan = "When the Gemini key's credit runs out, use the Google AI plan"
+switch_to_key = "When the plan's limit is reached, use the Gemini key"
+costs_plan_runs = "Google AI plan: {runs} runs this month, at no charge. At the Gemini API's rates they would cost {value}, the program's own prompt included."
 
 [claude_plan.limit]
 used_resets = "Plan limit: {percent}% used, resets at {time}."
@@ -4431,6 +4450,7 @@ style_menu = "A style's actions"
 analysis_limit = "Analysis limit"
 claude_route = "Claude route"
 google_plan_card = "Google AI plan card"
+google_route = "Google route"
 text_provider = "Who writes the text"
 research_provider = "Who researches on the web"
 picture_model = "Picture model"
@@ -4456,6 +4476,7 @@ style_render_line = "What a learned style sets for the render of the videos that
 style_menu = "The ⋯ button beside a learned style's name: Delete, which first shows where the style is used; Bring into the project for a global style; Export to another project, Make global, Unlink and Save to file; and, to bring a style in, Import from another project and Open item file."
 analysis_limit = "The most minutes of one reference video Bardo analyses when it learns a style. A longer video is analysed as an excerpt of this length."
 claude_route = "Which way Bardo's Claude text goes: the API key, paid in dollars, or your Claude plan through your Claude Code. The plan can be picked once its check passes."
+google_route = "Which way Bardo's Google text goes: the Gemini key, paid in dollars, or your Google AI plan through your Antigravity command line. The plan can be picked once its box is ticked and its check passes."
 google_plan_card = "Your Google AI plan, through the Antigravity command line you installed and signed in to: which one Bardo uses, its version, models and quota, what Google's terms say with the box to tick, and Check."
 text_provider = "Who writes Bardo's text: Claude, OpenAI or Gemini, and, for OpenAI and Gemini, the main model. Another provider can be picked once its key is saved; nothing is ever sent to a provider you didn't pick."
 research_provider = "Who researches on the web for dossiers and product sheets: Claude or OpenAI, each with its own API key. Gemini doesn't research in Bardo."

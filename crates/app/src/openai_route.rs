@@ -519,6 +519,7 @@ mod tests {
         let text = RoutedText {
             api: Arc::clone(&claude) as _,
             claude: Arc::new(crate::claude_plan::testing::FakeClaudeCode::default()) as _,
+            agy: Arc::new(crate::google_plan::testing::FakeAntigravity::default()) as _,
             route,
             others,
             keys: secrets,
@@ -677,6 +678,7 @@ mod tests {
         let text = RoutedText {
             api: Arc::clone(&route.text.api),
             claude: Arc::clone(&route.text.claude),
+            agy: Arc::clone(&route.text.agy),
             route: handle,
             others: route.text.others.clone(),
             keys: Arc::clone(&route.text.keys),

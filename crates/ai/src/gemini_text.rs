@@ -200,7 +200,10 @@ fn refused(response: &HttpResponse) -> ProviderFailure {
             ProviderFailure::new(ProviderFailureKind::NotAllowed, message)
         }
         // The prepaid credit is used up: nothing lifts it but more credit.
-        (402, _) => ProviderFailure::new(ProviderFailureKind::LimitReached, message),
+        // The Google route may move it to the plan when the user said so
+        // (#578).
+        (402, _) => ProviderFailure::new(ProviderFailureKind::LimitReached, message)
+            .limited(bardo_domain::LimitReason::CreditsUsedUp),
         // A bad key, a key that may not call it, a quota, an outage: as on
         // every Gemini endpoint.
         _ => failure(Provider::Gemini, response),

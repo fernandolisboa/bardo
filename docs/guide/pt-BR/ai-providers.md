@@ -17,7 +17,7 @@ Essas escolhas ficam em [Configurações › Chaves de API](bardo:go/settings/ke
 
 - **Claude**, o padrão, pela [rota do Claude](claude-plan.md#route): a sua chave do Claude ou o seu plano Claude.
 - **OpenAI**, os modelos GPT, pagos em dólares pela sua [chave da OpenAI](get-api-keys.md#openai).
-- **Gemini**, os modelos Gemini do Google, pagos em dólares pela sua [chave do Gemini](get-api-keys.md#gemini), a mesma que desenha as imagens das cenas.
+- **Gemini**, os modelos Gemini do Google, pela [rota do Google](google-plan.md#route): pagos em dólares pela sua [chave do Gemini](get-api-keys.md#gemini), a mesma que desenha as imagens das cenas, ou pelo seu plano Google AI.
 
 Um provedor cuja chave ainda não foi salva não pode ser escolhido; o campo diz qual chave salvar. Uma nova escolha vale a partir do próximo pedido. Uma tarefa que está rodando quando você troca falha no pedido seguinte sem enviar nada, então nenhuma tarefa fica dividida entre dois provedores; tente de novo para rodá-la com a nova escolha.
 

@@ -266,3 +266,359 @@ fn the_settings_are_read_from_the_home_and_never_written() {
     installed.tiny(QUICK, QUICK).unwrap();
     assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
 }
+
+// Writing text on the plan (#578): the stand-in replays a recorded run
+// for each request.
+
+use bardo_ai::antigravity::{REQUEST_HEAD, TextRun, write_text};
+use bardo_ai::claude_code::RunLimiter;
+use bardo_domain::{
+    ImageFormat, LimitReason, Provider, ProviderFailureKind as Fails, Stop, TextEffort, TextFormat,
+    TextImage, TextModel, TextRequest, TokenUsage,
+};
+
+fn request(format: TextFormat) -> TextRequest {
+    TextRequest {
+        instructions: "You write short stories.".into(),
+        prompt: "A lighthouse keeper, in two sentences.".into(),
+        images: Vec::new(),
+        format,
+        model: TextModel::Main,
+        effort: TextEffort::Careful,
+        answer_tokens: None,
+    }
+}
+
+const SCHEMA: &str =
+    r#"{"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"]}"#;
+
+impl Installed {
+    fn write_with(
+        &self,
+        request: &TextRequest,
+        stop: &Stop,
+        idle: Duration,
+        init_wait: Duration,
+    ) -> Result<bardo_domain::GeneratedText, bardo_domain::ProviderFailure> {
+        write_text(
+            TextRun {
+                inherited: vec![
+                    ("PATH".into(), "/bin".into()),
+                    ("GEMINI_API_KEY".into(), "secret-key".into()),
+                ],
+                program: &self.program(),
+                runs_under: &self.runs(),
+                limiter: &RunLimiter::default(),
+                slug: "gemini-4-neon-high",
+                model: "gemini-4-neon",
+                idle,
+                init_wait,
+            },
+            request,
+            stop,
+        )
+    }
+
+    fn write(
+        &self,
+        request: &TextRequest,
+    ) -> Result<bardo_domain::GeneratedText, bardo_domain::ProviderFailure> {
+        self.write_with(request, &Stop::never(), QUICK, QUICK)
+    }
+
+    fn args(&self) -> Vec<String> {
+        self.log("args.txt")
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_owned)
+            .collect()
+    }
+}
+
+#[test]
+fn prose_is_written_on_the_plan_after_the_tools_are_seen_denied() {
+    let installed = Installed::scenario("write-prose");
+    let text = installed.write(&request(TextFormat::Prose)).unwrap();
+    // The last turn's whole answer, not every turn's words run together.
+    assert_eq!(text.text, "The lighthouse keeper counted the ships.");
+    assert_eq!(text.provider, Provider::GooglePlan);
+    assert_eq!(text.model, "gemini-4-neon");
+    // Every token sent (the program's own prompt with it), the cache read
+    // apart, and thinking billed as output.
+    assert_eq!(
+        text.usage,
+        TokenUsage {
+            input_tokens: 5_200,
+            cached_input_tokens: 500,
+            output_tokens: 300,
+        }
+    );
+    let args = installed.args();
+    let after = |flag: &str| {
+        args.iter()
+            .position(|arg| arg == flag)
+            .and_then(|at| args.get(at + 1).cloned())
+    };
+    assert_eq!(after("--model").as_deref(), Some("gemini-4-neon-high"));
+    assert!(!args.iter().any(|arg| arg == "--json-schema"));
+    assert!(!args.iter().any(|arg| arg.contains("lighthouse")));
+    // One user message: the head, the instructions, then the task.
+    let stdin = installed.log("stdin.txt").unwrap();
+    assert_eq!(stdin.lines().count(), 1);
+    let message: serde_json::Value = serde_json::from_str(stdin.trim()).unwrap();
+    let content = message["message"]["content"].as_str().unwrap();
+    assert!(content.starts_with(REQUEST_HEAD), "{content}");
+    let instructions = content.find("You write short stories.").unwrap();
+    let task = content.find("A lighthouse keeper").unwrap();
+    assert!(instructions < task);
+    let settings: serde_json::Value =
+        serde_json::from_str(&installed.log("settings.json").unwrap()).unwrap();
+    assert_eq!(settings["toolPermission"], "strict");
+    assert_eq!(settings["useG1Credits"], false);
+    assert!(!installed.log("env.txt").unwrap().contains("secret-key"));
+    assert_eq!(std::fs::read_dir(installed.runs()).unwrap().count(), 0);
+}
+
+#[test]
+fn a_json_answer_is_read_from_its_structured_output_with_the_schema_in_a_file() {
+    let installed = Installed::scenario("write-json");
+    let text = installed
+        .write(&request(TextFormat::Json {
+            schema: SCHEMA.into(),
+        }))
+        .unwrap();
+    let value: serde_json::Value = serde_json::from_str(&text.text).unwrap();
+    assert_eq!(value["scenes"][0]["prompt"], "a lighthouse at dusk");
+    let args = installed.args();
+    let at = args.iter().position(|arg| arg == "--json-schema").unwrap();
+    assert!(args[at + 1].ends_with("schema.json"), "{args:?}");
+    assert_eq!(installed.log("schema.json").unwrap(), SCHEMA);
+    // The schema's file goes with the run.
+    assert!(!Path::new(&args[at + 1]).exists());
+}
+
+#[test]
+fn an_answer_bardo_cannot_read_fails_saying_what_it_used() {
+    for (name, format) in [
+        (
+            "write-json-missing",
+            TextFormat::Json {
+                schema: SCHEMA.into(),
+            },
+        ),
+        ("write-cut", TextFormat::Prose),
+    ] {
+        let installed = Installed::scenario(name);
+        let failure = installed.write(&request(format)).unwrap_err();
+        assert_eq!(failure.kind, Fails::Unexpected, "{name}");
+        assert_eq!(failure.provider, Some(Provider::GooglePlan), "{name}");
+        assert!(failure.billed.is_some(), "{name}");
+    }
+}
+
+#[test]
+fn a_request_with_pictures_never_runs_and_may_go_to_the_key() {
+    let installed = Installed::scenario("write-prose");
+    let mut asked = request(TextFormat::Prose);
+    asked.images.push(TextImage {
+        format: ImageFormat::Png,
+        bytes: vec![1, 2, 3],
+        label: None,
+    });
+    let failure = installed.write(&asked).unwrap_err();
+    assert_eq!(failure.limit, Some(LimitReason::PlanCannotTake));
+    assert!(failure.refused_unbilled());
+    assert!(installed.log("args.txt").is_none());
+}
+
+#[test]
+fn a_quota_refusal_before_the_answer_is_a_plan_limit() {
+    let installed = Installed::scenario("quota");
+    let failure = installed.write(&request(TextFormat::Prose)).unwrap_err();
+    assert_eq!(failure.kind, Fails::LimitReached);
+    assert_eq!(
+        failure.limit,
+        Some(LimitReason::PlanLimit { resets_at: None })
+    );
+    assert!(failure.refused_unbilled());
+    assert_eq!(failure.provider, Some(Provider::GooglePlan));
+}
+
+#[test]
+fn a_rate_limit_before_the_answer_is_never_a_plan_limit() {
+    let installed = Installed::scenario("write-rate-limit");
+    let failure = installed.write(&request(TextFormat::Prose)).unwrap_err();
+    assert_eq!(failure.kind, Fails::LimitReached);
+    assert_eq!(failure.limit, Some(LimitReason::RateLimit));
+}
+
+#[test]
+fn a_quota_refusal_after_the_answer_began_is_a_lost_answer() {
+    let installed = Installed::scenario("write-quota-midway");
+    let failure = installed.write(&request(TextFormat::Prose)).unwrap_err();
+    assert_eq!(failure.kind, Fails::AnswerLost);
+    assert_eq!(failure.limit, None);
+}
+
+#[test]
+fn not_signed_in_and_an_unknown_model_send_nothing_and_say_why() {
+    let installed = Installed::scenario("not-signed-in");
+    let failure = installed.write(&request(TextFormat::Prose)).unwrap_err();
+    assert_eq!(failure.kind, Fails::NotAllowed);
+    assert!(failure.detail.contains("sign in"), "{}", failure.detail);
+    assert!(failure.billed.is_none());
+    let installed = Installed::scenario("unknown-model");
+    let failure = installed.write(&request(TextFormat::Prose)).unwrap_err();
+    assert_eq!(failure.kind, Fails::NotAllowed);
+    assert!(
+        failure.detail.contains("gemini-4-neon-high"),
+        "{}",
+        failure.detail
+    );
+}
+
+#[test]
+fn a_run_that_dies_after_its_request_is_a_lost_answer() {
+    let installed = Installed::scenario("dies");
+    let failure = installed.write(&request(TextFormat::Prose)).unwrap_err();
+    assert_eq!(failure.kind, Fails::AnswerLost);
+}
+
+#[test]
+fn a_run_that_shows_no_init_before_the_request_is_never_given_it() {
+    let installed = Installed::scenario("init-after-input");
+    let started = Instant::now();
+    let failure = installed
+        .write_with(
+            &request(TextFormat::Prose),
+            &Stop::never(),
+            QUICK,
+            Duration::from_millis(300),
+        )
+        .unwrap_err();
+    assert_eq!(failure.kind, Fails::NotAllowed);
+    assert!(started.elapsed() < QUICK);
+    assert_eq!(installed.log("stdin.txt").unwrap_or_default(), "");
+}
+
+#[test]
+fn loose_tools_end_the_run_before_its_request() {
+    let installed = Installed::scenario("loose-tools");
+    let failure = installed.write(&request(TextFormat::Prose)).unwrap_err();
+    assert_eq!(failure.kind, Fails::NotAllowed);
+    assert_eq!(installed.log("stdin.txt").unwrap_or_default(), "");
+}
+
+#[test]
+fn a_tool_that_ran_ends_the_run() {
+    for name in ["tool-ran", "tool-failed"] {
+        let installed = Installed::scenario(name);
+        let failure = installed.write(&request(TextFormat::Prose)).unwrap_err();
+        assert_eq!(failure.kind, Fails::NotAllowed, "{name}");
+        assert!(failure.detail.contains("a tool ran"), "{name}");
+    }
+}
+
+#[test]
+fn a_stopped_or_silent_run_is_ended_as_a_lost_answer() {
+    let installed = Installed::scenario("silent");
+    let started = Instant::now();
+    let stop = Stop::when(move || started.elapsed() > Duration::from_millis(500));
+    let failure = installed
+        .write_with(&request(TextFormat::Prose), &stop, QUICK, QUICK)
+        .unwrap_err();
+    assert_eq!(failure.kind, Fails::AnswerLost);
+    assert!(started.elapsed() < Duration::from_secs(4));
+
+    let installed = Installed::scenario("silent");
+    let started = Instant::now();
+    let failure = installed
+        .write_with(
+            &request(TextFormat::Prose),
+            &Stop::never(),
+            Duration::from_millis(500),
+            QUICK,
+        )
+        .unwrap_err();
+    assert_eq!(failure.kind, Fails::AnswerLost);
+    assert!(
+        failure.detail.contains("said nothing"),
+        "{}",
+        failure.detail
+    );
+    assert!(started.elapsed() < Duration::from_secs(4));
+}
+
+#[test]
+fn stopped_before_the_request_nothing_was_sent() {
+    let installed = Installed::scenario("init-after-input");
+    let failure = installed
+        .write_with(
+            &request(TextFormat::Prose),
+            &Stop::when(|| true),
+            QUICK,
+            QUICK,
+        )
+        .unwrap_err();
+    assert_eq!(failure.kind, Fails::Unreachable);
+    assert!(installed.log("args.txt").is_none());
+}
+
+/// A cancelled job ends the run and every process it started (Windows Job
+/// Object).
+#[cfg(windows)]
+#[test]
+fn a_stopped_run_ends_its_whole_process_tree() {
+    let installed = Installed::scenario("write-tree");
+    let started = Instant::now();
+    let stop = Stop::when(move || started.elapsed() > Duration::from_secs(2));
+    let failure = installed
+        .write_with(&request(TextFormat::Prose), &stop, QUICK, QUICK)
+        .unwrap_err();
+    assert_eq!(failure.kind, Fails::AnswerLost);
+    let pid = installed.log("child.pid").expect("the child started");
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while running(pid.trim()) {
+        assert!(Instant::now() < deadline, "child {pid} still runs");
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+#[cfg(windows)]
+fn running(pid: &str) -> bool {
+    let out = std::process::Command::new("tasklist")
+        .args(["/FI", &format!("PID eq {pid}"), "/NH", "/FO", "CSV"])
+        .output()
+        .unwrap();
+    String::from_utf8_lossy(&out.stdout).contains(&format!("\"{pid}\""))
+}
+
+#[test]
+fn at_most_two_plan_runs_go_at_once() {
+    let limiter = RunLimiter::default();
+    let installed = Installed::scenario("write-prose");
+    let first = limiter.turn(&Stop::never()).unwrap();
+    let second = limiter.turn(&Stop::never()).unwrap();
+    let started = Instant::now();
+    let stop = Stop::when(move || started.elapsed() > Duration::from_millis(300));
+    let failure = write_text(
+        TextRun {
+            inherited: Vec::new(),
+            program: &installed.program(),
+            runs_under: &installed.runs(),
+            limiter: &limiter,
+            slug: "gemini-4-neon-high",
+            model: "gemini-4-neon",
+            idle: QUICK,
+            init_wait: QUICK,
+        },
+        &request(TextFormat::Prose),
+        &stop,
+    )
+    .unwrap_err();
+    // It waited for a turn and gave up with nothing run.
+    assert_eq!(failure.kind, Fails::Unreachable);
+    assert!(installed.log("args.txt").is_none());
+    drop((first, second));
+    assert_eq!(limiter.running(), 0);
+}

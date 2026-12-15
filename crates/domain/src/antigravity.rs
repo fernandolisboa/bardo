@@ -179,6 +179,35 @@ impl AntigravityModels {
     pub fn offers(&self, model: &str) -> bool {
         !self.slugs_for(model).is_empty()
     }
+
+    /// The slug a plan run of `model` at `effort` (`medium`, as the key
+    /// route sends it) is given (#578): that effort when it is listed,
+    /// else the nearest listed one (the lower of two as near), else
+    /// `model` alone when that is listed. `None` when the plan does not
+    /// list `model` at all.
+    pub fn slug_for(&self, model: &str, effort: &str) -> Option<&str> {
+        let rank = |effort: &str| SLUG_EFFORTS.iter().position(|known| *known == effort);
+        let wanted = rank(effort);
+        let mut best: Option<(usize, usize, &str)> = None;
+        let mut bare = None;
+        for slug in self.slugs_for(model) {
+            let Some(listed) = slug
+                .strip_prefix(model)
+                .and_then(|rest| rest.strip_prefix('-'))
+                .and_then(rank)
+                // `none` is no effort at all: only taken as the bare model.
+                .filter(|listed| SLUG_EFFORTS[*listed] != "none")
+            else {
+                bare = Some(slug);
+                continue;
+            };
+            let distance = wanted.map_or(listed, |wanted| wanted.abs_diff(listed));
+            if best.is_none_or(|(near, lower, _)| (distance, listed) < (near, lower)) {
+                best = Some((distance, listed, slug));
+            }
+        }
+        best.map(|(_, _, slug)| slug).or(bare)
+    }
 }
 
 /// Why something asked of the Antigravity command line did not work.
@@ -265,6 +294,33 @@ pub trait Antigravity: Send + Sync {
     /// denied and isolated as every plan run is: it proves the plan
     /// answers through this program before any job relies on it.
     fn tiny_run(&self, program: &Path, slug: &str) -> Result<TinyRunReport, AntigravityFailure>;
+
+    /// `tiny_run`, given up while it waits for its turn once `stop` is
+    /// asked (a job's check before its first plan run, #578).
+    fn tiny_run_until(
+        &self,
+        program: &Path,
+        slug: &str,
+        stop: &crate::Stop,
+    ) -> Result<TinyRunReport, AntigravityFailure> {
+        let _ = stop;
+        self.tiny_run(program, slug)
+    }
+
+    /// Writes `request` on the plan (#578): one run of `slug`, isolated as
+    /// the tiny run is, whose request is written only once the run shows
+    /// every tool denied. `model` is the Gemini model the slug is of, which
+    /// the answer and its failures are recorded under. Text only: a
+    /// request with pictures is refused before anything runs. At most two
+    /// runs go at once; `stop` ends a run and every process it started.
+    fn write(
+        &self,
+        program: &Path,
+        slug: &str,
+        model: &str,
+        request: &crate::TextRequest,
+        stop: &crate::Stop,
+    ) -> Result<crate::GeneratedText, crate::ProviderFailure>;
 }
 
 #[cfg(test)]
@@ -347,6 +403,48 @@ mod tests {
         );
         assert!(!models.offers("gemini-3.5-flash-lite"));
         assert!(!models.offers("gemini-4"));
+    }
+
+    #[test]
+    fn a_runs_slug_is_the_effort_asked_or_the_nearest_listed() {
+        let models = AntigravityModels {
+            slugs: [
+                "gemini-4-neon-low",
+                "gemini-4-neon-high",
+                "gemini-4-carbon-max",
+                "gemini-4-carbon-minimal",
+                "gemini-4-hydrogen",
+                "gemini-4-argon-none",
+            ]
+            .map(String::from)
+            .to_vec(),
+        };
+        assert_eq!(
+            models.slug_for("gemini-4-neon", "high"),
+            Some("gemini-4-neon-high")
+        );
+        // Medium sits between low and high: the lower of the two.
+        assert_eq!(
+            models.slug_for("gemini-4-neon", "medium"),
+            Some("gemini-4-neon-low")
+        );
+        assert_eq!(
+            models.slug_for("gemini-4-carbon", "high"),
+            Some("gemini-4-carbon-max")
+        );
+        assert_eq!(
+            models.slug_for("gemini-4-carbon", "low"),
+            Some("gemini-4-carbon-minimal")
+        );
+        assert_eq!(
+            models.slug_for("gemini-4-hydrogen", "high"),
+            Some("gemini-4-hydrogen")
+        );
+        assert_eq!(
+            models.slug_for("gemini-4-argon", "high"),
+            Some("gemini-4-argon-none")
+        );
+        assert_eq!(models.slug_for("gemini-3.5-flash-lite", "minimal"), None);
     }
 
     #[test]

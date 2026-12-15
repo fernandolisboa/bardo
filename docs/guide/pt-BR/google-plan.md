@@ -8,7 +8,7 @@ group: getting-started
 
 Se você paga um plano Google AI (Pro ou Ultra), o uso incluído nele pode pagar os textos do Google no lugar da sua [chave do Gemini](api-keys.md#providers). O Bardo chega ao plano só pela **linha de comando do Antigravity** (`agy`), o programa do próprio Google, instalado e com login feito por você neste computador. O Bardo nunca faz login por você, nunca lê o login do programa e nunca muda as configurações dele: ele encontra o programa, verifica-o e o roda como você poderia rodar num terminal.
 
-Isto é opcional e vem com um risco que você deve ler antes: veja [O que os termos do Google dizem](#terms). Nesta versão o Bardo encontra e verifica o plano; a sua chave do Gemini continua pagando os textos do Google.
+Isto é opcional e vem com um risco que você deve ler antes: veja [O que os termos do Google dizem](#terms). Prepare e confira o plano abaixo, depois escolha-o como a [rota do Google](#route). Até lá, a sua chave do Gemini continua pagando os textos do Google.
 
 <a id="card"></a>
 ## O cartão do plano Google AI
@@ -31,6 +31,46 @@ O cartão diz por que o plano não pode ser usado quando:
 - as configurações do Antigravity mandam os pedidos para uma chave do Gemini (`modelProvider`) ou o login foi feito com um projeto do Google Cloud (`gcp`): as execuções seriam cobradas lá, não no seu plano;
 - o seu plano não lista nenhum dos modelos Gemini com que o Bardo escreve;
 - uma execução não mostrou todas as ferramentas negadas: o Bardo a para e não usa o plano.
+
+<a id="route"></a>
+## A rota do Google
+
+Logo abaixo do cartão, **Rota do Google** ([mostrar](bardo:show/settings/keys#google-route)) diz por onde vão os textos do Bardo enquanto o Google os escreve (veja [Quem escreve os textos](ai-providers.md#text)):
+
+- **Chave do Gemini**, o padrão: a API do Gemini, paga em dólares pela sua chave do Gemini.
+- **Plano Google AI**: a cota do seu plano, pela linha de comando do Antigravity do cartão. Pode ser escolhido depois que a caixa dos termos é marcada e um **Conferir** passa; até lá o campo avisa.
+
+A escolha fica guardada quando o Bardo reinicia, e a chave continua salva nos dois casos. Com o plano primeiro:
+
+- os textos de um modelo principal são escritos pelo plano, com ou sem chave do Gemini salva: ideias, roteiros, planos de cena, o chat da cena, conferências, títulos e traduções;
+- imagens, vozes, transcrição e música do Google sempre usam a chave do Gemini: o plano escreve só texto;
+- um pedido que leva imagens, ou que pede um modelo que o seu plano não lista (o modelo rápido, quando o programa não lista nenhum, como hoje: o Pergunte ao Bardo no modelo rápido e a revisão de mídia o usam), é um pedido que o plano **não aceita**: nada é enviado, e ele vai para a sua chave pelas mesmas regras de um limite do plano (veja [Quando uma rota não puder pagar](#switches));
+- antes da primeira execução de cada sessão o Bardo confere o programa de novo. Se a conferência não passar, a tarefa para com o motivo do cartão e nada é enviado;
+- cada execução só envia o pedido depois que o programa mostrou todas as ferramentas negadas, e o Bardo para uma execução em que uma ferramenta rodou mesmo assim, não usa nada dela e não usa mais o plano até um novo **Conferir** passar;
+- no máximo duas execuções no plano rodam ao mesmo tempo; cancelar uma tarefa encerra a execução dela e todo programa que a execução abriu;
+- em [Custos](bardo:go/costs), as execuções no plano não custam nada em dólares; abaixo do total do mês, uma linha diz quantas rodaram e quanto o mesmo texto custaria pelos preços da API do Gemini;
+- cada execução fica nas conversas guardadas do Antigravity, como [O que os termos do Google dizem](#terms) explica;
+- o Bardo só troca de rota sozinho onde você ligou uma [troca](#switches); sem isso, uma tarefa parada pela cota do plano avisa e oferece a sua chave para aquela tarefa.
+
+Desmarcar a caixa dos termos põe a chave do Gemini primeiro de novo e desliga a troca para o plano.
+
+<a id="switches"></a>
+## Quando uma rota não puder pagar
+
+Abaixo da **Rota do Google**, **Quando uma rota não puder pagar** tem duas trocas, uma para cada direção. As duas ficam desligadas até você ligar, e uma não depende da outra:
+
+- **Quando o limite do plano for atingido, usar a chave do Gemini**: um pedido que o seu plano recusa, ou não aceita, vai para a sua chave do Gemini, pago em dólares. Antes o Bardo faz a estimativa de preço e a checagem de orçamento de sempre; se o orçamento não cobrir, a tarefa para e diz o motivo.
+- **Quando o crédito da chave do Gemini acabar, usar o plano Google AI**: um pedido que a API do Gemini recusa porque o crédito pré-pago da sua chave acabou é escrito no seu plano, sem cobrança em dólares. O plano precisa estar pronto como para a rota.
+
+Uma troca só move um pedido que foi **recusado**: sem texto escrito e sem cobrança. Uma resposta que se perdeu no caminho, ou que a cota cortou depois de vir texto, nunca é pedida de novo na outra rota. A troca vale para aquele pedido e para o resto da tarefa dele; a próxima tarefa começa de novo na primeira rota. Um **limite de requisições** da API do Gemini, ou a cota diária de pedidos dela, nunca troca de rota: ele passa sozinho.
+
+Com a troca desligada, o Bardo não muda de rota naquela direção. A tarefa para, a linha dela no [painel de tarefas](jobs.md#retry) diz o que a parou, e ela oferece:
+
+- na cota do plano: **Usar a chave do Gemini nesta tarefa**, com o preço quando o Bardo consegue calcular, e **Tentar de novo depois da renovação**, que repete a tarefa no plano depois que a cota renova (na hora, quando o programa não disse quando);
+- num pedido que o plano não aceita: **Usar a chave do Gemini nesta tarefa**;
+- quando o crédito da chave do Gemini acabou: **Usar o plano Google AI nesta tarefa**.
+
+Cada botão move só aquela tarefa. Quando a cota do plano para uma execução, o Bardo lê a cota de novo, e o cartão mostra o que sobrou e quando renova.
 
 <a id="terms"></a>
 ## O que os termos do Google dizem

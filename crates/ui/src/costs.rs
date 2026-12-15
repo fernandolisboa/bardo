@@ -481,6 +481,16 @@ impl CostsScreen {
                 ],
             )))
         });
+        // The Google AI plan's runs, the same way (#578).
+        let google_plan = view.google_plan.as_ref().map(|plan| {
+            small(SharedString::from(bardo.text_with(
+                Text::CostsGooglePlanRuns,
+                &[
+                    ("runs", &plan.runs.to_string()),
+                    ("value", &bardo.money(plan.api_value)),
+                ],
+            )))
+        });
         // The plan's limit as Claude Code last reported it in this session
         // (#549): a fact about now, so only the current month says it.
         let limit: Vec<AnyElement> = if view.month == bardo.current_month() {
@@ -493,7 +503,8 @@ impl CostsScreen {
             Vec::new()
         };
         spent.line = Some(
-            if plan.is_none() && chatgpt_plan.is_none() && limit.is_empty() {
+            if plan.is_none() && chatgpt_plan.is_none() && google_plan.is_none() && limit.is_empty()
+            {
                 across
             } else {
                 v_flex()
@@ -501,6 +512,7 @@ impl CostsScreen {
                     .child(across)
                     .children(plan)
                     .children(chatgpt_plan)
+                    .children(google_plan)
                     .children(limit)
                     .into_any_element()
             },

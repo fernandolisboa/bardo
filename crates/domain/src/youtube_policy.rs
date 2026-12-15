@@ -68,7 +68,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 19: the policy says that checking the Google AI plan sends
 /// Google one fixed tiny request through the user's own Antigravity
 /// command line, kept in its saved conversations (#577).
-pub const PRIVACY_POLICY_VERSION: u32 = 19;
+/// Version 20: the policy says that, with the Google AI plan as the Google
+/// route, Gemini's text requests go to Google through that program, each
+/// an Interaction kept in its saved conversations (#578).
+pub const PRIVACY_POLICY_VERSION: u32 = 20;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

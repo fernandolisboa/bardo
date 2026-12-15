@@ -25,7 +25,8 @@ impl ProfileRepository for Database {
                         text_provider, text_model, research_provider,
                         chatgpt_plan_on_its_own, openai_route, openai_switch_to_plan,
                         openai_switch_to_key, picture_provider, picture_model,
-                        transcription_provider, antigravity_path, google_plan_terms_at
+                        transcription_provider, antigravity_path, google_plan_terms_at,
+                        google_route, google_switch_to_plan, google_switch_to_key
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -80,6 +81,11 @@ impl ProfileRepository for Database {
                             row.get::<_, Option<String>>(41)?,
                             row.get::<_, Option<i64>>(42)?,
                         ),
+                        (
+                            row.get::<_, String>(43)?,
+                            row.get::<_, bool>(44)?,
+                            row.get::<_, bool>(45)?,
+                        ),
                     ))
                 },
             )
@@ -127,6 +133,7 @@ impl ProfileRepository for Database {
             openai_switch_to_key,
             (picture_model, transcription_provider),
             (antigravity_path, google_plan_terms_at),
+            (google_route, google_switch_to_plan, google_switch_to_key),
         )) = row
         else {
             return Ok(None);
@@ -177,6 +184,11 @@ impl ProfileRepository for Database {
                 to_plan: openai_switch_to_plan,
                 to_key: openai_switch_to_key,
             },
+            google_route: bardo_domain::ClaudeRoute::from_google_code(&google_route),
+            google_switches: bardo_domain::ClaudeRouteSwitches {
+                to_plan: google_switch_to_plan,
+                to_key: google_switch_to_key,
+            },
             picture_model: crate::channel::picture_model(picture_model)?,
             privacy: match (privacy_version, privacy_accepted_at) {
                 (Some(version), Some(at)) => Some(PrivacyConsent {
@@ -207,10 +219,12 @@ impl ProfileRepository for Database {
                                            openai_switch_to_plan, openai_switch_to_key,
                                            picture_provider, picture_model,
                                            transcription_provider, antigravity_path,
-                                           google_plan_terms_at)
+                                           google_plan_terms_at, google_route,
+                                           google_switch_to_plan, google_switch_to_key)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
-                         ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43)
+                         ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45,
+                         ?46)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -253,7 +267,10 @@ impl ProfileRepository for Database {
                      picture_model = excluded.picture_model,
                      transcription_provider = excluded.transcription_provider,
                      antigravity_path = excluded.antigravity_path,
-                     google_plan_terms_at = excluded.google_plan_terms_at",
+                     google_plan_terms_at = excluded.google_plan_terms_at,
+                     google_route = excluded.google_route,
+                     google_switch_to_plan = excluded.google_switch_to_plan,
+                     google_switch_to_key = excluded.google_switch_to_key",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -312,6 +329,9 @@ impl ProfileRepository for Database {
                         .as_ref()
                         .map(|path| path.to_string_lossy().into_owned()),
                     profile.google_plan_terms_at.map(to_unix_millis),
+                    profile.google_route.google_code(),
+                    profile.google_switches.to_plan,
+                    profile.google_switches.to_key,
                 ],
             )
             .map_err(boxed)?;
@@ -448,6 +468,29 @@ mod tests {
         profile.chatgpt_plan_on_its_own = true;
         db.save(&profile).unwrap();
         assert!(db.load_default().unwrap().unwrap().chatgpt_plan_on_its_own);
+    }
+
+    #[test]
+    fn the_google_route_and_its_switches_are_kept_and_start_on_the_key() {
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.google_route, bardo_domain::ClaudeRoute::ApiKey);
+        assert_eq!(
+            loaded.google_switches,
+            bardo_domain::ClaudeRouteSwitches::default()
+        );
+        profile.google_route = bardo_domain::ClaudeRoute::Plan;
+        profile.google_switches.to_plan = true;
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.google_route, bardo_domain::ClaudeRoute::Plan);
+        assert!(loaded.google_switches.to_plan && !loaded.google_switches.to_key);
+        // Kept apart from the other routes'.
+        assert_eq!(loaded.openai_route, bardo_domain::ClaudeRoute::ApiKey);
+        assert_eq!(loaded.claude_route, bardo_domain::ClaudeRoute::ApiKey);
+        assert!(!loaded.openai_switches.to_plan && !loaded.claude_switches.to_plan);
     }
 
     #[test]

@@ -244,6 +244,9 @@ pub struct SettingsScreen {
     /// (#572).
     openai_route_said: Option<Text>,
     openai_switches_said: Option<Text>,
+    /// What the Google route's last change said when it did not happen.
+    google_route_said: Option<Text>,
+    google_switches_said: Option<Text>,
     byteplus: BytePlusFields,
     credentials: HashMap<Network, CredentialsRow>,
     /// When a start syncs metrics.
@@ -470,6 +473,8 @@ impl SettingsScreen {
             switches_said: None,
             openai_route_said: None,
             openai_switches_said: None,
+            google_route_said: None,
+            google_switches_said: None,
             byteplus,
             credentials,
             metrics_sync,
@@ -2913,6 +2918,108 @@ impl SettingsScreen {
         ]
     }
 
+    /// The Google route and its switches (#578), under the Google AI
+    /// plan's card: which way Google's text goes first, and when the other
+    /// route takes a refused request.
+    fn google_route_fields(&self, cx: &mut Context<Self>) -> Vec<FormField> {
+        let bardo = self.bardo.read(cx);
+        let view = bardo.google_route();
+        let can_plan = view.plan_ready || view.first == ClaudeRoute::Plan;
+        let segments = ClaudeRoute::ALL.map(|option| {
+            kit::Segment::from(tr(bardo, Text::GoogleRouteOption(option)))
+                .disabled(option == ClaudeRoute::Plan && !can_plan)
+        });
+        let picker = kit::segmented(
+            "google-route",
+            segments,
+            ClaudeRoute::ALL
+                .iter()
+                .position(|option| *option == view.first),
+            cx.listener(|this, picked: &usize, _, cx| {
+                let Some(first) = ClaudeRoute::ALL.get(*picked).copied() else {
+                    return;
+                };
+                let set = this.bardo.update(cx, |bardo, cx| {
+                    let set = bardo.set_google_route(first);
+                    cx.notify();
+                    set
+                });
+                this.google_route_said = set.err().map(|error| error.message());
+                cx.notify();
+            }),
+            cx,
+        );
+        // Why the plan cannot be picked, or (picked, then unready) why its
+        // jobs are checked again before they run.
+        let note = (!view.plan_ready).then(|| tr(bardo, Text::GoogleRoutePlanNotReady));
+        let route = v_flex()
+            .min_w_0()
+            .gap_1()
+            .child(h_flex().child(picker))
+            .children(note.map(|note| {
+                div()
+                    .min_w_0()
+                    .text_caption()
+                    .text_color(look(cx).tokens.text2)
+                    .child(note)
+            }));
+        let switch = |id: &'static str, label: Text, on: bool, to_key: bool| {
+            kit::checkbox(id, tr(bardo, label), on).on_click(cx.listener(
+                move |this, checked: &bool, _, cx| {
+                    let on = *checked;
+                    let set = this.bardo.update(cx, |bardo, cx| {
+                        let mut switches = bardo.google_route().switches;
+                        if to_key {
+                            switches.to_key = on;
+                        } else {
+                            switches.to_plan = on;
+                        }
+                        let set = bardo.set_google_switches(switches);
+                        cx.notify();
+                        set
+                    });
+                    this.google_switches_said = set.err().map(|error| error.message());
+                    cx.notify();
+                },
+            ))
+        };
+        let switches = v_flex()
+            .min_w_0()
+            .gap_2()
+            .child(switch(
+                "google-switch-to-plan",
+                Text::GoogleSwitchToPlan,
+                view.switches.to_plan,
+                false,
+            ))
+            .child(switch(
+                "google-switch-to-key",
+                Text::GoogleSwitchToKey,
+                view.switches.to_key,
+                true,
+            ));
+        vec![
+            FormField::new(tr(bardo, Text::GoogleRouteLabel), route)
+                .failed(self.google_route_said.map(|said| tr(bardo, said)))
+                .hint(FieldHint::while_focused(
+                    tr(bardo, Text::GoogleRouteHint),
+                    tr(bardo, Text::GuideMoreInGuide),
+                    guide::refs::GOOGLE_ROUTE,
+                    true,
+                ))
+                .anchor(TourAnchor::Control(Control::GoogleRoute)),
+            FormField::new(tr(bardo, Text::ClaudeSwitchesLabel), switches)
+                .failed(self.google_switches_said.map(|said| tr(bardo, said)))
+                .hint(FieldHint::while_focused(
+                    tr(bardo, Text::ClaudeSwitchesHint),
+                    tr(bardo, Text::GuideMoreInGuide),
+                    guide::refs::GOOGLE_SWITCHES,
+                    true,
+                ))
+                .wide(),
+        ]
+    }
+
     /// Settings › API keys: the decision engine and the analysis limit,
     /// then the providers' keys and the plans Bardo signs in to instead
     /// of a key.
@@ -2929,6 +3036,7 @@ impl SettingsScreen {
         plans.push(self.claude_route_field(cx));
         plans.push(self.claude_switches_field(cx));
         plans.push(self.google_plan_field(cx));
+        plans.extend(self.google_route_fields(cx));
         plans.extend(self.openai_route_fields(cx));
         let statuses = self.bardo.read(cx).provider_keys();
         let first_saved = statuses

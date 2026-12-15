@@ -636,12 +636,14 @@ pub(crate) fn in_flight_moved_to(provider: Provider) -> Result<(), String> {
             return Ok(());
         };
         // A text call moves between the key and the plan of its provider:
-        // Claude's (#549) or OpenAI's (#572).
+        // Claude's (#549), OpenAI's (#572) or Google's (#578).
         let text = [
             Provider::Claude.code(),
             Provider::ClaudePlan.code(),
             Provider::OpenAi.code(),
             Provider::ChatGptPlan.code(),
+            Provider::Gemini.code(),
+            Provider::GooglePlan.code(),
         ];
         if !text.contains(&note.provider.as_str()) || note.provider == provider.code() {
             return Ok(());
@@ -799,6 +801,13 @@ impl CostBook {
                 && self.route.openai_now() == bardo_domain::ClaudeRoute::Plan
             {
                 call.provider = Provider::ChatGptPlan;
+            }
+            // On the Google AI plan when the Google route sends it there
+            // (#578): no money, at the same model.
+            if choice.text == TextProvider::Google
+                && self.route.google.now() == bardo_domain::ClaudeRoute::Plan
+            {
+                call.provider = Provider::GooglePlan;
             }
             return call;
         }
@@ -1384,6 +1393,8 @@ impl CostBook {
                                 | Provider::ClaudePlan
                                 | Provider::OpenAi
                                 | Provider::ChatGptPlan
+                                | Provider::Gemini
+                                | Provider::GooglePlan
                         ) && !sending.call.on_the_web
                     })
                     .map(|sending| (sending.call.clone(), sending.project))
@@ -1392,6 +1403,11 @@ impl CostBook {
                 let most = Metered {
                     output_tokens: u64::from(if provider == Provider::OpenAi {
                         bardo_ai::openai::max_output_tokens(request.effort, request.answer_tokens)
+                    } else if provider == Provider::Gemini {
+                        bardo_ai::gemini_text::max_output_tokens(
+                            request.effort,
+                            request.answer_tokens,
+                        )
                     } else {
                         bardo_ai::claude::max_tokens(request.effort, request.answer_tokens)
                     }),
@@ -1421,10 +1437,10 @@ impl CostBook {
         if estimate.level() == BudgetLevel::Reached {
             return Err(format!(
                 "it would reach {}'s budget this month",
-                if provider == Provider::OpenAi {
-                    "OpenAI"
-                } else {
-                    "Claude"
+                match provider {
+                    Provider::OpenAi => "OpenAI",
+                    Provider::Gemini => "Gemini",
+                    _ => "Claude",
                 }
             ));
         }
@@ -1586,6 +1602,9 @@ pub struct CostsView {
     /// The month's requests on the user's ChatGPT plan (#572), valued at
     /// OpenAI's API rates; `None` without any.
     pub chatgpt_plan: Option<PlanSpend>,
+    /// The month's runs on the user's Google AI plan (#578), valued at the
+    /// Gemini API's rates; `None` without any.
+    pub google_plan: Option<PlanSpend>,
 }
 
 /// What the Claude plan wrote in a month: no money, and what the same
@@ -1958,6 +1977,14 @@ impl Bardo {
         } else {
             None
         };
+        let google_plan = plan_spend_of(
+            Provider::GooglePlan,
+            Provider::Gemini,
+            records
+                .iter()
+                .filter(|record| filter.keeps(record.origin.project)),
+            &book.rates()?,
+        );
         let changes = book.costs.rate_changes(self.profile.id)?;
         let defaults = default_rates();
         let rates = RateTable::with_changes(defaults, &changes)
@@ -1991,6 +2018,7 @@ impl Bardo {
             project_keys,
             plan,
             chatgpt_plan,
+            google_plan,
         })
     }
 
@@ -2402,6 +2430,7 @@ pub(crate) mod tests {
             project_keys: Vec::new(),
             plan: None,
             chatgpt_plan: None,
+            google_plan: None,
         }
     }
 

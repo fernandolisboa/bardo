@@ -389,6 +389,9 @@ impl Bardo {
         if failure.kind.is_openai_route() {
             return self.openai_route_offer(job, failure.kind, other);
         }
+        if failure.kind.is_google_route() {
+            return self.google_route_offer(job, failure, other);
+        }
         // The other Claude route writes nothing while another provider
         // writes (#570).
         if self.ai_choice().text != bardo_domain::TextProvider::Claude {
@@ -487,6 +490,53 @@ impl Bardo {
             allow_on_its_own: kind == JobFailureKind::ChatGptPlanNotOnItsOwn,
             usage_page: (kind == JobFailureKind::ChatGptPlanLimit)
                 .then_some(bardo_ai::chatgpt_plan_text::USAGE_PAGE),
+        })
+    }
+
+    /// What a failed job that the Google route stopped offers (#578): the
+    /// other Google route for this job only, when it can write, with the
+    /// key's price; after a plan limit that named its reset, also trying
+    /// again after it. Only while Google writes.
+    fn google_route_offer(
+        &self,
+        job: &Job,
+        failure: &bardo_domain::JobFailure,
+        other: bardo_domain::ClaudeRoute,
+    ) -> Option<ClaudeRouteOffer> {
+        use bardo_domain::{ClaudeRoute, JobFailureKind, Provider, TextProvider};
+        if self.ai_choice().text != TextProvider::Google {
+            return None;
+        }
+        let other_can_write = match other {
+            ClaudeRoute::ApiKey => matches!(
+                self.saved_key_state_for(job.origin().project, Provider::Gemini),
+                crate::KeyState::Saved { .. }
+            ),
+            // The terms ticked and an Antigravity in use whose check did
+            // not fail: one not checked in this session is checked before
+            // it writes.
+            ClaudeRoute::Plan => self.claude_route.google.plan_ready(),
+        };
+        let price = (other_can_write && other == ClaudeRoute::ApiKey)
+            .then(|| {
+                let (_, calls) = self.retry_calls_left(job)?;
+                let _on_key = crate::claude_route::for_job(Some(other), true);
+                match self.cost_book.price(&calls) {
+                    Ok((amount, false)) => Some(amount),
+                    _ => None,
+                }
+            })
+            .flatten();
+        Some(ClaudeRouteOffer {
+            other: other_can_write.then_some(other),
+            price,
+            resets_at: failure
+                .resets_at()
+                .filter(|at| *at > std::time::SystemTime::now()),
+            waits_for_reset: failure.kind == JobFailureKind::GooglePlanLimit,
+            plan: Provider::GooglePlan,
+            allow_on_its_own: false,
+            usage_page: None,
         })
     }
 

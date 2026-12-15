@@ -145,6 +145,11 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Settings(SettingsTab::Keys),
         Control::GooglePlanCard,
     ),
+    // The Google route under it (#578), named by pointers on its own.
+    (
+        GuidePlace::Settings(SettingsTab::Keys),
+        Control::GoogleRoute,
+    ),
     (
         GuidePlace::Settings(SettingsTab::Appearance),
         Control::AppearanceHelpModel,
@@ -432,7 +437,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 238] = [
+    pub const ALL: [Control; 239] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -632,6 +637,7 @@ impl Control {
         Control::PlanCard,
         Control::ClaudePlanCard,
         Control::GooglePlanCard,
+        Control::GoogleRoute,
         Control::ClaudeRoute,
         Control::TextProvider,
         Control::ResearchProvider,
@@ -878,6 +884,7 @@ impl Control {
             Control::ClaudePlanCard => "claude-plan-card",
             Control::GooglePlanCard => "google-plan-card",
             Control::ClaudeRoute => "claude-route",
+            Control::GoogleRoute => "google-route",
             Control::TextProvider => "text-provider",
             Control::ResearchProvider => "research-provider",
             Control::PictureModel => "picture-model",

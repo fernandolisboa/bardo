@@ -8,7 +8,7 @@ group: getting-started
 
 If you pay for a Google AI plan (Pro or Ultra), its usage can pay for Google's text instead of your [Gemini key](api-keys.md#providers). Bardo reaches the plan only through the **Antigravity command line** (`agy`), Google's own program, installed and signed in on this computer by you. Bardo never signs in for you, never reads the program's sign-in and never changes its settings: it finds the program, checks it, and runs it as you could in a terminal.
 
-This is opt-in, and it comes with a risk you should read first: see [What Google's terms say](#terms). In this version Bardo finds and checks the plan; your Gemini key keeps paying for Google's text.
+This is opt-in, and it comes with a risk you should read first: see [What Google's terms say](#terms). Set up and check the plan below, then choose it as the [Google route](#route). Until you do, your Gemini key keeps paying for Google's text.
 
 <a id="card"></a>
 ## The Google AI plan card
@@ -31,6 +31,46 @@ The card says why the plan can't be used when:
 - Antigravity's settings send its requests to a Gemini key (`modelProvider`) or it signed in with a Google Cloud project (`gcp`): its runs would be billed there, not to your plan;
 - your plan lists none of the Gemini models Bardo writes with;
 - a run didn't show every tool denied: Bardo stops it and won't use the plan.
+
+<a id="route"></a>
+## The Google route
+
+Right under the card, **Google route** ([show me](bardo:show/settings/keys#google-route)) says which way Bardo's text goes while Google writes it (see [Who writes the text](ai-providers.md#text)):
+
+- **Gemini key**, the default: the Gemini API, paid in dollars from your Gemini key.
+- **Google AI plan**: your plan's quota, through the Antigravity command line of the card. It can be picked once the terms' box is ticked and a **Check** passed; until then the field says so.
+
+The choice is kept when Bardo restarts, and your key stays saved either way. With the plan first:
+
+- text on a main model writes on the plan, whether a Gemini key is saved or not: ideas, scripts, scene plans, the scene chat, checks, titles and translations;
+- pictures, voices, transcription and music by Google always use the Gemini key: the plan writes text only;
+- a request that carries pictures, or that asks for a model your plan doesn't list (the quick model, when the program lists none, as it doesn't today: Ask Bardo on its quick model and the media review use it), is one the plan **can't take**: nothing is sent, and it goes to your key under the same rules as a plan limit (see [When a route can't pay](#switches));
+- Bardo checks the program again before the first run of each session. If that check doesn't pass, the job stops with the card's reason and nothing is sent;
+- each run sends the request only once the program showed every tool denied, and Bardo stops a run in which a tool ran anyway, uses nothing of it and won't use the plan again until a new **Check** passes;
+- at most two plan runs go at a time; cancelling a job ends its run and every program the run started;
+- in [Costs](bardo:go/costs), plan runs cost nothing in dollars; under the month's total, a line says how many ran and what the same text would cost at the Gemini API's rates;
+- each run stays in Antigravity's saved conversations, as [What Google's terms say](#terms) explains;
+- Bardo changes route by itself only where you turned a [switch](#switches) on; otherwise a job the plan's quota stops says so and offers your key for that job.
+
+Unticking the terms' box puts the Gemini key first again and turns the switch to the plan off.
+
+<a id="switches"></a>
+## When a route can't pay
+
+Under **Google route**, **When a route can't pay** has two switches, one for each direction. Both are off until you turn them on, and neither depends on the other:
+
+- **When the plan's limit is reached, use the Gemini key**: a request your plan refuses, or can't take, goes to your Gemini key instead, paid in dollars. Bardo first makes its usual price estimate and budget check; if the budget doesn't cover it, the job stops and says why.
+- **When the Gemini key's credit runs out, use the Google AI plan**: a request the Gemini API refuses because your key's prepaid credit is used up is written on your plan, at no charge in dollars. The plan must be ready as for the route.
+
+A switch only ever moves a request that was **refused**: nothing was written and nothing was billed. An answer that got lost on the way, or that the quota cut off after text came, is never asked again on the other route. The switch covers that request and the rest of its job; the next job starts on the first route again. A Gemini API **rate limit** or its daily request quota never switches: it passes by itself.
+
+With a switch off, Bardo doesn't change route in that direction. The job stops, its line in the [jobs panel](jobs.md#retry) says what stopped it, and it offers:
+
+- on the plan's quota: **Use the Gemini key for this job**, with its price when Bardo can tell it, and **Try again after the reset**, which runs the job again on the plan once the quota has filled again (at once when the program didn't say when);
+- on a request the plan can't take: **Use the Gemini key for this job**;
+- when the Gemini key's credit ran out: **Use the Google AI plan for this job**.
+
+Each button moves only that job. When the plan's quota stops a run, Bardo reads the quota again, so the card shows what is left and when it fills again.
 
 <a id="terms"></a>
 ## What Google's terms say

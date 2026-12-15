@@ -388,6 +388,11 @@ ran_on_api_key = "Esta tarefa rodou com a sua chave de API."
 ran_on_plan = "Esta tarefa rodou no seu plano Claude."
 use_chatgpt_plan = "Usar o plano do ChatGPT nesta tarefa"
 ran_on_chatgpt_plan = "Esta tarefa rodou no seu plano do ChatGPT."
+use_gemini_key = "Usar a chave do Gemini nesta tarefa"
+use_gemini_key_priced = "Usar a chave do Gemini nesta tarefa (cerca de {price})"
+use_google_plan = "Usar o plano Google AI nesta tarefa"
+ran_on_gemini_key = "Esta tarefa rodou na sua chave do Gemini."
+ran_on_google_plan = "Esta tarefa rodou no seu plano Google AI."
 allow_plan_on_its_own = "Permitir e tentar de novo"
 open_chatgpt_usage = "Ver o uso do ChatGPT"
 
@@ -485,6 +490,9 @@ api_credits_used_up = "O saldo de créditos da chave de API do Claude acabou, en
 chatgpt_plan_limit = "O limite de uso do seu plano do ChatGPT foi atingido, então nada foi escrito. Veja o seu uso em Configurações › Uso no ChatGPT e tente mais tarde, ou rode esta tarefa com a sua chave de API da OpenAI."
 chatgpt_plan_cannot_take = "O seu plano do ChatGPT não aceita este tipo de pedido, então nada foi escrito. Rode esta tarefa com a sua chave de API da OpenAI."
 chatgpt_plan_not_on_its_own = "O Bardo não pode usar o seu plano do ChatGPT numa tarefa que você não começou, então nada foi enviado. Permita, ou comece a tarefa de novo você mesmo."
+google_plan_limit = "A cota do seu plano Google AI acabou, então nada foi escrito. Tente de novo quando ela renovar (o cartão do plano Google AI em Configurações › Chaves de API mostra quando, se o plano disser), ou rode esta tarefa com a sua chave do Gemini."
+google_plan_cannot_take = "O seu plano Google AI não aceita este pedido (ele leva imagens, ou pede um modelo que o seu plano não lista), então nada foi escrito. Rode esta tarefa com a sua chave do Gemini."
+gemini_credits_used_up = "O crédito pré-pago da chave do Gemini acabou, então nada foi escrito. Adicione crédito no Google AI Studio e tente de novo, ou rode esta tarefa no seu plano Google AI."
 openai_credits_used_up = "Os créditos ou o limite de gasto da chave de API da OpenAI acabaram, então nada foi escrito. Adicione créditos ou aumente o limite no painel da OpenAI e tente de novo, ou rode esta tarefa no seu plano do ChatGPT."
 
 [job.error]
@@ -3165,6 +3173,7 @@ sign_in_steps = "A linha de comando do Antigravity não está com login feito. 1
 no_model = "O seu plano não lista nenhum dos modelos Gemini principais com que o Bardo escreve, então o Bardo não pode usá-lo."
 waits_for_terms = "Login feito, e quem paga é o plano. Leia abaixo o que os termos do Google dizem e marque a caixa; depois Conferir faz uma execução mínima, que usa um pouco do plano."
 models = "Modelos Gemini no seu plano: {models}"
+init_late = "A execução mínima respondeu, mas a linha de comando do Antigravity só mostrou as ferramentas depois que uma mensagem foi escrita. O Bardo nunca escreve o seu pedido antes de ver todas as ferramentas negadas, então não pode usar o plano com esta versão. Atualize a linha de comando do Antigravity (agy update) e clique em Conferir de novo."
 ai_credits_on = "Os créditos de IA estão ligados nas configurações do Antigravity: quando a cota do plano acabar, eles pagariam. As execuções do Bardo os desligam para si mesmas e nunca mudam as suas configurações."
 
 [google_plan.not_the_plan]
@@ -3251,6 +3260,16 @@ plan_needs_sign_in = "Entre com o ChatGPT acima primeiro: o plano pode ser escol
 switch_to_plan = "Quando os créditos da API acabarem, usar o plano do ChatGPT"
 switch_to_key = "Quando o limite do plano for atingido, usar a chave de API"
 costs_plan_runs = "Plano do ChatGPT: {runs} execuções neste mês, sem cobrança. Pelos preços da API, custariam {value}."
+
+[google_route]
+label = "Rota do Google"
+hint = "Como o Bardo escreve os textos com o Gemini. Chave do Gemini: a API do Gemini, paga em dólares pela sua chave. Plano Google AI: a cota do seu próprio plano, pela sua linha de comando do Antigravity, sem cobrança no Bardo. Imagens, vozes, transcrição e música do Google sempre usam a chave do Gemini."
+gemini_key = "Chave do Gemini"
+google_plan = "Plano Google AI"
+plan_not_ready = "Marque os termos no cartão do plano Google AI acima e confira-o primeiro: o plano pode ser escolhido depois que uma conferência passar."
+switch_to_plan = "Quando o crédito da chave do Gemini acabar, usar o plano Google AI"
+switch_to_key = "Quando o limite do plano for atingido, usar a chave do Gemini"
+costs_plan_runs = "Plano Google AI: {runs} execuções neste mês, sem cobrança. Pelos preços da API do Gemini, custariam {value}, contando o prompt do próprio programa."
 
 [claude_plan.limit]
 used_resets = "Limite do plano: {percent}% usado, renova às {time}."
@@ -4430,6 +4449,7 @@ style_menu = "Ações do estilo"
 analysis_limit = "Limite de análise"
 claude_route = "Rota do Claude"
 google_plan_card = "Cartão do plano Google AI"
+google_route = "Rota do Google"
 text_provider = "Quem escreve os textos"
 research_provider = "Quem pesquisa na web"
 picture_model = "Modelo de imagem"
@@ -4455,6 +4475,7 @@ style_render_line = "O que um estilo aprendido define para a renderização dos 
 style_menu = "O botão ⋯ ao lado do nome de um estilo aprendido: Excluir, que antes mostra onde o estilo é usado; Trazer para o projeto, em um estilo global; Exportar para outro projeto, Tornar global, Desvincular e Salvar em arquivo; e, para trazer um estilo, Importar de outro projeto e Abrir arquivo de item."
 analysis_limit = "O máximo de minutos de um vídeo de referência que o Bardo analisa ao aprender um estilo. Um vídeo mais longo é analisado como um trecho com essa duração."
 claude_route = "Por onde vão os textos do Claude no Bardo: a chave de API, paga em dólares, ou o seu plano Claude pelo seu Claude Code. O plano pode ser escolhido depois que a conferência dele passa."
+google_route = "Por onde vão os textos do Google no Bardo: a chave do Gemini, paga em dólares, ou o seu plano Google AI pela sua linha de comando do Antigravity. O plano pode ser escolhido depois que a caixa dele é marcada e a conferência passa."
 google_plan_card = "O seu plano Google AI, pela linha de comando do Antigravity que você instalou e em que fez login: qual o Bardo usa, a versão, os modelos e a cota, o que os termos do Google dizem com a caixa para marcar, e Conferir."
 text_provider = "Quem escreve os textos do Bardo: Claude, OpenAI ou Gemini e, para OpenAI e Gemini, o modelo principal. Outro provedor pode ser escolhido depois que a chave dele é salva; nada é enviado a um provedor que você não escolheu."
 research_provider = "Quem pesquisa na web para dossiês e fichas de produto: Claude ou OpenAI, cada um com a própria chave de API. O Gemini não pesquisa no Bardo."

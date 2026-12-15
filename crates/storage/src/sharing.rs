@@ -480,13 +480,16 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// video was opened last (#397), and a composed scene's marks (#473),
 /// and the tracks meter (#569), and the interface size (#408), and the text and research providers
 /// (#570), and the OpenAI route (#572), and the picture model's columns (#573), and the transcription provider and the
-/// music tracks' structure and hearing (#574); the rate and media tables' rebuilds
+/// music tracks' structure and hearing (#574), and the Google AI plan (#577) and the Google route (#578); the rate and media tables' rebuilds
 /// stay, as an older database's rows all fit them.
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "ALTER TABLE user_profile DROP COLUMN google_plan_terms_at;
+        "ALTER TABLE user_profile DROP COLUMN google_switch_to_key;
+         ALTER TABLE user_profile DROP COLUMN google_switch_to_plan;
+         ALTER TABLE user_profile DROP COLUMN google_route;
+         ALTER TABLE user_profile DROP COLUMN google_plan_terms_at;
          ALTER TABLE user_profile DROP COLUMN antigravity_path;
          ALTER TABLE music_track DROP COLUMN heard_at;
          ALTER TABLE music_track DROP COLUMN structure;

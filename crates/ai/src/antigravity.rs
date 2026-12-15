@@ -36,11 +36,13 @@ use std::time::{Duration, Instant, SystemTime};
 use bardo_domain::{
     Antigravity, AntigravityFailure, AntigravityFailureKind as Kind, AntigravityModels,
     AntigravityQuota, AntigravitySettings, AntigravityVersion, ClaudeCodeFailure,
-    ClaudeCodeFailureKind, QuotaBucket, TinyRunReport,
+    ClaudeCodeFailureKind, GeneratedText, LimitReason, Provider, ProviderFailure,
+    ProviderFailureKind as Fails, QuotaBucket, Stop, TextFormat, TextRequest, TinyRunReport,
+    TokenUsage,
 };
 use serde_json::Value;
 
-use crate::claude_code::Running;
+use crate::claude_code::{RunLimiter, Running};
 
 /// The names the program is installed under, in the order they are looked
 /// for in each place. The installers put `agy.exe` (Windows) or `agy`.
@@ -183,6 +185,12 @@ pub fn run_settings() -> Value {
 /// The arguments of a plan run, in order. Nothing the user wrote is among
 /// them: the request goes on standard input, the settings in `settings`.
 pub fn plan_arguments(slug: &str, settings: &Path) -> Vec<OsString> {
+    plan_arguments_with(slug, settings, None)
+}
+
+/// [`plan_arguments`], with the file of a JSON answer's schema when the
+/// request asks for one (`--json-schema <file>`, #578).
+pub fn plan_arguments_with(slug: &str, settings: &Path, schema: Option<&Path>) -> Vec<OsString> {
     let mut args: Vec<OsString> = [
         "--input-format",
         "stream-json",
@@ -196,6 +204,10 @@ pub fn plan_arguments(slug: &str, settings: &Path) -> Vec<OsString> {
     .into_iter()
     .map(OsString::from)
     .collect();
+    if let Some(schema) = schema {
+        args.push("--json-schema".into());
+        args.push(schema.as_os_str().to_owned());
+    }
     args.push("--settings".into());
     args.push(settings.as_os_str().to_owned());
     args
@@ -356,12 +368,41 @@ pub fn failure_kind(said: &str) -> Kind {
     {
         Kind::LimitReached
     } else if said.contains("model")
-        && (said.contains("unknown") || said.contains("available") || said.contains("not found"))
+        && !said.contains("unavailable")
+        && !said.contains("overloaded")
+        && (said.contains("unknown")
+            || said.contains("available models")
+            || said.contains("not available")
+            || said.contains("not found"))
     {
         Kind::ModelMissing
     } else {
         Kind::Failed
     }
+}
+
+/// Whether a limit the program named is a short rate limit (too many
+/// requests in a short time), which passes by itself, rather than the
+/// plan's quota: it never moves a request to the key (#578).
+pub fn rate_limited(said: &str) -> bool {
+    let said = said.to_ascii_lowercase();
+    !said.contains("quota")
+        && (said.contains("rate limit")
+            || said.contains("rate_limit")
+            || said.contains("per minute")
+            || said.contains("too many requests")
+            || said.contains("resource_exhausted"))
+}
+
+/// A limit refused before any of the answer was written: the plan's quota
+/// (which a switch may move), or a rate limit (which never moves).
+fn refused_for_limit(detail: &str, model: &str) -> ProviderFailure {
+    let reason = if rate_limited(detail) {
+        LimitReason::RateLimit
+    } else {
+        LimitReason::PlanLimit { resets_at: None }
+    };
+    run_failure(Fails::LimitReached, detail, None, model).limited(reason)
 }
 
 /// A run's events as read, line by line, from standard output.
@@ -379,6 +420,15 @@ pub struct RunEvents {
     pub result: Option<(String, Option<String>)>,
     /// A tool step that ran without being denied.
     pub tool_ran: Option<String>,
+    /// The `result` event's whole answer, when it carried one: the last
+    /// turn's, where `text` holds every turn's.
+    pub response: Option<String>,
+    /// The `result` event's `structured_output`, for a JSON request.
+    pub structured: Option<Value>,
+    /// The tokens the `result` event counted.
+    pub usage: Option<TokenUsage>,
+    /// Why the answer ended (`finished_reason`), when the result says.
+    pub finished: Option<String>,
 }
 
 impl RunEvents {
@@ -468,11 +518,25 @@ impl RunEvents {
                     .and_then(Value::as_str)
                     .filter(|error| !error.is_empty())
                     .map(str::to_owned);
-                if self.text.is_empty()
-                    && let Some(response) = payload.get("response").and_then(Value::as_str)
+                if let Some(response) = payload
+                    .get("response")
+                    .and_then(Value::as_str)
+                    .filter(|response| !response.is_empty())
                 {
-                    self.text = response.to_owned();
+                    if self.text.is_empty() {
+                        self.text = response.to_owned();
+                    }
+                    self.response = Some(response.to_owned());
                 }
+                self.structured = payload
+                    .get("structured_output")
+                    .filter(|value| !value.is_null())
+                    .cloned();
+                self.usage = payload.get("usage").map(read_usage);
+                self.finished = payload
+                    .get("finished_reason")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned);
                 self.result = Some((status, error));
             }
             _ => {}
@@ -484,6 +548,19 @@ impl RunEvents {
         self.permission_mode
             .as_deref()
             .map(|mode| mode.eq_ignore_ascii_case(STRICT))
+    }
+}
+
+/// A run's token count: every token sent (the program's own prompt
+/// included, with what it read back from the cache apart), and every token
+/// written, thinking included, as Gemini bills it.
+fn read_usage(usage: &Value) -> TokenUsage {
+    let count = |name: &str| usage.get(name).and_then(Value::as_u64).unwrap_or(0);
+    let input = count("input_tokens");
+    TokenUsage {
+        input_tokens: input,
+        cached_input_tokens: count("cache_read_tokens").min(input),
+        output_tokens: count("output_tokens").saturating_add(count("thinking_tokens")),
     }
 }
 
@@ -512,6 +589,13 @@ impl RunFolder {
 
     fn work(&self) -> PathBuf {
         self.root.join("work")
+    }
+
+    fn write_schema(&self, schema: &str) -> Result<PathBuf, AntigravityFailure> {
+        let path = self.root.join("schema.json");
+        std::fs::write(&path, schema)
+            .map_err(|error| AntigravityFailure::new(Kind::Unreachable, error.to_string()))?;
+        Ok(path)
     }
 
     fn write_settings(&self) -> Result<PathBuf, AntigravityFailure> {
@@ -693,10 +777,373 @@ fn write_once(
     Ok(())
 }
 
+/// How long a plan run may say nothing once its request is written, as
+/// long as a Claude plan run may (#578).
+pub const IDLE_LIMIT: Duration = crate::claude_code::IDLE_LIMIT;
+
+/// What heads every request on the plan: the program has no flag for
+/// Bardo's own instructions, so they travel in the one user message, and
+/// the run is told it has no tools to reach for (each is refused anyway).
+pub const REQUEST_HEAD: &str =
+    "Answer in this one reply, from what is written below. Use no tools: none is available.";
+
+/// The one user message a request is written as: [`REQUEST_HEAD`], the
+/// request's instructions, then its task.
+pub fn request_message(request: &TextRequest) -> String {
+    let mut text = String::from(REQUEST_HEAD);
+    if !request.instructions.trim().is_empty() {
+        text.push_str("\n\n");
+        text.push_str(request.instructions.trim_end());
+    }
+    text.push_str("\n\n");
+    text.push_str(&request.prompt);
+    user_message(&text)
+}
+
+/// How a text run on the plan is set up and watched.
+pub struct TextRun<'a> {
+    /// The environment the run starts from (minus what moves who pays).
+    pub inherited: Vec<(OsString, OsString)>,
+    pub program: &'a Path,
+    pub runs_under: &'a Path,
+    /// At most two plan runs at a time.
+    pub limiter: &'a RunLimiter,
+    /// The slug the run is given (`gemini-4-neon-medium`).
+    pub slug: &'a str,
+    /// The Gemini model the slug is of, which the answer is recorded under.
+    pub model: &'a str,
+    /// How long the run may say nothing once its request is written.
+    pub idle: Duration,
+    /// How long it is given to show its `init` event before its request.
+    pub init_wait: Duration,
+}
+
+/// What a text run that did not answer means, in the words the API route
+/// uses: before the request was written nothing was used; after it, the
+/// plan may have counted it.
+fn run_failure(
+    kind: Fails,
+    detail: impl std::fmt::Display,
+    usage: Option<TokenUsage>,
+    model: &str,
+) -> ProviderFailure {
+    let failure =
+        ProviderFailure::new(kind, format!("Google AI plan: {detail}")).by(Provider::GooglePlan);
+    match usage {
+        Some(usage) if usage != TokenUsage::default() => {
+            failure.billed(model.to_owned(), usage.into())
+        }
+        _ => failure,
+    }
+}
+
+/// Writes `request` on the plan (#578): refused at once with pictures
+/// (text only), else one run of `run.slug` once a turn is free, whose
+/// request is written only after its `init` event shows every tool
+/// denied. The answer is the result's (its `structured_output` for JSON),
+/// recorded under `run.model` with the tokens the result counted.
+pub fn write_text(
+    run: TextRun<'_>,
+    request: &TextRequest,
+    stop: &Stop,
+) -> Result<GeneratedText, ProviderFailure> {
+    let model = run.model;
+    let unsent = |kind: Fails, detail: &str| run_failure(kind, detail, None, model);
+    if !request.images.is_empty() {
+        // The plan's standard input takes text only: nothing runs, and the
+        // request may go to the key as after a plan limit.
+        return Err(unsent(
+            Fails::LimitReached,
+            "the plan takes text only, and this request carries pictures; nothing was sent",
+        )
+        .limited(LimitReason::PlanCannotTake));
+    }
+    let Some(_turn) = run.limiter.turn(stop) else {
+        return Err(unsent(Fails::Unreachable, crate::http::GIVEN_UP_UNSENT));
+    };
+    let setup = |failure: AntigravityFailure| unsent(Fails::Unreachable, &failure.detail);
+    let folder = RunFolder::new(run.runs_under).map_err(setup)?;
+    let settings = folder.write_settings().map_err(setup)?;
+    let schema = match &request.format {
+        TextFormat::Json { schema } => Some(folder.write_schema(schema).map_err(setup)?),
+        TextFormat::Prose => None,
+    };
+    let args = plan_arguments_with(run.slug, &settings, schema.as_deref());
+    let mut running = Running::start(
+        run.program,
+        &args,
+        &folder.work(),
+        plan_environment(run.inherited),
+    )
+    .map_err(|failure| {
+        let failure = from_launcher(failure);
+        unsent(
+            match failure.kind {
+                Kind::Missing | Kind::NotAntigravity => Fails::NotAllowed,
+                _ => Fails::Unreachable,
+            },
+            &failure.detail,
+        )
+    })?;
+    let mut stdin = running.stdin();
+    let (lines, errors) = running.output();
+    let started = Instant::now();
+    let mut events = RunEvents::default();
+    let said = |errors: &std::sync::mpsc::Receiver<String>| {
+        errors
+            .recv_timeout(Duration::from_millis(500))
+            .unwrap_or_default()
+    };
+
+    // Nothing of the user's goes in before the run shows every tool
+    // denied (a run that shows it only once a message arrives is never
+    // given the request: the check says so on the card).
+    while events.tools_denied().is_none() {
+        // The wait is for `init`, however much else the run prints.
+        if started.elapsed() >= run.init_wait {
+            running.end();
+            return Err(unsent(
+                Fails::NotAllowed,
+                "the run did not show its tools denied before the request, so nothing was sent",
+            ));
+        }
+        let wait = run
+            .init_wait
+            .saturating_sub(started.elapsed())
+            .min(STOP_POLL);
+        match lines.recv_timeout(wait) {
+            Ok(line) => {
+                events.read(&line);
+                if let Some((status, error)) = events.result.clone() {
+                    // It ended before its request (not signed in, an
+                    // unknown model): nothing was used.
+                    let stderr = said(&errors);
+                    let detail = error.unwrap_or_else(|| format!("status {status}"));
+                    return Err(before_request(&detail, &stderr, model, run.slug));
+                }
+            }
+            Err(RecvTimeoutError::Timeout) if stop.asked() => {
+                running.end();
+                return Err(unsent(Fails::Unreachable, crate::http::GIVEN_UP_UNSENT));
+            }
+            Err(RecvTimeoutError::Timeout) if started.elapsed() >= run.init_wait => {
+                running.end();
+                return Err(unsent(
+                    Fails::NotAllowed,
+                    "the run did not show its tools denied before the request, so nothing was sent",
+                ));
+            }
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => {
+                let _ = running.wait(Duration::from_secs(2));
+                let stderr = said(&errors);
+                return Err(before_request(
+                    "ended before it showed its tools",
+                    &stderr,
+                    model,
+                    run.slug,
+                ));
+            }
+        }
+    }
+    if events.tools_denied() == Some(false) {
+        running.end();
+        return Err(unsent(
+            Fails::NotAllowed,
+            &format!(
+                "the run's tools were not denied (permission mode {}), so nothing was sent; check the plan in Settings › API keys",
+                events.permission_mode.as_deref().unwrap_or_default()
+            ),
+        ));
+    }
+    if stop.asked() {
+        running.end();
+        return Err(unsent(Fails::Unreachable, crate::http::GIVEN_UP_UNSENT));
+    }
+    let Some(mut input) = stdin.take() else {
+        return Err(unsent(Fails::Unreachable, "no standard input"));
+    };
+    let written = writeln!(input, "{}", request_message(request)).and_then(|()| input.flush());
+    // Closing standard input ends the session once it is answered.
+    drop(input);
+    if let Err(error) = written {
+        running.end();
+        return Err(run_failure(Fails::AnswerLost, error, None, model));
+    }
+    let mut heard = Instant::now();
+    while events.result.is_none() {
+        match lines.recv_timeout(STOP_POLL) {
+            Ok(line) => {
+                heard = Instant::now();
+                events.read(&line);
+                if let Some(tool) = &events.tool_ran {
+                    // A tool ran although every one was denied: the run is
+                    // ended at once and the plan is not trusted again until
+                    // it is checked.
+                    running.end();
+                    return Err(run_failure(
+                        Fails::NotAllowed,
+                        format!(
+                            "a tool ran ({tool}), so the run was ended; check the plan in Settings › API keys"
+                        ),
+                        events.usage,
+                        model,
+                    ));
+                }
+            }
+            Err(RecvTimeoutError::Timeout) => {
+                if stop.asked() {
+                    running.end();
+                    return Err(run_failure(
+                        Fails::AnswerLost,
+                        "given up while the plan was writing",
+                        events.usage,
+                        model,
+                    ));
+                }
+                if heard.elapsed() >= run.idle {
+                    running.end();
+                    return Err(run_failure(
+                        Fails::AnswerLost,
+                        format!("said nothing for {} s", run.idle.as_secs()),
+                        events.usage,
+                        model,
+                    ));
+                }
+            }
+            Err(RecvTimeoutError::Disconnected) => break,
+        }
+    }
+    let status = running.wait(Duration::from_secs(5));
+    let stderr = said(&errors);
+    let Some((result, error)) = events.result.clone() else {
+        // Ended with no result after its request went in.
+        return Err(run_failure(
+            Fails::AnswerLost,
+            format!("ended without a result ({status:?}): {}", stderr.trim()),
+            events.usage,
+            model,
+        ));
+    };
+    if !result.eq_ignore_ascii_case("SUCCESS") {
+        let detail = error.unwrap_or_else(|| format!("status {result}"));
+        let kind = match failure_kind(&detail) {
+            Kind::Failed => failure_kind(&stderr),
+            kind => kind,
+        };
+        let detail = format!("{detail} {}", stderr.trim());
+        return Err(match kind {
+            // Refused before any of the answer was written: a plan limit,
+            // which a switch may move.
+            Kind::LimitReached if events.text.is_empty() => refused_for_limit(detail.trim(), model),
+            // Once the answer began, it is a lost answer, never sent again.
+            Kind::LimitReached => run_failure(
+                Fails::AnswerLost,
+                format!("{} (after the answer began)", detail.trim()),
+                events.usage,
+                model,
+            ),
+            _ => written_failure(kind, detail.trim(), events.usage, model, run.slug),
+        });
+    }
+    read_answer(events, request, model)
+}
+
+/// A run that ended before its request was written: nothing was used.
+fn before_request(detail: &str, stderr: &str, model: &str, slug: &str) -> ProviderFailure {
+    let kind = match failure_kind(detail) {
+        Kind::Failed => failure_kind(stderr),
+        kind => kind,
+    };
+    let detail = format!("{detail} {}", stderr.trim());
+    match kind {
+        Kind::LimitReached => refused_for_limit(detail.trim(), model),
+        Kind::NotSignedIn => run_failure(
+            Fails::NotAllowed,
+            "the Antigravity command line is not signed in: open a terminal, run agy and sign in there",
+            None,
+            model,
+        ),
+        Kind::ModelMissing => run_failure(
+            Fails::NotAllowed,
+            format!("the plan does not offer {slug}"),
+            None,
+            model,
+        ),
+        _ => run_failure(Fails::Unreachable, detail.trim(), None, model),
+    }
+}
+
+/// A run that answered with an error after its request was written.
+fn written_failure(
+    kind: Kind,
+    detail: &str,
+    usage: Option<TokenUsage>,
+    model: &str,
+    slug: &str,
+) -> ProviderFailure {
+    match kind {
+        Kind::NotSignedIn => run_failure(
+            Fails::NotAllowed,
+            "the Antigravity command line is not signed in: open a terminal, run agy and sign in there",
+            usage,
+            model,
+        ),
+        Kind::ModelMissing => run_failure(
+            Fails::NotAllowed,
+            format!("the plan does not offer {slug}"),
+            usage,
+            model,
+        ),
+        // An error Bardo does not tell apart, read as the API route reads
+        // an answer it cannot use.
+        _ => run_failure(Fails::Unexpected, detail, usage, model),
+    }
+}
+
+/// The answer of a run that ended with a result: a JSON request's is its
+/// `structured_output`; one without it, one cut at the token limit, or
+/// an empty one fails as an answer Bardo cannot read, with what it used.
+fn read_answer(
+    events: RunEvents,
+    request: &TextRequest,
+    model: &str,
+) -> Result<GeneratedText, ProviderFailure> {
+    let usage = events.usage.unwrap_or_default();
+    let unreadable = |detail: &str| run_failure(Fails::Unexpected, detail, events.usage, model);
+    if matches!(
+        events.finished.as_deref(),
+        Some("max_tokens" | "length" | "MAX_TOKENS")
+    ) {
+        return Err(unreadable("the answer was cut at the token limit"));
+    }
+    let text = match &request.format {
+        TextFormat::Json { .. } => match &events.structured {
+            Some(value) => value.to_string(),
+            None => return Err(unreadable("the answer has no structured output")),
+        },
+        TextFormat::Prose => events.response.clone().unwrap_or(events.text.clone()),
+    };
+    if text.trim().is_empty() {
+        return Err(unreadable("the answer has no text"));
+    }
+    Ok(GeneratedText {
+        text,
+        model: model.to_owned(),
+        usage,
+        provider: Provider::GooglePlan,
+    })
+}
+
+/// How often a waiting run looks at `stop`.
+const STOP_POLL: Duration = crate::idle::STOP_POLL;
+
 /// The user's Antigravity command line, as found on this computer.
 pub struct LocalAntigravity {
     /// Where the runs' folders go (under the data home).
     runs_under: PathBuf,
+    /// At most two plan runs at a time, the check's included.
+    limiter: RunLimiter,
     /// The user's home, where the program keeps its settings.
     home: Option<PathBuf>,
 }
@@ -710,7 +1157,11 @@ impl LocalAntigravity {
                 let _ = std::fs::remove_dir_all(entry.path());
             }
         }
-        Self { runs_under, home }
+        Self {
+            runs_under,
+            limiter: RunLimiter::default(),
+            home,
+        }
     }
 
     /// This computer's home.
@@ -798,6 +1249,21 @@ impl Antigravity for LocalAntigravity {
     }
 
     fn tiny_run(&self, program: &Path, slug: &str) -> Result<TinyRunReport, AntigravityFailure> {
+        self.tiny_run_until(program, slug, &Stop::never())
+    }
+
+    fn tiny_run_until(
+        &self,
+        program: &Path,
+        slug: &str,
+        stop: &Stop,
+    ) -> Result<TinyRunReport, AntigravityFailure> {
+        let Some(_turn) = self.limiter.turn(stop) else {
+            return Err(AntigravityFailure::new(
+                Kind::Unreachable,
+                crate::http::GIVEN_UP_UNSENT,
+            ));
+        };
         tiny_run_from(
             std::env::vars_os().collect(),
             program,
@@ -805,6 +1271,30 @@ impl Antigravity for LocalAntigravity {
             slug,
             INIT_WAIT,
             TINY_RUN_TIMEOUT,
+        )
+    }
+
+    fn write(
+        &self,
+        program: &Path,
+        slug: &str,
+        model: &str,
+        request: &TextRequest,
+        stop: &Stop,
+    ) -> Result<GeneratedText, ProviderFailure> {
+        write_text(
+            TextRun {
+                inherited: std::env::vars_os().collect(),
+                program,
+                runs_under: &self.runs_under,
+                limiter: &self.limiter,
+                slug,
+                model,
+                idle: IDLE_LIMIT,
+                init_wait: INIT_WAIT,
+            },
+            request,
+            stop,
         )
     }
 }
@@ -981,6 +1471,22 @@ mod tests {
             Kind::ModelMissing
         );
         assert_eq!(failure_kind("something broke"), Kind::Failed);
+        // A model that is busy is not a model the plan lacks.
+        assert_eq!(
+            failure_kind("The model is temporarily unavailable."),
+            Kind::Failed
+        );
+        assert_eq!(
+            failure_kind("model gemini-4-neon-low is not available"),
+            Kind::ModelMissing
+        );
+        // A short rate limit is told apart from the plan's quota.
+        assert!(rate_limited("RESOURCE_EXHAUSTED: rate limit exceeded"));
+        assert!(rate_limited("Too many requests per minute"));
+        assert!(!rate_limited(
+            "You have exhausted your quota on this model."
+        ));
+        assert!(!rate_limited("RESOURCE_EXHAUSTED: quota exceeded"));
     }
 
     #[test]
