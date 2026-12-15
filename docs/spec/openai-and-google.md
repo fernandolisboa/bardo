@@ -24,6 +24,7 @@ From the providers' own pages. Model ids and prices are what the pages showed th
 | Web research | The `web_search` tool of the Responses API: allowed domains, the pages opened (`web_search_call` with `search` and, on reasoning models, `open_page` and `find_in_page`), citations, the full list of sources on request. One cap for all tool calls of a response (`max_tool_calls`). US$ 10 per 1,000 calls plus the tokens read. | **In** (slice 3): the pages come back and the limits hold as `max_tool_calls` and the search tool's own context; see *Research by OpenAI and Google*. |
 | Pictures | `gpt-image-2.6-sunburst` (detail) and `gpt-image-2.6-flare` (fast), through the Images API (`/v1/images/generations`, `/v1/images/edits` with several reference pictures). Free sizes (multiples of 16, sides up to 3840, ratio 1:3 to 3:1), quality `low` to `max`, PNG, JPEG or WebP. US$ 30 per million image tokens out. The organization may need *API Organization Verification* first. | **In.** |
 | Video | The Sora models and the Videos API were **shut down on 2026-09-24**, with no replacement. | **Out**: nothing to call. |
+| Video analysis | GPT-6.3 Astra reads a video through the `video_read` tool of the Responses API (read on 2026-12-15): the model chooses which stretches to read, at which frame rate and size. | **Out** (slice 15): no cap of OpenAI's own bounds what a read costs; see *Video analysis by OpenAI*. |
 | Narration | `gpt-4o-mini-tts`, `tts-1`, `tts-1-hd`: all three **shut down on 2027-01-06**; the replacement is a realtime voice model that the speech endpoint does not serve. No word timings in the answer. | **Out**: weeks of life left, and Bardo's captions need timings. |
 | Speech to text | `gpt-transcribe` (US$ 0.0045 a minute). Word timings are documented only for `whisper-1`, which **shuts down on 2027-02-26**. | **Out**: Bardo needs each word's time. |
 | Music | None. | **Out.** |
@@ -146,6 +147,22 @@ Each slice adds its terms to `docs/CONTEXT.md` when it lands.
 - *Research.* Research reads its own provider's key; the researcher checks the key it is handed is the one saved for the research provider chosen now. OpenAI research runs with the text main model when OpenAI also writes, else with its default main model. Dossier and product-sheet research need both the research provider's key and the text provider's (planning and writing are text).
 - *Costs.* Planned calls are routed the same way, so the estimate, the budget check and Costs name the provider and model that will answer (research by its research provider, with OpenAI's search rate). A failed call is recorded under the provider that was asked.
 - *Pictures.* `OpenAiImages` implements `ImageGenerator` (provider `openai`, its catalog through `model_takes`); choosing it is slice 9 (#573), built beside these choices as **Picture model**.
+
+### Video analysis by OpenAI
+
+Slice 15 (#588), added after this spec, asked whether OpenAI can analyse the reference videos of learned styles behind the `VideoAnalyst` port that Gemini answers (`docs/spec/learned-styles.md`, ADR-0052), as a **Video analysis** choice beside Google. The port promises that an analysis has a **ceiling** shown before it starts, as research does (ADR-0037), and the slice was to close without an adapter if OpenAI's pages showed that this, the upload or the stop cannot hold.
+
+**What OpenAI's pages say (read on 2026-12-15):** the *Video understanding* guide, the GPT-6.3 Astra model page, the pricing page and the Files and Uploads references.
+
+- **Only GPT-6.3 Astra** reads video, and only through the **`video_read` tool** of the Responses API: video is not one of the model's input kinds. In a *hosted* read the video is a file uploaded through the Files API (`purpose: user_data`) and named in an `input_video_reference`; in a *client* read the app keeps the video and answers each read with frames and sound itself.
+- **The model decides what it reads.** Each `video_read_call` names a stretch (`start_seconds`, `end_seconds`), the kinds wanted (frames, sound) and the frames' rate and size (`frames.fps`, `frames.size`, `frames.crop`). The pages give no maximum for any of them, no setting of the developer's that limits them, and say that reading a stretch again is billed again.
+- **Cost.** No fee per read: the frames and sound read are billed as input at Astra's rates, US$ 8 per million tokens up to 272,000 input tokens and US$ 16 above (output US$ 40 and 60); sound is billed at 20 tokens a second. The guide's example puts a 768 × 432 frame at about 400 tokens.
+- **Upload.** One `POST /v1/files` of up to 512 MB, in one request: the Uploads API, which takes a file in parts, does not list `user_data` among its purposes. A file stays until it is deleted, or until the `expires_after` it was given (one hour to 30 days).
+- **Addresses.** A hosted read names an uploaded file only; the pages offer no address or URL input for video, so a YouTube link cannot be analysed by OpenAI.
+
+**Why OpenAI is not offered.** The only cap OpenAI's request takes is `max_tool_calls` (how many reads) and `max_output_tokens`; neither bounds what a read takes in, since the model picks its frame rate and size. The reads loop inside one response and each turn of the model takes the growing context in again, so the least that bounds an analysis is the model's largest input, 922,000 tokens, at the rate above 272,000, for every read allowed: at least **US$ 14.75 in, plus the answer, for every reference video** even with a single read, against about US$ 0.13 for a 10 minute excerpt on Gemini at the price from 2027-01-01 that its estimate uses. A ceiling a hundred times the usual cost would make every learning look unaffordable and stop budgets that are not, so it is not a ceiling the estimate can use. Ending an analysis from Bardo's side would pay for an answer nobody gets (as research found). A *client* read would let Bardo hand over only the frames it chooses and refuse reads past a budget, but it makes an analysis a loop of paid requests with Bardo's media sidecar decoding frames between them: a new design, not an adapter behind the port.
+
+So nothing was built: there is no **Video analysis** setting, learned styles analyse with Google as before, and the privacy policy does not change. Revisit when OpenAI's pages give a hosted read a cap of their own (frames, input tokens or a price per second of video), or if a client-read design is wanted; the real-key session holds no checks for it.
 
 ### The ChatGPT plan
 
@@ -287,7 +304,7 @@ It works as the Claude plan does (ADR-0060, `docs/spec/claude-plan.md`), with Go
 
 ## Not in scope
 
-- Video, narration, transcription or music from OpenAI; pictures or research on a plan, and anything but text on the Google AI plan (reasons above); Google's pilot for listed apps.
+- Video, narration, transcription or music from OpenAI, and video analysis by OpenAI (*Video analysis by OpenAI*); pictures or research on a plan, and anything but text on the Google AI plan (reasons above); Google's pilot for listed apps.
 - A provider taking over from another by itself.
 - Choosing a provider per task or per video (one text provider for all text; a channel's picture model is the only narrower choice). A later issue may add it where a need shows.
 - Voices designed or cloned at Google; realtime voice; embeddings; Google's or OpenAI's research agents.
@@ -325,5 +342,6 @@ Filed as sub-issues of #560 once this spec is accepted. They run after the Claud
 12. **QA coverage.** The cassettes, capture rows, journeys, *live-judgment* checks, manual items and secret-gate shapes above, added to the QA tickets they belong to (#530, #531, #535, #538, #540, #543); done when the pass can run every new choice.
 13. **The Google AI plan: find and check.** `Provider::GooglePlan`, the card, finding the Antigravity command line or taking the user's file, version, models, quota and sign-in state, the terms text with its tick, the tiny run; what the pages leave open (no tools, instructions, who pays) found and recorded as fixtures, or the reason the route is not offered; privacy policy; guide page and tour. Needs 2, 6 and #547.
 14. **Text on the Google AI plan, the route and its switches.** Plan runs through the stand-in and the real flags, stop and failures, the plan limit and its actions, requests that cannot run on the plan, the Google route setting with both switches, run ahead, Costs at US$ 0 with *API value*. Needs 2, 13 and #549.
+15. **Video analysis by OpenAI** (#588, added after this spec). `VideoAnalyst` over GPT-6.3 Astra's `video_read`, with a **Video analysis** setting; or the recorded reason it is not offered. Needs 1 and 6. *Found on 2026-12-15: not offered* (see *Video analysis by OpenAI*); nothing to build.
 
-Slices 13 and 14 run before slice 12, which is last: its coverage includes them.
+Slices 13, 14 and 15 run before slice 12, which is last: its coverage includes them.
