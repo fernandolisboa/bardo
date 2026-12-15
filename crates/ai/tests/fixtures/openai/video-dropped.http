@@ -1,0 +1,5 @@
+HTTP/2 200 
+content-type: text/event-stream; charset=utf-8
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_dropped","object":"response","status":"in_pr

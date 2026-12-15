@@ -174,6 +174,9 @@ pub struct UserProfile {
     /// Who writes down what a recording says (#574): ElevenLabs until the
     /// user picks Google.
     pub transcription_provider: crate::TranscriptionProvider,
+    /// Who analyses a reference video's file (#588): Google until the
+    /// user picks OpenAI. Links stay with Google whatever it says.
+    pub video_analysis_provider: crate::VideoAnalysisProvider,
     /// Whether Bardo may use the ChatGPT plan while it works on its own
     /// (#571, ADR-0061 §4): the express consent OpenAI's terms ask for
     /// background use. Off until the user turns it on.
@@ -244,6 +247,7 @@ impl UserProfile {
             text_model: String::new(),
             research_provider: crate::ResearchProvider::Claude,
             transcription_provider: crate::TranscriptionProvider::ElevenLabs,
+            video_analysis_provider: crate::VideoAnalysisProvider::Google,
             chatgpt_plan_on_its_own: false,
             antigravity_path: None,
             google_plan_terms_at: None,

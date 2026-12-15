@@ -18,7 +18,7 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     Bardo, BoardView, BudgetConsent, Control, LearnBlock, LearnForm, LearningError, LearningTarget,
     LearningView, ReferenceVideoState, ReferenceVideoView, SpendEstimate, StyleShown, Text,
-    TourAnchor, excerpt_start,
+    ToAnalyse, TourAnchor, excerpt_start,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, StyledExt as _, h_flex, v_flex};
@@ -351,10 +351,16 @@ impl ReferenceSection {
                     .map_err(|error| error.message())
             });
         }
-        let lengths: Result<Vec<Duration>, Text> = form
+        let lengths: Result<Vec<ToAnalyse>, Text> = form
             .entries
             .iter()
-            .map(|entry| entry.excerpt.map(|excerpt| excerpt.length))
+            .map(|entry| {
+                let link = matches!(entry.input, ReferenceInput::Link(_));
+                entry.excerpt.map(|excerpt| ToAnalyse {
+                    length: excerpt.length,
+                    link,
+                })
+            })
             .collect();
         form.estimate = match (target, lengths) {
             _ if form.entries.is_empty() => None,
@@ -1483,11 +1489,16 @@ impl ReferenceSection {
             })
             .children(estimate)
             .when(files || !links, |card| {
-                card.child(kit::notice(
-                    Tone::Info,
-                    tr(bardo, Text::ReferenceVideoSent),
-                    cx,
-                ))
+                // Files go where Settings › Video analysis says (#588).
+                let sent = match bardo.video_analysis_provider() {
+                    bardo_app::bardo_domain::VideoAnalysisProvider::Google => {
+                        Text::ReferenceVideoSent
+                    }
+                    bardo_app::bardo_domain::VideoAnalysisProvider::OpenAi => {
+                        Text::ReferenceVideoSentOpenAi
+                    }
+                };
+                card.child(kit::notice(Tone::Info, tr(bardo, sent), cx))
             })
             .when(links, |card| {
                 card.child(kit::notice(

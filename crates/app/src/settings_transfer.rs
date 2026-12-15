@@ -456,6 +456,11 @@ struct PreferencesEntry {
     /// choice stays; Google without the Gemini key here keeps it too.
     #[serde(default)]
     transcription_provider: Option<String>,
+    /// Who analyses reference videos' files (#588). Missing from older
+    /// files: the current choice stays; OpenAI without its key here keeps
+    /// it too.
+    #[serde(default)]
+    video_analysis_provider: Option<String>,
     /// The default picture model (#573). Missing from older files, or
     /// none chosen: the current choice stays. A model this copy does not
     /// offer, or whose provider's key is not here, keeps it too.
@@ -1184,6 +1189,7 @@ impl Bardo {
                 text_model: Some(profile.text_model.clone()),
                 research_provider: Some(profile.research_provider.code().to_owned()),
                 transcription_provider: Some(profile.transcription_provider.code().to_owned()),
+                video_analysis_provider: Some(profile.video_analysis_provider.code().to_owned()),
                 picture_model: profile.picture_model.as_ref().map(|model| ClipEntry {
                     provider: model.provider().code().to_owned(),
                     model: model.model().to_owned(),
@@ -1585,6 +1591,12 @@ impl Bardo {
             let provider = bardo_domain::TranscriptionProvider::from_code(code);
             if provider.code() == code {
                 let _ = self.set_transcription_provider(provider);
+            }
+        }
+        if let Some(code) = entry.video_analysis_provider.as_deref() {
+            let provider = bardo_domain::VideoAnalysisProvider::from_code(code);
+            if provider.code() == code {
+                let _ = self.set_video_analysis_provider(provider);
             }
         }
         if let Some(model) = entry
@@ -3233,6 +3245,8 @@ pub(crate) mod tests {
             .unwrap();
         from.set_transcription_provider(bardo_domain::TranscriptionProvider::Google)
             .unwrap();
+        from.set_video_analysis_provider(bardo_domain::VideoAnalysisProvider::OpenAi)
+            .unwrap();
 
         // The key comes in with the preferences: the choice follows it.
         let other = Harness::new();
@@ -3246,6 +3260,10 @@ pub(crate) mod tests {
             choice.transcription,
             bardo_domain::TranscriptionProvider::Google
         );
+        assert_eq!(
+            choice.video_analysis,
+            bardo_domain::VideoAnalysisProvider::OpenAi
+        );
 
         // Without the key, the choice here stays as it was.
         let third = Harness::new();
@@ -3256,6 +3274,10 @@ pub(crate) mod tests {
         let choice = bare.ai_choice();
         assert_eq!(choice.text, TextProvider::Claude);
         assert_eq!(choice.research, ResearchProvider::Claude);
+        assert_eq!(
+            choice.video_analysis,
+            bardo_domain::VideoAnalysisProvider::Google
+        );
     }
 
     #[test]

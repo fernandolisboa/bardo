@@ -2501,3 +2501,46 @@ fn the_conform_squares_pixels_before_the_framing() {
     assert!(left_edge(Finish::None) < 30.0);
     assert!(left_edge(Finish::Neutral) > 150.0);
 }
+
+#[test]
+fn a_copy_s_frames_and_sound_are_read_through_a_pipe() {
+    use bardo_domain::{Crop, FramesRead};
+    let ffmpeg = ffmpeg();
+    let dir = scratch("analysis-reads");
+    let short = two_shots(&ffmpeg, &dir);
+    let copy = dir.join("copy.mp4");
+    ffmpeg
+        .analysis_copy(&short, secs(0.0), secs(3.0), &copy, &Recorder::default())
+        .unwrap();
+
+    let read = FramesRead {
+        start: secs(0.5),
+        end: secs(2.5),
+        fps: 1.0,
+        width: 96,
+        height: 54,
+        crop: Some(Crop {
+            x: 0,
+            y: 0,
+            width: 160,
+            height: 90,
+        }),
+    };
+    let frames = ffmpeg.read_frames(&copy, &read).unwrap();
+    assert_eq!(
+        frames.iter().map(|frame| frame.at).collect::<Vec<_>>(),
+        [secs(0.5), secs(1.5)]
+    );
+    for frame in &frames {
+        assert_eq!(&frame.jpeg[..2], &[0xFF, 0xD8]);
+        assert_eq!(&frame.jpeg[frame.jpeg.len() - 2..], &[0xFF, 0xD9]);
+    }
+
+    let sound = ffmpeg.read_sound(&copy, secs(1.0), secs(2.0)).unwrap();
+    assert_eq!(&sound[..4], b"RIFF");
+    let samples = sound.len() - 44;
+    // One second of 16 kHz 16-bit mono, give or take a frame of AAC.
+    assert!((30_000..=34_000).contains(&samples), "{samples}");
+    // Nothing was written next to the copy.
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
+}

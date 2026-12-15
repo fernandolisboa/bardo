@@ -14,6 +14,13 @@
 //! ([`sweep_provider_files`]). The analysis copy lives in a folder of its
 //! own that goes when the job leaves it, however it ends.
 //!
+//! An analyst that **reads locally** (OpenAI, #588) is never staged: the
+//! analysis copy stays in its folder and the analyst reads frames and
+//! sound from it in paid turns, each noted on the job while it is out and
+//! recorded and kept in the checkpoint once answered, so a job taken up
+//! again goes on from its last answered turn. Which analyst reads a run's
+//! files is pinned in its payload when it is queued.
+//!
 //! A YouTube link is read by the analysis model from its address: the one
 //! request is the analysis, with the address rebuilt from the video's id.
 //! Bardo requests nothing of the video, writes nothing of it to disk and
@@ -35,15 +42,15 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
-use bardo_ai::gemini_video::ANALYSIS_MODEL;
 use bardo_domain::{
-    Analysed, AnalysisLimit, AnalysisRequest, AnalysisSource, ApiKey, CostPurpose, Excerpt, Job,
-    JobFailure, JobFailureKind, JobId, JobKind, LearnedStyle, LearnedStyleId,
-    LearnedStyleRepository, LibraryItem, MAX_REFERENCE_VIDEOS, PendingChange, ProfileId, Progress,
-    ProjectId, ProviderFailure, ProviderFailureKind, ProviderFile, ProviderFileRepository,
-    ReferenceInput, ReferenceVideo, ReferenceVideoDraft, ReferenceVideoError, ReferenceVideoId,
-    ReferenceVideoRepository, RepositoryError, SecretStore, StagedSource, Staging, Stop,
-    TextGenerator, UiLanguage, VideoAnalysis, VideoAnalyst, VideoFile, VideoMeasures, WrittenStyle,
+    Analysed, AnalysisLimit, AnalysisRequest, AnalysisSource, AnalysisTurns, ApiKey, CostPurpose,
+    Excerpt, Job, JobFailure, JobFailureKind, JobId, JobKind, LearnedStyle, LearnedStyleId,
+    LearnedStyleRepository, LibraryItem, MAX_REFERENCE_VIDEOS, Metered, PendingChange, ProfileId,
+    Progress, ProjectId, ProviderFailure, ProviderFailureKind, ProviderFile,
+    ProviderFileRepository, ReferenceInput, ReferenceVideo, ReferenceVideoDraft,
+    ReferenceVideoError, ReferenceVideoId, ReferenceVideoRepository, RepositoryError, SecretStore,
+    StagedSource, Staging, Stop, TextGenerator, UiLanguage, VideoAnalysis, VideoAnalysisProvider,
+    VideoAnalyst, VideoFile, VideoMeasures, WrittenStyle,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::{MediaError, Monitor};
@@ -136,17 +143,21 @@ fn analysis_call(
 ) -> PlannedCall {
     // A copy and a link are asked for in the same words, so one request
     // stands for both.
-    let nothing_staged = StagedSource {
-        name: String::new(),
-        mime: COPY_MIME.to_owned(),
+    let source = if analyst.reads_locally() {
+        AnalysisSource::Local(std::path::PathBuf::new())
+    } else {
+        AnalysisSource::Staged(StagedSource {
+            name: String::new(),
+            mime: COPY_MIME.to_owned(),
+        })
     };
     let excerpt = Excerpt {
         start: Duration::ZERO,
         length,
     };
-    let request = analysis_request(AnalysisSource::Staged(nothing_staged), excerpt, language);
+    let request = analysis_request(source, excerpt, language);
     PlannedCall::new(analyst.provider(), CostPurpose::StyleAnalysis, 1)
-        .with_model(ANALYSIS_MODEL)
+        .with_model(analyst.model())
         .with_limit(analyst.ceiling(&request))
 }
 
@@ -171,9 +182,13 @@ pub enum LearningError {
     NotAVideo(String),
     #[error(transparent)]
     Video(#[from] ReferenceVideoError),
-    /// The analysis calls Gemini, and no key is saved for it.
+    /// A link's analysis, or a file's with Google chosen, calls Gemini,
+    /// and no key is saved for it.
     #[error("no key saved for the analysis")]
     MissingKey,
+    /// A file's analysis by OpenAI (#588), and no OpenAI key is saved.
+    #[error("no OpenAI key saved for the analysis")]
+    MissingOpenAiKey,
     /// The writing calls Claude, and no key is saved for it.
     #[error("no key saved for the writing")]
     MissingWritingKey,
@@ -224,6 +239,7 @@ impl LearningError {
             LearningError::Video(ReferenceVideoError::NoFile) => Text::ReferenceVideoNotAVideo,
             LearningError::Video(ReferenceVideoError::NotYouTube) => Text::ReferenceVideoNotYouTube,
             LearningError::MissingKey => Text::ReferenceVideoMissingKey,
+            LearningError::MissingOpenAiKey => Text::ReferenceVideoMissingOpenAiKey,
             LearningError::MissingWritingKey => Text::StyleWritingMissingKey,
             LearningError::Style(error) => error.message(),
             LearningError::NothingToAnalyse => Text::ReferenceVideoNothingToAnalyse,
@@ -294,6 +310,35 @@ pub struct ReferencePlan {
     pub estimate: SpendEstimate,
 }
 
+/// A part of a reference video to analyse, as an estimate sees it: its
+/// length, and whether it is a YouTube link, which Google reads whoever
+/// analyses files (#588).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ToAnalyse {
+    pub length: Duration,
+    pub link: bool,
+}
+
+impl ToAnalyse {
+    pub fn file(length: Duration) -> Self {
+        Self {
+            length,
+            link: false,
+        }
+    }
+
+    pub fn link(length: Duration) -> Self {
+        Self { length, link: true }
+    }
+
+    fn of(video: &ReferenceVideo) -> Self {
+        Self {
+            length: video.excerpt.length,
+            link: video.is_link(),
+        }
+    }
+}
+
 /// What a learning run is for: a style there is, or a new one to be
 /// created in a project (`Some`) or the global library (`None`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -318,6 +363,19 @@ struct LearningPayload {
     /// from every analysis it holds.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     again: bool,
+    /// Who analyses the run's files (#588), as chosen when it was queued;
+    /// missing for a run queued before the choice existed: Google.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    files_by: Option<String>,
+}
+
+impl LearningPayload {
+    fn files_by(&self) -> VideoAnalysisProvider {
+        self.files_by
+            .as_deref()
+            .map(VideoAnalysisProvider::from_code)
+            .unwrap_or_default()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -344,6 +402,10 @@ struct VideoPoint {
     /// The answer that arrived: never paid for again.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     answer: Option<SavedAnswer>,
+    /// What an analysis in turns (#588) kept after its last answered
+    /// turn: a run taken up again goes on from there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    turns: Option<String>,
 }
 
 /// What the job has staged and paid for so far, by reference video, and
@@ -520,6 +582,9 @@ pub(crate) struct StyleLearningHandler {
     pub(crate) videos: Arc<dyn ReferenceVideoRepository>,
     pub(crate) provider_files: Arc<dyn ProviderFileRepository>,
     pub(crate) analyst: Arc<dyn VideoAnalyst>,
+    /// Reads a file on the computer when the run's files are OpenAI's to
+    /// analyse (#588).
+    pub(crate) openai_analyst: Arc<dyn VideoAnalyst>,
     /// Writes the style from the analyses.
     pub(crate) text: Arc<dyn TextGenerator>,
     pub(crate) media: Arc<dyn MediaEngine>,
@@ -560,6 +625,7 @@ impl JobHandler for StyleLearningHandler {
             let run = Run {
                 style: &style,
                 language,
+                files_by: payload.files_by(),
                 done,
                 total,
             };
@@ -637,16 +703,34 @@ impl JobHandler for StyleLearningHandler {
 struct Run<'a> {
     style: &'a LearnedStyle,
     language: UiLanguage,
+    /// Who analyses the run's files.
+    files_by: VideoAnalysisProvider,
     done: usize,
     total: usize,
 }
 
 impl StyleLearningHandler {
-    fn key(&self) -> Result<ApiKey, JobFailure> {
-        self.secrets
-            .get(self.owner, self.analyst.provider())
+    /// The key `analyst` is paid with, as it is saved.
+    fn key(&self, analyst: &dyn VideoAnalyst) -> Result<ApiKey, JobFailure> {
+        let provider = analyst.provider();
+        crate::text_choice::key_as_saved(&*self.secrets, self.owner, provider)
             .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
-            .ok_or_else(|| JobFailure::new(JobFailureKind::MissingKey, "no gemini key is saved"))
+            .ok_or_else(|| {
+                JobFailure::new(
+                    JobFailureKind::MissingKey,
+                    format!("no {} key is saved", provider.code()),
+                )
+            })
+    }
+
+    /// Who analyses `video` in `run`: a link is always Gemini's, a file
+    /// the run's chosen analyst.
+    fn analyst_of(&self, run: &Run<'_>, video: &ReferenceVideo) -> Arc<dyn VideoAnalyst> {
+        if video.is_link() || run.files_by == VideoAnalysisProvider::Google {
+            Arc::clone(&self.analyst)
+        } else {
+            Arc::clone(&self.openai_analyst)
+        }
     }
 
     /// Notes on the reference video why its analysis failed: the kind,
@@ -698,7 +782,10 @@ impl StyleLearningHandler {
         let analysis = VideoAnalysis::read(&answer.text, video.excerpt).map_err(|why| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("the Gemini analysis is not usable ({why})"),
+                format!(
+                    "the {} analysis is not usable ({why})",
+                    analysis_by(&answer.model)
+                ),
             )
         })?;
         let names: Vec<String> = analysis.names().to_vec();
@@ -933,16 +1020,21 @@ impl StyleLearningHandler {
         }
         let point_key = id.to_string();
         let point = saved.videos.entry(point_key.clone()).or_default().clone();
-        let key = self.key()?;
+        let analyst = self.analyst_of(run, &video);
+        let key = self.key(&*analyst)?;
         // A copy an earlier run staged and never saw removed: its
         // analysis either arrived (below) or is asked for again, of a new
-        // copy. The old one is on the list in any case.
+        // copy. The old one is on the list in any case. Only Gemini
+        // stages, so its key removes it.
         if let Some(old) = &point.staged {
             let old = StagedSource {
                 name: old.name.clone(),
                 mime: old.mime.clone(),
             };
-            if self.remove_staged(&key, &old) {
+            let removed = self
+                .key(&*self.analyst)
+                .is_ok_and(|gemini| self.remove_staged(&gemini, &old));
+            if removed {
                 if let Some(point) = saved.videos.get_mut(&point_key) {
                     point.staged = None;
                 }
@@ -968,6 +1060,7 @@ impl StyleLearningHandler {
             let excerpt = video.excerpt;
             let learned = self.analyse(
                 run,
+                &*analyst,
                 &mut video,
                 AnalysisSource::Address(link),
                 excerpt,
@@ -1033,11 +1126,35 @@ impl StyleLearningHandler {
         self.videos
             .save_reference_video(&video)
             .map_err(unexpected)?;
+        let copy_excerpt = Excerpt {
+            start: Duration::ZERO,
+            length: excerpt.length,
+        };
+
+        // An analyst that reads locally reads the copy where it is:
+        // nothing is staged or listed.
+        if analyst.reads_locally() {
+            let learned = self.analyse(
+                run,
+                &*analyst,
+                &mut video,
+                AnalysisSource::Local(copy.clone()),
+                copy_excerpt,
+                &key,
+                &point_key,
+                saved,
+                cx,
+            );
+            let progress = Progress::of(run.done as u64 + 1, run.total as u64);
+            if let Err(error) = cx.save_checkpoint(to_json(saved), progress) {
+                tracing::warn!(%error, "could not keep where a style learning is");
+            }
+            return learned;
+        }
 
         // Staged in chunks: it shows progress and stops between two.
         let staging = step(0.35, 0.25);
-        let staged = self
-            .analyst
+        let staged = analyst
             .stage_until(
                 &key,
                 &VideoFile {
@@ -1059,12 +1176,9 @@ impl StyleLearningHandler {
         // checkpoint and on the list before the analysis is asked for,
         // and no sweep touches it while this job uses it.
         self.in_use.lock().unwrap().insert(staged.name.clone());
-        let copy_excerpt = Excerpt {
-            start: Duration::ZERO,
-            length: excerpt.length,
-        };
         let learned = self.analyse(
             run,
+            &*analyst,
             &mut video,
             AnalysisSource::Staged(staged.clone()),
             copy_excerpt,
@@ -1094,6 +1208,7 @@ impl StyleLearningHandler {
     fn analyse(
         &self,
         run: &Run<'_>,
+        analyst: &dyn VideoAnalyst,
         video: &mut ReferenceVideo,
         source: AnalysisSource,
         excerpt: Excerpt,
@@ -1118,7 +1233,7 @@ impl StyleLearningHandler {
                 .add_provider_file(&ProviderFile {
                     staged: staged.clone(),
                     owner: self.owner,
-                    provider: self.analyst.provider(),
+                    provider: analyst.provider(),
                     owner_project: run.style.owner_project,
                     staged_at: SystemTime::now(),
                 })
@@ -1129,12 +1244,35 @@ impl StyleLearningHandler {
         }
 
         let request = analysis_request(source, excerpt, run.language);
-        let call = analysis_call(&*self.analyst, excerpt.length, run.language);
-        // Noted on the job while it is out: an analysis cut short by
-        // Bardo closing is counted once and not sent again (ADR-0030).
-        let paying = self.costs.paying(cx.id(), &call, None, None)?;
-        let answer = self.analyst.analyse_until(key, &request, &cx.stop());
-        drop(paying);
+        let call = analysis_call(analyst, excerpt.length, run.language);
+        let stop = cx.stop();
+        let (answer, recorded) = if analyst.reads_locally() {
+            // In turns: each noted while it is out, then recorded and kept
+            // before the next leaves.
+            let mut turns = Turns {
+                handler: self,
+                cx: &mut *cx,
+                saved: &mut *saved,
+                point_key,
+                call: call.clone(),
+                within: (run.done, run.total),
+                paying: None,
+                recorded: false,
+                refused: None,
+            };
+            let answer = analyst.analyse_in_turns(key, &request, &stop, &mut turns);
+            if let Some(failure) = turns.refused.take() {
+                return Err(failure.into());
+            }
+            (answer, turns.recorded)
+        } else {
+            // Noted on the job while it is out: an analysis cut short by
+            // Bardo closing is counted once and not sent again (ADR-0030).
+            let paying = self.costs.paying(cx.id(), &call, None, None)?;
+            let answer = analyst.analyse_until(key, &request, &stop);
+            drop(paying);
+            (answer, false)
+        };
         let answer = match answer {
             Ok(answer) => answer,
             // Given up before the paid request left: nothing was billed.
@@ -1153,18 +1291,21 @@ impl StyleLearningHandler {
                 return Err(call_failed(&failure).into());
             }
         };
-        self.costs.record(
-            PaidCall {
-                provider: self.analyst.provider(),
-                model: &answer.model,
-                purpose: CostPurpose::StyleAnalysis,
-                usage: answer.usage,
-                job: Some(cx.id()),
-                reported: None,
-            },
-            None,
-            None,
-        );
+        // An analysis in turns recorded each one as it was answered.
+        if !recorded {
+            self.costs.record(
+                PaidCall {
+                    provider: analyst.provider(),
+                    model: &answer.model,
+                    purpose: CostPurpose::StyleAnalysis,
+                    usage: answer.usage,
+                    job: Some(cx.id()),
+                    reported: None,
+                },
+                None,
+                None,
+            );
+        }
         let answer = SavedAnswer {
             text: answer.text,
             model: answer.model,
@@ -1175,7 +1316,10 @@ impl StyleLearningHandler {
         VideoAnalysis::read(&answer.text, video.excerpt).map_err(|why| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("the Gemini analysis is not usable ({why})"),
+                format!(
+                    "the {} analysis is not usable ({why})",
+                    analysis_by(&answer.model)
+                ),
             )
         })?;
         saved.videos.entry(point_key.to_owned()).or_default().answer = Some(answer.clone());
@@ -1184,6 +1328,91 @@ impl StyleLearningHandler {
         self.keep(video, &answer)?;
         tracing::info!("analysed a reference video");
         Ok(())
+    }
+}
+
+/// Who wrote an analysis, by its model, for a failure's words.
+fn analysis_by(model: &str) -> &'static str {
+    if model.starts_with("gpt") {
+        "OpenAI"
+    } else {
+        "Gemini"
+    }
+}
+
+/// An analysis in turns as the job follows it (#588): each turn noted on
+/// the job while it is out, so one cut short by Bardo closing is counted
+/// once and never sent again; then recorded at what it used and kept in
+/// the checkpoint before the next leaves.
+struct Turns<'a> {
+    handler: &'a StyleLearningHandler,
+    cx: &'a mut JobContext,
+    saved: &'a mut Checkpoint,
+    point_key: &'a str,
+    call: PlannedCall,
+    /// The videos done and the run's count, for the progress.
+    within: (usize, usize),
+    paying: Option<crate::costs::Paying>,
+    recorded: bool,
+    /// Why a turn was not sent: the job's own failure.
+    refused: Option<JobFailure>,
+}
+
+impl AnalysisTurns for Turns<'_> {
+    fn kept(&self) -> Option<String> {
+        self.saved
+            .videos
+            .get(self.point_key)
+            .and_then(|point| point.turns.clone())
+    }
+
+    fn sending(&mut self, most: Metered) -> Result<(), ProviderFailure> {
+        let call = self.call.clone().with_limit(most);
+        match self.handler.costs.paying(self.cx.id(), &call, None, None) {
+            Ok(paying) => {
+                self.paying = Some(paying);
+                Ok(())
+            }
+            Err(failure) => {
+                let refused =
+                    ProviderFailure::new(ProviderFailureKind::Unreachable, failure.detail.clone());
+                self.refused = Some(failure);
+                Err(refused)
+            }
+        }
+    }
+
+    fn answered(&mut self, model: &str, used: Metered, keep: &str) -> Result<(), ProviderFailure> {
+        self.paying = None;
+        self.handler.costs.record(
+            PaidCall {
+                provider: self.call.provider,
+                model,
+                purpose: CostPurpose::StyleAnalysis,
+                usage: used,
+                job: Some(self.cx.id()),
+                reported: None,
+            },
+            None,
+            None,
+        );
+        self.recorded = true;
+        self.saved
+            .videos
+            .entry(self.point_key.to_owned())
+            .or_default()
+            .turns = Some(keep.to_owned());
+        let (done, total) = self.within;
+        let progress =
+            Progress::from_permille((((done as f32 + 0.8) / total.max(1) as f32) * 1000.0) as u16);
+        self.cx
+            .save_checkpoint(to_json(&*self.saved), progress)
+            .map_err(|error| {
+                ProviderFailure::new(
+                    ProviderFailureKind::Unexpected,
+                    format!("the analysis's turn could not be kept: {error}"),
+                )
+            })
     }
 }
 
@@ -1319,21 +1548,47 @@ impl Bardo {
         Ok(info.duration)
     }
 
-    fn analysis_calls(&self, lengths: impl IntoIterator<Item = Duration>) -> Vec<PlannedCall> {
+    /// Who analyses files when `by` was chosen.
+    fn file_analyst(&self, by: VideoAnalysisProvider) -> &dyn VideoAnalyst {
+        match by {
+            VideoAnalysisProvider::Google => &*self.analyst,
+            VideoAnalysisProvider::OpenAi => &*self.openai_analyst,
+        }
+    }
+
+    /// Who analyses reference videos' files now (#588).
+    pub fn video_analysis_provider(&self) -> VideoAnalysisProvider {
+        self.profile.video_analysis_provider
+    }
+
+    /// The analyses of `parts`, files by the analyst `by` names and
+    /// links by Gemini, in the interface's language.
+    fn analysis_calls(
+        &self,
+        parts: impl IntoIterator<Item = ToAnalyse>,
+        by: VideoAnalysisProvider,
+    ) -> Vec<PlannedCall> {
         let language = self.profile.ui_language;
-        lengths
+        parts
             .into_iter()
-            .map(|length| analysis_call(&*self.analyst, length, language))
+            .map(|part| {
+                let analyst = if part.link {
+                    &*self.analyst
+                } else {
+                    self.file_analyst(by)
+                };
+                analysis_call(analyst, part.length, language)
+            })
             .collect()
     }
 
-    /// The calls of a run that analyses excerpts `lengths` long and then
-    /// writes `style` (`None`: a new one) from every analysis it will
-    /// hold: the ones it has and the run's.
+    /// The calls of a run that analyses `parts` with the files' analyst
+    /// chosen now and then writes `style` (`None`: a new one) from every
+    /// analysis it will hold: the ones it has and the run's.
     fn learning_calls(
         &self,
         style: Option<&LearnedStyle>,
-        lengths: &[Duration],
+        parts: &[ToAnalyse],
     ) -> Result<Vec<PlannedCall>, LearningError> {
         let held = match style {
             Some(style) => self
@@ -1345,9 +1600,9 @@ impl Bardo {
             None => 0,
         };
         let names = style.map(|style| style.names.clone()).unwrap_or_default();
-        let mut calls = self.analysis_calls(lengths.iter().copied());
+        let mut calls = self.analysis_calls(parts.iter().copied(), self.video_analysis_provider());
         calls.push(planned_writing(
-            (held + lengths.len()).min(MAX_REFERENCE_VIDEOS),
+            (held + parts.len()).min(MAX_REFERENCE_VIDEOS),
             &names,
             self.profile.ui_language,
         ));
@@ -1380,14 +1635,14 @@ impl Bardo {
         Ok(excerpt)
     }
 
-    /// The most a run can cost that analyses excerpts `lengths` long for
-    /// `target` and then writes it: the analyses and the writing, with
-    /// the budgets of the providers that would pay. Nothing is saved or
-    /// sent.
+    /// The most a run can cost that analyses `parts` for `target` and
+    /// then writes it: the analyses (files by the analyst chosen now,
+    /// links by Google) and the writing, with the budgets of the providers
+    /// that would pay. Nothing is saved or sent.
     pub fn learning_estimate(
         &self,
         target: LearningTarget,
-        lengths: &[Duration],
+        parts: &[ToAnalyse],
     ) -> Result<SpendEstimate, LearningError> {
         let (owner, style) = match target {
             LearningTarget::Style(id) => {
@@ -1396,7 +1651,7 @@ impl Bardo {
             }
             LearningTarget::New(owner) => (owner, None),
         };
-        let calls = self.learning_calls(style.as_ref(), lengths)?;
+        let calls = self.learning_calls(style.as_ref(), parts)?;
         Ok(self.estimate_for(owner, &calls)?)
     }
 
@@ -1427,7 +1682,7 @@ impl Bardo {
         if excerpt.length.is_zero() {
             return Err(ReferenceVideoError::StartsPastEnd.into());
         }
-        let calls = self.learning_calls(Some(&style), &[excerpt.length])?;
+        let calls = self.learning_calls(Some(&style), &[ToAnalyse::file(excerpt.length)])?;
         Ok(ReferencePlan {
             length,
             excerpt,
@@ -1463,10 +1718,10 @@ impl Bardo {
             .map(|(_, videos)| videos)
             .unwrap_or_default();
         let videos = self.reference_videos.reference_videos(id)?;
-        let waiting: Vec<Duration> = videos
+        let waiting: Vec<ToAnalyse> = videos
             .iter()
             .filter(|video| !video.is_analysed())
-            .map(|video| video.excerpt.length)
+            .map(ToAnalyse::of)
             .collect();
         let waiting = if waiting.is_empty() {
             None
@@ -1563,6 +1818,7 @@ impl Bardo {
             language: self.profile.ui_language.tag().to_owned(),
             owner_project: owner.map(|id| id.to_string()),
             again: true,
+            files_by: None,
         };
         let job = Job::new(self.profile.id, JobKind::StyleLearning, to_json(&payload));
         let queued = self.jobs.enqueue(job)?;
@@ -1579,16 +1835,27 @@ impl Bardo {
         consent: BudgetConsent,
     ) -> Result<Job, LearningError> {
         let owner = style.owner_project;
-        if self.key_state_for(owner, self.analyst.provider()) == KeyState::NotSet {
+        let files_by = self.video_analysis_provider();
+        // Links are Google's whoever reads files; files the chosen one's.
+        let links = videos.iter().any(ReferenceVideo::is_link);
+        let files = videos.iter().any(|video| !video.is_link());
+        let google = links || (files && files_by == VideoAnalysisProvider::Google);
+        if google && self.key_state_for(owner, self.analyst.provider()) == KeyState::NotSet {
             return Err(LearningError::MissingKey);
+        }
+        if files
+            && files_by == VideoAnalysisProvider::OpenAi
+            && !self.app_key_saved(self.openai_analyst.provider())
+        {
+            return Err(LearningError::MissingOpenAiKey);
         }
         if self.key_state_for(owner, bardo_domain::Provider::Claude) == KeyState::NotSet {
             return Err(LearningError::MissingWritingKey);
         }
-        let lengths: Vec<Duration> = videos.iter().map(|video| video.excerpt.length).collect();
+        let parts: Vec<ToAnalyse> = videos.iter().map(ToAnalyse::of).collect();
         // The budgets are checked once, for the analyses and the writing
         // together.
-        let calls = self.learning_calls(Some(style), &lengths)?;
+        let calls = self.learning_calls(Some(style), &parts)?;
         if let Err(estimate) = self.check_budget_for(owner, &calls, consent)? {
             return Err(LearningError::OverBudget(estimate));
         }
@@ -1598,6 +1865,7 @@ impl Bardo {
             language: self.profile.ui_language.tag().to_owned(),
             owner_project: owner.map(|id| id.to_string()),
             again: false,
+            files_by: files.then(|| files_by.code().to_owned()),
         };
         Ok(Job::new(
             self.profile.id,
@@ -1822,7 +2090,7 @@ impl Bardo {
             .checkpoint()
             .and_then(|saved| serde_json::from_str(saved).ok())
             .unwrap_or_default();
-        let lengths: Vec<Duration> = videos
+        let parts: Vec<ToAnalyse> = videos
             .into_iter()
             .filter(|id| {
                 held.videos
@@ -1831,12 +2099,17 @@ impl Bardo {
             })
             .filter_map(|id| self.reference_videos.reference_video(id).ok().flatten())
             .filter(|video| !video.is_analysed())
-            .map(|video| video.excerpt.length)
+            .map(|video| ToAnalyse::of(&video))
             .collect();
-        let language = serde_json::from_str::<LearningPayload>(job.payload())
-            .ok()
+        let payload = serde_json::from_str::<LearningPayload>(job.payload()).ok();
+        let language = payload
+            .as_ref()
             .and_then(|payload| payload.language.parse::<UiLanguage>().ok())
             .unwrap_or(self.profile.ui_language);
+        let files_by = payload
+            .as_ref()
+            .map(LearningPayload::files_by)
+            .unwrap_or_default();
         // A new analysis means a new writing from all; else one is left
         // unless the job holds it from the analyses the style holds now
         // (a reference video may have been removed since).
@@ -1850,8 +2123,8 @@ impl Bardo {
             .collect();
         basis.sort();
         let held_writing = (held.written.is_some() || held.taken) && held.basis == basis;
-        let writes = !lengths.is_empty() || !held_writing;
-        let mut calls = self.analysis_calls(lengths);
+        let writes = !parts.is_empty() || !held_writing;
+        let mut calls = self.analysis_calls(parts, files_by);
         if writes {
             let style = self.styles.style(style).ok().flatten();
             let analyses = self
@@ -1885,8 +2158,8 @@ pub(crate) mod testing {
     use std::time::Duration;
 
     use bardo_domain::{
-        AnalysisAnswer, AnalysisRequest, ApiKey, Metered, Provider, ProviderFailure,
-        ProviderFailureKind, StagedSource, Staging, Stop, VideoAnalyst, VideoFile,
+        AnalysisAnswer, AnalysisRequest, AnalysisSource, ApiKey, Metered, Provider,
+        ProviderFailure, ProviderFailureKind, StagedSource, Staging, Stop, VideoAnalyst, VideoFile,
     };
 
     /// Stages what it is given under a new name, answers each analysis
@@ -1916,11 +2189,41 @@ pub(crate) mod testing {
         pub(crate) held: AtomicBool,
         /// The key each analysis was asked with.
         pub(crate) keys: Mutex<Vec<String>>,
+        /// Stands in for OpenAI (#588): reads the copy where it is, in
+        /// three paid turns, the last of which answers.
+        pub(crate) openai: bool,
+        /// The turns sent, counted from 0 across runs, with the most each
+        /// could use.
+        pub(crate) turns_sent: Mutex<Vec<(u32, Metered)>>,
+        /// Fails the turn with this number (from 0), its answer lost.
+        pub(crate) lose_turn: Mutex<Option<u32>>,
         next: AtomicU32,
     }
 
     impl FakeAnalyst {
         pub(crate) const MODEL: &'static str = bardo_ai::gemini_video::ANALYSIS_MODEL;
+        /// What each of OpenAI's turns uses.
+        pub(crate) const TURN: Metered = Metered {
+            input_tokens: 3_000,
+            output_tokens: 200,
+            image_tokens: 0,
+            characters: 0,
+            video_seconds: 0,
+            audio_seconds: 0,
+            posts: 0,
+            searches: 0,
+            cache_write_tokens: 0,
+            cache_read_tokens: 0,
+            tracks: 0,
+        };
+
+        /// OpenAI's stand-in.
+        pub(crate) fn openai() -> Self {
+            Self {
+                openai: true,
+                ..Self::default()
+            }
+        }
 
         pub(crate) fn requests(&self) -> Vec<AnalysisRequest> {
             self.requests.lock().unwrap().clone()
@@ -1965,7 +2268,86 @@ pub(crate) mod testing {
 
     impl VideoAnalyst for FakeAnalyst {
         fn provider(&self) -> Provider {
-            Provider::Gemini
+            if self.openai {
+                Provider::OpenAi
+            } else {
+                Provider::Gemini
+            }
+        }
+
+        fn model(&self) -> &str {
+            if self.openai {
+                bardo_ai::openai_video::MODEL
+            } else {
+                Self::MODEL
+            }
+        }
+
+        fn reads_locally(&self) -> bool {
+            self.openai
+        }
+
+        /// OpenAI's: three turns, each told; a stop after one closes with
+        /// the next; one goes on from the turn its run kept.
+        fn analyse_in_turns(
+            &self,
+            key: &ApiKey,
+            request: &AnalysisRequest,
+            stop: &Stop,
+            turns: &mut dyn bardo_domain::AnalysisTurns,
+        ) -> Result<AnalysisAnswer, ProviderFailure> {
+            if !self.openai {
+                return self.analyse_until(key, request, stop);
+            }
+            let mut turn: u32 = turns.kept().and_then(|kept| kept.parse().ok()).unwrap_or(0);
+            if turn == 0 && stop.asked() {
+                return Err(ProviderFailure::new(
+                    ProviderFailureKind::Unreachable,
+                    "given up before the request was sent",
+                ));
+            }
+            assert!(
+                matches!(request.source, AnalysisSource::Local(ref copy) if copy.is_file()),
+                "the copy is read where it is"
+            );
+            self.keys.lock().unwrap().push(key.expose().to_owned());
+            self.requests.lock().unwrap().push(request.clone());
+            let mut total = Metered::default();
+            loop {
+                let closing = turn >= 2 || stop.asked();
+                let most = Metered {
+                    input_tokens: 10_000,
+                    output_tokens: 1_000,
+                    ..Metered::default()
+                };
+                turns.sending(most)?;
+                self.turns_sent.lock().unwrap().push((turn, most));
+                if *self.lose_turn.lock().unwrap() == Some(turn) {
+                    return Err(ProviderFailure::new(
+                        ProviderFailureKind::AnswerLost,
+                        "the answer stopped midway",
+                    )
+                    .billed(bardo_ai::openai_video::MODEL, most));
+                }
+                turn += 1;
+                total.input_tokens += Self::TURN.input_tokens;
+                total.output_tokens += Self::TURN.output_tokens;
+                turns.answered(bardo_ai::openai_video::MODEL, Self::TURN, &turn.to_string())?;
+                if closing {
+                    break;
+                }
+            }
+            let text = self
+                .answers
+                .lock()
+                .unwrap()
+                .pop_front()
+                .unwrap_or_else(|| Self::usual_answer().to_string());
+            Ok(AnalysisAnswer {
+                text,
+                model: bardo_ai::openai_video::MODEL.to_owned(),
+                usage: total,
+            })
         }
 
         fn stage_until(

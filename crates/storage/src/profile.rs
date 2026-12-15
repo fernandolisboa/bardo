@@ -26,7 +26,8 @@ impl ProfileRepository for Database {
                         chatgpt_plan_on_its_own, openai_route, openai_switch_to_plan,
                         openai_switch_to_key, picture_provider, picture_model,
                         transcription_provider, antigravity_path, google_plan_terms_at,
-                        google_route, google_switch_to_plan, google_switch_to_key
+                        google_route, google_switch_to_plan, google_switch_to_key,
+                        video_analysis_provider
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -86,6 +87,7 @@ impl ProfileRepository for Database {
                             row.get::<_, bool>(44)?,
                             row.get::<_, bool>(45)?,
                         ),
+                        row.get::<_, String>(46)?,
                     ))
                 },
             )
@@ -134,6 +136,7 @@ impl ProfileRepository for Database {
             (picture_model, transcription_provider),
             (antigravity_path, google_plan_terms_at),
             (google_route, google_switch_to_plan, google_switch_to_key),
+            video_analysis_provider,
         )) = row
         else {
             return Ok(None);
@@ -175,6 +178,9 @@ impl ProfileRepository for Database {
             research_provider: bardo_domain::ResearchProvider::from_code(&research_provider),
             transcription_provider: bardo_domain::TranscriptionProvider::from_code(
                 &transcription_provider,
+            ),
+            video_analysis_provider: bardo_domain::VideoAnalysisProvider::from_code(
+                &video_analysis_provider,
             ),
             chatgpt_plan_on_its_own,
             antigravity_path: antigravity_path.map(std::path::PathBuf::from),
@@ -220,11 +226,12 @@ impl ProfileRepository for Database {
                                            picture_provider, picture_model,
                                            transcription_provider, antigravity_path,
                                            google_plan_terms_at, google_route,
-                                           google_switch_to_plan, google_switch_to_key)
+                                           google_switch_to_plan, google_switch_to_key,
+                                           video_analysis_provider)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
                          ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45,
-                         ?46)
+                         ?46, ?47)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -270,7 +277,8 @@ impl ProfileRepository for Database {
                      google_plan_terms_at = excluded.google_plan_terms_at,
                      google_route = excluded.google_route,
                      google_switch_to_plan = excluded.google_switch_to_plan,
-                     google_switch_to_key = excluded.google_switch_to_key",
+                     google_switch_to_key = excluded.google_switch_to_key,
+                     video_analysis_provider = excluded.video_analysis_provider",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -332,6 +340,7 @@ impl ProfileRepository for Database {
                     profile.google_route.google_code(),
                     profile.google_switches.to_plan,
                     profile.google_switches.to_key,
+                    profile.video_analysis_provider.code(),
                 ],
             )
             .map_err(boxed)?;
@@ -443,6 +452,38 @@ mod tests {
         assert_eq!(
             loaded.transcription_provider,
             TranscriptionProvider::ElevenLabs
+        );
+    }
+
+    #[test]
+    fn the_video_analysis_provider_is_kept_and_starts_on_google() {
+        use bardo_domain::VideoAnalysisProvider;
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(
+            loaded.video_analysis_provider,
+            VideoAnalysisProvider::Google
+        );
+        profile.video_analysis_provider = VideoAnalysisProvider::OpenAi;
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(
+            loaded.video_analysis_provider,
+            VideoAnalysisProvider::OpenAi
+        );
+        // A value a later Bardo wrote is read as Google.
+        db.conn()
+            .execute(
+                "UPDATE user_profile SET video_analysis_provider = 'sora'",
+                [],
+            )
+            .unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(
+            loaded.video_analysis_provider,
+            VideoAnalysisProvider::Google
         );
     }
 

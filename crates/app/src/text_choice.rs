@@ -164,6 +164,8 @@ pub struct AiChoice {
     pub picture: Option<bardo_domain::ImageModelRef>,
     /// Who writes down a recording's words (#574).
     pub transcription: bardo_domain::TranscriptionProvider,
+    /// Who analyses a reference video's file (#588).
+    pub video_analysis: bardo_domain::VideoAnalysisProvider,
 }
 
 impl AiChoice {
@@ -175,6 +177,7 @@ impl AiChoice {
             research: profile.research_provider,
             picture: profile.picture_model.clone(),
             transcription: profile.transcription_provider,
+            video_analysis: profile.video_analysis_provider,
         }
     }
 
@@ -412,6 +415,36 @@ impl crate::Bardo {
         })
     }
 
+    /// Whether `provider` can be picked to analyse reference videos'
+    /// files: Google always (its key is asked for when a video is added),
+    /// OpenAI once its key is saved.
+    pub fn video_analysis_provider_ready(
+        &self,
+        provider: bardo_domain::VideoAnalysisProvider,
+    ) -> bool {
+        provider == bardo_domain::VideoAnalysisProvider::Google
+            || self.app_key_saved(provider.provider())
+    }
+
+    /// Analyses reference videos' files with `provider` from the next
+    /// learning on (#588); a learning already queued keeps the one it was
+    /// queued with. YouTube links stay with Google.
+    pub fn set_video_analysis_provider(
+        &mut self,
+        provider: bardo_domain::VideoAnalysisProvider,
+    ) -> Result<(), AiChoiceError> {
+        if provider == self.profile.video_analysis_provider {
+            return Ok(());
+        }
+        if !self.video_analysis_provider_ready(provider) {
+            return Err(AiChoiceError::NeedsKey(provider.provider()));
+        }
+        self.save_choice(bardo_domain::UserProfile {
+            video_analysis_provider: provider,
+            ..self.profile.clone()
+        })
+    }
+
     pub(crate) fn save_choice(
         &mut self,
         updated: bardo_domain::UserProfile,
@@ -513,6 +546,7 @@ mod tests {
             research: ResearchProvider::OpenAi,
             picture: None,
             transcription: Default::default(),
+            video_analysis: Default::default(),
         };
         assert_eq!(
             research_model(ResearchProvider::OpenAi, &choice),

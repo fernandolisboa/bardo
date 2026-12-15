@@ -71,7 +71,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 20: the policy says that, with the Google AI plan as the Google
 /// route, Gemini's text requests go to Google through that program, each
 /// an Interaction kept in its saved conversations (#578).
-pub const PRIVACY_POLICY_VERSION: u32 = 20;
+/// Version 21: the policy says that, with OpenAI chosen for video
+/// analysis, a reference video file's frames and sound go to OpenAI as
+/// the model asks for them, never the file (#588).
+pub const PRIVACY_POLICY_VERSION: u32 = 21;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

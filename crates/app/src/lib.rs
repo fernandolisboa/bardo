@@ -384,7 +384,7 @@ pub use style_in_use::{DefaultStyleView, StyleUseError, VideoStyleView};
 pub use style_learning::boards::{BoardView, MomentLink, StillView};
 pub use style_learning::{
     LearningError, LearningTarget, LearningView, ReferencePlan, ReferenceVideoState,
-    ReferenceVideoView, excerpt_start,
+    ReferenceVideoView, ToAnalyse, excerpt_start,
 };
 pub use style_screen::{
     LearnBlock, LearnForm, NewStyleStep, SaveBar, StyleHelp, StyleItemAction, StyleShown, StyleTab,
@@ -769,8 +769,12 @@ pub struct Providers {
     /// Text and research by the providers other than Claude, for the user
     /// to choose (#570, ADR-0061).
     pub others: OtherProviders,
-    /// Reads a reference video's pictures and sound (Gemini).
+    /// Reads a reference video's pictures and sound (Gemini): every link,
+    /// and files unless the user picked OpenAI.
     pub analyst: Arc<dyn bardo_domain::VideoAnalyst>,
+    /// Reads a reference video's file on the computer with OpenAI's
+    /// GPT-6.3 Astra when the user picks it (#588).
+    pub openai_analyst: Arc<dyn bardo_domain::VideoAnalyst>,
     /// Typed decisions, one adapter per engine the user can pick in
     /// Settings (JEV for now). Never empty.
     pub decisions: Vec<Arc<dyn DecisionEngine>>,
@@ -879,6 +883,9 @@ impl Providers {
             researcher: Arc::new(bardo_ai::ClaudeWebResearcher::new()),
             others: OtherProviders::live(),
             analyst: Arc::new(bardo_ai::GeminiVideoAnalyst::new()),
+            openai_analyst: Arc::new(bardo_ai::OpenAiVideoAnalyst::new(Arc::new(
+                bardo_media::BundledFfmpeg::new(),
+            ))),
             decisions: vec![Arc::new(bardo_ai::JevDecisionEngine::new())],
             voices: vec![
                 Arc::new(bardo_ai::ElevenLabsVoices::new()),
@@ -1041,6 +1048,7 @@ pub struct Bardo {
     media: Arc<dyn MediaEngine>,
     researcher: Arc<dyn bardo_domain::WebResearcher>,
     analyst: Arc<dyn bardo_domain::VideoAnalyst>,
+    openai_analyst: Arc<dyn bardo_domain::VideoAnalyst>,
     market_data: Arc<dyn MarketData>,
     voices: Vec<Arc<dyn VoiceLibrary>>,
     clips: Vec<Arc<dyn ClipGenerator>>,
@@ -1500,6 +1508,7 @@ impl Bardo {
             videos: Arc::clone(&reference_videos),
             provider_files: Arc::clone(&provider_files),
             analyst: Arc::clone(&providers.analyst),
+            openai_analyst: Arc::clone(&providers.openai_analyst),
             text: Arc::clone(&providers.text),
             media: Arc::clone(&providers.media),
             secrets: Arc::clone(&secrets),
@@ -1938,6 +1947,7 @@ impl Bardo {
             media: providers.media,
             researcher: providers.researcher,
             analyst: providers.analyst,
+            openai_analyst: providers.openai_analyst,
             market_data: providers.market_data,
             voices: providers.voices,
             clips: providers.clips,
@@ -4880,6 +4890,7 @@ pub(crate) mod testing {
             researcher: Arc::new(crate::product_sheets::testing::FakeResearcher::default()),
             others: Default::default(),
             analyst: Arc::new(crate::style_learning::testing::FakeAnalyst::default()),
+            openai_analyst: Arc::new(crate::style_learning::testing::FakeAnalyst::openai()),
             decisions: vec![Arc::new(FakeDecisionEngine::default())],
             voices: FakeVoiceLibrary::both(),
             speech: Arc::new(FakeSpeech::default()),

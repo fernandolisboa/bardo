@@ -517,6 +517,8 @@ pub enum Control {
     PictureModel,
     /// Settings › API keys: who transcribes recordings (#574).
     TranscriptionProvider,
+    /// Settings › API keys: who analyses reference videos' files (#588).
+    VideoAnalysisProvider,
     /// Settings › Appearance: the interface styles.
     AppearanceStyle,
     /// Settings › Appearance: how a video's scenes are shown.

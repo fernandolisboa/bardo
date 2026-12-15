@@ -115,3 +115,25 @@ reader passes over; the end event's response holds every output item.
 A `web_search_call` item is added with only its action's type and done
 with the whole action; one citation in `research-whole.http` carries the
 `utm_source=openai` OpenAI adds to the addresses it cites.
+
+Video analysis with client reads (#588), one file per turn of a run, each
+a streamed answer of `gpt-6.3-astra`. Written from the *Video
+understanding* guide, not recorded: the output item's field names are
+confirmed by the real-key checks of #588.
+
+- `video-metadata.http`: a turn whose one call asks for the video's
+  metadata (`action: "metadata"`).
+- `video-read.http`: a turn whose one call reads frames and sound of a
+  stretch at a rate and size within the copy.
+- `video-greedy.http`: a call for the whole 10 minutes of frames at 2 a
+  second, past the read budget, refused by Bardo in words.
+- `video-read-11.http` to `video-read-16.http`: one-second reads of small
+  frames, one a turn, for runs that reach the turn cap (and a closing
+  turn that still reads).
+- `video-two-calls.http`: a turn with two calls, of which only the first
+  is served.
+- `video-answer.http`: the answer, as JSON by the analysis schema.
+- `video-cut.http`: an answer cut at its room (`incomplete`).
+- `video-dropped.http`: a stream that stops before its end.
+- `video-audio-too-large.http`: a turn refused with `audio_too_large`
+  (HTTP 400).

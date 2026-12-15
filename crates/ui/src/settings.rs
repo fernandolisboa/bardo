@@ -22,7 +22,7 @@ use bardo_app::bardo_domain::{
     HelpModel, InterfaceSize, KeyCheckOutcome, LicenceCode, MetricsSyncOnStart, ModeChoice,
     Network, PlanLimitStatus, Provider, ResearchDepth, ResearchProvider, ReuseThreshold,
     ReviewModel, ScenesView, SidebarMode, StartScreen, TextProvider, ThemeFamily, ThemeMode,
-    TranscriptionProvider, UiLanguage, UiStyle, UiTheme,
+    TranscriptionProvider, UiLanguage, UiStyle, UiTheme, VideoAnalysisProvider,
 };
 use bardo_app::{
     AgentStatus, AiChoiceError, AppCredentialsStatus, Bardo, ClaudeCodePick, ClaudePlanOutcome,
@@ -236,6 +236,8 @@ pub struct SettingsScreen {
     research_said: Option<AiChoiceError>,
     /// Why who transcribes was not changed (#574).
     transcription_said: Option<AiChoiceError>,
+    /// Why who analyses reference videos' files was not changed (#588).
+    video_analysis_said: Option<AiChoiceError>,
     /// Why the last picture model picked was refused (#573).
     picture_said: Option<AiChoiceError>,
     /// Why the Claude route's switches were not kept.
@@ -469,6 +471,7 @@ impl SettingsScreen {
             choice_said: None,
             research_said: None,
             transcription_said: None,
+            video_analysis_said: None,
             picture_said: None,
             switches_said: None,
             openai_route_said: None,
@@ -2715,6 +2718,50 @@ impl SettingsScreen {
         .anchor(TourAnchor::Control(Control::TranscriptionProvider))
     }
 
+    /// Who analyses reference videos' files (#588): Google until the user
+    /// picks OpenAI, which needs the OpenAI key. Links stay with Google,
+    /// which the hint says.
+    fn video_analysis_provider_field(&self, cx: &mut Context<Self>) -> FormField {
+        let bardo = self.bardo.read(cx);
+        let chosen = bardo.ai_choice().video_analysis;
+        let segments = VideoAnalysisProvider::ALL.map(|option| {
+            kit::Segment::from(tr(bardo, Text::VideoAnalysisProviderOption(option)))
+                .disabled(option != chosen && !bardo.video_analysis_provider_ready(option))
+        });
+        let picker = kit::segmented(
+            "video-analysis-provider",
+            segments,
+            VideoAnalysisProvider::ALL
+                .iter()
+                .position(|option| *option == chosen),
+            cx.listener(|this, picked: &usize, _, cx| {
+                let Some(provider) = VideoAnalysisProvider::ALL.get(*picked).copied() else {
+                    return;
+                };
+                let set = this.bardo.update(cx, |bardo, cx| {
+                    let set = bardo.set_video_analysis_provider(provider);
+                    cx.notify();
+                    set
+                });
+                this.video_analysis_said = set.err();
+                cx.notify();
+            }),
+            cx,
+        );
+        FormField::new(
+            tr(bardo, Text::VideoAnalysisProviderLabel),
+            h_flex().child(picker),
+        )
+        .failed(Self::choice_message(self.video_analysis_said, bardo))
+        .hint(FieldHint::while_focused(
+            tr(bardo, Text::VideoAnalysisProviderHint),
+            tr(bardo, Text::GuideMoreInGuide),
+            guide::refs::VIDEO_ANALYSIS_PROVIDER,
+            true,
+        ))
+        .anchor(TourAnchor::Control(Control::VideoAnalysisProvider))
+    }
+
     /// The model that draws every picture (#573): the catalog's default
     /// until another is picked; a model whose provider has no key is
     /// listed and says which key it needs.
@@ -3115,6 +3162,7 @@ impl SettingsScreen {
         work = work.field(self.research_provider_field(cx));
         work = work.field(self.picture_model_field(cx));
         work = work.field(self.transcription_provider_field(cx));
+        work = work.field(self.video_analysis_provider_field(cx));
         let bardo = self.bardo.read(cx);
         let kept = FormGroup::new(tr(bardo, Text::ProviderKeysTitle))
             .fields(keys)

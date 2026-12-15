@@ -514,3 +514,50 @@ impl MediaEngine for BundledFfmpeg {
             .excerpt_loudness(source, start, length, monitor)
     }
 }
+
+/// Reads the analysis copy for an analyst that reads locally (#588).
+impl bardo_domain::VideoReader for BundledFfmpeg {
+    fn video(&self, path: &Path) -> Result<bardo_domain::LocalVideo, bardo_domain::VideoReadError> {
+        let info = self
+            .ffmpeg()
+            .and_then(|ffmpeg| ffmpeg.probe(path))
+            .map_err(read_failed)?;
+        let video = info
+            .video
+            .ok_or_else(|| bardo_domain::VideoReadError("the copy has no picture".to_owned()))?;
+        Ok(bardo_domain::LocalVideo {
+            length: info.duration,
+            width: video.width,
+            height: video.height,
+            fps: video.fps(),
+            has_sound: info.audio.is_some(),
+        })
+    }
+
+    fn frames(
+        &self,
+        path: &Path,
+        read: &bardo_domain::FramesRead,
+    ) -> Result<Vec<bardo_domain::ReadFrame>, bardo_domain::VideoReadError> {
+        self.ffmpeg()
+            .and_then(|ffmpeg| ffmpeg.read_frames(path, read))
+            .map_err(read_failed)
+    }
+
+    fn sound(
+        &self,
+        path: &Path,
+        start: Duration,
+        end: Duration,
+    ) -> Result<Vec<u8>, bardo_domain::VideoReadError> {
+        self.ffmpeg()
+            .and_then(|ffmpeg| ffmpeg.read_sound(path, start, end))
+            .map_err(read_failed)
+    }
+}
+
+/// A sidecar failure as a read's: its words, which name no path of the
+/// user's (the copy lives in a folder of Bardo's own).
+fn read_failed(error: MediaError) -> bardo_domain::VideoReadError {
+    bardo_domain::VideoReadError(error.to_string())
+}
