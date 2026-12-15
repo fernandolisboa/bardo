@@ -42,6 +42,7 @@ mod fit;
 mod folders;
 mod formats;
 mod found_scenes;
+mod google_plan;
 mod guide;
 mod guide_site;
 pub mod help;
@@ -253,6 +254,10 @@ pub use fit::{
 };
 pub use folders::{BaseFolder, LocateError, MOVE_HOLD};
 pub use found_scenes::FoundMedia;
+pub use google_plan::{
+    GOOGLE_MODELS, GooglePlanCheck, GooglePlanChecked, GooglePlanNotSaved, GooglePlanOutcome,
+    GooglePlanStatus,
+};
 pub use guide::{
     Guide, GuideExcerpt, GuideGroup, GuideHit, GuideLink, GuidePage, GuidePageError, GuidePlace,
     GuideSection, SetupSteps, SetupTarget, with_pictures,
@@ -816,6 +821,9 @@ pub struct Providers {
     pub plans: Vec<Arc<dyn PlanSignIn>>,
     /// The user's own Claude Code, for the Claude plan (ADR-0060).
     pub claude_code: Arc<dyn bardo_domain::ClaudeCode>,
+    /// The user's own Antigravity command line, for the Google AI plan
+    /// (#577, ADR-0061).
+    pub antigravity: Arc<dyn bardo_domain::Antigravity>,
     /// Where the browser comes back after consent: a loopback listener.
     pub consent: Arc<dyn ConsentReceiver>,
     /// Upload per network that has one (ADR-0008): YouTube and Instagram
@@ -915,6 +923,13 @@ impl Providers {
                     .local()
                     .map(|local| local.join("claude-plan"))
                     .unwrap_or_else(|_| std::env::temp_dir().join("bardo-claude-plan")),
+            )),
+            antigravity: Arc::new(bardo_ai::LocalAntigravity::new(
+                bardo_storage::data_home()
+                    .local()
+                    .map(|local| local.join("google-plan"))
+                    .unwrap_or_else(|_| std::env::temp_dir().join("bardo-google-plan")),
+                bardo_ai::LocalAntigravity::home(),
             )),
             consent: Arc::new(bardo_publish::LoopbackReceiver),
             uploaders: vec![
@@ -1045,6 +1060,10 @@ pub struct Bardo {
     /// The user's Claude Code (ADR-0060), and its card in this session.
     claude_code: Arc<dyn bardo_domain::ClaudeCode>,
     claude_plan: claude_plan::ClaudePlanCard,
+    /// The user's Antigravity command line (#577), and its card in this
+    /// session.
+    antigravity: Arc<dyn bardo_domain::Antigravity>,
+    google_plan: google_plan::GooglePlanCard,
     /// Which way Claude text goes, shared with the jobs (#548).
     claude_route: claude_route::ClaudeRouteHandle,
     /// The picture model in force, shared with the jobs (#573).
@@ -1208,6 +1227,7 @@ impl Bardo {
             }
         };
         let claude_card = claude_plan::ClaudePlanCard::new(providers.claude_code.as_ref());
+        let google_card = google_plan::GooglePlanCard::new(providers.antigravity.as_ref());
         claude_route.set_first(profile.claude_route);
         claude_route.set_switches(profile.claude_switches);
         // The OpenAI route (#572): read only while the ChatGPT plan is
@@ -1916,6 +1936,8 @@ impl Bardo {
             connection_book,
             plan_book,
             claude_plan: claude_card,
+            google_plan: google_card,
+            antigravity: providers.antigravity,
             claude_route,
             pictures,
             claude_code: providers.claude_code,
@@ -4768,6 +4790,7 @@ pub(crate) mod testing {
             sign_ins: Vec::new(),
             plans: Vec::new(),
             claude_code: Arc::new(crate::claude_plan::testing::FakeClaudeCode::default()),
+            antigravity: Arc::new(crate::google_plan::testing::FakeAntigravity::default()),
             consent: Arc::new(crate::connections::testing::NoConsent),
             uploaders: Vec::new(),
             analytics: Vec::new(),

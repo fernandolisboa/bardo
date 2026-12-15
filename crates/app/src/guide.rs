@@ -147,6 +147,7 @@ pub(crate) const GUIDE_PAGES: &[PageSource] = &[
     page!("get-api-keys"),
     page!("ai-providers"),
     page!("claude-plan"),
+    page!("google-plan"),
     page!("first-video"),
     page!("your-projects"),
     page!("overview"),
@@ -1031,6 +1032,9 @@ impl SetupTarget {
                     Provider::ClaudePlan => return ("claude-plan", &["install", "sign-in"]),
                     // No key: the ChatGPT plan is a sign-in at OpenAI.
                     Provider::ChatGptPlan => return ("chatgpt-plan", &["sign-in"]),
+                    // No key: the Google AI plan is the user's own
+                    // Antigravity command line.
+                    Provider::GooglePlan => return ("google-plan", &["install", "sign-in"]),
                     // No key: X is reached through the connected account.
                     Provider::X => return SetupTarget::App(Network::X).steps(),
                 },

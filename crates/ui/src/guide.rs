@@ -336,6 +336,7 @@ pub mod refs {
     pub const CLAUDE_PLAN: GuideRef = at("claude-plan", "card");
     pub const CLAUDE_ROUTE: GuideRef = at("claude-plan", "route");
     pub const CLAUDE_SWITCHES: GuideRef = at("claude-plan", "switches");
+    pub const GOOGLE_PLAN: GuideRef = at("google-plan", "card");
     /// The OpenAI route's fields (#572) point at the ChatGPT plan's page,
     /// which the guide holds only while that route is on: they are drawn
     /// only then, and stay out of [`ALL`] (see `SWITCHED_OFF`).
@@ -379,7 +380,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 190] = [
+    pub const ALL: [GuideRef; 191] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -546,6 +547,7 @@ pub mod refs {
         CLAUDE_PLAN,
         CLAUDE_ROUTE,
         CLAUDE_SWITCHES,
+        GOOGLE_PLAN,
         TEXT_PROVIDER,
         TEXT_MODEL,
         RESEARCH_PROVIDER,

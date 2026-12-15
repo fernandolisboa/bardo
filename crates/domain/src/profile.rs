@@ -178,6 +178,15 @@ pub struct UserProfile {
     /// (#571, ADR-0061 §4): the express consent OpenAI's terms ask for
     /// background use. Off until the user turns it on.
     pub chatgpt_plan_on_its_own: bool,
+    /// The Antigravity command line file the user chose for the Google AI
+    /// plan (#577, ADR-0061): it wins over the installations Bardo finds.
+    /// None until they choose one, and again once they ask to use the one
+    /// found.
+    pub antigravity_path: Option<std::path::PathBuf>,
+    /// When the user ticked *I read this and want Bardo to use my Google
+    /// AI plan* (#577); None until they tick it, and again once they
+    /// untick it. The route cannot be chosen without it.
+    pub google_plan_terms_at: Option<std::time::SystemTime>,
     /// Which route OpenAI's text takes first (#572, ADR-0061 §5): the API
     /// key until the user picks the ChatGPT plan. Read only while the
     /// ChatGPT plan's route is built switched on.
@@ -230,6 +239,8 @@ impl UserProfile {
             research_provider: crate::ResearchProvider::Claude,
             transcription_provider: crate::TranscriptionProvider::ElevenLabs,
             chatgpt_plan_on_its_own: false,
+            antigravity_path: None,
+            google_plan_terms_at: None,
             openai_route: crate::ClaudeRoute::ApiKey,
             openai_switches: crate::ClaudeRouteSwitches::default(),
             picture_model: None,

@@ -1,0 +1,4 @@
+{"event":"init","init":{"cwd":"/runs/work","tools":["read_file","write_file","run_command","search_web"],"permission_mode":"strict","model":"gemini-4-neon-low"}}
+#read-stdin
+{"event":"result","result":{"conversation_id":"6f0c2b9e-0000-4000-8000-000000000578","status":"ERROR","response":"","error":"You have exhausted your quota on this model.","duration_seconds":0.4,"num_turns":0,"usage":{"input_tokens":0,"output_tokens":0,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":0},"finished_reason":"error"}}
+#exit 1

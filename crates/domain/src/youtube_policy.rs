@@ -65,7 +65,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 18: the policy says that a narrator with one of Google's voices
 /// sends the script's text to Gemini to read, and the reading back to
 /// Gemini Transcribe to time its words (#575).
-pub const PRIVACY_POLICY_VERSION: u32 = 18;
+/// Version 19: the policy says that checking the Google AI plan sends
+/// Google one fixed tiny request through the user's own Antigravity
+/// command line, kept in its saved conversations (#577).
+pub const PRIVACY_POLICY_VERSION: u32 = 19;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

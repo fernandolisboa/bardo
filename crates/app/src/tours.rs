@@ -500,6 +500,8 @@ pub enum Control {
     PlanCard,
     /// Settings › API keys: the Claude plan's card (ADR-0060).
     ClaudePlanCard,
+    /// Settings › API keys: the Google AI plan's card (#577).
+    GooglePlanCard,
     /// Settings › API keys: which way Claude text goes, key or plan (#548).
     ClaudeRoute,
     /// Settings › API keys: who writes the text (#570).
@@ -1734,7 +1736,7 @@ pub const KEYS: Tour = {
     const CARD: WhenMissing = WhenMissing::LightPart(TourAnchor::Control(Control::KeyCard));
     Tour {
         id: TourId::Keys,
-        version: 7,
+        version: 8,
         place: Some(AT),
         steps: &[
             TourStep::at("tab", TourAnchor::Toolbar)

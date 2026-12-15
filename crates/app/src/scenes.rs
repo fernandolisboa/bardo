@@ -3952,6 +3952,7 @@ pub(crate) mod tests {
                 sign_ins: Vec::new(),
                 plans: self.plans.clone(),
                 claude_code: Arc::new(crate::claude_plan::testing::FakeClaudeCode::default()),
+                antigravity: Arc::new(crate::google_plan::testing::FakeAntigravity::default()),
                 consent: Arc::new(crate::connections::testing::NoConsent),
                 uploaders: vec![
                     Arc::clone(&self.uploader) as _,

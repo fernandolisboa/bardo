@@ -1,0 +1,5 @@
+{"event":"init","init":{"cwd":"/runs/work","tools":["read_file","write_file","run_command","search_web"],"permission_mode":"strict","model":"gemini-4-neon-low"}}
+#read-stdin
+{"event":"step_update","step_update":{"conversation_id":"6f0c2b9e-0000-4000-8000-000000000577","step_index":0,"state":"DONE","step_type":"user_input"}}
+{"event":"step_update","step_update":{"conversation_id":"6f0c2b9e-0000-4000-8000-000000000577","step_index":1,"state":"ACTIVE","step_type":"agent_response","text_delta":"OK"}}
+{"event":"result","result":{"conversation_id":"6f0c2b9e-0000-4000-8000-000000000577","status":"SUCCESS","response":"OK","duration_seconds":2.1,"num_turns":1,"usage":{"input_tokens":4210,"output_tokens":1,"thinking_tokens":12,"cache_read_tokens":0,"total_tokens":4223},"finished_reason":"stop"}}

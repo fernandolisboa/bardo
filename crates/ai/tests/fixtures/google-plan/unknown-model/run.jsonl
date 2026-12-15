@@ -1,0 +1,2 @@
+{"event":"result","result":{"conversation_id":"","status":"ERROR","response":"","error":"unknown model \"gemini-4-neon-low\"; available models: gemini-4-carbon-high","duration_seconds":0,"num_turns":0,"finished_reason":"error"}}
+#exit 1

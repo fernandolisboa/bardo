@@ -586,6 +586,10 @@ placeholder = "ID da chave:chave secreta"
 name = "Plano Claude"
 purpose = "Textos do Claude escritos com o uso incluído no seu plano Claude (Pro, Max ou Ultra), pelo Claude Code que você instalou e em que fez login. Sem chave: o Bardo nunca faz login por você."
 
+[provider.google-plan]
+name = "Plano Google AI"
+purpose = "Textos do Google escritos com o uso incluído no seu plano Google AI (Pro ou Ultra), pela linha de comando do Antigravity (agy) que você instalou e em que fez login. Sem chave: o Bardo nunca faz login por você. Opcional: leia antes, neste cartão, o que os termos do Google dizem."
+
 [provider.chatgpt-plan]
 name = "Plano do ChatGPT"
 purpose = "Textos da OpenAI escritos com o uso incluído no seu plano do ChatGPT (Plus ou Pro), pelo Entrar com o ChatGPT. Sem chave: você faz login com a sua conta da OpenAI no navegador."
@@ -3150,6 +3154,49 @@ limit_reached = "O limite de uso do seu plano foi atingido agora. Confira de nov
 model_missing = "O seu plano não inclui o modelo com que o Bardo confere."
 failed = "O Claude Code terminou com um erro. Tente de novo; o log do Bardo tem o que ele disse."
 
+[google_plan]
+in_use_found = "Linha de comando do Antigravity encontrada em {path}"
+in_use_chosen = "Linha de comando do Antigravity que você escolheu: {path}"
+not_found = "O Bardo não encontrou a linha de comando do Antigravity (agy) neste computador. Instale-a (veja o guia) ou escolha o arquivo dela, se você a guarda em outro lugar."
+chosen_missing = "O arquivo que você escolheu não está mais lá. Escolha-o de novo, escolha outro ou use o encontrado automaticamente."
+passed = "Conferido: uma execução mínima respondeu pelo seu plano Google AI, com todas as ferramentas negadas. Cada conferência usa um pouco do plano."
+too_old = "A versão {version} é mais antiga que a {minimum}, a mais antiga que o Bardo executa. Rode agy update num terminal e clique em Conferir."
+sign_in_steps = "A linha de comando do Antigravity não está com login feito. 1. Abra um terminal (Terminal do Windows ou PowerShell). 2. Rode agy. 3. Entre com a conta Google do seu plano no navegador que abrir. 4. Feche o agy (Ctrl+C), volte aqui e clique em Conferir."
+no_model = "O seu plano não lista nenhum dos modelos Gemini principais com que o Bardo escreve, então o Bardo não pode usá-lo."
+waits_for_terms = "Login feito, e quem paga é o plano. Leia abaixo o que os termos do Google dizem e marque a caixa; depois Conferir faz uma execução mínima, que usa um pouco do plano."
+models = "Modelos Gemini no seu plano: {models}"
+ai_credits_on = "Os créditos de IA estão ligados nas configurações do Antigravity: quando a cota do plano acabar, eles pagariam. As execuções do Bardo os desligam para si mesmas e nunca mudam as suas configurações."
+
+[google_plan.not_the_plan]
+key = "As configurações do Antigravity mandam os pedidos para outro provedor (modelProvider), como a API do Gemini com uma chave, então as execuções seriam cobradas lá, não no seu plano. O Bardo não pode usá-lo. Tire modelProvider do settings.json do Antigravity (ou volte ao padrão em /config) e clique em Conferir de novo."
+cloud_project = "A linha de comando do Antigravity está com login num projeto do Google Cloud, então as execuções seriam cobradas lá, não no seu plano. O Bardo não pode usá-lo. Rode agy logout, depois agy, entre com a sua conta Google e clique em Conferir de novo."
+
+[google_plan.failure]
+missing = "Esse arquivo não está lá. Escolha de novo o arquivo da linha de comando do Antigravity (agy.exe)."
+not_antigravity = "Esse arquivo não responde como a linha de comando do Antigravity. Escolha o agy.exe."
+unreachable = "A linha de comando do Antigravity não respondeu a tempo ou não conseguiu iniciar. Tente de novo; se continuar, rode agy num terminal para ver se ele inicia."
+not_signed_in = "A linha de comando do Antigravity diz que está sem login. Rode agy num terminal, faça login e clique em Conferir de novo."
+tools_not_denied = "A execução não mostrou todas as ferramentas negadas, então o Bardo a parou e não vai usar o plano. Atualize a linha de comando do Antigravity e o Bardo e clique em Conferir de novo."
+limit_reached = "A cota do seu plano acabou por agora. Confira de novo quando ela se renovar."
+model_missing = "O seu plano não inclui o modelo com que o Bardo confere."
+failed = "A linha de comando do Antigravity terminou com um erro. Tente de novo; o log do Bardo tem o que ela disse."
+
+[google_plan.quota]
+left_resets = "{name}: {percent}% restante, renova {time}"
+left = "{name}: {percent}% restante"
+resets = "{name}: renova {time}"
+unknown = "{name}: quanto resta não foi informado"
+unnamed = "O seu plano"
+
+[google_plan.terms]
+chip = "Leia e marque"
+permit = "O que os termos do Google dizem: rodar a linha de comando do Antigravity sem modificações no modo headless, inclusive a partir de outro programa, é permitido; usar o login dela em outro lugar, modificar o programa ou transformá-lo num proxy bruto de modelo para o loop de agente ou o backend de inferência de outro programa, não. O Bardo roda o seu próprio programa, sem mudanças, uma vez por pedido de texto, com todas as ferramentas negadas, só para você."
+risk = "Leitura do Bardo, não palavra do Google: o Google poderia entender esse uso como um backend de inferência. Se entender, o que está em jogo é o seu acesso ao Antigravity, que o Google pode suspender com possibilidade de recurso; os termos dizem que nada mais da sua conta Google muda. A sua chave do Gemini continua sempre como o outro caminho."
+data = "O que o Bardo envia é uma Interação do Antigravity: o Google pode usá-la para melhorar os produtos dele, e funcionários e prestadores podem lê-la, a menos que você tenha mudado isso nas configurações do Antigravity. Cada execução também fica nas conversas salvas do Antigravity (agy conversations lista e limpa). Não envie o que você não gostaria que um revisor visse."
+accounts = "Isto vale para contas Google pessoais. Com uma conta de empresa (Gemini para empresas) ou do Google Cloud valem outros termos: leia antigravity.google/terms antes."
+tick = "Li isto e quero que o Bardo use o meu plano Google AI"
+ticked_on = "Marcado em {date}. Desmarque para o Bardo parar de usar o plano."
+
 [ai_providers]
 title = "Quem faz o trabalho de IA"
 text_label = "Texto"
@@ -4195,11 +4242,11 @@ body = "As chaves vão para o Gerenciador de Credenciais do Windows, na sua cont
 
 [tour.keys.plan]
 title = "Planos com login"
-body = "Dois planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano, e as duas trocas dela dizem se a outra rota assume quando a primeira não pode pagar."
+body = "Três planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano, e as duas trocas dela dizem se a outra rota assume quando a primeira não pode pagar. Mais abaixo, o plano Google AI lê a linha de comando do Antigravity que você instalou e em que fez login, diz o que os termos do Google permitem e arriscam, e só faz a execução mínima depois que você marca que os leu."
 
 [tour.keys.plan-chatgpt]
 title = "Planos com login"
-body = "Três planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano do ChatGPT paga os textos da OpenAI com o seu plano do ChatGPT: Fazer login abre a OpenAI no navegador, Verificar prova que um pedido mínimo responde, e a Rota da OpenAI, mais abaixo, manda os textos da OpenAI para o plano, com duas trocas próprias. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano, e as duas trocas dela dizem se a outra rota assume quando a primeira não pode pagar."
+body = "Quatro planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano do ChatGPT paga os textos da OpenAI com o seu plano do ChatGPT: Fazer login abre a OpenAI no navegador, Verificar prova que um pedido mínimo responde, e a Rota da OpenAI, mais abaixo, manda os textos da OpenAI para o plano, com duas trocas próprias. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano, e as duas trocas dela dizem se a outra rota assume quando a primeira não pode pagar. Mais abaixo, o plano Google AI lê a linha de comando do Antigravity que você instalou e em que fez login, diz o que os termos do Google permitem e arriscam, e só faz a execução mínima depois que você marca que os leu."
 
 [tour.appearance]
 name = "Tour de Aparência"
@@ -4382,6 +4429,7 @@ style_render_line = "Linha de renderização"
 style_menu = "Ações do estilo"
 analysis_limit = "Limite de análise"
 claude_route = "Rota do Claude"
+google_plan_card = "Cartão do plano Google AI"
 text_provider = "Quem escreve os textos"
 research_provider = "Quem pesquisa na web"
 picture_model = "Modelo de imagem"
@@ -4407,6 +4455,7 @@ style_render_line = "O que um estilo aprendido define para a renderização dos 
 style_menu = "O botão ⋯ ao lado do nome de um estilo aprendido: Excluir, que antes mostra onde o estilo é usado; Trazer para o projeto, em um estilo global; Exportar para outro projeto, Tornar global, Desvincular e Salvar em arquivo; e, para trazer um estilo, Importar de outro projeto e Abrir arquivo de item."
 analysis_limit = "O máximo de minutos de um vídeo de referência que o Bardo analisa ao aprender um estilo. Um vídeo mais longo é analisado como um trecho com essa duração."
 claude_route = "Por onde vão os textos do Claude no Bardo: a chave de API, paga em dólares, ou o seu plano Claude pelo seu Claude Code. O plano pode ser escolhido depois que a conferência dele passa."
+google_plan_card = "O seu plano Google AI, pela linha de comando do Antigravity que você instalou e em que fez login: qual o Bardo usa, a versão, os modelos e a cota, o que os termos do Google dizem com a caixa para marcar, e Conferir."
 text_provider = "Quem escreve os textos do Bardo: Claude, OpenAI ou Gemini e, para OpenAI e Gemini, o modelo principal. Outro provedor pode ser escolhido depois que a chave dele é salva; nada é enviado a um provedor que você não escolheu."
 research_provider = "Quem pesquisa na web para dossiês e fichas de produto: Claude ou OpenAI, cada um com a própria chave de API. O Gemini não pesquisa no Bardo."
 picture_model = "O modelo que desenha todas as imagens: o Nano Banana 2 por padrão, outro modelo Nano Banana ou o GPT Image da OpenAI depois que a chave dele é salva, cada um com quanto custa uma imagem. Cada canal pode escolher o seu; um trabalho de imagem nunca troca de modelo sozinho."

@@ -1,0 +1,9 @@
+Fetching available models...
+Available models:
+  gemini-4-neon-low       Gemini 4 Neon (Low)
+  gemini-4-neon-medium    Gemini 4 Neon (Medium)
+  gemini-4-neon-high      Gemini 4 Neon (High)
+  gemini-4-carbon-low     Gemini 4 Carbon (Low)
+  gemini-4-carbon-high    Gemini 4 Carbon (High)
+  gemini-3.8-flash-low    Gemini 3.8 Flash (Low)
+  claude-sonnet-5-5-medium Claude Sonnet 5.5 (Medium)

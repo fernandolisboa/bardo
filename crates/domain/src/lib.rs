@@ -45,6 +45,7 @@ mod ad_export;
 mod ad_framework;
 mod ad_review;
 mod agent_task;
+mod antigravity;
 mod appearance;
 mod attribution;
 mod backup;
@@ -183,6 +184,11 @@ pub use ad_review::{
     ad_synthetic_default, disclosure_step, sponsor_ids, unacknowledged,
 };
 pub use agent_task::{AgentTask, AgentTaskError};
+pub use antigravity::{
+    Antigravity, AntigravityFailure, AntigravityFailureKind, AntigravityModels, AntigravityPayer,
+    AntigravityQuota, AntigravitySettings, AntigravityVersion, QuotaBucket, SLUG_EFFORTS,
+    TinyRunReport,
+};
 pub use appearance::{
     Accent, ChatPlacement, Density, InterfaceSize, ModeChoice, ScenesForm, ScenesView, SidebarMode,
     StartScreen, ThemeFamily, ThemeMode, UiStyle, UiTheme, UiThemePreference, UnknownAccent,
