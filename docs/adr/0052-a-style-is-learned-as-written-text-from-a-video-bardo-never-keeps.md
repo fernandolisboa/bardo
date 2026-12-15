@@ -54,3 +54,7 @@ The facts that bound the answer, as checked on 2026-12-02:
 - A video gets captions, a transition and motion of its own so a style's suggestions can be applied to one video; until then only channels and loose videos held them.
 - Another analysis model is another adapter of the port. It would read files only.
 - The real-key checks learn a style from a file and from a link, look for names and quotes in the result, and make the same 30 second script with and without the style.
+
+## Amendment (2026-12-15, #588)
+
+A second adapter, OpenAI's GPT-6.3 Astra, reads a file **locally**: the analysis copy is not uploaded; OpenAI asks for frames and sound with client-executed `video_read` calls and Bardo serves them within a read budget (`docs/spec/openai-and-google.md`, *Video analysis by OpenAI*). Decision 3's "uploaded, analysed and removed at the provider" and decision 5's three steps hold for adapters that stage: the port says whether an adapter stages or reads locally; a local reader is handed a port that reads the copy, analyses an `AnalysisSource::Local` source and lists no provider file. An analysis by OpenAI is several paid turns, each checkpointed before the next (decision 6); once the first has left, a stop closes the reading with one last turn that must answer. Links are still read only by Gemini (decision 2).
