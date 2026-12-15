@@ -426,6 +426,7 @@ pub(crate) fn copy_plan(
                     file: clip.file.clone(),
                     seconds: clip.seconds,
                     stretch: clip.stretch,
+                    draft: clip.draft.clone(),
                     source_image: image.generation.id,
                     generation: copied(&clip.generation),
                 });

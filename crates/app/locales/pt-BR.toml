@@ -145,6 +145,8 @@ clip_fit_hint = "Alguns modelos de vídeo só fazem durações fixas, como 5 ou 
 stretch_limit = "Esticar um clipe em até"
 stretch_limit_hint = "O quanto um clipe pode tocar além da própria duração quando fica em câmera lenta para caber na cena. Um limite maior economiza mais e deixa mais lento: em 40%, o clipe toca no mínimo a cerca de 70% da velocidade; em 100%, na metade. Quanto maior o limite, mais a câmera lenta aparece, primeiro nos movimentos rápidos. Clipes já feitos mantêm o limite com que foram feitos."
 stretch_limit_choice = "{percent}% · um clipe de 10 s cobre até {seconds}"
+clip_drafts = "Clipes das cenas"
+clip_drafts_hint = "Com \"Primeiro um rascunho em 480p\", o clipe de uma cena é feito como um rascunho barato em 480p quando o modelo de vídeo tem esse nível (Seedance 2.0 e 2.5 no plano da Higgsfield). Você revisa e só então paga pelo final, que mantém o rascunho aprovado: o Seedance 2.5 finaliza o próprio rascunho em 1080p, e o rascunho do Seedance 2.0 passa por upscale para 1080p. O final nunca é uma nova geração, a não ser que você peça. Modelos sem rascunho fazem os clipes como antes. Clipes já feitos ficam como estão."
 style = "Estilo visual"
 style_hint = "Como os vídeos deste canal são desenhados: fotografia, desenho animado, mangá, massinha e assim por diante. O Bardo acrescenta o estilo a cada imagem de cena, a cada retrato do elenco e ao fundo da miniatura, para toda imagem ser pedida com o mesmo visual. \"Pelas notas do canal\" tira o visual das notas de estética, como o Claude as lê. Cada projeto pode escolher outro; os que não escolhem seguem esta opção quando ela muda."
 transition = "Transição padrão"
@@ -311,6 +313,10 @@ chalkboard = "Quadro-negro"
 [clip_fit]
 stretch = "Clipe mais curto, em câmera lenta"
 cover = "Sempre cobrir a cena"
+
+[clip_drafts]
+off = "Clipes finais direto"
+on = "Primeiro um rascunho em 480p"
 
 [production_mode]
 economy = "Econômico"
@@ -1331,6 +1337,17 @@ pending_title = "Novo clipe para revisar"
 pending_hint = "Reproduza antes. Usá-lo substitui o clipe atual ou a imagem parada da cena."
 accept = "Usar o novo clipe"
 reject = "Descartar"
+animate_draft = "Animar como rascunho"
+animate_full = "Em resolução final"
+animate_full_hint = "Pula o rascunho: um clipe novo na resolução do próprio modelo, pelo preço cheio. É uma nova geração, então o movimento e a atuação mudam em relação a qualquer rascunho anterior."
+plan_draft = "Próximo clipe: rascunho de {seconds} s em {resolution} · {price} · resolução final {full}"
+draft_tag = "Rascunho"
+make_final = "Fazer o final · {price}"
+make_final_unpriced = "Fazer o final"
+final_finishes_hint = "O modelo finaliza este rascunho em 1080p a partir do próprio pedido do rascunho: o mesmo movimento, mais nítido. Nada é gerado de novo. O final aguarda revisão ao lado do rascunho."
+final_upscale_hint = "Este rascunho passa por upscale para 1080p no Topaz: os mesmos quadros, mais nítidos. Nada é gerado de novo. O preço é uma estimativa até um upscale real ser medido. O final aguarda revisão ao lado do rascunho."
+draft_expired = "Antigo demais para o modelo finalizar: faça um clipe novo"
+final_unavailable = "O modelo não faz mais finais de rascunhos"
 
 [scenes.follow_on]
 label = "Começar da cena anterior"
@@ -1371,6 +1388,7 @@ missing_higgsfield_key = "Salve uma chave do Higgsfield em Configurações para 
 missing_higgsfield_plan = "Faça login no seu plano Higgsfield em Configurações para animar cenas com ele."
 missing_kling_key = "Salve uma chave do Kling em Configurações para animar cenas com o Kling."
 no_image_to_animate = "Gere a imagem desta cena primeiro; o clipe a anima."
+no_draft_final = "Este clipe não tem final a fazer: não é um rascunho, o modelo não faz mais finais, ou o rascunho é antigo demais para finalizar."
 nothing_to_animate = "Todas as cenas com imagem já têm clipe ou um a caminho."
 clip_model_not_offered = "Esse modelo de vídeo não é mais oferecido. Escolha outro."
 clip_not_editable = "Editar este clipe precisa de uma chave do Gemini e de um clipe legível de 3 a 15 segundos, no formato 16:9 ou 9:16."
@@ -3821,7 +3839,7 @@ body = "Cada cena usa o modelo de vídeo do canal, a menos que você escolha out
 
 [tour.clips.review]
 title = "Revise um novo clipe"
-body = "Um novo clipe espera ao lado do atual; reproduza-o antes de usar. Uma cena sem clipe fica com a imagem parada, e Usar a imagem parada volta para ela. Num anúncio, uma cena do produto em uso é animada depois que você confere a imagem dela, e o clipe entra no corte depois que você confere que o produto continua igual."
+body = "Um novo clipe espera ao lado do atual; reproduza-o antes de usar. Uma cena sem clipe fica com a imagem parada, e Usar a imagem parada volta para ela. Num anúncio, uma cena do produto em uso é animada depois que você confere a imagem dela, e o clipe entra no corte depois que você confere que o produto continua igual. Um rascunho é marcado como Rascunho; Fazer o final o transforma no clipe completo, nunca numa nova geração."
 
 [tour.clips.follow-on]
 title = "Começar da cena anterior"

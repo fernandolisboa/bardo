@@ -32,6 +32,18 @@ Cada cena usa o modelo padrão do vídeo, a menos que você escolha outro para e
 
 Um novo clipe espera ao lado do atual como **Novo clipe para revisar**. **Reproduza-o** primeiro (**Reproduzir**), depois **Usar o novo clipe** ou **Descartar**. O clipe de uma cena mostra a duração e o modelo; **Usar a imagem parada** tira o clipe e volta à imagem. Quando a imagem da cena muda depois que o clipe foi feito, o clipe fica marcado como **Imagem mudou**.
 
+<a id="drafts"></a>
+## Rascunhos e finais
+
+Quando **Clipes das cenas** do canal está em **Primeiro um rascunho em 480p** ([Canais](channels.md#clip-drafts)) e o modelo de vídeo da cena tem nível de rascunho, o clipe da cena é feito como um rascunho barato em 480p: o botão diz **Animar como rascunho**, e a linha abaixo do modelo mostra o preço do rascunho ao lado do preço do clipe completo. Hoje os modelos com rascunho são o Seedance 2.0 e o Seedance 2.5 no plano da Higgsfield; os outros modelos fazem os clipes como antes.
+
+Revise o rascunho como qualquer clipe novo e use-o: ele toca no corte, marcado como **Rascunho**. Depois, **Fazer o final**, com o preço no botão, paga pelo final, que mantém o rascunho aprovado e nunca gera o clipe de novo:
+
+- O **Seedance 2.5** finaliza o próprio rascunho em 1080p a partir do pedido do rascunho: o mesmo movimento, mais nítido. Ele faz isso em até sete dias depois do rascunho; um rascunho mais antigo mostra **Antigo demais para o modelo finalizar**.
+- O **Seedance 2.0** não finaliza rascunhos, então o rascunho passa por upscale para 1080p no Topaz: os mesmos quadros. A Higgsfield não informa o preço de um upscale antes de rodar, então o preço é uma estimativa até um upscale real ser medido.
+
+O final aguarda revisão ao lado do rascunho, como qualquer clipe novo. **Em resolução final** pula o rascunho e faz um clipe novo na resolução do próprio modelo, pelo preço cheio: é uma nova geração, então o movimento e a atuação mudam. Custos mostra rascunhos e finais separados. Clipes feitos antes de você ligar os rascunhos ficam como estão.
+
 <a id="follow-on"></a>
 ## Começar da cena anterior
 

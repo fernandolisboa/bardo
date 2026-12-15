@@ -644,6 +644,10 @@ struct ChannelEntry {
     /// into it.
     #[serde(default)]
     clip_stretch_percent: Option<u32>,
+    /// Whether scene clips start as drafts (#604). Missing from files made
+    /// before drafts: off, as before them.
+    #[serde(default)]
+    clip_drafts: Option<bool>,
     /// Missing from files made before the word highlight: off, as those
     /// channels' captions were.
     #[serde(default)]
@@ -837,6 +841,7 @@ impl ChannelEntry {
             stretch_limit: self
                 .clip_stretch_percent
                 .map_or_else(StretchLimit::default, StretchLimit::new),
+            clip_drafts: self.clip_drafts.unwrap_or(false),
             research_depth: self
                 .research_depth
                 .as_deref()
@@ -1321,6 +1326,7 @@ impl Bardo {
                 style: Some(details.style().code().to_owned()),
                 clip_fit: Some(details.clip_fit().code().to_owned()),
                 clip_stretch_percent: Some(details.stretch_limit().percent().into()),
+                clip_drafts: Some(details.clip_drafts()),
                 research_depth: details
                     .research_depth()
                     .map(|depth| depth.code().to_owned()),

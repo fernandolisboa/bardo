@@ -341,6 +341,7 @@ mod tests {
             style: Default::default(),
             clip_fit: Default::default(),
             stretch_limit: Default::default(),
+            clip_drafts: false,
             research_depth: None,
             finish: Default::default(),
             graphics: None,

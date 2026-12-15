@@ -12,8 +12,9 @@ use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
     AnimatedScenes, AspectRatio, BackdropDirection, CastKind, CastMember, ChatTarget, ClipModel,
-    Job, JobState, Money, ProductImageId, Scene, SceneClip, SceneImage, SceneKind, ScenesForm,
-    ShotBackdrop, ShotColor, ShotLook, ShotPlacement, TemplateKind, VideoProjectId,
+    ClipStep, DraftFinal, Job, JobState, Money, ProductImageId, Scene, SceneClip, SceneImage,
+    SceneKind, ScenesForm, ShotBackdrop, ShotColor, ShotLook, ShotPlacement, TemplateKind,
+    VideoProjectId,
 };
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -66,6 +67,11 @@ pub(super) enum SceneAction {
     RedrawOldPortraits,
     AnimateMissing,
     Animate(usize),
+    /// A new clip at full resolution, though the channel asks for drafts
+    /// (#604).
+    AnimateFull(usize),
+    /// The final of the scene's approved draft (#604).
+    Finish(usize),
 }
 
 /// What a card for scenes with an out-of-date image says and does.
@@ -156,6 +162,8 @@ impl ProjectsScreen {
             SceneAction::RedrawOldPortraits => bardo.redraw_scenes_with_old_portraits(id, consent),
             SceneAction::AnimateMissing => bardo.generate_missing_clips(id, consent),
             SceneAction::Animate(index) => bardo.generate_scene_clip(id, index, consent),
+            SceneAction::AnimateFull(index) => bardo.generate_scene_clip_full(id, index, consent),
+            SceneAction::Finish(index) => bardo.finish_scene_draft(id, index, consent),
         };
         self.scenes_error = match result {
             Ok(_) => None,
@@ -3291,12 +3299,30 @@ impl ProjectsScreen {
         .render(bardo, cx);
         let plan_note = view.seconds.map(|seconds| {
             let seconds = seconds.to_string();
-            let text = match view.price {
-                Some(price) => bardo.text_with(
+            let draft_resolution = (view.step == ClipStep::Draft)
+                .then(|| view.model.as_ref().and_then(|model| model.draft.as_ref()))
+                .flatten()
+                .map(|tier| tier.resolution);
+            let text = match (view.price, draft_resolution) {
+                (Some(price), Some(resolution)) => bardo.text_with(
+                    Text::SceneClipPlanDraft,
+                    &[
+                        ("seconds", &seconds),
+                        ("resolution", resolution),
+                        ("price", &bardo.money(price)),
+                        (
+                            "full",
+                            &view
+                                .full_price
+                                .map_or_else(|| "—".to_owned(), |full| bardo.money(full)),
+                        ),
+                    ],
+                ),
+                (Some(price), None) => bardo.text_with(
                     Text::SceneClipPlan,
                     &[("seconds", &seconds), ("price", &bardo.money(price))],
                 ),
-                None => bardo.text_with(Text::SceneClipPlanUnpriced, &[("seconds", &seconds)]),
+                (None, _) => bardo.text_with(Text::SceneClipPlanUnpriced, &[("seconds", &seconds)]),
             };
             div()
                 .text_caption()
@@ -3490,7 +3516,9 @@ impl ProjectsScreen {
                                     ("animate-scene", index),
                                     tr(
                                         bardo,
-                                        if scene.clip().is_some() {
+                                        if view.step == ClipStep::Draft {
+                                            Text::AnimateSceneDraft
+                                        } else if scene.clip().is_some() {
                                             Text::AnimateSceneAgain
                                         } else {
                                             Text::AnimateScene
@@ -3515,8 +3543,44 @@ impl ProjectsScreen {
                         )
                     },
                 )
+                // With drafts on, a full clip is still there, and says it is
+                // a new generation (#604).
+                .when(
+                    view.step == ClipStep::Draft
+                        && !view.is_busy()
+                        && scene.pending_clip().is_none(),
+                    |row| {
+                        row.child(
+                            self.paid(
+                                kit::button(
+                                    ("animate-scene-full", index),
+                                    tr(bardo, Text::AnimateSceneFull),
+                                    kit::Rank::Quiet,
+                                ),
+                                cx,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
+                                    this.run_scene(
+                                        SceneAction::AnimateFull(index),
+                                        BudgetConsent::Ask,
+                                        window,
+                                        cx,
+                                    );
+                                },
+                            )),
+                        )
+                        .child(guide::info(
+                            bardo,
+                            ("animate-scene-full-info", index),
+                            tr(bardo, Text::AnimateSceneFullHint),
+                            guide::refs::CLIPS_DRAFTS,
+                        ))
+                    },
+                )
         });
 
+        let final_offer = view.final_offer.clone();
         let record = |clip: &SceneClip| clip_record(bardo, &models, clip);
         // Tagged only while it plays slowed: a scene that shrank to the
         // clip's own length plays it at its own speed.
@@ -3537,6 +3601,65 @@ impl ProjectsScreen {
                 })
                 .when(clip.follows.is_some(), |row| {
                     row.child(kit::chip(Tone::Neutral, tr(bardo, Text::FollowOnTag), cx))
+                })
+                .when(clip.is_draft(), |row| {
+                    row.child(kit::chip(
+                        Tone::Info,
+                        tr(bardo, Text::SceneClipDraftTag),
+                        cx,
+                    ))
+                })
+                .when_some(final_offer.clone(), |row, offer| {
+                    if offer.unavailable {
+                        row.child(kit::chip(
+                            Tone::Warning,
+                            tr(bardo, Text::FinalUnavailable),
+                            cx,
+                        ))
+                    } else if offer.expired {
+                        row.child(kit::chip(Tone::Warning, tr(bardo, Text::DraftExpired), cx))
+                    } else {
+                        let label = match offer.price {
+                            Some(price) => {
+                                bardo.text_with(Text::MakeFinal, &[("price", &bardo.money(price))])
+                            }
+                            None => tr(bardo, Text::MakeFinalUnpriced).to_string(),
+                        };
+                        row.when(!view.is_busy() && scene.pending_clip().is_none(), |row| {
+                            row.child(
+                                self.paid(
+                                    kit::button(
+                                        ("make-scene-final", index),
+                                        SharedString::from(label),
+                                        kit::Rank::Secondary,
+                                    ),
+                                    cx,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, window, cx| {
+                                        this.run_scene(
+                                            SceneAction::Finish(index),
+                                            BudgetConsent::Ask,
+                                            window,
+                                            cx,
+                                        );
+                                    },
+                                )),
+                            )
+                        })
+                        .child(guide::info(
+                            bardo,
+                            ("make-scene-final-info", index),
+                            tr(
+                                bardo,
+                                match offer.way {
+                                    DraftFinal::Finishes => Text::FinalFinishesHint,
+                                    DraftFinal::Upscale => Text::FinalUpscaleHint,
+                                },
+                            ),
+                            guide::refs::CLIPS_DRAFTS,
+                        ))
+                    }
                 })
                 .when(scene.is_clip_stale(), |row| {
                     row.child(kit::chip(
@@ -3777,7 +3900,9 @@ impl ProjectsScreen {
             .children(model_gone)
             .children(model_replaced)
             .children(state)
-            .children(actions)
+            .children(actions.map(|actions| {
+                kit::anchor_in(TourAnchor::Control(Control::ClipDrafts), actions, scroll)
+            }))
             .children(review)
             .children(product)
             .into_any_element()
@@ -3954,13 +4079,19 @@ pub(super) fn field_label(text: SharedString) -> gpui_kit::Div {
 /// A clip's length and model, the model named as people call it while it
 /// is still offered.
 fn clip_record(bardo: &Bardo, models: &[ClipModel], clip: &SceneClip) -> SharedString {
-    let model = models
-        .iter()
-        .find(|model| model.id.model() == clip.generation.model)
-        .map_or_else(
-            || clip.generation.model.clone(),
-            |model| model.name.to_string(),
-        );
+    // A draft records its tier's id and a final its finishing model's
+    // (#604): both name the model the user picked.
+    let made_by = |model: &&ClipModel| {
+        model.id.model() == clip.generation.model
+            || model.draft.as_ref().is_some_and(|tier| {
+                tier.model.model() == clip.generation.model
+                    || tier.final_model.model() == clip.generation.model
+            })
+    };
+    let model = models.iter().find(made_by).map_or_else(
+        || clip.generation.model.clone(),
+        |model| model.name.to_string(),
+    );
     SharedString::from(bardo.text_with(
         Text::SceneClipRecord,
         &[("seconds", &clip.seconds.to_string()), ("model", &model)],

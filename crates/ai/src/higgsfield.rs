@@ -121,6 +121,7 @@ pub fn models() -> Vec<ClipModel> {
             name: bardo_domain::ModelName::new(spec.name[0], spec.name[1], spec.name[2]),
             durations: (spec.durations)(),
             ends_on_frame: spec.last_frame.is_some(),
+            draft: None,
         })
         .collect()
 }

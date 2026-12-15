@@ -68,6 +68,7 @@ How the channel's videos are made: which scenes become AI clips and with which m
 
 - **Video model**: the model that animates the channel's scene images into short clips, through Higgsfield, Kling or Google, in the [production mode](#production) **All animated, channel's model**; the other modes pick their own model. Keeping the default follows the first provider, in the order Higgsfield, Kling, Google, whose key is saved, and that provider's default model when it changes: with only a Kling or a Gemini key, clips go to Kling or to Gemini Omni Flash, never to a provider you have no key for. A channel saved with a model its provider has since retired shows the model that took its place. Any scene can pick another model at the [Clips](clips.md#model) stage.
 - **Picture model**: the model that draws the channel's pictures: scene images, the cast's portraits, world pictures in its look, product backdrops and the thumbnail's background. Keeping the default follows the [picture model in Settings](ai-providers.md#pictures); only a model whose provider's key is saved can be picked.
+- **Scene clips**: **Final clips straight away** (the default) makes each scene's clip at its model's resolution; **A 480p draft first** makes a cheap draft you approve before paying for its final ([Drafts first](#clip-drafts)).
 - **Clip length** and **Stretch a clip by up to**: whether a clip a little shorter than its scene is bought and played slowed, and how far ([Clip length](#clip-length)).
 - **Dossier research depth**: how far the [dossiers](dossier.md#research) of the channel's videos are researched: **As in Settings** follows [Settings › Dossier](dossier-settings.md#research-depth); **Quick**, **Full** or **Exhaustive** override it. A run can still pick another depth.
 - **Take model**: the model that makes the persona perform each take of a capture, through Higgsfield, BytePlus ModelArk or Kling: Kling 3.0 Motion Control on Higgsfield unless you pick another. Any take can pick another ([Performed clip](capture.md#performed)).
@@ -91,6 +92,11 @@ Some video models only make clips of a few fixed lengths, such as 5 or 10 second
 - **Stretch a clip by up to**: how much longer than it was made a clip may play, from 5% to 100% in steps of 5, and 40% unless you change it. At 40%, a 5-second clip covers a scene of up to 7 seconds, and a longer scene takes the next length. A lower limit keeps the motion closer to what the model made and pays for more seconds; a higher one slows more and pays for fewer. It shows only while clips are slowed to fit.
 
 Models that take any length in a range are not affected: their clips are made as long as the scene. Both choices apply to the clips made next; a clip already made keeps playing the way it was made ([Slowed clips](clips.md#stretch)).
+
+<a id="clip-drafts"></a>
+## Drafts first
+
+**Scene clips** chooses how the channel's scene clips are paid for. With **A 480p draft first**, a scene whose video model has a draft tier (Seedance 2.0 and 2.5 on the Higgsfield plan) gets a cheap 480p draft first, about a quarter of the 1080p price, and its final only once you approved the draft. The final keeps that draft: Seedance 2.5 finishes it, Seedance 2.0's is upscaled; a new generation happens only when you ask for **Full resolution instead**. Models without a draft tier make their clips as before, and clips already made stay as they are ([Drafts and finals](clips.md#drafts)).
 
 <a id="default-style"></a>
 ## Default style

@@ -70,6 +70,12 @@ const TEST_RATES: &str = r#"
 [higgsfield."fake"]
 video_seconds = "0.05"
 
+[higgsfield."fake/range-draft"]
+video_seconds = "0.01"
+
+[higgsfield."fake/upscale"]
+video_seconds = "0.02"
+
 [higgsfield-plan."fake"]
 video_seconds = "0.05"
 
@@ -398,6 +404,8 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         CostPurpose::SceneClip => Metered::video_seconds(5),
         // A clip edit is as long as the clip it edits.
         CostPurpose::ClipEdit => Metered::video_seconds(5),
+        // A draft and its final are as long as the scene's clip.
+        CostPurpose::ClipDraft | CostPurpose::ClipFinal => Metered::video_seconds(5),
         // The shortest a bridge is asked for.
         CostPurpose::BridgeClip => Metered::video_seconds(3),
         // A ten-minute recording.

@@ -242,6 +242,7 @@ pub mod refs {
     pub const CLIPS_PRODUCT_CHECK: GuideRef = at("clips", "product-check");
     pub const CLIPS_ANIMATE: GuideRef = at("clips", "animate");
     pub const CLIPS_REVIEW: GuideRef = at("clips", "review");
+    pub const CLIPS_DRAFTS: GuideRef = at("clips", "drafts");
     pub const CLIPS_STRETCH: GuideRef = at("clips", "stretch");
     pub const CLIPS_FOLLOW_ON: GuideRef = at("clips", "follow-on");
     pub const CLIPS_CHAT: GuideRef = at("clips", "chat");
@@ -303,6 +304,7 @@ pub mod refs {
     pub const CHANNELS_DEFAULTS: GuideRef = at("channels", "defaults");
     pub const CHANNELS_DEFAULT_STYLE: GuideRef = at("channels", "default-style");
     pub const CHANNELS_CLIP_FIT: GuideRef = at("channels", "clip-length");
+    pub const CHANNELS_CLIP_DRAFTS: GuideRef = at("channels", "clip-drafts");
     pub const ACCOUNTS_ONE: GuideRef = at("network-accounts", "accounts");
     pub const ACCOUNTS_METADATA: GuideRef = at("network-accounts", "metadata");
     pub const ACCOUNTS_PRESET: GuideRef = at("network-accounts", "preset");
@@ -382,7 +384,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 193] = [
+    pub const ALL: [GuideRef; 195] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -482,6 +484,7 @@ pub mod refs {
         SCENES_PLACE,
         CLIPS_ANIMATE,
         CLIPS_REVIEW,
+        CLIPS_DRAFTS,
         CLIPS_STRETCH,
         CLIPS_FOLLOW_ON,
         CLIPS_CHAT,
@@ -518,6 +521,7 @@ pub mod refs {
         CHANNELS_DEFAULTS,
         CHANNELS_DEFAULT_STYLE,
         CHANNELS_CLIP_FIT,
+        CHANNELS_CLIP_DRAFTS,
         ACCOUNTS_ONE,
         ACCOUNTS_METADATA,
         ACCOUNTS_PRESET,

@@ -1348,6 +1348,7 @@ pub(crate) mod tests {
         let mut animated = scene(0, 1_000);
         let drawn = image("scene-a.png");
         let mut clip = SceneClip {
+            draft: None,
             follows: None,
             file: "clip-a.mp4".into(),
             seconds: 5,
@@ -1388,6 +1389,7 @@ pub(crate) mod tests {
         let mut scene = scene(start, end);
         let drawn = image("scene.png");
         scene.clip = Some(SceneClip {
+            draft: None,
             follows: None,
             file: "clip.mp4".into(),
             seconds,
@@ -2332,6 +2334,7 @@ pub(crate) mod tests {
             scene.image = Some(image(&format!("scene-{index}.png")));
         }
         scenes[1].clip = Some(SceneClip {
+            draft: None,
             follows: None,
             file: "scene-1.mp4".into(),
             seconds: 5,

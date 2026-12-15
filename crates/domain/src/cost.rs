@@ -621,6 +621,11 @@ pub enum CostPurpose {
     SceneChat,
     /// A video provider editing a scene's clip from its scene chat (#370).
     ClipEdit,
+    /// A video provider making a scene's cheap draft clip (#604).
+    ClipDraft,
+    /// A video provider finishing or upscaling an approved draft into the
+    /// scene's final clip (#604).
+    ClipFinal,
     /// The analysis model reading a reference video of a learned style
     /// (#384), under the style's project and no video.
     StyleAnalysis,
@@ -696,7 +701,7 @@ fn holds_link(text: &str) -> bool {
 pub struct UnknownCostPurpose(pub String);
 
 impl CostPurpose {
-    pub const ALL: [CostPurpose; 44] = [
+    pub const ALL: [CostPurpose; 46] = [
         CostPurpose::ThemeIdeas,
         CostPurpose::ThemeRanking,
         CostPurpose::Script,
@@ -733,6 +738,8 @@ impl CostPurpose {
         CostPurpose::WorldPicture,
         CostPurpose::SceneChat,
         CostPurpose::ClipEdit,
+        CostPurpose::ClipDraft,
+        CostPurpose::ClipFinal,
         CostPurpose::StyleAnalysis,
         CostPurpose::StyleWriting,
         CostPurpose::Help,
@@ -782,6 +789,8 @@ impl CostPurpose {
             CostPurpose::WorldPicture => "world_picture",
             CostPurpose::SceneChat => "scene_chat",
             CostPurpose::ClipEdit => "clip_edit",
+            CostPurpose::ClipDraft => "clip_draft",
+            CostPurpose::ClipFinal => "clip_final",
             CostPurpose::StyleAnalysis => "style_analysis",
             CostPurpose::StyleWriting => "style_writing",
             CostPurpose::Help => "help",

@@ -59,6 +59,7 @@ From top to bottom:
 2. **Before the script** (shown on a narrated video that is not an ad, while its dossier holds no confirmed entry): *Research the topic first*, off unless ticked, with the marks (as *Start the dossier* asks them) and the research depth (the channel's, else the profile's); *Write the story bible* when *Fiction* is ticked. With neither, the run ahead starts at Script.
 3. **Checks**: *Halt when the script has flagged statements* (on unless unticked). On, open flags of the dossier check (or of an ad's claims check) on the script the run ahead wrote halt it before the narration; off, it goes on and lists them.
 4. **Money**: the video's spend cap (editable here, as on the video's settings), what the video has spent, and what the rest of the video would cost in its production mode (the whole-video estimate, plus the research ceiling and the post texts when they are in the run ahead). When the estimate passes the cap, the form says at which stage the run ahead would likely halt; it does not keep it from starting.
+4a. **Clip drafts** (shown when the video's channel asks for drafts first, #604): *Stop at drafts* (the default) or *Carry on to finals*. Stopping leaves each draft for the user to approve and finish; carrying on makes each accepted draft's final the way its model does (finish or upscale, never a new generation), priced in the estimate above. The form remembers the choice per channel.
 5. **Posting** (shown when the last stage is Publish and the video has a channel): one row per network account of the channel that Bardo uploads to, with the settings its upload review would ask (see *Posting*). Kick and a loose video have none: Publish exports only.
 6. **The risk statement**, then *I accept these risks*; with any account ticked for posting, the posting statement and *I accept that Bardo posts this video without my review*.
 7. *Start*, enabled once the ticks that apply are ticked.
@@ -104,6 +105,7 @@ A run ahead decides one of: take the next step, wait, halt, or end. It decides a
 | Draw images | Starts the image job for the scenes to draw (portraits first, as the job does). Scenes marked *older face* are not missing and stay as they are. |
 | Review new clips | Accepts the clips its own clip job made (a scene's first clip waits for review too); halts on any that were waiting before it started. |
 | Animate clips | Starts the clip job for the scenes the production mode animates. |
+| Make finals | Only with *Carry on to finals*: starts the final of each draft it accepted, as *Make the final* would; a draft its model can no longer finish halts it (*Yours to do*). With *Stop at drafts* it skips this. |
 | Build the cut | Halts (*Yours to do*): the video has no cut to render yet. |
 | Render, render again | Renders every target the render review would offer, under *Rendering* below. |
 | Export, export again | Writes the post texts first when they are missing, then exports every network, under *Writing the posts and exporting*. |

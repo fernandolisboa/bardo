@@ -48,3 +48,12 @@ A clip that ends on a given frame (#362) adds a second media,
 lists that role for Kling 3.0, Seedance 2.0, Wan 2.7 and Minimax Hailuo, and
 not for Kling 2.6 (checked on 2026-11-28). Its answers are the same as any
 generation's, so it reuses `estimate.http` and `submitted.http`.
+
+Drafts and finals (#604), read from the server's `models_explore` on
+2026-12-15: Seedance 2.5 makes a 480p draft with `draft: true` and finishes
+it at 1080p from `draft_job_id` (within seven days); Seedance 2.0 has a
+480p tier and no finishing, so its final is `upscale_video` (Topaz, 1080p)
+of the draft's job. A draft and a finish are generations, so they reuse
+`submitted.http`. `upscale-started.http` is synthetic: the tool's schema
+gives no answer shape and takes no cost preflight, so it is a guess (a
+`job_id`, as `jobs_wait` reads) to check on the first real run.

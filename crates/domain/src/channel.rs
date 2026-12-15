@@ -88,6 +88,10 @@ pub struct ChannelDraft {
     /// How far a clip is stretched under [`ClipFit::Stretch`]; kept while
     /// the channel covers every scene, for when it stretches again.
     pub stretch_limit: StretchLimit,
+    /// Whether the channel's scene clips start as cheap drafts (#604),
+    /// with the model's draft tier, and become finals only once the user
+    /// approved them. Off makes clips as before.
+    pub clip_drafts: bool,
     /// How far a dossier research of the channel's videos goes (#436);
     /// `None` follows the profile's default in Settings › Dossier.
     pub research_depth: Option<crate::ResearchDepth>,
@@ -149,6 +153,7 @@ pub struct ChannelDetails {
     style: StyleChoice,
     clip_fit: ClipFit,
     stretch_limit: StretchLimit,
+    clip_drafts: bool,
     research_depth: Option<crate::ResearchDepth>,
     finish: crate::Finish,
     graphics: crate::Graphics,
@@ -220,6 +225,7 @@ impl ChannelDetails {
             style: draft.style,
             clip_fit: draft.clip_fit,
             stretch_limit: draft.stretch_limit,
+            clip_drafts: draft.clip_drafts,
             research_depth: draft.research_depth,
             finish: draft.finish,
             graphics: draft.graphics.unwrap_or_default(),
@@ -325,6 +331,11 @@ impl ChannelDetails {
         self.stretch_limit
     }
 
+    /// Whether the channel's scene clips start as drafts (#604).
+    pub fn clip_drafts(&self) -> bool {
+        self.clip_drafts
+    }
+
     /// How far a dossier research of the channel's videos goes; `None`
     /// follows the profile's default.
     pub fn research_depth(&self) -> Option<crate::ResearchDepth> {
@@ -387,6 +398,7 @@ impl From<&ChannelDetails> for ChannelDraft {
             style: details.style,
             clip_fit: details.clip_fit,
             stretch_limit: details.stretch_limit,
+            clip_drafts: details.clip_drafts,
             research_depth: details.research_depth,
             finish: details.finish,
             graphics: Some(details.graphics),
@@ -603,6 +615,7 @@ mod tests {
             style: StyleChoice::Catalog(crate::VisualStyle::Manga),
             clip_fit: ClipFit::Cover,
             stretch_limit: StretchLimit::new(25),
+            clip_drafts: true,
             research_depth: None,
             finish: crate::Finish::Cinematic,
             graphics: Some(crate::STARTING_GRAPHICS[3].graphics),
@@ -611,6 +624,7 @@ mod tests {
         assert_eq!(details.graphics(), crate::STARTING_GRAPHICS[3].graphics);
         assert_eq!(details.clip_fit(), ClipFit::Cover);
         assert_eq!(details.stretch_limit(), StretchLimit::new(25));
+        assert!(details.clip_drafts());
         assert_eq!(details.finish(), crate::Finish::Cinematic);
         assert_eq!(details.clip_stretch(), None, "it covers every scene");
         let stretching = ChannelDetails::validate(ChannelDraft {

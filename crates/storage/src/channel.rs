@@ -14,7 +14,7 @@ const SELECT_CHANNEL: &str = "SELECT id, profile_id, name, niche, aesthetic_note
      transition_frames, video_format, motion, motion_strength, caption_highlight, thumbnail_look, \
      take_provider, take_model, production_mode, visual_style, clip_fit, \
      clip_stretch_percent, owner_project_id, research_depth, finish, graphics, \
-     picture_provider, picture_model \
+     picture_provider, picture_model, clip_drafts \
      FROM channel";
 
 /// A channel row before its themes are attached.
@@ -36,6 +36,7 @@ struct ChannelRow {
     style: String,
     clip_fit: String,
     stretch_limit: u32,
+    clip_drafts: bool,
     research_depth: Option<String>,
     finish: String,
     graphics: String,
@@ -63,6 +64,7 @@ impl ChannelRow {
                 style: row.get(21)?,
                 clip_fit: row.get(22)?,
                 stretch_limit: row.get(23)?,
+                clip_drafts: row.get(30)?,
                 research_depth: row.get(25)?,
                 finish: row.get(26)?,
                 graphics: row.get(27)?,
@@ -132,6 +134,7 @@ impl ChannelRow {
         draft.style = StyleChoice::from_code(&self.style);
         draft.clip_fit = ClipFit::from_code(&self.clip_fit);
         draft.stretch_limit = StretchLimit::new(self.stretch_limit);
+        draft.clip_drafts = self.clip_drafts;
         // A depth of a newer Bardo follows the profile's.
         draft.research_depth = self
             .research_depth
@@ -159,7 +162,7 @@ const SELECT_SETTINGS: &str = "SELECT project_id, project_id, name, niche, aesth
      transition, transition_frames, video_format, motion, motion_strength, caption_highlight, \
      thumbnail_look, take_provider, take_model, production_mode, visual_style, clip_fit, \
      clip_stretch_percent, project_id, NULL, finish, graphics, picture_provider, picture_model, \
-     angle \
+     clip_drafts, angle \
      FROM video_settings WHERE project_id = ?1";
 
 /// The settings `video` holds itself, if any.
@@ -169,7 +172,7 @@ pub(crate) fn video_settings(
 ) -> Result<Option<VideoSettings>, RepositoryError> {
     let row = conn
         .query_row(SELECT_SETTINGS, [video], |row| {
-            Ok((ChannelRow::read(row)?, row.get::<_, String>(30)?))
+            Ok((ChannelRow::read(row)?, row.get::<_, String>(31)?))
         })
         .optional()
         .map_err(boxed)?;
@@ -195,9 +198,9 @@ pub(crate) fn save_video_settings(
              transition, transition_frames, video_format, motion, motion_strength,
              caption_highlight, thumbnail_look, take_provider, take_model, production_mode,
              visual_style, clip_fit, clip_stretch_percent, finish, graphics, picture_provider,
-             picture_model)
+             picture_model, clip_drafts)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
-                 ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28)",
+                 ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29)",
         params![
             video,
             settings.angle,
@@ -227,6 +230,7 @@ pub(crate) fn save_video_settings(
             details.graphics().to_json(),
             details.picture_model().map(|model| model.provider().code()),
             details.picture_model().map(ImageModelRef::model),
+            details.clip_drafts(),
         ],
     )
     .map_err(boxed)?;
@@ -322,9 +326,9 @@ impl ChannelRepository for Database {
                                   take_provider, take_model, production_mode, visual_style,
                                   clip_fit, clip_stretch_percent, owner_project_id,
                                   research_depth, finish, graphics, picture_provider,
-                                  picture_model)
+                                  picture_model, clip_drafts)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                     ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30)
+                     ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31)
              ON CONFLICT (id) DO UPDATE SET
                  owner_project_id = excluded.owner_project_id,
                  name = excluded.name,
@@ -354,6 +358,7 @@ impl ChannelRepository for Database {
                  graphics = excluded.graphics,
                  picture_provider = excluded.picture_provider,
                  picture_model = excluded.picture_model,
+                 clip_drafts = excluded.clip_drafts,
                  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
             params![
                 id,
@@ -386,6 +391,7 @@ impl ChannelRepository for Database {
                 details.graphics().to_json(),
                 details.picture_model().map(|model| model.provider().code()),
                 details.picture_model().map(ImageModelRef::model),
+                details.clip_drafts(),
             ],
         )
         .map_err(boxed)?;
@@ -450,6 +456,7 @@ mod tests {
             style: StyleChoice::Catalog(bardo_domain::VisualStyle::Watercolor),
             clip_fit: ClipFit::Cover,
             stretch_limit: StretchLimit::new(25),
+            clip_drafts: true,
             research_depth: Some(ResearchDepth::Exhaustive),
             finish: Finish::Documentary,
             graphics: Some(bardo_domain::STARTING_GRAPHICS[5].graphics),

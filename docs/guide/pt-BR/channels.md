@@ -68,6 +68,7 @@ Como os vídeos do canal são feitos: quais cenas viram clipes de IA e com qual 
 
 - **Modelo de vídeo**: o modelo que anima as imagens das cenas do canal em clipes curtos, pelo Higgsfield, pelo Kling ou pelo Google, no [modo de produção](#production) **Tudo animado, modelo do canal**; os outros modos escolhem o seu modelo. Manter o padrão segue o primeiro provedor, na ordem Higgsfield, Kling, Google, com chave salva, e o modelo padrão desse provedor quando ele muda: só com uma chave do Kling ou do Gemini, os clipes vão para o Kling ou para o Gemini Omni Flash, nunca para um provedor sem chave. Um canal salvo com um modelo que o provedor descontinuou depois mostra o modelo que ficou no lugar. Qualquer cena pode escolher outro modelo na etapa [Clipes](clips.md#model).
 - **Modelo de imagem**: o modelo que desenha as imagens do canal: imagens das cenas, retratos do elenco, imagens do mundo no visual dele, fundos de produto e o fundo da miniatura. Manter o padrão segue o [modelo de imagem das Configurações](ai-providers.md#pictures); só dá para escolher um modelo cujo provedor tem chave salva.
+- **Clipes das cenas**: **Clipes finais direto** (o padrão) faz o clipe de cada cena na resolução do modelo; **Primeiro um rascunho em 480p** faz um rascunho barato que você aprova antes de pagar pelo final ([Rascunho primeiro](#clip-drafts)).
 - **Duração dos clipes** e **Esticar um clipe em até**: se um clipe um pouco mais curto que a cena é comprado e reproduzido em câmera lenta, e até quanto ([Duração dos clipes](#clip-length)).
 - **Profundidade da pesquisa do dossiê**: até onde os [dossiês](dossier.md#research) dos vídeos do canal são pesquisados: **Como em Configurações** segue [Configurações › Dossiê](dossier-settings.md#research-depth); **Rápida**, **Completa** ou **Exaustiva** trocam isso. Uma execução ainda pode escolher outra profundidade.
 - **Modelo de tomada**: o modelo que faz a persona interpretar cada tomada de uma captura, pelo Higgsfield, pelo BytePlus ModelArk ou pelo Kling: o Kling 3.0 Motion Control no Higgsfield, a não ser que você escolha outro. Qualquer tomada pode escolher outro ([Clipe interpretado](capture.md#performed)).
@@ -91,6 +92,11 @@ Alguns modelos de vídeo só fazem clipes de poucas durações fixas, como 5 ou 
 - **Esticar um clipe em até**: quanto um clipe pode durar além da duração com que foi feito, de 5% a 100%, de 5 em 5, e 40% a menos que você mude. Com 40%, um clipe de 5 segundos cobre uma cena de até 7 segundos, e uma cena mais longa leva a duração seguinte. Um limite menor deixa o movimento mais perto do que o modelo fez e paga mais segundos; um maior desacelera mais e paga menos. Só aparece enquanto os clipes ficam em câmera lenta.
 
 Modelos que aceitam qualquer duração dentro de uma faixa não mudam: os clipes deles são feitos com a duração da cena. As duas escolhas valem para os próximos clipes; um clipe já feito continua tocando do jeito em que foi feito ([Clipes em câmera lenta](clips.md#stretch)).
+
+<a id="clip-drafts"></a>
+## Rascunho primeiro
+
+**Clipes das cenas** escolhe como os clipes das cenas do canal são pagos. Com **Primeiro um rascunho em 480p**, uma cena cujo modelo de vídeo tem rascunho (Seedance 2.0 e 2.5 no plano da Higgsfield) recebe primeiro um rascunho barato em 480p, cerca de um quarto do preço em 1080p, e o final só depois que você aprova o rascunho. O final mantém esse rascunho: o Seedance 2.5 o finaliza, o do Seedance 2.0 passa por upscale; uma nova geração só acontece quando você pede **Em resolução final**. Modelos sem rascunho fazem os clipes como antes, e clipes já feitos ficam como estão ([Rascunhos e finais](clips.md#drafts)).
 
 <a id="default-style"></a>
 ## Estilo padrão

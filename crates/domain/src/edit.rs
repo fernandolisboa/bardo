@@ -1206,6 +1206,7 @@ mod tests {
         let mut second = scene(1_000, 3_000);
         let drawn = image("b.png");
         second.clip = Some(SceneClip {
+            draft: None,
             follows: None,
             file: "b.mp4".into(),
             seconds: 5,

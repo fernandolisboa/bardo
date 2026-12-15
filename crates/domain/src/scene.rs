@@ -898,9 +898,28 @@ pub struct SceneClip {
     /// shows another last frame, the clip is stale.
     pub follows: Option<crate::FrameSource>,
     pub generation: Generation,
+    /// Set while the clip is a cheap draft (#604): what its final needs.
+    /// A final is never a new generation unless the user asks for one.
+    pub draft: Option<ClipDraftOf>,
+}
+
+/// What a draft clip keeps for its final (#604).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClipDraftOf {
+    /// The provider's id of the draft's work, which its final names.
+    pub handle: String,
+    /// The model whose draft it is (the scene's then, not the draft
+    /// tier's): the one that finishes it, or whose upscaler it goes to.
+    pub model: ClipModelRef,
+    pub final_way: crate::DraftFinal,
 }
 
 impl SceneClip {
+    /// Whether it is a draft still waiting for its final.
+    pub fn is_draft(&self) -> bool {
+        self.draft.is_some()
+    }
+
     /// How long the clip runs at the speed it was made.
     pub fn recorded(&self) -> Duration {
         Duration::from_secs(self.seconds.into())
@@ -3560,6 +3579,7 @@ mod tests {
 
     fn clip(narration: &Narration, file: &str, source: &SceneImage) -> SceneClip {
         SceneClip {
+            draft: None,
             follows: None,
             file: file.into(),
             seconds: 5,
