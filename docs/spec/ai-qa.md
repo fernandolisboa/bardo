@@ -218,14 +218,15 @@ The audit counted the providers Bardo called on 2026-12-12. Work that adds a pro
 
   | Provider | What it captures | Estimate |
   | --- | --- | ---: |
-  | OpenAI (GPT-6.2 Sol at US$ 2 / 10 per million tokens; GPT Image 2.6) | Text: the call kinds a text provider is asked for, at the shortest lengths; one research with web search; two pictures, one with a reference | US$ 2–3 |
-  | Google Gemini, new calls | The same text call kinds on Gemini 4 (no research: Google is not offered for it); one minute of transcription; one Lyria track; one narration part with its transcription | About US$ 1–2 |
-  | Live-judgment extras | A full script and scene plan by each of the two new text providers | About US$ 1–2 |
+  | OpenAI (GPT-6.2 Sol at US$ 2 / 10 per million tokens; GPT Image 2.6) | Text: the call kinds a text provider is asked for, at the shortest lengths; one research with web search; two pictures on GPT Image 2.6 Sunburst · Standard, one with a reference; the key check | US$ 2–3 |
+  | Google Gemini, new calls | The same text call kinds on Gemini 4 (no research: Google is not offered for it); one Nano Banana 3 picture; one minute of transcription; one Lyria track; one narration part with its transcription | US$ 1–2 |
+  | Live-judgment extras | A full script and scene plan, and a dossier check, by each of the two new text providers | US$ 1–2 |
   | **Added to one capture run** | | **About US$ 4–7** |
 
 - **Live judgment.** Bardo's templates were tuned on Claude. For each other text provider the reviewers judge, from the capture run's evidence, the tasks a video is built on: the script against its template and brief, the scene plan against its narration, the dossier check against its entries. A provider that fails one gets a bug issue naming the template.
 - **What stays with a person.** Signing in to a plan on its provider's own page and one real plan request each (Claude plan through Claude Code, ChatGPT plan through *Sign in with ChatGPT*, Google AI plan through the Antigravity command line): one short session on the live list.
-- **Secret gate.** The shapes of an OpenAI key and of the ChatGPT plan's access, refresh and ID tokens join the values and shapes it searches for.
+- **Secret gate.** The shapes of an OpenAI key and of the ChatGPT plan's ID token (a signed JWT, whose signature Bardo verifies) join the values and shapes it searches for. Bardo knows no shape for the plan's access and refresh tokens (its sign-in treats them as opaque), so the gate finds them by value only; the capture runner never holds one. OpenAI's request, response and call ids, its organization and project ids, and Gemini's file names and upload sessions are replaced by placeholders first.
+- **As built (#576).** The check catalog (#531) and the cassette format (#530) were not on `main` when the slices landed, so the coverage above is data in `e2e/qa/providers-after-audit.toml`, guarded by a test in `crates/e2e` (`qa_after_audit`): every choice the code offers past the audit (each text provider and route, research by OpenAI, each picture provider, transcription, music and narration by Google) names its checks (new ones from S7.347 and S12.941, and the real-key, real-plan and Windows checks its slices filed on #233 and #239) and its cassettes; every cassette is a list of requests in playing order, each seeded from a fixture that exists, and is marked *written*; every captured cassette is in exactly one capture row, and the rows add up to the table above; the secret shapes match their samples. #531 and #530 take the checks and cassettes into the catalog and the cassette format and delete them from that file. Video analysis stays on Gemini alone: OpenAI's is not offered (`docs/spec/openai-and-google.md`, *Video analysis by OpenAI*), so it adds nothing here. The ChatGPT plan's journey and manual item wait for #590, which turns its route on.
 
 ## When it runs
 

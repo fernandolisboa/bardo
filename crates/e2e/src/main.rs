@@ -26,6 +26,8 @@ use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
 mod media;
+#[cfg(test)]
+mod qa_after_audit;
 mod seed;
 mod sheets;
 mod shots;
