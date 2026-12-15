@@ -19,6 +19,7 @@ mod picture;
 mod probe;
 mod process;
 mod proxy;
+mod reading;
 mod render;
 mod sound;
 mod thumbnail;
@@ -40,6 +41,7 @@ pub use finish::TEST_CARD;
 pub use frames::{FramePoll, FrameSize, FrameStream, VideoFrame};
 pub use probe::{AudioStream, MediaInfo, VideoStream};
 pub use proxy::{ProxyCodec, ProxySettings};
+pub use reading::{READ_SOUND_RATE, wav};
 pub use render::{
     AudioClip, AudioTrack, ClipSource, Dip, Duck, Framing, Loudness, LoudnessTarget, Motion,
     Output, RenderPlan, Slowed, Transition, VideoClip, View,

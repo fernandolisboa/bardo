@@ -169,9 +169,68 @@ impl TranscriptionProvider {
     }
 }
 
+/// Who analyses a reference video's file (#588, ADR-0052 amendment):
+/// Google, as before, or OpenAI's GPT-6.3 Astra reading it locally. A
+/// YouTube link is always analysed by Google, which reads it from its
+/// address; OpenAI reads no address.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum VideoAnalysisProvider {
+    /// Gemini, on the Gemini key.
+    #[default]
+    Google,
+    /// GPT-6.3 Astra with client reads, on the OpenAI key.
+    OpenAi,
+}
+
+impl VideoAnalysisProvider {
+    /// In the order Settings lists them.
+    pub const ALL: [VideoAnalysisProvider; 2] =
+        [VideoAnalysisProvider::Google, VideoAnalysisProvider::OpenAi];
+
+    /// As stored. Never change one.
+    pub fn code(self) -> &'static str {
+        match self {
+            VideoAnalysisProvider::Google => "google",
+            VideoAnalysisProvider::OpenAi => "openai",
+        }
+    }
+
+    /// The stored code read back; an unknown one is Google.
+    pub fn from_code(code: &str) -> Self {
+        VideoAnalysisProvider::ALL
+            .into_iter()
+            .find(|provider| provider.code() == code)
+            .unwrap_or_default()
+    }
+
+    /// The provider whose key pays it and whose adapter does it.
+    pub fn provider(self) -> Provider {
+        match self {
+            VideoAnalysisProvider::Google => Provider::Gemini,
+            VideoAnalysisProvider::OpenAi => Provider::OpenAi,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn video_analysis_codes_read_back_and_unknown_ones_are_google() {
+        for provider in VideoAnalysisProvider::ALL {
+            assert_eq!(VideoAnalysisProvider::from_code(provider.code()), provider);
+        }
+        assert_eq!(
+            VideoAnalysisProvider::from_code("sora"),
+            VideoAnalysisProvider::Google
+        );
+        assert_eq!(
+            VideoAnalysisProvider::default().provider(),
+            Provider::Gemini
+        );
+        assert_eq!(VideoAnalysisProvider::OpenAi.provider(), Provider::OpenAi);
+    }
 
     #[test]
     fn transcription_codes_read_back_and_unknown_ones_are_elevenlabs() {

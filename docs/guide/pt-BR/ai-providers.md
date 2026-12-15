@@ -69,6 +69,16 @@ Um trabalho de imagem nunca troca de modelo sozinho. Ele desenha com o modelo em
 
 A voz de uma captura, a limpeza dela e o tempo das palavras ficam com a ElevenLabs, seja qual for a escolha. Uma captura que já está sendo importada fica com o provedor com que começou, e a estimativa antes de importar calcula com o que está valendo.
 
+<a id="video-analysis"></a>
+## Análise de vídeo
+
+**Análise de vídeo** ([mostrar](bardo:show/settings/keys#video-analysis-provider)) escolhe quem analisa os arquivos de vídeo de onde um [estilo aprendido](styles.md) é aprendido:
+
+- **Google**, o padrão: o Gemini na sua chave do Gemini recebe a cópia pequena do trecho, que o Bardo remove do Google assim que a análise volta.
+- **OpenAI**, depois que a chave da OpenAI é salva: o GPT-6.3 Astra nunca recebe o arquivo. A cópia fica neste computador, e o modelo pede ao Bardo o que quer ver (quadros numa taxa e num tamanho, uma parte recortada da imagem ou o som de um trecho), em poucos turnos, dentro de um orçamento que o Bardo controla, e então responde. Uma parada no meio termina com uma resposta a partir do que já foi lido. A estimativa antes de aprender é o máximo que esses turnos podem custar, cerca de US$ 5 por um trecho de 10 minutos, contra cerca de US$ 0,15 com o Google; Custos registra cada turno quando ele é respondido.
+
+Links do YouTube são sempre analisados pelo Google, pelo endereço: a OpenAI não lê endereços. Um aprendizado que já está na fila fica com o provedor com que começou.
+
 <a id="narration-voices"></a>
 ## Vozes de narração
 

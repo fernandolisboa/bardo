@@ -69,6 +69,16 @@ A picture job never changes model by itself. It draws with the model in force wh
 
 The voice of a capture, its cleaning and the timing of its words stay with ElevenLabs whichever you pick. A capture already importing keeps the provider it started with, and the estimate before you import prices the one in force.
 
+<a id="video-analysis"></a>
+## Video analysis
+
+**Video analysis** ([show me](bardo:show/settings/keys#video-analysis-provider)) picks who analyses the video files a [learned style](styles.md) is learned from:
+
+- **Google**, the default: Gemini on your Gemini key receives the excerpt's small copy, which Bardo removes from Google once the analysis is back.
+- **OpenAI**, once the OpenAI key is saved: GPT-6.3 Astra never receives the file. The copy stays on this computer, and the model asks Bardo for what it wants to see (frames at a rate and size, a cropped part of the picture, or the sound of a stretch), a few turns at most within a budget Bardo holds, then answers. A stop half-way ends with an answer from what was already read. The estimate before you learn is the most those turns can cost, about US$ 5 for a 10-minute excerpt, against about US$ 0.15 with Google; Costs records each turn as it is answered.
+
+YouTube links are always analysed by Google, from their address: OpenAI reads no address. A learning already queued keeps the provider it started with.
+
 <a id="narration-voices"></a>
 ## Narration voices
 

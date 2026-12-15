@@ -1,0 +1,10 @@
+HTTP/2 200 
+content-type: text/event-stream; charset=utf-8
+x-request-id: req_read-11
+
+event: response.created
+data: {"type": "response.created", "response": {"id": "resp_read11", "object": "response", "created_at": 1765800000, "status": "in_progress", "error": null, "incomplete_details": null, "model": "gpt-6.3-astra-2026-12-01", "output": [], "store": false, "parallel_tool_calls": false, "tools": [{"type": "video_read", "execution": "client"}], "usage": null}, "sequence_number": 0}
+
+event: response.completed
+data: {"type": "response.completed", "response": {"id": "resp_read11", "object": "response", "created_at": 1765800000, "status": "completed", "error": null, "incomplete_details": null, "model": "gpt-6.3-astra-2026-12-01", "output": [{"id": "rs_video11", "type": "reasoning", "summary": [], "encrypted_content": "gAAAAB-encrypted-11"}, {"id": "vr_video11", "type": "video_read_call", "call_id": "call_video11", "execution": "client", "status": "completed", "video_id": "video-1", "action": "read", "start_seconds": 1, "end_seconds": 2, "kinds": ["frames"], "frames": {"fps": 1, "size": {"width": 64, "height": 36}}}], "store": false, "parallel_tool_calls": false, "tools": [{"type": "video_read", "execution": "client"}], "usage": {"input_tokens": 3011, "input_tokens_details": {"cached_tokens": 0}, "output_tokens": 100, "output_tokens_details": {"reasoning_tokens": 50}, "total_tokens": 3111}}, "sequence_number": 1}
+

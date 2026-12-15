@@ -1,0 +1,10 @@
+HTTP/2 200 
+content-type: text/event-stream; charset=utf-8
+x-request-id: req_answer
+
+event: response.created
+data: {"type": "response.created", "response": {"id": "resp_answer", "object": "response", "created_at": 1765800000, "status": "in_progress", "error": null, "incomplete_details": null, "model": "gpt-6.3-astra-2026-12-01", "output": [], "store": false, "parallel_tool_calls": false, "tools": [{"type": "video_read", "execution": "client"}], "usage": null}, "sequence_number": 0}
+
+event: response.completed
+data: {"type": "response.completed", "response": {"id": "resp_answer", "object": "response", "created_at": 1765800000, "status": "completed", "error": null, "incomplete_details": null, "model": "gpt-6.3-astra-2026-12-01", "output": [{"id": "rs_video9", "type": "reasoning", "summary": [], "encrypted_content": "gAAAAB-encrypted-9"}, {"id": "msg_video", "type": "message", "status": "completed", "role": "assistant", "content": [{"type": "output_text", "text": "{\"subject\": \"a recorded answer\"}", "annotations": []}]}], "store": false, "parallel_tool_calls": false, "tools": [{"type": "video_read", "execution": "client"}], "usage": {"input_tokens": 4800, "input_tokens_details": {"cached_tokens": 0}, "output_tokens": 900, "output_tokens_details": {"reasoning_tokens": 450}, "total_tokens": 5700}}, "sequence_number": 1}
+

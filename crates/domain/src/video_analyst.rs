@@ -8,6 +8,12 @@
 //! A staged file is at the provider until it is removed, so its name is
 //! put on a list (`ProviderFile`) before the analysis is asked for: Bardo
 //! works through the list when it starts and after every learning job.
+//!
+//! An analyst may instead **read locally** (#588, ADR-0052 amendment): the
+//! file stays on the computer, the adapter is handed a [`crate::VideoReader`]
+//! and asked for an [`AnalysisSource::Local`] source, and nothing is staged
+//! or listed. Such an analysis may take several paid turns; each is told
+//! to the caller through [`AnalysisTurns`] before the next leaves.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -43,6 +49,9 @@ pub enum AnalysisSource {
     Address(YouTubeVideo),
     /// A file staged with [`VideoAnalyst::stage_until`].
     Staged(StagedSource),
+    /// A file on the computer, for an analyst that reads locally
+    /// ([`VideoAnalyst::reads_locally`]): never uploaded.
+    Local(PathBuf),
 }
 
 /// The part of a video that is analysed.
@@ -105,9 +114,71 @@ pub struct Staging {
     pub total: u64,
 }
 
+/// What an analysis in several paid turns tells its caller, turn by turn,
+/// so each is recorded and kept before the next leaves (ADR-0030,
+/// ADR-0036).
+pub trait AnalysisTurns {
+    /// What an earlier run of the same analysis kept after its last
+    /// answered turn, to go on from; `None` to start.
+    fn kept(&self) -> Option<String>;
+
+    /// A paid turn is about to leave; it may use up to `most`. An error
+    /// sends nothing more.
+    fn sending(&mut self, most: Metered) -> Result<(), ProviderFailure>;
+
+    /// A turn was answered: the model, what it used, and what to keep to
+    /// go on from it. An error ends the analysis before another turn.
+    fn answered(&mut self, model: &str, used: Metered, keep: &str) -> Result<(), ProviderFailure>;
+}
+
+/// Turns nobody follows: nothing kept, nothing told.
+pub struct UnfollowedTurns;
+
+impl AnalysisTurns for UnfollowedTurns {
+    fn kept(&self) -> Option<String> {
+        None
+    }
+
+    fn sending(&mut self, _most: Metered) -> Result<(), ProviderFailure> {
+        Ok(())
+    }
+
+    fn answered(
+        &mut self,
+        _model: &str,
+        _used: Metered,
+        _keep: &str,
+    ) -> Result<(), ProviderFailure> {
+        Ok(())
+    }
+}
+
 /// Reads videos. Calls the network and blocks, so it runs inside a job.
 pub trait VideoAnalyst: Send + Sync {
     fn provider(&self) -> Provider;
+
+    /// The model that analyses, for estimates and the record.
+    fn model(&self) -> &str;
+
+    /// Whether it reads a file on the computer ([`AnalysisSource::Local`])
+    /// instead of staging it: nothing is uploaded or listed for removal.
+    fn reads_locally(&self) -> bool {
+        false
+    }
+
+    /// Analyses in paid turns, telling `turns` of each one. An analyst of
+    /// one request answers as [`VideoAnalyst::analyse_until`] does and
+    /// tells nothing: its caller records the answer.
+    fn analyse_in_turns(
+        &self,
+        key: &ApiKey,
+        request: &AnalysisRequest,
+        stop: &Stop,
+        turns: &mut dyn AnalysisTurns,
+    ) -> Result<AnalysisAnswer, ProviderFailure> {
+        let _ = turns;
+        self.analyse_until(key, request, stop)
+    }
 
     /// Uploads `file` in parts, telling `progress` after each one and
     /// giving up between two when `stop` asks (`Unreachable`: nothing
@@ -155,6 +226,24 @@ pub trait VideoAnalyst: Send + Sync {
 impl<T: VideoAnalyst + ?Sized> VideoAnalyst for Arc<T> {
     fn provider(&self) -> Provider {
         (**self).provider()
+    }
+
+    fn model(&self) -> &str {
+        (**self).model()
+    }
+
+    fn reads_locally(&self) -> bool {
+        (**self).reads_locally()
+    }
+
+    fn analyse_in_turns(
+        &self,
+        key: &ApiKey,
+        request: &AnalysisRequest,
+        stop: &Stop,
+        turns: &mut dyn AnalysisTurns,
+    ) -> Result<AnalysisAnswer, ProviderFailure> {
+        (**self).analyse_in_turns(key, request, stop, turns)
     }
 
     fn stage_until(

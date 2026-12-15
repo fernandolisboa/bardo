@@ -1557,6 +1557,7 @@ mod tests {
                 researcher: Arc::new(crate::product_sheets::testing::FakeResearcher::default()),
                 others: Default::default(),
                 analyst: Arc::new(crate::style_learning::testing::FakeAnalyst::default()),
+                openai_analyst: Arc::new(crate::style_learning::testing::FakeAnalyst::openai()),
                 decisions: vec![Arc::clone(&self.decisions) as _],
                 voices: crate::testing::FakeVoiceLibrary::both(),
                 reader: Arc::new(crate::testing::FakeReader::default()),

@@ -424,7 +424,11 @@ fn the_estimate_shown_is_never_less_than_what_the_call_is_recorded_at() {
         );
         if case == "everything" {
             // The plan also holds the writing; the analysis is its share.
-            let analysis = app.estimate(&app.analysis_calls([secs(40)])).unwrap();
+            let analysis = app
+                .estimate(
+                    &app.analysis_calls([ToAnalyse::file(secs(40))], VideoAnalysisProvider::Google),
+                )
+                .unwrap();
             assert_eq!(record.cost.amount(), analysis.total());
         }
         // What the style shows for the ones still waiting is the same.
@@ -1157,7 +1161,10 @@ fn several_files_are_analysed_in_one_run_and_written_as_pending_text() {
         draft(&files.file(&h, "b.mp4", 60)),
     ];
     let estimate = app
-        .learning_estimate(LearningTarget::Style(style.id), &[secs(95), secs(60)])
+        .learning_estimate(
+            LearningTarget::Style(style.id),
+            &[ToAnalyse::file(secs(95)), ToAnalyse::file(secs(60))],
+        )
         .unwrap();
 
     let job = app
@@ -1409,15 +1416,21 @@ fn the_estimate_before_the_run_holds_the_writing() {
     let app = h.start();
     let style = style(&app);
     let analyses_only = app
-        .estimate(&app.analysis_calls(vec![secs(60)]))
+        .estimate(&app.analysis_calls(
+            vec![ToAnalyse::file(secs(60))],
+            VideoAnalysisProvider::Google,
+        ))
         .unwrap()
         .total();
     let estimate = app
-        .learning_estimate(LearningTarget::Style(style.id), &[secs(60)])
+        .learning_estimate(
+            LearningTarget::Style(style.id),
+            &[ToAnalyse::file(secs(60))],
+        )
         .unwrap();
     assert!(estimate.total() > analyses_only);
     let purposes: Vec<CostPurpose> = app
-        .learning_calls(Some(&style), &[secs(60)])
+        .learning_calls(Some(&style), &[ToAnalyse::file(secs(60))])
         .unwrap()
         .iter()
         .map(|call| call.purpose)
@@ -1650,7 +1663,10 @@ fn a_links_estimate_is_the_limits_ceiling_and_never_under_what_is_recorded() {
         let excerpt = app.link_excerpt(secs(30));
         assert_eq!(excerpt.length, AnalysisLimit::DEFAULT.duration());
         let estimate = app
-            .learning_estimate(LearningTarget::Style(style.id), &[excerpt.length])
+            .learning_estimate(
+                LearningTarget::Style(style.id),
+                &[ToAnalyse::file(excerpt.length)],
+            )
             .unwrap();
         let ceiling = h.analyst.ceiling(&analysis_request(
             AnalysisSource::Address(youtube("https://youtu.be/dQw4w9WgXcQ")),
@@ -1878,7 +1894,10 @@ fn adding_a_reference_video_pays_for_it_and_one_writing_and_never_for_earlier_on
         .plan_reference_video(style.id, &b, Duration::ZERO)
         .unwrap();
     let only_new = app
-        .learning_estimate(LearningTarget::Style(style.id), &[secs(60)])
+        .learning_estimate(
+            LearningTarget::Style(style.id),
+            &[ToAnalyse::file(secs(60))],
+        )
         .unwrap();
     assert_eq!(plan.estimate.total(), only_new.total());
     let job = add(&app, style.id, &b);
@@ -2450,5 +2469,207 @@ fn a_boards_folder_out_of_reach_fails_the_job_and_a_retry_takes_the_stills() {
         h.analyst.requests().len(),
         1,
         "the analysis is not paid again"
+    );
+}
+
+/// A Bardo whose reference videos' files OpenAI analyses (#588).
+fn with_openai_analysis(app: &mut Bardo) {
+    app.save_provider_key(Provider::OpenAi, "sk-proj-test-key-0001")
+        .unwrap();
+    app.set_video_analysis_provider(VideoAnalysisProvider::OpenAi)
+        .unwrap();
+}
+
+#[test]
+fn with_openai_chosen_a_file_is_read_where_it_is_and_each_turn_is_paid_as_it_goes() {
+    let h = Harness::new();
+    let mut app = h.start();
+    with_openai_analysis(&mut app);
+    let files = Videos::new();
+    let style = style(&app);
+    let path = files.file(&h, "a.mp4", 95);
+
+    let job = add(&app, style.id, &path);
+    done(&app, job);
+
+    let [shown] = &videos(&app, style.id)[..] else {
+        panic!("one reference video");
+    };
+    assert_eq!(shown.state, ReferenceVideoState::Analysed);
+    let analysed = shown.video.analysed.as_ref().unwrap();
+    assert_eq!(analysed.model, bardo_ai::openai_video::MODEL);
+    // Read from the excerpt's copy on this computer: nothing is staged,
+    // listed or removed at a provider, and Gemini is not asked.
+    let [request] = &h.openai_analyst.requests()[..] else {
+        panic!("one analysis");
+    };
+    assert!(matches!(request.source, AnalysisSource::Local(_)));
+    assert!(h.openai_analyst.staged.lock().unwrap().is_empty());
+    assert!(h.analyst.requests().is_empty());
+    assert!(listed(&app).is_empty());
+    assert_eq!(copies_are_gone(&h), 1);
+
+    // Each turn is recorded as it is answered, under OpenAI.
+    assert_eq!(h.openai_analyst.turns_sent.lock().unwrap().len(), 3);
+    let records =
+        h.db.recent_costs(app.profile().id, CostPurpose::StyleAnalysis, 10)
+            .unwrap();
+    assert_eq!(records.len(), 3, "{records:?}");
+    for record in &records {
+        assert_eq!(record.provider, Provider::OpenAi);
+        assert_eq!(record.model, bardo_ai::openai_video::MODEL);
+        assert_eq!(record.job, Some(job));
+    }
+}
+
+#[test]
+fn a_turn_whose_answer_is_lost_is_billed_and_a_retry_goes_on_from_the_last_kept_turn() {
+    let h = Harness::new();
+    let mut app = h.start();
+    with_openai_analysis(&mut app);
+    let files = Videos::new();
+    let style = style(&app);
+    let path = files.file(&h, "a.mp4", 60);
+
+    *h.openai_analyst.lose_turn.lock().unwrap() = Some(1);
+    let job = add(&app, style.id, &path);
+    let failed = wait_done(&app, job);
+    assert_eq!(failed.failure().unwrap().kind, JobFailureKind::AnswerLost);
+    // The answered turn and the lost one, at its most.
+    let records =
+        h.db.recent_costs(app.profile().id, CostPurpose::StyleAnalysis, 10)
+            .unwrap();
+    assert_eq!(records.len(), 2, "{records:?}");
+
+    // Run again from Jobs, the same job goes on from its checkpoint.
+    *h.openai_analyst.lose_turn.lock().unwrap() = None;
+    app.retry_job(job).unwrap();
+    done(&app, job);
+    let turns: Vec<u32> = h
+        .openai_analyst
+        .turns_sent
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(turn, _)| *turn)
+        .collect();
+    // Turn 0 was kept and is never sent again.
+    assert_eq!(turns, [0, 1, 1, 2]);
+    assert_eq!(
+        videos(&app, style.id)[0].state,
+        ReferenceVideoState::Analysed
+    );
+}
+
+#[test]
+fn with_openai_chosen_links_still_go_to_gemini_and_each_needs_its_own_key() {
+    let h = Harness::new();
+    let mut app = h.start();
+    with_openai_analysis(&mut app);
+    let files = Videos::new();
+    let style = style(&app);
+
+    let job = app
+        .add_reference_video(
+            style.id,
+            &link_draft("https://youtu.be/dQw4w9WgXcQ"),
+            BudgetConsent::Ask,
+        )
+        .unwrap();
+    done(&app, job);
+    assert_eq!(h.analyst.requests().len(), 1);
+    assert!(h.openai_analyst.requests().is_empty());
+
+    // A file needs OpenAI's key, not Gemini's.
+    app.remove_provider_key(Provider::Gemini).unwrap();
+    let job = add(&app, style.id, &files.file(&h, "a.mp4", 60));
+    done(&app, job);
+    assert_eq!(h.openai_analyst.requests().len(), 1);
+
+    app.remove_provider_key(Provider::OpenAi).unwrap();
+    let error = app
+        .add_reference_video(
+            style.id,
+            &draft(&files.file(&h, "b.mp4", 60)),
+            BudgetConsent::Confirmed,
+        )
+        .unwrap_err();
+    assert!(matches!(error, LearningError::MissingOpenAiKey));
+    assert_eq!(error.message(), Text::ReferenceVideoMissingOpenAiKey);
+}
+
+#[test]
+fn a_files_estimate_with_openai_is_its_ceiling_and_never_under_what_is_recorded() {
+    let h = Harness::new();
+    let mut app = h.start();
+    let files = Videos::new();
+    let style = style(&app);
+    let path = files.file(&h, "a.mp4", 600);
+    let by_google = app
+        .plan_reference_video(style.id, &path, Duration::ZERO)
+        .unwrap()
+        .estimate
+        .total();
+
+    with_openai_analysis(&mut app);
+    let by_openai = app
+        .plan_reference_video(style.id, &path, Duration::ZERO)
+        .unwrap()
+        .estimate
+        .total();
+    assert!(by_openai > by_google, "{by_openai:?} over {by_google:?}");
+
+    let job = add(&app, style.id, &path);
+    done(&app, job);
+    let spent =
+        h.db.recent_costs(app.profile().id, CostPurpose::StyleAnalysis, 10)
+            .unwrap()
+            .iter()
+            .map(|record| record.cost.amount())
+            .sum::<Money>();
+    let analysis_estimate = app
+        .estimate(&app.analysis_calls([ToAnalyse::file(secs(600))], VideoAnalysisProvider::OpenAi))
+        .unwrap()
+        .total();
+    assert!(
+        spent <= analysis_estimate,
+        "{spent:?} within {analysis_estimate:?}"
+    );
+}
+
+#[test]
+fn a_learning_keeps_the_analyst_it_was_queued_with() {
+    let h = Harness::new();
+    let mut app = h.start();
+    with_openai_analysis(&mut app);
+    let files = Videos::new();
+    let style = style(&app);
+    let path = files.file(&h, "a.mp4", 60);
+    // Queued with OpenAI, then the choice moves back to Google.
+    let job = add(&app, style.id, &path);
+    app.set_video_analysis_provider(VideoAnalysisProvider::Google)
+        .unwrap();
+    done(&app, job);
+    assert_eq!(h.openai_analyst.requests().len(), 1);
+    assert!(h.analyst.requests().is_empty());
+}
+
+#[test]
+fn a_project_s_own_openai_key_pays_for_its_files_analysis() {
+    let h = Harness::new();
+    let mut app = h.start();
+    with_openai_analysis(&mut app);
+    let files = Videos::new();
+    let space = project(&app, "Space");
+    app.save_project_key(space, Provider::OpenAi, "sk-proj-test-key-space")
+        .unwrap();
+    app.remove_provider_key(Provider::OpenAi).unwrap();
+    let own = app
+        .create_learned_style(Some(space), style_draft("Own"))
+        .unwrap();
+    done(&app, add(&app, own.id, &files.file(&h, "a.mp4", 60)));
+    assert_eq!(
+        *h.openai_analyst.keys.lock().unwrap(),
+        ["sk-proj-test-key-space"]
     );
 }

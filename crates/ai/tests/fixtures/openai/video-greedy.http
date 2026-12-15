@@ -1,0 +1,10 @@
+HTTP/2 200 
+content-type: text/event-stream; charset=utf-8
+x-request-id: req_greedy
+
+event: response.created
+data: {"type": "response.created", "response": {"id": "resp_greedy", "object": "response", "created_at": 1765800000, "status": "in_progress", "error": null, "incomplete_details": null, "model": "gpt-6.3-astra-2026-12-01", "output": [], "store": false, "parallel_tool_calls": false, "tools": [{"type": "video_read", "execution": "client"}], "usage": null}, "sequence_number": 0}
+
+event: response.completed
+data: {"type": "response.completed", "response": {"id": "resp_greedy", "object": "response", "created_at": 1765800000, "status": "completed", "error": null, "incomplete_details": null, "model": "gpt-6.3-astra-2026-12-01", "output": [{"id": "rs_video3", "type": "reasoning", "summary": [], "encrypted_content": "gAAAAB-encrypted-3"}, {"id": "vr_video3", "type": "video_read_call", "call_id": "call_video3", "execution": "client", "status": "completed", "video_id": "video-1", "action": "read", "start_seconds": 0, "end_seconds": 600, "kinds": ["frames"], "frames": {"fps": 2}}], "store": false, "parallel_tool_calls": false, "tools": [{"type": "video_read", "execution": "client"}], "usage": {"input_tokens": 2300, "input_tokens_details": {"cached_tokens": 0}, "output_tokens": 200, "output_tokens_details": {"reasoning_tokens": 100}, "total_tokens": 2500}}, "sequence_number": 1}
+

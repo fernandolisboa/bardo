@@ -169,6 +169,9 @@ fn file_data(source: &AnalysisSource) -> Result<Value, ProviderFailure> {
             json!({ "mimeType": staged.mime, "fileUri": file_url(&staged.name)? })
         }
         AnalysisSource::Address(video) => json!({ "fileUri": video.address() }),
+        // Gemini reads a staged file or an address, never one on the
+        // computer: refused before anything is sent.
+        AnalysisSource::Local(_) => return Err(unexpected("Gemini reads no local file")),
     })
 }
 
@@ -399,6 +402,10 @@ fn read_chunk(file: &mut File, offset: u64, length: u64) -> std::io::Result<Vec<
 }
 
 impl<T: Transport> VideoAnalyst for GeminiVideoAnalyst<T> {
+    fn model(&self) -> &str {
+        ANALYSIS_MODEL
+    }
+
     fn provider(&self) -> Provider {
         Provider::Gemini
     }

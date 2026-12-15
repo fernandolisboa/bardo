@@ -3706,6 +3706,8 @@ pub(crate) mod tests {
         /// Reads reference videos in place of `analyst` when set: a real
         /// adapter over a test transport.
         pub(crate) other_analyst: Option<Arc<dyn bardo_domain::VideoAnalyst>>,
+        /// OpenAI's analyst, which reads the copy in turns (#588).
+        pub(crate) openai_analyst: Arc<crate::style_learning::testing::FakeAnalyst>,
         pub(crate) images: Arc<FakeImages>,
         /// The video's music.
         pub(crate) music: Arc<crate::testing::FakeMusic>,
@@ -3772,6 +3774,7 @@ pub(crate) mod tests {
                 researcher: Arc::default(),
                 analyst: Arc::default(),
                 other_analyst: None,
+                openai_analyst: Arc::new(crate::style_learning::testing::FakeAnalyst::openai()),
                 images: Arc::default(),
                 music: Arc::default(),
                 lyria: Arc::new(crate::testing::FakeMusic::google()),
@@ -3937,6 +3940,7 @@ pub(crate) mod tests {
                     .other_analyst
                     .clone()
                     .unwrap_or_else(|| Arc::clone(&self.analyst) as _),
+                openai_analyst: Arc::clone(&self.openai_analyst) as _,
                 decisions: vec![Arc::clone(&self.decisions) as _],
                 voices: FakeVoiceLibrary::both(),
                 reader: Arc::new(crate::testing::FakeReader::default()),

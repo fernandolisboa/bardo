@@ -2320,6 +2320,11 @@ pub enum Text {
     /// A music provider's name on the music step (#574).
     MusicProviderName(Provider),
     TranscriptionProviderOption(bardo_domain::TranscriptionProvider),
+    VideoAnalysisProviderLabel,
+    VideoAnalysisProviderHint,
+    VideoAnalysisProviderOption(bardo_domain::VideoAnalysisProvider),
+    ReferenceVideoSentOpenAi,
+    ReferenceVideoMissingOpenAiKey,
     SettingsKeysTab,
     SettingsAppearanceTab,
     AppearanceTheme,
@@ -8605,6 +8610,13 @@ impl Text {
             Text::TranscriptionProviderOption(provider) => {
                 return format!("ai_providers.transcription.{}", provider.code()).into();
             }
+            Text::VideoAnalysisProviderLabel => "ai_providers.video_analysis_label",
+            Text::VideoAnalysisProviderHint => "ai_providers.video_analysis_hint",
+            Text::VideoAnalysisProviderOption(provider) => {
+                return format!("ai_providers.video_analysis.{}", provider.code()).into();
+            }
+            Text::ReferenceVideoSentOpenAi => "styles.reference.sent_openai",
+            Text::ReferenceVideoMissingOpenAiKey => "styles.reference.error.missing_openai_key",
             Text::SettingsKeysTab => "settings.keys_tab",
             Text::SettingsAppearanceTab => "settings.appearance_tab",
             Text::AppearanceTheme => "appearance.theme",
@@ -12575,6 +12587,10 @@ mod tests {
             Text::CaptureMissingGeminiKey,
             Text::TranscriptionProviderLabel,
             Text::TranscriptionProviderHint,
+            Text::VideoAnalysisProviderLabel,
+            Text::VideoAnalysisProviderHint,
+            Text::ReferenceVideoSentOpenAi,
+            Text::ReferenceVideoMissingOpenAiKey,
             Text::MusicProviderName(Provider::ElevenLabs),
             Text::MusicProviderName(Provider::Gemini),
         ];
@@ -13187,6 +13203,9 @@ mod tests {
         texts.extend(bardo_domain::ResearchProvider::ALL.map(Text::ResearchProviderOption));
         texts.extend(
             bardo_domain::TranscriptionProvider::ALL.map(Text::TranscriptionProviderOption),
+        );
+        texts.extend(
+            bardo_domain::VideoAnalysisProvider::ALL.map(Text::VideoAnalysisProviderOption),
         );
         texts.extend(
             [

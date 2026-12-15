@@ -1,0 +1,5 @@
+HTTP/2 400 
+content-type: application/json
+x-request-id: req_audio
+
+{"error": {"message": "The decoded audio in this request is larger than 64 MiB.", "type": "invalid_request_error", "param": "input", "code": "audio_too_large"}}

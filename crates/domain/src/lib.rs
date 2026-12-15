@@ -158,6 +158,7 @@ mod transition;
 mod update;
 mod upload;
 mod video_analyst;
+mod video_reader;
 mod visual_style;
 mod voice;
 mod voice_sample;
@@ -616,7 +617,9 @@ pub use text::{
     GeneratedText, Stop, TextEffort, TextFormat, TextGenerator, TextImage, TextModel, TextRequest,
     TokenUsage,
 };
-pub use text_choice::{ResearchProvider, TextProvider, TranscriptionProvider};
+pub use text_choice::{
+    ResearchProvider, TextProvider, TranscriptionProvider, VideoAnalysisProvider,
+};
 pub use theme::{
     DEFAULT_LONG_CAP, DEFAULT_SHORT_CAP, Reason, SpendCap, Theme, ThemeFieldError, ThemeId,
     ThemeIdea, ThemeNotSuggested, ThemeRanking, ThemeRecord, ThemeRepository, ThemeStatus,
@@ -653,8 +656,11 @@ pub use upload::{
     UploadOutcome, UploadRun, UploadStatus, UploadedVideo, VideoState, VideoUpload, VideoUploader,
 };
 pub use video_analyst::{
-    AnalysisAnswer, AnalysisRequest, AnalysisSource, Excerpt, ProviderFile, ProviderFileRepository,
-    StagedSource, Staging, VideoAnalyst, VideoFile,
+    AnalysisAnswer, AnalysisRequest, AnalysisSource, AnalysisTurns, Excerpt, ProviderFile,
+    ProviderFileRepository, StagedSource, Staging, UnfollowedTurns, VideoAnalyst, VideoFile,
+};
+pub use video_reader::{
+    Crop, FramesRead, LocalVideo, ReadFrame, VideoReadError, VideoReader, WAV_BYTES_PER_SECOND,
 };
 pub use visual_style::{LearnedLook, StyleChoice, VideoLook, VisualStyle};
 pub use voice::{InvalidVoiceRef, Voice, VoiceCategory, VoiceLibrary, VoicePreviews, VoiceRef};
