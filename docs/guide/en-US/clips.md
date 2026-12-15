@@ -22,6 +22,17 @@ Clips are made through Higgsfield, Kling or Google, with your own key for each (
 
 The **motion prompt** says how the image moves: one camera move and at most one simple action of the subject. Claude writes one for each scene when it [plans the scenes](scenes.md#plan); scenes planned before that use their image prompt, marked **Same as the image prompt**. **Edit motion** changes it for the scene's next clip, and saving it empty goes back to Claude's.
 
+Under it, **Camera** says how the scene is shot, in four lines: **Position** (where the camera stands), **Lens**, **Move** and **The viewer learns** (what the shot tells). Claude fills them when it plans the scenes; scenes planned before show **Not set**. **Edit** on a line changes it, in a few words in English, and saving it empty leaves it to the picture. The clip's prompt carries them after the motion, so a change counts from the scene's next clip.
+
+<a id="references"></a>
+## What the clip sees
+
+The pictures a scene's image was drawn with (the cast's portraits, the product's photo, the place and the recurring objects) also go to the video model with the scene's clip, on the models whose providers document reference pictures: today Seedance 2.0, Seedance 2.0 Mini, Seedance 2.5 and Happy Wan on the Higgsfield plan. Each goes with one job in the clip's prompt (who the person is, what the place looks like, the product's exact look), followed by rules on continuity, what not to add and keeping everything the same from frame to frame. People go first, then the product, the place and the objects; past the model's limit the rest is left out. Every other model gets the scene's image and prompt as before.
+
+Happy Wan takes references only without a first frame: with references, the scene's image goes as the first of them, and the clip opens as close to it as the model can rather than exactly on it. A clip that must start or end on an exact frame (one that [starts from the scene before](#follow-on)) keeps its frames and goes without references on Happy Wan.
+
+**References**, beside the clip's length and model, lists the references sent with their jobs, and the ones left out with why. Handing them over is free; the clip costs what any clip of its model costs. An image drawn before Bardo kept this list sends the portraits it was drawn with that the cast still has.
+
 <a id="model"></a>
 ## Video model
 

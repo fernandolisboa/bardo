@@ -179,6 +179,7 @@ pub fn models() -> Vec<ClipModel> {
     CATALOG
         .iter()
         .map(|spec| ClipModel {
+            references: None,
             id: model_ref(spec.id),
             name: bardo_domain::ModelName::new(spec.name[0], spec.name[1], spec.name[2]),
             durations: durations(),

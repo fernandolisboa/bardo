@@ -61,6 +61,7 @@ mod chapters;
 mod claims_check;
 mod claude_code;
 mod clip;
+mod clip_reference;
 mod composition;
 mod connection;
 mod control_video;
@@ -261,6 +262,11 @@ pub use clip::{
     ClipRequest, ClipStatus, ClipStep, ClipSubmission, ClipVideo, CurrentClipModel, DraftFinal,
     GeneratedClip, LastFrame, RetiredClipModel, StagedImage, StagedVideo, StretchLimit, clip_shape,
     current_clip_model, no_clip_edit, no_draft_final, no_last_frame,
+};
+pub use clip_reference::{
+    ClipReference, ClipReferenceJob, ClipReferenceLimits, DrawnReference, ReferenceChoice,
+    ReferenceLeftOut, choose_clip_references, clip_prompt_with_references, reference_notes,
+    reference_notes_in,
 };
 pub use composition::{
     Bar, Body, COMPOSITION_FORMAT, COUNT, Composition, CompositionError, CompositionValue, Cue,
@@ -550,14 +556,15 @@ pub use runner::{
     UnknownRunnerRole, running_since,
 };
 pub use scene::{
-    CastDraft, CastKind, CastMember, CastRecord, ClipDraftOf, ComposeError, ComposedMarks,
-    MAX_CAST, MAX_CAST_NAME_CHARS, MAX_PLACES, MAX_PROPS, MAX_SCENE_OBJECTS, MAX_SCENE_PROPS,
-    MAX_SENTENCE_WORDS, NEIGHBOUR_LOOK_LEAD, NoPendingClip, NoPendingImage, NoScenes,
-    NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot, OtherText, PRODUCT_MOTION_RULE,
-    PRODUCT_REFERENCE_RULE, PaidPictures, Place, PlaceDraft, PlaceRecord, PlanDraft, PortraitsUsed,
-    ProductCheckError, ProductChecks, Scene, SceneClip, SceneDraft, SceneFieldError, SceneImage,
-    SceneObject, ScenePlan, ScenePlanId, ScenePlanRecord, ScenePlanRepository, ScenePrompt,
-    SceneRecord, SceneSetting, Sentence, scene_image_prompt, sentences,
+    CameraField, CastDraft, CastKind, CastMember, CastRecord, ClipDraftOf, ComposeError,
+    ComposedMarks, MAX_CAMERA_CHARS, MAX_CAST, MAX_CAST_NAME_CHARS, MAX_PLACES, MAX_PROPS,
+    MAX_SCENE_OBJECTS, MAX_SCENE_PROPS, MAX_SENTENCE_WORDS, NEIGHBOUR_LOOK_LEAD, NoPendingClip,
+    NoPendingImage, NoScenes, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot, OtherText,
+    PRODUCT_MOTION_RULE, PRODUCT_REFERENCE_RULE, PaidPictures, Place, PlaceDraft, PlaceRecord,
+    PlanDraft, PortraitsUsed, ProductCheckError, ProductChecks, Scene, SceneCamera, SceneClip,
+    SceneDraft, SceneFieldError, SceneImage, SceneObject, ScenePlan, ScenePlanId, ScenePlanRecord,
+    ScenePlanRepository, ScenePrompt, SceneRecord, SceneSetting, Sentence, scene_image_prompt,
+    sentences,
 };
 pub use scene_chat::{
     Applied, CHAT_HISTORY_MESSAGES, ChatApplyError, ChatEntry, ChatOption, ChatOptionKind,

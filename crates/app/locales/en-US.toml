@@ -1328,6 +1328,15 @@ slowed_hint = "The next clip is asked for a little shorter than its scene on pur
 motion_prompt = "Motion"
 motion_from_image = "Same as the image prompt"
 edit_motion = "Edit motion"
+camera = "Camera"
+camera_position = "Position"
+camera_lens = "Lens"
+camera_move = "Move"
+camera_learns = "The viewer learns"
+camera_not_set = "Not set"
+edit_camera = "Edit"
+camera_hint = "A few words, in English. Empty leaves it to the picture."
+references = "References"
 motion_hint = "How the image moves: subject, action, camera. Leave it empty to use the image prompt."
 record = "Clip · {seconds} s · {model}"
 stale = "Image changed"
@@ -3837,7 +3846,7 @@ body = "A clip animates a scene's image into a short video, as long as the scene
 
 [tour.clips.motion]
 title = "Motion"
-body = "How the image moves: one camera move and at most one simple action. Claude writes it with the scenes; edit it to change the next clip."
+body = "How the image moves: one camera move and at most one simple action, and under it the camera: position, lens, move and what the viewer learns. Claude writes them with the scenes; edit them to change the next clip."
 
 [tour.clips.model]
 title = "Video model"

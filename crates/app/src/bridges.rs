@@ -604,6 +604,9 @@ impl BridgeJob<'_> {
                 quote_micros: None,
                 sent_at: None,
                 cost: None,
+                references: Vec::new(),
+                left_out: Vec::new(),
+                opens_as_reference: false,
             });
             self.save_state(cx)?;
         }
@@ -633,6 +636,7 @@ impl BridgeJob<'_> {
             },
         };
         let request = ClipRequest {
+            references: Vec::new(),
             model: order.model.clone(),
             prompt: bridge.prompt(),
             image: StagedImage(staged),

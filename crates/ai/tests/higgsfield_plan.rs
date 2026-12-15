@@ -9,9 +9,9 @@ use bardo_ai::http::{HttpResponse, Method, TransportError};
 use bardo_ai::mcp::PROTOCOL_VERSION;
 use bardo_domain::{
     ApiKey, AspectRatio, ClipDurations, ClipFinalRequest, ClipGenerator, ClipHandle, ClipImage,
-    ClipRequest, ClipStatus, ConsentAnswer, ConsentRequest, Credits, DraftFinal, ImageFormat,
-    LastFrame, PlanConsentRequest, PlanSignIn, Provider, ProviderFailureKind, SecretText,
-    SignInContext, SignInFailureKind, StagedImage,
+    ClipReference, ClipReferenceJob, ClipReferenceLimits, ClipRequest, ClipStatus, ConsentAnswer,
+    ConsentRequest, Credits, DraftFinal, ImageFormat, LastFrame, PlanConsentRequest, PlanSignIn,
+    Provider, ProviderFailureKind, SecretText, SignInContext, SignInFailureKind, StagedImage,
 };
 use common::{Scripted, fixture};
 
@@ -49,6 +49,7 @@ fn bare(names: &[&str]) -> HiggsfieldPlan<Scripted> {
 
 fn request(model: &str) -> ClipRequest {
     ClipRequest {
+        references: Vec::new(),
         model: model.into(),
         prompt: PROMPT.into(),
         image: StagedImage(MEDIA.into()),
@@ -88,7 +89,7 @@ fn the_catalog_starts_with_kling_3_standard_and_names_the_plan() {
         models[0].durations,
         ClipDurations::Range { min: 3, max: 15 }
     );
-    assert_eq!(models.len(), 7);
+    assert_eq!(models.len(), 9);
     assert!(
         models
             .iter()
@@ -629,6 +630,7 @@ const LAST_MEDIA: &str = "5b1d9e0a-77c2-4f3e-8a1b-0c9d8e7f6a5b";
 /// `request` ending on another uploaded image.
 fn bridge(model: &str) -> ClipRequest {
     ClipRequest {
+        references: Vec::new(),
         last: Some(LastFrame {
             image: StagedImage(LAST_MEDIA.into()),
             frame: ClipImage {
@@ -655,6 +657,8 @@ fn every_plan_model_but_kling_2_6_ends_on_a_given_frame() {
             ("kling2_6".to_owned(), false),
             ("seedance_2_0/1080p".to_owned(), true),
             ("seedance_2_5/1080p".to_owned(), true),
+            ("seedance_2_0_mini/720p".to_owned(), true),
+            ("happy_wan/1080p".to_owned(), true),
             ("wan2_7/1080p".to_owned(), true),
             ("minimax_hailuo/2.3".to_owned(), true),
         ]
@@ -880,4 +884,162 @@ fn a_final_whose_answer_is_lost_may_have_started() {
         .submit_final(&key(), &final_of("seedance_2_5/1080p"), "41-2-2")
         .unwrap_err();
     assert_eq!(lost.kind, ProviderFailureKind::AnswerLost);
+}
+
+const REF_A: &str = "5b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+const REF_B: &str = "6c2a3b4c-5d6e-4f70-9a8b-0c1d2e3f4a5b";
+
+fn with_references(model: &str, staged: &[&str]) -> ClipRequest {
+    ClipRequest {
+        references: staged
+            .iter()
+            .enumerate()
+            .map(|(n, id)| ClipReference {
+                job: ClipReferenceJob::Person,
+                name: format!("person {n}"),
+                image: StagedImage((*id).into()),
+            })
+            .collect(),
+        ..request(model)
+    }
+}
+
+#[test]
+fn only_the_models_that_document_references_take_them_within_their_limits() {
+    let limits: Vec<(String, Option<ClipReferenceLimits>)> = plan(&[])
+        .models()
+        .into_iter()
+        .map(|model| (model.id.model().to_owned(), model.references))
+        .collect();
+    let of = |id: &str| limits.iter().find(|(model, _)| model == id).unwrap().1;
+    let with_frames = |images| {
+        Some(ClipReferenceLimits {
+            images,
+            with_frames: true,
+        })
+    };
+    assert_eq!(of("seedance_2_5/1080p"), with_frames(30));
+    assert_eq!(of("seedance_2_0/1080p"), with_frames(9));
+    assert_eq!(of("seedance_2_0_mini/720p"), with_frames(9));
+    assert_eq!(
+        of("happy_wan/1080p"),
+        Some(ClipReferenceLimits {
+            images: 50,
+            with_frames: false
+        })
+    );
+    for model in [
+        DEFAULT_MODEL,
+        "kling3_0/pro",
+        "kling2_6",
+        "wan2_7/1080p",
+        "minimax_hailuo/2.3",
+    ] {
+        assert_eq!(of(model), None, "{model}");
+    }
+}
+
+#[test]
+fn references_follow_the_first_frame_as_image_references() {
+    let adapter = plan(&["submitted", "submitted"]);
+    adapter
+        .submit(
+            &key(),
+            &with_references("seedance_2_5/1080p", &[REF_A, REF_B]),
+            "1",
+        )
+        .unwrap();
+    // The draft tier takes its model's references.
+    adapter
+        .submit(&key(), &with_references("seedance_2_5/480p", &[REF_A]), "2")
+        .unwrap();
+    let calls = tool_calls(&adapter);
+    let medias = calls[0].1["requests"][0]["params"]["medias"]
+        .as_array()
+        .unwrap()
+        .clone();
+    let roles: Vec<(&str, &str)> = medias
+        .iter()
+        .map(|media| {
+            (
+                media["role"].as_str().unwrap(),
+                media["value"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        roles,
+        [
+            ("start_image", MEDIA),
+            ("image_references", REF_A),
+            ("image_references", REF_B)
+        ]
+    );
+    assert_eq!(
+        calls[1].1["requests"][0]["params"]["medias"][1]["value"],
+        REF_A
+    );
+}
+
+#[test]
+fn happy_wan_opens_on_the_scene_picture_as_its_first_reference() {
+    let adapter = plan(&["submitted", "submitted"]);
+    adapter
+        .submit(&key(), &with_references("happy_wan/1080p", &[REF_A]), "1")
+        .unwrap();
+    adapter
+        .submit(&key(), &request("happy_wan/1080p"), "2")
+        .unwrap();
+    let calls = tool_calls(&adapter);
+    let params = &calls[0].1["requests"][0]["params"];
+    assert_eq!(params["model"], "happy_wan");
+    assert_eq!(params["resolution"], "1080p");
+    assert_eq!(params["generate_audio"], false);
+    let medias = params["medias"].as_array().unwrap();
+    assert_eq!(medias.len(), 2);
+    assert!(
+        medias
+            .iter()
+            .all(|media| media["role"] == "image_references")
+    );
+    assert_eq!(medias[0]["value"], MEDIA, "the scene's picture first");
+    // Without references, the scene's picture is its first frame as before.
+    assert_eq!(
+        calls[1].1["requests"][0]["params"]["medias"][0]["role"],
+        "start_image"
+    );
+    // A lost answer is still found by the scene's picture.
+    let page = serde_json::json!({ "items": [{ "id": JOB, "params": params }] });
+    assert_eq!(
+        bardo_ai::higgsfield_plan::find_generation(&page, MEDIA).as_deref(),
+        Some(JOB)
+    );
+}
+
+#[test]
+fn references_a_model_does_not_take_are_never_sent() {
+    let adapter = plan(&[]);
+    let refused = adapter
+        .submit(&key(), &with_references(DEFAULT_MODEL, &[REF_A]), "1")
+        .unwrap_err();
+    assert_eq!(refused.kind, ProviderFailureKind::NotAllowed);
+    assert!(
+        refused.detail.contains("takes no reference pictures"),
+        "{refused:?}"
+    );
+    let many: Vec<&str> = std::iter::repeat_n(REF_A, 9).collect();
+    let refused = adapter
+        .submit(&key(), &with_references("seedance_2_0/1080p", &many), "1")
+        .unwrap_err();
+    assert!(
+        refused.detail.contains("fewer"),
+        "nine and the first frame: {refused:?}"
+    );
+    let mut beside_frames = with_references("happy_wan/1080p", &[REF_A]);
+    beside_frames.last = bridge("happy_wan/1080p").last;
+    let refused = adapter.submit(&key(), &beside_frames, "1").unwrap_err();
+    assert!(refused.detail.contains("beside its frames"), "{refused:?}");
+    let not_uploaded = with_references("seedance_2_5/1080p", &["inline"]);
+    assert!(adapter.submit(&key(), &not_uploaded, "1").is_err());
+    assert!(adapter.transport().sent().is_empty());
 }

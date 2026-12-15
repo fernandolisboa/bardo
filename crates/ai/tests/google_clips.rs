@@ -40,6 +40,7 @@ fn clips(answers: &[&str]) -> GoogleClips<Scripted> {
 
 fn request(model: &str, seconds: u32) -> ClipRequest {
     ClipRequest {
+        references: Vec::new(),
         model: model.into(),
         prompt: "Slow push in on the launch pad, steam rising.".into(),
         image: StagedImage("inline".into()),
@@ -168,6 +169,7 @@ fn nothing_is_staged_ahead_of_the_submission() {
 #[test]
 fn a_vertical_first_frame_asks_for_a_vertical_clip() {
     let vertical = ClipRequest {
+        references: Vec::new(),
         aspect: AspectRatio::Vertical,
         ..request(DEFAULT_MODEL, 6)
     };
@@ -604,6 +606,7 @@ fn omni_ends_on_no_given_frame_and_a_last_frame_is_never_sent() {
     let adapter = clips(&[]);
     assert!(adapter.models().iter().all(|model| !model.ends_on_frame));
     let bridge = ClipRequest {
+        references: Vec::new(),
         last: Some(LastFrame {
             image: StagedImage("inline".into()),
             frame: ClipImage {

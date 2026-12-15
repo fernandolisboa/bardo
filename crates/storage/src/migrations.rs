@@ -135,6 +135,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0131_google_route.sql"),
     include_str!("../migrations/0132_clip_drafts.sql"),
     include_str!("../migrations/0133_video_analysis_provider.sql"),
+    include_str!("../migrations/0134_clip_references.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's

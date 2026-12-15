@@ -246,6 +246,15 @@ video_seconds = "0.147"
 [higgsfield-plan."upscale/topaz-1080p"]
 video_seconds = "0.08"
 
+# Added with clip references (#605), from the server's estimate on
+# 2026-12-15 (10 seconds, 9:16, no sound): Seedance 2.0 Mini at 720p is 10
+# credits, Happy Wan at 1080p 40.
+[higgsfield-plan."seedance_2_0_mini/720p"]
+video_seconds = "0.049"
+
+[higgsfield-plan."happy_wan/1080p"]
+video_seconds = "0.196"
+
 [higgsfield-plan."wan2_7/1080p"]
 video_seconds = "0.1225"
 

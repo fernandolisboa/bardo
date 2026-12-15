@@ -30,10 +30,11 @@ use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, ClipDraftTier, ClipDurations, ClipFinalRequest, ClipGenerator, ClipHandle, ClipImage,
-    ClipModel, ClipModelRef, ClipRequest, ClipStatus, ClipSubmission, ConsentAnswer,
-    ConsentRequest, Credits, DraftFinal, GeneratedClip, PlanAccount, PlanConsentRequest, PlanGrant,
-    PlanSession, PlanSignIn, Provider, ProviderFailure, ProviderFailureKind, SecretText,
-    SignInContext, SignInFailure, SignInFailureKind, StagedImage, TokenGrant,
+    ClipModel, ClipModelRef, ClipReferenceLimits, ClipRequest, ClipStatus, ClipSubmission,
+    ConsentAnswer, ConsentRequest, Credits, DraftFinal, GeneratedClip, PlanAccount,
+    PlanConsentRequest, PlanGrant, PlanSession, PlanSignIn, Provider, ProviderFailure,
+    ProviderFailureKind, SecretText, SignInContext, SignInFailure, SignInFailureKind, StagedImage,
+    TokenGrant,
 };
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -82,6 +83,10 @@ struct Spec {
     ends_on_frame: bool,
     /// Its cheap draft tier (#604), where the model has one.
     draft: Option<DraftSpec>,
+    /// How it takes reference pictures (#605), as the server's
+    /// `models_explore` documents its `image_references` role (read on
+    /// 2026-12-15); `None` for a model with no such role.
+    references: Option<ClipReferenceLimits>,
 }
 
 /// A model's draft tier through the plan (#604): the same model at 480p,
@@ -113,6 +118,7 @@ const CATALOG: &[Spec] = &[
         fixed: || json!({ "mode": "std", "sound": "off" }),
         ends_on_frame: true,
         draft: None,
+        references: None,
     },
     Spec {
         id: "kling3_0/pro",
@@ -122,6 +128,7 @@ const CATALOG: &[Spec] = &[
         fixed: || json!({ "mode": "pro", "sound": "off" }),
         ends_on_frame: true,
         draft: None,
+        references: None,
     },
     Spec {
         id: "kling2_6",
@@ -131,6 +138,7 @@ const CATALOG: &[Spec] = &[
         fixed: || json!({ "sound": false }),
         ends_on_frame: false,
         draft: None,
+        references: None,
     },
     Spec {
         id: "seedance_2_0/1080p",
@@ -149,6 +157,11 @@ const CATALOG: &[Spec] = &[
             way: DraftFinal::Upscale,
             final_model: UPSCALE_MODEL,
             lifetime: None,
+        }),
+        // At most 9 pictures across references and frames.
+        references: Some(ClipReferenceLimits {
+            images: 9,
+            with_frames: true,
         }),
     },
     Spec {
@@ -175,6 +188,44 @@ const CATALOG: &[Spec] = &[
             final_model: "seedance_2_5/1080p",
             lifetime: Some(SEEDANCE_DRAFT_LIFETIME),
         }),
+        // Omni reference: at most 30 pictures across references and frames.
+        references: Some(ClipReferenceLimits {
+            images: 30,
+            with_frames: true,
+        }),
+    },
+    // Seedance 2.0's budget variant (#605): 480p or 720p, 10 credits for
+    // 10 seconds at 720p (the server's estimate on 2026-12-15), the same
+    // references as Seedance 2.0.
+    Spec {
+        id: "seedance_2_0_mini/720p",
+        model: "seedance_2_0_mini",
+        name: ["Seedance", "2.0", "Mini"],
+        durations: || ClipDurations::Range { min: 4, max: 15 },
+        fixed: || json!({ "resolution": "720p", "generate_audio": false }),
+        ends_on_frame: true,
+        draft: None,
+        references: Some(ClipReferenceLimits {
+            images: 9,
+            with_frames: true,
+        }),
+    },
+    // Happy Wan (#605): up to 50 reference pictures, but a first frame
+    // only without them (a request with references opens on the scene's
+    // picture given as the first one). 40 credits for 10 seconds at 1080p
+    // (the server's estimate on 2026-12-15).
+    Spec {
+        id: "happy_wan/1080p",
+        model: "happy_wan",
+        name: ["Happy Wan", "", ""],
+        durations: || ClipDurations::Range { min: 2, max: 15 },
+        fixed: || json!({ "mode": "generate", "resolution": "1080p", "generate_audio": false }),
+        ends_on_frame: true,
+        draft: None,
+        references: Some(ClipReferenceLimits {
+            images: 50,
+            with_frames: false,
+        }),
     },
     Spec {
         id: "wan2_7/1080p",
@@ -184,6 +235,7 @@ const CATALOG: &[Spec] = &[
         fixed: || json!({ "resolution": "1080p" }),
         ends_on_frame: true,
         draft: None,
+        references: None,
     },
     Spec {
         id: "minimax_hailuo/2.3",
@@ -193,6 +245,7 @@ const CATALOG: &[Spec] = &[
         fixed: || json!({ "variant": "minimax-2.3", "resolution": "768" }),
         ends_on_frame: true,
         draft: None,
+        references: None,
     },
 ];
 
@@ -233,6 +286,7 @@ pub fn models() -> Vec<ClipModel> {
                 final_model: model_ref(draft.final_model),
                 lifetime: draft.lifetime,
             }),
+            references: spec.references,
         })
         .collect()
 }
@@ -241,11 +295,27 @@ pub fn models() -> Vec<ClipModel> {
 /// fixed ones. Credits only: the plan's free-trial allowance is never
 /// spent without the user asking, and leaving the field out makes the
 /// server ask instead of starting. `None` for a model the plan does not
-/// offer here, or a last frame to a model that takes none.
+/// offer here, a last frame to a model that takes none, or references
+/// the model does not take as they come (#605): to a model without
+/// references, past its limit, or beside a last frame to one that takes
+/// references only without frames.
 pub fn clip_params(request: &ClipRequest) -> Option<Value> {
     let (spec, fixed) = request_spec(&request.model)?;
     if request.last.is_some() && !spec.ends_on_frame {
         return None;
+    }
+    let references = &request.references;
+    if !references.is_empty() {
+        let limits = spec.references?;
+        let frames = match limits.with_frames {
+            true => 1 + usize::from(request.last.is_some()),
+            false if request.last.is_some() => return None,
+            // The scene's picture goes as the first reference.
+            false => 1,
+        };
+        if references.len() + frames > usize::from(limits.images) {
+            return None;
+        }
     }
     let mut params: Map<String, Value> = fixed.as_object().cloned().unwrap_or_default();
     let prompt: String = request.prompt.chars().take(MAX_PROMPT_CHARS).collect();
@@ -253,9 +323,17 @@ pub fn clip_params(request: &ClipRequest) -> Option<Value> {
     params.insert("prompt".into(), json!(prompt));
     params.insert("duration".into(), json!(request.seconds));
     params.insert("aspect_ratio".into(), json!(request.aspect.code()));
-    let mut medias = vec![json!({ "role": "start_image", "value": request.image.0 })];
+    let opening_as_reference =
+        !references.is_empty() && spec.references.is_some_and(|limits| !limits.with_frames);
+    let mut medias = match opening_as_reference {
+        true => vec![json!({ "role": "image_references", "value": request.image.0 })],
+        false => vec![json!({ "role": "start_image", "value": request.image.0 })],
+    };
     if let Some(last) = &request.last {
         medias.push(json!({ "role": "end_image", "value": last.image.0 }));
+    }
+    for reference in references {
+        medias.push(json!({ "role": "image_references", "value": reference.image.0 }));
     }
     params.insert("medias".into(), Value::Array(medias));
     params.insert("use_unlim".into(), json!(false));
@@ -322,7 +400,32 @@ fn submit_params(request: &ClipRequest) -> Result<Value, ProviderFailure> {
     if !is_uuid(&request.image.0) {
         return Err(unexpected("the scene's image was not uploaded"));
     }
+    if request
+        .references
+        .iter()
+        .any(|reference| !is_uuid(&reference.image.0))
+    {
+        return Err(unexpected("a reference picture was not uploaded"));
+    }
     let params = clip_params(request).ok_or_else(|| match request_spec(&request.model) {
+        Some((spec, _)) if !request.references.is_empty() => {
+            let refused = |why: &str| {
+                ProviderFailure::new(
+                    ProviderFailureKind::NotAllowed,
+                    format!("{} {why}", request.model),
+                )
+            };
+            match spec.references {
+                None => refused("takes no reference pictures"),
+                Some(_) if request.last.is_some() && !spec.ends_on_frame => {
+                    bardo_domain::no_last_frame(&request.model)
+                }
+                Some(limits) if request.last.is_some() && !limits.with_frames => {
+                    refused("takes no reference pictures beside its frames")
+                }
+                Some(_) => refused("takes fewer reference pictures"),
+            }
+        }
         Some(_) => bardo_domain::no_last_frame(&request.model),
         None => ProviderFailure::new(
             ProviderFailureKind::NotAllowed,

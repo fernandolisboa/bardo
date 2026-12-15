@@ -1328,6 +1328,15 @@ slowed_hint = "O próximo clipe é pedido um pouco mais curto que a cena de prop
 motion_prompt = "Movimento"
 motion_from_image = "Igual ao prompt de imagem"
 edit_motion = "Editar movimento"
+camera = "Câmera"
+camera_position = "Posição"
+camera_lens = "Lente"
+camera_move = "Movimento"
+camera_learns = "O que o espectador entende"
+camera_not_set = "Não definido"
+edit_camera = "Editar"
+camera_hint = "Poucas palavras, em inglês. Vazio deixa por conta da imagem."
+references = "Referências"
 motion_hint = "Como a imagem se move: sujeito, ação, câmera. Deixe vazio para usar o prompt de imagem."
 record = "Clipe · {seconds} s · {model}"
 stale = "Imagem mudou"
@@ -3836,7 +3845,7 @@ body = "Um clipe anima a imagem de uma cena num vídeo curto, com a duração da
 
 [tour.clips.motion]
 title = "Movimento"
-body = "Como a imagem se move: um movimento de câmera e no máximo uma ação simples. O Claude o escreve com as cenas; edite-o para mudar o próximo clipe."
+body = "Como a imagem se move: um movimento de câmera e no máximo uma ação simples, e embaixo a câmera: posição, lente, movimento e o que o espectador entende. O Claude escreve tudo com as cenas; edite para mudar o próximo clipe."
 
 [tour.clips.model]
 title = "Modelo de vídeo"
