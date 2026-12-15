@@ -160,8 +160,13 @@ fn render(a: Args) -> Result<()> {
                 let (cam, tris) = channels[i % workers]
                     .recv()
                     .context("a sampler stopped")??;
-                let mut rgb = Vec::new();
-                gpu.frame(&cam, &tris, &mut rgb)?;
+                if let Some(rgb) = gpu.frame(&cam, &tris)?
+                    && to_writer.send(rgb).is_err()
+                {
+                    break;
+                }
+            }
+            for rgb in gpu.finish()? {
                 if to_writer.send(rgb).is_err() {
                     break;
                 }

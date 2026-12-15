@@ -26,7 +26,18 @@ pub struct Gpu {
     main_group: wgpu::BindGroup,
     shadow_group: wgpu::BindGroup,
     mesh: Option<wgpu::Buffer>,
-    readback: wgpu::Buffer,
+    ring: Vec<Slot>,
+    next: usize,
+}
+
+/// Frames kept in flight, as the reference's four staging textures.
+const RING: usize = 4;
+
+type Mapped = std::sync::mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>;
+
+struct Slot {
+    buffer: wgpu::Buffer,
+    pending: Option<(wgpu::SubmissionIndex, Mapped)>,
 }
 
 impl Gpu {
@@ -167,12 +178,17 @@ impl Gpu {
         let main_group = group(&main_constants);
         let shadow_group = group(&shadow_constants);
         let padded_row = (width * 4).div_ceil(256) * 256;
-        let readback = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("readback"),
-            size: padded_row as u64 * height as u64,
-            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-            mapped_at_creation: false,
-        });
+        let ring = (0..RING)
+            .map(|_| Slot {
+                buffer: device.create_buffer(&wgpu::BufferDescriptor {
+                    label: Some("readback"),
+                    size: padded_row as u64 * height as u64,
+                    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                    mapped_at_creation: false,
+                }),
+                pending: None,
+            })
+            .collect();
         Ok(Gpu {
             color_view: color.create_view(&Default::default()),
             depth_view: depth.create_view(&Default::default()),
@@ -190,12 +206,20 @@ impl Gpu {
             main_group,
             shadow_group,
             mesh: None,
-            readback,
+            ring,
+            next: 0,
         })
     }
 
-    /// Draws one frame and copies it into `rgb` (width × height × 3).
-    pub fn frame(&mut self, cam: &Constants, tris: &[Triangle], rgb: &mut Vec<u8>) -> Result<()> {
+    /// Draws one frame. Up to `RING` frames stay in flight: once the ring
+    /// is full, each call returns the oldest frame (width × height × 3 RGB).
+    pub fn frame(&mut self, cam: &Constants, tris: &[Triangle]) -> Result<Option<Vec<u8>>> {
+        let slot = self.next % RING;
+        let done = if self.ring[slot].pending.is_some() {
+            Some(self.collect(slot)?)
+        } else {
+            None
+        };
         let bytes: &[u8] = bytemuck::cast_slice(tris);
         if !bytes.is_empty()
             && self
@@ -275,7 +299,7 @@ impl Gpu {
                 aspect: wgpu::TextureAspect::All,
             },
             wgpu::TexelCopyBufferInfo {
-                buffer: &self.readback,
+                buffer: &self.ring[slot].buffer,
                 layout: wgpu::TexelCopyBufferLayout {
                     offset: 0,
                     bytes_per_row: Some(self.padded_row),
@@ -288,27 +312,57 @@ impl Gpu {
                 depth_or_array_layers: 1,
             },
         );
-        self.queue.submit([enc.finish()]);
-        // One frame at a time: submit, wait, read. The reference keeps four
-        // frames in flight (a ring of staging textures); this port does not,
-        // so its times on a real graphics card are on the slow side.
-        let slice = self.readback.slice(..);
+        let index = self
+            .queue
+            .submit([enc.finish()])
+            .context("the frame was not submitted")?;
         let (tx, rx) = std::sync::mpsc::channel();
-        slice.map_async(wgpu::MapMode::Read, move |r| {
-            let _ = tx.send(r);
-        });
+        self.ring[slot]
+            .buffer
+            .slice(..)
+            .map_async(wgpu::MapMode::Read, move |r| {
+                let _ = tx.send(r);
+            });
+        self.ring[slot].pending = Some((index, rx));
+        self.next += 1;
+        Ok(done)
+    }
+
+    /// The frames still in flight, oldest first.
+    pub fn finish(&mut self) -> Result<Vec<Vec<u8>>> {
+        let mut out = vec![];
+        for k in 0..RING {
+            let slot = (self.next + k) % RING;
+            if self.ring[slot].pending.is_some() {
+                out.push(self.collect(slot)?);
+            }
+        }
+        Ok(out)
+    }
+
+    fn collect(&mut self, slot: usize) -> Result<Vec<u8>> {
+        let (index, mapped) = self.ring[slot]
+            .pending
+            .take()
+            .context("no frame in this slot")?;
         self.device
-            .poll(wgpu::PollType::wait_indefinitely())
+            .poll(wgpu::PollType::Wait {
+                submission_index: Some(index),
+                timeout: None,
+            })
             .context("waiting for the frame")?;
-        rx.recv()
+        mapped
+            .recv()
             .context("the frame was never mapped")?
             .map_err(|e| anyhow::anyhow!("reading the frame back: {e:?}"))?;
+        let buffer = &self.ring[slot].buffer;
+        let (w, h) = (self.width as usize, self.height as usize);
+        let mut rgb = vec![0; w * h * 3];
         {
-            let data = slice
+            let data = buffer
+                .slice(..)
                 .get_mapped_range()
                 .map_err(|e| anyhow::anyhow!("{e:?}"))?;
-            let (w, h) = (self.width as usize, self.height as usize);
-            rgb.resize(w * h * 3, 0);
             for y in 0..h {
                 let row = &data[y * self.padded_row as usize..][..w * 4];
                 let out = &mut rgb[y * w * 3..][..w * 3];
@@ -317,7 +371,7 @@ impl Gpu {
                 }
             }
         }
-        self.readback.unmap();
-        Ok(())
+        buffer.unmap();
+        Ok(rgb)
     }
 }
