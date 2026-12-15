@@ -139,6 +139,16 @@ fn production_choices(bardo: &Bardo) -> SearchableVec<Choice<ProductionMode>> {
     }))
 }
 
+/// Whether scene clips start as drafts (#604): off first, as before drafts.
+const CLIP_DRAFTS: [bool; 2] = [false, true];
+
+fn clip_drafts_choices(bardo: &Bardo) -> SearchableVec<Choice<bool>> {
+    SearchableVec::new(CLIP_DRAFTS.map(|value| Choice {
+        value,
+        title: tr(bardo, Text::ClipDraftsName(value)),
+    }))
+}
+
 fn clip_fit_choices(bardo: &Bardo) -> SearchableVec<Choice<ClipFit>> {
     SearchableVec::new(ClipFit::ALL.map(|value| Choice {
         value,
@@ -293,6 +303,8 @@ pub struct ChannelsScreen {
     production: ChoiceSelect<ProductionMode>,
     style: ChoiceSelect<StyleChoice>,
     clip_fit: ChoiceSelect<ClipFit>,
+    /// Drafts first for scene clips (#604).
+    clip_drafts: ChoiceSelect<bool>,
     stretch_limit: ChoiceSelect<StretchLimit>,
     transition: ChoiceSelect<TransitionKind>,
     transition_length: ChoiceSelect<u32>,
@@ -390,6 +402,11 @@ impl ChannelsScreen {
             let selected = index_of(&ClipFit::ALL, &defaults.clip_fit);
             SelectState::new(clip_fits, selected, window, cx)
         });
+        let clip_drafts_list = clip_drafts_choices(bardo.read(cx));
+        let clip_drafts = cx.new(|cx| {
+            let selected = index_of(&CLIP_DRAFTS, &defaults.clip_drafts);
+            SelectState::new(clip_drafts_list, selected, window, cx)
+        });
         let stretch_limits = stretch_limit_choices(bardo.read(cx));
         let stretch_limit = cx.new(|cx| {
             let all: Vec<StretchLimit> = StretchLimit::choices().collect();
@@ -474,6 +491,7 @@ impl ChannelsScreen {
             production,
             style,
             clip_fit,
+            clip_drafts,
             stretch_limit,
             transition,
             transition_length,
@@ -533,6 +551,7 @@ impl ChannelsScreen {
         let productions = production_choices(bardo);
         let styles = style_choices(bardo);
         let clip_fits = clip_fit_choices(bardo);
+        let clip_drafts = clip_drafts_choices(bardo);
         let stretch_limits = stretch_limit_choices(bardo);
         let motions = motion_choices(bardo);
         let strengths = motion_strength_choices(bardo);
@@ -612,6 +631,13 @@ impl ChannelsScreen {
         self.clip_fit.update(cx, |select, cx| {
             let selected = select.selected_value().copied();
             select.set_items(clip_fits, window, cx);
+            if let Some(value) = selected {
+                select.set_selected_value(&value, window, cx);
+            }
+        });
+        self.clip_drafts.update(cx, |select, cx| {
+            let selected = select.selected_value().copied();
+            select.set_items(clip_drafts, window, cx);
             if let Some(value) = selected {
                 select.set_selected_value(&value, window, cx);
             }
@@ -1010,6 +1036,9 @@ impl ChannelsScreen {
         self.clip_fit.update(cx, |select, cx| {
             select.set_selected_value(&draft.clip_fit, window, cx)
         });
+        self.clip_drafts.update(cx, |select, cx| {
+            select.set_selected_value(&draft.clip_drafts, window, cx)
+        });
         // A limit between two of the menu's (from a settings file) shows
         // as the nearest one.
         let limit = StretchLimit::choices()
@@ -1182,6 +1211,12 @@ impl ChannelsScreen {
                 .unwrap_or_default(),
             clip_fit: self
                 .clip_fit
+                .read(cx)
+                .selected_value()
+                .copied()
+                .unwrap_or_default(),
+            clip_drafts: self
+                .clip_drafts
                 .read(cx)
                 .selected_value()
                 .copied()
@@ -1579,6 +1614,17 @@ impl ChannelsScreen {
                                 guide::refs::CHANNELS_DEFAULTS,
                             ))
                             .wide(),
+                    )
+                    .field(
+                        FormField::new(
+                            tr(bardo, Text::ChannelClipDrafts),
+                            kit::select(&self.clip_drafts),
+                        )
+                        .info(info(
+                            "channel-clip-drafts-info",
+                            Text::ChannelClipDraftsHint,
+                            guide::refs::CHANNELS_CLIP_DRAFTS,
+                        )),
                     )
                     .field(
                         FormField::new(

@@ -267,6 +267,9 @@ impl BridgePayload {
             edit: None,
             follows: false,
             ends_on_image: false,
+            draft: false,
+            finish: None,
+            priced_as: None,
         }
     }
 }

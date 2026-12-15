@@ -184,6 +184,7 @@ pub fn models() -> Vec<ClipModel> {
             durations: durations(),
             // Omni takes no frame to end on.
             ends_on_frame: false,
+            draft: None,
         })
         .collect()
 }

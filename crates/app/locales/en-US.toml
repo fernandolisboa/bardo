@@ -145,6 +145,8 @@ clip_fit_hint = "Some video models only make set lengths, such as 5 or 10 second
 stretch_limit = "Stretch a clip by up to"
 stretch_limit_hint = "How much longer than its own length a clip may play when it is slowed to fit its scene. A higher limit saves more and slows more: at 40%, a clip plays no slower than about 70% of its speed; at 100%, at half speed. The higher the limit, the more the slow motion shows, on fast movement first. Clips already made keep the limit they were made under."
 stretch_limit_choice = "{percent}% · a 10 s clip covers up to {seconds}"
+clip_drafts = "Scene clips"
+clip_drafts_hint = "With \"A 480p draft first\", a scene's clip is made as a cheap 480p draft where its video model has one (Seedance 2.0 and 2.5 on the Higgsfield plan). You review it, and only then pay for its final, which keeps the draft you approved: Seedance 2.5 finishes its own draft at 1080p, and Seedance 2.0's draft is upscaled to 1080p. The final is never a new generation unless you ask for one. Models without a draft tier make their clips as before. Clips already made stay as they are."
 style = "Visual style"
 style_hint = "How this channel's videos are drawn: a photograph, a cartoon, manga, clay and so on. Bardo adds the style to every scene image, every cast portrait and the thumbnail's background, so every image is asked for the same look. \"From the channel's notes\" takes the look from the aesthetic notes instead, as Claude reads them. Each project can pick another; the ones that do not follow this choice when it changes."
 transition = "Default transition"
@@ -311,6 +313,10 @@ chalkboard = "Chalkboard"
 [clip_fit]
 stretch = "Shorter clip, slowed to fit"
 cover = "Always cover the scene"
+
+[clip_drafts]
+off = "Final clips straight away"
+on = "A 480p draft first"
 
 [production_mode]
 economy = "Economy"
@@ -1331,6 +1337,17 @@ pending_title = "New clip to review"
 pending_hint = "Play it first. Using it replaces the scene's current clip or still image."
 accept = "Use new clip"
 reject = "Discard"
+animate_draft = "Animate as a draft"
+animate_full = "Full resolution instead"
+animate_full_hint = "Skips the draft: a new clip at the model's own resolution, at its full price. It is a new generation, so the motion and acting change from any draft before it."
+plan_draft = "Next clip: a {seconds} s draft at {resolution} · {price} · full resolution {full}"
+draft_tag = "Draft"
+make_final = "Make the final · {price}"
+make_final_unpriced = "Make the final"
+final_finishes_hint = "The model finishes this draft at 1080p from the draft's own request: the same motion, sharper. Nothing is generated again. The final waits for review beside the draft."
+final_upscale_hint = "This draft is upscaled to 1080p by Topaz: the very same frames, sharper. Nothing is generated again. The price is an estimate until a real upscale is measured. The final waits for review beside the draft."
+draft_expired = "Too old for its model to finish: make a new clip"
+final_unavailable = "Its model no longer makes finals of drafts"
 
 [scenes.follow_on]
 label = "Start from the previous scene"
@@ -1371,6 +1388,7 @@ missing_higgsfield_key = "Save a Higgsfield key under Settings to animate scenes
 missing_higgsfield_plan = "Sign in to your Higgsfield plan under Settings to animate scenes with it."
 missing_kling_key = "Save a Kling key under Settings to animate scenes with Kling."
 no_image_to_animate = "Generate this scene's image first; the clip animates it."
+no_draft_final = "This clip has no final to make: it is not a draft, its model no longer makes finals, or the draft is too old to finish."
 nothing_to_animate = "Every scene with an image already has a clip or one on the way."
 clip_model_not_offered = "That video model is no longer offered. Pick another one."
 clip_not_editable = "Editing this clip needs a Gemini key and a readable clip of 3 to 15 seconds, framed 16:9 or 9:16."
@@ -3823,6 +3841,10 @@ body = "Each scene uses the channel's video model unless you pick another one fo
 [tour.clips.review]
 title = "Review a new clip"
 body = "A new clip waits beside the current one; play it before you use it. A scene without a clip keeps its still image, and Use the still image goes back to it. In an ad, a scene of the product in use is animated once you checked its picture, and its clip plays in the cut once you checked that the product stays the same."
+
+[tour.clips.drafts]
+title = "Draft first, then the final"
+body = "When the channel asks for drafts, a model that offers them makes the scene's clip at 480p first, for a fraction of the price. Once you like it, Make the final turns that draft into the full clip, by the model's own finishing or an upscale, never a new generation. Full resolution instead makes a new full clip and says so. Costs lists drafts and finals apart."
 
 [tour.clips.follow-on]
 title = "Start from the previous scene"

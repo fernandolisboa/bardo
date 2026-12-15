@@ -32,6 +32,18 @@ Each scene uses the video's default model unless you pick another one for it und
 
 A new clip waits beside the current one as **New clip to review**. **Play** it first, then **Use new clip** or **Discard**. A scene's clip shows its length and model; **Use the still image** drops the clip and goes back to the image. When the scene's image changes after its clip was made, the clip is marked **Image changed**.
 
+<a id="drafts"></a>
+## Drafts and finals
+
+When the channel's **Scene clips** is **A 480p draft first** ([Channels](channels.md#clip-drafts)) and the scene's video model has a draft tier, the scene's clip is made as a cheap 480p draft: the button reads **Animate as a draft**, and the line under the model gives the draft's price beside the full clip's. Today the models with a draft tier are Seedance 2.0 and Seedance 2.5 on the Higgsfield plan; every other model makes its clips as before.
+
+Review the draft as any new clip and use it: it plays in the cut, marked **Draft**. Then **Make the final**, with its price on the button, pays for the final, which keeps the draft you approved and never generates the clip again:
+
+- **Seedance 2.5** finishes its own draft at 1080p from the draft's own request: the same motion, sharper. It does so within seven days of the draft; an older draft shows **Too old for its model to finish**.
+- **Seedance 2.0** cannot finish its drafts, so the draft is upscaled to 1080p by Topaz: the very same frames. Higgsfield does not price an upscale before it runs, so its price is an estimate until a real upscale is measured.
+
+The final waits for review beside the draft, like any new clip. **Full resolution instead** skips the draft and makes a new clip at the model's own resolution, at its full price: a new generation, so the motion and acting change. Costs lists drafts and finals apart. Clips made before you turned drafts on stay as they are.
+
 <a id="follow-on"></a>
 ## Starting from the scene before
 

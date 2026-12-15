@@ -227,6 +227,25 @@ video_seconds = "0.049"
 [higgsfield-plan."seedance_2_0/1080p"]
 video_seconds = "0.588"
 
+[higgsfield-plan."seedance_2_5/1080p"]
+video_seconds = "0.784"
+
+# Drafts and finals of scene clips (#604), from the server's estimate on
+# 2026-12-15 (10 seconds, 9:16, no sound): a 480p draft of Seedance 2.0 or
+# 2.5 is 30 credits. Seedance 2.5 finishes its draft at its 1080p price
+# above. Seedance 2.0's final is Topaz's upscale of the draft, which the
+# server does not price before running: this is an estimate (Topaz's
+# 1080p upscale at the dearest reseller's list price, US$ 0.08 a second)
+# until a measured run replaces it.
+[higgsfield-plan."seedance_2_0/480p"]
+video_seconds = "0.147"
+
+[higgsfield-plan."seedance_2_5/480p"]
+video_seconds = "0.147"
+
+[higgsfield-plan."upscale/topaz-1080p"]
+video_seconds = "0.08"
+
 [higgsfield-plan."wan2_7/1080p"]
 video_seconds = "0.1225"
 

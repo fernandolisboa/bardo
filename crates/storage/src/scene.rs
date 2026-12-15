@@ -1,12 +1,13 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    AspectRatio, BackdropId, CastMember, CastRecord, ComposedClip, ComposedMarks, ComposedShot,
-    FoundShot, FrameSource, GenerationId, JobFailureKind, JobId, MediaAssetId, NarrationId, Place,
-    PlaceRecord, PortraitsUsed, ProductChecks, ProductImageId, ProfileId, Provider,
-    RepositoryError, Scene, SceneClip, SceneImage, SceneKind, ScenePlan, ScenePlanId,
-    ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord, ShotBackdropDrawing, ShotColor,
-    ShotLook, StoredComposition, StretchLimit, VideoProjectId, WorldItemId,
+    AspectRatio, BackdropId, CastMember, CastRecord, ClipDraftOf, ClipModelRef, ComposedClip,
+    ComposedMarks, ComposedShot, DraftFinal, FoundShot, FrameSource, GenerationId, JobFailureKind,
+    JobId, MediaAssetId, NarrationId, Place, PlaceRecord, PortraitsUsed, ProductChecks,
+    ProductImageId, ProfileId, Provider, RepositoryError, Scene, SceneClip, SceneImage, SceneKind,
+    ScenePlan, ScenePlanId, ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord,
+    ShotBackdropDrawing, ShotColor, ShotLook, StoredComposition, StretchLimit, VideoProjectId,
+    WorldItemId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -318,7 +319,7 @@ fn clip(
     let row = conn
         .query_row(
             "SELECT file, seconds, source_image_id, generation_id, stretch_percent,
-                 follows_file, follows_at_ns
+                 follows_file, follows_at_ns, draft_handle, draft_model, draft_final
              FROM scene_clip
              WHERE plan_id = ?1 AND position = ?2 AND slot = ?3",
             params![plan, position, slot],
@@ -331,16 +332,23 @@ fn clip(
                     row.get::<_, u32>(4)?,
                     row.get::<_, Option<String>>(5)?,
                     row.get::<_, Option<i64>>(6)?,
+                    (
+                        row.get::<_, Option<String>>(7)?,
+                        row.get::<_, Option<String>>(8)?,
+                        row.get::<_, Option<String>>(9)?,
+                    ),
                 ))
             },
         )
         .optional()
         .map_err(boxed)?;
-    let Some((file, seconds, source, generation_id, stretch, follows_file, follows_at)) = row
+    let Some((file, seconds, source, generation_id, stretch, follows_file, follows_at, draft)) =
+        row
     else {
         return Ok(None);
     };
     Ok(Some(SceneClip {
+        draft: clip_draft(draft),
         follows: follows(follows_file, follows_at)?,
         file,
         seconds: u32::try_from(seconds).map_err(boxed)?,
@@ -744,6 +752,21 @@ fn insert_generations(tx: &Transaction<'_>, scene: &Scene) -> Result<(), Reposit
     Ok(())
 }
 
+/// What a draft clip keeps for its final (#604), as stored. A draft whose
+/// model or way a newer Bardo wrote reads as no draft: the clip stays, and
+/// only its final is not offered.
+fn clip_draft(
+    (handle, model, way): (Option<String>, Option<String>, Option<String>),
+) -> Option<ClipDraftOf> {
+    let model = model?;
+    let (provider, model) = model.split_once(':')?;
+    Some(ClipDraftOf {
+        handle: handle?,
+        model: ClipModelRef::new(provider.parse().ok()?, model).ok()?,
+        final_way: DraftFinal::from_code(&way?)?,
+    })
+}
+
 /// Writes the scene's clips in place of the ones saved.
 fn write_clips(
     tx: &Transaction<'_>,
@@ -763,8 +786,9 @@ fn write_clips(
         let (follows_file, follows_at) = follows_columns(clip)?;
         tx.execute(
             "INSERT INTO scene_clip (plan_id, position, slot, file, seconds, source_image_id,
-                 generation_id, stretch_percent, follows_file, follows_at_ns)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                 generation_id, stretch_percent, follows_file, follows_at_ns, draft_handle,
+                 draft_model, draft_final)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
             params![
                 plan,
                 position,
@@ -776,6 +800,9 @@ fn write_clips(
                 clip.stretch.map_or(0, StretchLimit::percent),
                 follows_file,
                 follows_at,
+                clip.draft.as_ref().map(|draft| draft.handle.as_str()),
+                clip.draft.as_ref().map(|draft| draft.model.to_string()),
+                clip.draft.as_ref().map(|draft| draft.final_way.code()),
             ],
         )
         .map_err(boxed)?;
@@ -1368,6 +1395,7 @@ mod tests {
 
     fn clip(s: &Setup, file: &str, source: &SceneImage) -> SceneClip {
         SceneClip {
+            draft: None,
             follows: None,
             file: file.into(),
             seconds: 6,
@@ -1392,9 +1420,14 @@ mod tests {
         ));
         scene.add_clip(clip(&s, "one.mp4", &still));
         scene.accept_clip().unwrap();
-        // A new one made to play slowed waits beside it.
+        // A new one made to play slowed waits beside it, a draft (#604).
         scene.add_clip(SceneClip {
             stretch: Some(StretchLimit::default()),
+            draft: Some(ClipDraftOf {
+                handle: "2428803a-33a6-42e4-9627-6133b90b02ef".into(),
+                model: ClipModelRef::new(Provider::HiggsfieldPlan, "seedance_2_0/1080p").unwrap(),
+                final_way: DraftFinal::Upscale,
+            }),
             ..clip(&s, "two.mp4", &still)
         });
         scene.fail_clip(JobFailureKind::Declined);

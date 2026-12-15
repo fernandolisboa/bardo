@@ -29,11 +29,11 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    ApiKey, ClipDurations, ClipGenerator, ClipHandle, ClipImage, ClipModel, ClipModelRef,
-    ClipRequest, ClipStatus, ClipSubmission, ConsentAnswer, ConsentRequest, Credits, GeneratedClip,
-    PlanAccount, PlanConsentRequest, PlanGrant, PlanSession, PlanSignIn, Provider, ProviderFailure,
-    ProviderFailureKind, SecretText, SignInContext, SignInFailure, SignInFailureKind, StagedImage,
-    TokenGrant,
+    ApiKey, ClipDraftTier, ClipDurations, ClipFinalRequest, ClipGenerator, ClipHandle, ClipImage,
+    ClipModel, ClipModelRef, ClipRequest, ClipStatus, ClipSubmission, ConsentAnswer,
+    ConsentRequest, Credits, DraftFinal, GeneratedClip, PlanAccount, PlanConsentRequest, PlanGrant,
+    PlanSession, PlanSignIn, Provider, ProviderFailure, ProviderFailureKind, SecretText,
+    SignInContext, SignInFailure, SignInFailureKind, StagedImage, TokenGrant,
 };
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -80,7 +80,29 @@ struct Spec {
     /// Whether it takes an `end_image`, the frame the clip ends on (the
     /// server's `models_explore`, checked on 2026-11-28).
     ends_on_frame: bool,
+    /// Its cheap draft tier (#604), where the model has one.
+    draft: Option<DraftSpec>,
 }
+
+/// A model's draft tier through the plan (#604): the same model at 480p,
+/// its own id for pricing, and how its final is made.
+struct DraftSpec {
+    id: &'static str,
+    fixed: fn() -> Value,
+    way: DraftFinal,
+    /// The id the final is priced as: the model itself, or the upscaler.
+    final_model: &'static str,
+    lifetime: Option<Duration>,
+}
+
+/// The upscaler a draft of a model that cannot finish its own goes to
+/// (#604): Topaz through the server's `upscale_video`, to 1080p. Priced as
+/// this id in the rate table.
+pub const UPSCALE_MODEL: &str = "upscale/topaz-1080p";
+
+/// Seedance 2.5 finishes a draft within seven days of making it (the
+/// server's `models_explore`, read on 2026-12-15).
+const SEEDANCE_DRAFT_LIFETIME: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
 const CATALOG: &[Spec] = &[
     Spec {
@@ -90,6 +112,7 @@ const CATALOG: &[Spec] = &[
         durations: || ClipDurations::Range { min: 3, max: 15 },
         fixed: || json!({ "mode": "std", "sound": "off" }),
         ends_on_frame: true,
+        draft: None,
     },
     Spec {
         id: "kling3_0/pro",
@@ -98,6 +121,7 @@ const CATALOG: &[Spec] = &[
         durations: || ClipDurations::Range { min: 3, max: 15 },
         fixed: || json!({ "mode": "pro", "sound": "off" }),
         ends_on_frame: true,
+        draft: None,
     },
     Spec {
         id: "kling2_6",
@@ -106,6 +130,7 @@ const CATALOG: &[Spec] = &[
         durations: || ClipDurations::Choices(vec![5, 10]),
         fixed: || json!({ "sound": false }),
         ends_on_frame: false,
+        draft: None,
     },
     Spec {
         id: "seedance_2_0/1080p",
@@ -114,6 +139,42 @@ const CATALOG: &[Spec] = &[
         durations: || ClipDurations::Range { min: 4, max: 15 },
         fixed: || json!({ "resolution": "1080p", "generate_audio": false }),
         ends_on_frame: true,
+        // A 480p draft costs a quarter of the 1080p clip (30 credits
+        // against 120 for 10 seconds, the server's estimate on
+        // 2026-12-15); the model cannot finish its own draft, so the final
+        // is the draft upscaled.
+        draft: Some(DraftSpec {
+            id: "seedance_2_0/480p",
+            fixed: || json!({ "resolution": "480p", "generate_audio": false }),
+            way: DraftFinal::Upscale,
+            final_model: UPSCALE_MODEL,
+            lifetime: None,
+        }),
+    },
+    Spec {
+        id: "seedance_2_5/1080p",
+        model: "seedance_2_5",
+        name: ["Seedance", "2.5", ""],
+        durations: || ClipDurations::Range { min: 4, max: 15 },
+        fixed: || json!({ "mode": "omni_reference", "resolution": "1080p", "generate_audio": false }),
+        ends_on_frame: true,
+        // A 480p draft (30 credits for 10 seconds against 160 at 1080p,
+        // the server's estimate on 2026-12-15) that the model itself
+        // finishes at 1080p from the draft's own request.
+        draft: Some(DraftSpec {
+            id: "seedance_2_5/480p",
+            fixed: || {
+                json!({
+                    "mode": "omni_reference",
+                    "resolution": "480p",
+                    "draft": true,
+                    "generate_audio": false,
+                })
+            },
+            way: DraftFinal::Finishes,
+            final_model: "seedance_2_5/1080p",
+            lifetime: Some(SEEDANCE_DRAFT_LIFETIME),
+        }),
     },
     Spec {
         id: "wan2_7/1080p",
@@ -122,6 +183,7 @@ const CATALOG: &[Spec] = &[
         durations: || ClipDurations::Range { min: 2, max: 15 },
         fixed: || json!({ "resolution": "1080p" }),
         ends_on_frame: true,
+        draft: None,
     },
     Spec {
         id: "minimax_hailuo/2.3",
@@ -130,11 +192,28 @@ const CATALOG: &[Spec] = &[
         durations: || ClipDurations::Choices(vec![6, 10]),
         fixed: || json!({ "variant": "minimax-2.3", "resolution": "768" }),
         ends_on_frame: true,
+        draft: None,
     },
 ];
 
 fn spec(id: &str) -> Option<&'static Spec> {
     CATALOG.iter().find(|spec| spec.id == id)
+}
+
+/// The model a request names and its fixed settings: one of the catalog's,
+/// or the draft tier of one (#604), which is asked of the same model.
+fn request_spec(id: &str) -> Option<(&'static Spec, Value)> {
+    if let Some(spec) = spec(id) {
+        return Some((spec, (spec.fixed)()));
+    }
+    CATALOG.iter().find_map(|spec| {
+        let draft = spec.draft.as_ref().filter(|draft| draft.id == id)?;
+        Some((spec, (draft.fixed)()))
+    })
+}
+
+fn model_ref(id: &str) -> ClipModelRef {
+    ClipModelRef::new(Provider::HiggsfieldPlan, id).expect("catalog models are valid")
 }
 
 /// The models Bardo offers through the plan, the default first.
@@ -147,6 +226,13 @@ pub fn models() -> Vec<ClipModel> {
             name: bardo_domain::ModelName::new(spec.name[0], spec.name[1], spec.name[2]),
             durations: (spec.durations)(),
             ends_on_frame: spec.ends_on_frame,
+            draft: spec.draft.as_ref().map(|draft| ClipDraftTier {
+                model: model_ref(draft.id),
+                resolution: "480p",
+                final_way: draft.way,
+                final_model: model_ref(draft.final_model),
+                lifetime: draft.lifetime,
+            }),
         })
         .collect()
 }
@@ -157,11 +243,11 @@ pub fn models() -> Vec<ClipModel> {
 /// server ask instead of starting. `None` for a model the plan does not
 /// offer here, or a last frame to a model that takes none.
 pub fn clip_params(request: &ClipRequest) -> Option<Value> {
-    let spec = spec(&request.model)?;
+    let (spec, fixed) = request_spec(&request.model)?;
     if request.last.is_some() && !spec.ends_on_frame {
         return None;
     }
-    let mut params: Map<String, Value> = (spec.fixed)().as_object().cloned().unwrap_or_default();
+    let mut params: Map<String, Value> = fixed.as_object().cloned().unwrap_or_default();
     let prompt: String = request.prompt.chars().take(MAX_PROMPT_CHARS).collect();
     params.insert("model".into(), json!(spec.model));
     params.insert("prompt".into(), json!(prompt));
@@ -236,7 +322,7 @@ fn submit_params(request: &ClipRequest) -> Result<Value, ProviderFailure> {
     if !is_uuid(&request.image.0) {
         return Err(unexpected("the scene's image was not uploaded"));
     }
-    let params = clip_params(request).ok_or_else(|| match spec(&request.model) {
+    let params = clip_params(request).ok_or_else(|| match request_spec(&request.model) {
         Some(_) => bardo_domain::no_last_frame(&request.model),
         None => ProviderFailure::new(
             ProviderFailureKind::NotAllowed,
@@ -251,6 +337,54 @@ fn submit_params(request: &ClipRequest) -> Result<Value, ProviderFailure> {
         return Err(unexpected("the last frame was not uploaded"));
     }
     Ok(params)
+}
+
+/// What the final of an approved draft is asked as (#604): the tool and
+/// its arguments. The model finishing its own draft is a generation naming
+/// only the draft's job (the server reuses its prompt and inputs); a draft
+/// upscaled is Topaz's upscale of the draft's job, which keeps its frame
+/// shape. Neither generates the clip again. `None` for a model with no
+/// draft tier or a draft that is not a job id.
+pub fn final_call(request: &ClipFinalRequest) -> Option<(&'static str, Value)> {
+    let spec = spec(&request.model)?;
+    let draft = spec.draft.as_ref()?;
+    if !is_uuid(&request.draft.0) {
+        return None;
+    }
+    Some(match draft.way {
+        DraftFinal::Finishes => (
+            "generate_video_batch",
+            json!({ "requests": [{ "index": 0, "params": {
+                "model": spec.model,
+                "draft_job_id": request.draft.0,
+                "resolution": "1080p",
+                "generate_audio": false,
+                "use_unlim": false,
+            } }] }),
+        ),
+        DraftFinal::Upscale => (
+            "upscale_video",
+            json!({ "params": {
+                "provider": "topaz",
+                "video_id": request.draft.0,
+                "resolution": "1080p",
+                "aspect_ratio": request.aspect.code(),
+            } }),
+        ),
+    })
+}
+
+/// The id of the job a final started: a batch's entry, or the upscale's
+/// own `job_id`.
+pub fn parse_final_job(value: &Value) -> Option<String> {
+    parse_submitted_job(value).or_else(|| {
+        value["job_id"]
+            .as_str()
+            .or_else(|| value["job"]["id"].as_str())
+            .or_else(|| value["id"].as_str())
+            .filter(|id| is_uuid(id))
+            .map(str::to_owned)
+    })
 }
 
 /// What a tool's own failure message is about.
@@ -825,6 +959,37 @@ impl<T: Transport> ClipGenerator for HiggsfieldPlan<T> {
             ProviderFailure::new(
                 ProviderFailureKind::AnswerLost,
                 "the submission's answer has no job id; the clip may have started",
+            )
+        })?;
+        Ok(ClipSubmission {
+            handle: ClipHandle(handle),
+            quote: None,
+        })
+    }
+
+    /// Starts the final of an approved draft (#604): never sent twice by
+    /// the adapter, like a clip; a lost answer is reported as such and the
+    /// job does not send it again by itself.
+    fn submit_final(
+        &self,
+        key: &ApiKey,
+        request: &ClipFinalRequest,
+        _submission: &str,
+    ) -> Result<ClipSubmission, ProviderFailure> {
+        let (tool, arguments) = final_call(request).ok_or_else(|| {
+            ProviderFailure::new(
+                ProviderFailureKind::NotAllowed,
+                format!("{} has no draft to finish through the plan", request.model),
+            )
+        })?;
+        let started = self
+            .mcp
+            .try_call_tool(key.expose(), tool, arguments)
+            .map_err(submit_failure)?;
+        let handle = parse_final_job(&started).ok_or_else(|| {
+            ProviderFailure::new(
+                ProviderFailureKind::AnswerLost,
+                "the final's answer has no job id; it may have started",
             )
         })?;
         Ok(ClipSubmission {

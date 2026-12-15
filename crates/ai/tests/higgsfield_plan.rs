@@ -8,10 +8,10 @@ use bardo_ai::higgsfield_plan::{AUTH_URL, DEFAULT_MODEL, MCP_URL, SCOPES};
 use bardo_ai::http::{HttpResponse, Method, TransportError};
 use bardo_ai::mcp::PROTOCOL_VERSION;
 use bardo_domain::{
-    ApiKey, AspectRatio, ClipDurations, ClipGenerator, ClipHandle, ClipImage, ClipRequest,
-    ClipStatus, ConsentAnswer, ConsentRequest, Credits, ImageFormat, LastFrame, PlanConsentRequest,
-    PlanSignIn, Provider, ProviderFailureKind, SecretText, SignInContext, SignInFailureKind,
-    StagedImage,
+    ApiKey, AspectRatio, ClipDurations, ClipFinalRequest, ClipGenerator, ClipHandle, ClipImage,
+    ClipRequest, ClipStatus, ConsentAnswer, ConsentRequest, Credits, DraftFinal, ImageFormat,
+    LastFrame, PlanConsentRequest, PlanSignIn, Provider, ProviderFailureKind, SecretText,
+    SignInContext, SignInFailureKind, StagedImage,
 };
 use common::{Scripted, fixture};
 
@@ -88,7 +88,7 @@ fn the_catalog_starts_with_kling_3_standard_and_names_the_plan() {
         models[0].durations,
         ClipDurations::Range { min: 3, max: 15 }
     );
-    assert_eq!(models.len(), 6);
+    assert_eq!(models.len(), 7);
     assert!(
         models
             .iter()
@@ -654,6 +654,7 @@ fn every_plan_model_but_kling_2_6_ends_on_a_given_frame() {
             ("kling3_0/pro".to_owned(), true),
             ("kling2_6".to_owned(), false),
             ("seedance_2_0/1080p".to_owned(), true),
+            ("seedance_2_5/1080p".to_owned(), true),
             ("wan2_7/1080p".to_owned(), true),
             ("minimax_hailuo/2.3".to_owned(), true),
         ]
@@ -736,4 +737,147 @@ fn a_generation_that_only_ends_on_the_frame_is_not_taken_for_a_lost_one() {
         Some(JOB.to_owned()),
         "the clip that starts on the frame, not the one that ends on it"
     );
+}
+
+fn final_of(model: &str) -> ClipFinalRequest {
+    ClipFinalRequest {
+        model: model.into(),
+        draft: ClipHandle(JOB.into()),
+        seconds: 8,
+        aspect: AspectRatio::Vertical,
+    }
+}
+
+#[test]
+fn only_the_seedance_models_offer_drafts_and_say_how_their_final_is_made() {
+    let models = plan(&[]).models();
+    let drafts: Vec<(&str, &str, DraftFinal, &str, bool)> = models
+        .iter()
+        .filter_map(|model| {
+            let draft = model.draft.as_ref()?;
+            Some((
+                model.id.model(),
+                draft.model.model(),
+                draft.final_way,
+                draft.final_model.model(),
+                draft.lifetime.is_some(),
+            ))
+        })
+        .collect();
+    assert_eq!(
+        drafts,
+        [
+            (
+                "seedance_2_0/1080p",
+                "seedance_2_0/480p",
+                DraftFinal::Upscale,
+                "upscale/topaz-1080p",
+                false
+            ),
+            (
+                "seedance_2_5/1080p",
+                "seedance_2_5/480p",
+                DraftFinal::Finishes,
+                "seedance_2_5/1080p",
+                true
+            ),
+        ]
+    );
+    assert!(models.iter().all(|model| {
+        model
+            .draft
+            .as_ref()
+            .is_none_or(|draft| draft.resolution == "480p")
+    }));
+}
+
+#[test]
+fn a_draft_is_the_same_model_at_480p_with_credits_only() {
+    let adapter = plan(&["submitted", "submitted"]);
+    adapter
+        .submit(&key(), &request("seedance_2_5/480p"), "41-2-1")
+        .unwrap();
+    adapter
+        .submit(&key(), &request("seedance_2_0/480p"), "41-3-1")
+        .unwrap();
+    let calls = tool_calls(&adapter);
+    let seedance25 = &calls[0].1["requests"][0]["params"];
+    assert_eq!(seedance25["model"], "seedance_2_5");
+    assert_eq!(seedance25["mode"], "omni_reference");
+    assert_eq!(seedance25["resolution"], "480p");
+    assert_eq!(seedance25["draft"], true, "a draft its model can finish");
+    assert_eq!(seedance25["generate_audio"], false);
+    assert_eq!(seedance25["medias"][0]["role"], "start_image");
+    assert_eq!(seedance25["use_unlim"], false);
+    let seedance20 = &calls[1].1["requests"][0]["params"];
+    assert_eq!(seedance20["model"], "seedance_2_0");
+    assert_eq!(seedance20["resolution"], "480p");
+    assert_eq!(seedance20["generate_audio"], false);
+}
+
+#[test]
+fn a_seedance_2_5_final_finishes_the_draft_from_its_job_and_sends_nothing_else() {
+    let adapter = plan(&["submitted"]);
+    let submission = adapter
+        .submit_final(&key(), &final_of("seedance_2_5/1080p"), "41-2-2")
+        .unwrap();
+    assert_eq!(submission.handle, ClipHandle(JOB.into()));
+    let calls = tool_calls(&adapter);
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0].0, "generate_video_batch");
+    let params = &calls[0].1["requests"][0]["params"];
+    assert_eq!(params["model"], "seedance_2_5");
+    assert_eq!(params["draft_job_id"], JOB);
+    assert_eq!(params["resolution"], "1080p");
+    assert_eq!(params["use_unlim"], false);
+    assert!(
+        params.get("prompt").is_none(),
+        "the draft's own prompt is reused"
+    );
+    assert!(params.get("medias").is_none(), "and its own inputs");
+}
+
+#[test]
+fn a_seedance_2_0_final_upscales_the_draft_and_never_generates_again() {
+    let adapter = plan(&["upscale-started"]);
+    let submission = adapter
+        .submit_final(&key(), &final_of("seedance_2_0/1080p"), "41-3-2")
+        .unwrap();
+    assert_eq!(submission.handle, ClipHandle(JOB.into()));
+    let calls = tool_calls(&adapter);
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0].0, "upscale_video");
+    let params = &calls[0].1["params"];
+    assert_eq!(params["provider"], "topaz");
+    assert_eq!(params["video_id"], JOB);
+    assert_eq!(params["resolution"], "1080p");
+    assert_eq!(params["aspect_ratio"], "9:16");
+}
+
+#[test]
+fn a_final_of_a_model_without_drafts_or_of_no_job_is_never_sent() {
+    let adapter = plan(&[]);
+    let refused = adapter
+        .submit_final(&key(), &final_of(DEFAULT_MODEL), "41-2-2")
+        .unwrap_err();
+    assert_eq!(refused.kind, ProviderFailureKind::NotAllowed);
+    let mut not_a_job = final_of("seedance_2_5/1080p");
+    not_a_job.draft = ClipHandle("../../etc".into());
+    assert_eq!(
+        adapter
+            .submit_final(&key(), &not_a_job, "41-2-2")
+            .unwrap_err()
+            .kind,
+        ProviderFailureKind::NotAllowed
+    );
+    assert!(tool_calls(&adapter).is_empty());
+}
+
+#[test]
+fn a_final_whose_answer_is_lost_may_have_started() {
+    let adapter = plan(&["submitted-no-id"]);
+    let lost = adapter
+        .submit_final(&key(), &final_of("seedance_2_5/1080p"), "41-2-2")
+        .unwrap_err();
+    assert_eq!(lost.kind, ProviderFailureKind::AnswerLost);
 }

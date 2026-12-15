@@ -267,6 +267,8 @@ pub enum Control {
     /// Clips: *Start from the previous scene* and its end on the image
     /// (#446).
     ClipFollowOn,
+    /// Clips: a draft at 480p and the final made from it (#604).
+    ClipDrafts,
     /// Personas: the voice and the way to pick one.
     PersonaVoice,
     /// Personas: the tone and the script style.
@@ -1148,7 +1150,7 @@ pub const CLIPS: Tour = {
     const SCENE: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Clips,
-        version: 7,
+        version: 8,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "animate", control(Control::ClipsAnimate))
@@ -1163,6 +1165,10 @@ pub const CLIPS: Tour = {
             at_stage(AT, "review", control(Control::ClipReview))
                 .missing(SCENE)
                 .learn(PAGE, "review"),
+            // A draft first, and its final (#604).
+            at_stage(AT, "drafts", control(Control::ClipDrafts))
+                .missing(SCENE)
+                .learn(PAGE, "drafts"),
             // A clip that starts from the scene before (#446).
             at_stage(AT, "follow-on", control(Control::ClipFollowOn))
                 .missing(SCENE)

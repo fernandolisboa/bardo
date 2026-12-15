@@ -3458,6 +3458,9 @@ pub(crate) mod testing {
         /// For a clip edit (#370), what was asked; `request` then holds its
         /// instruction as the prompt and no image.
         pub(crate) edit: Option<bardo_domain::ClipEditRequest>,
+        /// For a draft's final (#604), what was asked; `request` then holds
+        /// "final" as the prompt and no image.
+        pub(crate) final_of: Option<bardo_domain::ClipFinalRequest>,
     }
 
     /// A provider call a test holds open, as one still on its way when the
@@ -3556,6 +3559,11 @@ pub(crate) mod testing {
         pub(crate) editing: std::sync::atomic::AtomicBool,
         /// The clips handed over to edit.
         pub(crate) staged_videos: Mutex<Vec<bardo_domain::ClipVideo>>,
+        /// `fake/range` has a draft tier (#604), `fake/range-draft`, whose
+        /// final is upscaled as `fake/upscale`; with `drafts_finish`,
+        /// `fake/range` finishes its own drafts within a day instead.
+        pub(crate) drafts: std::sync::atomic::AtomicBool,
+        pub(crate) drafts_finish: std::sync::atomic::AtomicBool,
     }
 
     impl FakeClips {
@@ -3567,6 +3575,23 @@ pub(crate) mod testing {
                 .iter()
                 .filter_map(|sent| sent.edit.clone())
                 .collect()
+        }
+
+        /// The finals of drafts submitted, in order (#604).
+        pub(crate) fn finals(&self) -> Vec<bardo_domain::ClipFinalRequest> {
+            self.requests
+                .lock()
+                .unwrap()
+                .iter()
+                .filter_map(|sent| sent.final_of.clone())
+                .collect()
+        }
+
+        /// Gives `fake/range` a draft tier from now on (#604).
+        pub(crate) fn offer_drafts(&self, finishes: bool) {
+            self.drafts_finish
+                .store(finishes, std::sync::atomic::Ordering::SeqCst);
+            self.drafts.store(true, std::sync::atomic::Ordering::SeqCst);
         }
 
         /// Edits clips from now on.
@@ -3652,12 +3677,40 @@ pub(crate) mod testing {
                     name: "Fake Range".into(),
                     durations: ClipDurations::Range { min: 3, max: 15 },
                     ends_on_frame: true,
+                    draft: self
+                        .drafts
+                        .load(std::sync::atomic::Ordering::SeqCst)
+                        .then(|| {
+                            let finishes =
+                                self.drafts_finish.load(std::sync::atomic::Ordering::SeqCst);
+                            bardo_domain::ClipDraftTier {
+                                model: ClipModelRef::new(self.provider(), "fake/range-draft")
+                                    .unwrap(),
+                                resolution: "480p",
+                                final_way: if finishes {
+                                    bardo_domain::DraftFinal::Finishes
+                                } else {
+                                    bardo_domain::DraftFinal::Upscale
+                                },
+                                final_model: ClipModelRef::new(
+                                    self.provider(),
+                                    if finishes {
+                                        "fake/range"
+                                    } else {
+                                        "fake/upscale"
+                                    },
+                                )
+                                .unwrap(),
+                                lifetime: finishes.then(|| Duration::from_secs(86_400)),
+                            }
+                        }),
                 },
                 ClipModel {
                     id: ClipModelRef::new(self.provider(), "fake/choices").unwrap(),
                     name: "Fake Choices".into(),
                     durations: ClipDurations::Choices(vec![5, 10]),
                     ends_on_frame: false,
+                    draft: None,
                 },
             ];
             if self.nameless.load(std::sync::atomic::Ordering::SeqCst) {
@@ -3666,6 +3719,7 @@ pub(crate) mod testing {
                     name: "Nameless One".into(),
                     durations: ClipDurations::Range { min: 3, max: 15 },
                     ends_on_frame: false,
+                    draft: None,
                 });
             }
             models
@@ -3734,6 +3788,7 @@ pub(crate) mod testing {
                         request: request.clone(),
                         submission: submission.to_owned(),
                         edit: None,
+                        final_of: None,
                     });
                     requests.len() - 1
                 }
@@ -3818,6 +3873,7 @@ pub(crate) mod testing {
                 },
                 submission: submission.to_owned(),
                 edit: Some(request.clone()),
+                final_of: None,
             });
             let index = requests.len() - 1;
             if Self::take(&self.lost) {
@@ -3828,6 +3884,44 @@ pub(crate) mod testing {
             }
             Ok(ClipSubmission {
                 handle: ClipHandle(format!("req-{index}")),
+                quote: *self.quote.lock().unwrap(),
+            })
+        }
+
+        fn submit_final(
+            &self,
+            key: &ApiKey,
+            request: &bardo_domain::ClipFinalRequest,
+            submission: &str,
+        ) -> Result<ClipSubmission, ProviderFailure> {
+            self.keys.lock().unwrap().push(key.expose().to_owned());
+            if !self.drafts.load(std::sync::atomic::Ordering::SeqCst) {
+                return Err(bardo_domain::no_draft_final(self.provider()));
+            }
+            if let Some(failure) = self.submit_failure.lock().unwrap().clone() {
+                return Err(failure);
+            }
+            *self.sends.lock().unwrap() += 1;
+            let mut requests = self.requests.lock().unwrap();
+            requests.push(FakeClipRequest {
+                request: ClipRequest {
+                    model: request.model.clone(),
+                    prompt: "final".into(),
+                    image: StagedImage(request.draft.0.clone()),
+                    first_frame: ClipImage {
+                        bytes: Vec::new(),
+                        format: bardo_domain::ImageFormat::Png,
+                    },
+                    seconds: request.seconds,
+                    aspect: request.aspect,
+                    last: None,
+                },
+                submission: submission.to_owned(),
+                edit: None,
+                final_of: Some(request.clone()),
+            });
+            Ok(ClipSubmission {
+                handle: ClipHandle(format!("req-{}", requests.len() - 1)),
                 quote: *self.quote.lock().unwrap(),
             })
         }

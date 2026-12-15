@@ -254,6 +254,120 @@ pub struct ClipModel {
     /// Whether it can end the clip on a given frame as well as start it on
     /// one ([`ClipRequest::last`]): what a bridge between two clips needs.
     pub ends_on_frame: bool,
+    /// Its cheap draft tier (#604), where the provider offers one: a scene
+    /// whose channel makes drafts first gets this, and pays for the final
+    /// only once the user approved it.
+    pub draft: Option<ClipDraftTier>,
+}
+
+impl ClipModel {
+    /// What a scene's next clip of this model is: a draft when the
+    /// channel asks for drafts and the model has a tier for them, else a
+    /// clip at the model's own resolution, as before drafts.
+    pub fn step_for(&self, drafts_first: bool) -> ClipStep {
+        if drafts_first && self.draft.is_some() {
+            ClipStep::Draft
+        } else {
+            ClipStep::Full
+        }
+    }
+}
+
+/// Which kind of paid clip a request is (#604).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ClipStep {
+    /// A clip at the model's own resolution, made from the scene's image:
+    /// what every clip was before drafts, and what the user's explicit
+    /// *Generate again at full resolution* asks for.
+    Full,
+    /// A cheap draft at the model's draft tier, to approve before paying
+    /// for the final.
+    Draft,
+    /// The final of an approved draft: the model finishing its own draft,
+    /// or the draft upscaled. Never a new generation.
+    Final,
+}
+
+/// How the final of an approved draft is made (#604). Neither generates
+/// the clip again: a new generation at a higher resolution changes the
+/// performance the user approved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DraftFinal {
+    /// The model finalises its own draft from the draft's own request
+    /// (Seedance 2.5's `draft_job_id`): the same performance at 1080p.
+    Finishes,
+    /// The approved draft is upscaled to 1080p by an upscaler (Topaz):
+    /// the very frames, sharper.
+    Upscale,
+}
+
+impl DraftFinal {
+    pub const ALL: [DraftFinal; 2] = [DraftFinal::Finishes, DraftFinal::Upscale];
+
+    /// The stable name it is stored under.
+    pub fn code(self) -> &'static str {
+        match self {
+            DraftFinal::Finishes => "finishes",
+            DraftFinal::Upscale => "upscale",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<DraftFinal> {
+        Self::ALL.into_iter().find(|way| way.code() == code)
+    }
+}
+
+/// A model's draft tier (#604).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClipDraftTier {
+    /// The model a draft is asked of and priced as, as the provider names
+    /// it: the same model at its cheap resolution. Not offered for
+    /// choosing; only drafts of its model use it.
+    pub model: ClipModelRef,
+    /// What the draft is made at, as people say it: "480p".
+    pub resolution: &'static str,
+    pub final_way: DraftFinal,
+    /// The model the final is priced as: the model itself when it
+    /// finishes its draft, the upscaler when it is upscaled.
+    pub final_model: ClipModelRef,
+    /// How long after it was made a draft can still be finished, for a
+    /// model whose final finishes it (Seedance 2.5: seven days).
+    pub lifetime: Option<Duration>,
+}
+
+impl ClipDraftTier {
+    /// Whether a draft made at `made` can still have its final at `now`.
+    pub fn can_finish(&self, made: std::time::SystemTime, now: std::time::SystemTime) -> bool {
+        match self.lifetime {
+            Some(lifetime) => now.duration_since(made).is_ok_and(|age| age < lifetime),
+            None => true,
+        }
+    }
+}
+
+/// The final of an approved draft (#604): the draft named by its
+/// provider's id, finished by its model or upscaled, as the model's
+/// [`ClipDraftTier::final_way`] says.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClipFinalRequest {
+    /// The model whose draft it is (the scene's, not the draft tier's), as
+    /// the provider names it.
+    pub model: String,
+    /// The provider's id of the approved draft's work.
+    pub draft: ClipHandle,
+    /// The draft's length, which the final keeps.
+    pub seconds: u32,
+    /// The draft's frame shape, which the final keeps.
+    pub aspect: AspectRatio,
+}
+
+/// Why a final goes nowhere: the provider makes no finals of drafts.
+/// Nothing was sent.
+pub fn no_draft_final(provider: Provider) -> ProviderFailure {
+    ProviderFailure::new(
+        crate::ProviderFailureKind::NotAllowed,
+        format!("{provider} makes no finals of drafts"),
+    )
 }
 
 /// A model a provider stopped serving, and the one it offers in its place.
@@ -580,6 +694,19 @@ pub trait ClipGenerator: Send + Sync {
         Err(no_clip_edit(self.provider()))
     }
 
+    /// Starts the final of an approved draft (#604), under the same
+    /// promise as `submit` (a provider that does not keep it says so with
+    /// `dedupes_submissions`). A provider that makes no finals refuses it
+    /// with nothing sent.
+    fn submit_final(
+        &self,
+        _key: &ApiKey,
+        _request: &ClipFinalRequest,
+        _submission: &str,
+    ) -> Result<ClipSubmission, ProviderFailure> {
+        Err(no_draft_final(self.provider()))
+    }
+
     fn status(&self, key: &ApiKey, handle: &ClipHandle) -> Result<ClipStatus, ProviderFailure>;
 
     /// Downloads a finished clip from where `ClipStatus::Done` said. Some
@@ -658,6 +785,15 @@ impl<T: ClipGenerator + ?Sized> ClipGenerator for Arc<T> {
         (**self).submit_edit(key, request, submission)
     }
 
+    fn submit_final(
+        &self,
+        key: &ApiKey,
+        request: &ClipFinalRequest,
+        submission: &str,
+    ) -> Result<ClipSubmission, ProviderFailure> {
+        (**self).submit_final(key, request, submission)
+    }
+
     fn status(&self, key: &ApiKey, handle: &ClipHandle) -> Result<ClipStatus, ProviderFailure> {
         (**self).status(key, handle)
     }
@@ -677,6 +813,63 @@ mod tests {
 
     fn secs(n: u64) -> Duration {
         Duration::from_secs(n)
+    }
+
+    fn drafted(way: DraftFinal, lifetime: Option<Duration>) -> ClipModel {
+        let model = |id: &str| ClipModelRef::new(Provider::HiggsfieldPlan, id).unwrap();
+        ClipModel {
+            id: model("seedance/1080p"),
+            name: ModelName::new("Seedance", "2", ""),
+            durations: ClipDurations::Range { min: 4, max: 15 },
+            ends_on_frame: false,
+            draft: Some(ClipDraftTier {
+                model: model("seedance/480p"),
+                resolution: "480p",
+                final_way: way,
+                final_model: model("upscale"),
+                lifetime,
+            }),
+        }
+    }
+
+    #[test]
+    fn a_draft_is_made_only_when_the_channel_asks_and_the_model_has_a_tier() {
+        let model = drafted(DraftFinal::Upscale, None);
+        assert_eq!(model.step_for(true), ClipStep::Draft);
+        assert_eq!(
+            model.step_for(false),
+            ClipStep::Full,
+            "off keeps today's clips"
+        );
+        let plain = ClipModel {
+            draft: None,
+            ..model
+        };
+        assert_eq!(plain.step_for(true), ClipStep::Full, "no tier, no draft");
+    }
+
+    #[test]
+    fn a_draft_with_a_lifetime_is_finished_only_within_it() {
+        let made = std::time::UNIX_EPOCH + secs(1_000_000);
+        let tier = drafted(DraftFinal::Finishes, Some(secs(7 * 86_400)))
+            .draft
+            .unwrap();
+        assert!(tier.can_finish(made, made + secs(6 * 86_400)));
+        assert!(!tier.can_finish(made, made + secs(7 * 86_400)));
+        assert!(
+            !tier.can_finish(made, made - secs(1)),
+            "a clock behind is no proof"
+        );
+        let upscaled = drafted(DraftFinal::Upscale, None).draft.unwrap();
+        assert!(upscaled.can_finish(made, made + secs(400 * 86_400)));
+    }
+
+    #[test]
+    fn a_final_way_is_stored_by_a_stable_name() {
+        for way in DraftFinal::ALL {
+            assert_eq!(DraftFinal::from_code(way.code()), Some(way));
+        }
+        assert_eq!(DraftFinal::from_code("regenerate"), None);
     }
 
     #[test]
@@ -725,6 +918,7 @@ mod tests {
             name: id.to_uppercase().as_str().into(),
             durations: ClipDurations::Range { min: 3, max: 15 },
             ends_on_frame: false,
+            draft: None,
         };
         let retire = |id: &str, replacement: &str| RetiredClipModel {
             id: model(id),

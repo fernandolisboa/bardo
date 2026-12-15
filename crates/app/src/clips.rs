@@ -55,14 +55,14 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, AspectRatio, ClipEditRequest, ClipGenerator, ClipHandle, ClipImage, ClipLength,
-    ClipModel, ClipModelRef, ClipRequest, ClipStatus, ClipSubmission, ClipVideo, CostPurpose,
-    CostRecordId, FrameSource, Generation, GenerationId, ImageFormat, Job, JobFailure,
-    JobFailureKind, JobId, JobKind, JobRepository, LastFrame, Metered, Money, NarrationRepository,
-    ProductionMode, ProfileId, Progress, ProjectFiles, Provider, ProviderFailure,
-    ProviderFailureKind, RepositoryError, Scene, SceneClip, ScenePlan, ScenePlanId,
-    ScenePlanRepository, ScenePrompt, SecretStore, StagedImage, StagedVideo, StretchLimit,
-    TokenUsage, VideoProject, VideoProjectId,
+    ApiKey, AspectRatio, ClipDraftOf, ClipEditRequest, ClipFinalRequest, ClipGenerator, ClipHandle,
+    ClipImage, ClipLength, ClipModel, ClipModelRef, ClipRequest, ClipStatus, ClipStep,
+    ClipSubmission, ClipVideo, CostPurpose, CostRecordId, FrameSource, Generation, GenerationId,
+    ImageFormat, Job, JobFailure, JobFailureKind, JobId, JobKind, JobRepository, LastFrame,
+    Metered, Money, NarrationRepository, ProductionMode, ProfileId, Progress, ProjectFiles,
+    Provider, ProviderFailure, ProviderFailureKind, RepositoryError, Scene, SceneClip, ScenePlan,
+    ScenePlanId, ScenePlanRepository, ScenePrompt, SecretStore, StagedImage, StagedVideo,
+    StretchLimit, TokenUsage, VideoProject, VideoProjectId,
 };
 use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
@@ -140,6 +140,32 @@ pub struct SceneClipView {
     pub job: Option<Job>,
     /// *Start from the previous scene* (#446).
     pub follow_on: FollowOnView,
+    /// What its next clip is (#604): a draft when the channel makes drafts
+    /// first and the model has a draft tier, else a clip at the model's
+    /// own resolution. `price` is that step's.
+    pub step: ClipStep,
+    /// When the next clip is a draft: what a clip at the model's own
+    /// resolution would cost instead, for the user's explicit *Generate
+    /// at full resolution*.
+    pub full_price: Option<Money>,
+    /// When the scene's clip is a draft: how its final is made and what
+    /// it costs (#604).
+    pub final_offer: Option<FinalOffer>,
+}
+
+/// The final a scene's draft clip can have (#604).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FinalOffer {
+    /// The model finishes its draft, or the draft is upscaled.
+    pub way: bardo_domain::DraftFinal,
+    /// What the final costs at the rate table's price; `None` when no
+    /// rate covers it.
+    pub price: Option<Money>,
+    /// The draft is past the time its model finishes drafts in: only a new
+    /// clip at full resolution is left.
+    pub expired: bool,
+    /// The provider that makes the final is no longer offered.
+    pub unavailable: bool,
 }
 
 /// A scene's follow-on switches and what the Clips stage says of them
@@ -232,6 +258,20 @@ pub(crate) struct ClipOrder {
     /// a frame.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) ends_on_image: bool,
+    /// A draft (#604): asked of the model's draft tier, priced as it, and
+    /// saved as a draft that keeps what its final needs.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) draft: bool,
+    /// The final of the scene's approved draft (#604): its draft finished
+    /// by its model or upscaled, never generated again. The generation of
+    /// the draft clip, fixed when it was asked for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) finish: Option<String>,
+    /// The model the request is priced as when it is not `model` (#604):
+    /// a draft's tier (also the model it is asked of), a final's finishing
+    /// model or upscaler.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) priced_as: Option<String>,
 }
 
 /// What a clip edit changes, fixed when it is applied (its price was
@@ -259,6 +299,19 @@ impl EditOrder {
 const STAGED_VIDEO_SECS: u64 = 24 * 60 * 60;
 
 impl ClipOrder {
+    /// The model the request is priced as.
+    pub(crate) fn priced_as(&self) -> &str {
+        self.priced_as.as_deref().unwrap_or(&self.model)
+    }
+
+    /// The model the request is asked of: a draft's tier, else the order's
+    /// model.
+    fn asked_of(&self) -> &str {
+        match self.draft {
+            true => self.priced_as(),
+            false => &self.model,
+        }
+    }
     /// What the scene's clip is asked to do: the order's motion prompt
     /// when it brings one, else the scene's.
     fn prompt(&self, scene: &Scene) -> String {
@@ -765,6 +818,8 @@ impl ClipHandler {
 pub(crate) enum Ask<'a> {
     Clip(&'a ClipRequest),
     Edit(&'a ClipEditRequest),
+    /// The final of an approved draft (#604).
+    Final(&'a ClipFinalRequest),
 }
 
 impl Ask<'_> {
@@ -777,6 +832,7 @@ impl Ask<'_> {
         match self {
             Ask::Clip(request) => generator.submit(key, request, submission),
             Ask::Edit(request) => generator.submit_edit(key, request, submission),
+            Ask::Final(request) => generator.submit_final(key, request, submission),
         }
     }
 
@@ -787,16 +843,17 @@ impl Ask<'_> {
     ) -> Result<(), ProviderFailure> {
         match self {
             Ask::Clip(request) => generator.check_submit(key, request),
-            Ask::Edit(_) => Ok(()),
+            Ask::Edit(_) | Ask::Final(_) => Ok(()),
         }
     }
 
-    /// Whether a lost submission can be looked for: an edit is listed
-    /// nowhere Bardo can look, whatever the provider lists of its clips.
+    /// Whether a lost submission can be looked for: an edit or a final is
+    /// listed nowhere Bardo can look, whatever the provider lists of its
+    /// clips.
     fn listed(self, generator: &Arc<dyn ClipGenerator>) -> bool {
         match self {
             Ask::Clip(_) => generator.lists_submissions(),
-            Ask::Edit(_) => false,
+            Ask::Edit(_) | Ask::Final(_) => false,
         }
     }
 
@@ -809,7 +866,7 @@ impl Ask<'_> {
     ) -> Result<Option<ClipHandle>, ProviderFailure> {
         match self {
             Ask::Clip(request) => generator.find_submitted(key, request),
-            Ask::Edit(_) => Ok(None),
+            Ask::Edit(_) | Ask::Final(_) => Ok(None),
         }
     }
 }
@@ -970,9 +1027,11 @@ pub(crate) trait ClipRequests {
         let already_sent = self
             .run_of(order.scene)
             .is_some_and(|run| run.sent_at.is_some());
+        // A final sends no prompt: it reuses the approved draft's.
         let prompt = match request {
             Ask::Clip(request) => request.prompt.as_str(),
             Ask::Edit(request) => request.instruction.as_str(),
+            Ask::Final(_) => "",
         };
         let refused = if already_sent {
             Ok(())
@@ -1196,7 +1255,7 @@ pub(crate) trait ClipRequests {
             id(cost)?,
             PaidCall {
                 provider: order.provider.parse().map_err(unexpected)?,
-                model: &order.model,
+                model: order.priced_as(),
                 purpose: self.purpose(order),
                 usage: Metered::video_seconds(u64::from(run.seconds)),
                 job: Some(self.job()),
@@ -1363,9 +1422,14 @@ impl ClipRequests for ClipJob<'_> {
     }
 
     fn purpose(&self, order: &ClipOrder) -> CostPurpose {
-        match order.edit {
-            Some(_) => CostPurpose::ClipEdit,
-            None => CostPurpose::SceneClip,
+        if order.edit.is_some() {
+            CostPurpose::ClipEdit
+        } else if order.finish.is_some() {
+            CostPurpose::ClipFinal
+        } else if order.draft {
+            CostPurpose::ClipDraft
+        } else {
+            CostPurpose::SceneClip
         }
     }
 
@@ -1402,6 +1466,23 @@ impl ClipRequests for ClipJob<'_> {
         let Some(mut plan) = self.saved_plan()? else {
             return Ok(());
         };
+        // A draft keeps what its final needs (#604): the provider's id of
+        // its work and how its model makes the final.
+        let draft = match (order.draft, &run.request) {
+            (true, Some(handle)) => self
+                .generator(order)?
+                .models()
+                .into_iter()
+                .find(|model| model.id.model() == order.model)
+                .and_then(|model| model.draft)
+                .map(|tier| ClipDraftOf {
+                    handle: handle.clone(),
+                    model: ClipModelRef::new(provider, &order.model)
+                        .expect("an offered model is a valid reference"),
+                    final_way: tier.final_way,
+                }),
+            _ => None,
+        };
         let generation = GenerationId::new();
         let file = clip_file(generation);
         self.handler
@@ -1409,6 +1490,7 @@ impl ClipRequests for ClipJob<'_> {
             .write(self.project, &file, bytes)
             .map_err(unexpected)?;
         let clip = SceneClip {
+            draft,
             follows: run.follows.as_ref().map(FollowStart::frame),
             file: file.clone(),
             seconds: run.seconds,
@@ -1420,10 +1502,14 @@ impl ClipRequests for ClipJob<'_> {
                 owner: self.handler.owner,
                 project: self.project,
                 provider,
-                model: order.model.clone(),
+                model: order.priced_as().to_owned(),
                 template: plan.generation.template,
                 instructions: match (&order.edit, &run.follows) {
                     (Some(_), _) => format!("Clip edit, {} s, of {}", run.seconds, run.image_file),
+                    (None, _) if order.finish.is_some() => format!(
+                        "Final, {} s, of the approved draft {}",
+                        run.seconds, run.image_file
+                    ),
                     (None, Some(start)) => format!(
                         "Follow-on, {} s{}, from the last frame of scene {} ({}){}",
                         run.seconds,
@@ -1441,7 +1527,8 @@ impl ClipRequests for ClipJob<'_> {
                         }
                     ),
                     (None, None) => format!(
-                        "Image to video, {} s{}, from {}",
+                        "Image to video{}, {} s{}, from {}",
+                        if order.draft { ", a draft" } else { "" },
                         run.seconds,
                         if run.stretch_percent > 0 {
                             " (played slowed to fit the scene)"
@@ -1801,6 +1888,9 @@ impl ClipJob<'_> {
             if let Some(edit) = &order.edit {
                 return self.submit_edit(order, edit, scene, generator, &mut key, cx);
             }
+            if let Some(draft) = &order.finish {
+                return self.submit_final(order, draft, scene, generator, &mut key, cx);
+            }
             return self.submit(order, plan, scene, generator, &mut key, cx);
         };
         self.poll(order, generator, &mut key, request, cx)
@@ -1941,7 +2031,7 @@ impl ClipJob<'_> {
             _ => None,
         };
         let request = ClipRequest {
-            model: order.model.clone(),
+            model: order.asked_of().to_owned(),
             prompt: run.prompt.clone(),
             image: StagedImage(staged),
             aspect: first_frame.aspect(),
@@ -2083,6 +2173,94 @@ impl ClipJob<'_> {
             seconds: run.seconds,
         };
         self.send(order, generator, key, Ask::Edit(&request), cx)
+    }
+
+    /// Submits the final of the scene's approved draft (#604): the draft
+    /// finished by its model or upscaled, as the model says. Nothing is
+    /// handed over: the provider knows the draft by its own id. The draft
+    /// finished is the one the final was asked for: once the scene has
+    /// another clip (or none), there is nothing to finish.
+    fn submit_final(
+        &mut self,
+        order: &ClipOrder,
+        draft: &str,
+        scene: &Scene,
+        generator: &Arc<dyn ClipGenerator>,
+        key: &mut ApiKey,
+        cx: &mut JobContext,
+    ) -> Result<Step, JobFailure> {
+        if self.ends_unseen(order, generator) {
+            return self.may_have_started(
+                order,
+                "Bardo stopped while the submission was on its way",
+                cx,
+            );
+        }
+        let unanswered = self
+            .run_of(order.scene)
+            .is_some_and(|run| run.sent_at.is_some());
+        let left = order
+            .had
+            .as_ref()
+            .is_some_and(|had| animated_since(scene, self.job, had));
+        if left && !unanswered {
+            return Ok(Step::Left);
+        }
+        let Some((clip, of)) = scene
+            .clip()
+            .filter(|clip| clip.generation.id.to_string() == draft)
+            .and_then(|clip| Some((clip.clone(), clip.draft.clone()?)))
+        else {
+            if unanswered {
+                return self.may_have_started(
+                    order,
+                    "the draft it finishes is no longer the scene's, so it is not sent again",
+                    cx,
+                );
+            }
+            let failure = ProviderFailure::new(
+                ProviderFailureKind::NotAllowed,
+                "the scene's draft changed since its final was asked for: ask for it again",
+            );
+            return self.scene_failed(order, failure, cx);
+        };
+        if self.run_of(order.scene).is_none() {
+            self.state.scenes.push(ClipRun {
+                scene: order.scene,
+                submission: 1,
+                prompt: String::new(),
+                seconds: clip.seconds,
+                stretch_percent: clip.stretch.map_or(0, StretchLimit::percent),
+                source_image: clip.source_image.to_string(),
+                image_file: clip.file.clone(),
+                staged: None,
+                staged_last: None,
+                follows: None,
+                last_file: None,
+                staged_at: None,
+                request: None,
+                quote_micros: None,
+                sent_at: None,
+                cost: None,
+            });
+            self.save_state(cx)?;
+        }
+        // The final keeps the draft's frame shape: the scene's image's.
+        let aspect = scene
+            .image()
+            .and_then(|image| {
+                let bytes = self.handler.files.read(self.project, &image.file).ok()?;
+                let format = image_format(&image.file)?;
+                Some(ClipImage { bytes, format }.aspect())
+            })
+            .unwrap_or(AspectRatio::Landscape);
+        let request = ClipFinalRequest {
+            model: of.model.model().to_owned(),
+            draft: ClipHandle(of.handle),
+            seconds: clip.seconds,
+            aspect,
+        };
+        self.send(order, generator, key, Ask::Final(&request), cx)
     }
 
     /// Records the cost of every request the provider accepted, each
@@ -2488,6 +2666,17 @@ impl Bardo {
             }))
     }
 
+    /// Whether `video`'s scene clips start as drafts (#604): its channel's
+    /// choice, off when the channel is gone.
+    pub(crate) fn channel_clip_drafts(
+        &self,
+        video: &VideoProject,
+    ) -> Result<bool, RepositoryError> {
+        Ok(self
+            .video_details(video)?
+            .is_some_and(|details| details.clip_drafts()))
+    }
+
     /// The model a scene's next clip uses, and the name of the retired
     /// model it takes the place of.
     fn scene_clip_model(
@@ -2657,6 +2846,8 @@ impl Bardo {
         };
         let rates = self.cost_book.rates()?;
         let stretch = self.channel_clip_stretch(project)?;
+        let drafts = self.channel_clip_drafts(project)?;
+        let now = SystemTime::now();
         let jobs = self.clip_jobs(plan.project);
         let (assets, rights, candidates) = self.frame_rights(plan.project)?;
         let frames = bardo_domain::FrameRights {
@@ -2675,12 +2866,43 @@ impl Bardo {
                 let length = model
                     .as_ref()
                     .map(|model| model.durations.fit(scene.duration(), stretch));
-                let price = model.as_ref().zip(length).and_then(|(model, length)| {
+                let step = model
+                    .as_ref()
+                    .map_or(ClipStep::Full, |model| model.step_for(drafts));
+                let priced = |model: &ClipModelRef, seconds: u32| {
                     rates.price(
-                        model.id.provider(),
-                        model.id.model(),
-                        &Metered::video_seconds(u64::from(length.seconds)),
+                        model.provider(),
+                        model.model(),
+                        &Metered::video_seconds(u64::from(seconds)),
                     )
+                };
+                let full_price = model
+                    .as_ref()
+                    .zip(length)
+                    .and_then(|(model, length)| priced(&model.id, length.seconds));
+                let price = match step {
+                    ClipStep::Draft => model.as_ref().zip(length).and_then(|(model, length)| {
+                        priced(&model.draft.as_ref()?.model, length.seconds)
+                    }),
+                    _ => full_price,
+                };
+                let full_price = full_price.filter(|_| step == ClipStep::Draft);
+                // The final the scene's draft can have (#604), from the
+                // model it is a draft of, as offered now.
+                let final_offer = scene.clip().and_then(|clip| {
+                    let of = clip.draft.as_ref()?;
+                    let tier = models
+                        .iter()
+                        .find(|model| model.id == of.model)
+                        .and_then(|model| model.draft.as_ref());
+                    Some(FinalOffer {
+                        way: of.final_way,
+                        price: tier.and_then(|tier| priced(&tier.final_model, clip.seconds)),
+                        expired: tier.is_some_and(|tier| {
+                            !tier.can_finish(clip.generation.generated_at, now)
+                        }),
+                        unavailable: tier.is_none_or(|tier| tier.final_way != of.final_way),
+                    })
                 });
                 // The job at work on the scene, else the latest: an older
                 // job the user retried counts while it runs.
@@ -2726,6 +2948,9 @@ impl Bardo {
                     price,
                     job,
                     follow_on,
+                    step,
+                    full_price,
+                    final_offer,
                 }
             })
             .collect();
@@ -2740,7 +2965,7 @@ impl Bardo {
             .collect();
         let missing_estimate = match missing.is_empty() {
             true => None,
-            false => Some(self.estimate(&clip_calls(&scenes, &missing))?),
+            false => Some(self.estimate(&clip_calls(&scenes, &missing, false))?),
         };
         Ok(ClipsView {
             models,
@@ -2797,7 +3022,123 @@ impl Bardo {
         if view.scenes[index].is_busy() {
             return Err(SceneError::Busy);
         }
-        self.animate(&plan, &view, vec![index], None, consent)
+        self.animate(&plan, &view, vec![index], None, false, consent)
+    }
+
+    /// Starts a job that animates scene `index`'s image into a clip at its
+    /// model's own resolution even where the channel makes drafts first
+    /// (#604): the user's explicit *Generate at full resolution*, a new
+    /// clip and a new performance. Past the provider's budget it needs
+    /// `consent`.
+    pub fn generate_scene_clip_full(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        consent: BudgetConsent,
+    ) -> Result<JobId, SceneError> {
+        let (plan, view) = self.clips_of(project)?;
+        let scene = plan.scene(index)?;
+        if !scene.can_animate() {
+            return Err(SceneError::NoImageToAnimate);
+        }
+        if !scene.product_checked() {
+            return Err(SceneError::ProductUnchecked);
+        }
+        if view.scenes[index].is_busy() {
+            return Err(SceneError::Busy);
+        }
+        self.animate(&plan, &view, vec![index], None, true, consent)
+    }
+
+    /// The paid call of scene `index`'s final (#604), when its clip is a
+    /// draft that can still have one.
+    pub(crate) fn scene_final_call(
+        &self,
+        project: &VideoProject,
+        plan: &ScenePlan,
+        index: usize,
+    ) -> Result<Option<PlannedCall>, SceneError> {
+        let scene = plan.scene(index)?;
+        let Some((clip, of)) = scene
+            .clip()
+            .and_then(|clip| Some((clip, clip.draft.as_ref()?)))
+        else {
+            return Ok(None);
+        };
+        let view = self.clips_view(project, Some(plan))?;
+        let offer = view.scenes[index].final_offer.as_ref();
+        if offer.is_none_or(|offer| offer.expired || offer.unavailable) {
+            return Ok(None);
+        }
+        let Some(tier) = view
+            .models
+            .iter()
+            .find(|model| model.id == of.model)
+            .and_then(|model| model.draft.as_ref())
+        else {
+            return Ok(None);
+        };
+        Ok(Some(
+            PlannedCall::new(of.model.provider(), CostPurpose::ClipFinal, 1)
+                .with_model(tier.final_model.model())
+                .with_video_seconds(clip.seconds),
+        ))
+    }
+
+    /// Starts a job that makes the final of scene `index`'s approved draft
+    /// (#604): the draft finished by its model or upscaled, never a new
+    /// generation. The final waits for review beside the draft. Past the
+    /// provider's budget it needs `consent`.
+    pub fn finish_scene_draft(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        consent: BudgetConsent,
+    ) -> Result<JobId, SceneError> {
+        let (plan, view) = self.clips_of(project)?;
+        let video = self.scenes_project(project)?;
+        let scene = plan.scene(index)?;
+        if view.scenes[index].is_busy() {
+            return Err(SceneError::Busy);
+        }
+        let call = self
+            .scene_final_call(&video, &plan, index)?
+            .ok_or(SceneError::NoDraftFinal)?;
+        let (clip, of) = scene
+            .clip()
+            .and_then(|clip| Some((clip, clip.draft.as_ref()?)))
+            .ok_or(SceneError::NoDraftFinal)?;
+        self.require_key(call.provider)?;
+        self.check_video_budget(project, std::slice::from_ref(&call), consent)?
+            .map_err(SceneError::OverBudget)?;
+        let order = ClipOrder {
+            scene: index,
+            provider: of.model.provider().code().to_owned(),
+            model: of.model.model().to_owned(),
+            had: Some(
+                scene
+                    .clip()
+                    .into_iter()
+                    .chain(scene.pending_clip())
+                    .map(|clip| clip.generation.id.to_string())
+                    .collect(),
+            ),
+            motion: None,
+            edit: None,
+            follows: false,
+            ends_on_image: false,
+            draft: false,
+            finish: Some(clip.generation.id.to_string()),
+            priced_as: Some(call.model.to_string()),
+        };
+        let payload = ClipsPayload {
+            project: plan.project.to_string(),
+            plan: plan.id.to_string(),
+            scenes: vec![order],
+            stretch_percent: view.stretch.map_or(0, StretchLimit::percent),
+        };
+        let job = Job::new(self.profile.id, JobKind::SceneClips, to_json(&payload));
+        Ok(self.jobs.enqueue(job)?)
     }
 
     /// Starts a job that animates scene `index`'s image into a clip moved
@@ -2821,7 +3162,7 @@ impl Bardo {
         if view.scenes[index].is_busy() {
             return Err(SceneError::Busy);
         }
-        self.animate(&plan, &view, vec![index], motion, consent)
+        self.animate(&plan, &view, vec![index], motion, false, consent)
     }
 
     /// The paid call of scene `index`'s next clip, at its model and the
@@ -2833,7 +3174,7 @@ impl Bardo {
         index: usize,
     ) -> Result<Option<PlannedCall>, SceneError> {
         let view = self.clips_view(project, Some(plan))?;
-        Ok(clip_calls(&view.scenes, &[index]).pop())
+        Ok(clip_calls(&view.scenes, &[index], false).pop())
     }
 
     /// How scene `index`'s clip would be edited (#370): by the first
@@ -2951,6 +3292,9 @@ impl Bardo {
             }),
             follows: false,
             ends_on_image: false,
+            draft: false,
+            finish: None,
+            priced_as: None,
         };
         let payload = ClipsPayload {
             project: plan.project.to_string(),
@@ -2974,7 +3318,7 @@ impl Bardo {
             return Err(SceneError::NothingToAnimate);
         }
         let missing = view.missing.clone();
-        self.animate(&plan, &view, missing, None, consent)
+        self.animate(&plan, &view, missing, None, false, consent)
     }
 
     /// The project's plan and its clips, to animate: the plan must be on
@@ -2996,6 +3340,7 @@ impl Bardo {
         view: &ClipsView,
         scenes: Vec<usize>,
         motion: Option<&str>,
+        full: bool,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
         let views = &view.scenes;
@@ -3018,6 +3363,12 @@ impl Bardo {
                     return Err(SceneError::FoundFrame(why));
                 }
             }
+            // A draft first where the channel asks and the model has a
+            // tier, unless the user asked for full resolution (#604).
+            let tier = model
+                .draft
+                .as_ref()
+                .filter(|_| !full && views[index].step == ClipStep::Draft);
             orders.push(ClipOrder {
                 scene: index,
                 provider: model.id.provider().code().to_owned(),
@@ -3034,9 +3385,12 @@ impl Bardo {
                 edit: None,
                 follows,
                 ends_on_image: follows && scene.ends_on_image() && model.ends_on_frame,
+                draft: tier.is_some(),
+                finish: None,
+                priced_as: tier.map(|tier| tier.model.model().to_owned()),
             });
         }
-        self.check_video_budget(plan.project, &clip_calls(views, &scenes), consent)?
+        self.check_video_budget(plan.project, &clip_calls(views, &scenes, full), consent)?
             .map_err(SceneError::OverBudget)?;
         let payload = ClipsPayload {
             project: plan.project.to_string(),
@@ -3226,17 +3580,24 @@ pub(crate) fn saved_clip_model(
 
 /// The paid calls that animate `scenes`, one per scene at its model and
 /// length.
-fn clip_calls(views: &[SceneClipView], scenes: &[usize]) -> Vec<PlannedCall> {
+/// The paid calls of the next clips of `scenes`: each a draft where the
+/// scene's next clip is one (#604), unless `full` asks for clips at their
+/// models' own resolution.
+fn clip_calls(views: &[SceneClipView], scenes: &[usize], full: bool) -> Vec<PlannedCall> {
     scenes
         .iter()
         .filter_map(|&index| {
             let view = &views[index];
             let model = view.model.as_ref()?;
-            Some(
-                PlannedCall::new(model.id.provider(), CostPurpose::SceneClip, 1)
-                    .with_model(model.id.model())
-                    .with_video_seconds(view.seconds?),
-            )
+            let call = match (view.step, model.draft.as_ref()) {
+                (ClipStep::Draft, Some(tier)) if !full => {
+                    PlannedCall::new(model.id.provider(), CostPurpose::ClipDraft, 1)
+                        .with_model(tier.model.model())
+                }
+                _ => PlannedCall::new(model.id.provider(), CostPurpose::SceneClip, 1)
+                    .with_model(model.id.model()),
+            };
+            Some(call.with_video_seconds(view.seconds?))
         })
         .collect()
 }
@@ -3308,6 +3669,259 @@ mod tests {
             },
         )
         .unwrap();
+    }
+
+    /// The channel's clips use `fake/range` on Higgsfield, drafts first
+    /// when `drafts` (#604).
+    fn channel_drafts(app: &Bardo, project: &VideoProject, drafts: bool) {
+        let channel = app
+            .channels()
+            .unwrap()
+            .into_iter()
+            .find(|channel| Some(channel.id) == project.channel)
+            .unwrap();
+        app.update_channel(
+            channel.id,
+            ChannelDraft {
+                clip_model: Some(model("fake/range")),
+                production: ProductionMode::ChannelModel,
+                clip_drafts: drafts,
+                ..ChannelDraft::from(&channel.details)
+            },
+        )
+        .unwrap();
+    }
+
+    fn costs_for(
+        h: &Harness,
+        project: &VideoProject,
+        purpose: CostPurpose,
+    ) -> Vec<bardo_domain::CostRecord> {
+        h.db.project_costs(project.id)
+            .unwrap()
+            .into_iter()
+            .filter(|record| record.purpose == purpose)
+            .collect()
+    }
+
+    #[test]
+    fn with_drafts_on_a_scene_s_first_clip_is_a_draft_priced_and_recorded_apart() {
+        let h = Harness::new();
+        h.clips.offer_drafts(false);
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        channel_drafts(&app, &project, true);
+        let view = &app.scenes(project.id).unwrap().clips.scenes[0];
+        assert_eq!(view.step, ClipStep::Draft);
+        let seconds = view.seconds.unwrap();
+        // The draft at its tier's rate, the full clip at the model's.
+        assert_eq!(
+            view.price,
+            Some(Money::from_micros(10_000 * u64::from(seconds)))
+        );
+        assert_eq!(
+            view.full_price,
+            Some(Money::from_micros(50_000 * u64::from(seconds)))
+        );
+
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+
+        let sent = h.clips.submissions();
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0].model, "fake/range-draft", "asked of the draft tier");
+        let drafts = costs_for(&h, &project, CostPurpose::ClipDraft);
+        assert_eq!(drafts.len(), 1);
+        assert_eq!(drafts[0].model, "fake/range-draft");
+        assert!(costs_for(&h, &project, CostPurpose::SceneClip).is_empty());
+        let pending = plan_of(&app, &project).scenes()[0]
+            .pending_clip()
+            .unwrap()
+            .clone();
+        let draft = pending.draft.clone().expect("saved as a draft");
+        assert_eq!(draft.handle, "req-0");
+        assert_eq!(draft.model, model("fake/range"));
+        assert_eq!(draft.final_way, bardo_domain::DraftFinal::Upscale);
+        // No final is offered until the draft is the scene's clip.
+        assert_eq!(
+            app.scenes(project.id).unwrap().clips.scenes[0].final_offer,
+            None
+        );
+    }
+
+    #[test]
+    fn with_drafts_off_or_a_model_without_a_tier_clips_are_made_as_before() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        // The channel asks for drafts; the model has no tier.
+        channel_drafts(&app, &project, true);
+        assert_eq!(
+            app.scenes(project.id).unwrap().clips.scenes[0].step,
+            ClipStep::Full
+        );
+        // The model gains a tier; the channel turns drafts off.
+        h.clips.offer_drafts(false);
+        channel_drafts(&app, &project, false);
+        let view = &app.scenes(project.id).unwrap().clips.scenes[0];
+        assert_eq!(view.step, ClipStep::Full);
+        assert_eq!(view.full_price, None);
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        assert_eq!(h.clips.submissions()[0].model, "fake/range");
+        assert_eq!(costs_for(&h, &project, CostPurpose::SceneClip).len(), 1);
+        assert!(
+            plan_of(&app, &project).scenes()[0]
+                .pending_clip()
+                .unwrap()
+                .draft
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn an_approved_draft_s_final_is_its_upscale_never_a_new_generation() {
+        let h = Harness::new();
+        h.clips.offer_drafts(false);
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        channel_drafts(&app, &project, true);
+        // Not a draft yet: nothing to finish.
+        assert!(matches!(
+            app.finish_scene_draft(project.id, 0, BudgetConsent::Ask),
+            Err(SceneError::NoDraftFinal)
+        ));
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let plan = app.accept_scene_clip(project.id, 0).unwrap();
+        let draft = plan.scenes()[0].clip().unwrap().clone();
+        let offer = app.scenes(project.id).unwrap().clips.scenes[0]
+            .final_offer
+            .clone()
+            .unwrap();
+        assert_eq!(offer.way, bardo_domain::DraftFinal::Upscale);
+        assert_eq!(
+            offer.price,
+            Some(Money::from_micros(20_000 * u64::from(draft.seconds)))
+        );
+        assert!(!offer.expired && !offer.unavailable);
+
+        done(
+            &app,
+            app.finish_scene_draft(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+
+        let finals = h.clips.finals();
+        assert_eq!(finals.len(), 1);
+        assert_eq!(finals[0].draft, ClipHandle("req-0".into()));
+        assert_eq!(finals[0].model, "fake/range");
+        assert_eq!(finals[0].seconds, draft.seconds);
+        assert_eq!(
+            h.clips.submissions().len(),
+            2,
+            "one draft, one final; no new clip"
+        );
+        let recorded = costs_for(&h, &project, CostPurpose::ClipFinal);
+        assert_eq!(recorded.len(), 1);
+        assert_eq!(recorded[0].model, "fake/upscale");
+        let plan = plan_of(&app, &project);
+        let scene = &plan.scenes()[0];
+        assert_eq!(scene.clip().unwrap().generation.id, draft.generation.id);
+        let fin = scene.pending_clip().expect("the final waits for review");
+        assert!(fin.draft.is_none(), "the final is no draft");
+        assert_eq!(fin.seconds, draft.seconds);
+        assert_eq!(fin.source_image, draft.source_image);
+
+        let plan = app.accept_scene_clip(project.id, 0).unwrap();
+        assert!(!plan.scenes()[0].clip().unwrap().is_draft());
+        assert_eq!(
+            app.scenes(project.id).unwrap().clips.scenes[0].final_offer,
+            None
+        );
+        assert!(matches!(
+            app.finish_scene_draft(project.id, 0, BudgetConsent::Ask),
+            Err(SceneError::NoDraftFinal)
+        ));
+    }
+
+    #[test]
+    fn a_draft_its_model_finishes_is_finished_only_while_it_is_young_enough() {
+        let h = Harness::new();
+        h.clips.offer_drafts(true);
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        channel_drafts(&app, &project, true);
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        app.accept_scene_clip(project.id, 0).unwrap();
+        let offer = app.scenes(project.id).unwrap().clips.scenes[0]
+            .final_offer
+            .clone()
+            .unwrap();
+        assert_eq!(offer.way, bardo_domain::DraftFinal::Finishes);
+        assert!(!offer.expired);
+
+        // The draft was made two days ago: past its model's day.
+        let mut plan = plan_of(&app, &project);
+        let mut clip = plan.scenes()[0].clip().unwrap().clone();
+        // Generations never change once saved: the older draft is another.
+        clip.generation.id = GenerationId::new();
+        clip.generation.generated_at -= Duration::from_secs(2 * 86_400);
+        let scene = plan.scene_mut(0, SystemTime::now()).unwrap();
+        scene.remove_clip();
+        scene.add_clip(clip);
+        scene.accept_clip().unwrap();
+        h.db.save_scene(&plan, 0).unwrap();
+
+        let offer = app.scenes(project.id).unwrap().clips.scenes[0]
+            .final_offer
+            .clone()
+            .unwrap();
+        assert!(offer.expired);
+        assert!(matches!(
+            app.finish_scene_draft(project.id, 0, BudgetConsent::Ask),
+            Err(SceneError::NoDraftFinal)
+        ));
+        assert!(h.clips.finals().is_empty());
+    }
+
+    #[test]
+    fn full_resolution_is_a_new_clip_only_when_the_user_asks() {
+        let h = Harness::new();
+        h.clips.offer_drafts(false);
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        channel_drafts(&app, &project, true);
+
+        done(
+            &app,
+            app.generate_scene_clip_full(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+
+        assert_eq!(h.clips.submissions()[0].model, "fake/range");
+        assert_eq!(costs_for(&h, &project, CostPurpose::SceneClip).len(), 1);
+        assert!(costs_for(&h, &project, CostPurpose::ClipDraft).is_empty());
+        assert!(
+            plan_of(&app, &project).scenes()[0]
+                .pending_clip()
+                .unwrap()
+                .draft
+                .is_none()
+        );
     }
 
     #[test]
@@ -5709,7 +6323,9 @@ mod tests {
         let crate::jobs::JobActionError::OverBudget(estimate) = refused else {
             panic!("{refused:?}");
         };
-        let one = app.estimate(&clip_calls(&view.scenes, &[0])).unwrap();
+        let one = app
+            .estimate(&clip_calls(&view.scenes, &[0], false))
+            .unwrap();
         assert_eq!(estimate.total(), one.total());
         assert!(estimate.total() > Money::ZERO);
         assert_eq!(estimate.cap.unwrap().cap, Money::from_cents(1));

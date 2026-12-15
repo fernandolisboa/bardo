@@ -144,6 +144,11 @@ pub enum SceneError {
     /// provider does not edit.
     #[error("the scene's clip cannot be edited")]
     ClipNotEditable,
+    /// The scene's clip is no draft with a final to make (#604): none, a
+    /// final already, its model no longer offered, or a draft past the
+    /// time its model finishes drafts in.
+    #[error("the scene's clip has no final to make")]
+    NoDraftFinal,
     /// The scene cannot be of that kind (#278): the project is no ad, the
     /// product's images do not allow it, or only the last scene is the
     /// end card.
@@ -240,6 +245,7 @@ impl SceneError {
             SceneError::NothingToAnimate => Text::ScenesNothingToAnimate,
             SceneError::ClipModelNotOffered => Text::SceneClipModelNotOffered,
             SceneError::ClipNotEditable => Text::SceneClipNotEditable,
+            SceneError::NoDraftFinal => Text::SceneNoDraftFinal,
             SceneError::Kind(SceneKindError::NoSuchScene(_)) => Text::SceneNotFound,
             SceneError::Kind(_) => Text::SceneKindNotAllowed,
             SceneError::NotInPool => Text::FoundNotInPool,

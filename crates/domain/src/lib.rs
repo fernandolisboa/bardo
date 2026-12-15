@@ -255,10 +255,11 @@ pub use claude_code::{
     ClaudeRoute, ClaudeRouteSwitches, ClaudeSignIn, PlanLimit, PlanLimitStatus,
 };
 pub use clip::{
-    ClipDurations, ClipEditRequest, ClipEditing, ClipFit, ClipGenerator, ClipHandle, ClipImage,
-    ClipLength, ClipModel, ClipModelError, ClipModelRef, ClipRequest, ClipStatus, ClipSubmission,
-    ClipVideo, CurrentClipModel, GeneratedClip, LastFrame, RetiredClipModel, StagedImage,
-    StagedVideo, StretchLimit, clip_shape, current_clip_model, no_clip_edit, no_last_frame,
+    ClipDraftTier, ClipDurations, ClipEditRequest, ClipEditing, ClipFinalRequest, ClipFit,
+    ClipGenerator, ClipHandle, ClipImage, ClipLength, ClipModel, ClipModelError, ClipModelRef,
+    ClipRequest, ClipStatus, ClipStep, ClipSubmission, ClipVideo, CurrentClipModel, DraftFinal,
+    GeneratedClip, LastFrame, RetiredClipModel, StagedImage, StagedVideo, StretchLimit, clip_shape,
+    current_clip_model, no_clip_edit, no_draft_final, no_last_frame,
 };
 pub use composition::{
     Bar, Body, COMPOSITION_FORMAT, COUNT, Composition, CompositionError, CompositionValue, Cue,
@@ -548,8 +549,8 @@ pub use runner::{
     UnknownRunnerRole, running_since,
 };
 pub use scene::{
-    CastDraft, CastKind, CastMember, CastRecord, ComposeError, ComposedMarks, MAX_CAST,
-    MAX_CAST_NAME_CHARS, MAX_PLACES, MAX_PROPS, MAX_SCENE_OBJECTS, MAX_SCENE_PROPS,
+    CastDraft, CastKind, CastMember, CastRecord, ClipDraftOf, ComposeError, ComposedMarks,
+    MAX_CAST, MAX_CAST_NAME_CHARS, MAX_PLACES, MAX_PROPS, MAX_SCENE_OBJECTS, MAX_SCENE_PROPS,
     MAX_SENTENCE_WORDS, NEIGHBOUR_LOOK_LEAD, NoPendingClip, NoPendingImage, NoScenes,
     NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot, OtherText, PRODUCT_MOTION_RULE,
     PRODUCT_REFERENCE_RULE, PaidPictures, Place, PlaceDraft, PlaceRecord, PlanDraft, PortraitsUsed,

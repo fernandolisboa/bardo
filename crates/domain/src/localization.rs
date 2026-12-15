@@ -1320,6 +1320,7 @@ mod tests {
         let mut records = vec![scene(0, 1_000), scene(1_000, 2_000), scene(2_000, 3_500)];
         let picture = image("scene-1.png");
         records[1].clip = Some(SceneClip {
+            draft: None,
             follows: None,
             file: "clip-1.mp4".into(),
             seconds: 1,
