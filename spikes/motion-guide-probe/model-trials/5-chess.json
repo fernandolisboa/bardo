@@ -1,0 +1,14 @@
+{"format":"bardo.motion-guide/1","fps":24,
+ "world":{"fog":30},
+ "shots":[
+  {"name":"Board","frames":48,"camera":[{"at":0,"position":[0.0,0.7,0.6],"target":[0,0,0],"lens":60}]},
+  {"name":"Piece","frames":48,"camera":[{"at":0,"position":[0.15,0.12,0.35],"target":[0.05,0.05,-0.05],"lens":100,"ease":"smooth"},{"at":47,"position":[0.12,0.11,0.3],"target":[0.05,0.05,-0.05],"lens":100}]}
+ ],
+ "shapes":[
+  {"name":"table","kind":"box","group":"ground","color":"#5a4030","keys":[{"at":0,"position":[0,-0.02,0],"size":[2,0.04,1.4]}]},
+  {"name":"board","kind":"box","group":"set","color":"#e9dfc8","keys":[{"at":0,"position":[0,0.01,0],"size":[0.4,0.02,0.4]}]},
+  {"name":"dark squares","kind":"box","group":"set","color":"#3a3028","keys":[{"at":0,"position":[-0.175,0.0205,-0.175],"size":[0.05,0.001,0.05]}],"repeat":{"count":4,"offset":[0.1,0,0]}},
+  {"name":"white pawns","kind":"ball","group":"crowd","color":"#f4f0e6","keys":[{"at":0,"position":[-0.175,0.04,0.125],"size":[0.015,0.02,0.015]}],"repeat":{"count":8,"offset":[0.05,0,0]}},
+  {"name":"black pawns","kind":"ball","group":"crowd","color":"#222222","keys":[{"at":0,"position":[-0.175,0.04,-0.125],"size":[0.015,0.02,0.015]}],"repeat":{"count":8,"offset":[0.05,0,0]}},
+  {"name":"knight","kind":"box","group":"lead","color":"#f4f0e6","keys":[{"at":0,"position":[0.025,0.045,0.175],"size":[0.025,0.05,0.03],"ease":"smooth"},{"at":12,"position":[0.025,0.045,0.175]},{"at":40,"position":[0.075,0.045,0.075]}]}
+ ]}

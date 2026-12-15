@@ -1,0 +1,16 @@
+{"format":"bardo.motion-guide/1","fps":24,
+ "world":{"sky_low":[230,224,212],"sky_high":[180,186,194],"sun":[0.4,0.8,0.5],"fog":40},
+ "shots":[
+  {"name":"Wide","frames":48,"camera":[{"at":0,"position":[0,1.6,4.5],"target":[0,1.2,0],"lens":35}]},
+  {"name":"Hands","frames":48,"camera":[{"at":0,"position":[0.6,1.25,1.2],"target":[0,1.0,0],"lens":85,"ease":"smooth"},{"at":47,"position":[0.45,1.2,0.9],"target":[0,1.05,0],"lens":85}]}
+ ],
+ "shapes":[
+  {"name":"floor","kind":"box","group":"ground","color":"#b8b0a2","keys":[{"at":0,"position":[0,-0.05,0],"size":[10,0.1,10]}]},
+  {"name":"back wall","kind":"box","group":"set","color":"#d7d0c4","keys":[{"at":0,"position":[0,1.5,-1.2],"size":[8,3,0.1]}]},
+  {"name":"counter","kind":"box","group":"set","color":"#6d5a48","keys":[{"at":0,"position":[0,0.45,0],"size":[2.4,0.9,0.7]}]},
+  {"name":"woman hips","kind":"box","group":"lead","color":"#ffcb6c","keys":[{"at":0,"position":[0,0.95,-0.6],"size":[0.36,0.2,0.22]}]},
+  {"name":"woman torso","kind":"box","group":"lead","color":"#ffcb6c","parent":"woman hips","keys":[{"at":0,"position":[0,0.38,0],"size":[0.38,0.6,0.22]}]},
+  {"name":"woman head","kind":"ball","group":"lead","color":"#ffcb6c","parent":"woman torso","keys":[{"at":0,"position":[0,0.48,0],"size":[0.11,0.14,0.12]}]},
+  {"name":"hands","kind":"box","group":"lead","color":"#ffcb6c","keys":[{"at":0,"position":[0,0.95,-0.15],"size":[0.25,0.06,0.1]},{"at":56,"position":[0,0.95,-0.15],"ease":"smooth"},{"at":90,"position":[0,1.15,-0.1]}]},
+  {"name":"cup","kind":"tube","group":"prop","color":"#f2efe8","keys":[{"at":0,"position":[0,0.95,0],"size":[0.04,0.1,0.045]},{"at":56,"position":[0,0.95,0],"ease":"smooth"},{"at":90,"position":[0,1.18,0.02]}]}
+ ]}
