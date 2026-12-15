@@ -461,6 +461,10 @@ pub(crate) fn copy_plan(
             })
             .with_cast(scene.cast().to_vec())
             .with_planned_motion(scene.planned_motion().cloned())
+            // How it is shot and what its picture was drawn from go with
+            // it: the version's clips see the same references (#605). The
+            // files keep their names in the copy.
+            .with_camera(scene.camera().clone())
             .with_place(scene.place())
             .with_portraits(
                 scene.image_portraits().map(|portraits| {
@@ -482,6 +486,7 @@ pub(crate) fn copy_plan(
                 }),
             )
             .with_look(copied_look(scene.look()))
+            .with_drawn_references(scene.image_references().to_vec(), Vec::new())
             .with_product_checks(checks)
             // Found media are copied with the version's media (#444): a
             // found scene shows the copy; one whose media was not copied

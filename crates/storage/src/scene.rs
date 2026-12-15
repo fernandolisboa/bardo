@@ -1,13 +1,13 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    AspectRatio, BackdropId, CastMember, CastRecord, ClipDraftOf, ClipModelRef, ComposedClip,
-    ComposedMarks, ComposedShot, DraftFinal, FoundShot, FrameSource, GenerationId, JobFailureKind,
-    JobId, MediaAssetId, NarrationId, Place, PlaceRecord, PortraitsUsed, ProductChecks,
-    ProductImageId, ProfileId, Provider, RepositoryError, Scene, SceneClip, SceneImage, SceneKind,
-    ScenePlan, ScenePlanId, ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord,
-    ShotBackdropDrawing, ShotColor, ShotLook, StoredComposition, StretchLimit, VideoProjectId,
-    WorldItemId,
+    AspectRatio, BackdropId, CastMember, CastRecord, ClipDraftOf, ClipModelRef, ClipReferenceJob,
+    ComposedClip, ComposedMarks, ComposedShot, DraftFinal, DrawnReference, FoundShot, FrameSource,
+    GenerationId, JobFailureKind, JobId, MediaAssetId, NarrationId, Place, PlaceRecord,
+    PortraitsUsed, ProductChecks, ProductImageId, ProfileId, Provider, RepositoryError, Scene,
+    SceneCamera, SceneClip, SceneImage, SceneKind, ScenePlan, ScenePlanId, ScenePlanRecord,
+    ScenePlanRepository, ScenePrompt, SceneRecord, ShotBackdropDrawing, ShotColor, ShotLook,
+    StoredComposition, StretchLimit, VideoProjectId, WorldItemId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -93,6 +93,10 @@ struct SceneRow {
     composed: (Option<String>, Option<String>, Option<String>, Option<i64>),
     /// What a version's copy of its composition asks to look at (#473).
     composed_marks: i64,
+    /// Its camera (#605): position, lens, move and what the viewer learns.
+    camera: [String; 4],
+    /// The pictures its image and the image waiting were drawn with.
+    references: (String, String),
 }
 
 /// The clip Bardo made for a composed scene, from its four columns; none
@@ -461,7 +465,17 @@ impl SceneRow {
             self.composition.map(StoredComposition::read),
             composed_clip(self.composed),
         )
-        .with_composed_marks(ComposedMarks::from_bits(self.composed_marks)))
+        .with_composed_marks(ComposedMarks::from_bits(self.composed_marks))
+        .with_camera(SceneCamera::new(
+            &self.camera[0],
+            &self.camera[1],
+            &self.camera[2],
+            &self.camera[3],
+        ))
+        .with_drawn_references(
+            parse_drawn_references(&self.references.0),
+            parse_drawn_references(&self.references.1),
+        ))
     }
 }
 
@@ -478,7 +492,9 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                  m.kind, m.duration_ns, s.found_in_point_ns, s.found_stretch_percent,
                  s.matches_neighbour, s.reconstruction, s.follows_on, s.ends_on_image,
                  s.continues, s.composition, s.composed_file, s.composed_fingerprint,
-                 s.composed_aspect, s.composed_length_ns, s.composed_marks
+                 s.composed_aspect, s.composed_length_ns, s.composed_marks,
+                 s.camera_position, s.camera_lens, s.camera_move, s.camera_learns,
+                 s.image_references, s.pending_references
              FROM scene s
              JOIN scene_plan p ON p.id = s.plan_id
              LEFT JOIN media_asset m
@@ -528,6 +544,8 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                     composition: row.get(43)?,
                     composed: (row.get(44)?, row.get(45)?, row.get(46)?, row.get(47)?),
                     composed_marks: row.get(48)?,
+                    camera: [row.get(49)?, row.get(50)?, row.get(51)?, row.get(52)?],
+                    references: (row.get(53)?, row.get(54)?),
                 },
                 row.get::<_, i64>(14)?,
             ))
@@ -658,6 +676,39 @@ fn write_cast_member(
     )
     .map_err(boxed)?;
     Ok(())
+}
+
+/// The pictures an image was drawn with, as stored (#605): one a line, as
+/// job, file and name separated by tabs.
+fn drawn_references_code(references: &[DrawnReference]) -> String {
+    let clean = |text: &str| text.replace(['\t', '\n', '\r'], " ");
+    references
+        .iter()
+        .map(|reference| {
+            format!(
+                "{}\t{}\t{}",
+                reference.job.code(),
+                clean(&reference.file),
+                clean(&reference.name)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Reads what [`drawn_references_code`] wrote; a line that does not read
+/// (a job this version does not know) is left out: the clip goes without
+/// that reference.
+fn parse_drawn_references(code: &str) -> Vec<DrawnReference> {
+    code.lines()
+        .filter_map(|line| {
+            let mut parts = line.splitn(3, '\t');
+            let job = ClipReferenceJob::from_code(parts.next()?)?;
+            let file = parts.next().filter(|file| !file.is_empty())?.to_owned();
+            let name = parts.next().unwrap_or_default().to_owned();
+            Some(DrawnReference { job, name, file })
+        })
+        .collect()
 }
 
 /// The world objects a scene shows, as stored: ids, comma separated.
@@ -826,10 +877,13 @@ fn insert_scene(
              shot_tones, product_checks, card, shot_card, objects, found_asset_id,
              found_in_point_ns, found_stretch_percent, matches_neighbour, reconstruction,
              follows_on, ends_on_image, continues, composition, composed_file,
-             composed_fingerprint, composed_aspect, composed_length_ns, composed_marks)
+             composed_fingerprint, composed_aspect, composed_length_ns, composed_marks,
+             camera_position, camera_lens, camera_move, camera_learns, image_references,
+             pending_references)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
              ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33,
-             ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45, ?46, ?47)",
+             ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45, ?46, ?47, ?48, ?49,
+             ?50, ?51, ?52, ?53)",
         params![
             plan,
             position(index)?,
@@ -881,6 +935,12 @@ fn insert_scene(
             scene.composed_clip().map(|clip| clip.aspect.code()),
             composed_length_ns(scene)?,
             scene.composed_marks().bits(),
+            scene.camera().position,
+            scene.camera().lens,
+            scene.camera().movement,
+            scene.camera().learns,
+            drawn_references_code(scene.image_references()),
+            drawn_references_code(scene.pending_references()),
         ],
     )
     .map_err(boxed)?;
@@ -1047,7 +1107,9 @@ impl ScenePlanRepository for Database {
                      found_stretch_percent = ?28, matches_neighbour = ?29,
                      reconstruction = ?30, follows_on = ?31, ends_on_image = ?32,
                      composition = ?33, composed_file = ?34, composed_fingerprint = ?35,
-                     composed_aspect = ?36, composed_length_ns = ?37, composed_marks = ?38
+                     composed_aspect = ?36, composed_length_ns = ?37, composed_marks = ?38,
+                     camera_position = ?39, camera_lens = ?40, camera_move = ?41,
+                     camera_learns = ?42, image_references = ?43, pending_references = ?44
                  WHERE plan_id = ?1 AND position = ?2",
                 params![
                     id,
@@ -1091,6 +1153,12 @@ impl ScenePlanRepository for Database {
                     scene.composed_clip().map(|clip| clip.aspect.code()),
                     composed_length_ns(scene)?,
                     scene.composed_marks().bits(),
+                    scene.camera().position,
+                    scene.camera().lens,
+                    scene.camera().movement,
+                    scene.camera().learns,
+                    drawn_references_code(scene.image_references()),
+                    drawn_references_code(scene.pending_references()),
                 ],
             )
             .map_err(boxed)?;
@@ -2177,6 +2245,66 @@ mod tests {
             .unwrap();
         assert!(s.db.scene_chat(first.id, 0).unwrap().is_empty());
         assert!(s.db.scene_chat(second.id, 0).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_scene_keeps_its_camera_and_the_pictures_its_images_were_drawn_with() {
+        let s = setup();
+        let mut plan = plan(&s);
+        s.db.save_scene_plan(&plan).unwrap();
+        let reference = |job, name: &str, file: &str| DrawnReference {
+            job,
+            name: name.into(),
+            file: file.into(),
+        };
+        let drawn = vec![
+            reference(ClipReferenceJob::Person, "Ana\tthe chef", "cast-1.png"),
+            reference(ClipReferenceJob::Place, "the kitchen", "world-2.png"),
+        ];
+        let scene = plan.scene_mut(0, time(1_800_000_012)).unwrap();
+        scene.set_camera(bardo_domain::CameraField::Lens, "35 mm");
+        scene.set_camera(bardo_domain::CameraField::Learns, "the pier is empty");
+        scene.add_drawing_with(image(&s, "one.png"), None, false, drawn);
+        scene.add_drawing_with(
+            image(&s, "two.png"),
+            None,
+            false,
+            vec![reference(
+                ClipReferenceJob::Object,
+                "the cup",
+                "world-3.png",
+            )],
+        );
+        s.db.save_scene(&plan, 0).unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        let scene = &stored.scenes()[0];
+        assert_eq!(
+            scene.camera(),
+            &SceneCamera::new("", "35 mm", "", "the pier is empty")
+        );
+        assert_eq!(
+            scene.image_references()[0].name,
+            "Ana the chef",
+            "a tab is a space"
+        );
+        assert_eq!(scene.image_references()[1].file, "world-2.png");
+        assert_eq!(scene.pending_references()[0].job, ClipReferenceJob::Object);
+        // A job this version does not know is left out; the rest reads.
+        s.db.conn()
+            .execute(
+                "UPDATE scene SET image_references = 'pose\tx.png\tX\nplace\tw.png\tW'
+                 WHERE position = 0",
+                [],
+            )
+            .unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert_eq!(
+            stored.scenes()[0].image_references(),
+            [reference(ClipReferenceJob::Place, "W", "w.png")]
+        );
+        // A whole plan saved again keeps them too.
+        s.db.save_scene_plan(&stored).unwrap();
+        assert_eq!(s.db.scene_plan(s.project.id).unwrap(), Some(stored));
     }
 
     #[test]

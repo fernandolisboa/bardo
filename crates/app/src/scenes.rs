@@ -48,17 +48,17 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    ApiKey, AspectRatio, CastDraft, CastKind, CastMember, CostPurpose, DossierUse, GeneratedText,
-    Generation, GenerationId, ImageFormat, ImageRequest, ImageShape, Job, JobFailure,
-    JobFailureKind, JobId, JobKind, LearnedLook, Narration, NarrationId, NarrationRepository,
-    NoPendingClip, NoPendingImage, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot,
-    OtherText, PlaceDraft, PlanDraft, PortraitsUsed, ProductId, ProductRepository, ProfileId,
-    Progress, ProjectFiles, Provider, ReferenceImage, RenderedPrompt, RepositoryError, SceneDraft,
-    SceneFieldError, SceneImage, SceneKindError, SceneObject, ScenePlan, ScenePlanId,
-    ScenePlanRepository, ScenePlanSize, ScenePrompt, SceneSetting, SecretStore, ShotComposer,
-    StyleChoice, TemplateKind, TemplateUsed, TemplateVariable, TemplateVersion, TemplateVersionId,
-    TextEffort, TextFormat, TextGenerator, TextRequest, VideoLook, VideoProject, VideoProjectId,
-    scene_image_prompt, sentences,
+    ApiKey, AspectRatio, CastDraft, CastKind, CastMember, ClipReferenceJob, CostPurpose,
+    DossierUse, DrawnReference, GeneratedText, Generation, GenerationId, ImageFormat, ImageRequest,
+    ImageShape, Job, JobFailure, JobFailureKind, JobId, JobKind, LearnedLook, Narration,
+    NarrationId, NarrationRepository, NoPendingClip, NoPendingImage, NoSuchCastMember, NoSuchPlace,
+    NoSuchScene, OtherShot, OtherText, PlaceDraft, PlanDraft, PortraitsUsed, ProductId,
+    ProductRepository, ProfileId, Progress, ProjectFiles, Provider, ReferenceImage, RenderedPrompt,
+    RepositoryError, SceneDraft, SceneFieldError, SceneImage, SceneKindError, SceneObject,
+    ScenePlan, ScenePlanId, ScenePlanRepository, ScenePlanSize, ScenePrompt, SceneSetting,
+    SecretStore, ShotComposer, StyleChoice, TemplateKind, TemplateUsed, TemplateVariable,
+    TemplateVersion, TemplateVersionId, TextEffort, TextFormat, TextGenerator, TextRequest,
+    VideoLook, VideoProject, VideoProjectId, scene_image_prompt, sentences,
 };
 use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
@@ -496,6 +496,18 @@ pub(crate) const PLAN_SCHEMA: &str = r#"{
           "continues": {
             "type": "boolean",
             "description": "True when this scene goes on from the moment the scene before it ends, in the same place with at least one of the same cast, so its clip could start where that one ends. Leave it out, or false, otherwise."
+          },
+          "camera": {
+            "type": "object",
+            "description": "How the scene is shot, each in a few words: where the camera stands (\"low, at the chef's knee\"), its lens (\"35 mm\", \"wide\", \"macro\"), how it moves (\"slow push in\", \"static\") and what the viewer learns from the shot. Use an empty string for one you leave to the picture.",
+            "properties": {
+              "position": {"type": "string"},
+              "lens": {"type": "string"},
+              "move": {"type": "string"},
+              "learns": {"type": "string"}
+            },
+            "required": ["position", "lens", "move", "learns"],
+            "additionalProperties": false
           }
         },
         "required": ["first_sentence", "place", "prompt", "cast", "motion"],
@@ -562,6 +574,22 @@ struct PlannedScene {
     /// Whether it goes on from the scene before (#446).
     #[serde(default)]
     continues: bool,
+    /// How it is shot (#605); absent from answers before it.
+    #[serde(default)]
+    camera: Option<PlannedCamera>,
+}
+
+/// How a planned scene is shot (#605).
+#[derive(Debug, Default, Deserialize)]
+struct PlannedCamera {
+    #[serde(default)]
+    position: String,
+    #[serde(default)]
+    lens: String,
+    #[serde(default, rename = "move")]
+    movement: String,
+    #[serde(default)]
+    learns: String,
 }
 
 /// The scene plan job's payload: the rendered prompt, where it came from,
@@ -844,7 +872,7 @@ pub(crate) fn saved_format(file: &str) -> Option<ImageFormat> {
 /// How many bytes one reference image takes at most. A drawing at 2K is
 /// several megabytes as it was saved, and five of them would not fit in a
 /// request, so a larger one goes as a JPEG of the same size within this.
-const REFERENCE_BYTES: usize = 2 * 1024 * 1024;
+pub(crate) const REFERENCE_BYTES: usize = 2 * 1024 * 1024;
 
 /// How many bytes of reference images one image request carries at most.
 /// Google's documentation gives 20 MB for a whole request with inline
@@ -1307,6 +1335,17 @@ impl SceneHandler {
                     found: crate::found_scenes::found_number(scene.found.as_ref()),
                     reconstruction: payload.reconstructions && scene.reconstruction,
                     continues: scene.continues,
+                    camera: scene
+                        .camera
+                        .map(|camera| {
+                            bardo_domain::SceneCamera::new(
+                                &camera.position,
+                                &camera.lens,
+                                &camera.movement,
+                                &camera.learns,
+                            )
+                        })
+                        .unwrap_or_default(),
                     objects: {
                         let mut shown: Vec<bardo_domain::WorldItemId> = Vec::new();
                         // A prop that is a picked object shows that object.
@@ -1770,6 +1809,9 @@ impl SceneHandler {
             let mut without: Vec<String> = Vec::new();
             // The people whose portrait is there and will not read.
             let mut unreadable: Vec<usize> = Vec::new();
+            // The pictures the image is drawn with, which its clip sees
+            // too (#605).
+            let mut drawn: Vec<DrawnReference> = Vec::new();
             for (member, cast) in &members {
                 if cast.is_described_only() {
                     used.push((*member, None));
@@ -1783,10 +1825,17 @@ impl SceneHandler {
                             project,
                             &portrait.file,
                         )
-                        .map(|()| portrait.generation.id)
+                        .map(|()| (portrait.generation.id, portrait.file.clone()))
                 });
                 match added {
-                    Some(Ok(portrait)) => used.push((*member, Some(portrait))),
+                    Some(Ok((portrait, file))) => {
+                        used.push((*member, Some(portrait)));
+                        drawn.push(DrawnReference {
+                            job: ClipReferenceJob::Person,
+                            name: cast.name.clone(),
+                            file,
+                        });
+                    }
                     Some(Err(NotAdded::Unreadable)) => {
                         unreadable.push(*member);
                         without.push(missing_reference(cast));
@@ -1843,7 +1892,7 @@ impl SceneHandler {
                         .and_then(|(file, looks)| {
                             references
                                 .try_add(self.files.as_ref(), self.media.as_ref(), project, &file)
-                                .map(|()| looks)
+                                .map(|()| (file, looks))
                                 .map_err(|why| match why {
                                     NotAdded::Unreadable => {
                                         "the product's photo could not be read".to_owned()
@@ -1854,7 +1903,14 @@ impl SceneHandler {
                                 })
                         });
                     match added {
-                        Ok(looks) => Some(looks),
+                        Ok((file, looks)) => {
+                            drawn.push(DrawnReference {
+                                job: ClipReferenceJob::Product,
+                                name: "the product".to_owned(),
+                                file,
+                            });
+                            Some(looks)
+                        }
                         Err(why) => {
                             if let Some(mut plan) = self.saved_plan(project, plan_id)? {
                                 plan.scene_mut(index, SystemTime::now())
@@ -1901,10 +1957,22 @@ impl SceneHandler {
                             file
                         }
                     };
-                    let added = file.is_some_and(|file| {
-                        references.add(self.files.as_ref(), self.media.as_ref(), project, &file)
+                    let added = file.as_ref().is_some_and(|file| {
+                        references.add(self.files.as_ref(), self.media.as_ref(), project, file)
                     });
-                    match Some(item) == place_item && found.kind == bardo_domain::WorldKind::Place {
+                    let is_place =
+                        Some(item) == place_item && found.kind == bardo_domain::WorldKind::Place;
+                    if let Some(file) = file.filter(|_| added) {
+                        drawn.push(DrawnReference {
+                            job: match is_place {
+                                true => ClipReferenceJob::Place,
+                                false => ClipReferenceJob::Object,
+                            },
+                            name: found.name().to_owned(),
+                            file,
+                        });
+                    }
+                    match is_place {
                         true => place_picture = added,
                         false => shown_objects.push((found, added)),
                     }
@@ -2091,7 +2159,7 @@ impl SceneHandler {
                     let pushed = plan
                         .scene_mut(index, SystemTime::now())
                         .map_err(unexpected)?
-                        .add_drawing(image, Some(used), with_product);
+                        .add_drawing_with(image, Some(used), with_product, drawn);
                     self.plans.save_scene(&plan, index).map_err(unexpected)?;
                     if let Some(pushed) = pushed {
                         crate::proxies::remove_media(self.files.as_ref(), project, &pushed.file);

@@ -19,8 +19,8 @@ use std::time::{Duration, SystemTime};
 
 use crate::{
     AspectRatio, BackdropId, ClipModelRef, ComposedClip, ComposedShot, Composition,
-    ContentLanguage, FoundShot, Generation, GenerationId, Graphics, JobFailureKind, KindChange,
-    MediaAssetId, Narration, NarrationId, ProductImageId, ProductPictures, ProfileId,
+    ContentLanguage, DrawnReference, FoundShot, Generation, GenerationId, Graphics, JobFailureKind,
+    KindChange, MediaAssetId, Narration, NarrationId, ProductImageId, ProductPictures, ProfileId,
     RepositoryError, SceneKind, SceneKindError, SceneWords, ShotBackdropDrawing, ShotLook,
     StoredComposition, StretchLimit, VideoLook, VideoProjectId, WorldItemId, spoken_words,
 };
@@ -1036,6 +1036,123 @@ pub struct Scene {
     /// What a version's copy of its composition asks the user to look at
     /// (#473): until its form is saved.
     composed_marks: ComposedMarks,
+    /// Where the camera stands, its lens, how it moves and what the viewer
+    /// learns (#605): as planned, then as the user edits it; empty in plans
+    /// from before.
+    camera: SceneCamera,
+    /// The pictures `image` was drawn with besides the scene's other
+    /// shots (#605): the cast's portraits, the product's photo, the place
+    /// and the objects, which its clip sees too. Empty for an image from
+    /// before they were recorded.
+    image_references: Vec<DrawnReference>,
+    /// The pictures `pending` was drawn with.
+    pending_references: Vec<DrawnReference>,
+}
+
+/// The longest text of one camera field (#605), in characters.
+pub const MAX_CAMERA_CHARS: usize = 200;
+
+/// One field of a scene's camera (#605).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CameraField {
+    /// Where the camera stands: "low, at the chef's knee".
+    Position,
+    /// Its lens: "35 mm", "wide".
+    Lens,
+    /// How it moves: "slow push in".
+    Movement,
+    /// What the viewer learns from the shot.
+    Learns,
+}
+
+impl CameraField {
+    pub const ALL: [CameraField; 4] = [
+        CameraField::Position,
+        CameraField::Lens,
+        CameraField::Movement,
+        CameraField::Learns,
+    ];
+}
+
+/// How a scene is shot (#605): each field optional, written by the planner
+/// and edited by the user, each at most [`MAX_CAMERA_CHARS`] on one line.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
+pub struct SceneCamera {
+    pub position: String,
+    pub lens: String,
+    pub movement: String,
+    pub learns: String,
+}
+
+impl SceneCamera {
+    /// The camera with each field made one line within the limit; a field
+    /// of blanks is empty.
+    pub fn new(position: &str, lens: &str, movement: &str, learns: &str) -> Self {
+        Self {
+            position: camera_text(position),
+            lens: camera_text(lens),
+            movement: camera_text(movement),
+            learns: camera_text(learns),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        CameraField::ALL
+            .iter()
+            .all(|field| self.get(*field).is_empty())
+    }
+
+    pub fn get(&self, field: CameraField) -> &str {
+        match field {
+            CameraField::Position => &self.position,
+            CameraField::Lens => &self.lens,
+            CameraField::Movement => &self.movement,
+            CameraField::Learns => &self.learns,
+        }
+    }
+
+    /// Sets `field` to `text`, made one line within the limit; whether it
+    /// changed.
+    pub fn set(&mut self, field: CameraField, text: &str) -> bool {
+        let text = camera_text(text);
+        let slot = match field {
+            CameraField::Position => &mut self.position,
+            CameraField::Lens => &mut self.lens,
+            CameraField::Movement => &mut self.movement,
+            CameraField::Learns => &mut self.learns,
+        };
+        if *slot == text {
+            return false;
+        }
+        *slot = text;
+        true
+    }
+
+    /// The camera as one line of a prompt, in English: `None` when it says
+    /// nothing.
+    pub fn prompt_line(&self) -> Option<String> {
+        let parts: Vec<String> = [
+            ("Camera position", &self.position),
+            ("Lens", &self.lens),
+            ("Camera move", &self.movement),
+            ("The viewer learns", &self.learns),
+        ]
+        .into_iter()
+        .filter(|(_, text)| !text.is_empty())
+        .map(|(label, text)| format!("{label}: {}.", text.trim_end_matches('.')))
+        .collect();
+        (!parts.is_empty()).then(|| parts.join(" "))
+    }
+}
+
+/// `text` on one line, trimmed, within [`MAX_CAMERA_CHARS`].
+fn camera_text(text: &str) -> String {
+    text.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(MAX_CAMERA_CHARS)
+        .collect()
 }
 
 /// What a version's composed scene asks the user to look at, until its
@@ -1158,6 +1275,9 @@ impl Scene {
             composition: None,
             composed_clip: None,
             composed_marks: ComposedMarks::default(),
+            camera: SceneCamera::default(),
+            image_references: Vec::new(),
+            pending_references: Vec::new(),
         }
     }
 
@@ -1197,6 +1317,53 @@ impl Scene {
     /// The world objects it shows.
     pub fn objects(&self) -> &[WorldItemId] {
         &self.objects
+    }
+
+    /// The scene with its camera (#605), as an adapter rebuilds it.
+    pub fn with_camera(mut self, camera: SceneCamera) -> Self {
+        self.camera = camera;
+        self
+    }
+
+    /// How it is shot (#605).
+    pub fn camera(&self) -> &SceneCamera {
+        &self.camera
+    }
+
+    /// Sets one field of its camera (#605); whether it changed.
+    pub fn set_camera(&mut self, field: CameraField, text: &str) -> bool {
+        self.camera.set(field, text)
+    }
+
+    /// The scene with the pictures its image and the image waiting for
+    /// review were drawn with (#605), as an adapter rebuilds it. One
+    /// without its image is dropped.
+    pub fn with_drawn_references(
+        mut self,
+        image: Vec<DrawnReference>,
+        pending: Vec<DrawnReference>,
+    ) -> Self {
+        self.image_references = if self.image.is_some() {
+            image
+        } else {
+            Vec::new()
+        };
+        self.pending_references = if self.pending.is_some() {
+            pending
+        } else {
+            Vec::new()
+        };
+        self
+    }
+
+    /// The pictures the scene's image was drawn with (#605).
+    pub fn image_references(&self) -> &[DrawnReference] {
+        &self.image_references
+    }
+
+    /// The pictures the image waiting for review was drawn with.
+    pub fn pending_references(&self) -> &[DrawnReference] {
+        &self.pending_references
     }
 
     /// The scene with the portraits its image and the image waiting for
@@ -1249,6 +1416,9 @@ impl Scene {
             composition: None,
             composed_clip: None,
             composed_marks: ComposedMarks::default(),
+            camera: SceneCamera::default(),
+            image_references: Vec::new(),
+            pending_references: Vec::new(),
         }
     }
 
@@ -1596,9 +1766,14 @@ impl Scene {
     /// motion prompt (a scene chat's new clip, #369), with the product
     /// rule first as [`Scene::clip_prompt`] puts it.
     pub fn clip_prompt_with(&self, motion: &str) -> String {
-        match self.shows_product_in_use() {
+        let prompt = match self.shows_product_in_use() {
             true => format!("{PRODUCT_MOTION_RULE} {}", motion.trim_start()),
             false => motion.to_owned(),
+        };
+        // How it is shot (#605), after the motion.
+        match self.camera.prompt_line() {
+            Some(camera) => format!("{}\n{camera}", prompt.trim_end()),
+            None => prompt,
         }
     }
 
@@ -1796,14 +1971,28 @@ impl Scene {
         portraits: Option<PortraitsUsed>,
         with_product: bool,
     ) -> Option<SceneImage> {
+        self.add_drawing_with(image, portraits, with_product, Vec::new())
+    }
+
+    /// `add_drawing`, recording the pictures the image was drawn with
+    /// (#605), which its clip sees too.
+    pub fn add_drawing_with(
+        &mut self,
+        image: SceneImage,
+        portraits: Option<PortraitsUsed>,
+        with_product: bool,
+        references: Vec<DrawnReference>,
+    ) -> Option<SceneImage> {
         self.failure = None;
         if self.image.is_none() {
             self.image = Some(image);
             self.image_portraits = portraits;
+            self.image_references = references;
             self.checks.image_drawn = with_product;
             None
         } else {
             self.pending_portraits = portraits;
+            self.pending_references = references;
             self.checks.pending_drawn = with_product;
             self.pending.replace(image)
         }
@@ -1819,6 +2008,7 @@ impl Scene {
     pub fn accept_image(&mut self) -> Result<Option<SceneImage>, NoPendingImage> {
         let pending = self.pending.take().ok_or(NoPendingImage)?;
         self.image_portraits = self.pending_portraits.take();
+        self.image_references = std::mem::take(&mut self.pending_references);
         // The new image is not the one checked (#279).
         self.checks.image_drawn = std::mem::take(&mut self.checks.pending_drawn);
         self.checks.picture = None;
@@ -1830,6 +2020,7 @@ impl Scene {
     pub fn reject_image(&mut self) -> Result<SceneImage, NoPendingImage> {
         let pending = self.pending.take().ok_or(NoPendingImage)?;
         self.pending_portraits = None;
+        self.pending_references.clear();
         self.checks.pending_drawn = false;
         Ok(pending)
     }
@@ -1990,6 +2181,8 @@ pub struct SceneDraft {
     /// Whether it continues the scene before (#446): the same moment, in
     /// the same place, with someone of the same cast.
     pub continues: bool,
+    /// How it is shot (#605); empty when the planner said nothing.
+    pub camera: SceneCamera,
 }
 
 /// A whole plan as the planner proposed it.
@@ -2095,6 +2288,7 @@ struct PlannedStart {
     found: Option<usize>,
     reconstruction: bool,
     continues: bool,
+    camera: SceneCamera,
 }
 
 /// What a scene of an ad's plan is, from what the planner asked for: a
@@ -2172,6 +2366,7 @@ impl ScenePlan {
                     found: draft.found,
                     reconstruction: draft.reconstruction,
                     continues: draft.continues,
+                    camera: draft.camera,
                 });
             }
         }
@@ -2321,7 +2516,8 @@ impl ScenePlan {
                 };
                 let scene = scene
                     .with_found_marks(true, start.reconstruction)
-                    .with_follow_on(false, false, start.continues && index > 0);
+                    .with_follow_on(false, false, start.continues && index > 0)
+                    .with_camera(start.camera.clone());
                 match shown {
                     Some(shot) => {
                         let mut scene = scene.with_found(Some(shot));
@@ -5708,6 +5904,69 @@ mod tests {
             "its drawing is not shown, so it is not drawn again in the new style"
         );
         assert!(!plan.with_old_portraits().contains(&1));
+    }
+
+    #[test]
+    fn a_scene_camera_is_one_line_each_and_follows_the_motion_in_the_clip_prompt() {
+        let mut camera = SceneCamera::new("  low, at\nknee height ", "35 mm", "", "");
+        assert_eq!(camera.position, "low, at knee height");
+        assert!(!camera.set(CameraField::Lens, " 35 mm "), "unchanged");
+        assert!(camera.set(CameraField::Movement, "slow push in."));
+        assert_eq!(
+            camera.prompt_line().unwrap(),
+            "Camera position: low, at knee height. Lens: 35 mm. Camera move: slow push in."
+        );
+        assert!(SceneCamera::default().prompt_line().is_none());
+        let long = "x".repeat(MAX_CAMERA_CHARS + 10);
+        assert_eq!(
+            SceneCamera::new(&long, "", "", "").position.len(),
+            MAX_CAMERA_CHARS
+        );
+
+        let n = narration("One sentence.", 0);
+        let mut scene = plan(&n, vec![draft(0, "A pier at dawn.")]).scenes()[0].clone();
+        let plain = scene.clip_prompt();
+        scene.set_camera(CameraField::Learns, "the pier is empty");
+        assert_eq!(
+            scene.clip_prompt(),
+            format!("{plain}\nThe viewer learns: the pier is empty.")
+        );
+    }
+
+    #[test]
+    fn the_pictures_an_image_was_drawn_with_follow_it_through_review() {
+        let n = narration("One sentence.", 0);
+        let mut scene = plan(&n, vec![draft(0, "A pier at dawn.")]).scenes()[0].clone();
+        let reference = |name: &str| DrawnReference {
+            job: crate::ClipReferenceJob::Person,
+            name: name.into(),
+            file: format!("cast-{name}.png"),
+        };
+        scene.add_drawing_with(
+            image(&n, "scene-0.png"),
+            None,
+            false,
+            vec![reference("Ana")],
+        );
+        assert_eq!(scene.image_references(), [reference("Ana")]);
+        scene.add_drawing_with(
+            image(&n, "scene-1.png"),
+            None,
+            false,
+            vec![reference("Rui")],
+        );
+        assert_eq!(scene.pending_references(), [reference("Rui")]);
+        scene.reject_image().unwrap();
+        assert!(scene.pending_references().is_empty());
+        scene.add_drawing_with(
+            image(&n, "scene-2.png"),
+            None,
+            false,
+            vec![reference("Rui")],
+        );
+        scene.accept_image().unwrap();
+        assert_eq!(scene.image_references(), [reference("Rui")]);
+        assert!(scene.pending_references().is_empty());
     }
 
     #[test]

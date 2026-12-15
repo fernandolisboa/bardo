@@ -11,10 +11,10 @@
 use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
-    AnimatedScenes, AspectRatio, BackdropDirection, CastKind, CastMember, ChatTarget, ClipModel,
-    ClipStep, DraftFinal, Job, JobState, Money, ProductImageId, Scene, SceneClip, SceneImage,
-    SceneKind, ScenesForm, ShotBackdrop, ShotColor, ShotLook, ShotPlacement, TemplateKind,
-    VideoProjectId,
+    AnimatedScenes, AspectRatio, BackdropDirection, CameraField, CastKind, CastMember, ChatTarget,
+    ClipModel, ClipStep, DraftFinal, Job, JobState, Money, ProductImageId, Scene, SceneClip,
+    SceneImage, SceneKind, ScenesForm, ShotBackdrop, ShotColor, ShotLook, ShotPlacement,
+    TemplateKind, VideoProjectId,
 };
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -95,6 +95,8 @@ pub(super) enum ScenePromptField {
     Cast(usize),
     /// A place's description.
     Place(usize),
+    /// One field of the scene's camera (#605).
+    Camera(CameraField),
 }
 
 impl ProjectsScreen {
@@ -212,6 +214,7 @@ impl ProjectsScreen {
                 Ok(place) => place.description().as_str().to_owned(),
                 Err(_) => return,
             },
+            ScenePromptField::Camera(field) => scene.camera().get(field).to_owned(),
         };
         self.editing_scene = Some((plan.id, index, field));
         self.scene_field_error = None;
@@ -274,6 +277,7 @@ impl ProjectsScreen {
             ScenePromptField::Motion => bardo.edit_scene_motion_prompt(id, index, &text),
             ScenePromptField::Cast(member) => bardo.edit_cast_description(id, member, &text),
             ScenePromptField::Place(place) => bardo.edit_place_description(id, place, &text),
+            ScenePromptField::Camera(field) => bardo.edit_scene_camera(id, index, field, &text),
         });
         match saved {
             Some(_) => {
@@ -3207,6 +3211,77 @@ impl ProjectsScreen {
             .into_any_element()
     }
 
+    /// Scene `index`'s camera (#605): where it stands, its lens, how it
+    /// moves and what the viewer learns, each a line with its own edit,
+    /// which the clip's prompt follows.
+    fn render_scene_camera(
+        &self,
+        index: usize,
+        scene: &Scene,
+        open: Option<ScenePromptField>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let rows: Vec<AnyElement> = CameraField::ALL
+            .into_iter()
+            .map(|field| {
+                if open == Some(ScenePromptField::Camera(field)) {
+                    return self.render_prompt_editor(index, Some(Text::CameraHint), cx);
+                }
+                let bardo = self.bardo.read(cx);
+                let label = tr(
+                    bardo,
+                    match field {
+                        CameraField::Position => Text::CameraPosition,
+                        CameraField::Lens => Text::CameraLens,
+                        CameraField::Movement => Text::CameraMovement,
+                        CameraField::Learns => Text::CameraLearns,
+                    },
+                );
+                let value = scene.camera().get(field);
+                let shown = match value.is_empty() {
+                    true => tr(bardo, Text::CameraNotSet),
+                    false => SharedString::from(value.to_owned()),
+                };
+                let muted_value = value.is_empty();
+                let edit = kit::button(
+                    ElementId::NamedInteger(format!("edit-camera-{field:?}").into(), index as u64),
+                    tr(bardo, Text::EditCameraField),
+                    kit::Rank::Quiet,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.edit_scene(index, ScenePromptField::Camera(field), window, cx)
+                }));
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(div().text_caption().font_semibold().child(label))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_caption()
+                            .child(match muted_value {
+                                true => muted(cx, shown),
+                                false => shown.into_any_element(),
+                            }),
+                    )
+                    .when(open.is_none(), |row| row.child(edit))
+                    .into_any_element()
+            })
+            .collect();
+        let bardo = self.bardo.read(cx);
+        v_flex()
+            .gap_1()
+            .child(
+                div()
+                    .text_caption()
+                    .font_semibold()
+                    .child(tr(bardo, Text::SceneCamera)),
+            )
+            .children(rows)
+            .into_any_element()
+    }
+
     /// Opens a clip in the system's video player.
     fn play_clip(&mut self, clip: &SceneClip, cx: &mut Context<Self>) {
         let path = self.bardo.read(cx).scene_clip_path(clip);
@@ -3235,6 +3310,7 @@ impl ProjectsScreen {
                 .children(self.real_person_note(scene.motion_prompt().as_str(), cx))
                 .into_any_element()
         };
+        let camera = self.render_scene_camera(index, scene, open, cx);
         let models = self
             .scenes
             .as_ref()
@@ -3592,6 +3668,7 @@ impl ProjectsScreen {
                 .flex_wrap()
                 .items_center()
                 .child(kit::fact(&crate::parts::Fact::new(record(clip)), cx))
+                .children(clip_references(bardo, ("clip-references", index), clip))
                 .when(plays_slowed(clip), |row| {
                     row.child(kit::chip(
                         Tone::Neutral,
@@ -3733,6 +3810,11 @@ impl ProjectsScreen {
                                 .child(tr(bardo, Text::ScenePendingClipTitle)),
                         )
                         .child(kit::fact(&crate::parts::Fact::new(record(clip)), cx))
+                        .children(clip_references(
+                            bardo,
+                            ("pending-clip-references", index),
+                            clip,
+                        ))
                         .when(clip.follows.is_some(), |row| {
                             row.child(kit::chip(Tone::Neutral, tr(bardo, Text::FollowOnTag), cx))
                         })
@@ -3870,7 +3952,11 @@ impl ProjectsScreen {
             .gap_2()
             .child(kit::anchor_in(
                 TourAnchor::Control(Control::ClipMotion),
-                v_flex().gap_2().child(motion_label).child(motion),
+                v_flex()
+                    .gap_2()
+                    .child(motion_label)
+                    .child(motion)
+                    .child(camera),
                 scroll,
             ))
             .child(
@@ -4096,6 +4182,62 @@ fn clip_record(bardo: &Bardo, models: &[ClipModel], clip: &SceneClip) -> SharedS
         Text::SceneClipRecord,
         &[("seconds", &clip.seconds.to_string()), ("model", &model)],
     ))
+}
+
+/// What a clip's references were (#605): the ones sent with their jobs,
+/// and the ones left out with why; `None` for a clip that had none.
+fn clip_references(
+    bardo: &Bardo,
+    id: impl Into<ElementId>,
+    clip: &SceneClip,
+) -> Option<AnyElement> {
+    use bardo_app::bardo_domain::{ClipReferenceJob as Job, ReferenceLeftOut as Why};
+    let notes = bardo_app::bardo_domain::reference_notes_in(&clip.generation.instructions);
+    if notes.is_empty() {
+        return None;
+    }
+    let job_text = |job: Job| match job {
+        Job::Opening => Text::ClipReferenceJobOpening,
+        Job::Person => Text::ClipReferenceJobPerson,
+        Job::Product => Text::ClipReferenceJobProduct,
+        Job::Place => Text::ClipReferenceJobPlace,
+        Job::Object => Text::ClipReferenceJobObject,
+    };
+    let why_text = |why: Option<Why>| match why {
+        Some(Why::NotTaken) => Text::ClipReferenceWhyNotTaken,
+        Some(Why::ExactFrames) => Text::ClipReferenceWhyExactFrames,
+        Some(Why::OverLimit) => Text::ClipReferenceWhyOverLimit,
+        Some(Why::Unreadable) => Text::ClipReferenceWhyUnreadable,
+        None => Text::ClipReferenceWhyUnknown,
+    };
+    let sent = notes.sent.iter().enumerate().map(|(index, (job, name))| {
+        let name = match job {
+            Job::Opening => bardo.text(Text::ClipReferenceOpening).into_owned(),
+            _ => name.clone(),
+        };
+        SharedString::from(bardo.text_with(
+            Text::ClipReferenceSent,
+            &[
+                ("number", &(index + 1).to_string()),
+                ("name", &name),
+                ("job", bardo.text(job_text(*job)).as_ref()),
+            ],
+        ))
+    });
+    let left_out = notes.left_out.iter().map(|(name, why)| {
+        SharedString::from(bardo.text_with(
+            Text::ClipReferenceLeftOut,
+            &[("name", name), ("why", bardo.text(why_text(*why)).as_ref())],
+        ))
+    });
+    Some(
+        kit::details(
+            id,
+            tr(bardo, Text::ClipReferences),
+            sent.chain(left_out).collect(),
+        )
+        .into_any_element(),
+    )
 }
 
 /// What Scenes says of a recurring member of each kind (#361): a person's

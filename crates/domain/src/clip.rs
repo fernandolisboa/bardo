@@ -258,6 +258,9 @@ pub struct ClipModel {
     /// whose channel makes drafts first gets this, and pays for the final
     /// only once the user approved it.
     pub draft: Option<ClipDraftTier>,
+    /// How it takes reference pictures (#605), where its provider documents
+    /// them; `None`: it takes none, and gets the first frame alone.
+    pub references: Option<crate::ClipReferenceLimits>,
 }
 
 impl ClipModel {
@@ -460,6 +463,11 @@ pub struct ClipRequest {
     /// The frame the clip ends on; `None` lets the model end where the
     /// motion takes it. A scene's clip has none.
     pub last: Option<LastFrame>,
+    /// The scene's references (#605), each with its job, for a model that
+    /// takes them ([`ClipModel::references`]); empty for every other. When
+    /// the model takes references only without frames, `image` goes as
+    /// the first reference instead of the first frame.
+    pub references: Vec<crate::ClipReference>,
 }
 
 /// Why a request with a last frame goes nowhere: the model cannot end on
@@ -818,6 +826,7 @@ mod tests {
     fn drafted(way: DraftFinal, lifetime: Option<Duration>) -> ClipModel {
         let model = |id: &str| ClipModelRef::new(Provider::HiggsfieldPlan, id).unwrap();
         ClipModel {
+            references: None,
             id: model("seedance/1080p"),
             name: ModelName::new("Seedance", "2", ""),
             durations: ClipDurations::Range { min: 4, max: 15 },
@@ -842,6 +851,7 @@ mod tests {
             "off keeps today's clips"
         );
         let plain = ClipModel {
+            references: None,
             draft: None,
             ..model
         };
@@ -914,6 +924,7 @@ mod tests {
     fn a_saved_model_names_itself_or_what_replaced_it() {
         let model = |id: &str| ClipModelRef::new(Provider::Gemini, id).unwrap();
         let offer = |id: &str| ClipModel {
+            references: None,
             id: model(id),
             name: id.to_uppercase().as_str().into(),
             durations: ClipDurations::Range { min: 3, max: 15 },

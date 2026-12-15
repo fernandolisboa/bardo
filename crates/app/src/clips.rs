@@ -56,13 +56,13 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, AspectRatio, ClipDraftOf, ClipEditRequest, ClipFinalRequest, ClipGenerator, ClipHandle,
-    ClipImage, ClipLength, ClipModel, ClipModelRef, ClipRequest, ClipStatus, ClipStep,
-    ClipSubmission, ClipVideo, CostPurpose, CostRecordId, FrameSource, Generation, GenerationId,
-    ImageFormat, Job, JobFailure, JobFailureKind, JobId, JobKind, JobRepository, LastFrame,
-    Metered, Money, NarrationRepository, ProductionMode, ProfileId, Progress, ProjectFiles,
-    Provider, ProviderFailure, ProviderFailureKind, RepositoryError, Scene, SceneClip, ScenePlan,
-    ScenePlanId, ScenePlanRepository, ScenePrompt, SecretStore, StagedImage, StagedVideo,
-    StretchLimit, TokenUsage, VideoProject, VideoProjectId,
+    ClipImage, ClipLength, ClipModel, ClipModelRef, ClipReference, ClipReferenceJob, ClipRequest,
+    ClipStatus, ClipStep, ClipSubmission, ClipVideo, CostPurpose, CostRecordId, DrawnReference,
+    FrameSource, Generation, GenerationId, ImageFormat, Job, JobFailure, JobFailureKind, JobId,
+    JobKind, JobRepository, LastFrame, Metered, Money, NarrationRepository, ProductionMode,
+    ProfileId, Progress, ProjectFiles, Provider, ProviderFailure, ProviderFailureKind,
+    RepositoryError, Scene, SceneClip, ScenePlan, ScenePlanId, ScenePlanRepository, ScenePrompt,
+    SecretStore, StagedImage, StagedVideo, StretchLimit, TokenUsage, VideoProject, VideoProjectId,
 };
 use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
@@ -364,6 +364,15 @@ impl FollowStart {
     }
 }
 
+/// A clip's instructions with what its references were (#605), when it
+/// had any.
+fn with_notes(instructions: String, notes: &str) -> String {
+    match notes.is_empty() {
+        true => instructions,
+        false => format!("{instructions}; {notes}"),
+    }
+}
+
 /// What a clip job sent, saved as the job's external handle after every
 /// change: a restart reads it to poll instead of submitting again.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -442,6 +451,40 @@ pub(crate) struct ClipRun {
     /// after a crash counts the clip once.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) cost: Option<String>,
+    /// The scene's references handed over with it (#605), in the order
+    /// they are sent: what the scene's picture was drawn with, within the
+    /// model's limits.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) references: Vec<StagedReference>,
+    /// The scene's references not sent, each with why, for the clip's
+    /// notes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) left_out: Vec<(String, String)>,
+    /// The scene's picture goes as the first reference instead of the
+    /// first frame: the model takes references only without frames.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) opens_as_reference: bool,
+}
+
+/// What [`ClipJob::stage_references`] hands over: the references, the
+/// ones left out with why, and whether the picture opens as one.
+type StagedReferences = (Vec<StagedReference>, Vec<(String, String)>, bool);
+
+/// A reference handed over with a clip (#605).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct StagedReference {
+    /// Its job, by its code.
+    pub(crate) job: String,
+    pub(crate) name: String,
+    pub(crate) file: String,
+    /// The picture as the provider refers to it.
+    pub(crate) staged: String,
+}
+
+impl StagedReference {
+    fn job(&self) -> ClipReferenceJob {
+        ClipReferenceJob::from_code(&self.job).unwrap_or(ClipReferenceJob::Object)
+    }
 }
 
 /// A request's failure, as the job keeps it.
@@ -482,6 +525,38 @@ impl ClipRun {
         self.quote_micros = None;
         self.sent_at = None;
         self.cost = None;
+        self.references.clear();
+        self.left_out.clear();
+        self.opens_as_reference = false;
+    }
+
+    /// The references sent, by job and name.
+    fn sent_references(&self) -> Vec<(ClipReferenceJob, &str)> {
+        self.references
+            .iter()
+            .map(|reference| (reference.job(), reference.name.as_str()))
+            .collect()
+    }
+
+    /// The prompt sent: the scene's, with what each reference defines
+    /// (#605).
+    fn request_prompt(&self) -> String {
+        bardo_domain::clip_prompt_with_references(
+            &self.prompt,
+            &self.sent_references(),
+            self.opens_as_reference,
+        )
+    }
+
+    /// What its references were, for the clip's notes: empty when it had
+    /// none.
+    fn reference_notes(&self) -> String {
+        let left: Vec<(&str, &str)> = self
+            .left_out
+            .iter()
+            .map(|(name, why)| (name.as_str(), why.as_str()))
+            .collect();
+        bardo_domain::reference_notes(&self.sent_references(), self.opens_as_reference, &left)
     }
 }
 
@@ -1504,41 +1579,46 @@ impl ClipRequests for ClipJob<'_> {
                 provider,
                 model: order.priced_as().to_owned(),
                 template: plan.generation.template,
-                instructions: match (&order.edit, &run.follows) {
-                    (Some(_), _) => format!("Clip edit, {} s, of {}", run.seconds, run.image_file),
-                    (None, _) if order.finish.is_some() => format!(
-                        "Final, {} s, of the approved draft {}",
-                        run.seconds, run.image_file
-                    ),
-                    (None, Some(start)) => format!(
-                        "Follow-on, {} s{}, from the last frame of scene {} ({}){}",
-                        run.seconds,
-                        if run.stretch_percent > 0 {
-                            " (played slowed to fit the scene)"
-                        } else {
-                            ""
-                        },
-                        order.scene,
-                        start.file,
-                        if run.last_file.is_some() {
-                            ", ending on the scene's image"
-                        } else {
-                            ""
+                instructions: with_notes(
+                    match (&order.edit, &run.follows) {
+                        (Some(_), _) => {
+                            format!("Clip edit, {} s, of {}", run.seconds, run.image_file)
                         }
-                    ),
-                    (None, None) => format!(
-                        "Image to video{}, {} s{}, from {}",
-                        if order.draft { ", a draft" } else { "" },
-                        run.seconds,
-                        if run.stretch_percent > 0 {
-                            " (played slowed to fit the scene)"
-                        } else {
-                            ""
-                        },
-                        run.image_file
-                    ),
-                },
-                prompt: run.prompt.clone(),
+                        (None, _) if order.finish.is_some() => format!(
+                            "Final, {} s, of the approved draft {}",
+                            run.seconds, run.image_file
+                        ),
+                        (None, Some(start)) => format!(
+                            "Follow-on, {} s{}, from the last frame of scene {} ({}){}",
+                            run.seconds,
+                            if run.stretch_percent > 0 {
+                                " (played slowed to fit the scene)"
+                            } else {
+                                ""
+                            },
+                            order.scene,
+                            start.file,
+                            if run.last_file.is_some() {
+                                ", ending on the scene's image"
+                            } else {
+                                ""
+                            }
+                        ),
+                        (None, None) => format!(
+                            "Image to video{}, {} s{}, from {}",
+                            if order.draft { ", a draft" } else { "" },
+                            run.seconds,
+                            if run.stretch_percent > 0 {
+                                " (played slowed to fit the scene)"
+                            } else {
+                                ""
+                            },
+                            run.image_file
+                        ),
+                    },
+                    &run.reference_notes(),
+                ),
+                prompt: run.request_prompt(),
                 output: file.clone(),
                 usage: TokenUsage::default(),
                 generated_at: SystemTime::now(),
@@ -1987,7 +2067,7 @@ impl ClipJob<'_> {
         let staged = self.run_of(order.scene).and_then(|run| run.staged.clone());
         let staged = match staged {
             Some(staged) => staged,
-            None => match self.stage(order, scene, start.as_ref(), generator, key, cx)? {
+            None => match self.stage(order, (plan, scene), start.as_ref(), generator, key, cx)? {
                 Ok(staged) => staged,
                 Err(step) => return Ok(step),
             },
@@ -2031,8 +2111,17 @@ impl ClipJob<'_> {
             _ => None,
         };
         let request = ClipRequest {
+            references: run
+                .references
+                .iter()
+                .map(|reference| ClipReference {
+                    job: reference.job(),
+                    name: reference.name.clone(),
+                    image: StagedImage(reference.staged.clone()),
+                })
+                .collect(),
             model: order.asked_of().to_owned(),
-            prompt: run.prompt.clone(),
+            prompt: run.request_prompt(),
             image: StagedImage(staged),
             aspect: first_frame.aspect(),
             first_frame,
@@ -2146,6 +2235,9 @@ impl ClipJob<'_> {
                     quote_micros: None,
                     sent_at: None,
                     cost: None,
+                    references: Vec::new(),
+                    left_out: Vec::new(),
+                    opens_as_reference: false,
                 };
                 match self.run_of(order.scene) {
                     Some(run) => {
@@ -2242,6 +2334,9 @@ impl ClipJob<'_> {
                 quote_micros: None,
                 sent_at: None,
                 cost: None,
+                references: Vec::new(),
+                left_out: Vec::new(),
+                opens_as_reference: false,
             });
             self.save_state(cx)?;
         }
@@ -2307,7 +2402,7 @@ impl ClipJob<'_> {
     fn stage(
         &mut self,
         order: &ClipOrder,
-        scene: &Scene,
+        (plan, scene): (&ScenePlan, &Scene),
         start: Option<&FrameSource>,
         generator: &Arc<dyn ClipGenerator>,
         key: &mut ApiKey,
@@ -2419,6 +2514,23 @@ impl ClipJob<'_> {
                 }
             }
         };
+        // The scene's references (#605), for a model that takes them.
+        let staged_references = self.stage_references(
+            plan,
+            scene,
+            &model,
+            start.is_some(),
+            last.is_some(),
+            generator,
+            key,
+        );
+        let (references, left_out, opens_as_reference) = match staged_references {
+            Ok(staged) => staged,
+            Err(failure) => {
+                read.iter().for_each(|name| self.remove_frame(name));
+                return self.submit_failed(order, failure, cx).map(Err);
+            }
+        };
         let prompt = order.prompt(scene);
         let ClipLength { seconds, stretch } = model.durations.fit(scene.duration(), self.stretch);
         let stretch_percent = stretch.map_or(0, StretchLimit::percent);
@@ -2442,6 +2554,9 @@ impl ClipJob<'_> {
             quote_micros: None,
             sent_at: None,
             cost: None,
+            references,
+            left_out,
+            opens_as_reference,
         };
         // The frames of an earlier staging are not sent any more.
         let earlier = self.run_of(order.scene).map(|run| run.frames());
@@ -2465,6 +2580,96 @@ impl ClipJob<'_> {
             }
         }
         Ok(Ok(staged))
+    }
+
+    /// Hands the scene's references over (#605): the pictures its image
+    /// was drawn with (for an image from before they were recorded, the
+    /// portraits it was drawn with that the cast still holds), as many as
+    /// the model takes beside a clip of `exact_frames` or an `end_frame`.
+    /// Returns them, the ones left out with why, and whether the scene's
+    /// picture goes as the first reference.
+    #[allow(clippy::too_many_arguments)]
+    fn stage_references(
+        &mut self,
+        plan: &ScenePlan,
+        scene: &Scene,
+        model: &ClipModel,
+        exact_frames: bool,
+        end_frame: bool,
+        generator: &Arc<dyn ClipGenerator>,
+        key: &mut ApiKey,
+    ) -> Result<StagedReferences, ProviderFailure> {
+        let mut candidates: Vec<DrawnReference> = scene.image_references().to_vec();
+        if candidates.is_empty() {
+            candidates = scene
+                .image_portraits()
+                .into_iter()
+                .flatten()
+                .filter_map(|(member, portrait)| {
+                    let cast = plan.cast_member(*member).ok()?;
+                    let now = cast.portrait()?;
+                    (Some(now.generation.id) == *portrait).then(|| DrawnReference {
+                        job: ClipReferenceJob::Person,
+                        name: cast.name.clone(),
+                        file: now.file.clone(),
+                    })
+                })
+                .collect();
+        }
+        if model.references.is_none() {
+            // Nothing to note for a model that never takes references: its
+            // request is the one it always got.
+            return Ok((Vec::new(), Vec::new(), false));
+        }
+        let choice = bardo_domain::choose_clip_references(
+            model.references,
+            candidates
+                .into_iter()
+                .map(|reference| (reference.job, reference))
+                .collect(),
+            exact_frames,
+            end_frame,
+        );
+        let mut left_out: Vec<(String, String)> = choice
+            .left_out
+            .into_iter()
+            .map(|(reference, why)| (reference.name, why.to_string()))
+            .collect();
+        let mut staged = Vec::new();
+        for reference in choice.sent {
+            let files = self.handler.files.as_ref();
+            let picture = crate::scenes::small_copy(
+                files,
+                self.handler.media.as_ref(),
+                self.project,
+                &reference.file,
+            )
+            .map(|bytes| (bytes, ImageFormat::Jpeg))
+            .or_else(|| {
+                // No small copy could be made: the file goes as it is only
+                // within the size a reference may have.
+                let format = crate::scenes::saved_format(&reference.file)?;
+                let bytes = files.read(self.project, &reference.file).ok()?;
+                (bytes.len() <= crate::scenes::REFERENCE_BYTES).then_some((bytes, format))
+            });
+            let Some((bytes, format)) = picture else {
+                left_out.push((
+                    reference.name,
+                    bardo_domain::ReferenceLeftOut::Unreadable.to_string(),
+                ));
+                continue;
+            };
+            let picture = ClipImage { bytes, format };
+            let handed = self.call(generator, key, |key| generator.stage_image(key, &picture))?;
+            staged.push(StagedReference {
+                job: reference.job.code().to_owned(),
+                name: reference.name,
+                file: reference.file,
+                staged: handed.0,
+            });
+        }
+        let opens_as_reference = choice.opening_as_reference && !staged.is_empty();
+        Ok((staged, left_out, opens_as_reference))
     }
 
     /// A follow-on's frame could not be read (#446): the scene fails, the
@@ -3508,6 +3713,25 @@ impl Bardo {
         Ok(plan)
     }
 
+    /// Sets one field of scene `index`'s camera (#605): where it stands,
+    /// its lens, how it moves or what the viewer learns. Empty clears it.
+    pub fn edit_scene_camera(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        field: bardo_domain::CameraField,
+        text: &str,
+    ) -> Result<ScenePlan, SceneError> {
+        let mut plan = self.own_plan(project)?;
+        if plan
+            .scene_mut(index, SystemTime::now())?
+            .set_camera(field, text)
+        {
+            self.scene_plans.save_scene(&plan, index)?;
+        }
+        Ok(plan)
+    }
+
     /// Makes scene `index`'s new clip its clip; the replaced file goes.
     pub fn accept_scene_clip(
         &self,
@@ -3980,6 +4204,7 @@ mod tests {
         assert_eq!(
             sent,
             [ClipRequest {
+                references: Vec::new(),
                 model: "fake/range".into(),
                 prompt: scene.prompt().as_str().into(),
                 image: StagedImage("https://fake/image-1".into()),
@@ -7230,5 +7455,222 @@ mod tests {
             .filter(|request| request.prompt.starts_with(FOLLOW_ON_PROMPT))
             .count();
         assert_eq!(follow_ons, 1, "only the first one, from the still");
+    }
+
+    /// A project whose one scene shows the chef, drawn with their
+    /// portrait, with `fake/range` taking `limits` of references (#605).
+    fn chef_drawn(
+        limits: Option<bardo_domain::ClipReferenceLimits>,
+    ) -> (Harness, Bardo, VideoProject) {
+        let h = Harness::new();
+        *h.clips.references.lock().unwrap() = limits;
+        let app = h.start();
+        let project = crate::scenes::tests::cast_project(&h, &app);
+        done(
+            &app,
+            app.generate_scene_images(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        (h, app, project)
+    }
+
+    fn clip_instructions(app: &Bardo, project: &VideoProject) -> String {
+        plan_of(app, project).scenes()[0]
+            .pending_clip()
+            .or(plan_of(app, project).scenes()[0].clip())
+            .unwrap()
+            .generation
+            .instructions
+            .clone()
+    }
+
+    #[test]
+    fn a_clip_sees_the_pictures_its_scene_was_drawn_with_each_with_its_job() {
+        let (h, app, project) = chef_drawn(Some(bardo_domain::ClipReferenceLimits {
+            images: 3,
+            with_frames: true,
+        }));
+        let plan = plan_of(&app, &project);
+        let drawn = plan.scenes()[0].image_references().to_vec();
+        assert_eq!(drawn.len(), 1, "{drawn:?}");
+        assert_eq!(drawn[0].job, ClipReferenceJob::Person);
+        assert_eq!(drawn[0].name, "the chef");
+        let portrait = h.files.read(project.id, &drawn[0].file).unwrap();
+
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let sent = &h.clips.submissions()[0];
+        assert_eq!(sent.references.len(), 1);
+        assert_eq!(sent.references[0].job, ClipReferenceJob::Person);
+        assert_eq!(sent.references[0].name, "the chef");
+        let staged = h.clips.staged.lock().unwrap().clone();
+        assert_eq!(staged.len(), 2, "the scene's picture, then the portrait");
+        assert_eq!(staged[1].bytes, portrait);
+        assert_eq!(
+            sent.references[0].image,
+            StagedImage("https://fake/image-2".into())
+        );
+        assert!(sent.prompt.starts_with(&plan.scenes()[0].clip_prompt()));
+        assert!(
+            sent.prompt
+                .contains("Reference 1, the chef: who this person is"),
+            "{}",
+            sent.prompt
+        );
+        assert!(sent.prompt.contains("Consistency:"));
+        let notes = clip_instructions(&app, &project);
+        assert!(
+            notes.ends_with("; references: 1 the chef (person)"),
+            "{notes}"
+        );
+        let saved = plan_of(&app, &project).scenes()[0]
+            .pending_clip()
+            .unwrap()
+            .clone();
+        assert_eq!(
+            saved.generation.prompt, sent.prompt,
+            "the prompt sent is the one kept"
+        );
+    }
+
+    #[test]
+    fn a_model_without_references_gets_the_request_it_always_got() {
+        let (h, app, project) = chef_drawn(None);
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let sent = &h.clips.submissions()[0];
+        assert!(sent.references.is_empty());
+        assert_eq!(
+            sent.prompt,
+            plan_of(&app, &project).scenes()[0].clip_prompt()
+        );
+        assert_eq!(h.clips.staged.lock().unwrap().len(), 1);
+        assert!(!clip_instructions(&app, &project).contains("reference"));
+    }
+
+    #[test]
+    fn a_reference_past_the_model_s_limit_is_left_out_with_a_line_in_the_notes() {
+        // One picture: the scene's own, as the first frame.
+        let (h, app, project) = chef_drawn(Some(bardo_domain::ClipReferenceLimits {
+            images: 1,
+            with_frames: true,
+        }));
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        assert!(h.clips.submissions()[0].references.is_empty());
+        let notes = clip_instructions(&app, &project);
+        assert!(
+            notes.ends_with("; left out: the chef (past the model's limit)"),
+            "{notes}"
+        );
+    }
+
+    #[test]
+    fn a_model_without_frames_beside_references_opens_on_the_picture_as_the_first() {
+        let (h, app, project) = chef_drawn(Some(bardo_domain::ClipReferenceLimits {
+            images: 5,
+            with_frames: false,
+        }));
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let sent = &h.clips.submissions()[0];
+        assert_eq!(sent.references.len(), 1);
+        assert!(
+            sent.prompt
+                .contains("Reference 1, the scene's picture: the opening frame")
+        );
+        assert!(sent.prompt.contains("Reference 2, the chef"));
+        assert!(
+            clip_instructions(&app, &project)
+                .contains("references: 1 the scene's picture (the opening frame), 2 the chef")
+        );
+    }
+
+    #[test]
+    fn an_image_drawn_before_references_were_recorded_sends_the_portraits_it_was_drawn_with() {
+        let (h, app, project) = chef_drawn(Some(bardo_domain::ClipReferenceLimits {
+            images: 3,
+            with_frames: true,
+        }));
+        let mut plan = plan_of(&app, &project);
+        let scene = plan.scene_mut(0, std::time::SystemTime::now()).unwrap();
+        *scene = scene.clone().with_drawn_references(Vec::new(), Vec::new());
+        h.db.save_scene(&plan, 0).unwrap();
+        assert!(
+            plan_of(&app, &project).scenes()[0]
+                .image_references()
+                .is_empty()
+        );
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let sent = &h.clips.submissions()[0];
+        assert_eq!(sent.references.len(), 1);
+        assert_eq!(sent.references[0].name, "the chef");
+    }
+
+    #[test]
+    fn the_planner_s_camera_is_kept_edited_and_follows_the_motion_in_the_clip() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = h.narrated_project(&app);
+        h.answer(
+            serde_json::json!({"scenes": [
+                {"first_sentence": 0, "prompt": "A probe on the launch pad",
+                 "motion": "Slow push in",
+                 "camera": {"position": "low, by the pad", "lens": "35 mm", "move": "",
+                            "learns": "the probe is ready"}},
+            ]})
+            .to_string(),
+        );
+        done(
+            &app,
+            app.plan_scenes(project.id, false, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let camera = plan_of(&app, &project).scenes()[0].camera().clone();
+        assert_eq!(
+            camera,
+            bardo_domain::SceneCamera::new("low, by the pad", "35 mm", "", "the probe is ready")
+        );
+        let plan = app
+            .edit_scene_camera(
+                project.id,
+                0,
+                bardo_domain::CameraField::Movement,
+                "slow tilt up",
+            )
+            .unwrap();
+        assert_eq!(plan.scenes()[0].camera().movement, "slow tilt up");
+        assert_eq!(plan_of(&app, &project).scenes(), plan.scenes(), "saved");
+        assert!(
+            plan.scenes()[0]
+                .clip_prompt()
+                .ends_with("Camera move: slow tilt up. The viewer learns: the probe is ready."),
+            "{}",
+            plan.scenes()[0].clip_prompt()
+        );
+        // An answer from before cameras plans as before.
+        h.answer(crate::scenes::tests::plan_answer());
+        done(
+            &app,
+            app.plan_scenes(project.id, false, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        assert!(plan_of(&app, &project).scenes()[0].camera().is_empty());
     }
 }

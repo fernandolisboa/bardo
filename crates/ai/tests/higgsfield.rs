@@ -33,6 +33,7 @@ fn clips(answers: &[&str]) -> HiggsfieldClips<Scripted> {
 
 fn request(model: &str) -> ClipRequest {
     ClipRequest {
+        references: Vec::new(),
         model: model.into(),
         prompt: "Slow push in on the launch pad, steam rising.".into(),
         image: StagedImage(PUBLIC_URL.into()),
@@ -377,6 +378,7 @@ fn offline_is_unreachable() {
 fn a_model_that_takes_a_frame_shape_gets_the_first_frames() {
     let model = "kling-video/v2.6/pro/image-to-video";
     let vertical = ClipRequest {
+        references: Vec::new(),
         aspect: AspectRatio::Vertical,
         ..request(model)
     };
@@ -389,6 +391,7 @@ fn a_model_that_takes_a_frame_shape_gets_the_first_frames() {
         "16:9"
     );
     let other = bardo_ai::higgsfield::clip_body(&ClipRequest {
+        references: Vec::new(),
         aspect: AspectRatio::Vertical,
         ..request(bardo_ai::higgsfield::DEFAULT_MODEL)
     })
@@ -404,6 +407,7 @@ const LAST_URL: &str = "https://cdn.higgsfield.example/input/9a8b7c6d.png";
 /// `request` ending on another staged image.
 fn bridge(model: &str) -> ClipRequest {
     ClipRequest {
+        references: Vec::new(),
         last: Some(LastFrame {
             image: StagedImage(LAST_URL.into()),
             frame: ClipImage {

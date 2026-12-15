@@ -31,6 +31,7 @@ fn clips(answers: &[&str]) -> KlingClips<Scripted> {
 
 fn request(model: &str) -> ClipRequest {
     ClipRequest {
+        references: Vec::new(),
         model: model.into(),
         prompt: "Slow push in on the launch pad, steam rising.".into(),
         image: StagedImage("inline".into()),
@@ -418,6 +419,7 @@ const LAST: [u8; 7] = [0x89, b'P', b'N', b'G', 7, 8, 9];
 /// `request` ending on another image.
 fn bridge(model: &str) -> ClipRequest {
     ClipRequest {
+        references: Vec::new(),
         last: Some(LastFrame {
             image: StagedImage("inline".into()),
             frame: ClipImage {

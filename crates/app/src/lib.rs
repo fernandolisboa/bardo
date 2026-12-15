@@ -3574,6 +3574,9 @@ pub(crate) mod testing {
         /// `fake/range` finishes its own drafts within a day instead.
         pub(crate) drafts: std::sync::atomic::AtomicBool,
         pub(crate) drafts_finish: std::sync::atomic::AtomicBool,
+        /// How `fake/range` takes reference pictures (#605); none when
+        /// `None`.
+        pub(crate) references: Mutex<Option<bardo_domain::ClipReferenceLimits>>,
     }
 
     impl FakeClips {
@@ -3683,6 +3686,7 @@ pub(crate) mod testing {
         fn models(&self) -> Vec<ClipModel> {
             let mut models = vec![
                 ClipModel {
+                    references: *self.references.lock().unwrap(),
                     id: ClipModelRef::new(self.provider(), "fake/range").unwrap(),
                     name: "Fake Range".into(),
                     durations: ClipDurations::Range { min: 3, max: 15 },
@@ -3716,6 +3720,7 @@ pub(crate) mod testing {
                         }),
                 },
                 ClipModel {
+                    references: None,
                     id: ClipModelRef::new(self.provider(), "fake/choices").unwrap(),
                     name: "Fake Choices".into(),
                     durations: ClipDurations::Choices(vec![5, 10]),
@@ -3725,6 +3730,7 @@ pub(crate) mod testing {
             ];
             if self.nameless.load(std::sync::atomic::Ordering::SeqCst) {
                 models.push(ClipModel {
+                    references: None,
                     id: ClipModelRef::new(self.provider(), "nameless/one").unwrap(),
                     name: "Nameless One".into(),
                     durations: ClipDurations::Range { min: 3, max: 15 },
@@ -3870,6 +3876,7 @@ pub(crate) mod testing {
             let mut requests = self.requests.lock().unwrap();
             requests.push(FakeClipRequest {
                 request: ClipRequest {
+                    references: Vec::new(),
                     model: request.model.clone(),
                     prompt: request.instruction.clone(),
                     image: StagedImage(request.video.0.clone()),
@@ -3915,6 +3922,7 @@ pub(crate) mod testing {
             let mut requests = self.requests.lock().unwrap();
             requests.push(FakeClipRequest {
                 request: ClipRequest {
+                    references: Vec::new(),
                     model: request.model.clone(),
                     prompt: "final".into(),
                     image: StagedImage(request.draft.0.clone()),

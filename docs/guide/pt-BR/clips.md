@@ -22,6 +22,17 @@ Os clipes são feitos pela Higgsfield, pelo Kling ou pelo Google, com a sua pró
 
 O **prompt de movimento** diz como a imagem se move: um movimento de câmera e no máximo uma ação simples do assunto. O Claude escreve um para cada cena quando [planeja as cenas](scenes.md#plan); cenas planejadas antes disso usam o prompt de imagem, marcadas como **Igual ao prompt de imagem**. **Editar movimento** o muda para o próximo clipe da cena, e salvá-lo vazio volta ao do Claude.
 
+Embaixo dele, **Câmera** diz como a cena é filmada, em quatro linhas: **Posição** (onde a câmera fica), **Lente**, **Movimento** e **O que o espectador entende** (o que o plano conta). O Claude as preenche quando planeja as cenas; cenas planejadas antes mostram **Não definido**. **Editar** em uma linha a muda, em poucas palavras em inglês, e salvá-la vazia deixa por conta da imagem. O prompt do clipe as leva depois do movimento, então uma mudança vale a partir do próximo clipe da cena.
+
+<a id="references"></a>
+## O que o clipe vê
+
+As imagens com que a imagem da cena foi desenhada (os retratos do elenco, a foto do produto, o lugar e os objetos recorrentes) também vão ao modelo de vídeo com o clipe da cena, nos modelos cujos provedores documentam imagens de referência: hoje o Seedance 2.0, o Seedance 2.0 Mini, o Seedance 2.5 e o Happy Wan no plano da Higgsfield. Cada uma vai com uma função no prompt do clipe (quem é a pessoa, como é o lugar, a aparência exata do produto), seguida de regras de continuidade, do que não acrescentar e de manter tudo igual de um quadro a outro. As pessoas vão primeiro, depois o produto, o lugar e os objetos; passado o limite do modelo (ou doze referências), o resto fica de fora. Todo outro modelo recebe a imagem e o prompt da cena como antes, com a linha da câmera da cena (veja Movimento) e sem referências.
+
+O Happy Wan só aceita referências sem um primeiro quadro: com referências, a imagem da cena vai como a primeira delas, e o clipe abre o mais perto dela que o modelo consegue, não exatamente nela. Um clipe que precisa começar ou terminar num quadro exato (um que [começa da cena anterior](#follow-on)) mantém seus quadros e vai sem referências no Happy Wan.
+
+**Referências**, ao lado da duração e do modelo do clipe, lista as referências enviadas com suas funções e as que ficaram de fora com o motivo. Entregá-las não custa nada; o clipe custa o que qualquer clipe do seu modelo custa. Uma imagem desenhada antes de o Bardo guardar essa lista envia os retratos com que foi desenhada que o elenco ainda tem.
+
 <a id="model"></a>
 ## Modelo de vídeo
 

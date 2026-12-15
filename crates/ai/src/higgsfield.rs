@@ -116,6 +116,7 @@ pub fn models() -> Vec<ClipModel> {
     CATALOG
         .iter()
         .map(|spec| ClipModel {
+            references: None,
             id: ClipModelRef::new(Provider::Higgsfield, spec.model)
                 .expect("catalog models are valid"),
             name: bardo_domain::ModelName::new(spec.name[0], spec.name[1], spec.name[2]),
