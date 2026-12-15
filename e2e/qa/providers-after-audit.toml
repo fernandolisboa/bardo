@@ -1,0 +1,897 @@
+# QA coverage of the providers added after the audit (#576, ADR-0061,
+# `docs/spec/ai-qa.md` *Providers added after the audit*).
+#
+# The check catalog (`e2e/qa/checks.toml`, #531) and the cassette format
+# (#530) were not on `main` when the OpenAI and Google slices (#565 to
+# #578) landed, so this file holds, as data, what those tickets and the
+# journey, capture and manual tickets take in for the new choices:
+#
+# - `[[choice]]`: every provider or route a user can now choose, with the
+#   checks that cover it (new here, or filed by its slice on the session
+#   issues: real-key and real-plan checks S7.263 to S7.346 on #233, Windows
+#   checks S12.884 to S12.940 on #239) and the cassettes it plays;
+# - `[[check]]`: the checks this file adds, in the catalog's shape (id,
+#   text, place, route, the ticket whose journey or run covers it, the
+#   evidence it needs); ids follow the session issues' next free numbers;
+# - `[[cassette]]`: one per new kind of call, seeded from the fixtures its
+#   slice wrote (`crates/ai/tests/fixtures`), all *written*, none captured;
+# - `[[capture]]`: what the capture run (#540) records for the new calls,
+#   with its estimate; plans are never captured (a runner signs in to
+#   nobody's plan), and failure answers cannot be asked for;
+# - `[[secret_shape]]` and `[[placeholder]]`: what the capture run's secret
+#   gate adds for these providers.
+#
+# #531 moves the checks into the catalog and #530 turns the cassettes into
+# its format; both then delete what they took from here. Until then the
+# test `qa_after_audit` in `crates/e2e` guards this file: unique ids, known
+# routes and tickets, seeds that exist, every choice the code offers
+# covered, a capture row for every cassette that is captured.
+
+# ---------------------------------------------------------------- choices
+
+[[choice]]
+id = "text:openai"
+what = "Text written by OpenAI on its API key (GPT-6.2 Sol by default, GPT-6.3 Astra; GPT-6 Luna quick)"
+slices = [565, 570]
+checks = ["S7.347", "S7.348", "S7.349", "S7.361", "S7.363", "S7.366", "S7.373", "S7.374", "S7.375", "S12.941", "S12.942"]
+covered_by = ["S7.301", "S7.302", "S7.305", "S7.306", "S12.886", "S12.887", "S12.888", "S12.889", "S12.890", "S12.891", "S12.892"]
+cassettes = ["openai-key-check", "openai-text-prose", "openai-text-json", "openai-text-pictures", "openai-text-quick", "openai-text-stopped", "openai-text-credit-used-up"]
+
+[[choice]]
+id = "text:google"
+what = "Text written by Gemini on the Gemini key (Gemini 4 Neon by default, Gemini 4 Carbon; Gemini 3.5 Flash-Lite quick)"
+slices = [566, 570]
+checks = ["S7.350", "S7.351", "S7.352", "S7.361", "S7.369", "S7.376", "S7.377", "S7.378", "S12.941", "S12.942"]
+covered_by = ["S7.304", "S12.887", "S12.888"]
+cassettes = ["gemini-text-prose", "gemini-text-json", "gemini-text-pictures", "gemini-text-quick", "gemini-text-stopped", "gemini-text-daily-quota"]
+
+[[choice]]
+id = "research:openai"
+what = "Research on the web by OpenAI (web search, capped calls and context)"
+slices = [567, 570]
+checks = ["S7.349", "S7.367", "S12.941", "S12.942"]
+covered_by = ["S7.263", "S7.264", "S7.265", "S7.266", "S7.267", "S7.268", "S7.303", "S7.319"]
+cassettes = ["openai-research"]
+
+[[choice]]
+id = "route:claude-plan"
+what = "Claude text on the user's Claude plan, through their Claude Code (ADR-0060)"
+slices = [547, 548, 549, 550]
+checks = ["S7.353", "S7.361", "S7.379", "S12.941", "S12.942"]
+covered_by = ["S7.276", "S7.284", "S7.287", "S7.290", "S7.292", "S7.294", "S7.297", "S12.884", "S12.885"]
+cassettes = ["claude-plan-check", "claude-plan-prose", "claude-plan-json", "claude-plan-limit"]
+
+[[choice]]
+id = "route:chatgpt-plan"
+what = "OpenAI text on the user's ChatGPT plan (built switched off until #590)"
+slices = [571, 572]
+checks = ["S7.355", "S7.380"]
+covered_by = ["S7.307", "S7.309", "S7.313", "S7.314", "S7.316", "S7.317", "S12.893", "S12.894", "S12.898", "S12.899", "S12.900", "S12.901"]
+cassettes = ["chatgpt-plan-sign-in", "chatgpt-plan-prose", "chatgpt-plan-json", "chatgpt-plan-limit"]
+
+[[choice]]
+id = "route:google-plan"
+what = "Gemini text on the user's Google AI plan, through their Antigravity command line"
+slices = [577, 578]
+checks = ["S7.354", "S7.361", "S7.362", "S7.381", "S12.941", "S12.942"]
+covered_by = ["S7.334", "S7.335", "S7.336", "S7.340", "S7.341", "S7.343", "S7.345", "S7.346", "S12.926", "S12.934"]
+cassettes = ["google-plan-check", "google-plan-prose", "google-plan-json", "google-plan-quota"]
+
+[[choice]]
+id = "picture:openai"
+what = "Pictures by GPT Image 2.6 (Sunburst, Flare; Standard and Fine)"
+slices = [568, 570, 573]
+checks = ["S7.356", "S7.368", "S12.941"]
+covered_by = ["S7.320", "S7.322", "S7.323", "S7.324", "S12.902", "S12.903", "S12.904", "S12.905", "S12.906"]
+cassettes = ["openai-pictures", "openai-pictures-references"]
+
+[[choice]]
+id = "picture:gemini"
+what = "Pictures by the Nano Banana models added to the catalog (Nano Banana 3, Nano Banana Pro)"
+slices = [568, 573]
+checks = ["S7.357", "S7.368", "S12.941"]
+covered_by = ["S7.321", "S12.902", "S12.904"]
+cassettes = ["gemini-pictures-nano-banana-3", "gemini-pictures-pro"]
+
+[[choice]]
+id = "transcription:google"
+what = "Transcription by Gemini Transcribe (word times) for a capture's script check"
+slices = [569, 574]
+checks = ["S7.358", "S7.370", "S12.941"]
+covered_by = ["S7.269", "S7.270", "S7.271", "S7.325", "S12.908", "S12.909"]
+cassettes = ["gemini-transcribe-inline", "gemini-transcribe-upload"]
+
+[[choice]]
+id = "music:google"
+what = "Music composed by Lyria (narrations up to about three minutes)"
+slices = [569, 574]
+checks = ["S7.359", "S7.371"]
+covered_by = ["S7.272", "S7.273", "S7.274", "S7.275", "S7.326", "S7.327", "S7.328", "S12.910", "S12.911", "S12.913", "S12.914"]
+cassettes = ["lyria-track"]
+
+[[choice]]
+id = "narration:google"
+what = "Narration read by a Google voice (Gemini speech, timed by Gemini Transcribe)"
+slices = [575]
+checks = ["S7.360", "S7.372"]
+covered_by = ["S7.329", "S7.330", "S7.331", "S7.332", "S7.333", "S12.917", "S12.918"]
+cassettes = ["gemini-speech-part", "gemini-transcribe-inline"]
+
+# ----------------------------------------------------------------- checks
+#
+# route: journey | capture | live-judgment | real-account (as in
+# `docs/qa/regression-audit-2026-12.md`). ticket: the QA ticket whose
+# journey or run gives the evidence. evidence: screen | video | state |
+# file. `waits_on`: an issue that must land before the check can run.
+
+[[check]]
+id = "S7.347"
+text = "Text = OpenAI (GPT-6.2 Sol): write a script on recordings. The script arrives, the job row names OpenAI, and Costs lists it under OpenAI / gpt-6.2-sol with the tokens the recording answered."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S7.348"
+text = "Text = OpenAI: plan the scenes of that script (a JSON answer by schema). The plan's scenes fill the table; Costs names OpenAI / gpt-6.2-sol."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S7.349"
+text = "Research on the web = OpenAI: a dossier research pass on recordings. The pages it read come back in the review, each once, and Costs names OpenAI with its web searches; the estimate before it showed the ceiling."
+place = "Dossier"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S7.350"
+text = "Text = Gemini (Gemini 4 Neon): write a script on recordings. The script arrives, the job row names Gemini, and Costs lists it under Gemini / gemini-4-neon."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S7.351"
+text = "Text = Gemini: plan the scenes of that script. The plan's scenes fill the table; Costs names Gemini / gemini-4-neon."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S7.352"
+text = "Text = Gemini: a dossier research runs on the Research choice (Claude or OpenAI), never on Gemini, and the Research field still lists Gemini as not offered with its reason."
+place = "Dossier"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S7.353"
+text = "Claude route on the Claude plan (stand-in Claude Code, checked): write a script. It runs on the plan; Costs shows a Claude plan run at US$ 0 with its API value, and the job row says it ran on the Claude plan."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S7.354"
+text = "Text = Gemini, Google route on the Google AI plan (stand-in Antigravity, checked): write a script and plan its scenes. Both run on the plan; Costs shows Google AI plan runs at US$ 0 with their API value; the job rows say they ran on the Google AI plan."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S7.355"
+text = "Once #590 turns the ChatGPT plan route on: Text = OpenAI, OpenAI route on the ChatGPT plan (stand-in sign-in server): suggest themes and write a script. Both run on the plan at US$ 0 with their API value."
+place = "Themes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+waits_on = 590
+
+[[check]]
+id = "S7.356"
+text = "Picture model = GPT Image 2.6 Sunburst · Standard: generate a short video's pictures on recordings, a cast member's portrait first. Scenes without a reference go to generations, scenes with the portrait to edits; Costs names gpt-image-2.6-sunburst/medium for each."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S7.357"
+text = "A channel on Nano Banana Pro, the default on Nano Banana 3: its video's pictures are drawn by gemini-3-pro-image and another channel's by gemini-nano-banana-3; Costs names each."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S7.358"
+text = "Transcription = Google: import a capture on recordings. The script check reads the words Gemini Transcribe timed and passes on the matching reading; Costs names Gemini Transcribe by hours of audio."
+place = "Captures"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S7.359"
+text = "Music step, a narration under three minutes: compose with Lyria on recordings. The track arrives with its marks, Use this track waits for Play, and Costs shows 1 track under Gemini at US$ 0.08."
+place = "Music"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S7.360"
+text = "A narrator with a Google voice: narrate a Short on recordings. Each part is read and then heard; the captions in the editor follow the words with no drift; Costs shows the speech and the transcription rows under Gemini."
+place = "Narration"
+route = "journey"
+ticket = 535
+evidence = ["screen", "video", "state"]
+
+[[check]]
+id = "S7.361"
+text = "Costs for the month after the creation journeys: rows under OpenAI and Gemini (text, research, pictures, transcription, music, speech), and the Claude plan and Google AI plan runs at US$ 0 with their API value under the month's total."
+place = "Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S7.362"
+text = "Google route on the plan, the stand-in answering the quota refusal: the job stops as Google AI plan quota used up, nothing billed, and offers Use the Gemini key for this job and Try again after the reset."
+place = "Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S7.363"
+text = "Text = OpenAI, the recording answering credit used up: the job fails with the limit reason naming OpenAI's credits, offers no other provider, and no request reaches Claude or Gemini."
+place = "Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S12.941"
+text = "Setup, keys and stand-in plans seeded: in Settings › API keys › Who does the AI work, choose each Text provider (Claude, OpenAI, Gemini) and Main model, Research (Claude, OpenAI), each Picture model, Transcription (ElevenLabs, Google), the Claude route and the Google route on their plans; each choice survives a restart."
+place = "Settings"
+route = "journey"
+ticket = 538
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S12.942"
+text = "Setup with no OpenAI or Gemini key and no plan checked: every choice that cannot answer is listed, cannot be picked, and names what is missing (the key, or the plan's check); Research names why Gemini is not offered."
+place = "Settings"
+route = "journey"
+ticket = 538
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S7.366"
+text = "Capture run, OpenAI text on GPT-6.2 Sol: themes (JSON by schema), a short script (prose), a scene plan, and a scene chat with its picture. Each answer replays in the journeys; a shape that differs from the written fixture files a contract issue naming the field."
+place = "Script"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[check]]
+id = "S7.367"
+text = "Capture run, one OpenAI research with web search at the default settings: the answer replays, and its billed searches and cost stay under the ceiling Bardo showed."
+place = "Dossier"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[check]]
+id = "S7.368"
+text = "Capture run, pictures: one GPT Image 2.6 Sunburst · Standard picture without a reference and one with a portrait reference, and one Nano Banana 3 picture."
+place = "Scenes"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[check]]
+id = "S7.369"
+text = "Capture run, Gemini text on Gemini 4 Neon: the same call kinds as S7.366 (no research: Google is not offered for it)."
+place = "Script"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[check]]
+id = "S7.370"
+text = "Capture run, one minute of a capture transcribed by Gemini Transcribe: words come with times, in order."
+place = "Captures"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[check]]
+id = "S7.371"
+text = "Capture run, one Lyria track for a 30-second narration, instrumental."
+place = "Music"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[check]]
+id = "S7.372"
+text = "Capture run, one narration part read by a Google voice and heard by Gemini Transcribe: the heard words cover at least 80% of the text."
+place = "Narration"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[check]]
+id = "S7.373"
+text = "Live judgment, OpenAI: the script it wrote follows its template and the brief (length, hook, what the brief forbids), as Claude's must."
+place = "Script"
+route = "live-judgment"
+ticket = 540
+evidence = ["screen", "file"]
+
+[[check]]
+id = "S7.374"
+text = "Live judgment, OpenAI: the scene plan it made follows its narration (every line covered, in order, the cast consistent)."
+place = "Scenes"
+route = "live-judgment"
+ticket = 540
+evidence = ["screen", "file"]
+
+[[check]]
+id = "S7.375"
+text = "Live judgment, OpenAI: the dossier check of a script against its entries flags what the entries contradict and nothing they support."
+place = "Dossier"
+route = "live-judgment"
+ticket = 540
+evidence = ["screen", "file"]
+
+[[check]]
+id = "S7.376"
+text = "Live judgment, Gemini: the script it wrote follows its template and the brief, as Claude's must."
+place = "Script"
+route = "live-judgment"
+ticket = 540
+evidence = ["screen", "file"]
+
+[[check]]
+id = "S7.377"
+text = "Live judgment, Gemini: the scene plan it made follows its narration (every line covered, in order, the cast consistent)."
+place = "Scenes"
+route = "live-judgment"
+ticket = 540
+evidence = ["screen", "file"]
+
+[[check]]
+id = "S7.378"
+text = "Live judgment, Gemini: the dossier check of a script against its entries flags what the entries contradict and nothing they support."
+place = "Dossier"
+route = "live-judgment"
+ticket = 540
+evidence = ["screen", "file"]
+
+[[check]]
+id = "S7.379"
+text = "Manual: sign in to a Claude plan with `claude auth login` on Anthropic's page, Check it in Settings, and write one real script on the plan; Claude's usage page shows it, the API balance does not."
+place = "Settings"
+route = "real-account"
+ticket = 543
+evidence = ["screen"]
+network_only = true
+
+[[check]]
+id = "S7.380"
+text = "Manual, once #590 turns the route on: sign in with ChatGPT on OpenAI's page from Settings, and write one real text on the plan; ChatGPT's usage shows it, the API key's usage does not."
+place = "Settings"
+route = "real-account"
+ticket = 543
+evidence = ["screen"]
+network_only = true
+waits_on = 590
+
+[[check]]
+id = "S7.381"
+text = "Manual: sign in to the Antigravity command line with a Google AI plan, Check it in Settings, and write one real script on the plan; the plan's quota moves, the Gemini key's bill does not."
+place = "Settings"
+route = "real-account"
+ticket = 543
+evidence = ["screen"]
+network_only = true
+
+# -------------------------------------------------------------- cassettes
+#
+# player: `transport` (the replay transport, #530) or `stand-in` (a
+# stand-in program or server, as the plans' tests use). `match`: the
+# request fields beside method, host and path that decide the answer.
+# `auth = "plan"`: the request carries a plan's sign-in, not the key, at
+# the same address as a key's request. Seeds are paths under
+# `crates/ai/tests/fixtures`, played in order.
+
+[[cassette]]
+id = "openai-key-check"
+call = "OpenAI key check"
+method = "GET"
+host = "api.openai.com"
+path = "/v1/models"
+seeds = ["key-check/openai-valid.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "openai-text-prose"
+call = "OpenAI text, prose, streamed"
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+match = ["model", "text.format"]
+seeds = ["openai/responses-prose.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "openai-text-json"
+call = "OpenAI text, JSON by schema"
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+match = ["model", "text.format"]
+seeds = ["openai/responses-themes.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "openai-text-pictures"
+call = "OpenAI text with pictures in"
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+match = ["model", "input_image"]
+seeds = ["openai/responses-pictures.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "openai-text-quick"
+call = "OpenAI text on the quick model"
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+match = ["model"]
+seeds = ["openai/responses-quick.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "openai-text-stopped"
+call = "OpenAI text, a streamed answer stopped half-way"
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+match = ["model"]
+seeds = ["openai/responses-dropped-midway.http"]
+player = "transport"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette]]
+id = "openai-text-credit-used-up"
+call = "OpenAI text refused for credit used up"
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+match = ["model"]
+seeds = ["openai/responses-credit-exhausted.http"]
+player = "transport"
+origin = "written"
+capture = false
+why_not_captured = "a failure: the capture key has credit"
+
+[[cassette]]
+id = "openai-research"
+call = "OpenAI research with web search"
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+match = ["model", "tools.web_search"]
+seeds = ["openai/research-whole.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "openai-pictures"
+call = "OpenAI picture without references"
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/generations"
+match = ["model", "quality", "size"]
+seeds = ["openai/images-generated.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "openai-pictures-references"
+call = "OpenAI picture with references"
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/edits"
+match = ["model", "quality", "size"]
+seeds = ["openai/images-edited.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "gemini-text-prose"
+call = "Gemini text, prose, streamed"
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+match = ["model", "generationConfig.responseJsonSchema"]
+seeds = ["gemini-text/stream-prose.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "gemini-text-json"
+call = "Gemini text, JSON by schema"
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+match = ["model", "generationConfig.responseJsonSchema"]
+seeds = ["gemini-text/stream-themes.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "gemini-text-pictures"
+call = "Gemini text with pictures in"
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+match = ["model", "inlineData"]
+seeds = ["gemini-text/stream-pictures.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "gemini-text-quick"
+call = "Gemini text on the quick model"
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+match = ["model"]
+seeds = ["gemini-text/stream-quick.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "gemini-text-stopped"
+call = "Gemini text, a streamed answer stopped half-way"
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+match = ["model"]
+seeds = ["gemini-text/stream-dropped-midway.http"]
+player = "transport"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette]]
+id = "gemini-text-daily-quota"
+call = "Gemini text refused for a per-day quota"
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+match = ["model"]
+seeds = ["gemini-text/text-daily-quota.http"]
+player = "transport"
+origin = "written"
+capture = false
+why_not_captured = "a failure: the capture key is within its quota"
+
+[[cassette]]
+id = "gemini-pictures-nano-banana-3"
+call = "Gemini picture on Nano Banana 3"
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+match = ["model"]
+seeds = ["gemini/generate-image-nano-banana-3.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "gemini-pictures-pro"
+call = "Gemini picture on Nano Banana Pro"
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+match = ["model"]
+seeds = ["gemini/generate-image-pro.http"]
+player = "transport"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3 on another model; Nano Banana 3's capture confirms the shape"
+
+[[cassette]]
+id = "gemini-transcribe-inline"
+call = "Gemini Transcribe, recording inline"
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+match = ["model"]
+seeds = ["gemini-transcribe/words.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "gemini-transcribe-upload"
+call = "Gemini Transcribe, recording uploaded through the Files API, heard, deleted"
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+match = ["model"]
+seeds = ["gemini-transcribe/upload-start.http", "gemini-transcribe/file-active.http", "gemini-transcribe/words.http", "gemini-transcribe/file-deleted.http"]
+player = "transport"
+origin = "written"
+capture = false
+why_not_captured = "needs a recording over 20 MB; the capture run keeps to one minute (real-key check S7.270 covers it)"
+
+[[cassette]]
+id = "lyria-track"
+call = "Lyria track"
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+match = ["model"]
+seeds = ["lyria/track.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "gemini-speech-part"
+call = "Gemini speech, one narration part"
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+match = ["model"]
+seeds = ["gemini-speech/speech.http"]
+player = "transport"
+origin = "written"
+capture = true
+
+[[cassette]]
+id = "claude-plan-check"
+call = "Claude plan check (stand-in Claude Code)"
+seeds = ["claude-plan/signed-in"]
+player = "stand-in"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette]]
+id = "claude-plan-prose"
+call = "Claude plan text, prose"
+seeds = ["claude-plan/write-prose"]
+player = "stand-in"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette]]
+id = "claude-plan-json"
+call = "Claude plan text, JSON by schema"
+seeds = ["claude-plan/write-json"]
+player = "stand-in"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette]]
+id = "claude-plan-limit"
+call = "Claude plan refused at its limit"
+seeds = ["claude-plan/limit-refused"]
+player = "stand-in"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette]]
+id = "chatgpt-plan-sign-in"
+call = "ChatGPT plan sign-in, token answer with placeholders (stand-in authorization server)"
+seeds = ["chatgpt-plan/jwks.json"]
+player = "stand-in"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan; no real token is ever in a cassette"
+
+[[cassette]]
+id = "chatgpt-plan-prose"
+call = "ChatGPT plan text, prose"
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+auth = "plan"
+match = ["model"]
+seeds = ["chatgpt-plan-text/plan-prose.http"]
+player = "transport"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette]]
+id = "chatgpt-plan-json"
+call = "ChatGPT plan text, JSON by schema"
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+auth = "plan"
+match = ["model", "text.format"]
+seeds = ["chatgpt-plan-text/plan-json.http"]
+player = "transport"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette]]
+id = "chatgpt-plan-limit"
+call = "ChatGPT plan refused at its usage limit"
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+auth = "plan"
+match = ["model"]
+seeds = ["chatgpt-plan-text/plan-usage-limit.http"]
+player = "transport"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette]]
+id = "google-plan-check"
+call = "Google AI plan check (stand-in Antigravity)"
+seeds = ["google-plan/signed-in"]
+player = "stand-in"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette]]
+id = "google-plan-prose"
+call = "Google AI plan text, prose"
+seeds = ["google-plan/write-prose"]
+player = "stand-in"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette]]
+id = "google-plan-json"
+call = "Google AI plan text, JSON by schema"
+seeds = ["google-plan/write-json"]
+player = "stand-in"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette]]
+id = "google-plan-quota"
+call = "Google AI plan refused when its quota runs out"
+seeds = ["google-plan/write-quota-midway"]
+player = "stand-in"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+# ---------------------------------------------------------------- capture
+#
+# What the capture run (#540) adds, at the shortest length each call
+# accepts and with the model the choice defaults to. Prices from
+# `crates/app/data/rates.toml`, read again on 2026-12-15 (OpenAI: GPT-6.2
+# Sol US$ 2 / 10 per million tokens). The run's environment gains an
+# OpenAI key (`OPENAI_API_KEY` in `qa-capture`); the Gemini key it already
+# has pays the new Google calls. `group` is the row of the spec's table.
+
+[[capture]]
+group = "openai"
+cassettes = ["openai-key-check", "openai-text-prose", "openai-text-json", "openai-text-pictures", "openai-text-quick"]
+what = "The call kinds a text provider is asked for, at the shortest lengths, on GPT-6.2 Sol (GPT-6 Luna quick)"
+estimate_usd = [1.0, 1.5]
+
+[[capture]]
+group = "openai"
+cassettes = ["openai-research"]
+what = "One research with web search"
+estimate_usd = [0.5, 0.75]
+
+[[capture]]
+group = "openai"
+cassettes = ["openai-pictures", "openai-pictures-references"]
+what = "Two pictures on GPT Image 2.6 Sunburst · Standard, one with a reference"
+estimate_usd = [0.5, 0.75]
+
+[[capture]]
+group = "google"
+cassettes = ["gemini-text-prose", "gemini-text-json", "gemini-text-pictures", "gemini-text-quick", "gemini-pictures-nano-banana-3"]
+what = "The same text call kinds on Gemini 4 Neon (Gemini 3.5 Flash-Lite quick); one Nano Banana 3 picture"
+estimate_usd = [0.5, 1.0]
+
+[[capture]]
+group = "google"
+cassettes = ["gemini-transcribe-inline", "lyria-track", "gemini-speech-part"]
+what = "One minute of transcription, one Lyria track, one narration part with its transcription"
+estimate_usd = [0.5, 1.0]
+
+[[capture]]
+group = "live-judgment"
+cassettes = []
+what = "A full script and scene plan, and a dossier check, by each of the two new text providers, for S7.373 to S7.378"
+estimate_usd = [1.0, 2.0]
+
+# ------------------------------------------------------------ secret gate
+#
+# Shapes the capture run's gate searches for, beside each key's value raw,
+# URL-encoded and base64-encoded. `sample` is a made-up value the shape
+# must match. The Google AI plan adds none: Bardo keeps no secret of it.
+
+[[secret_shape]]
+name = "OpenAI API key"
+pattern = 'sk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}'
+sample = "sk-proj-QAgateSample0000000000000000"
+
+[[secret_shape]]
+name = "ChatGPT plan access or ID token (a signed JWT)"
+pattern = 'eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}'
+sample = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJxYS1nYXRlIn0.c2lnbmF0dXJlLXNhbXBsZQ"
+
+# The ChatGPT plan's refresh token is opaque and OpenAI publishes no
+# shape for it: the gate finds it by value only, and the capture runner
+# never holds one (no plan is signed in there).
+
+# Replaced by fixed placeholders before the gate, as the spec's capture
+# run says for request ids and signed URLs.
+
+[[placeholder]]
+name = "OpenAI request id"
+pattern = 'req_[A-Za-z0-9]{8,}'
+sample = "req_0123456789abcdef"
+placeholder = "req_qa_placeholder"
+
+[[placeholder]]
+name = "OpenAI response, message and call ids"
+pattern = '(?:resp|msg|ws|rs|ig)_[A-Za-z0-9]{16,}'
+sample = "resp_0123456789abcdef0123"
+placeholder = "id_qa_placeholder"
+
+[[placeholder]]
+name = "Gemini Files API file name"
+pattern = 'files/[a-z0-9-]{6,}'
+sample = "files/abc123def456"
+placeholder = "files/QA_PLACEHOLDER"
