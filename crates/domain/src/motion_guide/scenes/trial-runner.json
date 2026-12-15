@@ -1,0 +1,15 @@
+{"format":"bardo.motion-guide/1","fps":24,
+ "shots":[
+  {"name":"Pan","frames":72,"camera":[{"at":0,"position":[0,1.5,9],"target":[-6,1,0],"lens":28,"ease":"smooth"},{"at":71,"position":[0,1.5,9],"target":[3,1,0],"lens":28}]},
+  {"name":"Low","frames":48,"camera":[{"at":0,"position":[6,0.25,2],"target":[4,1.2,0],"lens":24},{"at":47,"position":[6,0.25,2],"target":[9,1.2,0],"lens":24}]}
+ ],
+ "shapes":[
+  {"name":"track","kind":"box","group":"ground","color":"#b5553c","keys":[{"at":0,"position":[0,-0.05,0],"size":[80,0.1,6]}]},
+  {"name":"grass","kind":"box","group":"ground","color":"#6f8f4e","keys":[{"at":0,"position":[0,-0.06,-10],"size":[80,0.1,14]}]},
+  {"name":"lane lines","kind":"box","group":"set","color":"#f4f1ea","keys":[{"at":0,"position":[0,0.001,-1.2],"size":[80,0.01,0.05]}],"repeat":{"count":4,"offset":[0,0,1.2]}},
+  {"name":"runner","kind":"box","group":"lead","color":"#ffcb6c","keys":[{"at":0,"position":[-9,0.95,0],"rotation":[0,90,0],"size":[0.34,0.2,0.2]},{"at":119,"position":[13,0.95,0]}]},
+  {"name":"runner torso","kind":"box","group":"lead","color":"#ffcb6c","parent":"runner","keys":[{"at":0,"position":[0,0.38,0.05],"rotation":[12,0,0],"size":[0.36,0.6,0.2]}]},
+  {"name":"runner head","kind":"ball","group":"lead","color":"#ffcb6c","parent":"runner torso","keys":[{"at":0,"position":[0,0.47,0],"size":[0.11,0.14,0.12]}]},
+  {"name":"left leg","kind":"tube","group":"lead","color":"#ffcb6c","parent":"runner","keys":[{"at":0,"position":[-0.1,-0.45,0],"rotation":[30,0,0],"size":[0.07,0.9,0.06]},{"at":6,"rotation":[-30,0,0],"position":[-0.1,-0.45,0]},{"at":12,"rotation":[30,0,0],"position":[-0.1,-0.45,0]}]},
+  {"name":"right leg","kind":"tube","group":"lead","color":"#ffcb6c","parent":"runner","keys":[{"at":0,"position":[0.1,-0.45,0],"rotation":[-30,0,0],"size":[0.07,0.9,0.06]},{"at":6,"rotation":[30,0,0],"position":[0.1,-0.45,0]},{"at":12,"rotation":[-30,0,0],"position":[0.1,-0.45,0]}]}
+ ]}

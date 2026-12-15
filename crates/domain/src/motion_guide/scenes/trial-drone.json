@@ -1,0 +1,14 @@
+{"format":"bardo.motion-guide/1","fps":24,
+ "world":{"sky_low":[214,206,196],"sky_high":[96,128,170],"sun":[-0.5,0.6,-0.6],"fog":160},
+ "shots":[
+  {"name":"Flyover","frames":144,"camera":[{"at":0,"position":[0,60,120],"target":[0,20,0],"lens":24,"ease":"smooth"},{"at":143,"position":[0,32,30],"target":[0,40,-40],"lens":24}]}
+ ],
+ "shapes":[
+  {"name":"ground","kind":"box","group":"ground","color":"#7c7f82","keys":[{"at":0,"position":[0,-0.5,0],"size":[600,1,600]}]},
+  {"name":"blocks row a","kind":"box","group":"set","color":"#8a929c","keys":[{"at":0,"position":[-60,15,100],"size":[14,30,14]}],"repeat":{"count":10,"offset":[0,0,-22]}},
+  {"name":"blocks row b","kind":"box","group":"set","color":"#9aa1aa","keys":[{"at":0,"position":[-30,22,95],"size":[14,44,14]}],"repeat":{"count":10,"offset":[0,0,-22]}},
+  {"name":"blocks row c","kind":"box","group":"set","color":"#8a929c","keys":[{"at":0,"position":[30,18,105],"size":[14,36,14]}],"repeat":{"count":10,"offset":[0,0,-22]}},
+  {"name":"blocks row d","kind":"box","group":"set","color":"#9aa1aa","keys":[{"at":0,"position":[60,25,98],"size":[14,50,14]}],"repeat":{"count":10,"offset":[0,0,-22]}},
+  {"name":"tower","kind":"box","group":"lead","color":"#d8c9a3","taper":[0.6,0.6],"keys":[{"at":0,"position":[0,45,-60],"size":[16,90,16]}]},
+  {"name":"spire","kind":"tube","group":"lead","color":"#e6dcc0","keys":[{"at":0,"position":[0,98,-60],"size":[2.5,16,0]}]}
+ ]}

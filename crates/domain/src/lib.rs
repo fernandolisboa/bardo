@@ -99,6 +99,7 @@ mod miniature;
 mod mix;
 mod model_name;
 mod motion;
+mod motion_guide;
 mod music_prompt;
 mod music_track;
 mod narration;
@@ -424,6 +425,12 @@ pub use model_name::{
 pub use motion::{
     MOTION_VARIED, Motion, MotionDefault, MotionKind, MotionPattern, MotionStrength, MotionView,
     UnknownMotion,
+};
+pub use motion_guide::{
+    CameraKey, FrameConstants, GuideEase, GuidePass, GuideScene, GuideShape, GuideShot,
+    GuideTriangle, GuideWorld, MAX_GUIDE_FRAMES, MAX_GUIDE_SHAPES, MAX_GUIDE_TRIANGLES,
+    MAX_MOTION_GUIDE_BYTES, MOTION_GUIDE_FORMAT, MOTION_GUIDE_PROMPT, MotionGuide,
+    MotionGuideError, ShapeGroup, ShapeKey, ShapeKind, ShapeRepeat,
 };
 pub use music_prompt::{MusicPrompt, MusicPromptFieldError, MusicPromptRepository};
 pub use music_track::{
