@@ -494,6 +494,7 @@ google_plan_limit = "A cota do seu plano Google AI acabou, então nada foi escri
 google_plan_cannot_take = "O seu plano Google AI não aceita este pedido (ele leva imagens, ou pede um modelo que o seu plano não lista), então nada foi escrito. Rode esta tarefa com a sua chave do Gemini."
 gemini_credits_used_up = "O crédito pré-pago da chave do Gemini acabou, então nada foi escrito. Adicione crédito no Google AI Studio e tente de novo, ou rode esta tarefa no seu plano Google AI."
 openai_credits_used_up = "Os créditos ou o limite de gasto da chave de API da OpenAI acabaram, então nada foi escrito. Adicione créditos ou aumente o limite no painel da OpenAI e tente de novo, ou rode esta tarefa no seu plano do ChatGPT."
+openai_credits_used_up_key_only = "Os créditos ou o limite de gasto da chave de API da OpenAI acabaram, então nada foi escrito. Adicione créditos ou aumente o limite no painel da OpenAI e tente de novo."
 
 [job.error]
 not_updated = "Não foi possível atualizar a tarefa. Tente de novo."

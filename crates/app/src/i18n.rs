@@ -6823,7 +6823,7 @@ impl Text {
             Text::JobKindName(kind) => return format!("job.kind.{}", kind.code()).into(),
             Text::JobStateName(state) => return format!("job.state.{}", state.code()).into(),
             Text::JobFailureKindName(kind) => {
-                return format!("job.failure.{}", kind.code()).into();
+                return job_failure_key(kind, crate::CHATGPT_PLAN_ROUTE_ON).into();
             }
             Text::JobRetryScheduled => "job.retry_scheduled",
             Text::JobFailedAfter => "job.failed_after",
@@ -10794,6 +10794,19 @@ fn flatten(prefix: &str, table: &toml::Table, out: &mut BTreeMap<String, String>
                 other.type_str()
             ),
         }
+    }
+}
+
+/// The catalog key of a job failure's reason. While the build does not
+/// offer the ChatGPT plan (`chatgpt_plan_route_on` false, ADR-0061
+/// decision 4), the OpenAI key's used-up credits read without the plan as
+/// a way on, so the reason points to nothing the build lacks (#613).
+fn job_failure_key(kind: JobFailureKind, chatgpt_plan_route_on: bool) -> String {
+    match kind {
+        JobFailureKind::OpenAiCreditsUsedUp if !chatgpt_plan_route_on => {
+            "job.failure.openai_credits_used_up_key_only".to_owned()
+        }
+        _ => format!("job.failure.{}", kind.code()),
     }
 }
 
@@ -15552,6 +15565,32 @@ mod tests {
                     text.key()
                 );
             }
+        }
+    }
+
+    #[test]
+    fn openai_credits_used_up_names_the_chatgpt_plan_only_while_its_route_is_on() {
+        let kind = JobFailureKind::OpenAiCreditsUsedUp;
+        for language in UiLanguage::ALL {
+            let catalog = Catalog::load(language);
+            let shown = catalog.get(Text::JobFailureKindName(kind));
+            let off = &catalog.strings[job_failure_key(kind, false).as_str()];
+            let on = &catalog.strings[job_failure_key(kind, true).as_str()];
+            assert!(!off.contains("ChatGPT"), "{language}: {off}");
+            assert!(on.contains("ChatGPT"), "{language}: {on}");
+            assert!(off.contains("OpenAI"), "{language}: {off}");
+            let expected = if crate::CHATGPT_PLAN_ROUTE_ON {
+                on
+            } else {
+                off
+            };
+            assert_eq!(shown.as_ref(), expected.as_str(), "{language}");
+        }
+        for other in JobFailureKind::ALL
+            .into_iter()
+            .filter(|other| *other != kind)
+        {
+            assert_eq!(job_failure_key(other, false), job_failure_key(other, true));
         }
     }
 

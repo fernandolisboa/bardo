@@ -491,6 +491,7 @@ chatgpt_plan_limit = "Your ChatGPT plan's usage limit is reached, so nothing was
 chatgpt_plan_cannot_take = "Your ChatGPT plan doesn't take this kind of request, so nothing was written. Run this job on your OpenAI API key."
 chatgpt_plan_not_on_its_own = "Bardo may not use your ChatGPT plan for a job you didn't start yourself, so nothing was sent. Allow it, or start the job again yourself."
 openai_credits_used_up = "The OpenAI API key's credits or spending limit are used up, so nothing was written. Add credits or raise the limit in the OpenAI dashboard and retry, or run this job on your ChatGPT plan."
+openai_credits_used_up_key_only = "The OpenAI API key's credits or spending limit are used up, so nothing was written. Add credits or raise the limit in the OpenAI dashboard and retry."
 google_plan_limit = "Your Google AI plan's quota is used up, so nothing was written. Try again once it fills again (the Google AI plan card in Settings › API keys shows when, if the plan says), or run this job on your Gemini key."
 google_plan_cannot_take = "Your Google AI plan can't take this request (it carries pictures, or asks for a model your plan doesn't list), so nothing was written. Run this job on your Gemini key."
 gemini_credits_used_up = "The Gemini key's prepaid credit is used up, so nothing was written. Add credit in Google AI Studio and retry, or run this job on your Google AI plan."
