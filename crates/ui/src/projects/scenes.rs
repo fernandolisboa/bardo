@@ -4191,15 +4191,53 @@ fn clip_references(
     id: impl Into<ElementId>,
     clip: &SceneClip,
 ) -> Option<AnyElement> {
+    use bardo_app::bardo_domain::{ClipReferenceJob as Job, ReferenceLeftOut as Why};
     let notes = bardo_app::bardo_domain::reference_notes_in(&clip.generation.instructions);
-    (!notes.is_empty()).then(|| {
+    if notes.is_empty() {
+        return None;
+    }
+    let job_text = |job: Job| match job {
+        Job::Opening => Text::ClipReferenceJobOpening,
+        Job::Person => Text::ClipReferenceJobPerson,
+        Job::Product => Text::ClipReferenceJobProduct,
+        Job::Place => Text::ClipReferenceJobPlace,
+        Job::Object => Text::ClipReferenceJobObject,
+    };
+    let why_text = |why: Option<Why>| match why {
+        Some(Why::NotTaken) => Text::ClipReferenceWhyNotTaken,
+        Some(Why::ExactFrames) => Text::ClipReferenceWhyExactFrames,
+        Some(Why::OverLimit) => Text::ClipReferenceWhyOverLimit,
+        Some(Why::Unreadable) => Text::ClipReferenceWhyUnreadable,
+        None => Text::ClipReferenceWhyUnknown,
+    };
+    let sent = notes.sent.iter().enumerate().map(|(index, (job, name))| {
+        let name = match job {
+            Job::Opening => bardo.text(Text::ClipReferenceOpening).into_owned(),
+            _ => name.clone(),
+        };
+        SharedString::from(bardo.text_with(
+            Text::ClipReferenceSent,
+            &[
+                ("number", &(index + 1).to_string()),
+                ("name", &name),
+                ("job", bardo.text(job_text(*job)).as_ref()),
+            ],
+        ))
+    });
+    let left_out = notes.left_out.iter().map(|(name, why)| {
+        SharedString::from(bardo.text_with(
+            Text::ClipReferenceLeftOut,
+            &[("name", name), ("why", bardo.text(why_text(*why)).as_ref())],
+        ))
+    });
+    Some(
         kit::details(
             id,
             tr(bardo, Text::ClipReferences),
-            notes.into_iter().map(SharedString::from).collect(),
+            sent.chain(left_out).collect(),
         )
-        .into_any_element()
-    })
+        .into_any_element(),
+    )
 }
 
 /// What Scenes says of a recurring member of each kind (#361): a person's

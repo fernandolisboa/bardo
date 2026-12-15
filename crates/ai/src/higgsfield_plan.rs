@@ -217,7 +217,7 @@ const CATALOG: &[Spec] = &[
     Spec {
         id: "happy_wan/1080p",
         model: "happy_wan",
-        name: ["Happy Wan", "", ""],
+        name: ["Wan", "Happy", ""],
         durations: || ClipDurations::Range { min: 2, max: 15 },
         fixed: || json!({ "mode": "generate", "resolution": "1080p", "generate_audio": false }),
         ends_on_frame: true,

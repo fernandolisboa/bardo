@@ -265,8 +265,8 @@ pub use clip::{
 };
 pub use clip_reference::{
     ClipReference, ClipReferenceJob, ClipReferenceLimits, DrawnReference, ReferenceChoice,
-    ReferenceLeftOut, choose_clip_references, clip_prompt_with_references, reference_notes,
-    reference_notes_in,
+    ReferenceLeftOut, ReferenceNotes, choose_clip_references, clip_prompt_with_references,
+    reference_notes, reference_notes_in,
 };
 pub use composition::{
     Bar, Body, COMPOSITION_FORMAT, COUNT, Composition, CompositionError, CompositionValue, Cue,

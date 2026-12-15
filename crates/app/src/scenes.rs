@@ -872,7 +872,7 @@ pub(crate) fn saved_format(file: &str) -> Option<ImageFormat> {
 /// How many bytes one reference image takes at most. A drawing at 2K is
 /// several megabytes as it was saved, and five of them would not fit in a
 /// request, so a larger one goes as a JPEG of the same size within this.
-const REFERENCE_BYTES: usize = 2 * 1024 * 1024;
+pub(crate) const REFERENCE_BYTES: usize = 2 * 1024 * 1024;
 
 /// How many bytes of reference images one image request carries at most.
 /// Google's documentation gives 20 MB for a whole request with inline

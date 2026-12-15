@@ -90,6 +90,11 @@ impl ClipReferenceJob {
     }
 
     /// The job in a few words, for the clip's notes.
+    /// The job [`Self::label`] names.
+    pub fn from_label(label: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|job| job.label() == label)
+    }
+
     fn label(self) -> &'static str {
         match self {
             ClipReferenceJob::Opening => "the opening frame",
@@ -147,6 +152,20 @@ pub enum ReferenceLeftOut {
     Unreadable,
 }
 
+impl ReferenceLeftOut {
+    /// The reason its text names, as a clip's notes hold it.
+    pub fn from_text(text: &str) -> Option<Self> {
+        [
+            ReferenceLeftOut::NotTaken,
+            ReferenceLeftOut::ExactFrames,
+            ReferenceLeftOut::OverLimit,
+            ReferenceLeftOut::Unreadable,
+        ]
+        .into_iter()
+        .find(|why| why.to_string() == text)
+    }
+}
+
 impl fmt::Display for ReferenceLeftOut {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
@@ -156,7 +175,7 @@ impl fmt::Display for ReferenceLeftOut {
                  references"
             }
             ReferenceLeftOut::OverLimit => "past the model's limit",
-            ReferenceLeftOut::Unreadable => "its file could not be read",
+            ReferenceLeftOut::Unreadable => "its file could not be read or made small enough",
         })
     }
 }
@@ -171,6 +190,14 @@ pub struct ReferenceChoice<T> {
     /// first frame.
     pub opening_as_reference: bool,
 }
+
+/// The most references a clip's prompt names: each takes a line.
+pub const MAX_PROMPT_REFERENCES: usize = 12;
+
+/// The longest clip prompt any clip model takes (Higgsfield's 2500
+/// characters): the motion gives way so the references and their rules
+/// always fit.
+pub const CLIP_PROMPT_CHARS: usize = 2500;
 
 /// What goes with a clip of `model`'s `limits` (`None`: it takes no
 /// references) from `candidates` with their jobs. `exact_frames` is set
@@ -207,7 +234,11 @@ pub fn choose_clip_references<T>(
     // The first frame, or the opening reference standing for it, and the
     // last frame each take a place.
     let frames = 1 + usize::from(end_frame && limits.with_frames);
-    let room = usize::from(limits.images).saturating_sub(frames);
+    // Each reference takes a line of the prompt: past a dozen the lines
+    // would crowd out the motion within the prompt's length.
+    let room = usize::from(limits.images)
+        .saturating_sub(frames)
+        .min(MAX_PROMPT_REFERENCES);
     let mut sent = Vec::new();
     let mut left_out = Vec::new();
     for (_, item) in candidates {
@@ -239,7 +270,7 @@ pub fn clip_prompt_with_references(
         return motion.to_owned();
     }
     let mut lines = vec![
-        motion.trim_end().to_owned(),
+        String::new(),
         String::new(),
         "References (each defines only what is named; the pictures are given in this order):"
             .to_owned(),
@@ -254,7 +285,7 @@ pub fn clip_prompt_with_references(
         lines.push(format!(
             "Reference {}, {}: {}.",
             number + 1,
-            name.trim(),
+            name.trim().chars().take(60).collect::<String>(),
             job.defines()
         ));
     }
@@ -275,7 +306,18 @@ pub fn clip_prompt_with_references(
          in its reference."
             .to_owned(),
     );
-    lines.join("\n")
+    let block = lines.join("\n");
+    let motion = motion.trim_end();
+    let room = CLIP_PROMPT_CHARS.saturating_sub(block.chars().count());
+    let motion = match motion.chars().count() > room {
+        true => {
+            let mut cut: String = motion.chars().take(room.saturating_sub(1)).collect();
+            cut.push('…');
+            cut
+        }
+        false => motion.to_owned(),
+    };
+    format!("{motion}{block}")
 }
 
 /// The references sent and left out, for a clip's notes: "references: 1
@@ -292,11 +334,13 @@ pub fn reference_notes(
         .into_iter()
         .chain(sent.iter().copied())
         .enumerate()
-        .map(|(number, (job, name))| format!("{} {} ({})", number + 1, name, job.label()))
+        .map(|(number, (job, name))| {
+            format!("{} {} ({})", number + 1, note_name(name), job.label())
+        })
         .collect();
     let left: Vec<String> = left_out
         .iter()
-        .map(|(name, why)| format!("{name} ({why})"))
+        .map(|(name, why)| format!("{} ({why})", note_name(name)))
         .collect();
     let mut parts = Vec::new();
     if !sent.is_empty() {
@@ -308,15 +352,60 @@ pub fn reference_notes(
     parts.join("; ")
 }
 
-/// The reference notes in a clip's instructions (#605), as
-/// [`reference_notes`] wrote them there: what was sent, and what was left
-/// out. Empty for a clip with none.
-pub fn reference_notes_in(instructions: &str) -> Vec<String> {
-    instructions
-        .split("; ")
-        .filter(|part| part.starts_with("references: ") || part.starts_with("left out: "))
-        .map(str::to_owned)
-        .collect()
+/// A clip's references as its notes record them (#605), for a reader in
+/// any language: the jobs and reasons are codes, only the names are text.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ReferenceNotes {
+    /// Sent, in order: the opening frame first when it went as one.
+    pub sent: Vec<(ClipReferenceJob, String)>,
+    /// Left out, with why (`None`: a reason this version does not know).
+    pub left_out: Vec<(String, Option<ReferenceLeftOut>)>,
+}
+
+impl ReferenceNotes {
+    pub fn is_empty(&self) -> bool {
+        self.sent.is_empty() && self.left_out.is_empty()
+    }
+}
+
+/// The reference notes in a clip's instructions, as [`reference_notes`]
+/// wrote them there. Empty for a clip with none.
+pub fn reference_notes_in(instructions: &str) -> ReferenceNotes {
+    let mut notes = ReferenceNotes::default();
+    // "name (why)": the last " (" opens the bracket, as names have none.
+    fn split(item: &str) -> Option<(&str, &str)> {
+        let (name, rest) = item.rsplit_once(" (")?;
+        Some((name, rest.strip_suffix(')')?))
+    }
+    for part in instructions.split("; ") {
+        if let Some(sent) = part.strip_prefix("references: ") {
+            for item in sent.split(", ") {
+                let Some((head, job)) = split(item) else {
+                    continue;
+                };
+                let Some(job) = ClipReferenceJob::from_label(job) else {
+                    continue;
+                };
+                // "1 Ana": the number is the order, which the list keeps.
+                let name = head.split_once(' ').map_or(head, |(_, name)| name);
+                notes.sent.push((job, name.to_owned()));
+            }
+        } else if let Some(left) = part.strip_prefix("left out: ") {
+            for item in left.split(", ") {
+                if let Some((name, why)) = split(item) {
+                    notes
+                        .left_out
+                        .push((name.to_owned(), ReferenceLeftOut::from_text(why)));
+                }
+            }
+        }
+    }
+    notes
+}
+
+/// A name as the notes may hold it: their separators read as spaces.
+fn note_name(name: &str) -> String {
+    name.replace([';', ',', '(', ')'], " ").trim().to_owned()
 }
 
 #[cfg(test)]
@@ -429,12 +518,54 @@ mod tests {
         let instructions = format!("Image to video, 5 s, from scene-1.png; {notes}");
         assert_eq!(
             reference_notes_in(&instructions),
-            [
-                "references: 1 the scene's picture (the opening frame), 2 Ana (person)",
-                "left out: the cup (past the model's limit)"
-            ]
+            ReferenceNotes {
+                sent: vec![
+                    (ClipReferenceJob::Opening, "the scene's picture".to_owned()),
+                    (ClipReferenceJob::Person, "Ana".to_owned()),
+                ],
+                left_out: vec![("the cup".to_owned(), Some(ReferenceLeftOut::OverLimit))],
+            }
         );
         assert!(reference_notes_in("Image to video, 5 s, from scene-1.png").is_empty());
+    }
+
+    #[test]
+    fn a_name_with_the_notes_separators_still_reads_back() {
+        let notes = reference_notes(
+            &[(ClipReferenceJob::Person, "Ana; (the chef), Jr")],
+            false,
+            &[],
+        );
+        let read = reference_notes_in(&notes);
+        assert_eq!(read.sent.len(), 1);
+        assert_eq!(read.sent[0].0, ClipReferenceJob::Person);
+        assert!(!read.sent[0].1.contains([';', ',', '(', ')']));
+    }
+
+    #[test]
+    fn a_long_motion_gives_way_to_the_references() {
+        let motion = "slow push in ".repeat(400);
+        let prompt =
+            clip_prompt_with_references(&motion, &[(ClipReferenceJob::Person, "Ana")], false);
+        assert!(prompt.chars().count() <= CLIP_PROMPT_CHARS);
+        assert!(prompt.ends_with("as in its reference."));
+        assert!(prompt.contains("Reference 1, Ana"));
+    }
+
+    #[test]
+    fn a_prompt_names_at_most_a_dozen_references() {
+        let many: Vec<_> = (0..40).map(|n| (ClipReferenceJob::Object, n)).collect();
+        let choice = choose_clip_references(
+            Some(ClipReferenceLimits {
+                images: 50,
+                with_frames: false,
+            }),
+            many,
+            false,
+            false,
+        );
+        assert_eq!(choice.sent.len(), MAX_PROMPT_REFERENCES);
+        assert_eq!(choice.left_out.len(), 40 - MAX_PROMPT_REFERENCES);
     }
 
     #[test]

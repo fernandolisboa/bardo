@@ -2646,8 +2646,11 @@ impl ClipJob<'_> {
             )
             .map(|bytes| (bytes, ImageFormat::Jpeg))
             .or_else(|| {
+                // No small copy could be made: the file goes as it is only
+                // within the size a reference may have.
                 let format = crate::scenes::saved_format(&reference.file)?;
-                Some((files.read(self.project, &reference.file).ok()?, format))
+                let bytes = files.read(self.project, &reference.file).ok()?;
+                (bytes.len() <= crate::scenes::REFERENCE_BYTES).then_some((bytes, format))
             });
             let Some((bytes, format)) = picture else {
                 left_out.push((
