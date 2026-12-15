@@ -33,7 +33,7 @@
 id = "text:openai"
 what = "Text written by OpenAI on its API key (GPT-6.2 Sol by default, GPT-6.3 Astra; GPT-6 Luna quick)"
 slices = [565, 570]
-checks = ["S7.347", "S7.348", "S7.349", "S7.361", "S7.363", "S7.366", "S7.373", "S7.374", "S7.375", "S12.941", "S12.942"]
+checks = ["S7.347", "S7.348", "S7.349", "S7.361", "S7.363", "S7.364", "S7.371", "S7.372", "S7.373", "S12.941", "S12.942"]
 covered_by = ["S7.301", "S7.302", "S7.305", "S7.306", "S12.886", "S12.887", "S12.888", "S12.889", "S12.890", "S12.891", "S12.892"]
 cassettes = ["openai-key-check", "openai-text-prose", "openai-text-json", "openai-text-pictures", "openai-text-quick", "openai-text-stopped", "openai-text-credit-used-up"]
 
@@ -41,7 +41,7 @@ cassettes = ["openai-key-check", "openai-text-prose", "openai-text-json", "opena
 id = "text:google"
 what = "Text written by Gemini on the Gemini key (Gemini 4 Neon by default, Gemini 4 Carbon; Gemini 3.5 Flash-Lite quick)"
 slices = [566, 570]
-checks = ["S7.350", "S7.351", "S7.352", "S7.361", "S7.369", "S7.376", "S7.377", "S7.378", "S12.941", "S12.942"]
+checks = ["S7.350", "S7.351", "S7.352", "S7.361", "S7.367", "S7.374", "S7.375", "S7.376", "S12.941", "S12.942"]
 covered_by = ["S7.304", "S12.887", "S12.888"]
 cassettes = ["gemini-text-prose", "gemini-text-json", "gemini-text-pictures", "gemini-text-quick", "gemini-text-stopped", "gemini-text-daily-quota"]
 
@@ -49,7 +49,7 @@ cassettes = ["gemini-text-prose", "gemini-text-json", "gemini-text-pictures", "g
 id = "research:openai"
 what = "Research on the web by OpenAI (web search, capped calls and context)"
 slices = [567, 570]
-checks = ["S7.349", "S7.367", "S12.941", "S12.942"]
+checks = ["S7.349", "S7.365", "S12.941", "S12.942"]
 covered_by = ["S7.263", "S7.264", "S7.265", "S7.266", "S7.267", "S7.268", "S7.303", "S7.319"]
 cassettes = ["openai-research"]
 
@@ -57,7 +57,7 @@ cassettes = ["openai-research"]
 id = "route:claude-plan"
 what = "Claude text on the user's Claude plan, through their Claude Code (ADR-0060)"
 slices = [547, 548, 549, 550]
-checks = ["S7.353", "S7.361", "S7.379", "S12.941", "S12.942"]
+checks = ["S7.353", "S7.361", "S7.377", "S12.941", "S12.942"]
 covered_by = ["S7.276", "S7.284", "S7.287", "S7.290", "S7.292", "S7.294", "S7.297", "S12.884", "S12.885"]
 cassettes = ["claude-plan-check", "claude-plan-prose", "claude-plan-json", "claude-plan-limit"]
 
@@ -65,7 +65,7 @@ cassettes = ["claude-plan-check", "claude-plan-prose", "claude-plan-json", "clau
 id = "route:chatgpt-plan"
 what = "OpenAI text on the user's ChatGPT plan (built switched off until #590)"
 slices = [571, 572]
-checks = ["S7.355", "S7.380"]
+checks = ["S7.355", "S7.378"]
 covered_by = ["S7.307", "S7.309", "S7.313", "S7.314", "S7.316", "S7.317", "S12.893", "S12.894", "S12.898", "S12.899", "S12.900", "S12.901"]
 cassettes = ["chatgpt-plan-sign-in", "chatgpt-plan-prose", "chatgpt-plan-json", "chatgpt-plan-limit"]
 
@@ -73,7 +73,7 @@ cassettes = ["chatgpt-plan-sign-in", "chatgpt-plan-prose", "chatgpt-plan-json", 
 id = "route:google-plan"
 what = "Gemini text on the user's Google AI plan, through their Antigravity command line"
 slices = [577, 578]
-checks = ["S7.354", "S7.361", "S7.362", "S7.381", "S12.941", "S12.942"]
+checks = ["S7.354", "S7.361", "S7.362", "S7.379", "S12.941", "S12.942"]
 covered_by = ["S7.334", "S7.335", "S7.336", "S7.340", "S7.341", "S7.343", "S7.345", "S7.346", "S12.926", "S12.934"]
 cassettes = ["google-plan-check", "google-plan-prose", "google-plan-json", "google-plan-quota"]
 
@@ -81,7 +81,7 @@ cassettes = ["google-plan-check", "google-plan-prose", "google-plan-json", "goog
 id = "picture:openai"
 what = "Pictures by GPT Image 2.6 (Sunburst, Flare; Standard and Fine)"
 slices = [568, 570, 573]
-checks = ["S7.356", "S7.368", "S12.941"]
+checks = ["S7.356", "S7.366", "S12.941"]
 covered_by = ["S7.320", "S7.322", "S7.323", "S7.324", "S12.902", "S12.903", "S12.904", "S12.905", "S12.906"]
 cassettes = ["openai-pictures", "openai-pictures-references"]
 
@@ -89,7 +89,7 @@ cassettes = ["openai-pictures", "openai-pictures-references"]
 id = "picture:gemini"
 what = "Pictures by the Nano Banana models added to the catalog (Nano Banana 3, Nano Banana Pro)"
 slices = [568, 573]
-checks = ["S7.357", "S7.368", "S12.941"]
+checks = ["S7.357", "S7.366", "S12.941"]
 covered_by = ["S7.321", "S12.902", "S12.904"]
 cassettes = ["gemini-pictures-nano-banana-3", "gemini-pictures-pro"]
 
@@ -97,7 +97,7 @@ cassettes = ["gemini-pictures-nano-banana-3", "gemini-pictures-pro"]
 id = "transcription:google"
 what = "Transcription by Gemini Transcribe (word times) for a capture's script check"
 slices = [569, 574]
-checks = ["S7.358", "S7.370", "S12.941"]
+checks = ["S7.358", "S7.368", "S12.941"]
 covered_by = ["S7.269", "S7.270", "S7.271", "S7.325", "S12.908", "S12.909"]
 cassettes = ["gemini-transcribe-inline", "gemini-transcribe-upload"]
 
@@ -105,7 +105,7 @@ cassettes = ["gemini-transcribe-inline", "gemini-transcribe-upload"]
 id = "music:google"
 what = "Music composed by Lyria (narrations up to about three minutes)"
 slices = [569, 574]
-checks = ["S7.359", "S7.371"]
+checks = ["S7.359", "S7.369"]
 covered_by = ["S7.272", "S7.273", "S7.274", "S7.275", "S7.326", "S7.327", "S7.328", "S12.910", "S12.911", "S12.913", "S12.914"]
 cassettes = ["lyria-track"]
 
@@ -113,7 +113,7 @@ cassettes = ["lyria-track"]
 id = "narration:google"
 what = "Narration read by a Google voice (Gemini speech, timed by Gemini Transcribe)"
 slices = [575]
-checks = ["S7.360", "S7.372"]
+checks = ["S7.360", "S7.370"]
 covered_by = ["S7.329", "S7.330", "S7.331", "S7.332", "S7.333", "S12.917", "S12.918"]
 cassettes = ["gemini-speech-part", "gemini-transcribe-inline"]
 
@@ -278,7 +278,7 @@ ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
-id = "S7.366"
+id = "S7.364"
 text = "Capture run, OpenAI text on GPT-6.2 Sol: themes (JSON by schema), a short script (prose), a scene plan, and a scene chat with its picture. Each answer replays in the journeys; a shape that differs from the written fixture files a contract issue naming the field."
 place = "Script"
 route = "capture"
@@ -286,7 +286,7 @@ ticket = 540
 evidence = ["file", "state"]
 
 [[check]]
-id = "S7.367"
+id = "S7.365"
 text = "Capture run, one OpenAI research with web search at the default settings: the answer replays, and its billed searches and cost stay under the ceiling Bardo showed."
 place = "Dossier"
 route = "capture"
@@ -294,7 +294,7 @@ ticket = 540
 evidence = ["file", "state"]
 
 [[check]]
-id = "S7.368"
+id = "S7.366"
 text = "Capture run, pictures: one GPT Image 2.6 Sunburst · Standard picture without a reference and one with a portrait reference, and one Nano Banana 3 picture."
 place = "Scenes"
 route = "capture"
@@ -302,15 +302,15 @@ ticket = 540
 evidence = ["file", "state"]
 
 [[check]]
-id = "S7.369"
-text = "Capture run, Gemini text on Gemini 4 Neon: the same call kinds as S7.366 (no research: Google is not offered for it)."
+id = "S7.367"
+text = "Capture run, Gemini text on Gemini 4 Neon: the same call kinds as S7.364 (no research: Google is not offered for it)."
 place = "Script"
 route = "capture"
 ticket = 540
 evidence = ["file", "state"]
 
 [[check]]
-id = "S7.370"
+id = "S7.368"
 text = "Capture run, one minute of a capture transcribed by Gemini Transcribe: words come with times, in order."
 place = "Captures"
 route = "capture"
@@ -318,7 +318,7 @@ ticket = 540
 evidence = ["file", "state"]
 
 [[check]]
-id = "S7.371"
+id = "S7.369"
 text = "Capture run, one Lyria track for a 30-second narration, instrumental."
 place = "Music"
 route = "capture"
@@ -326,7 +326,7 @@ ticket = 540
 evidence = ["file", "state"]
 
 [[check]]
-id = "S7.372"
+id = "S7.370"
 text = "Capture run, one narration part read by a Google voice and heard by Gemini Transcribe: the heard words cover at least 80% of the text."
 place = "Narration"
 route = "capture"
@@ -334,7 +334,7 @@ ticket = 540
 evidence = ["file", "state"]
 
 [[check]]
-id = "S7.373"
+id = "S7.371"
 text = "Live judgment, OpenAI: the script it wrote follows its template and the brief (length, hook, what the brief forbids), as Claude's must."
 place = "Script"
 route = "live-judgment"
@@ -342,7 +342,7 @@ ticket = 540
 evidence = ["screen", "file"]
 
 [[check]]
-id = "S7.374"
+id = "S7.372"
 text = "Live judgment, OpenAI: the scene plan it made follows its narration (every line covered, in order, the cast consistent)."
 place = "Scenes"
 route = "live-judgment"
@@ -350,7 +350,7 @@ ticket = 540
 evidence = ["screen", "file"]
 
 [[check]]
-id = "S7.375"
+id = "S7.373"
 text = "Live judgment, OpenAI: the dossier check of a script against its entries flags what the entries contradict and nothing they support."
 place = "Dossier"
 route = "live-judgment"
@@ -358,7 +358,7 @@ ticket = 540
 evidence = ["screen", "file"]
 
 [[check]]
-id = "S7.376"
+id = "S7.374"
 text = "Live judgment, Gemini: the script it wrote follows its template and the brief, as Claude's must."
 place = "Script"
 route = "live-judgment"
@@ -366,7 +366,7 @@ ticket = 540
 evidence = ["screen", "file"]
 
 [[check]]
-id = "S7.377"
+id = "S7.375"
 text = "Live judgment, Gemini: the scene plan it made follows its narration (every line covered, in order, the cast consistent)."
 place = "Scenes"
 route = "live-judgment"
@@ -374,7 +374,7 @@ ticket = 540
 evidence = ["screen", "file"]
 
 [[check]]
-id = "S7.378"
+id = "S7.376"
 text = "Live judgment, Gemini: the dossier check of a script against its entries flags what the entries contradict and nothing they support."
 place = "Dossier"
 route = "live-judgment"
@@ -382,7 +382,7 @@ ticket = 540
 evidence = ["screen", "file"]
 
 [[check]]
-id = "S7.379"
+id = "S7.377"
 text = "Manual: sign in to a Claude plan with `claude auth login` on Anthropic's page, Check it in Settings, and write one real script on the plan; Claude's usage page shows it, the API balance does not."
 place = "Settings"
 route = "real-account"
@@ -391,7 +391,7 @@ evidence = ["screen"]
 network_only = true
 
 [[check]]
-id = "S7.380"
+id = "S7.378"
 text = "Manual, once #590 turns the route on: sign in with ChatGPT on OpenAI's page from Settings, and write one real text on the plan; ChatGPT's usage shows it, the API key's usage does not."
 place = "Settings"
 route = "real-account"
@@ -401,7 +401,7 @@ network_only = true
 waits_on = 590
 
 [[check]]
-id = "S7.381"
+id = "S7.379"
 text = "Manual: sign in to the Antigravity command line with a Google AI plan, Check it in Settings, and write one real script on the plan; the plan's quota moves, the Gemini key's bill does not."
 place = "Settings"
 route = "real-account"
@@ -852,7 +852,7 @@ estimate_usd = [0.5, 1.0]
 [[capture]]
 group = "live-judgment"
 cassettes = []
-what = "A full script and scene plan, and a dossier check, by each of the two new text providers, for S7.373 to S7.378"
+what = "A full script and scene plan, and a dossier check, by each of the two new text providers, for S7.371 to S7.376"
 estimate_usd = [1.0, 2.0]
 
 # ------------------------------------------------------------ secret gate
