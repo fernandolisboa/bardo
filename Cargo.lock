@@ -696,11 +696,13 @@ dependencies = [
  "bardo-domain",
  "harfrust 0.16.2",
  "image",
+ "pollster 0.4.0",
  "rodio",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
  "tiny-skia",
+ "wgpu",
 ]
 
 [[package]]

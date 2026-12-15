@@ -204,6 +204,17 @@ pub trait MediaEngine: Send + Sync {
         encoder: VideoEncoder,
     ) -> Result<Box<dyn FrameSink>, MediaError>;
 
+    /// Starts a motion guide's silent MP4 at `destination` (#622) from RGB
+    /// frames of `size` at `fps`, encoded by `encoder`; the file is there
+    /// once the sink finishes.
+    fn guide_writer(
+        &self,
+        destination: &Path,
+        size: (u32, u32),
+        fps: u32,
+        encoder: VideoEncoder,
+    ) -> Result<Box<dyn FrameSink>, MediaError>;
+
     /// A Recording-mode control video: the stretch of `source` the voice
     /// covers, scaled, with the voice for its sound.
     fn cut_recording(
@@ -473,6 +484,16 @@ impl MediaEngine for BundledFfmpeg {
         encoder: VideoEncoder,
     ) -> Result<Box<dyn FrameSink>, MediaError> {
         self.ffmpeg()?.composed_writer(destination, size, encoder)
+    }
+
+    fn guide_writer(
+        &self,
+        destination: &Path,
+        size: (u32, u32),
+        fps: u32,
+        encoder: VideoEncoder,
+    ) -> Result<Box<dyn FrameSink>, MediaError> {
+        self.ffmpeg()?.guide_writer(destination, size, fps, encoder)
     }
 
     fn cut_recording(
