@@ -2,7 +2,9 @@
 // film written in C++ per video, it reads a motion-guide JSON scene named
 // by the MOTION_GUIDE_SCENE environment variable and draws it with the
 // engine's own shapes (scene.hpp). The scene is checked by the Rust probe
-// (`motion-guide-probe info`); here a malformed file only stops the run.
+// (`motion-guide-probe info`) and must have passed it: this parser is
+// small and trusting (no \u escapes, no trailing-garbage check), and a
+// malformed file only stops the run.
 // Evaluation mirrors spikes/motion-guide-probe/src/scene.rs step for step,
 // so both renderers see the same triangles in the same order.
 #include "film.hpp"
@@ -20,7 +22,8 @@ struct Value {
     std::vector<Value> items;
     std::vector<std::pair<std::string, Value>> fields;
     const Value* get(const char* key) const {
-        for (auto& f : fields) if (f.first == key) return &f.second;
+        // A null counts as left out, as serde reads it on the Rust side.
+        for (auto& f : fields) if (f.first == key) return f.second.kind == Null ? nullptr : &f.second;
         return nullptr;
     }
     const Value& at(const char* key) const {

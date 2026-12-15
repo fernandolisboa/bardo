@@ -68,7 +68,7 @@ jobs:
           echo "rust_probe_clean_seconds=$((SECONDS - start))" | tee -a ../../build-times.txt
           start=$SECONDS
           cargo build --release --locked
-          echo "rust_probe_cached_seconds=$((SECONDS - start))" | tee -a ../../build-times.txt
+          echo "rust_probe_rebuild_after_test_seconds=$((SECONDS - start))" | tee -a ../../build-times.txt
       - name: Build the C++ engine and the JSON film with MSVC (timed)
         if: runner.os == 'Windows'
         shell: cmd
@@ -76,9 +76,9 @@ jobs:
         run: |
           for /f "usebackq tokens=*" %%A in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%A\VC\Auxiliary\Build\vcvars64.bat" >nul
           mkdir gpu cpu
-          powershell -NoProfile -Command "$s=Get-Date; Push-Location gpu; cmd /c ..\engine\compile.cmd engine; if ($LASTEXITCODE) { exit 1 }; cmd /c ..\engine\compile.cmd film ..\film_json.cpp film; if ($LASTEXITCODE) { exit 1 }; Copy-Item ..\engine\preview.hlsl .; Pop-Location; 'cpp_gpu_seconds=' + ((Get-Date)-$s).TotalSeconds | Tee-Object -Append ..\..\..\build-times.txt"
+          powershell -NoProfile -Command "$s=Get-Date; Push-Location gpu; cmd /c ..\engine\compile.cmd engine; if ($LASTEXITCODE) { exit 1 }; cmd /c ..\engine\compile.cmd film ..\film_json.cpp film; if ($LASTEXITCODE) { exit 1 }; Copy-Item ..\engine\preview.hlsl .; Pop-Location; $t='cpp_gpu_seconds=' + ((Get-Date)-$s).TotalSeconds; Write-Output $t; Add-Content -Encoding ascii ..\..\..\build-times.txt $t"
           if errorlevel 1 exit /b 1
-          powershell -NoProfile -Command "$s=Get-Date; Push-Location cpu; cl /nologo /std:c++17 /O2 /fp:fast /EHsc /MD /W3 /LD /DBUILD_GUIDE ..\engine\cpu.cpp /Fo:cpu.obj /Fe:Guide.dll /link /IMPLIB:Guide.lib; if ($LASTEXITCODE) { exit 1 }; cmd /c ..\engine\compile.cmd film ..\film_json.cpp film; if ($LASTEXITCODE) { exit 1 }; Pop-Location; 'cpp_cpu_seconds=' + ((Get-Date)-$s).TotalSeconds | Tee-Object -Append ..\..\..\build-times.txt"
+          powershell -NoProfile -Command "$s=Get-Date; Push-Location cpu; cl /nologo /std:c++17 /O2 /fp:fast /EHsc /MD /W3 /LD /DBUILD_GUIDE ..\engine\cpu.cpp /Fo:cpu.obj /Fe:Guide.dll /link /IMPLIB:Guide.lib; if ($LASTEXITCODE) { exit 1 }; cmd /c ..\engine\compile.cmd film ..\film_json.cpp film; if ($LASTEXITCODE) { exit 1 }; Pop-Location; $t='cpp_cpu_seconds=' + ((Get-Date)-$s).TotalSeconds; Write-Output $t; Add-Content -Encoding ascii ..\..\..\build-times.txt $t"
       - name: Build the C++ CPU engine and the JSON film with g++
         if: runner.os == 'Linux'
         working-directory: ${{ env.D }}/cpp

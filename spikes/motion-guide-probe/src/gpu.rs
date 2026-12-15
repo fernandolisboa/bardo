@@ -289,11 +289,20 @@ impl Gpu {
             },
         );
         self.queue.submit([enc.finish()]);
+        // One frame at a time: submit, wait, read. The reference keeps four
+        // frames in flight (a ring of staging textures); this port does not,
+        // so its times on a real graphics card are on the slow side.
         let slice = self.readback.slice(..);
-        slice.map_async(wgpu::MapMode::Read, |_| {});
+        let (tx, rx) = std::sync::mpsc::channel();
+        slice.map_async(wgpu::MapMode::Read, move |r| {
+            let _ = tx.send(r);
+        });
         self.device
             .poll(wgpu::PollType::wait_indefinitely())
             .context("waiting for the frame")?;
+        rx.recv()
+            .context("the frame was never mapped")?
+            .map_err(|e| anyhow::anyhow!("reading the frame back: {e:?}"))?;
         {
             let data = slice
                 .get_mapped_range()

@@ -13,7 +13,6 @@ mod scene;
 
 use anyhow::{Context, Result, bail};
 use scene::{Constants, Film, Pass, Triangle};
-use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::mpsc::sync_channel;
@@ -117,7 +116,10 @@ fn render(a: Args) -> Result<()> {
     let film = Film::load(&a.scene)?;
     let count = a.count.unwrap_or(film.frames.saturating_sub(a.first));
     anyhow::ensure!(
-        count >= 1 && a.first + count <= film.frames,
+        count >= 1
+            && a.first
+                .checked_add(count)
+                .is_some_and(|end| end <= film.frames),
         "frame range outside the film"
     );
     let workers = a.workers.min(count as usize).max(1);
@@ -132,45 +134,44 @@ fn render(a: Args) -> Result<()> {
         out.flush()?;
         Ok(())
     });
+    // Each worker takes every `workers`-th frame into its own short
+    // channel; frame i is read from worker i % workers, so frames come out
+    // in order and no worker runs more than a frame or two ahead.
     let result = std::thread::scope(|s| -> Result<()> {
         if a.gpu {
             let mut gpu = gpu::Gpu::new(w, h, a.fallback)?;
             eprintln!("Hardware adapter: {} (Rust wgpu renderer)", gpu.adapter);
-            // Workers sample the scene; this thread draws in order.
-            let (tx, rx) = sync_channel::<(u32, Result<(Constants, Vec<Triangle>)>)>(workers * 2);
+            let mut channels = Vec::new();
             for id in 0..workers as u32 {
-                let tx = tx.clone();
+                let (tx, rx) = sync_channel::<Result<(Constants, Vec<Triangle>)>>(2);
+                channels.push(rx);
                 let film = &film;
                 s.spawn(move || {
                     let mut i = id;
                     while i < count {
-                        if tx
-                            .send((i, film.sample(a.first + i, a.pass, w, h)))
-                            .is_err()
-                        {
+                        if tx.send(film.sample(a.first + i, a.pass, w, h)).is_err() {
                             return;
                         }
                         i += workers as u32;
                     }
                 });
             }
-            drop(tx);
-            let mut waiting = BTreeMap::new();
-            let mut next = 0;
-            for (i, frame) in rx {
-                waiting.insert(i, frame?);
-                while let Some((cam, tris)) = waiting.remove(&next) {
-                    let mut rgb = Vec::new();
-                    gpu.frame(&cam, &tris, &mut rgb)?;
-                    to_writer.send(rgb).context("the writer stopped")?;
-                    next += 1;
+            for i in 0..count as usize {
+                let (cam, tris) = channels[i % workers]
+                    .recv()
+                    .context("a sampler stopped")??;
+                let mut rgb = Vec::new();
+                gpu.frame(&cam, &tris, &mut rgb)?;
+                if to_writer.send(rgb).is_err() {
+                    break;
                 }
             }
         } else {
             eprintln!("Hardware adapter: CPU (Rust software renderer, {workers} workers)");
-            let (tx, rx) = sync_channel::<(u32, Result<Vec<u8>>)>(workers * 2);
+            let mut channels = Vec::new();
             for id in 0..workers as u32 {
-                let tx = tx.clone();
+                let (tx, rx) = sync_channel::<Result<Vec<u8>>>(1);
+                channels.push(rx);
                 let film = &film;
                 s.spawn(move || {
                     let mut raster = cpu::Raster::new(w, h);
@@ -180,30 +181,26 @@ fn render(a: Args) -> Result<()> {
                             raster.frame(&cam, &tris);
                             raster.rgb.clone()
                         });
-                        if tx.send((i, frame)).is_err() {
+                        if tx.send(frame).is_err() {
                             return;
                         }
                         i += workers as u32;
                     }
                 });
             }
-            drop(tx);
-            let mut waiting = BTreeMap::new();
-            let mut next = 0;
-            for (i, frame) in rx {
-                waiting.insert(i, frame?);
-                while let Some(rgb) = waiting.remove(&next) {
-                    to_writer.send(rgb).context("the writer stopped")?;
-                    next += 1;
+            for i in 0..count as usize {
+                let rgb = channels[i % workers].recv().context("a worker stopped")??;
+                if to_writer.send(rgb).is_err() {
+                    break;
                 }
             }
         }
         Ok(())
     });
     drop(to_writer);
-    let wrote = writer
+    // The writer's own error (ffmpeg went away) says more than ours.
+    writer
         .join()
-        .map_err(|_| anyhow::anyhow!("the writer panicked"))?;
-    result?;
-    wrote
+        .map_err(|_| anyhow::anyhow!("the writer panicked"))??;
+    result
 }

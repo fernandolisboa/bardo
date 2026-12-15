@@ -645,6 +645,15 @@ impl Film {
                     "{at}: taper must be 0 to 4"
                 );
             }
+            for (field, value) in [("from", s.from), ("until", s.until)] {
+                if let Some(v) = value {
+                    ensure!(
+                        v < frames,
+                        "{at}: {field} {v} is past the scene's last frame {}",
+                        frames - 1
+                    );
+                }
+            }
             if let (Some(a), Some(b)) = (s.from, s.until) {
                 ensure!(a <= b, "{at}: from must not be after until");
             }
@@ -664,6 +673,12 @@ impl Film {
                 ensure!(
                     prev.is_none_or(|p| key.at > p),
                     "{at}: keys must be in order of `at`, one per frame"
+                );
+                ensure!(
+                    key.at < frames,
+                    "{at}: at {} is past the scene's last frame {}",
+                    key.at,
+                    frames - 1
                 );
                 prev = Some(key.at);
                 ensure!(
@@ -885,6 +900,13 @@ mod tests {
         assert!(bad(&|j| j["shapes"][0]["color"] = "red".into()).contains("#rrggbb"));
         assert!(bad(&|j| j["shapes"][0]["parent"] = "nobody".into()).contains("earlier shape"));
         assert!(bad(&|j| j["shapes"][0]["wobble"] = 1.into()).contains("unknown field"));
+        assert!(
+            bad(&|j| j["shapes"][0]["from"] = 3_000_000_000u64.into()).contains("past the scene")
+        );
+        assert!(
+            bad(&|j| j["shapes"][2]["keys"][95]["at"] = 3_000_000_000u64.into())
+                .contains("past the scene")
+        );
         assert!(bad(&|j| j["shots"][0]["camera"][0]["target"] = serde_json::json!([-2.8, 99.0, 7.0001])).contains("straight up"));
     }
 }

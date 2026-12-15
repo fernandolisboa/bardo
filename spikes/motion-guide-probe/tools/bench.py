@@ -135,7 +135,7 @@ def main():
         for kind in kinds:
             if kind == ref:
                 continue
-            passes = list(PASSES) if scene.stem == "starter" else ["guide"]
+            passes = list(PASSES)
             for pss in passes:
                 r["match"][f"{kind} vs {ref} ({pss})"] = compare(a, ref, kind, scene, frames, pss, (1920, 1080), set(middles))
                 print(f"{scene.stem:14} match {kind} vs {ref} {pss}: {r['match'][f'{kind} vs {ref} ({pss})']}", flush=True)
