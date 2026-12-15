@@ -955,7 +955,7 @@ pub(crate) trait ClipRequests {
         self.run_of(order.scene)
             .is_some_and(|run| run.sent_at.is_some())
             && !generator.dedupes_submissions()
-            && (order.edit.is_some() || !generator.lists_submissions())
+            && (order.edit.is_some() || order.finish.is_some() || !generator.lists_submissions())
     }
 
     /// Asks how the request `request` is going, and saves the clip when it
@@ -2790,13 +2790,30 @@ impl Bardo {
                             .with_video_seconds(clip.seconds),
                     );
                 }
+                // The final of the draft it was asked for, as long as that
+                // draft is still the scene's clip (#604).
+                if let Some(draft) = &order.finish {
+                    let clip = scene.clip().filter(|clip| {
+                        clip.generation.id.to_string() == *draft && clip.is_draft()
+                    })?;
+                    return Some(
+                        PlannedCall::new(provider, CostPurpose::ClipFinal, 1)
+                            .with_model(order.priced_as())
+                            .with_video_seconds(clip.seconds),
+                    );
+                }
                 let model = models.iter().find(|model| {
                     model.id.provider() == provider && model.id.model() == order.model
                 })?;
                 let length = model.durations.fit(scene.duration(), payload.stretch());
+                let purpose = if order.draft {
+                    CostPurpose::ClipDraft
+                } else {
+                    CostPurpose::SceneClip
+                };
                 Some(
-                    PlannedCall::new(provider, CostPurpose::SceneClip, 1)
-                        .with_model(&order.model)
+                    PlannedCall::new(provider, purpose, 1)
+                        .with_model(order.priced_as())
                         .with_video_seconds(length.seconds),
                 )
             })
@@ -3098,7 +3115,9 @@ impl Bardo {
         let (plan, view) = self.clips_of(project)?;
         let video = self.scenes_project(project)?;
         let scene = plan.scene(index)?;
-        if view.scenes[index].is_busy() {
+        // One final at a time: a new clip waiting for review is the final
+        // already made, or another clip to decide on first.
+        if view.scenes[index].is_busy() || scene.pending_clip().is_some() {
             return Err(SceneError::Busy);
         }
         let call = self
@@ -3841,6 +3860,11 @@ mod tests {
         assert!(fin.draft.is_none(), "the final is no draft");
         assert_eq!(fin.seconds, draft.seconds);
         assert_eq!(fin.source_image, draft.source_image);
+        // A second final is refused while the first waits for review.
+        assert!(matches!(
+            app.finish_scene_draft(project.id, 0, BudgetConsent::Ask),
+            Err(SceneError::Busy)
+        ));
 
         let plan = app.accept_scene_clip(project.id, 0).unwrap();
         assert!(!plan.scenes()[0].clip().unwrap().is_draft());

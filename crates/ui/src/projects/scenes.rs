@@ -4079,13 +4079,19 @@ pub(super) fn field_label(text: SharedString) -> gpui_kit::Div {
 /// A clip's length and model, the model named as people call it while it
 /// is still offered.
 fn clip_record(bardo: &Bardo, models: &[ClipModel], clip: &SceneClip) -> SharedString {
-    let model = models
-        .iter()
-        .find(|model| model.id.model() == clip.generation.model)
-        .map_or_else(
-            || clip.generation.model.clone(),
-            |model| model.name.to_string(),
-        );
+    // A draft records its tier's id and a final its finishing model's
+    // (#604): both name the model the user picked.
+    let made_by = |model: &&ClipModel| {
+        model.id.model() == clip.generation.model
+            || model.draft.as_ref().is_some_and(|tier| {
+                tier.model.model() == clip.generation.model
+                    || tier.final_model.model() == clip.generation.model
+            })
+    };
+    let model = models.iter().find(made_by).map_or_else(
+        || clip.generation.model.clone(),
+        |model| model.name.to_string(),
+    );
     SharedString::from(bardo.text_with(
         Text::SceneClipRecord,
         &[("seconds", &clip.seconds.to_string()), ("model", &model)],
