@@ -295,6 +295,18 @@ pub trait Antigravity: Send + Sync {
     /// answers through this program before any job relies on it.
     fn tiny_run(&self, program: &Path, slug: &str) -> Result<TinyRunReport, AntigravityFailure>;
 
+    /// `tiny_run`, given up while it waits for its turn once `stop` is
+    /// asked (a job's check before its first plan run, #578).
+    fn tiny_run_until(
+        &self,
+        program: &Path,
+        slug: &str,
+        stop: &crate::Stop,
+    ) -> Result<TinyRunReport, AntigravityFailure> {
+        let _ = stop;
+        self.tiny_run(program, slug)
+    }
+
     /// Writes `request` on the plan (#578): one run of `slug`, isolated as
     /// the tiny run is, whose request is written only once the run shows
     /// every tool denied. `model` is the Gemini model the slug is of, which

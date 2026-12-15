@@ -445,6 +445,14 @@ fn a_quota_refusal_before_the_answer_is_a_plan_limit() {
 }
 
 #[test]
+fn a_rate_limit_before_the_answer_is_never_a_plan_limit() {
+    let installed = Installed::scenario("write-rate-limit");
+    let failure = installed.write(&request(TextFormat::Prose)).unwrap_err();
+    assert_eq!(failure.kind, Fails::LimitReached);
+    assert_eq!(failure.limit, Some(LimitReason::RateLimit));
+}
+
+#[test]
 fn a_quota_refusal_after_the_answer_began_is_a_lost_answer() {
     let installed = Installed::scenario("write-quota-midway");
     let failure = installed.write(&request(TextFormat::Prose)).unwrap_err();

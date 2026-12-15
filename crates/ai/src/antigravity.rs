@@ -368,12 +368,41 @@ pub fn failure_kind(said: &str) -> Kind {
     {
         Kind::LimitReached
     } else if said.contains("model")
-        && (said.contains("unknown") || said.contains("available") || said.contains("not found"))
+        && !said.contains("unavailable")
+        && !said.contains("overloaded")
+        && (said.contains("unknown")
+            || said.contains("available models")
+            || said.contains("not available")
+            || said.contains("not found"))
     {
         Kind::ModelMissing
     } else {
         Kind::Failed
     }
+}
+
+/// Whether a limit the program named is a short rate limit (too many
+/// requests in a short time), which passes by itself, rather than the
+/// plan's quota: it never moves a request to the key (#578).
+pub fn rate_limited(said: &str) -> bool {
+    let said = said.to_ascii_lowercase();
+    !said.contains("quota")
+        && (said.contains("rate limit")
+            || said.contains("rate_limit")
+            || said.contains("per minute")
+            || said.contains("too many requests")
+            || said.contains("resource_exhausted"))
+}
+
+/// A limit refused before any of the answer was written: the plan's quota
+/// (which a switch may move), or a rate limit (which never moves).
+fn refused_for_limit(detail: &str, model: &str) -> ProviderFailure {
+    let reason = if rate_limited(detail) {
+        LimitReason::RateLimit
+    } else {
+        LimitReason::PlanLimit { resets_at: None }
+    };
+    run_failure(Fails::LimitReached, detail, None, model).limited(reason)
 }
 
 /// A run's events as read, line by line, from standard output.
@@ -870,6 +899,14 @@ pub fn write_text(
     // denied (a run that shows it only once a message arrives is never
     // given the request: the check says so on the card).
     while events.tools_denied().is_none() {
+        // The wait is for `init`, however much else the run prints.
+        if started.elapsed() >= run.init_wait {
+            running.end();
+            return Err(unsent(
+                Fails::NotAllowed,
+                "the run did not show its tools denied before the request, so nothing was sent",
+            ));
+        }
         let wait = run
             .init_wait
             .saturating_sub(started.elapsed())
@@ -998,10 +1035,7 @@ pub fn write_text(
         return Err(match kind {
             // Refused before any of the answer was written: a plan limit,
             // which a switch may move.
-            Kind::LimitReached if events.text.is_empty() => {
-                run_failure(Fails::LimitReached, detail.trim(), None, model)
-                    .limited(LimitReason::PlanLimit { resets_at: None })
-            }
+            Kind::LimitReached if events.text.is_empty() => refused_for_limit(detail.trim(), model),
             // Once the answer began, it is a lost answer, never sent again.
             Kind::LimitReached => run_failure(
                 Fails::AnswerLost,
@@ -1023,8 +1057,7 @@ fn before_request(detail: &str, stderr: &str, model: &str, slug: &str) -> Provid
     };
     let detail = format!("{detail} {}", stderr.trim());
     match kind {
-        Kind::LimitReached => run_failure(Fails::LimitReached, detail.trim(), None, model)
-            .limited(LimitReason::PlanLimit { resets_at: None }),
+        Kind::LimitReached => refused_for_limit(detail.trim(), model),
         Kind::NotSignedIn => run_failure(
             Fails::NotAllowed,
             "the Antigravity command line is not signed in: open a terminal, run agy and sign in there",
@@ -1216,7 +1249,21 @@ impl Antigravity for LocalAntigravity {
     }
 
     fn tiny_run(&self, program: &Path, slug: &str) -> Result<TinyRunReport, AntigravityFailure> {
-        let _turn = self.limiter.turn(&Stop::never());
+        self.tiny_run_until(program, slug, &Stop::never())
+    }
+
+    fn tiny_run_until(
+        &self,
+        program: &Path,
+        slug: &str,
+        stop: &Stop,
+    ) -> Result<TinyRunReport, AntigravityFailure> {
+        let Some(_turn) = self.limiter.turn(stop) else {
+            return Err(AntigravityFailure::new(
+                Kind::Unreachable,
+                crate::http::GIVEN_UP_UNSENT,
+            ));
+        };
         tiny_run_from(
             std::env::vars_os().collect(),
             program,
@@ -1424,6 +1471,22 @@ mod tests {
             Kind::ModelMissing
         );
         assert_eq!(failure_kind("something broke"), Kind::Failed);
+        // A model that is busy is not a model the plan lacks.
+        assert_eq!(
+            failure_kind("The model is temporarily unavailable."),
+            Kind::Failed
+        );
+        assert_eq!(
+            failure_kind("model gemini-4-neon-low is not available"),
+            Kind::ModelMissing
+        );
+        // A short rate limit is told apart from the plan's quota.
+        assert!(rate_limited("RESOURCE_EXHAUSTED: rate limit exceeded"));
+        assert!(rate_limited("Too many requests per minute"));
+        assert!(!rate_limited(
+            "You have exhausted your quota on this model."
+        ));
+        assert!(!rate_limited("RESOURCE_EXHAUSTED: quota exceeded"));
     }
 
     #[test]

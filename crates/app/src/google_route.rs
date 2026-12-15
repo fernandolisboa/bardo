@@ -175,7 +175,11 @@ impl GoogleRouteHandle {
         if let Some(checked) = settled(self.last(program)) {
             return Some(checked);
         }
-        let checked = crate::google_plan::check(agy, program, self.terms());
+        let checked = crate::google_plan::check_until(agy, program, self.terms(), stop);
+        if stop.asked() {
+            // Given up for the job's stop: what it found says nothing.
+            return None;
+        }
         if let Some(detail) = &checked.detail {
             tracing::warn!(
                 outcome = ?checked.outcome,
@@ -475,6 +479,15 @@ impl RoutedText {
         request: &TextRequest,
         stop: &Stop,
     ) -> Result<GeneratedText, ProviderFailure> {
+        if !request.images.is_empty() {
+            // Text only, whatever the check would say: the request may go
+            // to the key as after a plan limit.
+            return Err(plan_failure(
+                ProviderFailureKind::LimitReached,
+                "the plan takes text only, and this request carries pictures; nothing was sent",
+            )
+            .limited(LimitReason::PlanCannotTake));
+        }
         let (program, listed) = self.checked_antigravity(stop)?;
         let model = self.google_model(request);
         let (effort, _) = bardo_ai::gemini_text::effort_settings(request.effort, model);

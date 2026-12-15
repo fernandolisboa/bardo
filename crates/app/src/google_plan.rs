@@ -210,6 +210,17 @@ pub(crate) fn check(
     program: &Path,
     terms_ticked: bool,
 ) -> GooglePlanChecked {
+    check_until(agy, program, terms_ticked, &bardo_domain::Stop::never())
+}
+
+/// `check`, whose tiny run is given up while it waits for its turn once
+/// `stop` is asked.
+pub(crate) fn check_until(
+    agy: &dyn Antigravity,
+    program: &Path,
+    terms_ticked: bool,
+    stop: &bardo_domain::Stop,
+) -> GooglePlanChecked {
     let mut done = GooglePlanChecked {
         program: program.to_path_buf(),
         outcome: GooglePlanOutcome::Failed {
@@ -294,7 +305,7 @@ pub(crate) fn check(
         done.outcome = GooglePlanOutcome::WaitsForTerms { version, models };
         return done;
     }
-    match agy.tiny_run(program, &slug) {
+    match agy.tiny_run_until(program, &slug, stop) {
         // A request is never written before the run shows its tools
         // denied (#578): a program that shows them only after a message
         // cannot be given one.

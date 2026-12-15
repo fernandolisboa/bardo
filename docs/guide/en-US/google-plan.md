@@ -42,9 +42,9 @@ Right under the card, **Google route** ([show me](bardo:show/settings/keys#googl
 
 The choice is kept when Bardo restarts, and your key stays saved either way. With the plan first:
 
-- every text feature writes on the plan, whether a Gemini key is saved or not: ideas, scripts, scene plans, the scene chat, checks, titles, translations and Ask Bardo;
+- text on a main model writes on the plan, whether a Gemini key is saved or not: ideas, scripts, scene plans, the scene chat, checks, titles and translations;
 - pictures, voices, transcription and music by Google always use the Gemini key: the plan writes text only;
-- a request that carries pictures, or that asks for a model your plan doesn't list (the quick model, when the program lists none), is one the plan **can't take**: nothing is sent, and it goes to your key under the same rules as a plan limit (see [When a route can't pay](#switches));
+- a request that carries pictures, or that asks for a model your plan doesn't list (the quick model, when the program lists none, as it doesn't today: Ask Bardo on its quick model and the media review use it), is one the plan **can't take**: nothing is sent, and it goes to your key under the same rules as a plan limit (see [When a route can't pay](#switches));
 - Bardo checks the program again before the first run of each session. If that check doesn't pass, the job stops with the card's reason and nothing is sent;
 - each run sends the request only once the program showed every tool denied, and Bardo stops a run in which a tool ran anyway, uses nothing of it and won't use the plan again until a new **Check** passes;
 - at most two plan runs go at a time; cancelling a job ends its run and every program the run started;

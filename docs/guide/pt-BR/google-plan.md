@@ -42,9 +42,9 @@ Logo abaixo do cartão, **Rota do Google** ([mostrar](bardo:show/settings/keys#g
 
 A escolha fica guardada quando o Bardo reinicia, e a chave continua salva nos dois casos. Com o plano primeiro:
 
-- todo recurso de texto escreve pelo plano, com ou sem chave do Gemini salva: ideias, roteiros, planos de cena, o chat da cena, conferências, títulos, traduções e o Pergunte ao Bardo;
+- os textos de um modelo principal são escritos pelo plano, com ou sem chave do Gemini salva: ideias, roteiros, planos de cena, o chat da cena, conferências, títulos e traduções;
 - imagens, vozes, transcrição e música do Google sempre usam a chave do Gemini: o plano escreve só texto;
-- um pedido que leva imagens, ou que pede um modelo que o seu plano não lista (o modelo rápido, quando o programa não lista nenhum), é um pedido que o plano **não aceita**: nada é enviado, e ele vai para a sua chave pelas mesmas regras de um limite do plano (veja [Quando uma rota não puder pagar](#switches));
+- um pedido que leva imagens, ou que pede um modelo que o seu plano não lista (o modelo rápido, quando o programa não lista nenhum, como hoje: o Pergunte ao Bardo no modelo rápido e a revisão de mídia o usam), é um pedido que o plano **não aceita**: nada é enviado, e ele vai para a sua chave pelas mesmas regras de um limite do plano (veja [Quando uma rota não puder pagar](#switches));
 - antes da primeira execução de cada sessão o Bardo confere o programa de novo. Se a conferência não passar, a tarefa para com o motivo do cartão e nada é enviado;
 - cada execução só envia o pedido depois que o programa mostrou todas as ferramentas negadas, e o Bardo para uma execução em que uma ferramenta rodou mesmo assim, não usa nada dela e não usa mais o plano até um novo **Conferir** passar;
 - no máximo duas execuções no plano rodam ao mesmo tempo; cancelar uma tarefa encerra a execução dela e todo programa que a execução abriu;

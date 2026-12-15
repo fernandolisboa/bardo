@@ -49,7 +49,7 @@ in `structured_output` (the stand-in copies the `--json-schema` file to
 `schema.json` in its log folder); `write-json-missing` has a `result`
 with no `structured_output`; `write-cut` stops at the answer's token cap
 (`finished_reason: "max_tokens"`); `write-quota-midway` writes text and
-then fails for the quota; `write-tree` starts a child process
+then fails for the quota; `write-rate-limit` refuses for a short rate limit (never moved to the key); `write-tree` starts a child process
 (`#child`) that sleeps, so a cancelled run must end the whole tree.
 `quota`, `not-signed-in`, `unknown-model`, `dies`, `init-after-input`,
 `loose-tools`, `tool-ran` and `silent` serve the text runs too. The
