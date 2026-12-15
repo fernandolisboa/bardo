@@ -362,11 +362,36 @@ impl ClaudeRoute {
             _ => ClaudeRoute::ApiKey,
         }
     }
+
+    /// As the Google route is stored (#578, ADR-0061): the Gemini key or
+    /// the user's Google AI plan.
+    pub fn google_code(self) -> &'static str {
+        match self {
+            ClaudeRoute::ApiKey => "gemini-key",
+            ClaudeRoute::Plan => "google-plan",
+        }
+    }
+
+    /// The stored Google route read back; an unknown code is the key.
+    pub fn from_google_code(code: &str) -> Self {
+        match code {
+            "google-plan" => ClaudeRoute::Plan,
+            _ => ClaudeRoute::ApiKey,
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_google_route_is_stored_by_its_own_codes() {
+        for route in [ClaudeRoute::ApiKey, ClaudeRoute::Plan] {
+            assert_eq!(ClaudeRoute::from_google_code(route.google_code()), route);
+        }
+        assert_eq!(ClaudeRoute::from_google_code("?"), ClaudeRoute::ApiKey);
+    }
 
     #[test]
     fn versions_are_read_from_what_claude_prints() {

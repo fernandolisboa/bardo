@@ -612,10 +612,24 @@ pub enum JobFailureKind {
     /// nothing was written. The user adds credits, or runs the job on the
     /// ChatGPT plan.
     OpenAiCreditsUsedUp,
+    /// The Google AI plan refused the run for its quota (#578): nothing
+    /// was written. The user runs the job on the Gemini key or tries again
+    /// later (the failure says when, when the program said, see
+    /// [`JobFailure::resets_at`]).
+    GooglePlanLimit,
+    /// The request cannot run on the Google AI plan (#578): it carries
+    /// pictures, or asks for a model the plan does not list. Nothing was
+    /// written; the user runs the job on the Gemini key, as after a plan
+    /// limit.
+    GooglePlanCannotTake,
+    /// The Gemini key's prepaid credit is used up (#578): nothing was
+    /// written. The user adds credit, or runs the job on the Google AI
+    /// plan.
+    GeminiCreditsUsedUp,
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 29] = [
+    pub const ALL: [JobFailureKind; 32] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -645,6 +659,9 @@ impl JobFailureKind {
         JobFailureKind::ChatGptPlanCannotTake,
         JobFailureKind::ChatGptPlanNotOnItsOwn,
         JobFailureKind::OpenAiCreditsUsedUp,
+        JobFailureKind::GooglePlanLimit,
+        JobFailureKind::GooglePlanCannotTake,
+        JobFailureKind::GeminiCreditsUsedUp,
     ];
 
     /// Stable name stored in the database.
@@ -679,6 +696,9 @@ impl JobFailureKind {
             JobFailureKind::ChatGptPlanCannotTake => "chatgpt_plan_cannot_take",
             JobFailureKind::ChatGptPlanNotOnItsOwn => "chatgpt_plan_not_on_its_own",
             JobFailureKind::OpenAiCreditsUsedUp => "openai_credits_used_up",
+            JobFailureKind::GooglePlanLimit => "google_plan_limit",
+            JobFailureKind::GooglePlanCannotTake => "google_plan_cannot_take",
+            JobFailureKind::GeminiCreditsUsedUp => "gemini_credits_used_up",
         }
     }
 
@@ -713,7 +733,10 @@ impl JobFailureKind {
             | JobFailureKind::ChatGptPlanLimit
             | JobFailureKind::ChatGptPlanCannotTake
             | JobFailureKind::ChatGptPlanNotOnItsOwn
-            | JobFailureKind::OpenAiCreditsUsedUp => false,
+            | JobFailureKind::OpenAiCreditsUsedUp
+            | JobFailureKind::GooglePlanLimit
+            | JobFailureKind::GooglePlanCannotTake
+            | JobFailureKind::GeminiCreditsUsedUp => false,
         }
     }
 
@@ -744,21 +767,47 @@ impl JobFailureKind {
         }
     }
 
+    /// The failure of a Google text call `reason` stopped (#578): the
+    /// Google route's limits, each with its own way on. A rate limit stays
+    /// the general kind.
+    pub fn of_google_limit(reason: crate::LimitReason) -> Option<Self> {
+        match reason {
+            crate::LimitReason::RateLimit => None,
+            crate::LimitReason::CreditsUsedUp => Some(JobFailureKind::GeminiCreditsUsedUp),
+            crate::LimitReason::PlanLimit { .. } | crate::LimitReason::UsageCreditsRequired => {
+                Some(JobFailureKind::GooglePlanLimit)
+            }
+            crate::LimitReason::PlanCannotTake => Some(JobFailureKind::GooglePlanCannotTake),
+        }
+    }
+
     /// The route a job that failed this way may run on instead, for that
-    /// job only, when the user asks: the other Claude route (#549), or the
-    /// other OpenAI route (#572).
+    /// job only, when the user asks: the other Claude route (#549), the
+    /// other OpenAI route (#572), or the other Google route (#578).
     pub fn other_route(self) -> Option<crate::ClaudeRoute> {
         match self {
             JobFailureKind::PlanLimit
             | JobFailureKind::PlanCreditsRequired
             | JobFailureKind::ChatGptPlanLimit
             | JobFailureKind::ChatGptPlanCannotTake
-            | JobFailureKind::ChatGptPlanNotOnItsOwn => Some(crate::ClaudeRoute::ApiKey),
-            JobFailureKind::ApiCreditsUsedUp | JobFailureKind::OpenAiCreditsUsedUp => {
-                Some(crate::ClaudeRoute::Plan)
-            }
+            | JobFailureKind::ChatGptPlanNotOnItsOwn
+            | JobFailureKind::GooglePlanLimit
+            | JobFailureKind::GooglePlanCannotTake => Some(crate::ClaudeRoute::ApiKey),
+            JobFailureKind::ApiCreditsUsedUp
+            | JobFailureKind::OpenAiCreditsUsedUp
+            | JobFailureKind::GeminiCreditsUsedUp => Some(crate::ClaudeRoute::Plan),
             _ => None,
         }
+    }
+
+    /// Whether the failure is the Google route's (#578).
+    pub fn is_google_route(self) -> bool {
+        matches!(
+            self,
+            JobFailureKind::GooglePlanLimit
+                | JobFailureKind::GooglePlanCannotTake
+                | JobFailureKind::GeminiCreditsUsedUp
+        )
     }
 
     /// Whether the failure is the OpenAI route's (#572), not Claude's.
@@ -844,9 +893,30 @@ impl JobFailure {
         self
     }
 
+    /// The same failure, saying which limit of the Google route stopped
+    /// it (#578), with the reset time at the head of its detail when the
+    /// program gave one.
+    pub fn stopped_by_google(mut self, reason: crate::LimitReason) -> Self {
+        let Some(kind) = JobFailureKind::of_google_limit(reason) else {
+            return self;
+        };
+        self.kind = kind;
+        if let crate::LimitReason::PlanLimit {
+            resets_at: Some(at),
+        } = reason
+            && let Ok(since) = at.duration_since(SystemTime::UNIX_EPOCH)
+        {
+            self.detail = format!("{RESETS_MARK}{}] {}", since.as_secs(), self.detail);
+        }
+        self
+    }
+
     /// When the plan limit this failure names resets, when it says.
     pub fn resets_at(&self) -> Option<SystemTime> {
-        if self.kind != JobFailureKind::PlanLimit {
+        if !matches!(
+            self.kind,
+            JobFailureKind::PlanLimit | JobFailureKind::GooglePlanLimit
+        ) {
             return None;
         }
         let (seconds, _) = self.detail.strip_prefix(RESETS_MARK)?.split_once(']')?;
@@ -1522,6 +1592,62 @@ mod tests {
         // No reset time is ever read off the ChatGPT plan's limit.
         let failure = JobFailure::new(JobFailureKind::ChatGptPlanLimit, "limit");
         assert_eq!(failure.resets_at(), None);
+    }
+
+    #[test]
+    fn the_google_routes_failures_name_their_way_on() {
+        use crate::{ClaudeRoute, LimitReason};
+        assert_eq!(
+            JobFailureKind::of_google_limit(LimitReason::RateLimit),
+            None
+        );
+        assert_eq!(
+            JobFailureKind::of_google_limit(LimitReason::CreditsUsedUp),
+            Some(JobFailureKind::GeminiCreditsUsedUp)
+        );
+        assert_eq!(
+            JobFailureKind::of_google_limit(LimitReason::PlanLimit { resets_at: None }),
+            Some(JobFailureKind::GooglePlanLimit)
+        );
+        assert_eq!(
+            JobFailureKind::of_google_limit(LimitReason::PlanCannotTake),
+            Some(JobFailureKind::GooglePlanCannotTake)
+        );
+        for kind in [
+            JobFailureKind::GooglePlanLimit,
+            JobFailureKind::GooglePlanCannotTake,
+        ] {
+            assert_eq!(kind.other_route(), Some(ClaudeRoute::ApiKey), "{kind:?}");
+        }
+        assert_eq!(
+            JobFailureKind::GeminiCreditsUsedUp.other_route(),
+            Some(ClaudeRoute::Plan)
+        );
+        for kind in [
+            JobFailureKind::GooglePlanLimit,
+            JobFailureKind::GooglePlanCannotTake,
+            JobFailureKind::GeminiCreditsUsedUp,
+        ] {
+            assert!(
+                kind.is_google_route() && !kind.is_openai_route(),
+                "{kind:?}"
+            );
+            assert!(!kind.is_transient(), "{kind:?}");
+            assert_eq!(kind.code().parse::<JobFailureKind>(), Ok(kind));
+        }
+        // A reset time the program gave rides at the head of the detail.
+        let at = SystemTime::UNIX_EPOCH + Duration::from_secs(2_000_000_000);
+        let failure = JobFailure::new(JobFailureKind::LimitReached, "quota").stopped_by_google(
+            LimitReason::PlanLimit {
+                resets_at: Some(at),
+            },
+        );
+        assert_eq!(failure.kind, JobFailureKind::GooglePlanLimit);
+        assert_eq!(failure.resets_at(), Some(at));
+        assert_eq!(failure.detail_shown(), "quota");
+        let none = JobFailure::new(JobFailureKind::LimitReached, "quota")
+            .stopped_by_google(LimitReason::PlanLimit { resets_at: None });
+        assert_eq!(none.resets_at(), None);
     }
 
     fn now() -> SystemTime {

@@ -14,8 +14,8 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    Antigravity, AntigravityFailureKind, AntigravityPayer, AntigravityQuota, AntigravityVersion,
-    TinyRunReport, UserProfile,
+    Antigravity, AntigravityFailureKind, AntigravityModels, AntigravityPayer, AntigravityQuota,
+    AntigravityVersion, TinyRunReport, UserProfile,
 };
 
 use crate::{AppError, Bardo, ClaudeCodePick, Text};
@@ -38,8 +38,15 @@ pub enum GooglePlanOutcome {
         version: AntigravityVersion,
         /// Bardo's models the plan lists, in [`GOOGLE_MODELS`] order.
         models: Vec<&'static str>,
+        /// Every slug `agy models` listed: a plan run picks its own from
+        /// them (#578).
+        listed: AntigravityModels,
         report: TinyRunReport,
     },
+    /// The tiny run answered, but its `init` event came only once a
+    /// message was written (#578): Bardo never writes a request before
+    /// the run shows every tool denied, so the plan cannot write yet.
+    InitLate { version: AntigravityVersion },
     /// Older than the minimum: `agy update`.
     TooOld { version: AntigravityVersion },
     /// Not signed in: the steps to sign in, in a terminal.
@@ -75,6 +82,7 @@ impl GooglePlanOutcome {
             | GooglePlanOutcome::NotSignedIn { version }
             | GooglePlanOutcome::NotThePlan { version, .. }
             | GooglePlanOutcome::NoModel { version }
+            | GooglePlanOutcome::InitLate { version }
             | GooglePlanOutcome::WaitsForTerms { version, .. } => Some(*version),
             GooglePlanOutcome::Failed { version, .. } => *version,
         }
@@ -97,6 +105,7 @@ impl GooglePlanOutcome {
             GooglePlanOutcome::NotSignedIn { .. } => Text::GooglePlanSignInSteps,
             GooglePlanOutcome::NotThePlan { payer, .. } => Text::GooglePlanNotThePlan(*payer),
             GooglePlanOutcome::NoModel { .. } => Text::GooglePlanNoModel,
+            GooglePlanOutcome::InitLate { .. } => Text::GooglePlanInitLate,
             GooglePlanOutcome::WaitsForTerms { .. } => Text::GooglePlanWaitsForTerms,
             GooglePlanOutcome::Failed { kind, .. } => Text::GooglePlanFailure(*kind),
         }
@@ -135,14 +144,13 @@ impl GooglePlanStatus {
     }
 }
 
-/// What the app keeps for the card in this session.
+/// What the app keeps for the card in this session. What each file's
+/// last check found is the Google route's (`GoogleRouteHandle`), shared
+/// with the jobs that check before a plan run (#578).
 #[derive(Debug, Default)]
 pub(crate) struct GooglePlanCard {
     found: Vec<PathBuf>,
     checking: Vec<PathBuf>,
-    /// What each file's last check found, with the quota and credits it
-    /// read.
-    checked: Vec<(PathBuf, GooglePlanChecked)>,
 }
 
 impl GooglePlanCard {
@@ -153,11 +161,9 @@ impl GooglePlanCard {
         }
     }
 
-    fn last(&self, program: &Path) -> Option<&GooglePlanChecked> {
-        self.checked
-            .iter()
-            .find(|(checked, _)| checked == program)
-            .map(|(_, done)| done)
+    /// The first installation found, if any.
+    pub(crate) fn first_found(&self) -> Option<PathBuf> {
+        self.found.first().cloned()
     }
 }
 
@@ -289,10 +295,17 @@ pub(crate) fn check(
         return done;
     }
     match agy.tiny_run(program, &slug) {
+        // A request is never written before the run shows its tools
+        // denied (#578): a program that shows them only after a message
+        // cannot be given one.
+        Ok(report) if !report.init_before_input => {
+            done.outcome = GooglePlanOutcome::InitLate { version };
+        }
         Ok(report) => {
             done.outcome = GooglePlanOutcome::Passed {
                 version,
                 models,
+                listed,
                 report,
             };
         }
@@ -317,6 +330,38 @@ const LOGGED_DETAIL: usize = 500;
 #[error("the choice could not be saved")]
 pub struct GooglePlanNotSaved;
 
+/// The Google route as Settings shows it (#578).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GoogleRouteView {
+    /// Which way Google's text goes first.
+    pub first: bardo_domain::ClaudeRoute,
+    pub switches: bardo_domain::ClaudeRouteSwitches,
+    /// The terms are ticked and a check passed, so the plan can come
+    /// first.
+    pub plan_ready: bool,
+}
+
+/// Why the Google route did not change.
+#[derive(Debug, thiserror::Error)]
+pub enum GoogleRouteError {
+    /// The plan comes first only once the terms are ticked and a check
+    /// passed.
+    #[error("the Google AI plan is not ready")]
+    PlanNotReady,
+    #[error(transparent)]
+    NotSaved(bardo_domain::RepositoryError),
+}
+
+impl GoogleRouteError {
+    /// What Settings says.
+    pub fn message(&self) -> Text {
+        match self {
+            GoogleRouteError::PlanNotReady => Text::GoogleRoutePlanNotReady,
+            GoogleRouteError::NotSaved(_) => Text::ClaudeRouteNotSaved,
+        }
+    }
+}
+
 impl Bardo {
     /// The Google AI plan's card.
     pub fn google_plan(&self) -> GooglePlanStatus {
@@ -333,7 +378,8 @@ impl Bardo {
             .as_ref()
             .is_some_and(|(path, pick)| *pick == ClaudeCodePick::Chosen && !path.is_file());
         let program = in_use.as_ref().map(|(path, _)| path);
-        let last = program.and_then(|program| card.last(program));
+        let last = program.and_then(|program| self.claude_route.google.last(program));
+        let last = last.as_ref();
         GooglePlanStatus {
             found: card.found.clone(),
             chosen_missing,
@@ -355,6 +401,12 @@ impl Bardo {
     /// Looks for the program again (the card opened, or after an install).
     pub fn find_antigravity(&mut self) {
         self.google_plan.found = self.antigravity.find();
+        self.claude_route.google.set_program(
+            self.profile
+                .antigravity_path
+                .clone()
+                .or_else(|| self.google_plan.first_found()),
+        );
     }
 
     /// Uses `path` from now on, over whatever is found, and keeps it.
@@ -378,26 +430,104 @@ impl Bardo {
         };
         self.profiles.save(&updated)?;
         self.profile = updated;
+        self.claude_route.google.set_program(
+            self.profile
+                .antigravity_path
+                .clone()
+                .or_else(|| self.google_plan.first_found()),
+        );
         Ok(())
     }
 
     /// Ticks or unticks *I read this and want Bardo to use my Google AI
-    /// plan*: ticking keeps the date; unticking forgets it, and a check
-    /// that passed no longer lets the route be chosen.
+    /// plan*: ticking keeps the date; unticking forgets it, turns the
+    /// route off (#578: the Gemini key comes first again and the switch to
+    /// the plan is turned off), and a check that passed no longer lets the
+    /// route be chosen.
     pub fn tick_google_plan_terms(&mut self, ticked: bool) -> Result<(), GooglePlanNotSaved> {
         if ticked == self.profile.google_plan_terms_at.is_some() {
             return Ok(());
         }
-        let updated = UserProfile {
+        let mut updated = UserProfile {
             // Whole milliseconds, as the profile store keeps them, so
             // the date read back after a restart is the one shown now.
             google_plan_terms_at: ticked.then(whole_millis_now),
             ..self.profile.clone()
         };
+        if !ticked {
+            updated.google_route = bardo_domain::ClaudeRoute::ApiKey;
+            updated.google_switches.to_plan = false;
+        }
         self.profiles
             .save(&updated)
             .map_err(|_| GooglePlanNotSaved)?;
         self.profile = updated;
+        let google = &self.claude_route.google;
+        google.set_terms(ticked);
+        google.set_first(self.profile.google_route);
+        google.set_switches(self.profile.google_switches);
+        Ok(())
+    }
+
+    /// The Google route and its switches (#578), for Settings › API keys.
+    pub fn google_route(&self) -> GoogleRouteView {
+        GoogleRouteView {
+            first: self.profile.google_route,
+            switches: self.profile.google_switches,
+            plan_ready: self.google_plan_can_be_chosen(),
+        }
+    }
+
+    /// Sends Google's text first by `first` from the next job on, and keeps
+    /// it (#578). The plan can come first only once the terms are ticked
+    /// and a check of the program in use passed.
+    pub fn set_google_route(
+        &mut self,
+        first: bardo_domain::ClaudeRoute,
+    ) -> Result<(), GoogleRouteError> {
+        if first == self.profile.google_route {
+            return Ok(());
+        }
+        if first == bardo_domain::ClaudeRoute::Plan && !self.google_plan_can_be_chosen() {
+            return Err(GoogleRouteError::PlanNotReady);
+        }
+        let updated = UserProfile {
+            google_route: first,
+            ..self.profile.clone()
+        };
+        self.profiles
+            .save(&updated)
+            .map_err(GoogleRouteError::NotSaved)?;
+        self.profile = updated;
+        self.claude_route.google.set_first(first);
+        tracing::info!(first = first.google_code(), "Google route changed");
+        Ok(())
+    }
+
+    /// Turns the Google route's switches on or off, and keeps them (#578).
+    /// Either can be on at any time: a switch to a route that cannot write
+    /// (no Gemini key saved, no checked plan) simply does not happen.
+    pub fn set_google_switches(
+        &mut self,
+        switches: bardo_domain::ClaudeRouteSwitches,
+    ) -> Result<(), GoogleRouteError> {
+        if switches == self.profile.google_switches {
+            return Ok(());
+        }
+        let updated = UserProfile {
+            google_switches: switches,
+            ..self.profile.clone()
+        };
+        self.profiles
+            .save(&updated)
+            .map_err(GoogleRouteError::NotSaved)?;
+        self.profile = updated;
+        self.claude_route.google.set_switches(switches);
+        tracing::info!(
+            to_plan = switches.to_plan,
+            to_key = switches.to_key,
+            "Google route switches changed"
+        );
         Ok(())
     }
 
@@ -483,11 +613,10 @@ impl Bardo {
                 "Google AI plan check passed"
             );
         }
-        let card = &mut self.google_plan;
-        card.checking.retain(|program| *program != checked.program);
-        card.checked
-            .retain(|(program, _)| *program != checked.program);
-        card.checked.push((checked.program.clone(), checked));
+        self.google_plan
+            .checking
+            .retain(|program| *program != checked.program);
+        self.claude_route.google.record(checked);
     }
 }
 
@@ -504,7 +633,10 @@ pub(crate) mod testing {
     use std::collections::HashMap;
     use std::sync::Mutex;
 
-    use bardo_domain::{AntigravityFailure, AntigravityModels, AntigravitySettings, QuotaBucket};
+    use bardo_domain::{
+        AntigravityFailure, AntigravitySettings, GeneratedText, Provider, ProviderFailure,
+        QuotaBucket, Stop, TextRequest, TokenUsage,
+    };
 
     use super::*;
 
@@ -517,6 +649,8 @@ pub(crate) mod testing {
         pub models: Result<Vec<&'static str>, AntigravityFailureKind>,
         pub quota: Result<AntigravityQuota, AntigravityFailureKind>,
         pub run: Result<(), AntigravityFailureKind>,
+        /// Whether the tiny run showed `init` before its message.
+        pub init_before_input: bool,
     }
 
     impl Answers {
@@ -537,6 +671,7 @@ pub(crate) mod testing {
                     }],
                 }),
                 run: Ok(()),
+                init_before_input: true,
             }
         }
     }
@@ -548,6 +683,10 @@ pub(crate) mod testing {
         pub answers: Mutex<HashMap<PathBuf, Answers>>,
         pub settings: Mutex<AntigravitySettings>,
         pub asked: Mutex<Vec<(String, PathBuf)>>,
+        /// What the next plan writes fail with, in order; then they answer.
+        pub write_failures: Mutex<std::collections::VecDeque<ProviderFailure>>,
+        /// The slug and model of each plan write.
+        pub written: Mutex<Vec<(String, String)>>,
     }
 
     impl FakeAntigravity {
@@ -569,6 +708,14 @@ pub(crate) mod testing {
                 .get(program)
                 .cloned()
                 .ok_or_else(|| AntigravityFailure::new(AntigravityFailureKind::Missing, ""))
+        }
+
+        pub(crate) fn failing(&self, failure: ProviderFailure) {
+            self.write_failures.lock().unwrap().push_back(failure);
+        }
+
+        pub(crate) fn written(&self) -> Vec<(String, String)> {
+            self.written.lock().unwrap().clone()
         }
 
         pub(crate) fn calls(&self) -> Vec<String> {
@@ -618,13 +765,43 @@ pub(crate) mod testing {
             program: &Path,
             slug: &str,
         ) -> Result<TinyRunReport, AntigravityFailure> {
-            self.answers(&format!("run {slug}"), program)?
-                .run
-                .map_err(fail)?;
+            let answers = self.answers(&format!("run {slug}"), program)?;
+            answers.run.map_err(fail)?;
             Ok(TinyRunReport {
-                init_before_input: true,
+                init_before_input: answers.init_before_input,
                 tools: vec!["read_file".into()],
                 conversation: Some("c1".into()),
+            })
+        }
+
+        fn write(
+            &self,
+            program: &Path,
+            slug: &str,
+            model: &str,
+            request: &TextRequest,
+            _stop: &Stop,
+        ) -> Result<GeneratedText, ProviderFailure> {
+            self.asked
+                .lock()
+                .unwrap()
+                .push((format!("write {slug}"), program.to_path_buf()));
+            self.written
+                .lock()
+                .unwrap()
+                .push((slug.to_owned(), model.to_owned()));
+            if let Some(failure) = self.write_failures.lock().unwrap().pop_front() {
+                return Err(failure);
+            }
+            Ok(GeneratedText {
+                text: format!("plan: {}", request.prompt),
+                model: model.to_owned(),
+                usage: TokenUsage {
+                    input_tokens: 5_000,
+                    cached_input_tokens: 0,
+                    output_tokens: 100,
+                },
+                provider: Provider::GooglePlan,
             })
         }
     }
@@ -883,6 +1060,125 @@ mod tests {
             app.tick_google_plan_terms(false).unwrap();
             assert_eq!(app.google_plan().terms_ticked_at, None);
             assert!(!app.google_plan_can_be_chosen());
+        }
+
+        /// An app writing Google's text with the plan's box ticked and a
+        /// check passed.
+        fn ready(h: &Harness) -> Bardo {
+            let found = h.installed("agy.exe", Answers::signed_in());
+            *h.agy.found.lock().unwrap() = vec![found];
+            let mut app = h.start();
+            app.tick_google_plan_terms(true).unwrap();
+            checked(&mut app);
+            app
+        }
+
+        #[test]
+        fn the_google_route_starts_on_the_key_and_takes_the_plan_once_it_is_ready() {
+            use bardo_domain::{ClaudeRoute, ClaudeRouteSwitches};
+
+            let h = Harness::new();
+            let found = h.installed("agy.exe", Answers::signed_in());
+            *h.agy.found.lock().unwrap() = vec![found];
+            let mut app = h.start();
+            let view = app.google_route();
+            assert_eq!(view.first, ClaudeRoute::ApiKey);
+            assert_eq!(view.switches, ClaudeRouteSwitches::default());
+            assert!(!view.plan_ready);
+            assert!(matches!(
+                app.set_google_route(ClaudeRoute::Plan),
+                Err(GoogleRouteError::PlanNotReady)
+            ));
+
+            app.tick_google_plan_terms(true).unwrap();
+            checked(&mut app);
+            assert!(app.google_route().plan_ready);
+            app.set_google_route(ClaudeRoute::Plan).unwrap();
+            let both = ClaudeRouteSwitches {
+                to_plan: true,
+                to_key: true,
+            };
+            app.set_google_switches(both).unwrap();
+
+            // Kept across a restart.
+            let mut app = h.start();
+            let view = app.google_route();
+            assert_eq!(view.first, ClaudeRoute::Plan);
+            assert_eq!(view.switches, both);
+            assert_eq!(app.claude_route.google.first(), ClaudeRoute::Plan);
+
+            // Unticking the terms sends the text back to the key and turns
+            // the switch to the plan off; the other switch stays.
+            app.tick_google_plan_terms(false).unwrap();
+            let view = app.google_route();
+            assert_eq!(view.first, ClaudeRoute::ApiKey);
+            assert_eq!(
+                view.switches,
+                ClaudeRouteSwitches {
+                    to_plan: false,
+                    to_key: true,
+                }
+            );
+            assert_eq!(app.claude_route.google.first(), ClaudeRoute::ApiKey);
+        }
+
+        fn failed_job(app: &Bardo, failure: bardo_domain::JobFailure) -> bardo_domain::Job {
+            let mut job =
+                bardo_domain::Job::new(app.profile().id, bardo_domain::JobKind::Countdown, "{}");
+            job.start(SystemTime::now()).unwrap();
+            job.fail_attempt(failure, SystemTime::now(), &Default::default())
+                .unwrap();
+            job
+        }
+
+        #[test]
+        fn a_job_the_google_route_stopped_offers_the_other_google_route() {
+            use bardo_domain::{
+                ClaudeRoute, JobFailure, JobFailureKind, LimitReason, Provider, TextProvider,
+            };
+
+            let h = Harness::new();
+            let mut app = ready(&h);
+            let resets_at = SystemTime::now() + std::time::Duration::from_secs(3_600);
+            let limit = JobFailure::new(JobFailureKind::Unexpected, "quota").stopped_by_google(
+                LimitReason::PlanLimit {
+                    resets_at: Some(resets_at),
+                },
+            );
+            let job = failed_job(&app, limit);
+            // Nothing while Claude writes.
+            assert!(app.claude_route_offer(&job).is_none());
+
+            app.save_provider_key(Provider::Gemini, "AIzaSyBardoTestKey00000000000000000000")
+                .unwrap();
+            app.set_text_provider(TextProvider::Google).unwrap();
+            let offer = app.claude_route_offer(&job).unwrap();
+            assert_eq!(offer.other, Some(ClaudeRoute::ApiKey));
+            assert_eq!(offer.plan, Provider::GooglePlan);
+            assert!(offer.waits_for_reset);
+            assert_eq!(
+                offer
+                    .resets_at
+                    .map(|at| at.duration_since(SystemTime::UNIX_EPOCH).unwrap().as_secs()),
+                Some(
+                    resets_at
+                        .duration_since(SystemTime::UNIX_EPOCH)
+                        .unwrap()
+                        .as_secs()
+                )
+            );
+
+            // Used-up Gemini credits offer the plan while it is ready.
+            let credits = failed_job(
+                &app,
+                JobFailure::new(JobFailureKind::GeminiCreditsUsedUp, "depleted"),
+            );
+            let offer = app.claude_route_offer(&credits).unwrap();
+            assert_eq!(offer.other, Some(ClaudeRoute::Plan));
+            assert!(!offer.waits_for_reset);
+            app.tick_google_plan_terms(false).unwrap();
+            let offer = app.claude_route_offer(&credits).unwrap();
+            assert_eq!(offer.other, None, "no plan without the terms");
         }
 
         #[test]

@@ -65,6 +65,8 @@ pub(crate) struct ClaudeRouteHandle {
     /// The ChatGPT plan's route (#572), set only in a build that offers
     /// it (`CHATGPT_PLAN_ROUTE_ON`): unset, OpenAI's text uses the key.
     pub(crate) chatgpt: Arc<OnceLock<crate::openai_route::ChatGptRoute>>,
+    /// The Google route (#578): the Gemini key or the Google AI plan.
+    pub(crate) google: crate::google_route::GoogleRouteHandle,
 }
 
 /// Says whether the key of `provider` (Claude's or OpenAI's) may pay
@@ -91,6 +93,8 @@ struct JobRoute {
     /// Whether OpenAI's route wrote this run's text (#572), so the jobs
     /// panel names the ChatGPT plan, not the Claude plan.
     openai: bool,
+    /// Whether Google's route wrote this run's text (#578).
+    google: bool,
 }
 
 /// The limit a text request failed for (#549, #572).
@@ -110,6 +114,8 @@ pub(crate) enum StopReason {
     OpenAi(LimitReason),
     /// The ChatGPT plan may not be used while Bardo works on its own.
     NotOnItsOwn,
+    /// A limit of the Google route (#578).
+    Google(LimitReason),
 }
 
 thread_local! {
@@ -143,6 +149,7 @@ pub(crate) fn for_job(asked: Option<ClaudeRoute>, by_hand: bool) -> JobRouteScop
             stopped_by: None,
             by_hand,
             openai: false,
+            google: false,
         })
     });
     JobRouteScope {
@@ -168,15 +175,23 @@ pub(crate) fn note_openai() {
     });
 }
 
-/// The plan of the provider that wrote this thread's job: the ChatGPT
-/// plan once OpenAI's route wrote it, else the Claude plan.
-fn job_plan() -> Provider {
+/// Google's route writes this thread's job (#578).
+pub(crate) fn note_google() {
     JOB.with(|job| {
-        if job.borrow().as_ref().is_some_and(|job| job.openai) {
-            Provider::ChatGptPlan
-        } else {
-            Provider::ClaudePlan
+        if let Some(job) = job.borrow_mut().as_mut() {
+            job.google = true;
         }
+    });
+}
+
+/// The plan of the provider that wrote this thread's job: the ChatGPT
+/// plan once OpenAI's route wrote it, the Google AI plan once Google's
+/// did, else the Claude plan.
+fn job_plan() -> Provider {
+    JOB.with(|job| match job.borrow().as_ref() {
+        Some(job) if job.openai => Provider::ChatGptPlan,
+        Some(job) if job.google => Provider::GooglePlan,
+        _ => Provider::ClaudePlan,
     })
 }
 
@@ -219,6 +234,9 @@ pub(crate) fn job_failure(mut failure: JobFailure) -> JobFailure {
                 failure.kind = kind;
             }
             failure
+        }
+        (JobFailureKind::LimitReached, StopReason::Google(reason)) => {
+            failure.stopped_by_google(reason)
         }
         (JobFailureKind::NotAllowed, StopReason::NotOnItsOwn) => {
             failure.kind = JobFailureKind::ChatGptPlanNotOnItsOwn;
@@ -325,6 +343,13 @@ impl ClaudeRouteHandle {
                 .chatgpt
                 .get()
                 .is_some_and(|plan| plan.sessions.signed_in(Provider::ChatGptPlan))
+    }
+
+    /// Whether the Google AI plan comes first and may write (#578): then
+    /// it counts as a saved Gemini key for Google's text, as the Claude
+    /// plan does for Claude's. Nothing else the Gemini key pays sees it.
+    pub(crate) fn google_counts_as_key(&self) -> bool {
+        self.choice.text() == bardo_domain::TextProvider::Google && self.google.plan_may_write()
     }
 
     pub(crate) fn set_first(&self, first: ClaudeRoute) {
@@ -593,6 +618,8 @@ fn refused_kind(outcome: &ClaudePlanOutcome) -> ProviderFailureKind {
 pub(crate) struct RoutedText {
     pub(crate) api: Arc<dyn TextGenerator>,
     pub(crate) claude: Arc<dyn ClaudeCode>,
+    /// The user's Antigravity command line, for the Google route (#578).
+    pub(crate) agy: Arc<dyn bardo_domain::Antigravity>,
     pub(crate) route: ClaudeRouteHandle,
     /// OpenAI's and Google's text adapters.
     pub(crate) others: crate::text_choice::OtherProviders,
@@ -633,6 +660,10 @@ impl RoutedText {
             && let Some(plan) = self.route.chatgpt.get()
         {
             return self.write_openai(plan, request, stop);
+        }
+        // Google's text by its route (#578): the Gemini key or the plan.
+        if provider == bardo_domain::TextProvider::Google {
+            return self.write_google(request, stop);
         }
         let real = crate::text_choice::key_as_saved(&*self.keys, self.owner, paid_by)
             .map_err(|error| {
@@ -978,6 +1009,7 @@ mod tests {
         let text = RoutedText {
             api: Arc::clone(&api) as _,
             claude: Arc::clone(&claude) as _,
+            agy: Arc::new(crate::google_plan::testing::FakeAntigravity::default()) as _,
             route,
             others: crate::text_choice::OtherProviders::default(),
             keys: Arc::new(bardo_storage::MemorySecretStore::default()),

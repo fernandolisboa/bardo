@@ -1,0 +1,4 @@
+{"event":"init","init":{"cwd":"/runs/work","tools":["read_file","write_file","run_command","search_web"],"permission_mode":"strict","model":"gemini-4-neon-high"}}
+#read-stdin
+#child
+#sleep 60000

@@ -159,6 +159,10 @@ impl KeyRing {
         if self.route.chatgpt_counts_as_key() {
             return Some(Ok(Some(stand_in)));
         }
+        // So does the Google AI plan for a Gemini key (#578).
+        if self.route.google_counts_as_key() {
+            return Some(Ok(Some(stand_in)));
+        }
         Some(
             crate::text_choice::key_as_saved(self, owner, chosen.provider())
                 .map(|key| key.map(|_| stand_in)),
@@ -298,7 +302,15 @@ impl Bardo {
         // must answer (#570).
         let chosen = self.claude_route.choice.text();
         if provider == Provider::Claude && chosen != bardo_domain::TextProvider::Claude {
-            return self.saved_key_state_for(project, chosen.provider());
+            let state = self.saved_key_state_for(project, chosen.provider());
+            // The Google AI plan first counts as a Gemini key for text
+            // (#578).
+            if state == KeyState::NotSet && self.claude_route.google_counts_as_key() {
+                return KeyState::Saved {
+                    hint: String::new(),
+                };
+            }
+            return state;
         }
         let state = self.saved_key_state_for(project, provider);
         // With the Claude plan first, a checked plan counts as a saved

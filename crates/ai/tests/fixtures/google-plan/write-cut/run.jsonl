@@ -1,0 +1,4 @@
+{"event":"init","init":{"cwd":"/runs/work","tools":["read_file","write_file","run_command","search_web"],"permission_mode":"strict","model":"gemini-4-neon-high"}}
+#read-stdin
+{"event":"step_update","step_update":{"conversation_id":"6f0c2b9e-0000-4000-8000-000000000578","step_index":1,"state":"ACTIVE","step_type":"agent_response","text_delta":"The lighthouse keeper counted"}}
+{"event":"result","result":{"conversation_id":"6f0c2b9e-0000-4000-8000-000000000578","status":"SUCCESS","response":"The lighthouse keeper counted","duration_seconds":40.0,"num_turns":1,"usage":{"input_tokens":5200,"output_tokens":65536,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":70736},"finished_reason":"max_tokens"}}

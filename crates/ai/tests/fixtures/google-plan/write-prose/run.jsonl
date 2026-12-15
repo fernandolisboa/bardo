@@ -1,0 +1,7 @@
+{"event":"init","init":{"cwd":"/runs/work","tools":["read_file","write_file","run_command","search_web"],"permission_mode":"strict","model":"gemini-4-neon-high"}}
+#read-stdin
+{"event":"step_update","step_update":{"conversation_id":"6f0c2b9e-0000-4000-8000-000000000578","step_index":0,"state":"DONE","step_type":"user_input"}}
+{"event":"step_update","step_update":{"conversation_id":"6f0c2b9e-0000-4000-8000-000000000578","step_index":1,"state":"ACTIVE","step_type":"agent_response","text_delta":"The lighthouse keeper "}}
+{"event":"step_update","step_update":{"conversation_id":"6f0c2b9e-0000-4000-8000-000000000578","step_index":1,"state":"DONE","step_type":"tool","tool_name":"read_file","tool_info":{"name":"read_file","error":{"type":"permission_denied","message":"read_file is denied by your permission rules"}}}}
+{"event":"step_update","step_update":{"conversation_id":"6f0c2b9e-0000-4000-8000-000000000578","step_index":2,"state":"ACTIVE","step_type":"agent_response","text_delta":"counted the ships."}}
+{"event":"result","result":{"conversation_id":"6f0c2b9e-0000-4000-8000-000000000578","status":"SUCCESS","response":"The lighthouse keeper counted the ships.","duration_seconds":4.2,"num_turns":2,"usage":{"input_tokens":5200,"output_tokens":240,"thinking_tokens":60,"cache_read_tokens":500,"total_tokens":5500},"finished_reason":"stop"}}

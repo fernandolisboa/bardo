@@ -504,6 +504,9 @@ pub enum Control {
     GooglePlanCard,
     /// Settings › API keys: which way Claude text goes, key or plan (#548).
     ClaudeRoute,
+    /// Settings › API keys: which way Google's text goes, Gemini key or
+    /// Google AI plan (#578).
+    GoogleRoute,
     /// Settings › API keys: who writes the text (#570).
     TextProvider,
     /// Settings › API keys: who researches on the web (#570).

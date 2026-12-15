@@ -271,7 +271,7 @@ pub(crate) fn failed_detail(failure: &bardo_domain::ProviderFailure) -> String {
     let name = match failure.provider {
         Some(Provider::OpenAi) => "OpenAI",
         Some(Provider::ChatGptPlan) => "ChatGPT plan",
-        Some(Provider::Gemini) => "Google",
+        Some(Provider::Gemini | Provider::GooglePlan) => "Google",
         _ => "Claude",
     };
     format!("{name}: {}", failure.detail)

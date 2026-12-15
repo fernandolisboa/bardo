@@ -17,7 +17,8 @@
 //! `models` and `usage --json` print `models.txt` and `usage.json` and
 //! exit with `models.exit` and `usage.exit`, and a run is one with
 //! `--input-format`; it copies the file given to `--settings` to
-//! `log/settings.json`.
+//! `log/settings.json`, and the file given to `--json-schema` to
+//! `log/schema.json` (#578).
 //!
 //! A `-p` run also writes its arguments to `log/args.txt` (one a line),
 //! its environment to `log/env.txt` and the names in its working folder to
@@ -79,6 +80,11 @@ fn main() {
         && let Some(file) = args.get(at + 1)
     {
         let _ = std::fs::write(log.join("settings.json"), read(Path::new(file)));
+    }
+    if let Some(at) = args.iter().position(|arg| arg == "--json-schema")
+        && let Some(file) = args.get(at + 1)
+    {
+        let _ = std::fs::write(log.join("schema.json"), read(Path::new(file)));
     }
     let env: Vec<String> = std::env::vars_os()
         .map(|(name, value)| format!("{}={}", name.to_string_lossy(), value.to_string_lossy()))

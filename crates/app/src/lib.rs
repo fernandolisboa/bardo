@@ -43,6 +43,7 @@ mod folders;
 mod formats;
 mod found_scenes;
 mod google_plan;
+mod google_route;
 mod guide;
 mod guide_site;
 pub mod help;
@@ -256,7 +257,7 @@ pub use folders::{BaseFolder, LocateError, MOVE_HOLD};
 pub use found_scenes::FoundMedia;
 pub use google_plan::{
     GOOGLE_MODELS, GooglePlanCheck, GooglePlanChecked, GooglePlanNotSaved, GooglePlanOutcome,
-    GooglePlanStatus,
+    GooglePlanStatus, GoogleRouteError, GoogleRouteView,
 };
 pub use guide::{
     Guide, GuideExcerpt, GuideGroup, GuideHit, GuideLink, GuidePage, GuidePageError, GuidePlace,
@@ -1235,6 +1236,19 @@ impl Bardo {
         claude_route.set_openai_first(profile.openai_route);
         claude_route.set_openai_switches(profile.openai_switches);
         claude_route.set_plan_on_its_own(profile.chatgpt_plan_on_its_own);
+        // The Google route (#578): the plan writes only with the terms
+        // ticked, through the program in use.
+        claude_route.google.set_first(profile.google_route);
+        claude_route.google.set_switches(profile.google_switches);
+        claude_route
+            .google
+            .set_terms(profile.google_plan_terms_at.is_some());
+        claude_route.google.set_program(
+            profile
+                .antigravity_path
+                .clone()
+                .or_else(|| google_card.first_found()),
+        );
         claude_route.set_program(
             profile
                 .claude_code_path
@@ -1247,6 +1261,7 @@ impl Bardo {
         providers.text = Arc::new(claude_route::RoutedText {
             api: Arc::clone(&providers.text),
             claude: Arc::clone(&providers.claude_code),
+            agy: Arc::clone(&providers.antigravity),
             route: claude_route.clone(),
             others: providers.others.clone(),
             keys: Arc::clone(&secrets),

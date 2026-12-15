@@ -504,10 +504,23 @@ impl JobsPanel {
                     );
                 }
                 if let Some(other) = offer.other {
+                    let google = offer.plan == Provider::GooglePlan;
                     let label = match (other, offer.price) {
-                        (ClaudeRoute::ApiKey, Some(price)) => bardo
-                            .text_with(Text::JobUseApiKeyPriced, &[("price", &bardo.money(price))]),
+                        (ClaudeRoute::ApiKey, Some(price)) => bardo.text_with(
+                            if google {
+                                Text::JobUseGeminiKeyPriced
+                            } else {
+                                Text::JobUseApiKeyPriced
+                            },
+                            &[("price", &bardo.money(price))],
+                        ),
+                        (ClaudeRoute::ApiKey, None) if google => {
+                            tr(bardo, Text::JobUseGeminiKey).to_string()
+                        }
                         (ClaudeRoute::ApiKey, None) => tr(bardo, Text::JobUseApiKey).to_string(),
+                        (ClaudeRoute::Plan, _) if google => {
+                            tr(bardo, Text::JobUseGooglePlan).to_string()
+                        }
                         (ClaudeRoute::Plan, _) if offer.plan == Provider::ChatGptPlan => {
                             tr(bardo, Text::JobUseChatGptPlan).to_string()
                         }
@@ -566,7 +579,13 @@ impl JobsPanel {
                 .child(tr(
                     bardo,
                     match route {
+                        ClaudeRoute::ApiKey if plan == Provider::GooglePlan => {
+                            Text::JobRanOnGeminiKey
+                        }
                         ClaudeRoute::ApiKey => Text::JobRanOnApiKey,
+                        ClaudeRoute::Plan if plan == Provider::GooglePlan => {
+                            Text::JobRanOnGooglePlan
+                        }
                         ClaudeRoute::Plan if plan == Provider::ChatGptPlan => {
                             Text::JobRanOnChatGptPlan
                         }

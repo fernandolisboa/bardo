@@ -194,6 +194,12 @@ pub struct UserProfile {
     /// When the other OpenAI route takes over a refused request (#572):
     /// both off until the user turns one on.
     pub openai_switches: crate::ClaudeRouteSwitches,
+    /// Which way Google's text goes first (#578): the Gemini key until
+    /// the user picks the Google AI plan.
+    pub google_route: crate::ClaudeRoute,
+    /// When the other Google route takes over a refused request: both off
+    /// until the user turns them on.
+    pub google_switches: crate::ClaudeRouteSwitches,
     /// The picture model every picture is drawn with unless its video's
     /// channel names its own (#573, ADR-0061 §8); `None` for the catalog's
     /// default. Read through [`crate::picture_model_in_force`].
@@ -243,6 +249,8 @@ impl UserProfile {
             google_plan_terms_at: None,
             openai_route: crate::ClaudeRoute::ApiKey,
             openai_switches: crate::ClaudeRouteSwitches::default(),
+            google_route: crate::ClaudeRoute::ApiKey,
+            google_switches: crate::ClaudeRouteSwitches::default(),
             picture_model: None,
             privacy: None,
         }
