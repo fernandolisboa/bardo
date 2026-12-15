@@ -60,7 +60,7 @@ pub const MODEL: &str = "gpt-6.3-astra";
 /// The input tokens of frames and sound one analysis may hand over.
 pub const READ_BUDGET_TOKENS: u64 = 56_000;
 /// The turns that may read; the one after them answers.
-pub const READ_TURNS: u32 = 5;
+pub const READ_TURNS: u32 = 4;
 /// The room of a read turn's output, reasoning included.
 pub const READ_TURN_OUTPUT_TOKENS: u64 = 4_000;
 /// What a second of sound is billed as (OpenAI's pricing page).
@@ -76,6 +76,11 @@ const REFERENCE_FRAME_TOKENS: u64 = 404;
 const REFERENCE_FRAME_PIXELS: u64 = 768 * 432;
 /// A frame's item around its picture: its type and time.
 const FRAME_ITEM_TOKENS: u64 = 16;
+/// The least a frame is counted as, however small: the base an image
+/// input is billed.
+const MIN_FRAME_TOKENS: u64 = 85;
+/// The shortest side a frame may be asked at.
+pub const MIN_FRAME_SIDE: u32 = 64;
 /// A call's output around what it serves: a metadata answer, a refusal
 /// string, or the items' wrapping.
 const CALL_TOKENS: u64 = 300;
@@ -97,13 +102,21 @@ const ONE_A_TURN: &str = "Not read: one read a turn. Ask again in the next turn.
 const FORMAT_NAME: &str = "analysis";
 
 /// The tokens a frame `width` × `height` is counted as: the guide's
-/// count for a 768 × 432 frame scaled to its size, rounded up.
+/// count for a 768 × 432 frame scaled to its size, rounded up, never
+/// under [`MIN_FRAME_TOKENS`] (an image is billed a base however small
+/// it is), plus its item.
 pub fn frame_tokens(width: u32, height: u32) -> u64 {
     let pixels = u64::from(width) * u64::from(height);
     (REFERENCE_FRAME_TOKENS * pixels)
         .div_ceil(REFERENCE_FRAME_PIXELS)
-        .max(1)
+        .max(MIN_FRAME_TOKENS)
         + FRAME_ITEM_TOKENS
+}
+
+/// The output room of every turn: a read turn may answer at once, so it
+/// has the answer's room too.
+fn turn_output(request: &AnalysisRequest) -> u64 {
+    request.answer_tokens.max(READ_TURN_OUTPUT_TOKENS)
 }
 
 /// What `request`'s instructions, schema and task are counted as.
@@ -114,16 +127,14 @@ fn base_tokens(request: &AnalysisRequest) -> u64 {
 
 /// The most turn `index` (from 0) may use, at the long-context rate's
 /// share when it may pass it: everything sent before it (the whole
-/// budget handed over, every earlier turn's output and its call's
-/// wrapping), none of it counted as cached, and its own output room.
-fn turn_most(request: &AnalysisRequest, index: u32, closing: bool) -> Metered {
-    let earlier = u64::from(index) * (READ_TURN_OUTPUT_TOKENS + CALL_TOKENS);
+/// budget handed over, every earlier turn's output, the wrapping of its
+/// read and an output for each further call it made, which can be no
+/// longer than the call itself), none of it counted as cached, and its
+/// own output room.
+fn turn_most(request: &AnalysisRequest, index: u32) -> Metered {
+    let output = turn_output(request);
+    let earlier = u64::from(index) * (2 * output + CALL_TOKENS);
     let input = base_tokens(request) + READ_BUDGET_TOKENS + earlier;
-    let output = if closing {
-        request.answer_tokens
-    } else {
-        READ_TURN_OUTPUT_TOKENS
-    };
     priced(input, output)
 }
 
@@ -154,7 +165,7 @@ fn add(total: &mut Metered, more: Metered) {
 pub fn ceiling(request: &AnalysisRequest) -> Metered {
     let mut total = Metered::default();
     for index in 0..=READ_TURNS {
-        add(&mut total, turn_most(request, index, index == READ_TURNS));
+        add(&mut total, turn_most(request, index));
     }
     total
 }
@@ -198,6 +209,12 @@ struct Progress {
     /// The model's output items, and Bardo's outputs for its calls, in
     /// order.
     entries: Vec<Entry>,
+    /// The answer, once a turn gave it: a run picked up again returns it
+    /// and sends nothing.
+    answer: Option<String>,
+    /// A read turn that ran out of room without a call: the next turn is
+    /// the closing one.
+    close_next: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -295,6 +312,8 @@ impl Progress {
             "spent": self.spent,
             "sound_seconds": self.sound_seconds,
             "entries": entries,
+            "answer": self.answer,
+            "close_next": self.close_next,
         })
         .to_string()
     }
@@ -320,6 +339,8 @@ impl Progress {
             spent: value["spent"].as_u64()?,
             sound_seconds: value["sound_seconds"].as_u64()?,
             entries,
+            answer: value["answer"].as_str().map(str::to_owned),
+            close_next: value["close_next"].as_bool().unwrap_or(false),
         })
     }
 
@@ -438,19 +459,35 @@ fn decide(call: &Value, copy: &LocalVideo, progress: &Progress) -> (Served, u64,
         if !(fps.is_finite() && fps > 0.0) || fps > copy.fps + 1e-6 {
             return refuse(&format!("the frame rate may be at most {}", copy.fps));
         }
-        let (width, height) = asked.size.unwrap_or((copy.width, copy.height));
-        if width == 0 || height == 0 || width > copy.width || height > copy.height {
-            return refuse(&format!(
-                "frames may be at most {} × {}",
-                copy.width, copy.height
-            ));
-        }
         if let Some(crop) = asked.crop
             && !crop.fits(copy.width, copy.height)
         {
             return refuse(&format!(
                 "the crop must lie inside the {} × {} picture",
                 copy.width, copy.height
+            ));
+        }
+        let (width, height) = asked.size.unwrap_or(match asked.crop {
+            Some(crop) => (crop.width, crop.height),
+            None => (copy.width, copy.height),
+        });
+        if width > copy.width || height > copy.height {
+            return refuse(&format!(
+                "frames may be at most {} × {}",
+                copy.width, copy.height
+            ));
+        }
+        if width.min(height) < MIN_FRAME_SIDE.min(copy.width.min(copy.height)) {
+            return refuse(&format!(
+                "frames may be no smaller than {MIN_FRAME_SIDE} pixels a side"
+            ));
+        }
+        if let Some(crop) = asked.crop
+            && (width > crop.width || height > crop.height)
+        {
+            return refuse(&format!(
+                "a cropped frame may be at most the crop's {} × {}",
+                crop.width, crop.height
             ));
         }
         Some(FramesRead {
@@ -603,11 +640,7 @@ impl<T: Transport> OpenAiVideoAnalyst<T> {
     ) -> Result<HttpRequest, ProviderFailure> {
         let schema: Value = serde_json::from_str(&request.schema)
             .map_err(|error| unexpected(format!("the answer's schema is not JSON: {error}")))?;
-        let output_room = if closing {
-            request.answer_tokens
-        } else {
-            READ_TURN_OUTPUT_TOKENS
-        };
+        let output_room = turn_output(request);
         let mut input = vec![json!({
             "role": "user",
             "content": [
@@ -682,6 +715,14 @@ impl<T: Transport> OpenAiVideoAnalyst<T> {
                 .ok_or_else(|| unexpected("what an earlier run kept cannot be read"))?,
             None => Progress::default(),
         };
+        // An earlier run was answered and paid for: its answer stands.
+        if let Some(text) = progress.answer.clone() {
+            return Ok(AnalysisAnswer {
+                text,
+                model: MODEL.to_owned(),
+                usage: Metered::default(),
+            });
+        }
         // Nothing has left yet: a stop sends nothing.
         if progress.turns == 0 && stop.asked() {
             return Err(ProviderFailure::new(
@@ -707,12 +748,16 @@ impl<T: Transport> OpenAiVideoAnalyst<T> {
                 progress.sound_seconds += sound_seconds;
                 progress.entries.push(Entry::Output { call_id, served });
             }
-            let closing = progress.turns >= READ_TURNS
-                || progress.spent >= READ_BUDGET_TOKENS
+            // Closing once the turns or the budget are used up (less left
+            // than the smallest frame costs), or when asked to stop.
+            let closing = progress.close_next
+                || progress.turns >= READ_TURNS
+                || READ_BUDGET_TOKENS.saturating_sub(progress.spent)
+                    < frame_tokens(MIN_FRAME_SIDE, MIN_FRAME_SIDE)
                 || stop.asked();
             let conversation = self.conversation(&progress, copy_path, &copy, &mut outputs)?;
             let http = self.turn_request(key, request, conversation, closing)?;
-            let most = turn_most(request, progress.turns, closing);
+            let most = turn_most(request, progress.turns);
             turns.sending(most)?;
             // Once the first turn left, every answer is waited for: it is
             // billed whole either way.
@@ -741,6 +786,23 @@ impl<T: Transport> OpenAiVideoAnalyst<T> {
             let read_turn = matches!(answer.end, StreamEnd::Complete)
                 && answer.status.as_deref() == Some("completed")
                 && !calls.is_empty();
+            // A read turn whose room ran out before it called or
+            // answered: paid, and the next turn is the closing one.
+            let ran_out = !closing
+                && calls.is_empty()
+                && matches!(answer.end, StreamEnd::Complete)
+                && answer.counted
+                && answer.status.as_deref() == Some("incomplete")
+                && answer.incomplete_reason.as_deref() == Some("max_output_tokens")
+                && answer.text.is_empty();
+            if ran_out {
+                let turn_used = used(&answer);
+                add(&mut total, turn_used);
+                progress.turns += 1;
+                progress.close_next = true;
+                turns.answered(&model, turn_used, &progress.to_json())?;
+                continue;
+            }
             if !read_turn {
                 let counted = answer.counted;
                 let turn_used = used(&answer);
@@ -748,7 +810,10 @@ impl<T: Transport> OpenAiVideoAnalyst<T> {
                     Ok(generated) => {
                         add(&mut total, turn_used);
                         progress.turns += 1;
-                        turns.answered(&model, turn_used, &progress.to_json())?;
+                        progress.answer = Some(generated.text.clone());
+                        // The answer is paid for: a turn that cannot be
+                        // kept does not throw it away.
+                        let _ = turns.answered(&model, turn_used, &progress.to_json());
                         Ok(AnalysisAnswer {
                             text: generated.text,
                             model,
@@ -905,7 +970,9 @@ mod tests {
         assert_eq!(frame_tokens(768, 432), 404 + FRAME_ITEM_TOKENS);
         // 640 × 360 is 0.694 of it: 280.6, rounded up.
         assert_eq!(frame_tokens(640, 360), 281 + FRAME_ITEM_TOKENS);
-        assert_eq!(frame_tokens(1, 1), 1 + FRAME_ITEM_TOKENS);
+        // However small, a frame is billed its base.
+        assert_eq!(frame_tokens(1, 1), MIN_FRAME_TOKENS + FRAME_ITEM_TOKENS);
+        assert_eq!(frame_tokens(64, 64), MIN_FRAME_TOKENS + FRAME_ITEM_TOKENS);
     }
 
     #[test]
@@ -954,6 +1021,18 @@ mod tests {
         assert!(
             refused(json!({"kinds": ["frames"], "frames": {"crop": {"x": 600, "y": 0, "width": 100, "height": 10}}}))
                 .contains("crop")
+        );
+        assert!(
+            refused(json!({"kinds": ["frames"], "frames": {"size": {"width": 16, "height": 16}}}))
+                .contains("no smaller")
+        );
+        // A crop is not blown up past its own size.
+        assert!(
+            refused(json!({"kinds": ["frames"], "frames": {
+                "crop": {"x": 0, "y": 0, "width": 100, "height": 100},
+                "size": {"width": 200, "height": 200},
+            }}))
+            .contains("the crop's")
         );
         let why = refused(json!({"kinds": ["frames"], "frames": {"fps": 30}}));
         assert!(why.contains("tokens of reading are left") && why.contains("answer from"));
@@ -1043,6 +1122,8 @@ mod tests {
                     },
                 },
             ],
+            answer: Some("{}".into()),
+            close_next: true,
         };
         assert_eq!(Progress::from_json(&progress.to_json()), Some(progress));
         assert_eq!(Progress::from_json("{}"), None);
@@ -1054,7 +1135,7 @@ mod tests {
         let ceiling = ceiling(&request);
         let mut sum = Metered::default();
         for index in 0..=READ_TURNS {
-            let most = turn_most(&request, index, index == READ_TURNS);
+            let most = turn_most(&request, index);
             // Every turn takes the whole budget and every earlier output.
             assert!(
                 most.input_tokens

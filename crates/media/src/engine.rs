@@ -558,6 +558,8 @@ impl bardo_domain::VideoReader for BundledFfmpeg {
 
 /// A sidecar failure as a read's: its words, which name no path of the
 /// user's (the copy lives in a folder of Bardo's own).
-fn read_failed(error: MediaError) -> bardo_domain::VideoReadError {
-    bardo_domain::VideoReadError(error.to_string())
+/// A read that failed, in words that name no path and quote no decoder:
+/// the failure reaches the job's text, where a path does not belong.
+fn read_failed(_error: MediaError) -> bardo_domain::VideoReadError {
+    bardo_domain::VideoReadError("the sidecar could not read it".to_owned())
 }

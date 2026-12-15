@@ -1021,7 +1021,6 @@ impl StyleLearningHandler {
         let point_key = id.to_string();
         let point = saved.videos.entry(point_key.clone()).or_default().clone();
         let analyst = self.analyst_of(run, &video);
-        let key = self.key(&*analyst)?;
         // A copy an earlier run staged and never saw removed: its
         // analysis either arrived (below) or is asked for again, of a new
         // copy. The old one is on the list in any case. Only Gemini
@@ -1054,6 +1053,7 @@ impl StyleLearningHandler {
         if let Some(answer) = &point.answer {
             return Ok(self.keep(&mut video, answer)?);
         }
+        let key = self.key(&*analyst)?;
         // A link is read by the analysis model from its address: nothing
         // is copied, measured, staged or written to disk.
         if let Some(link) = video.link.clone() {
@@ -1333,7 +1333,7 @@ impl StyleLearningHandler {
 
 /// Who wrote an analysis, by its model, for a failure's words.
 fn analysis_by(model: &str) -> &'static str {
-    if model.starts_with("gpt") {
+    if model == bardo_ai::openai_video::MODEL {
         "OpenAI"
     } else {
         "Gemini"
@@ -1382,8 +1382,10 @@ impl AnalysisTurns for Turns<'_> {
         }
     }
 
+    /// Records the turn and keeps it before the job's note on it is
+    /// cleared: Bardo closing in between counts the turn once more at
+    /// worst, never sends it again or leaves it unpaid.
     fn answered(&mut self, model: &str, used: Metered, keep: &str) -> Result<(), ProviderFailure> {
-        self.paying = None;
         self.handler.costs.record(
             PaidCall {
                 provider: self.call.provider,
@@ -1405,14 +1407,17 @@ impl AnalysisTurns for Turns<'_> {
         let (done, total) = self.within;
         let progress =
             Progress::from_permille((((done as f32 + 0.8) / total.max(1) as f32) * 1000.0) as u16);
-        self.cx
+        let kept = self
+            .cx
             .save_checkpoint(to_json(&*self.saved), progress)
             .map_err(|error| {
                 ProviderFailure::new(
                     ProviderFailureKind::Unexpected,
                     format!("the analysis's turn could not be kept: {error}"),
                 )
-            })
+            });
+        self.paying = None;
+        kept
     }
 }
 
@@ -1845,7 +1850,7 @@ impl Bardo {
         }
         if files
             && files_by == VideoAnalysisProvider::OpenAi
-            && !self.app_key_saved(self.openai_analyst.provider())
+            && self.key_state_for(owner, self.openai_analyst.provider()) == KeyState::NotSet
         {
             return Err(LearningError::MissingOpenAiKey);
         }

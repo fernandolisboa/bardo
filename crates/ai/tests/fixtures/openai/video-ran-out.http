@@ -1,0 +1,10 @@
+HTTP/2 200 
+content-type: text/event-stream; charset=utf-8
+x-request-id: req_ran-out
+
+event: response.created
+data: {"type": "response.created", "response": {"id": "resp_ranout", "object": "response", "created_at": 1765800000, "status": "in_progress", "error": null, "incomplete_details": null, "model": "gpt-6.3-astra-2026-12-01", "output": [], "store": false, "parallel_tool_calls": false, "tools": [{"type": "video_read", "execution": "client"}], "usage": null}, "sequence_number": 0}
+
+event: response.incomplete
+data: {"type": "response.incomplete", "response": {"id": "resp_ranout", "object": "response", "created_at": 1765800000, "status": "incomplete", "error": null, "incomplete_details": {"reason": "max_output_tokens"}, "model": "gpt-6.3-astra-2026-12-01", "output": [{"id": "rs_video7", "type": "reasoning", "summary": [], "encrypted_content": "gAAAAB-encrypted-7"}], "store": false, "parallel_tool_calls": false, "tools": [{"type": "video_read", "execution": "client"}], "usage": {"input_tokens": 3100, "input_tokens_details": {"cached_tokens": 0}, "output_tokens": 8000, "output_tokens_details": {"reasoning_tokens": 4000}, "total_tokens": 11100}}, "sequence_number": 1}
+

@@ -18,7 +18,7 @@ const JPEG_QUALITY: &str = "4";
 /// The filter of a frames read: the rate first, so a crop and a scale run
 /// on the frames kept only.
 fn frames_filter(read: &FramesRead) -> String {
-    let mut filter = format!("fps={}", read.fps);
+    let mut filter = format!("fps=fps={}:start_time=0", read.fps);
     if let Some(crop) = read.crop {
         filter.push_str(&format!(
             ",crop={}:{}:{}:{}",
@@ -144,7 +144,7 @@ mod tests {
         };
         assert_eq!(
             frames_filter(&read),
-            "fps=0.5,scale=320:180:flags=bicubic,setsar=1"
+            "fps=fps=0.5:start_time=0,scale=320:180:flags=bicubic,setsar=1"
         );
         read.crop = Some(Crop {
             x: 10,
@@ -154,7 +154,7 @@ mod tests {
         });
         assert_eq!(
             frames_filter(&read),
-            "fps=0.5,crop=300:200:10:20,scale=320:180:flags=bicubic,setsar=1"
+            "fps=fps=0.5:start_time=0,crop=300:200:10:20,scale=320:180:flags=bicubic,setsar=1"
         );
     }
 

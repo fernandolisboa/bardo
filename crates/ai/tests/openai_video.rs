@@ -193,7 +193,7 @@ fn an_analysis_reads_the_copy_turn_by_turn_and_answers() {
         assert_eq!(body["parallel_tool_calls"], false);
         assert_eq!(body["store"], false);
         assert_eq!(body["include"], json!(["reasoning.encrypted_content"]));
-        assert_eq!(body["max_output_tokens"], 4_000);
+        assert_eq!(body["max_output_tokens"], 8_000);
         assert_eq!(body["text"]["format"]["type"], "json_schema");
         assert_eq!(
             body["input"][0]["content"][0],
@@ -479,4 +479,44 @@ fn only_a_local_source_is_read() {
     });
     assert!(openai.analyse(&key(), &staged).is_err());
     assert!(openai.transport().sent().is_empty());
+}
+
+#[test]
+fn a_read_turn_that_runs_out_of_room_is_paid_and_the_next_turn_closes() {
+    let openai = analyst(
+        &["video-ran-out", "video-answer"],
+        Arc::new(StandInReader::default()),
+    );
+    let mut turns = Followed::default();
+    let answer = openai
+        .analyse_in_turns(&key(), &request(), &Stop::never(), &mut turns)
+        .unwrap();
+    assert_eq!(answer.text, r#"{"subject": "a recorded answer"}"#);
+    // Both turns are paid and recorded; the second must answer.
+    assert_eq!(turns.answered.len(), 2);
+    let sent = openai.transport().sent();
+    assert_eq!(sent[1].body["tool_choice"], "none");
+    // A read turn has the answer's room too, so it may answer at once.
+    assert_eq!(sent[0].body["max_output_tokens"], 8_000);
+}
+
+#[test]
+fn a_run_whose_answer_was_kept_returns_it_and_sends_nothing() {
+    let first = analyst(&["video-answer"], Arc::new(StandInReader::default()));
+    let mut turns = Followed::default();
+    first
+        .analyse_in_turns(&key(), &request(), &Stop::never(), &mut turns)
+        .unwrap();
+    let again = analyst(&[], Arc::new(StandInReader::default()));
+    let mut resumed = Followed {
+        kept: turns.last_kept.clone(),
+        ..Followed::default()
+    };
+    let answer = again
+        .analyse_in_turns(&key(), &request(), &Stop::never(), &mut resumed)
+        .unwrap();
+    assert_eq!(answer.text, r#"{"subject": "a recorded answer"}"#);
+    assert_eq!(answer.usage, Metered::default());
+    assert!(again.transport().sent().is_empty());
+    assert!(resumed.sending.is_empty());
 }

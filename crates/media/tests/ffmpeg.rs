@@ -2536,6 +2536,20 @@ fn a_copy_s_frames_and_sound_are_read_through_a_pipe() {
         assert_eq!(&frame.jpeg[frame.jpeg.len() - 2..], &[0xFF, 0xD9]);
     }
 
+    // A start between the copy's frames, at its full rate: one frame per
+    // time asked, none dropped at the start.
+    let between = FramesRead {
+        start: secs(0.3),
+        end: secs(1.3),
+        fps: 2.0,
+        width: 96,
+        height: 54,
+        crop: None,
+    };
+    let frames = ffmpeg.read_frames(&copy, &between).unwrap();
+    assert_eq!(frames.len(), between.times().len());
+    assert_eq!(frames[0].at, secs(0.3));
+
     let sound = ffmpeg.read_sound(&copy, secs(1.0), secs(2.0)).unwrap();
     assert_eq!(&sound[..4], b"RIFF");
     let samples = sound.len() - 44;

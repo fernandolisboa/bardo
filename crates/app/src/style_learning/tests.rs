@@ -2653,3 +2653,23 @@ fn a_learning_keeps_the_analyst_it_was_queued_with() {
     assert_eq!(h.openai_analyst.requests().len(), 1);
     assert!(h.analyst.requests().is_empty());
 }
+
+#[test]
+fn a_project_s_own_openai_key_pays_for_its_files_analysis() {
+    let h = Harness::new();
+    let mut app = h.start();
+    with_openai_analysis(&mut app);
+    let files = Videos::new();
+    let space = project(&app, "Space");
+    app.save_project_key(space, Provider::OpenAi, "sk-proj-test-key-space")
+        .unwrap();
+    app.remove_provider_key(Provider::OpenAi).unwrap();
+    let own = app
+        .create_learned_style(Some(space), style_draft("Own"))
+        .unwrap();
+    done(&app, add(&app, own.id, &files.file(&h, "a.mp4", 60)));
+    assert_eq!(
+        *h.openai_analyst.keys.lock().unwrap(),
+        ["sk-proj-test-key-space"]
+    );
+}
