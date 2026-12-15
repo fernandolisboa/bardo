@@ -300,6 +300,7 @@ fn seed_channel(bardo: &Bardo) -> anyhow::Result<Value> {
             style: Default::default(),
             clip_fit: Default::default(),
             stretch_limit: Default::default(),
+            clip_drafts: false,
             research_depth: None,
             finish: bardo_domain::Finish::None,
             graphics: None,
