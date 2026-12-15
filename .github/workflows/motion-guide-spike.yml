@@ -92,9 +92,11 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then
             powershell -NoProfile -Command "(Get-CimInstance Win32_Processor).Name; (Get-CimInstance Win32_VideoController).Name" | tee machine.txt
             ls -l $D/target/release/motion-guide-probe.exe $D/cpp/gpu/Guide.dll $D/cpp/gpu/film.exe $D/cpp/cpu/Guide.dll $D/cpp/cpu/film.exe | tee sizes.txt
+            vs=$("/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe" -latest -property installationPath | tr -d '\r')
+            dumpbin=$(find "$vs/VC/Tools/MSVC" -path '*Hostx64/x64/dumpbin.exe' 2>/dev/null | head -1 || true)
             for f in $D/cpp/gpu/Guide.dll $D/cpp/gpu/film.exe $D/target/release/motion-guide-probe.exe; do
-              echo "== $f imports"; dumpbin_path=$(ls "/c/Program Files/Microsoft Visual Studio/2022/Enterprise/VC/Tools/MSVC/"*/bin/Hostx64/x64/dumpbin.exe 2>/dev/null | head -1)
-              [ -n "$dumpbin_path" ] && "$dumpbin_path" //nologo //dependents "$f" | grep -i "\.dll" || true
+              echo "== $f imports"
+              if [ -n "$dumpbin" ]; then "$dumpbin" -nologo -dependents "$f" | grep -i "\.dll" || true; fi
             done | tee -a sizes.txt
           else
             grep -m1 'model name' /proc/cpuinfo | tee machine.txt

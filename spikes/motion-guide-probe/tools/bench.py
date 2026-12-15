@@ -26,7 +26,7 @@ def renderer_cmd(a, kind, scene, first, count, pss="guide", size=(1920, 1080)):
         if a.fallback and kind == "rust-gpu":
             cmd.append("--fallback")
         return cmd, env, None
-    folder = Path(a.cpp_gpu if kind == "cpp-gpu" else a.cpp_cpu)
+    folder = Path(a.cpp_gpu if kind == "cpp-gpu" else a.cpp_cpu).resolve()
     exe = folder / ("film.exe" if os.name == "nt" else "film")
     layer, clean = PASSES[pss]
     return [str(exe), str(first), str(count), str(layer), str(clean)], env, str(folder)
