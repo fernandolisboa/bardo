@@ -1,0 +1,35 @@
+# Spike for issue #606: motion guides drawn from a JSON scene by two
+# renderers, the reference C++ engine (built by the motion-guide-spike
+# workflow with MSVC) and this Rust port of it (wgpu on the graphics card,
+# a CPU fallback). Not part of the app: it has its own workspace and lock
+# file so `cargo test` at the root never builds it. Results and the
+# recommendation: docs/spikes/motion-guides.md.
+[package]
+name = "motion-guide-probe"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.92"
+license = "UNLICENSED"
+publish = false
+
+[workspace]
+
+[dependencies]
+anyhow = "1"
+bytemuck = { version = "1", features = ["derive"] }
+pollster = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wgpu = "31"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+# Pixel loops and the ported shape builders read better indexed.
+needless_range_loop = "allow"
+too_many_arguments = "allow"
+
+[profile.release]
+debug = "line-tables-only"

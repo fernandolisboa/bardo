@@ -1,0 +1,129 @@
+name: Motion guide spike
+
+# Issue #606: builds both motion-guide renderers on the runners (the
+# reference C++ engine with MSVC, Direct3D 11 and its CPU fallback; the
+# Rust port with wgpu and its CPU fallback), renders the five JSON scenes
+# with each, and keeps the export times, the frame differences, the binary
+# sizes and the build times. Runs when the spike changes, or by hand.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - spikes/motion-guide-probe/**
+      - .github/workflows/motion-guide-spike.yml
+
+concurrency:
+  group: motion-guide-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  probe:
+    name: Probe (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      D: spikes/motion-guide-probe
+    steps:
+      - uses: actions/checkout@v4
+      # 1.99, not stable, as in ci.yml (Rust 1.100 and the Windows builds).
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99"
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            spikes/motion-guide-probe
+      - name: Fetch the pinned ffmpeg
+        run: cargo xtask fetch-ffmpeg
+      - name: A software Vulkan driver for wgpu (Linux has no graphics card)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q mesa-vulkan-drivers
+      - name: Check and test the Rust probe
+        working-directory: ${{ env.D }}
+        run: |
+          cargo fmt --check
+          cargo clippy --release --all-targets --locked -- -D warnings
+          cargo test --release --locked
+      - name: Build the Rust probe (timed from nothing, then the cached build)
+        working-directory: ${{ env.D }}
+        run: |
+          start=$SECONDS
+          cargo build --release --locked --target-dir "$RUNNER_TEMP/clean-target"
+          echo "rust_probe_clean_seconds=$((SECONDS - start))" | tee -a ../../build-times.txt
+          start=$SECONDS
+          cargo build --release --locked
+          echo "rust_probe_rebuild_after_test_seconds=$((SECONDS - start))" | tee -a ../../build-times.txt
+      - name: Build the C++ engine and the JSON film with MSVC (timed)
+        if: runner.os == 'Windows'
+        shell: cmd
+        working-directory: ${{ env.D }}\cpp
+        run: |
+          for /f "usebackq tokens=*" %%A in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%A\VC\Auxiliary\Build\vcvars64.bat" >nul
+          mkdir gpu cpu
+          powershell -NoProfile -Command "$s=Get-Date; Push-Location gpu; cmd /c ..\engine\compile.cmd engine; if ($LASTEXITCODE) { exit 1 }; cmd /c ..\engine\compile.cmd film ..\film_json.cpp film; if ($LASTEXITCODE) { exit 1 }; Copy-Item ..\engine\preview.hlsl .; Pop-Location; $t='cpp_gpu_seconds=' + ((Get-Date)-$s).TotalSeconds; Write-Output $t; Add-Content -Encoding ascii ..\..\..\build-times.txt $t"
+          if errorlevel 1 exit /b 1
+          powershell -NoProfile -Command "$s=Get-Date; Push-Location cpu; cl /nologo /std:c++17 /O2 /fp:fast /EHsc /MD /W3 /LD /DBUILD_GUIDE ..\engine\cpu.cpp /Fo:cpu.obj /Fe:Guide.dll /link /IMPLIB:Guide.lib; if ($LASTEXITCODE) { exit 1 }; cmd /c ..\engine\compile.cmd film ..\film_json.cpp film; if ($LASTEXITCODE) { exit 1 }; Pop-Location; $t='cpp_cpu_seconds=' + ((Get-Date)-$s).TotalSeconds; Write-Output $t; Add-Content -Encoding ascii ..\..\..\build-times.txt $t"
+      - name: Build the C++ CPU engine and the JSON film with g++
+        if: runner.os == 'Linux'
+        working-directory: ${{ env.D }}/cpp
+        run: |
+          mkdir -p cpu
+          start=$SECONDS
+          g++ -O2 -std=c++17 -D'__declspec(x)=' -Iengine film_json.cpp engine/cpu.cpp -o cpu/film -lpthread
+          echo "cpp_cpu_seconds=$((SECONDS - start))" | tee -a ../../../build-times.txt
+      - name: Say which machine this is, and the sizes
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -NoProfile -Command "(Get-CimInstance Win32_Processor).Name; (Get-CimInstance Win32_VideoController).Name" | tee machine.txt
+            ls -l $D/target/release/motion-guide-probe.exe $D/cpp/gpu/Guide.dll $D/cpp/gpu/film.exe $D/cpp/cpu/Guide.dll $D/cpp/cpu/film.exe | tee sizes.txt
+            vs=$("/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe" -latest -property installationPath | tr -d '\r')
+            dumpbin=$(find "$vs/VC/Tools/MSVC" -path '*Hostx64/x64/dumpbin.exe' 2>/dev/null | head -1 || true)
+            for f in $D/cpp/gpu/Guide.dll $D/cpp/gpu/film.exe $D/target/release/motion-guide-probe.exe; do
+              echo "== $f imports"
+              if [ -n "$dumpbin" ]; then "$dumpbin" -nologo -dependents "$f" | grep -i "\.dll" || true; fi
+            done | tee -a sizes.txt
+          else
+            grep -m1 'model name' /proc/cpuinfo | tee machine.txt
+            ls -l $D/target/release/motion-guide-probe $D/cpp/cpu/film | tee sizes.txt
+          fi
+          nproc | tee -a machine.txt
+          cat build-times.txt
+      - name: Render, time and compare the five scenes
+        run: |
+          python -m pip install --quiet numpy
+          if [ "$RUNNER_OS" = Windows ]; then
+            FF=.ffmpeg/bin/ffmpeg.exe; EXT=.exe; CPP="--cpp-gpu $D/cpp/gpu --cpp-cpu $D/cpp/cpu"
+          else
+            FF=.ffmpeg/bin/ffmpeg; EXT=; CPP="--cpp-cpu $D/cpp/cpu"
+          fi
+          python $D/tools/bench.py --probe $D/target/release/motion-guide-probe$EXT --ffmpeg $FF $CPP \
+            --scenes $D/scenes --out results --runs 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: motion-guide-results-${{ runner.os }}
+          path: |
+            results/report.json
+            results/frames/
+            results/mp4/*-rust-gpu-1920x1080.mp4
+            results/mp4/*-cpp-gpu-1920x1080.mp4
+            machine.txt
+            sizes.txt
+            build-times.txt
+          retention-days: 30
