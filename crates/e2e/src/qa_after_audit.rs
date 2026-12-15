@@ -75,17 +75,24 @@ struct Check {
 struct Cassette {
     id: String,
     call: String,
-    method: Option<String>,
-    host: Option<String>,
-    path: Option<String>,
-    #[serde(rename = "match", default)]
-    matching: Vec<String>,
     auth: Option<String>,
-    seeds: Vec<String>,
     player: String,
     origin: String,
     capture: bool,
     why_not_captured: Option<String>,
+    step: Vec<Step>,
+}
+
+/// One request of a cassette and the answer it gets, in playing order.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Step {
+    method: Option<String>,
+    host: Option<String>,
+    path: Option<String>,
+    #[serde(rename = "match")]
+    matching: Option<Vec<String>>,
+    seed: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -137,8 +144,10 @@ fn number(id: &str) -> (u32, u32) {
 }
 
 /// Every choice the code offers that came after the audit, by the ids the
-/// file uses. A new variant in one of these enums fails the test until
-/// the file covers it.
+/// file uses. A new text, research or transcription provider, or a new
+/// route, fails the test until the file covers it. Pictures, music and
+/// narration are listed by hand: their providers are not enums of the
+/// domain, so a new one there needs a line here.
 fn offered_choices() -> BTreeSet<String> {
     let mut ids = BTreeSet::new();
     for provider in TextProvider::ALL {
@@ -244,13 +253,41 @@ fn check_ids_are_new_unique_and_named() {
             );
         }
         // As the catalog's guard will hold it: a real-account check has a
-        // journey for the app's side unless it is marked network-only.
+        // journey for the app's side unless it is marked network-only, and
+        // only a real-account check is network-only.
         if check.route == "real-account" {
-            assert!(check.network_only || check.ticket != 543, "{}", check.id);
+            assert!(
+                check.network_only || [535, 538].contains(&check.ticket),
+                "{}: a real-account check needs a journey or network_only",
+                check.id
+            );
         }
+        assert!(
+            !check.network_only || check.route == "real-account",
+            "{}: network_only on a {} check",
+            check.id,
+            check.route
+        );
+        // A check that waits on an issue says so in its words.
         if let Some(issue) = check.waits_on {
-            assert!(issue > 0, "{}", check.id);
+            assert!(
+                check.text.contains(&format!("#{issue}")),
+                "{}: waits on #{issue} but does not say so",
+                check.id
+            );
         }
+    }
+    // New numbers run without a hole from the first free one.
+    for (session, first) in FIRST_NEW {
+        let mut steps: Vec<u32> = checks
+            .keys()
+            .map(|id| number(id))
+            .filter(|(s, _)| *s == session)
+            .map(|(_, step)| step)
+            .collect();
+        steps.sort_unstable();
+        let expected: Vec<u32> = (first..).take(steps.len()).collect();
+        assert_eq!(steps, expected, "S{session} numbers have a hole");
     }
     // Every check is some choice's, and every id a choice names exists.
     let named: BTreeSet<&str> = coverage
@@ -335,75 +372,99 @@ fn cassettes_are_seeded_from_fixtures_that_exist() {
         "two cassettes share an id"
     );
     for cassette in &coverage.cassette {
-        assert!(!cassette.call.is_empty(), "{}", cassette.id);
-        assert!(!cassette.seeds.is_empty(), "{}: no seed", cassette.id);
-        for seed in &cassette.seeds {
-            assert!(
-                fixtures.join(seed).exists(),
-                "{}: {seed} is missing",
-                cassette.id
-            );
-        }
+        let id = &cassette.id;
+        assert!(!cassette.call.is_empty(), "{id}");
+        assert!(!cassette.step.is_empty(), "{id}: no step");
         assert!(
             ["written", "captured"].contains(&cassette.origin.as_str()),
-            "{}: origin",
-            cassette.id
+            "{id}: origin"
         );
-        match cassette.player.as_str() {
-            "transport" => {
-                assert!(
-                    cassette.method.is_some() && cassette.host.is_some() && cassette.path.is_some(),
-                    "{}: a replayed request needs its method, host and path",
-                    cassette.id
-                );
-                assert!(cassette.path.as_deref().is_some_and(|p| p.starts_with('/')));
+        for step in &cassette.step {
+            let seed = &step.seed;
+            assert!(fixtures.join(seed).exists(), "{id}: {seed} is missing");
+            match cassette.player.as_str() {
+                "transport" => check_replayed(id, step),
+                "stand-in" => assert!(
+                    step.method.is_none()
+                        && step.host.is_none()
+                        && step.path.is_none()
+                        && step.matching.is_none(),
+                    "{id}: a stand-in plays no request of the replay transport"
+                ),
+                other => panic!("{id}: player {other}"),
             }
-            "stand-in" => assert!(cassette.host.is_none(), "{}", cassette.id),
-            other => panic!("{}: player {other}", cassette.id),
         }
         if let Some(auth) = &cassette.auth {
-            assert_eq!(auth, "plan", "{}", cassette.id);
+            assert_eq!(auth, "plan", "{id}: auth");
         }
-        assert!(
-            cassette.matching.iter().all(|m| !m.is_empty()),
-            "{}",
-            cassette.id
-        );
         // Plans are never captured: a runner signs in to nobody's plan.
         if cassette.player == "stand-in" || cassette.auth.is_some() {
-            assert!(
-                !cassette.capture,
-                "{}: a plan is never captured",
-                cassette.id
-            );
+            assert!(!cassette.capture, "{id}: a plan is never captured");
         }
         assert_eq!(
             cassette.why_not_captured.is_some(),
             !cassette.capture,
-            "{}: say why it is not captured, and only then",
-            cassette.id
+            "{id}: say why it is not captured, and only then"
         );
     }
-    for choice in &coverage.choice {
-        for id in &choice.cassettes {
-            assert!(
-                ids.contains(id.as_str()),
-                "{}: {id} is not defined",
-                choice.id
-            );
-        }
+    let played: BTreeSet<&str> = coverage
+        .choice
+        .iter()
+        .flat_map(|c| c.cassettes.iter().map(String::as_str))
+        .collect();
+    for id in &played {
+        assert!(
+            ids.contains(id),
+            "{id} is named by a choice but not defined"
+        );
     }
+    for id in &ids {
+        assert!(played.contains(id), "{id} is played by no choice");
+    }
+}
+
+/// A request the replay transport matches: its method, host, path and the
+/// fields that decide its answer.
+fn check_replayed(id: &str, step: &Step) {
+    let seed = &step.seed;
+    let method = step.method.as_deref().unwrap_or_default();
+    assert!(
+        ["GET", "POST", "PUT", "DELETE"].contains(&method),
+        "{id}: {seed}: method"
+    );
+    assert!(
+        step.host.as_deref().is_some_and(|h| !h.is_empty()),
+        "{id}: {seed}: host"
+    );
+    assert!(
+        step.path.as_deref().is_some_and(|p| p.starts_with('/')),
+        "{id}: {seed}: path"
+    );
+    let matching = step
+        .matching
+        .as_deref()
+        .unwrap_or_else(|| panic!("{id}: {seed}: say what the match reads"));
+    assert!(
+        matching.iter().all(|m| !m.is_empty()),
+        "{id}: {seed}: match"
+    );
 }
 
 #[test]
 fn the_capture_run_records_every_cassette_it_captures_once() {
     let coverage = coverage();
+    let defined: BTreeSet<&str> = coverage.cassette.iter().map(|c| c.id.as_str()).collect();
     let mut recorded: BTreeMap<&str, usize> = BTreeMap::new();
     for row in &coverage.capture {
         assert!(!row.what.is_empty(), "{}", row.group);
         let [low, high] = row.estimate_usd;
         assert!(low > 0.0 && low <= high, "{}: estimate", row.what);
         for id in &row.cassettes {
+            assert!(
+                defined.contains(id.as_str()),
+                "{}: {id} is not a cassette",
+                row.what
+            );
             *recorded.entry(id.as_str()).or_default() += 1;
         }
     }
@@ -412,10 +473,6 @@ fn the_capture_run_records_every_cassette_it_captures_once() {
         let expected = usize::from(cassette.capture);
         assert_eq!(times, expected, "{} in the capture run", cassette.id);
     }
-    assert_eq!(
-        recorded.len(),
-        recorded.values().filter(|n| **n == 1).count()
-    );
 }
 
 #[test]
@@ -465,8 +522,14 @@ fn secret_shapes_and_placeholders_match_their_samples() {
     for shape in &coverage.secret_shape {
         let pattern = regex::Regex::new(&shape.pattern).expect("the shape compiles");
         assert!(pattern.is_match(&shape.sample), "{}", shape.name);
-        // A word of prose or a fixture's placeholder is not a secret.
-        assert!(!pattern.is_match("sk-proj-test"), "{}", shape.name);
+        // Prose, and the short made-up keys of the tests, are not secrets.
+        for prose in [
+            "a risk-management-framework-for-teams is not a key",
+            "sk-proj-test",
+            "The eyJ prefix starts a JWT.",
+        ] {
+            assert!(!pattern.is_match(prose), "{}: {prose}", shape.name);
+        }
     }
     for placeholder in &coverage.placeholder {
         let pattern = regex::Regex::new(&placeholder.pattern).expect("the pattern compiles");
@@ -475,6 +538,9 @@ fn secret_shapes_and_placeholders_match_their_samples() {
             "{}",
             placeholder.name
         );
+        for prose in ["profiles/abcdef123", "news_0123456789abcdef0123"] {
+            assert!(!pattern.is_match(prose), "{}: {prose}", placeholder.name);
+        }
         assert!(
             !pattern.is_match(&placeholder.placeholder),
             "{}: the placeholder would be replaced again",
