@@ -1165,10 +1165,6 @@ pub const CLIPS: Tour = {
             at_stage(AT, "review", control(Control::ClipReview))
                 .missing(SCENE)
                 .learn(PAGE, "review"),
-            // A draft first, and its final (#604).
-            at_stage(AT, "drafts", control(Control::ClipDrafts))
-                .missing(SCENE)
-                .learn(PAGE, "drafts"),
             // A clip that starts from the scene before (#446).
             at_stage(AT, "follow-on", control(Control::ClipFollowOn))
                 .missing(SCENE)

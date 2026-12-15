@@ -3840,11 +3840,7 @@ body = "Each scene uses the channel's video model unless you pick another one fo
 
 [tour.clips.review]
 title = "Review a new clip"
-body = "A new clip waits beside the current one; play it before you use it. A scene without a clip keeps its still image, and Use the still image goes back to it. In an ad, a scene of the product in use is animated once you checked its picture, and its clip plays in the cut once you checked that the product stays the same."
-
-[tour.clips.drafts]
-title = "Draft first, then the final"
-body = "When the channel asks for drafts, a model that offers them makes the scene's clip at 480p first, for a fraction of the price. Once you like it, Make the final turns that draft into the full clip, by the model's own finishing or an upscale, never a new generation. Full resolution instead makes a new full clip and says so. Costs lists drafts and finals apart."
+body = "A new clip waits beside the current one; play it before you use it. A scene without a clip keeps its still image, and Use the still image goes back to it. In an ad, a scene of the product in use is animated once you checked its picture, and its clip plays in the cut once you checked that the product stays the same. A draft is marked Draft; Make the final turns it into the full clip, never a new generation."
 
 [tour.clips.follow-on]
 title = "Start from the previous scene"

@@ -3839,11 +3839,7 @@ body = "Cada cena usa o modelo de vídeo do canal, a menos que você escolha out
 
 [tour.clips.review]
 title = "Revise um novo clipe"
-body = "Um novo clipe espera ao lado do atual; reproduza-o antes de usar. Uma cena sem clipe fica com a imagem parada, e Usar a imagem parada volta para ela. Num anúncio, uma cena do produto em uso é animada depois que você confere a imagem dela, e o clipe entra no corte depois que você confere que o produto continua igual."
-
-[tour.clips.drafts]
-title = "Rascunho primeiro, depois o final"
-body = "Quando o canal pede rascunhos, um modelo que os oferece faz o clipe da cena primeiro em 480p, por uma fração do preço. Quando você gostar, Fazer o final transforma esse rascunho no clipe completo, pelo acabamento do próprio modelo ou por um upscale, nunca por uma nova geração. Resolução completa em vez disso faz um novo clipe completo e avisa. Custos lista rascunhos e finais separados."
+body = "Um novo clipe espera ao lado do atual; reproduza-o antes de usar. Uma cena sem clipe fica com a imagem parada, e Usar a imagem parada volta para ela. Num anúncio, uma cena do produto em uso é animada depois que você confere a imagem dela, e o clipe entra no corte depois que você confere que o produto continua igual. Um rascunho é marcado como Rascunho; Fazer o final o transforma no clipe completo, nunca numa nova geração."
 
 [tour.clips.follow-on]
 title = "Começar da cena anterior"
