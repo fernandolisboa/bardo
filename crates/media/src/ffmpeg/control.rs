@@ -36,7 +36,8 @@ pub struct ControlOutput {
 
 /// Frames going into a video: RGBA, or RGB for a motion guide.
 pub trait FrameSink: Send {
-    /// One frame: four bytes a pixel, rows top to bottom.
+    /// One frame, rows top to bottom: four bytes a pixel (RGBA), or three
+    /// for a motion guide's writer (RGB).
     fn write(&mut self, frame: &[u8]) -> Result<(), MediaError>;
     /// Finishes the file; until then it is not at its path.
     fn finish(self: Box<Self>) -> Result<(), MediaError>;

@@ -3,7 +3,7 @@
 //! into the project's folder as a contact sheet (PNG) and a silent MP4 at
 //! the video's frame size. Free: no key, budget or consent. A job never
 //! changes renderer: one that is not on this computer fails the job with
-//! that reason. A stopped job leaves no MP4; one picked up again after
+//! that reason. A stopped or failed job leaves neither file; one picked up again after
 //! the app closed starts over, unless both files are already there.
 
 use std::collections::BTreeMap;
@@ -238,7 +238,7 @@ impl MotionGuideHandler {
             from: 0.05,
             share: 0.95,
         };
-        match export_guide(
+        let drawn = export_guide(
             renderer.as_ref(),
             self.media.as_ref(),
             &guide,
@@ -246,7 +246,12 @@ impl MotionGuideHandler {
             size,
             &destination,
             &monitor,
-        ) {
+        );
+        if drawn.is_err() {
+            // A guide is its sheet and its MP4: neither stays alone.
+            let _ = self.files.remove(project, &payload.sheet);
+        }
+        match drawn {
             Ok(device) => Ok(Drawn::By(device)),
             Err(GuideError::Cancelled) => Ok(Drawn::Stopped),
             Err(error) => Err(failed(error)),
@@ -444,5 +449,6 @@ mod tests {
         let job = finished(&app, held.job);
         assert_eq!(job.state(), JobState::Cancelled);
         assert!(!h.files.exists(project, &held.file));
+        assert!(!h.files.exists(project, &held.sheet));
     }
 }

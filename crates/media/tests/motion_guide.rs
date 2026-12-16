@@ -160,3 +160,50 @@ fn a_contact_sheet_saves_as_a_picture() {
     assert_eq!(read.dimensions(), (sheet.width, sheet.height));
     assert_eq!(read.as_raw(), &sheet.rgb);
 }
+
+#[test]
+fn a_guide_video_past_the_encoders_pixels_is_refused_before_drawing() {
+    let guide = MotionGuide::parse(STARTER).unwrap();
+    let dir = scratch("too-big");
+    let clip = dir.join("guide.mp4");
+    let error = export_guide(
+        &RustGuide::processor(),
+        &BundledFfmpeg::new(),
+        &guide,
+        GuidePass::Guide,
+        (4096, 4096),
+        &clip,
+        &(),
+    )
+    .unwrap_err();
+    assert!(matches!(error, GuideError::Size(_)), "{error}");
+    assert!(!clip.exists());
+}
+
+#[test]
+fn the_largest_guide_video_the_encoder_takes_is_encoded() {
+    let guide = MotionGuide::parse(STARTER).unwrap();
+    let media = BundledFfmpeg::new();
+    let encoder = media.encoders().unwrap().for_drawn_clips().unwrap();
+    let dir = scratch("largest");
+    for size in [(4096, 2304), (2304, 4096)] {
+        let clip = dir.join(format!("guide-{}.mp4", size.0));
+        let mut writer = media
+            .guide_writer(&clip, size, guide.fps(), encoder)
+            .unwrap();
+        RustGuide::processor()
+            .draw(
+                &guide,
+                GuidePass::Guide,
+                size.0,
+                size.1,
+                0..2,
+                &(),
+                &mut |f| writer.write(f),
+            )
+            .unwrap();
+        writer.finish().unwrap();
+        let video = media.probe(&clip).unwrap().video.expect("a picture");
+        assert_eq!((video.width, video.height), size);
+    }
+}

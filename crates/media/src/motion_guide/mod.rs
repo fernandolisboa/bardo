@@ -26,6 +26,10 @@ use crate::ffmpeg::{MediaError, Monitor};
 pub const MIN_GUIDE_SIDE: u32 = 16;
 /// The largest side of a guide's picture, in pixels.
 pub const MAX_GUIDE_SIDE: u32 = 4096;
+/// The most pixels a frame of a guide's MP4 has: OpenH264, the encoder
+/// drawn clips use, refuses more (4096 × 2304 fits, 4096 × 4096 does
+/// not). The renderers draw larger pictures; only the MP4 is held to it.
+pub const MAX_GUIDE_VIDEO_PIXELS: u64 = 9_437_184;
 /// The longest side of one picture of a contact sheet.
 pub const SHEET_TILE: u32 = 640;
 /// Pictures a row of a contact sheet holds.
@@ -265,8 +269,9 @@ fn sample_error(error: bardo_domain::MotionGuideError) -> GuideError {
 
 /// Frame `k` of `frames` is drawn by worker `k % threads`, each with its
 /// own raster, and read from the workers in turn: frames come out in
-/// order, and no worker runs more than two frames ahead. Stopping drops
-/// the channels, which ends the workers.
+/// order, and no worker holds more than two frames ahead (one waiting,
+/// one being handed over). Stopping drops the channels, which ends the
+/// workers.
 fn draw_on_processor(
     guide: &MotionGuide,
     pass: GuidePass,
@@ -286,7 +291,7 @@ fn draw_on_processor(
     std::thread::scope(|scope| {
         let mut channels = Vec::with_capacity(threads);
         for worker in 0..threads {
-            let (send, receive) = mpsc::sync_channel::<Result<Vec<u8>, GuideError>>(2);
+            let (send, receive) = mpsc::sync_channel::<Result<Vec<u8>, GuideError>>(1);
             channels.push(receive);
             let first = frames.start;
             scope.spawn(move || {
@@ -337,7 +342,7 @@ fn draw_on_card(
     std::thread::scope(|scope| {
         let mut channels = Vec::with_capacity(threads);
         for worker in 0..threads {
-            let (send, receive) = mpsc::sync_channel(2);
+            let (send, receive) = mpsc::sync_channel(1);
             channels.push(receive);
             let first = frames.start;
             scope.spawn(move || {
@@ -382,6 +387,13 @@ pub fn export_guide(
     monitor: &dyn Monitor,
 ) -> Result<GuideDevice, GuideError> {
     check_guide_size(size.0, size.1)?;
+    if u64::from(size.0) * u64::from(size.1) > MAX_GUIDE_VIDEO_PIXELS {
+        return Err(GuideError::Size(format!(
+            "a guide's video has at most {MAX_GUIDE_VIDEO_PIXELS} pixels a frame \
+             (4096 × 2304), not {} × {}",
+            size.0, size.1
+        )));
+    }
     let encoder = media.encoders()?.for_drawn_clips()?;
     let mut writer = media.guide_writer(destination, size, guide.fps(), encoder)?;
     let device = renderer.draw(
@@ -486,6 +498,13 @@ pub fn contact_sheet(
         };
         renderer.draw(guide, pass, tw, th, start..start + 1, &tile, &mut |frame| {
             let row = tw as usize * 3;
+            if frame.len() != row * th as usize {
+                return Err(MediaError::Parse(format!(
+                    "a frame of {} bytes, expected {}",
+                    frame.len(),
+                    row * th as usize
+                )));
+            }
             for y in 0..th as usize {
                 let at = ((y0 as usize + y) * width as usize + x0 as usize) * 3;
                 rgb[at..at + row].copy_from_slice(&frame[y * row..][..row]);

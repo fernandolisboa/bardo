@@ -67,6 +67,14 @@ fn constant_bytes(c: &Constants, shadow: u32) -> Vec<u8> {
     out
 }
 
+/// The device's first reported trouble, as an error.
+fn check(trouble: &Trouble) -> Result<()> {
+    match trouble.lock().unwrap_or_else(|e| e.into_inner()).take() {
+        Some(error) => Err(GpuError(error)),
+        None => Ok(()),
+    }
+}
+
 /// What wgpu offers: the adapter it would draw with, before any device.
 pub(super) struct Adapter {
     adapter: wgpu::Adapter,
@@ -120,7 +128,12 @@ pub(super) struct Gpu {
     ring: Vec<Slot>,
     next: usize,
     staging: Vec<u8>,
+    /// What the device reported outside any call's result (out of memory,
+    /// a lost device): wgpu's default for it is a panic.
+    trouble: Trouble,
 }
+
+type Trouble = std::sync::Arc<std::sync::Mutex<Option<String>>>;
 
 /// Frames kept in flight, as the reference's four staging textures.
 const RING: usize = 4;
@@ -142,6 +155,12 @@ impl Gpu {
             ..Default::default()
         }))
         .map_err(|e| fail("no device", e))?;
+        let trouble = Trouble::default();
+        let report = std::sync::Arc::clone(&trouble);
+        device.on_uncaptured_error(std::sync::Arc::new(move |error: wgpu::Error| {
+            let mut slot = report.lock().unwrap_or_else(|e| e.into_inner());
+            slot.get_or_insert_with(|| error.to_string());
+        }));
         let size = wgpu::Extent3d {
             width,
             height,
@@ -269,6 +288,7 @@ impl Gpu {
                 pending: None,
             })
             .collect();
+        check(&trouble)?;
         Ok(Gpu {
             color_view: color.create_view(&Default::default()),
             depth_view: depth.create_view(&Default::default()),
@@ -288,6 +308,7 @@ impl Gpu {
             ring,
             next: 0,
             staging: Vec::new(),
+            trouble,
         })
     }
 
@@ -393,6 +414,7 @@ impl Gpu {
         );
         self.staging = staging;
         let index = self.queue.submit([enc.finish()]);
+        check(&self.trouble)?;
         let (tx, rx) = std::sync::mpsc::channel();
         self.ring[slot]
             .buffer
@@ -428,6 +450,7 @@ impl Gpu {
                 timeout: None,
             })
             .map_err(|e| fail("waiting for the frame", e))?;
+        check(&self.trouble)?;
         mapped
             .recv()
             .map_err(|e| fail("the frame was never mapped", e))?
