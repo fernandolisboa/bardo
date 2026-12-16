@@ -55,6 +55,10 @@ const POLL: Duration = Duration::from_millis(100);
 /// Frames read ahead of the sink at most: the engine keeps four in flight.
 const AHEAD: usize = 4;
 
+/// How long a film that has written every frame has to exit before it is
+/// ended: its frames are all in, so the run counts as drawn.
+const GRACE: Duration = Duration::from_secs(5);
+
 /// What drew a guide.
 // TODO(#622): shared with the Rust renderer's port in `motion_guide`; the
 // slice that merges second keeps one copy.
@@ -155,6 +159,9 @@ impl CppGuide {
 
     /// The engine in `dir`: the builds whose files are all there.
     pub fn in_dir(dir: &Path) -> Result<CppGuide, GuideError> {
+        // Absolute: the film starts in its own folder, so a relative path
+        // would be read from there.
+        let dir = &std::path::absolute(dir).unwrap_or_else(|_| dir.to_path_buf());
         let engines: Vec<CppEngine> = CppEngine::ALL
             .into_iter()
             .filter(|engine| {
@@ -190,7 +197,9 @@ impl CppGuide {
     /// each to `sink`, in order: RGB, three bytes a pixel, rows top to
     /// bottom. Direct3D 11 draws it; when that build cannot start (no
     /// usable device), the processor does. A run that fails after its
-    /// first frame is an error, never drawn again.
+    /// first frame, or that the film refuses, is an error, never drawn
+    /// again. The processor build draws the Rust CPU path's bytes; Direct3D
+    /// 11 differs from them only on triangle edges (spike #606).
     #[allow(clippy::too_many_arguments)]
     pub fn draw(
         &self,
@@ -298,16 +307,23 @@ impl CppGuide {
             }
         }
 
-        // A film that hangs after its frames is still cancelled.
+        // A film that hangs after its frames is still cancelled, and one
+        // that wrote them all is ended after a grace period.
+        let waiting = std::time::Instant::now();
         let status = loop {
             match child.0.try_wait() {
-                Ok(Some(status)) => break status,
+                Ok(Some(status)) => break Some(status),
                 Ok(None) if monitor.should_stop() => {
                     return Err(Run::Failed(GuideError::Cancelled));
                 }
+                Ok(None) if drawn == count && waiting.elapsed() > GRACE => break None,
                 Ok(None) => thread::sleep(Duration::from_millis(10)),
                 Err(error) => return Err(Run::Failed(MediaError::Io(error).into())),
             }
+        };
+        let Some(status) = status else {
+            // ChildGuard ends it; its frames are all in.
+            return Ok(device(engine, ""));
         };
         let log = stderr.join().unwrap_or_default();
         let tail = crate::ffmpeg::last_lines(&log, 5);
@@ -319,8 +335,17 @@ impl CppGuide {
         } else {
             format!("{status}: {tail}")
         };
-        if drawn == 0 {
+        // The film's own refusals (1: a frame or its range, 2: the scene)
+        // would come again from the other build: only a failure to start
+        // the engine (3: Direct3D setup, or the program not loading) lets
+        // the processor draw instead.
+        let refused = matches!(status.code(), Some(1 | 2));
+        if drawn == 0 && !refused {
             Err(Run::DidNotStart(why))
+        } else if drawn == 0 {
+            Err(Run::Failed(GuideError::Renderer(format!(
+                "the C++ engine refused the guide ({why})"
+            ))))
         } else {
             Err(Run::Failed(GuideError::Renderer(format!(
                 "the C++ engine stopped after {drawn} of {count} frames ({why})"

@@ -152,7 +152,7 @@ an accent that changed nothing shows as two that look the same.
 | S8.19 | Media | Proxies, renders and exports run with `%TEMP%` under a folder with accents and spaces. |
 | S9.03, S9.04, S9.13 | Media | Cancel during the second file keeps the first and leaves no partial file, Resume renders only the second; a render ended with Bardo resumes at the next start; Export is refused while a render runs. |
 | S9.08, S9.09, S9.12 | Media | The export package's folder and files; `metadata.txt` in UTF-8 with CRLF and the disclosure line; a title changed only in letter case keeps one video. |
-| S12.958 | Media | The installed C++ motion-guide engine draws a guide with Direct3D 11 (Windows' software device on the runner) and with the processor, every golden frame matching; asked for a tall guide it refuses, saying it draws 1920 × 1080 only. |
+| S12.958 | Media | The installed C++ motion-guide engine draws a guide with Direct3D 11 (Windows' software device on the runner) and with the processor; the processor's frames match the golden ones, Direct3D's differ from them only on edges; asked for a tall guide it refuses, saying it draws 1920 × 1080 only. |
 
 ## Running a script by hand
 

@@ -1,11 +1,13 @@
 //! `motion-guide-cpp` (#623): the installed C++ motion-guide engine, found
 //! beside the installed `bardo.exe` as Bardo finds it, draws the starter
-//! guide with each of its builds; the frames are held to the golden ones
-//! every renderer must draw. No Bardo opens.
+//! guide with each of its builds. The processor build is held to the
+//! golden frames (the Rust CPU path's bytes); Direct3D 11 to the processor's
+//! frames, which it may differ from only on triangle edges (spike #606).
+//! No Bardo opens.
 
 use anyhow::anyhow;
 use bardo_domain::{GuidePass, MotionGuide};
-use bardo_media::cpp_guide::{CppGuide, GuideDevice, HEIGHT, WIDTH};
+use bardo_media::cpp_guide::{CppEngine, CppGuide, GuideDevice, HEIGHT, WIDTH};
 use serde_json::{Value, json};
 
 const STARTER: &str = include_str!("../../domain/src/motion_guide/scenes/starter.json");
@@ -35,10 +37,17 @@ pub fn motion_guide_cpp() -> anyhow::Result<Value> {
             },
         )
         .collect();
+    // Every eighth frame of the processor's, kept to compare Direct3D's to.
+    let kept = |frame: usize| frame.is_multiple_of(8);
+    let mut reference: Vec<Vec<u8>> = Vec::new();
     let mut engines = Vec::new();
-    for engine in found.engines().to_vec() {
+    let mut order = found.engines().to_vec();
+    order.sort_by_key(|e| *e != CppEngine::Processor);
+    for engine in order {
         let one = found.clone().only(engine);
         let mut hashes = Vec::new();
+        let mut worst = (0.0f64, 0.0f64);
+        let mut compared = 0;
         let drawn = one.draw(
             &guide,
             GuidePass::Guide,
@@ -47,7 +56,17 @@ pub fn motion_guide_cpp() -> anyhow::Result<Value> {
             0..guide.frames(),
             &(),
             &mut |frame| {
+                let index = hashes.len();
                 hashes.push(format!("{:016x}", fnv(frame)));
+                if kept(index) {
+                    if engine == CppEngine::Processor {
+                        reference.push(frame.to_vec());
+                    } else if let Some(cpu) = reference.get(index / 8) {
+                        let (mean, off) = difference(cpu, frame);
+                        worst = (worst.0.max(mean), worst.1.max(off));
+                        compared += 1;
+                    }
+                }
                 Ok(())
             },
         );
@@ -66,6 +85,9 @@ pub fn motion_guide_cpp() -> anyhow::Result<Value> {
             "frames": hashes.len(),
             "golden": golden.len(),
             "matching": matching,
+            "compared": compared,
+            "mean_difference": worst.0,
+            "pixels_off": worst.1,
         }));
     }
     let tall = found
@@ -80,4 +102,24 @@ pub fn motion_guide_cpp() -> anyhow::Result<Value> {
         "engines": engines,
         "tall": tall,
     }))
+}
+
+/// Mean absolute difference per byte (of 255), and the share of pixels with
+/// a channel off by more than 8.
+fn difference(a: &[u8], b: &[u8]) -> (f64, f64) {
+    let mut sum = 0u64;
+    let mut off = 0u64;
+    for (p, q) in a.chunks_exact(3).zip(b.chunks_exact(3)) {
+        let mut any = false;
+        for (x, y) in p.iter().zip(q) {
+            let d = x.abs_diff(*y);
+            sum += u64::from(d);
+            any |= d > 8;
+        }
+        off += u64::from(any);
+    }
+    (
+        sum as f64 / a.len() as f64,
+        off as f64 / (a.len() / 3) as f64,
+    )
 }

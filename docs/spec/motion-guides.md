@@ -60,7 +60,7 @@ Give the video model the scene's camera, lens, blocking and cut timing as a pict
 - **Its two builds.** Direct3D 11 draws; when it cannot start (no frame came), the processor build draws instead: a choice inside this renderer, as the Rust renderer's CPU path is. A run that fails after its first frame is an error, never drawn again.
 - **Size.** 1920 × 1080 only: any other size is refused with that reason before anything starts.
 - **`cycle`.** `film_json.cpp` reads `cycle` as the domain's sampler does.
-- **Same bytes.** `crates/media/tests/fixtures/motion-guide-golden.txt` holds frames of the spike's scenes from the Rust CPU path; Windows CI holds both C++ builds to them (`BARDO_REQUIRE_MOTION_GUIDE`), and the Windows end-to-end Media job holds the installed engine to them (S12.958).
+- **Same bytes.** `crates/media/tests/fixtures/motion-guide-golden.txt` holds frames of the spike's scenes from the Rust CPU path. Windows CI holds the C++ processor build to them byte for byte (`BARDO_REQUIRE_MOTION_GUIDE`) and the Direct3D 11 build to the processor's frames within the spike's edge differences (mean under 0.02 of 255, under 0.1 % of pixels off by more than 8); the Windows end-to-end Media job holds the installed engine to the same (S12.958). As in the spike, only the CPU paths of both renderers draw the same bytes; Direct3D 11 matches the Rust wgpu path.
 
 ## Not in this work
 

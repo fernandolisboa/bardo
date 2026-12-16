@@ -7,6 +7,10 @@
 //! - `fail-start.txt`: printed on stderr, then it exits with 3 before any
 //!   frame, as the Direct3D engine does without a usable device;
 //! - `fail-after.txt`: a number of frames written before it exits with 1;
+//! - `refuse.txt`: printed on stderr, then it exits with 2 before any
+//!   frame, as the film does with a scene it cannot read;
+//! - `hang.txt`: after its frames it waits that many milliseconds before
+//!   it exits;
 //! - `slow.txt`: milliseconds to wait before each frame;
 //! - `adapter.txt`: printed after "Hardware adapter: " on stderr.
 //!
@@ -65,6 +69,10 @@ fn main() {
         eprintln!("{}", message.trim());
         std::process::exit(3);
     }
+    if let Some(message) = read("refuse.txt") {
+        eprintln!("{}", message.trim());
+        std::process::exit(2);
+    }
     let number = |i: usize| -> u32 { args.get(i).and_then(|a| a.parse().ok()).unwrap_or(0) };
     let (first, count) = (number(0), number(1));
     let fail_after: Option<u32> = read("fail-after.txt").and_then(|n| n.trim().parse().ok());
@@ -88,4 +96,7 @@ fn main() {
         }
     }
     let _ = out.flush();
+    if let Some(ms) = read("hang.txt").and_then(|ms| ms.trim().parse().ok()) {
+        std::thread::sleep(Duration::from_millis(ms));
+    }
 }

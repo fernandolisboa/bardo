@@ -523,10 +523,11 @@ impl MotionGuide {
         })
     }
 
-    /// The guide as JSON of [`MOTION_GUIDE_FORMAT`], read back by
-    /// [`MotionGuide::parse`] as this same guide: what the C++ engine's
-    /// film reads (#623). Left-out values are written as `null`, which
-    /// both readers take as left out.
+    /// The guide as JSON of [`MOTION_GUIDE_FORMAT`]: what the C++
+    /// engine's film reads (#623). It reads back as this same guide (with
+    /// its defaults written out, so it can be longer than the text the
+    /// model wrote). Left-out values are written as `null`, which both
+    /// readers take as left out.
     pub fn to_json(&self) -> String {
         serde_json::to_string(&self.scene).expect("a guide's fields are plain data")
     }

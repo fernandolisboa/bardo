@@ -242,6 +242,78 @@ fn both_engines_failing_to_start_says_why() {
 }
 
 #[test]
+fn a_guide_the_film_refuses_is_not_drawn_again() {
+    let temp = tempfile::tempdir().unwrap();
+    engine(
+        temp.path(),
+        CppEngine::Direct3D11,
+        &[("refuse.txt", "Scene -: expected a number")],
+    );
+    let cpu = engine(temp.path(), CppEngine::Processor, &[]);
+    let (result, _) = draw(
+        temp.path(),
+        &starter(),
+        GuidePass::Guide,
+        0..2,
+        &Watch::default(),
+    );
+    match result.unwrap_err() {
+        GuideError::Renderer(text) => assert!(text.contains("expected a number"), "{text}"),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(log(&cpu, "args.txt"), None, "the processor was not started");
+}
+
+#[test]
+fn a_film_that_lingers_after_its_frames_is_ended() {
+    let temp = tempfile::tempdir().unwrap();
+    engine(temp.path(), CppEngine::Direct3D11, &[("hang.txt", "60000")]);
+    let started = std::time::Instant::now();
+    let (result, seen) = draw(
+        temp.path(),
+        &starter(),
+        GuidePass::Guide,
+        0..2,
+        &Watch::default(),
+    );
+    assert!(matches!(result, Ok(GuideDevice::Gpu(_))), "{result:?}");
+    assert_eq!(seen, [0, 1]);
+    assert!(started.elapsed() < std::time::Duration::from_secs(20));
+}
+
+#[test]
+fn a_relative_folder_still_starts_the_film() {
+    let temp = tempfile::tempdir().unwrap();
+    engine(temp.path(), CppEngine::Processor, &[]);
+    let here = std::env::current_dir().unwrap();
+    let relative = pathdiff(temp.path(), &here);
+    let (result, seen) = draw(
+        &relative,
+        &starter(),
+        GuidePass::Guide,
+        0..1,
+        &Watch::default(),
+    );
+    assert_eq!(result.unwrap(), GuideDevice::Cpu);
+    assert_eq!(seen, [0]);
+}
+
+/// `to` written relative to `from`, through `..` as far as needed.
+fn pathdiff(to: &Path, from: &Path) -> PathBuf {
+    let to: Vec<_> = to.components().collect();
+    let from: Vec<_> = from.components().collect();
+    let common = to.iter().zip(&from).take_while(|(a, b)| a == b).count();
+    let mut out = PathBuf::new();
+    for _ in common..from.len() {
+        out.push("..");
+    }
+    for c in &to[common..] {
+        out.push(c);
+    }
+    out
+}
+
+#[test]
 fn cancel_stops_the_engine_between_frames() {
     let temp = tempfile::tempdir().unwrap();
     engine(temp.path(), CppEngine::Direct3D11, &[("slow.txt", "300")]);
@@ -356,12 +428,14 @@ fn built_engine() -> Option<PathBuf> {
 }
 
 #[test]
-fn every_engine_draws_the_golden_frames() {
+fn the_processor_build_draws_the_golden_frames() {
+    // The Rust CPU path's bytes (spike #606: the C++ processor engine drew
+    // them byte for byte, with MSVC and with g++).
     let Some(dir) = built_engine() else { return };
     let golden = include_str!("fixtures/motion-guide-golden.txt");
-    let cpp = CppGuide::in_dir(&dir).unwrap();
     let mut checked = 0;
-    for engine in cpp.engines().to_vec() {
+    {
+        let engine = CppEngine::Processor;
         let one = CppGuide::in_dir(&dir).unwrap().only(engine);
         let mut wrong = Vec::new();
         for line in golden.lines().filter(|l| !l.starts_with('#')) {
@@ -398,6 +472,83 @@ fn every_engine_draws_the_golden_frames() {
         );
     }
     assert!(checked > 0);
+}
+
+#[test]
+fn direct3d_differs_from_the_processor_only_on_edges() {
+    // Spike #606: between the CPU and GPU paths the mean difference was
+    // under 0.005 of 255, and at most 0.03 % of a frame's pixels were off
+    // by more than 8, all on triangle edges. Held here with some margin,
+    // wherever Direct3D 11 starts (the runner's software device included).
+    let Some(dir) = built_engine() else { return };
+    let cpp = CppGuide::in_dir(&dir).unwrap();
+    if !cpp.engines().contains(&CppEngine::Direct3D11) {
+        assert!(
+            std::env::var_os("BARDO_REQUIRE_MOTION_GUIDE").is_none() || !cfg!(windows),
+            "Windows CI builds the Direct3D 11 engine"
+        );
+        return;
+    }
+    for name in ["starter", "walk-door", "fog-reveal"] {
+        let guide = MotionGuide::parse(scene(name)).unwrap();
+        let frames = 0..guide.frames().min(48);
+        let mut cpu = Vec::new();
+        cpp.clone()
+            .only(CppEngine::Processor)
+            .draw(
+                &guide,
+                GuidePass::Guide,
+                WIDTH,
+                HEIGHT,
+                frames.clone(),
+                &(),
+                &mut |f| {
+                    cpu.push(f.to_vec());
+                    Ok(())
+                },
+            )
+            .unwrap();
+        let mut i = 0;
+        let mut worst = (0.0f64, 0.0f64);
+        cpp.clone()
+            .only(CppEngine::Direct3D11)
+            .draw(
+                &guide,
+                GuidePass::Guide,
+                WIDTH,
+                HEIGHT,
+                frames,
+                &(),
+                &mut |f| {
+                    let (mean, off) = difference(&cpu[i], f);
+                    worst = (worst.0.max(mean), worst.1.max(off));
+                    i += 1;
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(i, cpu.len());
+        assert!(
+            worst.0 < 0.02 && worst.1 < 0.001,
+            "{name}: mean difference {:.4} of 255, {:.4} % of pixels off by more than 8",
+            worst.0,
+            worst.1 * 100.0
+        );
+    }
+}
+
+/// Mean absolute difference per byte, and the share of pixels with a
+/// channel off by more than 8.
+fn difference(a: &[u8], b: &[u8]) -> (f64, f64) {
+    let mut sum = 0u64;
+    let mut off = 0u64;
+    for (p, q) in a.chunks_exact(3).zip(b.chunks_exact(3)) {
+        let d: Vec<u8> = p.iter().zip(q).map(|(x, y)| x.abs_diff(*y)).collect();
+        sum += d.iter().map(|x| u64::from(*x)).sum::<u64>();
+        off += u64::from(d.iter().any(|x| *x > 8));
+    }
+    let pixels = (a.len() / 3) as f64;
+    (sum as f64 / a.len() as f64, off as f64 / pixels)
 }
 
 #[test]

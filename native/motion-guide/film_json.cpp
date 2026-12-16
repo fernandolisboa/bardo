@@ -4,7 +4,7 @@
 // (scene.hpp). The MOTION_GUIDE_SCENE environment variable names the file,
 // or is `-` for standard input, which is how Bardo sends it. Bardo writes
 // the scene from a guide its checks passed (`MotionGuide` in
-// crates/domain): this parser is small and trusting (no \u escapes, no
+// crates/domain): this parser is small and trusting (no
 // trailing-garbage check), and a malformed scene only stops the run.
 // Evaluation mirrors crates/domain/src/motion_guide/sample.rs step for
 // step, `cycle` included, so both renderers see the same triangles in the
@@ -45,10 +45,33 @@ struct Parser {
     void ws() { while (i < s.size() && strchr(" \t\r\n", s[i])) i++; }
     char peek() { ws(); if (i >= s.size()) throw runtime_error("unexpected end of JSON"); return s[i]; }
     void expect(char c) { if (peek() != c) throw runtime_error(string("expected ") + c); i++; }
+    // One escape after its backslash, as serde_json writes them; \u as
+    // UTF-8, so names stay as distinct as Bardo's checks saw them.
+    void escape(string& out) {
+        const char e = s.at(i++);
+        switch (e) {
+        case 'n': out += '\n'; return;
+        case 't': out += '\t'; return;
+        case 'r': out += '\r'; return;
+        case 'b': out += '\b'; return;
+        case 'f': out += '\f'; return;
+        case 'u': break;
+        default: out += e; return;
+        }
+        unsigned code = unsigned(stoul(s.substr(i, 4), nullptr, 16)); i += 4;
+        if (code >= 0xD800 && code < 0xDC00 && s.compare(i, 2, "\\u") == 0) {
+            const unsigned low = unsigned(stoul(s.substr(i + 2, 4), nullptr, 16));
+            if (low >= 0xDC00 && low < 0xE000) { code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00); i += 6; }
+        }
+        if (code < 0x80) out += char(code);
+        else if (code < 0x800) { out += char(0xC0 | code >> 6); out += char(0x80 | (code & 0x3F)); }
+        else if (code < 0x10000) { out += char(0xE0 | code >> 12); out += char(0x80 | (code >> 6 & 0x3F)); out += char(0x80 | (code & 0x3F)); }
+        else { out += char(0xF0 | code >> 18); out += char(0x80 | (code >> 12 & 0x3F)); out += char(0x80 | (code >> 6 & 0x3F)); out += char(0x80 | (code & 0x3F)); }
+    }
     string str() {
         expect('"'); string out;
         while (i < s.size() && s[i] != '"') {
-            if (s[i] == '\\') { i++; char e = s.at(i); out += e == 'n' ? '\n' : e == 't' ? '\t' : e; i++; }
+            if (s[i] == '\\') { i++; escape(out); }
             else out += s[i++];
         }
         expect('"'); return out;

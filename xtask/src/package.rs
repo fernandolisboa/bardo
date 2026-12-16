@@ -89,8 +89,14 @@ pub fn package(workspace: &Path, options: &Options) -> anyhow::Result<()> {
     crate::models::fetch(workspace, Some(models_dir.clone()))?;
     let models = crate::models::Manifest::read(workspace)?;
     // The C++ engine is built with MSVC: Windows only (issue #623).
+    // `--no-build` keeps a complete earlier build.
     let motion_guide = if cfg!(windows) {
-        Some(crate::motion_guide::build(workspace)?)
+        let built = workspace.join(crate::motion_guide::OUT_DIR);
+        if options.no_build && crate::motion_guide::check(&built).is_ok() {
+            Some(built)
+        } else {
+            Some(crate::motion_guide::build(workspace)?)
+        }
     } else {
         None
     };
