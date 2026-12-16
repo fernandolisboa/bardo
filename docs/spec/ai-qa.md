@@ -1,6 +1,6 @@
 # AI QA spec: the regression pass on Windows CI, judged from its evidence
 
-- Status: Proposed. Defaults chosen on 2026-12-12; each ticket may revisit its own details before it starts.
+- Status: Proposed. Defaults chosen on 2026-12-12, revised on 2026-12-16 (computer use beside the driver, the golden video, Bardo's own videos kept); each ticket may revisit its own details before it starts.
 - Date: 2026-12-12
 - Replaces: the manual regression pass #226 (sessions #227 to #240) and the classification on #166, once its own pass has run
 - Builds on: the Windows end-to-end workflow (`.github/workflows/windows-e2e.yml`, `e2e/README.md`), the `bardo-e2e` harness, the showcase walk and `check-shots`, the recorded fixtures of `crates/ai`, `crates/publish` and `crates/banks`, the HTTP `Transport` seam (`bardo_ai::http`), GPUI's AccessKit tree
@@ -101,6 +101,28 @@ The **runner** (`crates/e2e/qa-runner`, a .NET 8 console app, built and run only
 
 The first ticket is a **spike** that settles this on `windows-latest`: how many of the controls on the eight busiest places appear in the tree with a usable name, whether `SendInput` and the GPUI window agree under WARP, and how long a 30-step journey takes. If the tree is too thin, the fix is in Bardo (ids, roles and names on the kit's controls), which also serves screen reader users; the spike lists what is missing.
 
+### Computer use beside the driver
+
+A computer-use agent (a model that looks at screenshots and answers with mouse and keyboard actions) needs no accessibility tree, which is the driver's main risk. It does not replace the scripted driver for the whole pass:
+
+| | Scripted driver (FlaUI) | Computer use for every check |
+| --- | --- | --- |
+| Cost per full pass | Nothing (public repository runners) | About US$ 150–300 with Claude Sonnet 5.5 or GPT-6.2 Sol, US$ 300–600 with Claude Opus 5.5 |
+| Same journey, same result | Yes | No: an agent may take another path or stop elsewhere |
+| Runs on every pull request after the pass | Yes | No: the cost repeats on each run |
+| Runner time | Minutes per session | About 12 hours, in shards (about 9,000 steps of a few seconds) |
+| Depends on the accessibility tree | Yes (fallback: bounds the QA build reports) | No |
+
+The estimate assumes about 1,250 checks with an app side, about six actions each plus a fifth more for retries, and per step a 1024 × 768 screenshot (about 1,050 input tokens), the toolset (about 4,500 tokens, cached), the last three screenshots and the journey's brief, at the providers' list prices on 2026-12-15 (Claude Sonnet 5.5 and GPT-6.2 Sol US$ 2 / 10 per million tokens, Claude Opus 5.5 US$ 4 / 20). Running two providers on every check doubles it.
+
+So computer use has three jobs beside the driver:
+
+1. **Pilot in the spike (ticket 1).** The same three journeys and ten planted defects are run by Claude's computer use and by OpenAI's, at about US$ 5–10 in all. The spike reports, per provider, steps that reached their goal, defects noticed, time and cost; the better one becomes the pass's computer-use provider. Public benchmarks (OSWorld-Verified) put the two within a few points of each other and their sources disagree, so the choice is measured on Bardo, not read from a table.
+2. **Fallback where the tree is thin.** A place the spike finds unreachable through UI Automation, and that the QA build's bounds do not cover, is driven by the chosen agent; its steps are recorded and kept as evidence like any journey's.
+3. **The exploratory agent** (below), after the first pass.
+
+Claude's computer use can draw on the monthly API credits a Claude Max or Ultra plan includes, through the linked Console organization's key in the `qa-capture` environment; OpenAI's is paid from OpenAI credits.
+
 ### Journeys
 
 A **journey** is a TOML file of steps: go to a place, act (click, type, press, drag, pick), wait for a state, and **record evidence for a check** (`evidence = "S12.682"`). Journeys are grouped by session and place, start from a seed, and run in a fixed order inside one job so a later journey can use what an earlier one made, the way the manual sessions did.
@@ -150,11 +172,21 @@ Estimated cost of one capture run, from `crates/app/data/rates.toml` (each provi
 | YouTube Data and Analytics, media banks, GitHub releases | Search, stats, bank search and downloads, release feed | Free |
 | BytePlus ModelArk | One 4-second take | About US$ 4, but needs a US$ 30 credit top-up; **left out** unless credit is already there (its fixtures stay written) |
 | Live-judgment extras | The calls the *live-judgment* checks make on top: a full 10-minute plan and narration, 5 minutes of music, a few more clips to judge cast and look variety | US$ 5–10 |
-| **One capture run** | | **About US$ 15–25** |
+| The golden video | A 45-second Short end to end, plus its pt-BR narration | US$ 5–8 |
+| **One capture run** | | **About US$ 20–33** |
 
 Providers added since the audit add to this estimate: see *Providers added after the audit* below.
 
 A recapture runs only when a provider changes or a cassette is missing. A **release smoke** (one call per provider a release touched, about US$ 2–4) is possible later; it is not part of this plan.
+
+### The golden video
+
+The journeys render and export with stand-in media, so they show that Bardo makes a video, not what a real one looks like. The capture run therefore also makes one **golden video**: the same fixed brief every time, end to end with real providers, so successive runs can be watched side by side.
+
+- **Brief** (`e2e/qa/golden-video.toml`): a 45-second Short, 9:16, en-US, about the 1943 copper penny, the one-cent coin worth up to US$ 1 million (money and collectibles, a high-CPM, evergreen niche; facts and myths for the dossier; public-domain mint and coin pictures from the media banks mixed with generated scenes). It uses a narrator from the persona library, a learned style, music and the render and export of the release. The same project's narration is also made in pt-BR (narration only, about US$ 0.20) to hear the second language.
+- **Defaults on the first run:** the providers Bardo picks by default for each stage; a later run may set the brief to another provider to compare.
+- **Cost:** about US$ 5–8 (script, plan and dossier on Claude; about 8 pictures; 45 seconds of clips at 720p with up to one retake each; narration and 45 seconds of music).
+- **Kept:** the final MP4, its export package and the project's cost breakdown, for 90 days as a workflow artifact, then handed to the project's owner; reviewers judge it like a *live-judgment* check (does it follow its brief, its style and the guide's promises).
 
 ### Evidence
 
@@ -171,6 +203,7 @@ What is kept, and where:
 | --- | --- | --- |
 | Every pack of a run, under a neutral name (no harness verdict in names or folders) | 14 days | Workflow artifact, retention 14 days |
 | Packs of failed or disputed checks, after the review | 90 days | Re-uploaded by a small job the coordinator starts with the verdict file; linked from the bug issue |
+| Every video Bardo itself renders or exports during the pass (stand-in media), and the golden video | 90 days | Workflow artifact `bardo-videos`, apart from the evidence; the golden video is also handed to the project's owner |
 | Whole-journey videos | Until the review ends | Inside the 14-day artifact; the coordinator deletes the run's artifact once the failures are re-uploaded |
 | Verdict table (check, verdicts, reviewers' one-line reasons, links) | For good | A comment on the tracking issue and `docs/qa/pass-YYYY-MM.md` |
 
@@ -205,7 +238,7 @@ Both lists name, item by item, the old check ids they cover (the candidates are 
 
 ### An optional exploratory agent
 
-Beside the scripted journeys, an agent can explore: a Claude computer-use loop on the runner, given a place and its guide page, trying for about 25 steps to find something wrong a script would not look for, with every screenshot kept as evidence for the same reviewers. It needs an Anthropic key in the `qa-capture` environment and costs per step (about 1,000 tokens a screenshot at 1024 × 768, plus the context; Anthropic's published prices, US$ 2 / 10 per million tokens for Claude Sonnet 5.5 and US$ 4 / 20 for Claude Opus 5.5): **about US$ 15 per full round of 40 places with Claude Sonnet 5.5, about US$ 30 with Claude Opus 5.5**. It is not part of the first pass; it can follow it.
+Beside the scripted journeys, an agent can explore: the computer-use provider the spike chose, in a loop on the runner, given a place and its guide page, trying for about 25 steps to find something wrong a script would not look for, with every screenshot kept as evidence for the same reviewers. It needs an Anthropic key in the `qa-capture` environment and costs per step (about 1,000 tokens a screenshot at 1024 × 768, plus the context; Anthropic's published prices, US$ 2 / 10 per million tokens for Claude Sonnet 5.5 and US$ 4 / 20 for Claude Opus 5.5): **about US$ 15 per full round of 40 places with Claude Sonnet 5.5, about US$ 30 with Claude Opus 5.5**. It is not part of the first pass; it can follow it.
 
 ### Providers added after the audit
 
@@ -251,6 +284,7 @@ The audit counted the providers Bardo called on 2026-12-12. Work that adds a pro
 - Every `journey` and `capture` check has a journey; every journey runs green on recordings on `windows-latest`; every `live-judgment` check has a verdict from the capture run's evidence.
 - Reviewers pass calibration (at least 90% of planted defects caught, at most 5% false failures).
 - One full pass ran: every check routed to a journey, the capture run or live judgment has a verdict, and every check left to a person is on the live or hardware list; every failure has a bug issue with its pictures; the verdict table is on the tracking issue and in `docs/qa/`.
+- The golden video was made from its brief, judged, and kept with Bardo's own videos for 90 days.
 - The manual remainder is two lists of about 45 items in all, each naming the old ids it covers.
 - #226 to #240 and #166 are closed, each with a link to the verdict table; #207 is closed as not planned.
 
@@ -258,7 +292,7 @@ The audit counted the providers Bardo called on 2026-12-12. Work that adds a pro
 
 In order; each is one pull request unless it says otherwise.
 
-1. **Spike: drive the GPUI window through UI Automation on a Windows runner.** FlaUI from .NET 8 against the showcase build: tree coverage on eight busy places, `SendInput` under WARP, a 30-step journey's time (to size shards), screen recording, and whether the runner's desktop can be made larger than 1024 × 768. Report in `docs/spikes/ui-automation.md`.
+1. **Spike: drive the GPUI window through UI Automation on a Windows runner.** FlaUI from .NET 8 against the showcase build: tree coverage on eight busy places, `SendInput` under WARP, a 30-step journey's time (to size shards), screen recording, and whether the runner's desktop can be made larger than 1024 × 768; and the computer-use pilot (Claude and OpenAI on the same three journeys and ten planted defects, about US$ 5–10, needing both keys in the `qa-capture` environment). Report in `docs/spikes/ui-automation.md`.
 2. **Accessible names and roles for every kit control** (only if the spike finds gaps): ids, roles and names where the tree lacks them; a `ui` test that walks the tree of each place and fails on an unnamed interactive node.
 3. **Replay transport and cassettes:** list every outgoing path (the `UreqTransport` call sites, the banks' `Wire`, the updater) and route them through one chooser; `qa-replay` feature, cassette format, matching, unmatched-request failure, seeded from the existing fixtures with *captured* or *written* marked; the release build test.
 4. **Check catalog:** `e2e/qa/checks.toml` from the audit, the 166 rewrites and new ids, the guard test, and the new rule for slices (checks go to the catalog). The session issues get a pointer comment.
@@ -270,7 +304,7 @@ In order; each is one pull request unless it says otherwise.
 10. **Journeys: publishing, app side** (sessions 5, 6 and 10 on recorded network answers).
 11. **Journeys: setup, update, backup and close-out** (sessions 1 and 13, joining the installer and app jobs).
 12. **Journeys: performance capture without a graphics card** (session 14's processor parts).
-13. **Capture run:** `qa-capture.yml`, the environment, placeholders and the secret gate, the cassette pull request, contract-check issues, evidence for the *live-judgment* checks. Built early, run with the pass; needs the keys.
+13. **Capture run:** `qa-capture.yml`, the golden video and its brief, the environment, placeholders and the secret gate, the cassette pull request, contract-check issues, evidence for the *live-judgment* checks. Built early, run with the pass; needs the keys.
 14. **Reviewer protocol and calibration:** the pack format reviewers read, `docs/qa/reviewer.md` and `docs/qa/coordinator.md`, the verdict file, the `qa-plant` build and its planted defects, the calibration run.
 15. **The pass:** run, review, file bugs, write the verdict table, close the regression issues.
 16. **The manual remainder:** the hardware list and the live-network list on the tracking issue.

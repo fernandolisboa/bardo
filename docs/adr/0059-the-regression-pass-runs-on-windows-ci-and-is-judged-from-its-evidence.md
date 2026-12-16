@@ -23,12 +23,14 @@ A person's own computer is not an option for automated tests.
 4. **Real calls happen in an approved capture run.** Keys live in a GitHub environment that only a manually started run on `main` can use, after a person approves it. The run records each kind of call once, replaces keys and signed links with placeholders, uploads nothing a secret gate finds a key in, and doubles as a contract check against the written fixtures. Checks about how a provider really behaves are judged from this run's evidence.
 5. **Reviewers judge evidence, not code.** Two reviewers who see only the check, its pictures and video (and a file the user could open, where the check is about one) and the guide page decide pass, fail or can't tell; the harness's readings and verdict are kept from them and compared afterwards. Reviewers must catch planted defects before their verdicts close checks.
 6. **Only failure evidence is kept.** A run's evidence expires after 14 days; failures are kept 90 days, linked from their bug. The verdict table is the lasting record.
-7. **What needs a person or hardware is a short list.** Graphics card, Windows display scaling, monitors, sound, sleep, providers' consoles and what only a live network shows stay manual, in two lists of about 45 items that name the old checks they cover.
+7. **Computer use complements the driver; it does not replace it.** A computer-use agent drives the places the accessibility tree cannot reach and explores after the pass; its provider (Claude or OpenAI) is chosen by a pilot on Bardo's own journeys and planted defects in the spike. Running it on every check would cost about US$ 150–300 per pass, give different paths on each run and could not run on every pull request.
+8. **Every capture run makes the golden video.** One fixed brief (a 45-second Short) is made end to end with real providers, judged like a live-judgment check and kept, with every video Bardo renders or exports in the pass, for 90 days.
+9. **What needs a person or hardware is a short list.** Graphics card, Windows display scaling, monitors, sound, sleep, providers' consoles and what only a live network shows stay manual, in two lists of about 45 items that name the old checks they cover.
 
 ## Consequences
 
 - The manual pass shrinks from 1,455 checks to about 45 items, and a full pass can run again for each release at no runner or storage cost (public repository).
-- Provider spend for testing becomes one capture run of about US$ 15–25, instead of US$ 20–30 per manual pass; a recapture is needed only when a provider changes.
+- Provider spend for testing becomes one capture run of about US$ 20–33 (with the golden video), instead of US$ 20–30 per manual pass; a recapture is needed only when a provider changes.
 - Journeys depend on the accessibility tree: controls without an id, role or name must get one, which also serves screen reader users. The spike measures how much that is.
 - A QA build exists beside the showcase build; both are kept out of releases by tests.
 - Screens that change after a journey is written break that journey; the journeys are written after the redesign's last slice to keep that small, and once the pass has run the journeys run on every pull request, so a slice that changes a place fixes its journeys in the same pull request.
