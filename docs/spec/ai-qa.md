@@ -1,6 +1,6 @@
 # AI QA spec: the regression pass on Windows CI, judged from its evidence
 
-- Status: Proposed. Defaults chosen on 2026-12-12, revised on 2026-12-16 (computer use beside the driver, the golden video, Bardo's own videos kept); each ticket may revisit its own details before it starts.
+- Status: Accepted on 2026-12-16. Defaults chosen on 2026-12-12, revised on 2026-12-16 (computer use beside the driver, the golden video, Bardo's own videos kept); each ticket may revisit its own details before it starts.
 - Date: 2026-12-12
 - Replaces: the manual regression pass #226 (sessions #227 to #240) and the classification on #166, once its own pass has run
 - Builds on: the Windows end-to-end workflow (`.github/workflows/windows-e2e.yml`, `e2e/README.md`), the `bardo-e2e` harness, the showcase walk and `check-shots`, the recorded fixtures of `crates/ai`, `crates/publish` and `crates/banks`, the HTTP `Transport` seam (`bardo_ai::http`), GPUI's AccessKit tree

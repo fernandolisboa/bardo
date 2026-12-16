@@ -1,6 +1,6 @@
 # ADR-0059: The regression pass runs on Windows CI and is judged from its evidence
 
-- Status: Proposed
+- Status: Accepted (2026-12-16)
 - Date: 2026-12-12
 - Spec: `docs/spec/ai-qa.md`
 - Audit: `docs/qa/regression-audit-2026-12.md`
