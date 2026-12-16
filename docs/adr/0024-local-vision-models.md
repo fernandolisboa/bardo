@@ -27,3 +27,7 @@ Performance capture (#186) analyses each take on the computer: a face mesh for M
 - A new model or version is a new conversion, a new mirror release and a manifest change. tf2onnx's output is not byte-for-byte reproducible, so the mirrored files, not a re-conversion, are the pinned artifact.
 - MediaPipe's mesh leaves the eyes and mouth open and stops at the brows: the Mesh control video (#191) must cover those too before it can promise that no frame shows the performer's face.
 - Depth Anything V2 Base/Large and Video Depth Anything Base/Large (CC-BY-NC) stay out, and so does Video Depth Anything at its native 518 lines (it does not fit in memory on a CPU).
+
+## Amendment (2026-12, #257)
+
+The pin moves to `=2.0.0-rc.15` (ONNX Runtime 1.31.0). Rust 1.100 nests each build script's output folder one level deeper, and rc.12's `copy-dylibs` step then looked for the profile folder in the wrong place and failed every Windows build; rc.15 finds it under both layouts, so the Windows workflows build on stable Rust again. rc.15 asks for an ONNX Runtime environment when a session is built: the `vision` crate holds one for the whole process. Everything else in this decision stands.

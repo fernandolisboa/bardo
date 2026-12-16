@@ -1383,10 +1383,19 @@ pub(crate) mod tests {
 
     /// A capture of two takes, imported.
     pub(crate) fn imported(s: &Setup) -> (VideoProjectId, Capture) {
+        imported_at_rate(s, None)
+    }
+
+    /// As [`imported`], recorded at `rate` frames a second where given.
+    pub(crate) fn imported_at_rate(
+        s: &Setup,
+        rate: Option<(u32, u32)>,
+    ) -> (VideoProjectId, Capture) {
         // 600 ms a character: long enough for two takes.
         *s.h.aligner.step.lock().unwrap() = Some(Duration::from_millis(600));
         let project = project(&s.app);
-        let (_, capture, _) = s.imported_at(project.id, CaptureVoiceChoice::Persona, SIZE);
+        let (_, capture, _) =
+            s.imported_at_rate(project.id, CaptureVoiceChoice::Persona, SIZE, rate);
         assert_eq!(capture.takes.as_slice().len(), 2);
         (project.id, capture)
     }

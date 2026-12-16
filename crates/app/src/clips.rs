@@ -3516,7 +3516,7 @@ impl Bardo {
     /// provider that edits clips and has a key saved, at the resolution of
     /// the scene's model when that provider edits at it, for a clip that
     /// provider takes (its length, its shape read from the file). `None`
-    /// when it cannot be edited.
+    /// when it cannot be edited, a draft included.
     pub(crate) fn clip_edit_plan(
         &self,
         project: &VideoProject,
@@ -3526,10 +3526,11 @@ impl Bardo {
         let scene = plan.scene(index)?;
         // The product in use is never edited: its picture was checked. A
         // composed or found scene has no clip of its own to edit (#444).
-        let Some(clip) = scene
-            .clip()
-            .filter(|_| !scene.shows_product_in_use() && !scene.is_undrawn())
-        else {
+        // A draft is not edited either (#617): the edit would be a
+        // low-resolution clip with no final, so its final is made first.
+        let Some(clip) = scene.clip().filter(|clip| {
+            !scene.shows_product_in_use() && !scene.is_undrawn() && !clip.is_draft()
+        }) else {
             return Ok(None);
         };
         let Some((generator, editing)) = self.clips.iter().find_map(|generator| {
@@ -4211,6 +4212,60 @@ mod tests {
             app.finish_scene_draft(project.id, 0, BudgetConsent::Ask),
             Err(SceneError::NoDraftFinal)
         ));
+    }
+
+    #[test]
+    fn a_draft_is_not_edited_until_its_final_is_the_scene_s_clip() {
+        let h = Harness::new();
+        h.clips.offer_drafts(false);
+        h.clips
+            .editing
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        channel_drafts(&app, &project, true);
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let plan = app.accept_scene_clip(project.id, 0).unwrap();
+        let draft = plan.scenes()[0].clip().unwrap().clone();
+        assert!(draft.is_draft());
+        clip_reads_as(&h, 1280, 720, draft.recorded());
+        // An edit would give a low-resolution clip with no final: the
+        // draft's final is made first.
+        assert!(matches!(
+            app.edit_scene_clip(
+                project.id,
+                0,
+                "Make the cup white",
+                BudgetConsent::Confirmed
+            ),
+            Err(SceneError::ClipNotEditable)
+        ));
+        assert!(h.clips.edits().is_empty());
+
+        done(
+            &app,
+            app.finish_scene_draft(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let plan = app.accept_scene_clip(project.id, 0).unwrap();
+        let fin = plan.scenes()[0].clip().unwrap().clone();
+        assert!(!fin.is_draft());
+        clip_reads_as(&h, 1280, 720, fin.recorded());
+        done(
+            &app,
+            app.edit_scene_clip(
+                project.id,
+                0,
+                "Make the cup white",
+                BudgetConsent::Confirmed,
+            )
+            .unwrap(),
+        );
+        assert_eq!(h.clips.edits().len(), 1, "the final is edited");
     }
 
     #[test]

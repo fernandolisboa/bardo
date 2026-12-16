@@ -259,6 +259,7 @@ mod tests {
             max_length: Duration::from_secs(30),
             max_video_bytes: 100_000_000,
             max_image_bytes: 10_000_000,
+            video_limits: None,
         }
     }
 

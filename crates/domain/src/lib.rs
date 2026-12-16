@@ -629,7 +629,8 @@ pub use take_analysis::{
 };
 pub use take_model::{
     DEFAULT_TAKE_CAP, MIN_TAKE_CAP, StagedFile, TEST_TAKE_LENGTH, TakeDone, TakeGenerator,
-    TakeInput, TakeModel, TakeRequest, TakeSpend, TakeStatus, TakeStep, TakeTier, take_model_of,
+    TakeInput, TakeModel, TakeRequest, TakeSpend, TakeStatus, TakeStep, TakeTier, VideoLimitBreach,
+    VideoLimits, take_model_of,
 };
 pub use template::{
     MissingValue, RenderedPrompt, TemplateBody, TemplateField, TemplateFieldError, TemplateKind,
