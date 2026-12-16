@@ -7,7 +7,8 @@ lists them (`EMBEDDED_FONTS`).
 
 | Files | Family name | From | Used by |
 | --- | --- | --- | --- |
-| `Geist-*.ttf`, `GeistMono-*.ttf` | Geist, Geist Mono | The Geist project | Bancada, and its figures |
+| `Geist-*.ttf` | Geist | The Geist project | Bancada |
+| `GeistTabular-*.ttf` | Geist Tabular | The same two files, changed as below | Bancada's figures |
 | `JetBrainsMono-*.ttf` | JetBrains Mono | The JetBrains Mono project | The terminal themes |
 | `Barlow-*.ttf` | Barlow | `ofl/barlow` in the google/fonts repository, commit `659809eda7ec80537c26fcc286990c183a71dab0` | Palco |
 | `BarlowTitling-*.ttf` | Barlow Titling | `ofl/barlowcondensed` in the same repository and commit | Palco's heading, title and display |
@@ -85,4 +86,46 @@ for weight in ("Regular", "SemiBold"):
             text = text.replace("InstrumentSans", "InstrumentSansTabular")
             record.string = text
     font.save(f"InstrumentSansTabular-{weight}.ttf")
+```
+
+## Geist Tabular
+
+Bancada's figures stand in columns, in the text's own face (#644): a
+monospace family inside proportional text leaves a gap each side of an
+amount's mark and changes face mid-line. Geist draws proportional figures
+unless the `tnum` feature is asked for, so the two files are Geist
+Regular and SemiBold with the ten figures mapped straight to their tabular
+glyphs (`zero.tf` to `nine.tf`, all that Geist's `tnum` replaces), and
+with their name tables rewritten (ids 1, 3, 4, 6 and 16) to the family
+"Geist Tabular". Nothing else changes. The license allows a modified
+version under another name; Geist reserves none.
+
+To make them again from the two files beside this one, with fontTools:
+
+```python
+from fontTools.ttLib import TTFont
+
+for weight in ("Regular", "SemiBold"):
+    font = TTFont(f"Geist-{weight}.ttf")
+    gsub = font["GSUB"].table
+    lookups = [
+        index
+        for record in gsub.FeatureList.FeatureRecord
+        if record.FeatureTag == "tnum"
+        for index in record.Feature.LookupListIndex
+    ]
+    tabular = {}
+    for index in lookups:
+        for subtable in gsub.LookupList.Lookup[index].SubTable:
+            tabular.update(subtable.mapping)
+    for table in font["cmap"].tables:
+        for code, glyph in list(table.cmap.items()):
+            if glyph in tabular:
+                table.cmap[code] = tabular[glyph]
+    for record in font["name"].names:
+        if record.nameID in (1, 4, 16):
+            record.string = record.toUnicode().replace("Geist", "Geist Tabular", 1)
+        elif record.nameID in (3, 6):
+            record.string = record.toUnicode().replace("Geist-", "GeistTabular-")
+    font.save(f"GeistTabular-{weight}.ttf")
 ```

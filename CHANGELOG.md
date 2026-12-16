@@ -24,6 +24,15 @@ installer, and its notes there are the section below.
   stays with ElevenLabs. The privacy policy (version 17) says what goes
   to Google for each.
 
+### Appearance
+
+- **Amounts in the text's face** (#644): Bancada draws prices, times and
+  counts in Geist with figures of one width, where it used Geist Mono, so
+  *US$ 47,25* no longer has a gap each side of its comma and a line like
+  *about US$ 0,01* keeps one face; columns of figures still line up. A
+  high contrast theme draws its figures in the Windows font, as its text.
+  Only the terminal themes, monospace throughout, keep a monospace face.
+
 ### Pictures
 
 - **Choose the picture model** (#573): **Picture model**, under *Who does

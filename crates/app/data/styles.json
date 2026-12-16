@@ -1,7 +1,7 @@
 {
   "bancada": {
     "family": "Geist",
-    "figures": "Geist Mono",
+    "figures": "Geist Tabular",
     "type": { "caption": 11, "body": 13, "heading": 15, "title": 18, "display": 24 },
     "density": {
       "compact": { "control": 24, "control_pad": 8, "row": 26, "row_miniature": 56, "panel": 12 },

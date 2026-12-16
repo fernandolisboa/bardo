@@ -58,7 +58,7 @@ As built (#404, #408): the panel is as drawn. The theme's select picks the theme
 
 ## 3. Bancada
 
-Drawn here in a dark base theme. Panels differ from the ground by tone; hairlines separate rows and panels; corners 5 (controls) and 8 (panels). Geist 13; figures, times and prices in Geist Mono.
+Drawn here in a dark base theme. Panels differ from the ground by tone; hairlines separate rows and panels; corners 5 (controls) and 8 (panels). Geist 13; figures, times and prices in Geist with figures of one width (*Geist Tabular*, #644).
 
 ### Overview
 

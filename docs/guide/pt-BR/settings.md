@@ -71,7 +71,7 @@ Dez temas de interface, cada um conferido quanto ao contraste do texto (o cartã
 | Alto contraste | Alto contraste claro, Alto contraste escuro |
 | Terminal | Ouro Negro, Latão, Fósforo (escuro), Fósforo Claro |
 
-Um tema claro ou escuro é só cores: a fonte e a forma dos cantos vêm do [estilo da interface](#interface-style) (a Bancada desenha em Geist, com os números em Geist Mono; o Palco em Barlow, com os títulos num corte condensado dela; o Caderno em Instrument Sans). Os temas de terminal desenham tudo numa fonte monoespaçada, com cantos retos, e os de alto contraste mantêm a fonte do Windows e contornos mais grossos, em qualquer estilo da interface. Os temas são cartões em duas fileiras, **Claro** e **Escuro** ([mostrar](bardo:show/settings/appearance#appearance-theme)): um clique faz de um tema o tema do modo dele, e ele aparece na hora quando esse é o modo à mostra. As setas andam entre os cartões, e Enter ou Espaço escolhe um.
+Um tema claro ou escuro é só cores: a fonte e a forma dos cantos vêm do [estilo da interface](#interface-style) (a Bancada desenha em Geist, com algarismos de uma só largura para que se alinhem; o Palco em Barlow, com os títulos num corte condensado dela; o Caderno em Instrument Sans). Os temas de terminal desenham tudo numa fonte monoespaçada, com cantos retos, e os de alto contraste mantêm a fonte do Windows e contornos mais grossos, em qualquer estilo da interface. Os temas são cartões em duas fileiras, **Claro** e **Escuro** ([mostrar](bardo:show/settings/appearance#appearance-theme)): um clique faz de um tema o tema do modo dele, e ele aparece na hora quando esse é o modo à mostra. As setas andam entre os cartões, e Enter ou Espaço escolhe um.
 
 <a id="accent"></a>
 ## Destaque
