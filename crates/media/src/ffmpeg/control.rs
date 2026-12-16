@@ -34,9 +34,10 @@ pub struct ControlOutput {
     pub keyframe_interval: u32,
 }
 
-/// RGBA frames going into a control video.
+/// Frames going into a video: RGBA, or RGB for a motion guide.
 pub trait FrameSink: Send {
-    /// One frame: four bytes a pixel, rows top to bottom.
+    /// One frame, rows top to bottom: four bytes a pixel (RGBA), or three
+    /// for a motion guide's writer (RGB).
     fn write(&mut self, frame: &[u8]) -> Result<(), MediaError>;
     /// Finishes the file; until then it is not at its path.
     fn finish(self: Box<Self>) -> Result<(), MediaError>;
@@ -251,6 +252,54 @@ impl Ffmpeg {
         Ok(Box::new(FfvWriter::start(
             command,
             width as usize * height as usize * 4,
+            destination,
+        )?))
+    }
+
+    /// Starts a motion guide's silent MP4 at `destination` (#622) from RGB
+    /// frames of `size` at `fps`, encoded by `encoder` with a keyframe a
+    /// second, tagged BT.709; the file is there once the sink finishes.
+    pub fn guide_writer(
+        &self,
+        destination: &Path,
+        size: (u32, u32),
+        fps: u32,
+        encoder: VideoEncoder,
+    ) -> Result<Box<dyn FrameSink>, MediaError> {
+        let (width, height) = size;
+        let mut command = self.ffmpeg();
+        command
+            .args(["-y", "-f", "rawvideo", "-pix_fmt", "rgb24"])
+            .args([
+                "-s",
+                &format!("{width}x{height}"),
+                "-framerate",
+                &fps.to_string(),
+            ])
+            .args(["-i", "pipe:0", "-an", "-sn", "-dn"])
+            .args([
+                "-vf",
+                "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+            ])
+            .args(encoder.args(COMPOSED_BITRATE, fps))
+            .args([
+                "-colorspace",
+                "bt709",
+                "-color_primaries",
+                "bt709",
+                "-color_trc",
+                "bt709",
+                "-color_range",
+                "tv",
+                "-movflags",
+                "+faststart",
+                "-f",
+                "mp4",
+            ])
+            .arg(path_arg(&partial_path(destination)));
+        Ok(Box::new(FfvWriter::start(
+            command,
+            width as usize * height as usize * 3,
             destination,
         )?))
     }

@@ -243,7 +243,7 @@ impl FfvWriter {
     pub(super) fn write_frame(&mut self, frame: &[u8]) -> Result<(), MediaError> {
         if frame.len() != self.frame_len {
             return Err(MediaError::Parse(format!(
-                "a gray frame of {} bytes, expected {}",
+                "a frame of {} bytes, expected {}",
                 frame.len(),
                 self.frame_len
             )));
