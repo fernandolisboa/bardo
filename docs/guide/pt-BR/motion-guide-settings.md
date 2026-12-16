@@ -8,7 +8,7 @@ tour: motion-guide-settings
 
 # Guias de movimento
 
-Um guia de movimento é um esboço simples e animado de uma cena: formas chapadas, uma luz e uma câmera, desenhadas a partir de uma descrição curta e enviadas com o pedido de clipe da cena, para que o modelo de clipe siga o movimento e o enquadramento dele. [Configurações › Guias de movimento](bardo:go/settings/motion-guides) guarda quais renderizadores desenham guias e qual desenha por padrão. Desenhar um guia é grátis: roda neste computador e não precisa de chave. [Mostre a aba](bardo:tour/motion-guide-settings).
+Um guia de movimento é um esboço simples e animado de uma cena: formas chapadas, uma luz e uma câmera, desenhadas a partir de uma descrição curta e enviadas com o pedido de clipe da cena, para que o modelo de clipe siga o movimento e o enquadramento dele. [Configurações › Guias de movimento](bardo:go/settings/motion-guides) guarda quais renderizadores desenham guias e qual desenha por padrão. Desenhar um guia é grátis: roda neste computador e não precisa de chave. Uma cena cria o guia dela em [Guia de movimento](clips.md#motion-guide). [Mostre a aba](bardo:tour/motion-guide-settings).
 
 <a id="renderers"></a>
 ## Os renderizadores

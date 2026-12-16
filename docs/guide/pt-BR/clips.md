@@ -33,6 +33,17 @@ O Happy Wan só aceita referências sem um primeiro quadro: com referências, a 
 
 **Referências**, ao lado da duração e do modelo do clipe, lista as referências enviadas com suas funções e as que ficaram de fora com o motivo. Entregá-las não custa nada; o clipe custa o que qualquer clipe do seu modelo custa. Uma imagem desenhada antes de o Bardo guardar essa lista envia os retratos com que foi desenhada que o elenco ainda tem.
 
+<a id="motion-guide"></a>
+## Guia de movimento
+
+Um **guia de movimento** ([mostrar](bardo:show/videos/clips#clip-motion-guide)) é uma animação curta e cinza de formas simples (caixas, bolas, tubos, o chão e o céu) que mostra ao modelo de vídeo a câmera, a lente, o enquadramento e o tempo do clipe como uma imagem a seguir, não uma frase que ele pode ignorar. Ele é oferecido numa cena desenhada cujo modelo de vídeo recebe vídeos de referência: hoje o Seedance 2.0, o Seedance 2.0 Mini, o Seedance 2.5 e o Happy Wan no plano da Higgsfield, para uma cena tão longa quanto o modelo aceita (de 2 a 15 segundos no Seedance 2.0 e no Mini).
+
+**Criar guia de movimento** faz o modelo de texto escrever o guia a partir da cena: o que é dito, o que a imagem mostra, como ela se move e a câmera dela (veja Movimento), com a duração da narração. Uma resposta que não é um guia válido é pedida mais uma vez com o que estava errado. Depois o Bardo o desenha neste computador, de graça, com o renderizador escolhido em [Guias de movimento](motion-guide-settings.md): um quadro de cada plano (a **folha de contato**) e o próprio guia, no formato do vídeo. O modelo de texto olha a folha de contato uma vez e pode corrigir o guia; uma correção é desenhada de novo no lugar da primeira. Escrever e conferir custam o que dois pedidos de texto custam, mostrado ao lado do botão; desenhar não custa nada. Com **Perguntar toda vez** nas Configurações, a cena pergunta qual renderizador o desenha. O motor C++ desenha só 1920 × 1080: num vídeo vertical a cena diz isso e oferece o port em Rust para aquele guia, sem nunca trocar sozinha.
+
+A cena então mostra a folha de contato, o que a desenhou e o que a conferência disse. **Tocar guia** o abre no seu player de vídeo. **Aprovar guia** deixa que ele vá com os clipes da cena; até lá, os clipes vão sem ele. Mudar a câmera da cena pede a aprovação de novo, e **Criar o guia de novo** o substitui. **Remover guia** o apaga com os arquivos dele.
+
+Um guia aprovado vai como o primeiro vídeo de referência do clipe, com uma função no prompt: a câmera, a lente, o enquadramento e o tempo, nunca a aparência cinza. As notas do clipe registram a impressão digital do guia e o renderizador que o desenhou, ou por que ele não foi (não aprovado, um modelo que não recebe vídeos de referência, uma cena mais longa do que o modelo aceita, um clipe que precisa começar num quadro exato no Happy Wan). Entregá-lo não custa nada; o clipe custa o que qualquer clipe do seu modelo custa.
+
 <a id="model"></a>
 ## Modelo de vídeo
 

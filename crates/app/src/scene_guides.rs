@@ -19,10 +19,10 @@ use bardo_domain::{
     ApiKey, ClipGenerator, CostPurpose, FrameShape, GUIDE_CHECK_INSTRUCTIONS, GUIDE_CHECK_SCHEMA,
     GeneratedText, GuideCheck, GuidePick, GuideRendererId, GuideShotBrief, ImageFormat, Job,
     JobFailure, JobFailureKind, JobId, JobKind, MOTION_GUIDE_PROMPT, MotionGuide, ProfileId,
-    ProjectFiles, Provider, RepositoryError, Scene, SceneGuide, ScenePlan, ScenePlanId,
+    ProjectFiles, Provider, RepositoryError, SceneGuide, ScenePlan, ScenePlanId,
     ScenePlanRepository, SecretStore, ShapeNotDrawn, TextEffort, TextFormat, TextGenerator,
     TextImage, TextModel, TextRequest, VideoProjectId, guide_check_task, guide_retry_task,
-    guide_shape, image_dimensions, json_object, renderer_draws, shape_of,
+    guide_shape, json_object, renderer_draws,
 };
 use bardo_media::motion_guide::GuideDevice;
 use serde::{Deserialize, Serialize};
@@ -102,6 +102,24 @@ pub enum SceneGuideError {
     NoGuide,
     #[error(transparent)]
     Scene(#[from] SceneError),
+}
+
+impl SceneGuideError {
+    /// What the scene says.
+    pub fn message(&self) -> crate::Text {
+        use crate::Text;
+        match self {
+            SceneGuideError::NotOffered(GuideUnavailable::Length) => Text::MotionGuideLength,
+            SceneGuideError::NotOffered(_) => Text::MotionGuideModelTakesNone,
+            SceneGuideError::Shape(_) => Text::MotionGuideCppTall,
+            SceneGuideError::OverBudget(_) => Text::BudgetReachedTitle,
+            SceneGuideError::MissingKey(provider) => SceneError::MissingKey(*provider).message(),
+            SceneGuideError::Scene(error) => error.message(),
+            SceneGuideError::RendererOff(_) | SceneGuideError::Busy | SceneGuideError::NoGuide => {
+                Text::MotionGuideNotMade
+            }
+        }
+    }
 }
 
 impl From<RepositoryError> for SceneGuideError {
@@ -490,19 +508,13 @@ impl Bardo {
             .find(|generator| generator.provider() == provider)
     }
 
-    /// The shape of scene `scene`'s picture, which its clip keeps.
-    fn picture_shape(&self, project: VideoProjectId, scene: &Scene) -> Option<FrameShape> {
-        let image = scene.image()?;
-        let bytes = self.files.read(project, &image.file).ok()?;
-        let (width, height) = image_dimensions(&bytes)?;
-        Some(guide_shape(shape_of(width, height)))
-    }
-
-    /// What scene `index` offers for its guide.
+    /// What scene `index` offers for its guide, with the project's clips
+    /// view (one for all its scenes).
     fn guide_offer(
         &self,
         project: &bardo_domain::VideoProject,
         plan: &ScenePlan,
+        clips: &crate::ClipsView,
         index: usize,
     ) -> Result<GuideOffer, SceneGuideError> {
         let scene = plan.scene(index).map_err(SceneError::from)?;
@@ -512,11 +524,13 @@ impl Bardo {
             GuidePick::Use(renderer) => Some(renderer),
             GuidePick::Ask => None,
         };
-        let Some(shape) = self.picture_shape(project.id, scene) else {
+        if scene.image().is_none() {
             return none(GuideUnavailable::NoImage);
-        };
-        let view = self.clips_view(project, Some(plan))?;
-        let Some(model) = view.scenes.get(index).and_then(|view| view.model.clone()) else {
+        }
+        // The video's shape, which its pictures are drawn at and its clips
+        // keep.
+        let shape = guide_shape(self.video_format(project)?.aspect());
+        let Some(model) = clips.scenes.get(index).and_then(|view| view.model.clone()) else {
             return none(GuideUnavailable::NoModel);
         };
         let limits = self
@@ -576,14 +590,42 @@ impl Bardo {
             .map_err(SceneError::from)?
             .motion_guide()
             .cloned();
+        let clips = self.clips_view(&video, Some(&plan))?;
         let path = |file: &str| self.files.path(project, file);
         Ok(SceneGuideView {
-            offer: self.guide_offer(&video, &plan, index)?,
+            offer: self.guide_offer(&video, &plan, &clips, index)?,
             file: guide.as_ref().map(|guide| path(&guide.file)),
             sheet: guide.as_ref().map(|guide| path(&guide.sheet)),
             guide,
             job: self.scene_guide_jobs(project, index).pop(),
         })
+    }
+
+    /// Every scene's motion guide panel, in order: for the scenes screen,
+    /// which shows them all.
+    pub fn scene_guides(
+        &self,
+        project: VideoProjectId,
+    ) -> Result<Vec<SceneGuideView>, SceneGuideError> {
+        let plan = self.own_plan(project)?;
+        let video = self
+            .themes
+            .project(project)?
+            .ok_or(SceneError::ProjectNotFound)?;
+        let clips = self.clips_view(&video, Some(&plan))?;
+        let path = |file: &str| self.files.path(project, file);
+        (0..plan.scenes().len())
+            .map(|index| {
+                let guide = plan.scenes()[index].motion_guide().cloned();
+                Ok(SceneGuideView {
+                    offer: self.guide_offer(&video, &plan, &clips, index)?,
+                    file: guide.as_ref().map(|guide| path(&guide.file)),
+                    sheet: guide.as_ref().map(|guide| path(&guide.sheet)),
+                    guide,
+                    job: self.scene_guide_jobs(project, index).pop(),
+                })
+            })
+            .collect()
     }
 
     /// Starts writing, drawing and checking scene `index`'s motion guide
@@ -602,7 +644,8 @@ impl Bardo {
             .themes
             .project(project)?
             .ok_or(SceneError::ProjectNotFound)?;
-        let shape = match self.guide_offer(&video, &plan, index)? {
+        let clips = self.clips_view(&video, Some(&plan))?;
+        let shape = match self.guide_offer(&video, &plan, &clips, index)? {
             GuideOffer::None(why) => return Err(SceneGuideError::NotOffered(why)),
             GuideOffer::Ready { shape, .. } => shape,
         };

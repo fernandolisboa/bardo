@@ -207,6 +207,9 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     // which the Clips stage shows too (#395).
     (GuidePlace::Stage(Stage::Scenes), Control::ScenesViewSwitch),
     (GuidePlace::Stage(Stage::Clips), Control::ScenesViewSwitch),
+    // The Clips tour holds its seven steps; a scene's motion guide, under
+    // its camera motion, is named by pointers on its own (#625).
+    (GuidePlace::Stage(Stage::Clips), Control::ClipMotionGuide),
     // The Themes tour holds its seven steps; ideas in the line of a
     // learned style are named by pointers on their own (#391).
     (
@@ -443,7 +446,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 244] = [
+    pub const ALL: [Control; 245] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -535,6 +538,7 @@ impl Control {
         Control::ClipCost,
         Control::ClipReview,
         Control::ClipFollowOn,
+        Control::ClipMotionGuide,
         Control::ClipDrafts,
         Control::PersonaVoice,
         Control::PersonaStyle,
@@ -786,6 +790,7 @@ impl Control {
             Control::ClipCost => "clip-cost",
             Control::ClipReview => "clip-review",
             Control::ClipFollowOn => "clip-follow-on",
+            Control::ClipMotionGuide => "clip-motion-guide",
             Control::ClipDrafts => "clip-drafts",
             Control::PersonaVoice => "persona-voice",
             Control::PersonaStyle => "persona-style",

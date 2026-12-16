@@ -8,7 +8,7 @@ tour: motion-guide-settings
 
 # Motion guides
 
-A motion guide is a plain moving sketch of a scene: flat shapes, a light and a camera, drawn from a short description and sent with the scene's clip request so the clip model follows its movement and framing. [Settings › Motion guides](bardo:go/settings/motion-guides) holds which renderers draw guides and which one draws by default. Drawing a guide is free: it runs on this computer and needs no key. [Show me the tab](bardo:tour/motion-guide-settings).
+A motion guide is a plain moving sketch of a scene: flat shapes, a light and a camera, drawn from a short description and sent with the scene's clip request so the clip model follows its movement and framing. [Settings › Motion guides](bardo:go/settings/motion-guides) holds which renderers draw guides and which one draws by default. Drawing a guide is free: it runs on this computer and needs no key. A scene makes its guide under [Motion guide](clips.md#motion-guide). [Show me the tab](bardo:tour/motion-guide-settings).
 
 <a id="renderers"></a>
 ## The renderers
