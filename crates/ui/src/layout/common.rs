@@ -708,11 +708,13 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
 /// From its start the way here, the title and the facts, which give way
 /// in that order; at its end, at the width they need, the screen's
 /// controls, the help button, the *more* menu and the actions. The tab
-/// row of a place with tabs goes under it.
+/// row of a place with tabs goes under it, with the screen's controls at
+/// its end.
 pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let Header {
         trail,
+        trail_at_least,
         title,
         facts,
         on_facts,
@@ -722,9 +724,27 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
         actions,
         tabs,
     } = header;
+    // Under a header whose title is the entry's, the place's own
+    // controls (a choice of kind) stand at the end of the tab row: beside
+    // the entry's title they cut it (#639).
+    let (controls, tabs) = match tabs {
+        Some(mut tabs) => {
+            tabs.end.extend(controls);
+            (Vec::new(), Some(tabs))
+        }
+        None => (controls, None),
+    };
     let height = kit::scaled_px(t.bars.header);
     let compact = super::window_class(cx) == WindowClass::Narrow && !controls.is_empty();
-    let start = kit::header_line(height, trail, title, facts, on_facts, super::facts_more(cx));
+    let start = kit::header_line(
+        height,
+        trail,
+        trail_at_least.map(kit::scaled_px),
+        title,
+        facts,
+        on_facts,
+        super::facts_more(cx),
+    );
     let end = h_flex()
         .flex_none()
         .h_full()

@@ -501,7 +501,9 @@ impl Shot {
             header_title: seen.title.map(|(shown, needs)| HeaderTitle {
                 shown: shown.round() as u32,
                 needs: needs.round() as u32,
-                at_least: bars.title_at_least(self.measure()).round() as u32,
+                at_least: bars
+                    .title_at_least(self.measure(), resolved.text.title)
+                    .round() as u32,
             }),
             toolbar_cut: seen.toolbar_cut,
         }
@@ -564,7 +566,8 @@ pub struct ShotReady {
     /// of the bars. `None` on a screen whose toolbar is not a bar.
     pub start: Option<u32>,
     /// The header's title: the width it was given and the width it
-    /// needs whole. It may be shortened, never under 160 px.
+    /// needs whole. It may be shortened, never under its style's least
+    /// (`bardo_app::title_floor` of its size).
     pub header_title: Option<HeaderTitle>,
     /// A toolbar cut its end, so its leading action did not show whole
     /// (#637): never in a window Bardo allows.

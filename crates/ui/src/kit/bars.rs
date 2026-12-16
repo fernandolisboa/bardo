@@ -9,8 +9,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use bardo_app::{
-    Side, StageForm, StageNeeds, StageState, TITLE_AT_LEAST, ToolbarForm, ToolbarNeeds, TourAnchor,
-    fit_header, fit_strip, fit_strip_row, fit_tabs, fit_toolbar_lines,
+    REM, Side, StageForm, StageNeeds, StageState, ToolbarForm, ToolbarNeeds, TourAnchor,
+    fit_header, fit_strip, fit_strip_row, fit_tabs, fit_toolbar_lines, title_floor,
 };
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex};
@@ -77,12 +77,16 @@ pub fn title_on_screen() -> (f32, f32) {
 }
 
 /// The start of a header's line: the way here, the title, then the
-/// facts. The title shortens to `TITLE_AT_LEAST` before a fact leaves;
-/// facts leave from the right behind a "+N" that shows them (and runs
-/// `on_facts`, when the facts open something).
+/// facts. The title shortens to its least (`title_floor` of the title's
+/// size) before a fact leaves; facts leave from the right behind a "+N"
+/// that shows them (and runs `on_facts`, when the facts open something).
+/// With `trail_at_least`, the last step of the way here (a picker) then
+/// narrows down to that width before the title goes under its least
+/// (#639).
 pub fn header_line(
     height: Pixels,
     trail: Vec<AnyElement>,
+    trail_at_least: Option<Pixels>,
     title: AnyElement,
     facts: Vec<Fact>,
     on_facts: Option<OnClick>,
@@ -93,20 +97,46 @@ pub fn header_line(
         let t = tokens();
         let mut pieces = Vec::new();
         let mut before = px(0.);
-        for crumb in trail {
+        let last = trail.len().saturating_sub(1);
+        // The last step when it may narrow: its piece, what it needs whole
+        // and the least it may take.
+        let mut narrowing: Option<(AnyElement, Pixels, Pixels)> = None;
+        for (ix, crumb) in trail.into_iter().enumerate() {
+            let least = trail_at_least.filter(|_| ix == last);
             let mut crumb = h_flex()
-                .flex_none()
                 .gap_2()
                 .text_body()
                 .text_color(t.text2)
-                .child(crumb)
-                .child("›")
+                .map(|row| match least {
+                    // The step shrinks, the "›" stays whole.
+                    Some(_) => row
+                        .min_w_0()
+                        .child(h_flex().min_w_0().overflow_hidden().child(crumb))
+                        .child(div().flex_none().child("›")),
+                    None => row.flex_none().child(crumb).child("›"),
+                })
                 .into_any_element();
-            before += needs(&mut crumb, window, cx) + gap;
-            pieces.push(Piece::whole(crumb));
+            // A step that narrows is held as it is placed: measured as such.
+            if least.is_some() {
+                crumb = yielding(crumb);
+            }
+            let needed = needs(&mut crumb, window, cx);
+            before += needed + gap;
+            match least {
+                Some(least) => {
+                    let mut mark = div().flex_none().text_body().child("›").into_any_element();
+                    let at_least =
+                        (least + scaled_px(GAP) + needs(&mut mark, window, cx)).min(needed);
+                    narrowing = Some((crumb, needed, at_least));
+                }
+                None => pieces.push(Piece::whole(crumb)),
+            }
         }
         // The last crumb's gap is the one before the title.
         before = (before - gap).max(px(0.));
+        let before_at_least = narrowing
+            .as_ref()
+            .map_or(before, |(_, needed, least)| before - *needed + *least);
         let mut title = yielding(
             div()
                 .min_w_0()
@@ -136,15 +166,22 @@ pub fn header_line(
         let fit = fit_header(
             room.into(),
             before.into(),
+            before_at_least.into(),
             title_needs.into(),
-            scaled_px(TITLE_AT_LEAST).into(),
+            scaled_px(title_floor(t.title.0 * REM)).into(),
             &fact_needs,
             more_needs.into(),
             gap.into(),
         );
+        let narrowed = before - Pixels::from(fit.before);
+        if let Some((crumb, needed, _)) = narrowing {
+            pieces.push(Piece::held(crumb, needed - narrowed));
+        }
         #[cfg(feature = "showcase")]
         TITLE_SEEN.set((
-            fit.title.min(f32::from(room - before)).max(0.),
+            fit.title
+                .min(f32::from(room - Pixels::from(fit.before)))
+                .max(0.),
             title_needs.into(),
         ));
         pieces.push(Piece::held(title, Pixels::from(fit.title)));
@@ -308,6 +345,12 @@ pub struct Tabs {
 /// accent under it. The row never wraps: tabs with no room wait in a
 /// menu at its end, the one on screen never among them.
 pub fn tab_row(tabs: Tabs, cx: &App) -> Div {
+    tab_row_with(tabs, Vec::new(), cx)
+}
+
+/// [`tab_row`] with controls at its end, at the width they need (#639);
+/// the tabs take what is left and fold behind their menu first.
+pub fn tab_row_with(tabs: Tabs, end: Vec<AnyElement>, cx: &App) -> Div {
     let t = look(cx).tokens;
     let height = scaled_px(t.bars.tabs);
     let gap = scaled_px(4.);
@@ -382,11 +425,20 @@ pub fn tab_row(tabs: Tabs, cx: &App) -> Div {
     h_flex()
         .w_full()
         .flex_none()
+        .gap_3()
+        .items_center()
         // A style of floating cards draws no hairline under a bar.
         .when(t.lines, |bar| {
             bar.border_b(t.border_width).border_color(t.border)
         })
-        .child(row)
+        .map(|bar| {
+            if end.is_empty() {
+                bar.child(row)
+            } else {
+                bar.child(div().flex_1().min_w_0().child(row))
+                    .child(h_flex().flex_none().gap_2().items_center().children(end))
+            }
+        })
 }
 
 fn tab(

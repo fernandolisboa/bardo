@@ -86,6 +86,11 @@ use narration_ask::{NarrationAsk, NarrationWay};
 /// highlighted word while the narration plays.
 const POLL_EVERY: Duration = Duration::from_millis(50);
 
+/// The least the channel's picker in a video's header narrows to, in px
+/// at 100% interface size, before the title goes under its least (#639):
+/// a few letters of the channel's name and the picker's chevron.
+const CHANNEL_AT_LEAST: f32 = 96.;
+
 /// One option of a select: a value and its name.
 #[derive(Clone)]
 struct Choice<T> {
@@ -2372,6 +2377,7 @@ impl ProjectsScreen {
                 videos_link,
                 div()
                     .w(kit::scaled(channel_width))
+                    .min_w_0()
                     .child(kit::channel_pick(
                         kit::select(&self.channel_select),
                         &self.channels,
@@ -2380,6 +2386,11 @@ impl ProjectsScreen {
                     .into_any_element(),
             ]
         };
+        // Once every fact has left, the channel's picker gives the title
+        // room down to a few letters of its name (#639).
+        if !self.loose {
+            header.trail_at_least = Some(CHANNEL_AT_LEAST);
+        }
         // The facts: an ad leads with the product it is for, then the
         // video's settings, then what it is about, its age and what it
         // has spent. The ones with no room wait behind "+N".
