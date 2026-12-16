@@ -193,6 +193,8 @@ pub mod refs {
     pub const MEDIA_BANKS_KEYS: GuideRef = at("media-banks", "keys");
     pub const MEDIA_BANKS_CUSTOM: GuideRef = at("media-banks", "custom");
     pub const MEDIA_BANKS_SENT: GuideRef = at("media-banks", "sent");
+    pub const GUIDE_RENDERERS: GuideRef = at("motion-guide-settings", "renderers");
+    pub const GUIDE_DEFAULT: GuideRef = at("motion-guide-settings", "default");
     pub const BRIEF_ANGLE: GuideRef = at("brief", "angle");
     pub const BRIEF_CLAIMS: GuideRef = at("brief", "claims");
     pub const BRIEF_WORDS: GuideRef = at("brief", "words");
@@ -385,7 +387,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 196] = [
+    pub const ALL: [GuideRef; 198] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -426,6 +428,8 @@ pub mod refs {
         MEDIA_BANKS_KEYS,
         MEDIA_BANKS_CUSTOM,
         MEDIA_BANKS_SENT,
+        GUIDE_RENDERERS,
+        GUIDE_DEFAULT,
         PRIVACY_SHARED,
         DOSSIER_SETTINGS_CHANNELS,
         DOSSIER_SETTINGS_LICENCES,

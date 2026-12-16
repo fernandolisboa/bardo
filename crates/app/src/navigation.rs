@@ -265,6 +265,9 @@ pub enum SettingsTab {
     /// The media banks a dossier's media is searched in: their switches,
     /// keys and *Test search* (#440).
     MediaBanks,
+    /// The motion guide renderers, each on or off, and the default one
+    /// (#624).
+    MotionGuides,
     /// Where media lives: the base folder new projects' folders go in.
     Storage,
     /// The open project's own API keys and budgets (#343).
@@ -276,7 +279,7 @@ pub enum SettingsTab {
 }
 
 impl SettingsTab {
-    pub const ALL: [SettingsTab; 11] = [
+    pub const ALL: [SettingsTab; 12] = [
         SettingsTab::Keys,
         SettingsTab::Networks,
         SettingsTab::Publishing,
@@ -284,6 +287,7 @@ impl SettingsTab {
         SettingsTab::Metrics,
         SettingsTab::Dossier,
         SettingsTab::MediaBanks,
+        SettingsTab::MotionGuides,
         SettingsTab::Storage,
         SettingsTab::Project,
         SettingsTab::Backup,
@@ -300,6 +304,7 @@ impl SettingsTab {
             SettingsTab::Metrics => "metrics",
             SettingsTab::Dossier => "dossier",
             SettingsTab::MediaBanks => "media-banks",
+            SettingsTab::MotionGuides => "motion-guides",
             SettingsTab::Storage => "storage",
             SettingsTab::Project => "project",
             SettingsTab::Backup => "backup",
@@ -321,6 +326,7 @@ impl SettingsTab {
             SettingsTab::Metrics => Text::MetricsSettingsTab,
             SettingsTab::Dossier => Text::SettingsDossierTab,
             SettingsTab::MediaBanks => Text::SettingsMediaBanksTab,
+            SettingsTab::MotionGuides => Text::SettingsMotionGuidesTab,
             SettingsTab::Storage => Text::SettingsStorageTab,
             SettingsTab::Project => Text::SettingsProjectTab,
             SettingsTab::Backup => Text::SettingsBackupTab,

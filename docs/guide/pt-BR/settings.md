@@ -20,6 +20,7 @@ As abas ficam no alto da tela e passam para outra linha quando a janela é estre
 - **Publicação**: se os Reels agendados saem com o Bardo fechado. Veja [Publicar com o Bardo fechado](background-agent.md).
 - **Aparência**: o estilo da interface, o modo e os temas, o destaque, a densidade, o tamanho da interface, a barra lateral, a tela inicial, o idioma da interface, como as cenas aparecem, onde o chat da cena abre e as dicas, abaixo. As escolhas que mais se experimentam também ficam a um clique em toda tela, no [botão Aparência](#appearance-button) da barra de título.
 - **Métricas**: quando os números dos seus posts sincronizam sozinhos. Veja [Sincronizar métricas](metrics-sync.md).
+- **Guias de movimento**: quais renderizadores desenham guias de movimento e qual desenha por padrão. Veja [Guias de movimento](motion-guide-settings.md).
 - **Armazenamento**: a pasta base, onde os projetos novos ganham a pasta deles. Veja [Armazenamento](storage.md).
 - **Backup**: o backup do seu trabalho, os backups automáticos semanais e a restauração. Veja [Backup e restauração](backup.md).
 - **Sobre**: a versão do Bardo, as atualizações, o FFmpeg que vem com ele, os avisos de terceiros e a exportação de diagnóstico. Veja [Sobre o Bardo](about.md).

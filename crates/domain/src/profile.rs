@@ -207,6 +207,10 @@ pub struct UserProfile {
     /// channel names its own (#573, ADR-0061 §8); `None` for the catalog's
     /// default. Read through [`crate::picture_model_in_force`].
     pub picture_model: Option<crate::ImageModelRef>,
+    /// Which motion guide renderers are on and which draws by default
+    /// (#624): both on, Rust by default, until the user changes them in
+    /// Settings › Motion guides.
+    pub guide_renderers: crate::GuideRendererSettings,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -256,6 +260,7 @@ impl UserProfile {
             google_route: crate::ClaudeRoute::ApiKey,
             google_switches: crate::ClaudeRouteSwitches::default(),
             picture_model: None,
+            guide_renderers: crate::GuideRendererSettings::default(),
             privacy: None,
         }
     }

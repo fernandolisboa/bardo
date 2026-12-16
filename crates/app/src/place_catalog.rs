@@ -326,6 +326,7 @@ impl CatalogPlace {
                 | SettingsTab::Metrics
                 | SettingsTab::Dossier
                 | SettingsTab::MediaBanks
+                | SettingsTab::MotionGuides
                 | SettingsTab::Storage
                 | SettingsTab::Backup
                 | SettingsTab::About => PlaceNeed::Nothing,
@@ -433,6 +434,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
         SettingsTab::Metrics => Text::MetricsSettingsTab,
         SettingsTab::Dossier => Text::SettingsDossierTab,
         SettingsTab::MediaBanks => Text::SettingsMediaBanksTab,
+        SettingsTab::MotionGuides => Text::SettingsMotionGuidesTab,
         SettingsTab::Storage => Text::SettingsStorageTab,
         SettingsTab::Project => Text::SettingsProjectTab,
         SettingsTab::Backup => Text::SettingsBackupTab,
@@ -441,7 +443,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 241] = [
+    pub const ALL: [Control; 244] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -484,6 +486,9 @@ impl Control {
         Control::SettingsBankKey,
         Control::SettingsCustomBanks,
         Control::SettingsBankSent,
+        Control::SettingsGuideRust,
+        Control::SettingsGuideCpp,
+        Control::SettingsGuideDefault,
         Control::BriefAngle,
         Control::BriefClaims,
         Control::BriefWords,
@@ -732,6 +737,9 @@ impl Control {
             Control::SettingsBankKey => "settings-bank-key",
             Control::SettingsCustomBanks => "settings-custom-banks",
             Control::SettingsBankSent => "settings-bank-sent",
+            Control::SettingsGuideRust => "settings-guide-rust",
+            Control::SettingsGuideCpp => "settings-guide-cpp",
+            Control::SettingsGuideDefault => "settings-guide-default",
             Control::BriefAngle => "brief-angle",
             Control::BriefClaims => "brief-claims",
             Control::BriefWords => "brief-words",
@@ -1124,6 +1132,7 @@ mod tests {
             ("settings/metrics", Nothing),
             ("settings/dossier", Nothing),
             ("settings/media-banks", Nothing),
+            ("settings/motion-guides", Nothing),
             ("settings/storage", Nothing),
             ("settings/project", Project),
             ("settings/backup", Nothing),

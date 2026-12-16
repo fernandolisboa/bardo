@@ -82,6 +82,7 @@ mod found_frame;
 mod framing;
 mod generation;
 mod graphics;
+mod guide_renderers;
 mod help_question;
 mod image;
 mod job;
@@ -351,6 +352,7 @@ pub use graphics::{
     ContrastWarning, Corners, Graphics, GraphicsColours, LineWeight, PinnedGraphicsRepository, Rgb,
     STARTING_GRAPHICS, StartingGraphics, TypePair, starting_graphics,
 };
+pub use guide_renderers::{GuideDefault, GuidePick, GuideRendererSettings};
 pub use help_question::{
     HelpConversationId, HelpConversationSummary, HelpModel, HelpQuestionId, HelpRepository,
     KEPT_HELP_CONVERSATIONS, SavedHelpQuestion, UnknownHelpModel,

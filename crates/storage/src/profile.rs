@@ -27,7 +27,7 @@ impl ProfileRepository for Database {
                         openai_switch_to_key, picture_provider, picture_model,
                         transcription_provider, antigravity_path, google_plan_terms_at,
                         google_route, google_switch_to_plan, google_switch_to_key,
-                        video_analysis_provider
+                        video_analysis_provider, guide_rust_on, guide_cpp_on, guide_default
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -88,6 +88,11 @@ impl ProfileRepository for Database {
                             row.get::<_, bool>(45)?,
                         ),
                         row.get::<_, String>(46)?,
+                        (
+                            row.get::<_, bool>(47)?,
+                            row.get::<_, bool>(48)?,
+                            row.get::<_, String>(49)?,
+                        ),
                     ))
                 },
             )
@@ -137,6 +142,7 @@ impl ProfileRepository for Database {
             (antigravity_path, google_plan_terms_at),
             (google_route, google_switch_to_plan, google_switch_to_key),
             video_analysis_provider,
+            (guide_rust_on, guide_cpp_on, guide_default),
         )) = row
         else {
             return Ok(None);
@@ -196,6 +202,14 @@ impl ProfileRepository for Database {
                 to_key: google_switch_to_key,
             },
             picture_model: crate::channel::picture_model(picture_model)?,
+            // A default a later Bardo wrote reads as Rust.
+            guide_renderers: bardo_domain::GuideRendererSettings::new(
+                guide_rust_on,
+                guide_cpp_on,
+                bardo_domain::GuideDefault::from_code(&guide_default).unwrap_or(
+                    bardo_domain::GuideDefault::Renderer(bardo_domain::GuideRendererId::Rust),
+                ),
+            ),
             privacy: match (privacy_version, privacy_accepted_at) {
                 (Some(version), Some(at)) => Some(PrivacyConsent {
                     version: u32::try_from(version).map_err(boxed)?,
@@ -227,11 +241,12 @@ impl ProfileRepository for Database {
                                            transcription_provider, antigravity_path,
                                            google_plan_terms_at, google_route,
                                            google_switch_to_plan, google_switch_to_key,
-                                           video_analysis_provider)
+                                           video_analysis_provider, guide_rust_on,
+                                           guide_cpp_on, guide_default)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
                          ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45,
-                         ?46, ?47)
+                         ?46, ?47, ?48, ?49, ?50)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -278,7 +293,10 @@ impl ProfileRepository for Database {
                      google_route = excluded.google_route,
                      google_switch_to_plan = excluded.google_switch_to_plan,
                      google_switch_to_key = excluded.google_switch_to_key,
-                     video_analysis_provider = excluded.video_analysis_provider",
+                     video_analysis_provider = excluded.video_analysis_provider,
+                     guide_rust_on = excluded.guide_rust_on,
+                     guide_cpp_on = excluded.guide_cpp_on,
+                     guide_default = excluded.guide_default",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -341,6 +359,13 @@ impl ProfileRepository for Database {
                     profile.google_switches.to_plan,
                     profile.google_switches.to_key,
                     profile.video_analysis_provider.code(),
+                    profile
+                        .guide_renderers
+                        .is_on(bardo_domain::GuideRendererId::Rust),
+                    profile
+                        .guide_renderers
+                        .is_on(bardo_domain::GuideRendererId::Cpp),
+                    profile.guide_renderers.default_renderer().code(),
                 ],
             )
             .map_err(boxed)?;
@@ -484,6 +509,39 @@ mod tests {
         assert_eq!(
             loaded.video_analysis_provider,
             VideoAnalysisProvider::Google
+        );
+    }
+
+    #[test]
+    fn the_guide_renderers_are_kept_and_start_both_on_with_rust() {
+        use bardo_domain::{GuideDefault, GuideRendererId, GuideRendererSettings};
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.guide_renderers, GuideRendererSettings::default());
+        profile.guide_renderers = GuideRendererSettings::default()
+            .with_default(GuideDefault::Ask)
+            .unwrap();
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.guide_renderers.default_renderer(), GuideDefault::Ask);
+        profile.guide_renderers = profile.guide_renderers.turned(GuideRendererId::Rust, false);
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert!(!loaded.guide_renderers.is_on(GuideRendererId::Rust));
+        assert_eq!(
+            loaded.guide_renderers.default_renderer(),
+            GuideDefault::Renderer(GuideRendererId::Cpp)
+        );
+        // A default a later Bardo wrote reads as one that is on.
+        db.conn()
+            .execute("UPDATE user_profile SET guide_default = 'three-js'", [])
+            .unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(
+            loaded.guide_renderers.default_renderer(),
+            GuideDefault::Renderer(GuideRendererId::Cpp)
         );
     }
 

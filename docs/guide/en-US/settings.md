@@ -20,6 +20,7 @@ The tabs run across the top of the screen and go onto another line when the wind
 - **Publishing**: whether scheduled Reels go out while Bardo is closed. See [Publishing while Bardo is closed](background-agent.md).
 - **Appearance**: the interface style, the mode and the themes, the accent, the density, the interface size, the sidebar, the start screen, the interface language, how scenes are shown, where the scene chat opens and the hints, below. The choices tried most often are also one click away on every screen, behind the [Appearance button](#appearance-button) of the title bar.
 - **Metrics**: when your posts' numbers sync by themselves. See [Syncing metrics](metrics-sync.md).
+- **Motion guides**: which renderers draw motion guides and which one draws by default. See [Motion guides](motion-guide-settings.md).
 - **Storage**: the base folder, where new projects get their folder. See [Storage](storage.md).
 - **Backup**: backing up your work, the weekly automatic backups and restoring. See [Backup and restore](backup.md).
 - **About**: Bardo's version, updates, the FFmpeg it ships, the third-party notices and the diagnostics export. See [About Bardo](about.md).

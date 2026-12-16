@@ -72,6 +72,13 @@ Give the video model the scene's camera, lens, blocking and cut timing as a pict
 - **`cycle`.** `film_json.cpp` reads `cycle` as the domain's sampler does.
 - **Same bytes.** `crates/media/tests/fixtures/motion-guide-golden.txt` holds frames of the spike's scenes from the Rust CPU path. Windows CI holds the C++ processor build to them byte for byte (`BARDO_REQUIRE_MOTION_GUIDE`) and the Direct3D 11 build to the processor's frames within the spike's edge differences (mean under 0.02 of 255, under 0.1 % of pixels off by more than 8); the Windows end-to-end Media job holds the installed engine to the same (S12.958). As in the spike, only the CPU paths of both renderers draw the same bytes; Direct3D 11 matches the Rust wgpu path.
 
+## Settled in slice D (#624)
+
+- **Where.** A Settings tab of its own, *Motion guides* / *Guias de movimento* (`bardo:go/settings/motion-guides`), after *Media banks*: a *Renderers* group with one field per renderer (its name, *On*, *Off* or *Not on this computer*, *Offer this renderer*, what it draws), then *Default renderer* as segments *Rust*, *C++*, *Ask each time* (*Perguntar toda vez*). A choice the settings do not offer is shown greyed; with both off the default's place says that guides are offered nowhere.
+- **The rule** (`GuideRendererSettings` in `domain`). A default that names a renderer names one that is on, and *Ask each time* stands only with both on. Turning off the default's renderer makes the one still on the default (a settings change the tab shows at once, not a job switching renderers). With both off the default is kept for the day one comes back on. `pick()` answers *hidden* (both off), *use* the default, or *ask*; slice E reads it through `Bardo::guide_pick`. It does not know the frame shape: C++ draws 1920 × 1080 only, so slice E checks the shape too. `Bardo::draw_motion_guide` refuses a renderer that is off (`GuideOrderError::Off`).
+- **Unavailable.** A renderer that is on but not in this copy of Bardo (`Bardo::guide_renderer_available`, the same registry the job draws with) reads *Not on this computer* with a note that no guide can be drawn with it and none stands in; a default naming it gets the same notice under *Default renderer*. It stays the user's choice: the setting is not changed for it.
+- **Kept.** Three columns of `user_profile` (migration 0135: `guide_rust_on`, `guide_cpp_on`, `guide_default`); a default a later Bardo wrote reads as one that is on. The settings file carries them (`guide_renderers`: `rust`, `cpp`, `default`); a file without them keeps the ones here; the import saves them at once. Backups copy the database, so they keep them too.
+
 ## Not in this work
 
 - Running code a model wrote, Three.js or Blender as renderers (Blender is spike #483).
