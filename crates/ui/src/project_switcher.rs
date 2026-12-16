@@ -1658,17 +1658,22 @@ impl Render for ProjectSwitcher {
         let trigger = self.trigger(open_project.as_ref(), narrow, cx);
         let name = tr(self.bardo.read(cx), Text::SwitcherOpen);
         let count = self.channel_count(cx);
+        // The tooltip says the count too: the bar may have no room for it.
         let (name, count) = match count {
             Some(count) if narrow => (SharedString::from(format!("{name} · {count}")), None),
-            count => (name, count),
+            Some(count) => (SharedString::from(format!("{name} · {count}")), Some(count)),
+            None => (name, None),
         };
+        // Whole or not at all: where the bar is short, the count leaves
+        // before the name shortens, never cut to half a word (#638).
         let count = count.map(|count| {
-            div()
-                .flex_none()
-                .text_caption()
-                .text_color(look(cx).tokens.text2)
-                .whitespace_nowrap()
-                .child(count)
+            kit::whole_or_none(
+                div()
+                    .text_caption()
+                    .text_color(look(cx).tokens.text2)
+                    .whitespace_nowrap()
+                    .child(count),
+            )
         });
         let this = cx.entity();
         let on_change = cx.entity().downgrade();

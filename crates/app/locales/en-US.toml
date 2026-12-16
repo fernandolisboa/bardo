@@ -4473,7 +4473,7 @@ your_questions = "Your questions"
 ask_bardo = "Ask Bardo…"
 
 [guide.search]
-placeholder = "Search the guide or ask a question"
+placeholder = "Search or ask"
 keys = "↑ and ↓ move through the list, Enter opens, Ctrl+Enter asks Bardo, Esc clears the search."
 empty = "Nothing in the guide matches “{query}”."
 

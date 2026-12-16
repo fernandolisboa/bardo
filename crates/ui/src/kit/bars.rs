@@ -433,7 +433,7 @@ pub fn toolbar_line(tools: Toolbar, height: Pixels) -> Line {
                 .gap(gap)
                 .items_center()
                 .when(form == ToolbarForm::Whole && !facts.is_empty(), |end| {
-                    end.child(super::facts(&facts, cx).flex_none().flex_nowrap())
+                    end.child(super::facts_line(&facts, cx).flex_none())
                 })
                 .children(
                     actions
@@ -599,7 +599,7 @@ pub fn strip_row(stages: Vec<StripStage>, tools: Toolbar, height: Pixels) -> Lin
                 .gap(gap)
                 .items_center()
                 .when(form == ToolbarForm::Whole && !facts.is_empty(), |end| {
-                    end.child(super::facts(&facts, cx).flex_none().flex_nowrap())
+                    end.child(super::facts_line(&facts, cx).flex_none())
                 })
                 .children(
                     actions

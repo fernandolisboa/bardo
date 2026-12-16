@@ -4472,7 +4472,7 @@ your_questions = "Suas perguntas"
 ask_bardo = "Pergunte ao Bardo…"
 
 [guide.search]
-placeholder = "Buscar no guia ou fazer uma pergunta"
+placeholder = "Buscar ou perguntar"
 keys = "↑ e ↓ percorrem a lista, Enter abre, Ctrl+Enter pergunta ao Bardo, Esc limpa a busca."
 empty = "Nada no guia corresponde a “{query}”."
 

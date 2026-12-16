@@ -1271,7 +1271,7 @@ impl ProjectsScreen {
                         .gap_2()
                         .items_center()
                         .flex_wrap()
-                        .child(div().text_body().child(SharedString::from(line)))
+                        .child(div().min_w_0().text_body().child(kit::dotted(line)))
                         .when(!target.render_current, |row| {
                             row.child(kit::chip(
                                 Tone::Warning,

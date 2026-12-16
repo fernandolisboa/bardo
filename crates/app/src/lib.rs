@@ -39,6 +39,7 @@ mod editor;
 mod end_cards;
 mod export;
 mod fit;
+mod flow;
 mod folders;
 mod formats;
 mod found_scenes;
@@ -255,6 +256,7 @@ pub use fit::{
     ToolbarNeeds, fit_header, fit_strip, fit_strip_row, fit_tabs, fit_toolbar, form_columns,
     form_rows,
 };
+pub use flow::flow_lines;
 pub use folders::{BaseFolder, LocateError, MOVE_HOLD};
 pub use found_scenes::FoundMedia;
 pub use google_plan::{

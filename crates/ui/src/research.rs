@@ -615,7 +615,7 @@ fn score_tags(bardo: &Bardo, scores: NicheScores, cx: &App) -> impl IntoElement 
     let fact = |label: Text, score: Score| {
         Fact::labeled(tr(bardo, label), score.value().to_string()).figure()
     };
-    kit::facts(
+    kit::facts_line(
         &[
             fact(Text::ResearchOpportunity, scores.opportunity()),
             fact(Text::ResearchCompetition, scores.competition),
