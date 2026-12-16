@@ -7,7 +7,8 @@
 
 use anyhow::anyhow;
 use bardo_domain::{GuidePass, MotionGuide};
-use bardo_media::cpp_guide::{CppEngine, CppGuide, GuideDevice, HEIGHT, WIDTH};
+use bardo_media::cpp_guide::{CppEngine, CppGuide, HEIGHT, WIDTH};
+use bardo_media::motion_guide::GuideDevice;
 use serde_json::{Value, json};
 
 const STARTER: &str = include_str!("../../domain/src/motion_guide/scenes/starter.json");

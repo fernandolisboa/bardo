@@ -31,6 +31,7 @@ use std::time::Duration;
 use bardo_domain::{GuidePass, MotionGuide};
 
 use crate::ffmpeg::{MediaError, Monitor};
+use crate::motion_guide::{GuideDevice, GuideError, GuideRenderer, GuideSink};
 
 /// The folder beside the Bardo executable that the installer fills.
 pub const INSTALLED_DIR: &str = "motion-guide";
@@ -58,35 +59,6 @@ const AHEAD: usize = 4;
 /// How long a film that has written every frame has to exit before it is
 /// ended: its frames are all in, so the run counts as drawn.
 const GRACE: Duration = Duration::from_secs(5);
-
-/// What drew a guide.
-// TODO(#622): shared with the Rust renderer's port in `motion_guide`; the
-// slice that merges second keeps one copy.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum GuideDevice {
-    /// A graphics device, by the name the system gives it.
-    Gpu(String),
-    /// The processor.
-    Cpu,
-}
-
-/// Why a guide was not drawn.
-// TODO(#622): shared with the Rust renderer's port, as `GuideDevice`.
-#[derive(Debug, thiserror::Error)]
-pub enum GuideError {
-    #[error("cancelled")]
-    Cancelled,
-    /// The renderer does not draw this size; the text says which it draws.
-    #[error("{0}")]
-    Size(String),
-    /// The renderer is not on this computer.
-    #[error("{0}")]
-    Unavailable(String),
-    #[error("{0}")]
-    Renderer(String),
-    #[error(transparent)]
-    Media(#[from] MediaError),
-}
 
 /// One of the engine's two builds, each in a subfolder of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -351,6 +323,21 @@ impl CppGuide {
                 "the C++ engine stopped after {drawn} of {count} frames ({why})"
             ))))
         }
+    }
+}
+
+impl GuideRenderer for CppGuide {
+    fn draw(
+        &self,
+        guide: &MotionGuide,
+        pass: GuidePass,
+        width: u32,
+        height: u32,
+        frames: Range<u32>,
+        monitor: &dyn Monitor,
+        sink: GuideSink<'_>,
+    ) -> Result<GuideDevice, GuideError> {
+        CppGuide::draw(self, guide, pass, width, height, frames, monitor, sink)
     }
 }
 

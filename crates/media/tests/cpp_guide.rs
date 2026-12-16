@@ -8,10 +8,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use bardo_domain::{GuidePass, MotionGuide};
 
-use bardo_media::cpp_guide::{
-    CppEngine, CppGuide, DIR_VARIABLE, GuideDevice, GuideError, HEIGHT, WIDTH,
-};
+use bardo_media::cpp_guide::{CppEngine, CppGuide, DIR_VARIABLE, HEIGHT, WIDTH};
 use bardo_media::ffmpeg::{MediaError, Monitor};
+use bardo_media::motion_guide::{GuideDevice, GuideError};
 
 const FRAME: usize = (WIDTH * HEIGHT * 3) as usize;
 

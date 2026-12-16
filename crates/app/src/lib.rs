@@ -61,6 +61,7 @@ mod media_import;
 mod media_pool;
 mod media_review;
 mod miniatures;
+mod motion_guides;
 mod music_prompts;
 mod music_tracks;
 mod narration_import;
@@ -292,6 +293,7 @@ pub use media_pool::{
 };
 pub use media_review::{LOOK_LINE_MAX, MediaReviewError, MediaReviewPlan};
 pub use miniatures::{MiniatureBook, MiniatureSlot, MiniatureWorker};
+pub use motion_guides::{GuideOrder, GuideOrderError};
 pub use music_prompts::{MusicPromptError, MusicPromptView};
 pub use music_tracks::{
     GeneratedTrack, MusicMark, MusicOffer, MusicTrackError, MusicTrackPlayer, MusicTracksView,
@@ -1875,6 +1877,11 @@ impl Bardo {
                         keys: Arc::clone(&bank_keys),
                         banks: bank_book.clone(),
                         downloads: std::env::temp_dir().join("Bardo").join("downloads"),
+                    },
+                    motion_guides: crate::motion_guides::MotionGuideHandler {
+                        files: Arc::clone(&files),
+                        media: Arc::clone(&providers.media),
+                        renderers: crate::motion_guides::GuideRenderers::built_in(),
                     },
                     media_review: crate::media_review::MediaReviewHandler {
                         owner: profile.id,

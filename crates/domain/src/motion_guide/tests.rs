@@ -411,3 +411,13 @@ fn a_checked_guide_reads_back_from_the_json_it_writes() {
     assert!(guide.to_json().contains("\"cycle\":12"));
     assert_eq!(MotionGuide::parse(&guide.to_json()).unwrap(), guide);
 }
+
+#[test]
+fn renderers_have_stable_codes() {
+    for renderer in GuideRendererId::ALL {
+        assert_eq!(GuideRendererId::from_code(renderer.code()), Some(renderer));
+    }
+    assert_eq!(GuideRendererId::Rust.code(), "rust");
+    assert_eq!(GuideRendererId::Cpp.code(), "cpp");
+    assert_eq!(GuideRendererId::from_code("blender"), None);
+}

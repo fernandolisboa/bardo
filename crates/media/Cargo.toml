@@ -21,6 +21,10 @@ tiny-skia = { version = "0.11", default-features = false, features = ["std", "si
 # Shapes the text of composed scenes (#503, ADR-0057); outlines come from
 # its read-fonts. Pinned: it moves fast (0.5 to 0.16 within a year).
 harfrust = "=0.16.2"
+# Draws motion guides on the graphics card (#622, ADR-0062): Direct3D 12
+# on Windows. The version GPUI already brings, so it is built once.
+wgpu = "29"
+pollster = "0.4"
 
 [dev-dependencies]
 tempfile = "3"

@@ -4,7 +4,8 @@
 //! bundled ffmpeg (ADR-0007); the control videos' frames drawn on the
 //! processor (`control`); product shots composed from a product's own
 //! image, on the processor too (`product_shot`); composed scenes drawn
-//! into clips (`composed`); the motion guide's C++ engine as a sidecar
+//! into clips (`composed`); motion guides drawn and encoded
+//! (`motion_guide`), the C++ engine among their renderers as a sidecar
 //! (`cpp_guide`).
 
 pub mod audio;
@@ -14,6 +15,7 @@ pub mod cpp_guide;
 mod engine;
 pub mod ffmpeg;
 mod miniature;
+pub mod motion_guide;
 pub mod mp3;
 mod pcm;
 mod playback;

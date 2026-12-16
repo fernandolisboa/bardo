@@ -427,8 +427,8 @@ pub use motion::{
     UnknownMotion,
 };
 pub use motion_guide::{
-    CameraKey, FrameConstants, GuideEase, GuidePass, GuideScene, GuideShape, GuideShot,
-    GuideTriangle, GuideWorld, MAX_GUIDE_FRAMES, MAX_GUIDE_SHAPES, MAX_GUIDE_TRIANGLES,
+    CameraKey, FrameConstants, GuideEase, GuidePass, GuideRendererId, GuideScene, GuideShape,
+    GuideShot, GuideTriangle, GuideWorld, MAX_GUIDE_FRAMES, MAX_GUIDE_SHAPES, MAX_GUIDE_TRIANGLES,
     MAX_MOTION_GUIDE_BYTES, MOTION_GUIDE_FORMAT, MOTION_GUIDE_PROMPT, MotionGuide,
     MotionGuideError, ShapeGroup, ShapeKey, ShapeKind, ShapeRepeat,
 };
