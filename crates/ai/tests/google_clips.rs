@@ -51,6 +51,7 @@ fn request(model: &str, seconds: u32) -> ClipRequest {
         seconds,
         aspect: AspectRatio::Landscape,
         last: None,
+        guide: None,
     }
 }
 

@@ -58,6 +58,12 @@ pub(crate) enum Work {
         project: String,
         scene: usize,
     },
+    /// A scene's motion guide, written, drawn and checked (#625): the
+    /// project and the scene's position.
+    SceneGuide {
+        project: String,
+        scene: usize,
+    },
     /// The learning of a learned style: the analyses of its reference
     /// videos (#384).
     Style(String),
@@ -123,6 +129,7 @@ impl Work {
                 | JobKind::ShotBackdrop
                 | JobKind::ProductConcept
                 | JobKind::SceneChat
+                | JobKind::SceneGuide
                 | JobKind::StyleLearning
                 | JobKind::HelpQuestion
                 | JobKind::DossierResearch
@@ -163,6 +170,10 @@ impl Work {
             JobKind::ShotBackdrop => Self::Backdrop(on.project?),
             JobKind::ProductConcept => Self::Concept(on.product?),
             JobKind::SceneChat => Self::SceneChat {
+                project: on.project?,
+                scene: on.scene?,
+            },
+            JobKind::SceneGuide => Self::SceneGuide {
                 project: on.project?,
                 scene: on.scene?,
             },

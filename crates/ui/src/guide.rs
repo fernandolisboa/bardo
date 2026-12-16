@@ -247,6 +247,7 @@ pub mod refs {
     pub const CLIPS_DRAFTS: GuideRef = at("clips", "drafts");
     pub const CLIPS_STRETCH: GuideRef = at("clips", "stretch");
     pub const CLIPS_FOLLOW_ON: GuideRef = at("clips", "follow-on");
+    pub const CLIPS_MOTION_GUIDE: GuideRef = at("clips", "motion-guide");
     pub const CLIPS_CHAT: GuideRef = at("clips", "chat");
     pub const STYLES_PARTS: GuideRef = at("styles", "parts");
     pub const STYLES_CATALOG: GuideRef = at("styles", "catalog");
@@ -387,7 +388,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 198] = [
+    pub const ALL: [GuideRef; 199] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -492,6 +493,7 @@ pub mod refs {
         CLIPS_DRAFTS,
         CLIPS_STRETCH,
         CLIPS_FOLLOW_ON,
+        CLIPS_MOTION_GUIDE,
         CLIPS_CHAT,
         PRODUCTS_LIBRARY,
         PRODUCTS_BRIEF,

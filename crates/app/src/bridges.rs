@@ -607,6 +607,8 @@ impl BridgeJob<'_> {
                 references: Vec::new(),
                 left_out: Vec::new(),
                 opens_as_reference: false,
+                guide: None,
+                guide_left: None,
             });
             self.save_state(cx)?;
         }
@@ -647,6 +649,7 @@ impl BridgeJob<'_> {
                 image: StagedImage(staged_last),
                 frame: last,
             }),
+            guide: None,
         };
         self.send(
             &order,

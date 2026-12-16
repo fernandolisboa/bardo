@@ -221,6 +221,8 @@ pub struct ProjectsScreen {
     was_playing: bool,
     narration_error: Option<Text>,
     scenes: Option<ScenesView>,
+    /// Each scene's motion guide panel (#625), in order.
+    scene_guides: Vec<bardo_app::SceneGuideView>,
     scenes_error: Option<Text>,
     /// The scene prompt open in `scene_editor`: which scene, and whether
     /// its image or motion prompt.
@@ -737,6 +739,7 @@ impl ProjectsScreen {
             was_playing: false,
             narration_error: None,
             scenes: None,
+            scene_guides: Vec::new(),
             scenes_error: None,
             editing_scene: None,
             found_slider: None,

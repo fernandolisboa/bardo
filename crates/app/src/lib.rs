@@ -99,6 +99,7 @@ mod render;
 mod research;
 mod retention;
 mod scene_chat;
+mod scene_guides;
 mod scenes;
 mod scheduler;
 mod schedules;
@@ -361,6 +362,7 @@ pub use render::{
 pub use research::{NicheResearchView, NicheResult, NicheRow, ResearchError};
 pub use retention::{CutRetention, DropView, PostedRetention};
 pub use scene_chat::{AppliedState, ChatAvailability, ChatLine, SceneChatError, SceneChatView};
+pub use scene_guides::{GuideOffer, GuideUnavailable, SceneGuideError, SceneGuideView};
 pub use scenes::{SceneError, ScenesView};
 pub use scheduler::{MissedPost, MissedPostError};
 pub use schedules::{ScheduleError, ScheduleResult, ScheduleUpdate};
@@ -1889,6 +1891,19 @@ impl Bardo {
                         files: Arc::clone(&files),
                         media: Arc::clone(&providers.media),
                         renderers: guide_renderers.clone(),
+                    },
+                    scene_guides: crate::scene_guides::SceneGuideHandler {
+                        owner: profile.id,
+                        plans: Arc::clone(&scene_plans),
+                        files: Arc::clone(&files),
+                        text: Arc::clone(&providers.text),
+                        secrets: Arc::clone(&secrets),
+                        costs: cost_book.clone(),
+                        drawer: crate::motion_guides::MotionGuideHandler {
+                            files: Arc::clone(&files),
+                            media: Arc::clone(&providers.media),
+                            renderers: guide_renderers.clone(),
+                        },
                     },
                     media_review: crate::media_review::MediaReviewHandler {
                         owner: profile.id,
@@ -3592,6 +3607,10 @@ pub(crate) mod testing {
         /// How `fake/range` takes reference pictures (#605); none when
         /// `None`.
         pub(crate) references: Mutex<Option<bardo_domain::ClipReferenceLimits>>,
+        /// How `fake/range` takes reference videos (#625); none when `None`.
+        pub(crate) video_references: Mutex<Option<bardo_domain::VideoReferenceLimits>>,
+        /// The motion guides handed over (#625).
+        pub(crate) staged_guides: Mutex<Vec<bardo_domain::ClipVideo>>,
     }
 
     impl FakeClips {
@@ -3847,6 +3866,26 @@ pub(crate) mod testing {
                 })
         }
 
+        fn reference_videos(&self, model: &str) -> Option<bardo_domain::VideoReferenceLimits> {
+            (model == "fake/range")
+                .then(|| *self.video_references.lock().unwrap())
+                .flatten()
+        }
+
+        fn stage_reference_video(
+            &self,
+            key: &ApiKey,
+            video: &bardo_domain::ClipVideo,
+        ) -> Result<bardo_domain::StagedVideo, ProviderFailure> {
+            self.keys.lock().unwrap().push(key.expose().to_owned());
+            let mut staged = self.staged_guides.lock().unwrap();
+            staged.push(video.clone());
+            Ok(bardo_domain::StagedVideo(format!(
+                "https://fake/guide-{}",
+                staged.len()
+            )))
+        }
+
         fn stage_video(
             &self,
             key: &ApiKey,
@@ -3902,6 +3941,7 @@ pub(crate) mod testing {
                     seconds: request.seconds,
                     aspect: request.aspect,
                     last: None,
+                    guide: None,
                 },
                 submission: submission.to_owned(),
                 edit: Some(request.clone()),
@@ -3948,6 +3988,7 @@ pub(crate) mod testing {
                     seconds: request.seconds,
                     aspect: request.aspect,
                     last: None,
+                    guide: None,
                 },
                 submission: submission.to_owned(),
                 edit: None,

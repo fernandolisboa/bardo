@@ -33,6 +33,17 @@ Happy Wan takes references only without a first frame: with references, the scen
 
 **References**, beside the clip's length and model, lists the references sent with their jobs, and the ones left out with why. Handing them over is free; the clip costs what any clip of its model costs. An image drawn before Bardo kept this list sends the portraits it was drawn with that the cast still has.
 
+<a id="motion-guide"></a>
+## Motion guide
+
+A **motion guide** ([show me](bardo:show/videos/clips#clip-motion-guide)) is a short grey animation of simple shapes (boxes, balls, tubes, the ground and the sky) that shows the video model the clip's camera, lens, framing and timing as a picture to follow, not a sentence it may ignore. It is offered on a drawn scene whose video model takes reference videos: today Seedance 2.0, Seedance 2.0 Mini, Seedance 2.5 and Happy Wan on the Higgsfield plan, for a scene as long as the model takes one (2 to 15 seconds on Seedance 2.0 and its Mini).
+
+**Make a motion guide** has the text model write the guide from the scene: what is said, what the picture shows, how it moves and its camera (see Motion), as long as the narration. An answer that is not a valid guide is asked for once more with what was wrong. Bardo then draws it on this computer, for free, with the renderer chosen under [Motion guides](motion-guide-settings.md): one frame of each shot (the **contact sheet**) and the guide itself, at the video's shape. The text model looks at the contact sheet once and may fix the guide; a fix is drawn again in place of the first. Writing and checking cost what two text requests cost, shown beside the button; drawing costs nothing. With **Ask each time** in Settings, the scene asks which renderer draws it. The C++ engine draws 1920 × 1080 only: on a tall video the scene says so and offers the Rust port for that guide, never switching by itself.
+
+The scene then shows the contact sheet, what drew it and what the check said. **Play guide** opens it in your video player. **Approve guide** lets it go with the scene's clips; until then, clips go without it. Changing the scene's camera asks for approval again, and **Make the guide again** replaces it. **Remove guide** deletes it and its files.
+
+An approved guide goes as the clip's first reference video, with one job in the prompt: the camera, the lens, the framing and the timing, never its grey look. The clip's notes name the guide's fingerprint and the renderer that drew it, or why it did not go (not approved, a model that takes no reference videos, a scene longer than the model takes, a clip that must start on an exact frame on Happy Wan). Handing it over is free; the clip costs what any clip of its model costs.
+
 <a id="model"></a>
 ## Video model
 

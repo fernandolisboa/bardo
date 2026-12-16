@@ -12,16 +12,17 @@ use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
     AnimatedScenes, AspectRatio, BackdropDirection, CameraField, CastKind, CastMember, ChatTarget,
-    ClipModel, ClipStep, DraftFinal, Job, JobState, Money, ProductImageId, Scene, SceneClip,
-    SceneImage, SceneKind, ScenesForm, ShotBackdrop, ShotColor, ShotLook, ShotPlacement,
+    ClipModel, ClipStep, DraftFinal, GuideRendererId, Job, JobState, Money, ProductImageId, Scene,
+    SceneClip, SceneImage, SceneKind, ScenesForm, ShotBackdrop, ShotColor, ShotLook, ShotPlacement,
     TemplateKind, VideoProjectId,
 };
 use std::path::PathBuf;
 use std::rc::Rc;
 
 use bardo_app::{
-    Bardo, BudgetConsent, Control, CostLine, SceneClipView, SceneError, SceneState, ScenesView,
-    Stage, Step, Text, TourAnchor, scene_states, step_selection,
+    Bardo, BudgetConsent, Control, CostLine, GuideOffer, GuideUnavailable, SceneClipView,
+    SceneError, SceneGuideError, SceneState, ScenesView, Stage, Step, Text, TourAnchor,
+    scene_states, step_selection,
 };
 use gpui_kit::component::button::Button;
 use gpui_kit::component::spinner::Spinner;
@@ -113,10 +114,12 @@ impl ProjectsScreen {
                     self.scene_field_error = None;
                 }
                 self.scenes = Some(view);
+                self.scene_guides = self.bardo.read(cx).scene_guides(id).unwrap_or_default();
                 self.load_scene_chat(id, cx);
             }
             Err(error) => {
                 self.scenes = None;
+                self.scene_guides.clear();
                 self.scenes_error = Some(error.message());
                 self.scene_chat.reset();
             }
@@ -3282,6 +3285,264 @@ impl ProjectsScreen {
             .into_any_element()
     }
 
+    /// Runs a motion guide action (#625) and shows what went wrong.
+    fn guide_action<T>(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        action: impl FnOnce(&bardo_app::Bardo, VideoProjectId) -> Result<T, SceneGuideError>,
+    ) {
+        let Some(id) = self.project else {
+            return;
+        };
+        let result = action(self.bardo.read(cx), id);
+        self.scenes_error = result.as_ref().err().map(SceneGuideError::message);
+        self.load(window, cx);
+        cx.notify();
+    }
+
+    /// Scene `index`'s motion guide (#625): *Make a motion guide* with the
+    /// renderer the settings pick (or a choice of them), the guide being
+    /// made, its contact sheet, what drew it, *Play*, *Approve* and
+    /// *Remove*. Nothing for a scene that offers none and has none.
+    fn render_scene_guide(&self, index: usize, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let view = self.scene_guides.get(index)?;
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let making = view.job.as_ref().is_some_and(|job| job.state().is_active());
+        let failed = view
+            .job
+            .as_ref()
+            .filter(|job| job.state() == JobState::Failed)
+            .and_then(|job| job.failure())
+            .map(|failure| failure.detail.clone());
+        let unavailable = match &view.offer {
+            GuideOffer::None(GuideUnavailable::ModelTakesNone) => {
+                Some(Text::MotionGuideModelTakesNone)
+            }
+            GuideOffer::None(GuideUnavailable::Length) => Some(Text::MotionGuideLength),
+            _ => None,
+        };
+        if view.guide.is_none() && !making && matches!(view.offer, GuideOffer::None(_)) {
+            // A scene that cannot have a guide says why only when its model
+            // is the reason; otherwise the part stays away.
+            let text = unavailable?;
+            return Some(
+                div()
+                    .text_caption()
+                    .text_color(theme.muted_foreground)
+                    .child(tr(bardo, text))
+                    .into_any_element(),
+            );
+        }
+        let title = h_flex()
+            .gap_1()
+            .items_center()
+            .child(
+                div()
+                    .text_caption()
+                    .font_semibold()
+                    .child(tr(bardo, Text::MotionGuideTitle)),
+            )
+            .child(guide::info(
+                bardo,
+                ("scene-guide-info", index),
+                tr(bardo, Text::MotionGuideHint),
+                guide::refs::CLIPS_MOTION_GUIDE,
+            ));
+        // The buttons that make it: the settings' renderer, or one per
+        // renderer that draws this shape when the settings ask.
+        let make: Option<AnyElement> = match &view.offer {
+            GuideOffer::Ready {
+                renderer,
+                drawable,
+                refused,
+                estimate,
+                ..
+            } if !making => {
+                let again = view.guide.is_some();
+                let picked = renderer.filter(|id| drawable.contains(id));
+                let choices: Vec<GuideRendererId> = match picked {
+                    Some(id) => vec![id],
+                    None => drawable.clone(),
+                };
+                let label = |id: GuideRendererId| -> SharedString {
+                    match (picked.is_some(), again) {
+                        (true, false) => tr(bardo, Text::MotionGuideMake),
+                        (true, true) => tr(bardo, Text::MotionGuideMakeAgain),
+                        (false, _) => SharedString::from(match id {
+                            GuideRendererId::Rust => "Rust",
+                            GuideRendererId::Cpp => "C++",
+                        }),
+                    }
+                };
+                let buttons: Vec<AnyElement> = choices
+                    .into_iter()
+                    .map(|id| {
+                        kit::button(
+                            ElementId::NamedInteger(
+                                format!("scene-guide-make-{}", id.code()).into(),
+                                index as u64,
+                            ),
+                            label(id),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.guide_action(window, cx, |bardo, project| {
+                                bardo.make_scene_guide(project, index, id, BudgetConsent::Ask)
+                            });
+                        }))
+                        .into_any_element()
+                    })
+                    .collect();
+                // The settings' renderer does not draw this shape (C++ and
+                // a tall video): said, with the others offered.
+                let tall = renderer
+                    .filter(|id| refused.iter().any(|no| no.renderer == *id))
+                    .map(|_| {
+                        kit::notice(Tone::Info, tr(bardo, Text::MotionGuideCppTall), cx)
+                            .text_caption()
+                    });
+                Some(
+                    v_flex()
+                        .gap_1()
+                        .children(tall)
+                        .child(
+                            h_flex()
+                                .gap_2()
+                                .flex_wrap()
+                                .items_center()
+                                .when(picked.is_none(), |row| {
+                                    row.child(
+                                        div()
+                                            .text_caption()
+                                            .child(tr(bardo, Text::MotionGuideDrawWith)),
+                                    )
+                                })
+                                .children(buttons),
+                        )
+                        .children(estimate_note(bardo, estimate, Text::MotionGuideCost, cx))
+                        .into_any_element(),
+                )
+            }
+            _ => None,
+        };
+        let progress = making.then(|| {
+            h_flex().gap_2().items_center().child(Spinner::new()).child(
+                div()
+                    .text_caption()
+                    .child(tr(bardo, Text::MotionGuideMaking)),
+            )
+        });
+        let failure = failed.filter(|_| !making).map(|reason| {
+            let text = bardo.text_with(Text::MotionGuideFailed, &[("reason", &reason)]);
+            kit::notice(Tone::Warning, SharedString::from(text), cx).text_caption()
+        });
+        let current = view.guide.as_ref().map(|saved| {
+            let device = match saved.device.as_str() {
+                "cpu" => bardo.text(Text::MotionGuideProcessor).into_owned(),
+                "" => "—".to_owned(),
+                name => name.to_owned(),
+            };
+            let renderer = match saved.renderer() {
+                Some(GuideRendererId::Cpp) => "C++",
+                _ => "Rust",
+            };
+            let drawn_by = bardo.text_with(
+                Text::MotionGuideDrawnBy,
+                &[("renderer", renderer), ("device", &device)],
+            );
+            let sheet = view.sheet.clone().map(|path| {
+                div()
+                    .w_full()
+                    .child(img(path).w_full().object_fit(ObjectFit::Contain))
+            });
+            let check = (!saved.check.is_empty()).then(|| {
+                div()
+                    .text_caption()
+                    .text_color(theme.muted_foreground)
+                    .child(SharedString::from(bardo.text_with(
+                        Text::MotionGuideCheckNote,
+                        &[("note", &saved.check)],
+                    )))
+            });
+            let state = match saved.approved {
+                true => kit::chip(Tone::Success, tr(bardo, Text::MotionGuideApproved), cx),
+                false => kit::chip(Tone::Warning, tr(bardo, Text::MotionGuideWaiting), cx),
+            };
+            let file = view.file.clone();
+            let play = kit::button(
+                ("scene-guide-play", index),
+                tr(bardo, Text::MotionGuidePlay),
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+                if let Some(path) = &file {
+                    cx.open_with_system(path);
+                }
+            }));
+            let approve = (!saved.approved && !making).then(|| {
+                kit::button(
+                    ("scene-guide-approve", index),
+                    tr(bardo, Text::MotionGuideApprove),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.guide_action(window, cx, |bardo, project| {
+                        bardo.approve_scene_guide(project, index)
+                    });
+                }))
+            });
+            let remove = (!making).then(|| {
+                kit::button(
+                    ("scene-guide-remove", index),
+                    tr(bardo, Text::MotionGuideRemove),
+                    kit::Rank::Quiet,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.guide_action(window, cx, |bardo, project| {
+                        bardo.remove_scene_guide(project, index)
+                    });
+                }))
+            });
+            v_flex()
+                .gap_1()
+                .children(sheet)
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .flex_wrap()
+                        .items_center()
+                        .child(state)
+                        .child(
+                            div()
+                                .text_caption()
+                                .text_color(theme.muted_foreground)
+                                .child(SharedString::from(drawn_by)),
+                        ),
+                )
+                .children(check)
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .flex_wrap()
+                        .child(play)
+                        .children(approve)
+                        .children(remove),
+                )
+        });
+        Some(
+            v_flex()
+                .gap_1()
+                .child(title)
+                .children(current)
+                .children(progress)
+                .children(failure)
+                .children(make)
+                .into_any_element(),
+        )
+    }
+
     /// Opens a clip in the system's video player.
     fn play_clip(&mut self, clip: &SceneClip, cx: &mut Context<Self>) {
         let path = self.bardo.read(cx).scene_clip_path(clip);
@@ -3311,6 +3572,7 @@ impl ProjectsScreen {
                 .into_any_element()
         };
         let camera = self.render_scene_camera(index, scene, open, cx);
+        let guide_part = self.render_scene_guide(index, cx);
         let models = self
             .scenes
             .as_ref()
@@ -3959,6 +4221,9 @@ impl ProjectsScreen {
                     .child(camera),
                 scroll,
             ))
+            .children(guide_part.map(|part| {
+                kit::anchor_in(TourAnchor::Control(Control::ClipMotionGuide), part, scroll)
+            }))
             .child(
                 h_flex()
                     .gap_x_2()

@@ -468,6 +468,11 @@ pub struct ClipRequest {
     /// the model takes references only without frames, `image` goes as
     /// the first reference instead of the first frame.
     pub references: Vec<crate::ClipReference>,
+    /// The scene's approved motion guide (#625), handed over ahead like a
+    /// reference, for a model that takes reference videos
+    /// ([`ClipGenerator::reference_videos`]): the first reference video,
+    /// whose job the prompt states. `None` for every other request.
+    pub guide: Option<StagedVideo>,
 }
 
 /// Why a request with a last frame goes nowhere: the model cannot end on
@@ -681,6 +686,26 @@ pub trait ClipGenerator: Send + Sync {
         None
     }
 
+    /// How `model` takes reference videos (#625); `None` when it takes
+    /// none, which is every model unless its provider says otherwise.
+    fn reference_videos(&self, _model: &str) -> Option<crate::VideoReferenceLimits> {
+        None
+    }
+
+    /// Hands a reference video (a motion guide, #625) to the provider.
+    /// Free: an upload, not work. Refused with nothing sent by a provider
+    /// that takes none.
+    fn stage_reference_video(
+        &self,
+        _key: &ApiKey,
+        _video: &ClipVideo,
+    ) -> Result<StagedVideo, ProviderFailure> {
+        Err(ProviderFailure::new(
+            crate::ProviderFailureKind::NotAllowed,
+            format!("{} takes no reference videos", self.provider()),
+        ))
+    }
+
     /// Hands a clip to edit to the provider. Free: an upload, not work.
     fn stage_video(
         &self,
@@ -782,6 +807,18 @@ impl<T: ClipGenerator + ?Sized> ClipGenerator for Arc<T> {
 
     fn stage_video(&self, key: &ApiKey, video: &ClipVideo) -> Result<StagedVideo, ProviderFailure> {
         (**self).stage_video(key, video)
+    }
+
+    fn reference_videos(&self, model: &str) -> Option<crate::VideoReferenceLimits> {
+        (**self).reference_videos(model)
+    }
+
+    fn stage_reference_video(
+        &self,
+        key: &ApiKey,
+        video: &ClipVideo,
+    ) -> Result<StagedVideo, ProviderFailure> {
+        (**self).stage_reference_video(key, video)
     }
 
     fn submit_edit(

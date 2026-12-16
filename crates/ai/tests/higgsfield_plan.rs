@@ -12,6 +12,7 @@ use bardo_domain::{
     ClipReference, ClipReferenceJob, ClipReferenceLimits, ClipRequest, ClipStatus, ConsentAnswer,
     ConsentRequest, Credits, DraftFinal, ImageFormat, LastFrame, PlanConsentRequest, PlanSignIn,
     Provider, ProviderFailureKind, SecretText, SignInContext, SignInFailureKind, StagedImage,
+    StagedVideo,
 };
 use common::{Scripted, fixture};
 
@@ -60,6 +61,7 @@ fn request(model: &str) -> ClipRequest {
         seconds: 8,
         aspect: AspectRatio::Vertical,
         last: None,
+        guide: None,
     }
 }
 
@@ -1042,4 +1044,115 @@ fn references_a_model_does_not_take_are_never_sent() {
     let not_uploaded = with_references("seedance_2_5/1080p", &["inline"]);
     assert!(adapter.submit(&key(), &not_uploaded, "1").is_err());
     assert!(adapter.transport().sent().is_empty());
+}
+
+const GUIDE: &str = "5b1d2c3e-4f50-4a6b-8c7d-9e0f1a2b3c4d";
+
+fn with_guide(model: &str) -> ClipRequest {
+    ClipRequest {
+        guide: Some(StagedVideo(GUIDE.into())),
+        ..request(model)
+    }
+}
+
+#[test]
+fn the_seedance_and_happy_wan_models_take_a_motion_guide_as_a_reference_video() {
+    let adapter = plan(&[]);
+    for model in [
+        "seedance_2_5/1080p",
+        "seedance_2_0/1080p",
+        "seedance_2_0_mini/720p",
+        "happy_wan/1080p",
+    ] {
+        let limits = adapter.reference_videos(model).expect(model);
+        assert!(limits.takes(4000), "{model}");
+    }
+    assert_eq!(
+        adapter
+            .reference_videos("seedance_2_0/1080p")
+            .unwrap()
+            .longest_ms,
+        15_000
+    );
+    assert_eq!(
+        adapter
+            .reference_videos("happy_wan/1080p")
+            .unwrap()
+            .longest_ms,
+        45_000
+    );
+    for model in [DEFAULT_MODEL, "kling3_0/pro", "wan2_7/1080p"] {
+        assert_eq!(adapter.reference_videos(model), None, "{model}");
+    }
+}
+
+#[test]
+fn a_guide_goes_last_as_a_video_reference_and_happy_wan_opens_on_the_picture() {
+    let adapter = plan(&["submitted", "submitted"]);
+    adapter
+        .submit(&key(), &with_guide("seedance_2_5/1080p"), "1")
+        .unwrap();
+    adapter
+        .submit(&key(), &with_guide("happy_wan/1080p"), "2")
+        .unwrap();
+    let calls = tool_calls(&adapter);
+    let medias = |n: usize| calls[n].1["requests"][0]["params"]["medias"].clone();
+    assert_eq!(
+        medias(0),
+        serde_json::json!([
+            { "role": "start_image", "value": MEDIA },
+            { "role": "video_references", "value": GUIDE },
+        ])
+    );
+    assert_eq!(
+        medias(1),
+        serde_json::json!([
+            { "role": "image_references", "value": MEDIA },
+            { "role": "video_references", "value": GUIDE },
+        ])
+    );
+}
+
+#[test]
+fn a_guide_a_model_does_not_take_or_not_uploaded_is_never_sent() {
+    let adapter = plan(&[]);
+    let refused = adapter
+        .submit(&key(), &with_guide(DEFAULT_MODEL), "1")
+        .unwrap_err();
+    assert_eq!(refused.kind, ProviderFailureKind::NotAllowed);
+    assert!(
+        refused.detail.contains("no reference videos"),
+        "{refused:?}"
+    );
+    let mut beside_frames = with_guide("happy_wan/1080p");
+    beside_frames.last = bridge("happy_wan/1080p").last;
+    assert!(adapter.submit(&key(), &beside_frames, "1").is_err());
+    let not_uploaded = ClipRequest {
+        guide: Some(StagedVideo("inline".into())),
+        ..request("seedance_2_5/1080p")
+    };
+    assert!(adapter.submit(&key(), &not_uploaded, "1").is_err());
+    assert!(adapter.transport().sent().is_empty());
+}
+
+#[test]
+fn a_guide_is_uploaded_as_a_video_and_confirmed_as_one() {
+    let adapter = plan(&["media-upload", "put-ok", "media-confirm"]);
+    let staged = adapter
+        .stage_reference_video(
+            &key(),
+            &bardo_domain::ClipVideo {
+                bytes: b"mp4".to_vec(),
+            },
+        )
+        .unwrap();
+    assert_eq!(staged, StagedVideo(MEDIA.into()));
+    let calls = tool_calls(&adapter);
+    assert_eq!(calls[0].1["filename"], "guide.mp4");
+    assert_eq!(calls[0].1["content_type"], "video/mp4");
+    assert_eq!(
+        adapter.transport().sent()[3].header("content-type"),
+        Some("video/mp4")
+    );
+    assert_eq!(calls[1].1["type"], "video");
 }

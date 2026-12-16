@@ -619,6 +619,9 @@ pub enum CostPurpose {
     /// Claude answering the user's request about a scene in its scene chat
     /// (#368), with the scene's image attached.
     SceneChat,
+    /// The text model writing a scene's motion guide and checking it on
+    /// its contact sheet (#625).
+    MotionGuide,
     /// A video provider editing a scene's clip from its scene chat (#370).
     ClipEdit,
     /// A video provider making a scene's cheap draft clip (#604).
@@ -701,7 +704,7 @@ fn holds_link(text: &str) -> bool {
 pub struct UnknownCostPurpose(pub String);
 
 impl CostPurpose {
-    pub const ALL: [CostPurpose; 46] = [
+    pub const ALL: [CostPurpose; 47] = [
         CostPurpose::ThemeIdeas,
         CostPurpose::ThemeRanking,
         CostPurpose::Script,
@@ -748,6 +751,7 @@ impl CostPurpose {
         CostPurpose::StoryBible,
         CostPurpose::DossierCheck,
         CostPurpose::MediaReview,
+        CostPurpose::MotionGuide,
     ];
 
     /// Stable identifier for storage. Never change one.
@@ -788,6 +792,7 @@ impl CostPurpose {
             CostPurpose::ProductConcept => "product_concept",
             CostPurpose::WorldPicture => "world_picture",
             CostPurpose::SceneChat => "scene_chat",
+            CostPurpose::MotionGuide => "motion_guide",
             CostPurpose::ClipEdit => "clip_edit",
             CostPurpose::ClipDraft => "clip_draft",
             CostPurpose::ClipFinal => "clip_final",
