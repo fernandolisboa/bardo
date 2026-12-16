@@ -99,6 +99,134 @@ pub struct TakeModel {
     /// The largest control video and look it reads, in bytes.
     pub max_video_bytes: u64,
     pub max_image_bytes: u64,
+    /// What a control video it reads must be, beyond its size in bytes,
+    /// for a model that documents it; `None` where it does not.
+    pub video_limits: Option<VideoLimits>,
+}
+
+/// The picture a take model reads a control video at: its frame rate,
+/// sides, pixels per frame and shape, each range inclusive.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VideoLimits {
+    /// Frames a second, in thousandths.
+    pub fps_milli: (u32, u32),
+    /// The width and the height, each, in pixels.
+    pub side: (u32, u32),
+    /// Width × height.
+    pub pixels: (u64, u64),
+    /// Width / height, in thousandths.
+    pub aspect_milli: (u32, u32),
+}
+
+/// How a control video falls outside a take model's [`VideoLimits`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VideoLimitBreach {
+    FrameRate {
+        fps_milli: u32,
+        limits: (u32, u32),
+    },
+    Side {
+        width: u32,
+        height: u32,
+        limits: (u32, u32),
+    },
+    Pixels {
+        pixels: u64,
+        limits: (u64, u64),
+    },
+    Aspect {
+        width: u32,
+        height: u32,
+        limits: (u32, u32),
+    },
+}
+
+/// Thousandths as a short decimal: 23976 → `23.976`, 24000 → `24`.
+fn milli(value: u32) -> String {
+    let text = format!("{}.{:03}", value / 1000, value % 1000);
+    text.trim_end_matches('0').trim_end_matches('.').to_owned()
+}
+
+impl std::fmt::Display for VideoLimitBreach {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match *self {
+            VideoLimitBreach::FrameRate { fps_milli, limits } => write!(
+                f,
+                "its frame rate is {} fps, and the take model reads {} to {} fps",
+                milli(fps_milli),
+                milli(limits.0),
+                milli(limits.1)
+            ),
+            VideoLimitBreach::Side {
+                width,
+                height,
+                limits,
+            } => write!(
+                f,
+                "it is {width} × {height} pixels, and the take model reads sides of {} to {} \
+                 pixels",
+                limits.0, limits.1
+            ),
+            VideoLimitBreach::Pixels { pixels, limits } => write!(
+                f,
+                "it has {pixels} pixels a frame, and the take model reads {} to {}",
+                limits.0, limits.1
+            ),
+            VideoLimitBreach::Aspect {
+                width,
+                height,
+                limits,
+            } => write!(
+                f,
+                "it is {width} × {height} pixels, and the take model reads a width {} to {} \
+                 times the height",
+                milli(limits.0),
+                milli(limits.1)
+            ),
+        }
+    }
+}
+
+impl VideoLimits {
+    /// How a control video of `width` × `height` at `fps_milli` falls
+    /// outside them, the frame rate first; `None` when it fits.
+    pub fn breach(&self, width: u32, height: u32, fps_milli: u32) -> Option<VideoLimitBreach> {
+        let inside = |value: u64, (low, high): (u64, u64)| (low..=high).contains(&value);
+        let wide = |(low, high): (u32, u32)| (u64::from(low), u64::from(high));
+        if !inside(u64::from(fps_milli), wide(self.fps_milli)) {
+            return Some(VideoLimitBreach::FrameRate {
+                fps_milli,
+                limits: self.fps_milli,
+            });
+        }
+        if !inside(u64::from(width), wide(self.side)) || !inside(u64::from(height), wide(self.side))
+        {
+            return Some(VideoLimitBreach::Side {
+                width,
+                height,
+                limits: self.side,
+            });
+        }
+        let pixels = u64::from(width) * u64::from(height);
+        if !inside(pixels, self.pixels) {
+            return Some(VideoLimitBreach::Pixels {
+                pixels,
+                limits: self.pixels,
+            });
+        }
+        // width / height against thousandths, in whole numbers: low ≤
+        // 1000 × width / height ≤ high.
+        let (low, high) = wide(self.aspect_milli);
+        let (width64, height64) = (u64::from(width) * 1000, u64::from(height));
+        if width64 < low * height64 || width64 > high * height64 {
+            return Some(VideoLimitBreach::Aspect {
+                width,
+                height,
+                limits: self.aspect_milli,
+            });
+        }
+        None
+    }
 }
 
 impl TakeModel {
@@ -526,7 +654,93 @@ mod tests {
             max_length: secs(30),
             max_video_bytes: 100_000_000,
             max_image_bytes: 10_000_000,
+            video_limits: None,
         }
+    }
+
+    /// ModelArk's limits for Seedance 2.5 reference videos.
+    const SEEDANCE: VideoLimits = VideoLimits {
+        fps_milli: (24_000, 60_000),
+        side: (300, 6_000),
+        pixels: (407_696, 8_847_360),
+        aspect_milli: (400, 2_500),
+    };
+
+    #[test]
+    fn a_control_video_inside_the_limits_fits() {
+        assert_eq!(SEEDANCE.breach(1080, 1920, 30_000), None);
+        assert_eq!(SEEDANCE.breach(1920, 1080, 24_000), None);
+        assert_eq!(SEEDANCE.breach(1920, 1080, 60_000), None);
+        // The edges are inside.
+        assert_eq!(SEEDANCE.breach(614, 664, 24_000), None);
+        assert_eq!(SEEDANCE.breach(1000, 2500, 24_000), None);
+        assert_eq!(SEEDANCE.breach(2500, 1000, 24_000), None);
+    }
+
+    #[test]
+    fn a_frame_rate_outside_the_range_is_named_first() {
+        assert_eq!(
+            SEEDANCE.breach(1920, 1080, 23_976),
+            Some(VideoLimitBreach::FrameRate {
+                fps_milli: 23_976,
+                limits: (24_000, 60_000)
+            })
+        );
+        // Under the pixels too: the frame rate is the one named.
+        assert!(matches!(
+            SEEDANCE.breach(320, 240, 15_000),
+            Some(VideoLimitBreach::FrameRate { .. })
+        ));
+        assert!(matches!(
+            SEEDANCE.breach(1920, 1080, 120_000),
+            Some(VideoLimitBreach::FrameRate { .. })
+        ));
+    }
+
+    #[test]
+    fn small_or_odd_pictures_are_named() {
+        assert_eq!(
+            SEEDANCE.breach(640, 360, 30_000),
+            Some(VideoLimitBreach::Pixels {
+                pixels: 230_400,
+                limits: (407_696, 8_847_360)
+            })
+        );
+        assert_eq!(
+            SEEDANCE.breach(1920, 290, 30_000),
+            Some(VideoLimitBreach::Side {
+                width: 1920,
+                height: 290,
+                limits: (300, 6_000)
+            })
+        );
+        assert_eq!(
+            SEEDANCE.breach(1920, 700, 30_000),
+            Some(VideoLimitBreach::Aspect {
+                width: 1920,
+                height: 700,
+                limits: (400, 2_500)
+            })
+        );
+        assert!(matches!(
+            SEEDANCE.breach(700, 1920, 30_000),
+            Some(VideoLimitBreach::Aspect { .. })
+        ));
+    }
+
+    #[test]
+    fn a_breach_says_what_is_off() {
+        let rate = SEEDANCE.breach(1920, 1080, 23_976).unwrap();
+        assert_eq!(
+            rate.to_string(),
+            "its frame rate is 23.976 fps, and the take model reads 24 to 60 fps"
+        );
+        let shape = SEEDANCE.breach(1920, 700, 30_000).unwrap();
+        assert_eq!(
+            shape.to_string(),
+            "it is 1920 × 700 pixels, and the take model reads a width 0.4 to 2.5 times the \
+             height"
+        );
     }
 
     #[test]

@@ -224,6 +224,7 @@ pub fn take_models() -> Vec<TakeModel> {
             max_length: Duration::from_secs(spec.seconds.1),
             max_video_bytes: spec.max_video_bytes,
             max_image_bytes: spec.max_image_bytes,
+            video_limits: None,
         })
         .collect()
 }

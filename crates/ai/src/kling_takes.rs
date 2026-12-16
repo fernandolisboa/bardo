@@ -83,6 +83,7 @@ pub fn take_models() -> Vec<TakeModel> {
         max_video_bytes: 100_000_000,
         // Kling reads up to 50 MB; the look goes inside the request.
         max_image_bytes: 10_000_000,
+        video_limits: None,
     })
     .collect()
 }
