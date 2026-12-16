@@ -1774,8 +1774,7 @@ impl ProjectsScreen {
                             .child(pictured(Text::SceneNewImage, Some(pending))),
                     )
                     .body(
-                        h_flex()
-                            .gap_2()
+                        kit::buttons()
                             .child(
                                 kit::button(
                                     ("accept-scene-image", index),
@@ -4095,8 +4094,7 @@ impl ProjectsScreen {
                         )),
                 )
                 .child(
-                    h_flex()
-                        .gap_2()
+                    kit::buttons()
                         .child(
                             kit::button(
                                 ("play-pending-clip", index),

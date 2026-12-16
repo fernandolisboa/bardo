@@ -503,6 +503,7 @@ impl Shot {
                 needs: needs.round() as u32,
                 at_least: bars.title_at_least(self.measure()).round() as u32,
             }),
+            toolbar_cut: seen.toolbar_cut,
         }
     }
 }
@@ -565,6 +566,9 @@ pub struct ShotReady {
     /// The header's title: the width it was given and the width it
     /// needs whole. It may be shortened, never under 160 px.
     pub header_title: Option<HeaderTitle>,
+    /// A toolbar cut its end, so its leading action did not show whole
+    /// (#637): never in a window Bardo allows.
+    pub toolbar_cut: bool,
 }
 
 /// A header's title on screen.
@@ -592,6 +596,9 @@ pub struct BarsSeen {
     pub start: Option<f32>,
     /// The width the header's title was given, and the one it needs.
     pub title: Option<(f32, f32)>,
+    /// A toolbar cut its end: its leading action did not show whole
+    /// (#637).
+    pub toolbar_cut: bool,
 }
 
 /// A bar on screen: where it starts, how tall it is, and the height of
@@ -803,6 +810,7 @@ mod tests {
             notices: 0.,
             start: Some(168.4),
             title: Some((160.2, 312.)),
+            toolbar_cut: true,
         };
         let ready = shot.ready("Bardo", Some(Lead::NextStep), 1, seen, None);
         // The bars as the window saw them, beside the line their style
@@ -828,6 +836,7 @@ mod tests {
             })
         );
         assert_eq!(ready.name, "bancada-black-gold-pt-BR-640x600-guide");
+        assert!(ready.toolbar_cut);
         // A window this narrow has the rail; a wide one the whole
         // navigation, at the width the shot saw it take.
         assert_eq!((ready.navigation, ready.navigation_style), (48, 48));

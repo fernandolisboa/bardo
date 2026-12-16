@@ -502,6 +502,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
     {
         NOTICES.set(0.);
         BARS_END.set(0.);
+        kit::toolbar_cut_reset();
     }
     // What the keys over the collection do is one more sentence of the
     // help menu.

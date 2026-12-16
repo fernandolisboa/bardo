@@ -253,9 +253,9 @@ pub use export::{
     export_job_networks,
 };
 pub use fit::{
-    FORM_TWO_FROM, HeaderFit, StageForm, StageNeeds, StripRow, TITLE_AT_LEAST, ToolbarForm,
-    ToolbarNeeds, fit_header, fit_strip, fit_strip_row, fit_tabs, fit_toolbar, form_columns,
-    form_rows,
+    FORM_TWO_FROM, HeaderFit, StageForm, StageNeeds, StripRow, TITLE_AT_LEAST, ToolbarFit,
+    ToolbarForm, ToolbarNeeds, fit_header, fit_strip, fit_strip_row, fit_tabs, fit_toolbar,
+    fit_toolbar_lines, form_columns, form_rows,
 };
 pub use flow::flow_lines;
 pub use folders::{BaseFolder, LocateError, MOVE_HOLD};

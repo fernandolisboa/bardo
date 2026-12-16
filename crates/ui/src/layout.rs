@@ -226,6 +226,7 @@ pub(crate) fn on_screen(window: &Window, cx: &mut App) -> bardo_app::BarsSeen {
             let (shown, needs) = crate::kit::title_on_screen();
             (at_100(shown), at_100(needs))
         }),
+        toolbar_cut: crate::kit::toolbar_cut_on_screen(),
     }
 }
 
