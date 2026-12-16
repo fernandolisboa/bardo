@@ -69,13 +69,9 @@ fn directml(path: &Path) -> Result<Session, VisionError> {
         .with_optimization_level(GraphOptimizationLevel::Level3))?;
     let builder = b(builder.with_memory_pattern(false))?;
     let builder = b(builder.with_parallel_execution(false))?;
-    b(
-        builder.with_execution_providers([DirectML::default()
-            .build()
-            .error_on_failure()]),
-    )?
-    .commit_from_file(path)
-    .map_err(|e| failed(format!("loading {} on DirectML: {e}", path.display())))
+    b(builder.with_execution_providers([DirectML::default().build().error_on_failure()]))?
+        .commit_from_file(path)
+        .map_err(|e| failed(format!("loading {} on DirectML: {e}", path.display())))
 }
 
 #[cfg(not(windows))]
