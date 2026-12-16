@@ -361,6 +361,11 @@ impl NoticeLine {
 pub struct Header {
     /// The way here, before the title: "Videos", a channel's picker.
     pub trail: Vec<AnyElement>,
+    /// How narrow the last step of the way here may get, in px at 100%
+    /// interface size, once every fact has left and before the title goes
+    /// under its least (#639): a picker, which shortens its label. With
+    /// none, the way here never yields.
+    pub trail_at_least: Option<f32>,
     /// The title; may hold a switcher.
     pub title: AnyElement,
     /// What is true of what the screen shows: a video's format, narrator
@@ -375,6 +380,7 @@ pub struct Header {
     /// Actions that wait in the *more* menu.
     pub more: Option<More>,
     /// Controls that are no button: a filter, a month, a choice of kind.
+    /// With a tab row, they stand at its end (#639).
     pub controls: Vec<AnyElement>,
     /// The screen's actions, the one that creates last.
     pub actions: Vec<Action>,
@@ -492,6 +498,10 @@ pub struct PlaceTabs {
     pub on_pick: OnPick<usize>,
     /// What a tour lights them as.
     pub anchor: Option<TourAnchor>,
+    /// Controls at the row's end, at the width they need (#639): the
+    /// screen's own controls, which the header gives the tab row, since
+    /// its title is the entry's and beside it they cut it.
+    pub end: Vec<AnyElement>,
 }
 
 /// The place the shell shows, which may be the global library showing
@@ -505,6 +515,7 @@ impl Header {
     pub fn new(title: impl IntoElement) -> Self {
         Self {
             trail: Vec::new(),
+            trail_at_least: None,
             title: title.into_any_element(),
             facts: Vec::new(),
             on_facts: None,
@@ -538,6 +549,7 @@ impl Header {
                     }
                 }),
                 anchor: Some(TourAnchor::Control(Control::LibraryTabs)),
+                end: Vec::new(),
             });
             return header;
         }
@@ -560,6 +572,7 @@ impl Header {
                     }
                 }),
                 anchor: None,
+                end: Vec::new(),
             });
         }
         header

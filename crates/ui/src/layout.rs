@@ -636,8 +636,9 @@ fn place_tabs(tabs: PlaceTabs, cx: &App) -> AnyElement {
         selected,
         on_pick,
         anchor,
+        end,
     } = tabs;
-    let row = crate::kit::tab_row(
+    let row = crate::kit::tab_row_with(
         crate::kit::Tabs {
             id: "place-tabs",
             labels: items,
@@ -645,6 +646,7 @@ fn place_tabs(tabs: PlaceTabs, cx: &App) -> AnyElement {
             on_pick,
             more: bars(cx).tabs_more,
         },
+        end,
         cx,
     );
     match anchor {

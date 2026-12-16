@@ -162,12 +162,13 @@ fn title_at_least() -> f32 {
 }
 
 impl Bars {
-    /// How short the header's title may be cut in a window `width` wide.
-    pub fn title_at_least(&self, width: f32) -> f32 {
+    /// How short the header's title, in text `title_size` px high, may be
+    /// cut in a window `width` wide ([`crate::title_floor`]).
+    pub fn title_at_least(&self, width: f32, title_size: f32) -> f32 {
         if crate::WindowClass::of(width) == crate::WindowClass::Narrow {
             self.title_narrow
         } else {
-            crate::TITLE_AT_LEAST
+            crate::title_floor(title_size)
         }
     }
 }

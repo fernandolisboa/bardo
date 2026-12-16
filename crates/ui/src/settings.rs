@@ -4686,6 +4686,7 @@ impl Render for SettingsScreen {
                 }
             }),
             anchor: Some(TourAnchor::Toolbar),
+            end: Vec::new(),
         });
         let mut parts = ScreenParts::new(header);
         parts.content = vec![body];

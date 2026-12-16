@@ -8,8 +8,19 @@
 //! measured.
 
 /// How short a header's title may get before facts leave, in px at 100%
-/// interface size. A title that needs less keeps what it needs.
+/// interface size, for a title [`TITLE_AT_LEAST_SIZE`] px high. A title
+/// that needs less keeps what it needs.
 pub const TITLE_AT_LEAST: f32 = 160.;
+
+/// The text size [`TITLE_AT_LEAST`] is for, in px at 100% interface size.
+pub const TITLE_AT_LEAST_SIZE: f32 = 18.;
+
+/// How short a title in text `title_size` px high may get before facts
+/// leave (#639): [`TITLE_AT_LEAST`] holds as many letters at any size, so
+/// a display title in a style of large titles is not cut to a word.
+pub fn title_floor(title_size: f32) -> f32 {
+    TITLE_AT_LEAST * (title_size / TITLE_AT_LEAST_SIZE).max(1.)
+}
 
 /// What a header shows of its title and its facts.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -18,16 +29,26 @@ pub struct HeaderFit {
     pub title: f32,
     /// How many facts show, from the first; the others wait behind "+N".
     pub facts: usize,
+    /// The width the way here gets: all it needs, or less once every
+    /// fact has left.
+    pub before: f32,
 }
 
 /// Fits a header's line into `room`: `before` is what stands before the
-/// title and never yields (the way back), `title` and `facts` what each
-/// needs, `more` what the "+N" that holds the facts put away needs, and
-/// `title_at_least` how short the title may get before a fact leaves. The
-/// title shortens first; then facts leave from the right.
+/// title (the way here), which gives way last, down to `before_at_least`;
+/// `title` and `facts` what each needs, `more` what the "+N" that holds
+/// the facts put away needs, and `title_at_least` how short the title may
+/// get before a fact leaves. The title shortens first; then facts leave
+/// from the right; then the way here narrows (a picker shortens its
+/// label, #639); and only then the title goes under its least.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "what each piece of the line needs, measured by the interface"
+)]
 pub fn fit_header(
     room: f32,
     before: f32,
+    before_at_least: f32,
     title: f32,
     title_at_least: f32,
     facts: &[f32],
@@ -35,8 +56,10 @@ pub fn fit_header(
     gap: f32,
 ) -> HeaderFit {
     let floor = title.min(title_at_least);
-    // What everything but the title takes with `shown` facts on the line.
-    let rest = |shown: usize| {
+    let before_at_least = before_at_least.min(before);
+    // What everything but the title takes with `shown` facts on the line
+    // and the way here `before` wide.
+    let rest = |shown: usize, before: f32| {
         let hidden = shown < facts.len();
         let pieces = usize::from(before > 0.) + 1 + shown + usize::from(hidden);
         before
@@ -45,17 +68,22 @@ pub fn fit_header(
             + gap * pieces.saturating_sub(1) as f32
     };
     for shown in (0..=facts.len()).rev() {
-        let left = room - rest(shown);
+        let left = room - rest(shown, before);
         if left >= floor {
             return HeaderFit {
                 title: left.min(title),
                 facts: shown,
+                before,
             };
         }
     }
+    // No fact on the line: the way here gives the title what it lacks.
+    let lacks = floor - (room - rest(0, before));
+    let narrowed = (before - lacks).max(before_at_least);
     HeaderFit {
-        title: (room - rest(0)).clamp(0., title),
+        title: (room - rest(0, narrowed)).clamp(0., title),
         facts: 0,
+        before: narrowed,
     }
 }
 
@@ -122,7 +150,8 @@ impl StageNeeds {
 /// The form each stage of a strip takes in `room`, with the stage at
 /// `current` on screen. While the strip does not fit, stages give up
 /// their fact, then their name, the ones farthest from the stage on
-/// screen first (of two as far, the later one).
+/// screen first (of two as far, the later one). The stage on screen
+/// always keeps its name (#639): it says where the user is.
 pub fn fit_strip(room: f32, stages: &[StageNeeds], current: usize, gap: f32) -> Vec<StageForm> {
     let mut forms = vec![StageForm::Whole; stages.len()];
     let needed = |forms: &[StageForm]| {
@@ -146,10 +175,43 @@ pub fn fit_strip(room: f32, stages: &[StageNeeds], current: usize, gap: f32) -> 
             if needed(&forms) <= room {
                 return forms;
             }
+            if form == StageForm::Mark && *ix == current {
+                continue;
+            }
             forms[*ix] = form;
         }
     }
     forms
+}
+
+/// The least a strip of `stages` needs: every stage its mark but the one
+/// at `current`, which keeps its name ([`fit_strip`]).
+pub fn strip_least(stages: &[StageNeeds], current: usize, gap: f32) -> f32 {
+    stages
+        .iter()
+        .enumerate()
+        .map(|(ix, stage)| {
+            if ix == current {
+                stage.named
+            } else {
+                stage.mark
+            }
+        })
+        .sum::<f32>()
+        + gap * stages.len().saturating_sub(1) as f32
+}
+
+/// Whether a line of stages, each an equal share of `room` with `gap`
+/// between two, holds every stage's name whole (#639): names that need
+/// `names`. When it does not, only the stage on screen is named, never
+/// a stump of each.
+pub fn stage_names_fit(room: f32, names: &[f32], gap: f32) -> bool {
+    if names.is_empty() {
+        return true;
+    }
+    let share = (room - gap * (names.len() - 1) as f32) / names.len() as f32;
+    // Half a pixel of rounding is still whole.
+    names.iter().all(|name| *name <= share + 0.5)
 }
 
 /// What a toolbar's end shows when the bar is too short for all of it.
@@ -294,8 +356,8 @@ pub fn fit_strip_row(
     gap: f32,
     between: f32,
 ) -> StripRow {
-    let gaps = strip_gap * stages.len().saturating_sub(1) as f32;
-    let marks = stages.iter().map(|stage| stage.mark).sum::<f32>() + gaps;
+    // The barest strip: marks, and the stage on screen named.
+    let marks = strip_least(stages, current, strip_gap);
     let has_tools = start > 0. || end.icons > 0.;
     let one_row = |start: f32| {
         let joined = start
@@ -421,12 +483,13 @@ mod tests {
 
     #[test]
     fn a_header_with_room_shows_its_title_and_every_fact() {
-        let fit = fit_header(600., 50., 200., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
+        let fit = fit_header(600., 50., 50., 200., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
         assert_eq!(
             fit,
             HeaderFit {
                 title: 200.,
-                facts: 2
+                facts: 2,
+                before: 50.,
             }
         );
     }
@@ -434,12 +497,13 @@ mod tests {
     #[test]
     fn the_title_shortens_before_a_fact_leaves() {
         // 50 + 80 + 60 and three gaps take 214 of 400: the title gets 186.
-        let fit = fit_header(400., 50., 300., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
+        let fit = fit_header(400., 50., 50., 300., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
         assert_eq!(
             fit,
             HeaderFit {
                 title: 186.,
-                facts: 2
+                facts: 2,
+                before: 50.,
             }
         );
     }
@@ -448,62 +512,108 @@ mod tests {
     fn at_the_titles_least_width_facts_leave_from_the_right_into_the_more() {
         // With both facts the title would get 136; with one and the "+N",
         // 50 + 80 + 30 and three gaps take 184 of 350: 166.
-        let fit = fit_header(350., 50., 300., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
+        let fit = fit_header(350., 50., 50., 300., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
         assert_eq!(
             fit,
             HeaderFit {
                 title: 166.,
-                facts: 1
+                facts: 1,
+                before: 50.,
             }
         );
         // Shorter still: no fact, the "+N" alone.
-        let fit = fit_header(260., 50., 300., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
+        let fit = fit_header(260., 50., 50., 300., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
         assert_eq!(
             fit,
             HeaderFit {
                 title: 164.,
-                facts: 0
+                facts: 0,
+                before: 50.,
             }
         );
     }
 
     #[test]
     fn a_short_title_keeps_what_it_needs_and_no_more() {
-        let fit = fit_header(200., 0., 90., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
+        let fit = fit_header(200., 0., 0., 90., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
         // 90 + 80 + 30 and two gaps are 216; with no fact, 90 + 30 + 8.
         assert_eq!(
             fit,
             HeaderFit {
                 title: 90.,
-                facts: 0
+                facts: 0,
+                before: 0.,
             }
         );
     }
 
     #[test]
     fn a_header_with_no_room_left_cuts_its_title_and_never_goes_negative() {
-        let fit = fit_header(120., 50., 300., TITLE_AT_LEAST, &[80.], 30., GAP);
+        let fit = fit_header(120., 50., 50., 300., TITLE_AT_LEAST, &[80.], 30., GAP);
         assert_eq!(
             fit,
             HeaderFit {
                 title: 24.,
-                facts: 0
+                facts: 0,
+                before: 50.,
             }
         );
-        let fit = fit_header(40., 50., 300., TITLE_AT_LEAST, &[80.], 30., GAP);
+        let fit = fit_header(40., 50., 50., 300., TITLE_AT_LEAST, &[80.], 30., GAP);
         assert_eq!(fit.title, 0.);
     }
 
     #[test]
     fn a_header_without_facts_needs_no_more() {
-        let fit = fit_header(300., 0., 400., TITLE_AT_LEAST, &[], 30., GAP);
+        let fit = fit_header(300., 0., 0., 400., TITLE_AT_LEAST, &[], 30., GAP);
         assert_eq!(
             fit,
             HeaderFit {
                 title: 300.,
-                facts: 0
+                facts: 0,
+                before: 0.,
             }
         );
+    }
+
+    /// Issue #639: a video's header in Palco cut its title to a word
+    /// while a fact and the channel's picker kept their room.
+    #[test]
+    fn once_every_fact_has_left_the_way_here_narrows_for_the_title() {
+        // The way here needs 200 and may narrow to 120; the title needs
+        // 400 and may get as short as 250. With no fact, 200 + 30 and two
+        // gaps leave 214 of 460: the picker gives 36 more.
+        let fit = fit_header(460., 200., 120., 400., 250., &[80.], 30., GAP);
+        assert_eq!(
+            fit,
+            HeaderFit {
+                title: 250.,
+                facts: 0,
+                before: 164.,
+            }
+        );
+        // A fact leaves before the way here narrows a pixel.
+        let fit = fit_header(546., 200., 120., 400., 250., &[80.], 30., GAP);
+        assert_eq!((fit.facts, fit.before, fit.title), (1, 200., 250.));
+        let fit = fit_header(545., 200., 120., 400., 250., &[80.], 30., GAP);
+        assert_eq!((fit.facts, fit.before, fit.title), (0, 200., 299.));
+        // The way here never goes under its least; the title gives the
+        // rest.
+        let fit = fit_header(380., 200., 120., 400., 250., &[80.], 30., GAP);
+        assert_eq!(
+            fit,
+            HeaderFit {
+                title: 214.,
+                facts: 0,
+                before: 120.,
+            }
+        );
+    }
+
+    #[test]
+    fn a_larger_title_may_get_less_short() {
+        assert_eq!(title_floor(TITLE_AT_LEAST_SIZE), TITLE_AT_LEAST);
+        assert_eq!(title_floor(13.), TITLE_AT_LEAST);
+        assert_eq!(title_floor(27.), 240.);
     }
 
     #[test]
@@ -599,9 +709,40 @@ mod tests {
                 >= 4
         );
         assert!(forms.iter().all(|form| *form != StageForm::Whole));
-        // With no room at all, marks alone: the strip is cut, never wrapped.
+        // With no room at all, marks alone but the stage on screen's,
+        // which keeps its name (#639): the strip is cut, never wrapped.
         let forms = fit_strip(100., &stages(9), 8, GAP);
-        assert_eq!(forms, vec![StageForm::Mark; 9]);
+        let mut marks = vec![StageForm::Mark; 9];
+        marks[8] = StageForm::Named;
+        assert_eq!(forms, marks);
+    }
+
+    /// Issue #639: Palco's strip beside the toolbar showed nine marks and
+    /// no name.
+    #[test]
+    fn the_stage_on_screen_is_the_last_to_lose_its_name_and_never_does() {
+        let forms = fit_strip(0., &stages(9), 4, GAP);
+        assert_eq!(forms[4], StageForm::Named);
+        assert_eq!(
+            forms
+                .iter()
+                .filter(|form| **form == StageForm::Mark)
+                .count(),
+            8
+        );
+        // Eight marks, one name and eight gaps.
+        assert_eq!(strip_least(&stages(9), 4, GAP), 8. * 30. + 90. + 64.);
+    }
+
+    /// Issue #639: the Overview's featured video cut every stage's name
+    /// to a stump.
+    #[test]
+    fn stage_names_show_only_when_each_fits_its_share() {
+        // Nine shares of (500 - 8 × 4) / 9 = 52.
+        let names = [40., 52., 30., 50., 40., 40., 40., 40., 40.];
+        assert!(stage_names_fit(500., &names, 4.));
+        assert!(!stage_names_fit(490., &names, 4.));
+        assert!(stage_names_fit(10., &[], 4.));
     }
 
     #[test]
@@ -844,44 +985,46 @@ mod tests {
 
     #[test]
     fn a_row_with_room_for_every_mark_and_the_bare_toolbar_is_one_line() {
-        // 7 × 36 + 12 = 264 for the marks, 150 + 8 + 80 for the
-        // toolbar, 16 between.
-        let row = strip_row(264. + 238. + 16.);
+        // 6 × 36 + 80 + 12 = 308 for the marks and the stage on screen's
+        // name (#639), 150 + 8 + 80 for the toolbar, 16 between.
+        let row = strip_row(308. + 238. + 16.);
         assert_eq!(row.lines, 1);
         assert_eq!(row.tools, ToolbarForm::Icons);
-        assert_eq!(row.stages, vec![StageForm::Mark; 7]);
+        let mut marks = vec![StageForm::Mark; 7];
+        marks[2] = StageForm::Named;
+        assert_eq!(row.stages, marks);
     }
 
     #[test]
     fn a_row_with_shorter_controls_keeps_the_toolbar_in_the_strips_row() {
-        // The marks (264), 16 between, shorter controls (90) and the
-        // icons (80) with their gap: 458.
-        let row = fit_strip_row(458., &row_stages(), 2, 2., 150., 90., ROW_TOOLS, 8., 16.);
+        // The marks and a name (308), 16 between, shorter controls (90)
+        // and the icons (80) with their gap: 502.
+        let row = fit_strip_row(502., &row_stages(), 2, 2., 150., 90., ROW_TOOLS, 8., 16.);
         assert_eq!(row.lines, 1);
         assert!(row.shorter);
         assert_eq!(row.tools, ToolbarForm::Icons);
         // Whole controls when they fit.
-        let row = fit_strip_row(518., &row_stages(), 2, 2., 150., 90., ROW_TOOLS, 8., 16.);
+        let row = fit_strip_row(562., &row_stages(), 2, 2., 150., 90., ROW_TOOLS, 8., 16.);
         assert_eq!((row.lines, row.shorter), (1, false));
         // Too short even for the shorter controls: a line of its own.
-        let row = fit_strip_row(457., &row_stages(), 2, 2., 150., 90., ROW_TOOLS, 8., 16.);
+        let row = fit_strip_row(501., &row_stages(), 2, 2., 150., 90., ROW_TOOLS, 8., 16.);
         assert_eq!(row.lines, 2);
     }
 
     /// Issue #637: in Palco the leading action was cut by the row.
     #[test]
     fn a_row_too_short_for_the_marks_and_the_toolbar_puts_the_toolbar_under_the_strip() {
-        let row = strip_row(264. + 238. + 15.);
+        let row = strip_row(308. + 238. + 15.);
         assert_eq!(row.lines, 2);
-        // The strip has the row to itself again: the stage on screen has
-        // its name back, and only the two farthest are their marks.
+        // The strip has the row to itself again: every name but the
+        // farthest one's (seven names need 572).
         assert_eq!(row.stages[2], StageForm::Named);
         assert_eq!(
             row.stages
                 .iter()
                 .filter(|form| **form == StageForm::Mark)
                 .count(),
-            2
+            1
         );
         // The toolbar has the whole line under it: 150 + 8 + 300.
         assert_eq!(row.tools, ToolbarForm::Whole);
@@ -890,7 +1033,9 @@ mod tests {
         let row = strip_row(200.);
         assert_eq!(row.lines, 3);
         assert_eq!(row.tools, ToolbarForm::Actions);
-        assert_eq!(row.stages, vec![StageForm::Mark; 7]);
+        let mut marks = vec![StageForm::Mark; 7];
+        marks[2] = StageForm::Named;
+        assert_eq!(row.stages, marks);
         // A toolbar with nothing in it leaves the strip the whole row.
         let none = ToolbarNeeds {
             whole: 0.,
