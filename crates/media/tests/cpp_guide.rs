@@ -542,7 +542,7 @@ fn direct3d_differs_from_the_processor_only_on_edges() {
 fn difference(a: &[u8], b: &[u8]) -> (f64, f64) {
     let mut sum = 0u64;
     let mut off = 0u64;
-    for (p, q) in a.chunks_exact(3).zip(b.chunks_exact(3)) {
+    for (p, q) in a.as_chunks::<3>().0.iter().zip(b.as_chunks::<3>().0) {
         let d: Vec<u8> = p.iter().zip(q).map(|(x, y)| x.abs_diff(*y)).collect();
         sum += d.iter().map(|x| u64::from(*x)).sum::<u64>();
         off += u64::from(d.iter().any(|x| *x > 8));

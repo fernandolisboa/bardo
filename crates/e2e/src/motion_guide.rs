@@ -109,7 +109,7 @@ pub fn motion_guide_cpp() -> anyhow::Result<Value> {
 fn difference(a: &[u8], b: &[u8]) -> (f64, f64) {
     let mut sum = 0u64;
     let mut off = 0u64;
-    for (p, q) in a.chunks_exact(3).zip(b.chunks_exact(3)) {
+    for (p, q) in a.as_chunks::<3>().0.iter().zip(b.as_chunks::<3>().0) {
         let mut any = false;
         for (x, y) in p.iter().zip(q) {
             let d = x.abs_diff(*y);
