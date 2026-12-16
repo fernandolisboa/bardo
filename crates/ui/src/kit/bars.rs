@@ -432,8 +432,9 @@ fn tab(
 /// and actions at the end. While the line is too short the facts leave,
 /// then the actions that do not lead show as their icons, then the
 /// leading action's estimate goes to its tooltip (`fit_toolbar`). Shorter
-/// still, the facts and actions go to a second line, at its end, so the
-/// leading action and its info mark are never cut (#637,
+/// still, the controls take their shorter form (a view switch as one
+/// button with a menu), and then the facts and actions go to a second
+/// line, so the leading action and its info mark are never cut (#637,
 /// `fit_toolbar_lines`).
 pub fn toolbar_line(tools: Toolbar, height: Pixels) -> Line {
     let gap = scaled_px(GAP);
@@ -441,72 +442,86 @@ pub fn toolbar_line(tools: Toolbar, height: Pixels) -> Line {
     let planned = Rc::clone(&parts);
     // The line places a gap on each side of what fills its middle, one
     // more than the rule counts.
-    let fit = move |room: Pixels, start: Pixels, needs: ToolbarNeeds| {
-        fit_toolbar_lines((room - gap).into(), start.into(), needs, gap.into())
+    let fit = move |room: Pixels, parts: &Counts| {
+        fit_toolbar_lines(
+            (room - gap).into(),
+            parts.start_needs.into(),
+            parts.shorter_needs.into(),
+            parts.needs,
+            gap.into(),
+        )
     };
     lines(
         height,
         gap,
         move |window, cx| {
             let measured = ToolbarParts::measure(tools, gap, false, window, cx);
-            let (start, needs) = (measured.start_needs, measured.needs);
+            let count = measured.counts();
             *planned.borrow_mut() = Some(measured);
-            Box::new(move |room| fit(room, start, needs).lines)
+            Box::new(move |room| fit(room, &count).lines)
         },
         move |room, window, cx| {
-            let Some(parts) = parts.borrow_mut().take() else {
+            let Some(mut parts) = parts.borrow_mut().take() else {
                 return Vec::new();
             };
-            let fitted = fit(room + laid_slack(), parts.start_needs, parts.needs);
+            let fitted = fit(room + laid_slack(), &parts.counts());
             seen_cut(fitted.form);
             // What the bar cuts is cut in its barest form.
             let mut end = parts
                 .end(fitted.form.max(ToolbarForm::Icons), cx)
                 .into_any_element();
             let end_needs = needs(&mut end, window, cx);
-            let ToolbarParts {
-                start,
-                start_needs,
-                info,
-                info_needs,
-                ..
-            } = parts;
-            let mut pieces = Vec::new();
+            let (start, start_needs) = parts.take_start(fitted.shorter, None);
+            let info_needs = parts.info_needs;
+            let has_start = !start.is_empty();
+            let mut pieces = start;
             let between = if fitted.lines > 1 {
                 // The controls keep the first line; the end takes the
-                // second's end.
-                pieces.extend(start.map(Piece::whole));
+                // second.
                 pieces.push(Piece::next_line());
                 room - end_needs - info_needs - gap
             } else {
-                let gaps = if start.is_some() { gap + gap } else { gap };
-                pieces.extend(start.map(Piece::whole));
+                let gaps = if has_start { gap + gap } else { gap };
                 room - start_needs - end_needs - info_needs - gaps
             };
             pieces.push(Piece::held(yielding(div()), between.max(px(0.))));
             pieces.push(Piece::whole(end));
             // The info mark is a piece of its own: an element measured
             // here cannot go inside another.
-            pieces.extend(info.map(Piece::whole));
+            pieces.extend(parts.info.take().map(Piece::whole));
             pieces
         },
     )
 }
 
-/// A strip row's toolbar, built once, and what its stages need.
-type RowParts = (ToolbarParts, Vec<StageNeeds>);
-
-/// A toolbar's pieces, built once: its controls and its info mark, each
-/// with what it needs, and what its end needs in each form. Built where a
-/// line asks for its layout, and placed where it is laid out.
+/// A toolbar's pieces, built once: its controls (and the shorter form of
+/// those that have one) and its info mark, each with what it needs, and
+/// what its end needs in each form. Built where a line asks for its
+/// layout, and placed where it is laid out; each control is a piece of
+/// its own, so a shorter one can take its place.
 struct ToolbarParts {
-    start: Option<AnyElement>,
+    controls: Vec<AnyElement>,
+    control_needs: Vec<Pixels>,
+    /// The shorter form of a control, at its index, with what it needs.
+    shorter: Vec<Option<(AnyElement, Pixels)>>,
+    gap: Pixels,
     start_needs: Pixels,
+    shorter_needs: Pixels,
     info: Option<AnyElement>,
     /// What the info mark takes after the end, its gap included.
     info_needs: Pixels,
     facts: Vec<Fact>,
     actions: Vec<Action>,
+    needs: ToolbarNeeds,
+}
+
+/// A strip row's toolbar, built once, and what its stages need.
+type RowParts = (ToolbarParts, Vec<StageNeeds>);
+
+/// What a toolbar's rule reads of its parts, kept for its layout.
+struct Counts {
+    start_needs: Pixels,
+    shorter_needs: Pixels,
     needs: ToolbarNeeds,
 }
 
@@ -523,21 +538,36 @@ impl ToolbarParts {
     ) -> Self {
         let Toolbar {
             controls,
+            shorter,
             facts,
             actions,
             info,
         } = tools;
-        let mut start = (!controls.is_empty()).then(|| {
-            h_flex()
-                .flex_none()
-                .gap(gap)
-                .items_center()
-                .children(controls)
-                .into_any_element()
-        });
-        let start_needs = start
-            .as_mut()
-            .map_or(px(0.), |start| needs(start, window, cx));
+        let held = |control: AnyElement| div().flex_none().child(control).into_any_element();
+        let mut controls: Vec<AnyElement> = controls.into_iter().map(held).collect();
+        let control_needs: Vec<Pixels> = controls
+            .iter_mut()
+            .map(|control| needs(control, window, cx))
+            .collect();
+        let mut short: Vec<Option<(AnyElement, Pixels)>> = controls.iter().map(|_| None).collect();
+        for (ix, control) in shorter {
+            if let Some(place) = short.get_mut(ix) {
+                let mut control = held(control);
+                let width = needs(&mut control, window, cx);
+                *place = Some((control, width));
+            }
+        }
+        let joined = |widths: &mut dyn Iterator<Item = Pixels>| {
+            let (sum, count) = widths.fold((px(0.), 0usize), |(sum, n), w| (sum + w, n + 1));
+            sum + gap * count.saturating_sub(1) as f32
+        };
+        let start_needs = joined(&mut control_needs.iter().copied());
+        let shorter_needs = joined(
+            &mut control_needs
+                .iter()
+                .zip(&short)
+                .map(|(whole, short)| short.as_ref().map_or(*whole, |(_, width)| *width)),
+        );
         let mut info = info.map(|info| {
             div()
                 .flex_none()
@@ -549,8 +579,12 @@ impl ToolbarParts {
             needs(info, window, cx) + if padded { px(0.) } else { gap }
         });
         let mut parts = Self {
-            start,
+            controls,
+            control_needs,
+            shorter: short,
+            gap,
             start_needs,
+            shorter_needs,
             info,
             info_needs,
             facts,
@@ -576,12 +610,45 @@ impl ToolbarParts {
         parts
     }
 
+    fn counts(&self) -> Counts {
+        Counts {
+            start_needs: self.start_needs,
+            shorter_needs: self.shorter_needs,
+            needs: self.needs,
+        }
+    }
+
+    /// The controls as pieces, each in its shorter form when `shorter`,
+    /// and what they need together. With `spaced`, a row whose pieces
+    /// bring their own gaps, a space that wide goes between two.
+    fn take_start(&mut self, shorter: bool, spaced: Option<Pixels>) -> (Vec<Piece>, Pixels) {
+        let controls = std::mem::take(&mut self.controls);
+        let mut pieces = Vec::new();
+        let mut width = px(0.);
+        for (ix, control) in controls.into_iter().enumerate() {
+            let short = if shorter {
+                self.shorter.get_mut(ix).and_then(Option::take)
+            } else {
+                None
+            };
+            let (control, needed) = short.unwrap_or((control, self.control_needs[ix]));
+            if ix > 0 {
+                width += self.gap;
+                if let Some(space) = spaced {
+                    pieces.push(Piece::whole(div().flex_none().w(space)));
+                }
+            }
+            width += needed;
+            pieces.push(Piece::whole(control));
+        }
+        (pieces, width)
+    }
+
     /// The facts and actions at a toolbar's end, in `form`.
     fn end(&self, form: ToolbarForm, cx: &App) -> Div {
-        let gap = scaled_px(GAP);
         h_flex()
             .flex_none()
-            .gap(gap)
+            .gap(self.gap)
             .items_center()
             .when(
                 form == ToolbarForm::Whole && !self.facts.is_empty(),
@@ -696,14 +763,15 @@ pub fn strip_row(stages: Vec<StripStage>, tools: Toolbar, height: Pixels) -> Lin
             .collect::<Vec<_>>()
     };
     let current = stages.iter().position(|stage| stage.current).unwrap_or(0);
-    let fit = move |room: Pixels, stages: &[StageNeeds], parts: &ToolbarParts| {
+    let fit = move |room: Pixels, stages: &[StageNeeds], counts: &Counts| {
         fit_strip_row(
             room.into(),
             stages,
             current,
             strip_gap.into(),
-            parts.start_needs.into(),
-            parts.needs,
+            counts.start_needs.into(),
+            counts.shorter_needs.into(),
+            counts.needs,
             gap.into(),
             between.into(),
         )
@@ -719,32 +787,17 @@ pub fn strip_row(stages: Vec<StripStage>, tools: Toolbar, height: Pixels) -> Lin
             move |window, cx| {
                 let measured = ToolbarParts::measure(tools, gap, true, window, cx);
                 let needed = stage_needs(&stages, window, cx);
-                let count: Box<dyn Fn(Pixels) -> usize> = {
-                    let (start, needs) = (measured.start_needs, measured.needs);
-                    let needed = needed.clone();
-                    Box::new(move |room| {
-                        fit_strip_row(
-                            room.into(),
-                            &needed,
-                            current,
-                            strip_gap.into(),
-                            start.into(),
-                            needs,
-                            gap.into(),
-                            between.into(),
-                        )
-                        .lines
-                    })
-                };
+                let counts = measured.counts();
+                let kept = needed.clone();
                 *planned.borrow_mut() = Some((measured, needed));
-                count
+                Box::new(move |room| fit(room, &kept, &counts).lines)
             }
         },
         move |room, window, cx| {
-            let Some((parts, needed)) = parts.borrow_mut().take() else {
+            let Some((mut parts, needed)) = parts.borrow_mut().take() else {
                 return Vec::new();
             };
-            let row = fit(room + laid_slack(), &needed, &parts);
+            let row = fit(room + laid_slack(), &needed, &parts.counts());
             seen_cut(row.tools);
             let mut strip = h_flex()
                 .relative()
@@ -766,14 +819,9 @@ pub fn strip_row(stages: Vec<StripStage>, tools: Toolbar, height: Pixels) -> Lin
                 .end(row.tools.max(ToolbarForm::Icons), cx)
                 .into_any_element();
             let end_needs = needs(&mut end, window, cx);
-            let ToolbarParts {
-                start,
-                start_needs,
-                info,
-                info_needs,
-                ..
-            } = parts;
-            let joint = if start.is_some() && end_needs > px(0.) {
+            let (start, start_needs) = parts.take_start(row.shorter, Some(gap));
+            let info_needs = parts.info_needs;
+            let joint = if !start.is_empty() && end_needs > px(0.) {
                 gap
             } else {
                 px(0.)
@@ -789,7 +837,10 @@ pub fn strip_row(stages: Vec<StripStage>, tools: Toolbar, height: Pixels) -> Lin
             if own_line {
                 pieces.push(Piece::next_line());
             } else {
-                pieces.push(space(room - strip_needs - tools_needs));
+                // What the rule keeps free between the two, as a gap of
+                // its own: a held piece takes no more than it holds.
+                pieces.push(Piece::whole(div().flex_none().w(between)));
+                pieces.push(space(room - strip_needs - between - tools_needs));
             }
             if tools_needs > px(0.) {
                 // What a tour lights around the toolbar: its pieces are
@@ -808,27 +859,20 @@ pub fn strip_row(stages: Vec<StripStage>, tools: Toolbar, height: Pixels) -> Lin
                     width,
                 ));
             }
-            match (own_line, tools_lines > 1) {
-                // The controls, then the end on the line under them.
-                (true, true) => {
-                    pieces.extend(start.map(Piece::whole));
-                    pieces.push(Piece::next_line());
-                    pieces.push(space(room - end_needs - info_needs));
-                }
-                // The controls at the start of the line, the end at its end.
-                (true, false) => {
-                    pieces.extend(start.map(Piece::whole));
-                    pieces.push(space(room - start_needs - end_needs - info_needs));
-                }
-                (false, _) => {
-                    pieces.extend(start.map(Piece::whole));
-                    if joint > px(0.) {
-                        pieces.push(space(joint));
-                    }
-                }
+            pieces.extend(start);
+            if tools_lines > 1 {
+                // The end on the line under the controls.
+                pieces.push(Piece::next_line());
+                pieces.push(space(room - end_needs - info_needs));
+            } else if own_line {
+                pieces.push(space(room - start_needs - end_needs - info_needs));
+            } else if joint > px(0.) {
+                // A gap of its own: a held piece takes no more than it
+                // holds.
+                pieces.push(Piece::whole(div().flex_none().w(joint)));
             }
             pieces.push(Piece::whole(end));
-            pieces.extend(info.map(Piece::whole));
+            pieces.extend(parts.info.take().map(Piece::whole));
             pieces
         },
     )

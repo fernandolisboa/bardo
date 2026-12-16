@@ -273,6 +273,46 @@ pub fn segmented<S: Into<Segment>>(
         .children(buttons)
 }
 
+/// A [`segmented`] control's shorter form (#637): one button showing the
+/// chosen segment's icon (named `name`, the chosen one's label, in its
+/// tooltip), that opens a menu of every segment, the chosen one checked.
+/// What a toolbar too short for its controls shows in the segments'
+/// place.
+pub fn segmented_menu<S: Into<Segment>>(
+    id: impl Into<SharedString>,
+    segments: impl IntoIterator<Item = S>,
+    selected: Option<usize>,
+    on_pick: impl Fn(&usize, &mut Window, &mut App) + 'static,
+) -> AnyElement {
+    let id: SharedString = id.into();
+    let segments: Vec<Segment> = segments.into_iter().map(Into::into).collect();
+    let chosen = selected.and_then(|ix| segments.get(ix));
+    let icon: Icon = chosen
+        .and_then(|segment| segment.icon)
+        .map_or_else(|| Icon::new(IconName::ChevronDown), Icon::new);
+    let name = chosen.map_or_else(SharedString::default, |segment| segment.label.clone());
+    let on_pick = Rc::new(on_pick);
+    super::icon_button(id, icon, name, Rank::Secondary)
+        .with_button(move |button| {
+            use gpui_kit::component::menu::DropdownMenu as _;
+            button.dropdown_menu(move |menu, _, _| {
+                segments
+                    .iter()
+                    .enumerate()
+                    .fold(menu, |menu, (ix, segment)| {
+                        let on_pick = Rc::clone(&on_pick);
+                        menu.item(
+                            super::menu_item(segment.label.clone())
+                                .checked(selected == Some(ix))
+                                .disabled(segment.disabled)
+                                .on_click(move |_, window, cx| on_pick(&ix, window, cx)),
+                        )
+                    })
+            })
+        })
+        .into_any_element()
+}
+
 /// One of `count` choices of a group the keyboard drives, the `ix`-th:
 /// the arrow keys move the focus to the choice before or after it and
 /// stop at the group's ends, so Tab is what leaves the group
