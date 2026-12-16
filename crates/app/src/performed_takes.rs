@@ -1425,6 +1425,7 @@ impl TakeRun<'_> {
             self.save_state(cx)?;
         }
         if self.state.video.is_none() {
+            self.check_video_limits()?;
             let bytes = self.control_bytes()?;
             if bytes.len() as u64 > self.model.max_video_bytes {
                 return Err(JobFailure::new(
@@ -1577,6 +1578,46 @@ impl TakeRun<'_> {
             video_link,
             look_bytes: self.look_bytes.clone(),
         })
+    }
+
+    /// Refuses, before anything is staged or paid for, a control video
+    /// outside the picture the take model documents it reads (#223): its
+    /// frame rate, sides, pixels a frame and shape.
+    fn check_video_limits(&self) -> Result<(), JobFailure> {
+        let Some(limits) = self.model.video_limits else {
+            return Ok(());
+        };
+        let (width, height, fps_milli) = match self.payload.piece {
+            Some(piece) => (piece.width, piece.height, piece.fps_milli),
+            None => {
+                let capture = self
+                    .handler
+                    .captures
+                    .capture(self.project)
+                    .map_err(unexpected)?
+                    .filter(|capture| capture.id == self.capture)
+                    .ok_or_else(|| JobFailure::unexpected("the capture is gone"))?;
+                let take = capture
+                    .takes
+                    .as_slice()
+                    .get(self.payload.position as usize)
+                    .ok_or_else(|| JobFailure::unexpected("the take is gone"))?;
+                let (width, height) =
+                    bardo_domain::control_size(capture.video.width, capture.video.height);
+                let fps = bardo_domain::control_fps(take.mode, capture.video.fps_milli);
+                (width, height, fps)
+            }
+        };
+        match limits.breach(width, height, fps_milli) {
+            None => Ok(()),
+            Some(breach) => Err(JobFailure::new(
+                JobFailureKind::Media,
+                format!(
+                    "the control video cannot go to {}: {breach}",
+                    self.model.name
+                ),
+            )),
+        }
     }
 
     /// The control video, or its first seconds for a test.
@@ -3160,7 +3201,7 @@ mod tests {
 
     use super::*;
     use crate::captures::tests::{Setup, setup};
-    use crate::control_videos::tests::{imported, settled};
+    use crate::control_videos::tests::{imported, imported_at_rate, settled};
     use crate::narrations::tests::{documentary_narrator, wait_done};
     use crate::testing::{FakeTakes, LOOK_IMAGE, TAKE};
 
@@ -3211,6 +3252,11 @@ mod tests {
     /// A capture of two takes with the Higgsfield key saved and the
     /// fake's takes readable as 1280 × 720 videos of 6.5 s.
     fn ready() -> (Setup, VideoProjectId, Capture) {
+        ready_at_rate(None)
+    }
+
+    /// As [`ready`], the recording at `rate` frames a second where given.
+    fn ready_at_rate(rate: Option<(u32, u32)>) -> (Setup, VideoProjectId, Capture) {
         let mut s = setup(13);
         s.app
             .save_provider_key(Provider::Higgsfield, HIGGSFIELD_KEY)
@@ -3228,7 +3274,7 @@ mod tests {
                 audio: None,
             },
         );
-        let (project, capture) = imported(&s);
+        let (project, capture) = imported_at_rate(&s, rate);
         settled(&s.app, project);
         (s, project, capture)
     }
@@ -3871,7 +3917,12 @@ mod tests {
     /// model and the narrator's photo look held as a verified likeness,
     /// its control video approved and its prompt written.
     fn on_modelark() -> (Setup, VideoProjectId, Capture) {
-        let (mut s, project, capture) = ready();
+        on_modelark_at_rate(None)
+    }
+
+    /// As [`on_modelark`], the recording at `rate` frames a second where given.
+    fn on_modelark_at_rate(rate: Option<(u32, u32)>) -> (Setup, VideoProjectId, Capture) {
+        let (mut s, project, capture) = ready_at_rate(rate);
         let [api, ak, sk, bucket, region] = BYTEPLUS_FIELDS;
         s.app
             .save_byteplus_key(api, ak, sk, bucket, region)
@@ -3923,6 +3974,47 @@ mod tests {
             .filter(|record| record.purpose != CostPurpose::TakeTest)
             .map(|record| (record.purpose, record.model, record.usage.output_tokens))
             .collect()
+    }
+
+    #[test]
+    fn a_control_video_modelark_cannot_read_is_refused_before_anything_is_staged() {
+        // A 23.976 fps recording: Mesh draws on every frame, so its
+        // control video runs at 23.976, under ModelArk's 24.
+        let (s, project, capture) = on_modelark_at_rate(Some((24_000, 1001)));
+        assert_eq!(capture.video.fps_milli, 23_976);
+        let fake = &s.h.modelark;
+        let refused = |step: TakeStep| {
+            let id = s
+                .app
+                .make_performed_take(project, 0, step, BudgetConsent::Ask)
+                .unwrap();
+            let job = wait_done(&s.app, id);
+            assert_eq!(job.state(), JobState::Failed, "{step:?}");
+            let failure = job.failure().unwrap();
+            assert_eq!(failure.kind, JobFailureKind::Media);
+            assert!(
+                failure.detail.ends_with(
+                    "its frame rate is 23.976 fps, and the take model reads 24 to 60 fps"
+                ),
+                "{failure:?}"
+            );
+        };
+        // The test sends the start of the control video, at its rate.
+        assert!(performed(&s, project).needs_test);
+        refused(TakeStep::Test);
+        // The draft sends the whole of it.
+        test_passed(&s, project, 0);
+        refused(TakeStep::Draft);
+        assert!(fake.staged.lock().unwrap().is_empty(), "nothing staged");
+        assert!(fake.requests.lock().unwrap().is_empty(), "nothing sent");
+        assert!(
+            s.h.db
+                .project_costs(project)
+                .unwrap()
+                .iter()
+                .all(|record| record.provider != Provider::BytePlus),
+            "nothing paid"
+        );
     }
 
     #[test]

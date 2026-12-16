@@ -25,7 +25,7 @@ use bardo_domain::{
     ApiKey, BytePlusCredentials, ClipHandle, ClipModelRef, GeneratedClip, KeyCheck,
     KeyCheckOutcome, Metered, Money, Provider, ProviderFailure, ProviderFailureKind, StagedFile,
     TakeDone, TakeGenerator, TakeInput, TakeMode, TakeModel, TakeRequest, TakeStatus, TakeStep,
-    TakeTier,
+    TakeTier, VideoLimits,
 };
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -102,6 +102,15 @@ pub fn take_models() -> Vec<TakeModel> {
         max_length: Duration::from_secs(30),
         max_video_bytes: 200_000_000,
         max_image_bytes: 10_000_000,
+        // Reference videos (checked on 2026-12-16): 24 to 60 fps, sides of
+        // 300 to 6,000 pixels, 614 × 664 to 4096 × 2160 pixels a frame, a
+        // width 0.4 to 2.5 times the height.
+        video_limits: Some(VideoLimits {
+            fps_milli: (24_000, 60_000),
+            side: (300, 6_000),
+            pixels: (614 * 664, 4096 * 2160),
+            aspect_milli: (400, 2_500),
+        }),
     }]
 }
 

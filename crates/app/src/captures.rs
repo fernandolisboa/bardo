@@ -1782,10 +1782,20 @@ pub(crate) mod tests {
         }
 
         /// A recording of `size` at 29.97 fps with sound.
-        pub(crate) fn chosen_at(&self, seconds: u64, (width, height): (u32, u32)) -> ChosenCapture {
+        pub(crate) fn chosen_at(&self, seconds: u64, size: (u32, u32)) -> ChosenCapture {
+            self.chosen_at_rate(seconds, size, (30_000, 1001))
+        }
+
+        /// As [`Self::chosen_at`], recorded at `rate` frames a second.
+        fn chosen_at_rate(
+            &self,
+            seconds: u64,
+            (width, height): (u32, u32),
+            rate: (u32, u32),
+        ) -> ChosenCapture {
             let path = self.recording(
                 "Take 1.MOV",
-                info(seconds, Some((width, height, (30_000, 1001))), true),
+                info(seconds, Some((width, height, rate)), true),
             );
             self.app.capture_reader().open(&path).unwrap()
         }
@@ -1825,7 +1835,20 @@ pub(crate) mod tests {
             voice: CaptureVoiceChoice,
             size: (u32, u32),
         ) -> (Job, Capture, Narration) {
-            let job = self.import(project, &self.chosen_at(13, size), voice);
+            self.imported_at_rate(project, voice, size, None)
+        }
+
+        /// As [`Self::imported_at`], recorded at `rate` frames a second
+        /// where given.
+        pub(crate) fn imported_at_rate(
+            &self,
+            project: VideoProjectId,
+            voice: CaptureVoiceChoice,
+            size: (u32, u32),
+            rate: Option<(u32, u32)>,
+        ) -> (Job, Capture, Narration) {
+            let chosen = self.chosen_at_rate(13, size, rate.unwrap_or((30_000, 1001)));
+            let job = self.import(project, &chosen, voice);
             assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
             let view = self.app.narration(project).unwrap();
             (job, view.capture.unwrap(), view.narration.unwrap())

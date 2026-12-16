@@ -4516,6 +4516,7 @@ pub(crate) mod testing {
                 max_length: Duration::from_secs(30),
                 max_video_bytes: 100_000_000,
                 max_image_bytes: 10_000_000,
+                video_limits: None,
             };
             let mut edit = model(
                 Self::EDIT,
@@ -4667,6 +4668,13 @@ pub(crate) mod testing {
                 max_length: Duration::from_secs(30),
                 max_video_bytes: 200_000_000,
                 max_image_bytes: 10_000_000,
+                // ModelArk's reference video limits.
+                video_limits: Some(bardo_domain::VideoLimits {
+                    fps_milli: (24_000, 60_000),
+                    side: (300, 6_000),
+                    pixels: (614 * 664, 4096 * 2160),
+                    aspect_milli: (400, 2_500),
+                }),
             }]
         }
 

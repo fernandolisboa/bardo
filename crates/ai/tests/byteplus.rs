@@ -12,7 +12,7 @@ use bardo_ai::http::Method;
 use bardo_domain::{
     ApiKey, BytePlusCredentials, ClipHandle, KeyCheckOutcome, Metered, Provider,
     ProviderFailureKind, StagedFile, TakeGenerator, TakeInput, TakeMode, TakeRequest, TakeStatus,
-    TakeStep,
+    TakeStep, VideoLimitBreach, VideoLimits,
 };
 use common::{Scripted, fixture, recording_sleeper};
 
@@ -99,6 +99,40 @@ fn seedance_takes_mesh_and_depth_and_its_final_finishes_the_draft_within_seven_d
     );
     assert!(model.fits(Duration::from_secs(4)));
     assert!(!model.fits(Duration::from_millis(30_001)));
+}
+
+/// ModelArk's reference video limits for Seedance 2.5 (create a video
+/// generation task, `content.video_url.url`, checked on 2026-12-16): 24 to
+/// 60 fps, sides of 300 to 6,000 pixels, 614 × 664 to 4096 × 2160 pixels a
+/// frame, a width 0.4 to 2.5 times the height, 200 MB at most.
+#[test]
+fn seedance_reads_control_videos_within_its_documented_limits() {
+    let models = TakeGenerator::models(&takes(&[]));
+    let model = &models[0];
+    assert_eq!(model.max_video_bytes, 200_000_000);
+    let limits = model.video_limits.expect("ModelArk documents them");
+    assert_eq!(
+        limits,
+        VideoLimits {
+            fps_milli: (24_000, 60_000),
+            side: (300, 6_000),
+            pixels: (614 * 664, 4096 * 2160),
+            aspect_milli: (400, 2_500),
+        }
+    );
+    // What Bardo makes from an ordinary recording fits, upright or not.
+    assert_eq!(limits.breach(1080, 1920, 30_000), None);
+    assert_eq!(limits.breach(1920, 1080, 24_000), None);
+    // A 23.976 fps recording keeps its rate in Mesh and Depth: refused.
+    assert!(matches!(
+        limits.breach(1920, 1080, 23_976),
+        Some(VideoLimitBreach::FrameRate { .. })
+    ));
+    // So is a 640 × 360 one, under the fewest pixels.
+    assert!(matches!(
+        limits.breach(640, 360, 30_000),
+        Some(VideoLimitBreach::Pixels { .. })
+    ));
 }
 
 #[test]
