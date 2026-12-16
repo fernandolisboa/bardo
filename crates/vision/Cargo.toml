@@ -18,10 +18,10 @@ tracing.workspace = true
 # Runtime build (1.24.2, linked statically) for the target at build time;
 # `directml` adds DirectML on Windows, whose DLL `copy-dylibs` puts next
 # to the executable.
-ort = { version = "=2.0.0-rc.12", default-features = false, features = ["std", "download-binaries", "copy-dylibs", "tls-rustls"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "copy-dylibs", "tls-rustls"] }
 
 [target.'cfg(windows)'.dependencies]
-ort = { version = "=2.0.0-rc.12", default-features = false, features = ["std", "download-binaries", "copy-dylibs", "tls-rustls", "directml"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "copy-dylibs", "tls-rustls", "directml"] }
 
 [dev-dependencies]
 bardo-media.workspace = true
