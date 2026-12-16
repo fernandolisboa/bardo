@@ -53,6 +53,9 @@ pub use vision::{
 };
 pub use waveform::Waveform;
 
+// For the motion guide's C++ sidecar (`crate::cpp_guide`), run as ffmpeg is.
+pub(crate) use process::{ChildGuard, collect_stderr, last_lines};
+
 /// The oldest ffmpeg whose flags and filters Bardo relies on. The bundled
 /// build is newer (`crates/media/ffmpeg.toml`); this only guards against
 /// an old system ffmpeg picked up from PATH during development.
@@ -258,7 +261,7 @@ fn executable(name: &str) -> String {
 /// Keeps a console window from flashing up for every child: Bardo is a GUI
 /// app, and Windows gives a console program started from one a new console
 /// unless told otherwise.
-fn hidden(command: Command) -> Command {
+pub(crate) fn hidden(command: Command) -> Command {
     #[cfg(windows)]
     let command = {
         use std::os::windows::process::CommandExt as _;

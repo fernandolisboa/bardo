@@ -42,6 +42,28 @@ function Invoke-Media {
     if ($code -ne 0) { throw "the install failed with $code" }
     Copy-Item $Harness $paths.Program
 
+    # S12.958: the installed C++ motion-guide engine (#623) draws the
+    # starter guide with each of its builds (the processor's frames held to
+    # the golden ones, Direct3D's to the processor's) and refuses a tall
+    # guide with its reason.
+    $guide = Keep 'motion-guide-cpp' (Installed motion-guide-cpp)
+    $builds = @($guide.engines | ForEach-Object engine) -join ','
+    $cpu = @($guide.engines | Where-Object { $_.engine -eq 'cpu' })[0]
+    $d3d = @($guide.engines | Where-Object { $_.engine -eq 'd3d11' })[0]
+    Test-Check 'S12.958' "the installed C++ engine draws a guide with Direct3D 11 and with the processor ($builds)" {
+        $guide.available -and $cpu -and $d3d -and
+        @($guide.engines | Where-Object { $_.error -or $_.frames -ne $guide.frames }).Count -eq 0
+    } { $guide | ConvertTo-Json -Compress -Depth 4 }
+    Test-Check 'S12.958' 'the processor build draws the golden frames (the Rust CPU path''s bytes)' {
+        $cpu.golden -ge 1 -and $cpu.matching -eq $cpu.golden
+    } { $cpu | ConvertTo-Json -Compress }
+    Test-Check 'S12.958' 'Direct3D 11 differs from the processor only on edges (mean under 0.02 of 255, under 0.1% of pixels off by more than 8)' {
+        $d3d.compared -ge 1 -and $d3d.mean_difference -lt 0.02 -and $d3d.pixels_off -lt 0.001
+    } { $d3d | ConvertTo-Json -Compress }
+    Test-Check 'S12.958' 'asked for a tall guide, the C++ engine refuses and says it draws 1920 x 1080 only' {
+        $guide.tall -match '1920 . 1080 only'
+    } { $guide.tall }
+
     # S8.19: a user whose temporary folder has accents and spaces.
     $temp = New-Item -ItemType Directory -Force (Join-Path $work 'Usuário de Teste\Temp')
     $env:TEMP = $temp.FullName

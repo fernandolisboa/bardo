@@ -18,6 +18,8 @@ A motion guide is a silent greybox clip (simple shapes, the camera, the lens, th
 
 ## What was built
 
+Since #623 the C++ engine and `film_json.cpp` live in `native/motion-guide/` (the paths `cpp/...` below are where the spike had them).
+
 No app code. `spikes/motion-guide-probe/` is a standalone crate with its own workspace and lock file; it forbids `unsafe`.
 
 | Piece | What it does |

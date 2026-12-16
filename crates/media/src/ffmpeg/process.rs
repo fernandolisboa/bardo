@@ -134,7 +134,7 @@ pub(super) fn output(mut command: Command) -> Result<Vec<u8>, MediaError> {
 
 /// Reads the child's stderr on a thread, keeping its last [`LOG_TAIL`]
 /// bytes, so a full pipe never stalls ffmpeg.
-pub(super) fn collect_stderr(child: &mut Child) -> thread::JoinHandle<String> {
+pub(crate) fn collect_stderr(child: &mut Child) -> thread::JoinHandle<String> {
     let mut stderr = child.stderr.take().expect("stderr is piped");
     thread::spawn(move || {
         let mut tail = Vec::new();
@@ -153,7 +153,7 @@ pub(super) fn collect_stderr(child: &mut Child) -> thread::JoinHandle<String> {
 }
 
 /// A child process killed when this is dropped: a stream's producer.
-pub(super) struct ChildGuard(pub Child);
+pub(crate) struct ChildGuard(pub Child);
 
 impl Drop for ChildGuard {
     fn drop(&mut self) {
@@ -237,7 +237,7 @@ fn progress_time(line: &str) -> Option<Duration> {
     Some(Duration::from_micros(micros))
 }
 
-fn last_lines(log: &str, count: usize) -> String {
+pub(crate) fn last_lines(log: &str, count: usize) -> String {
     let lines: Vec<&str> = log.lines().filter(|line| !line.trim().is_empty()).collect();
     lines[lines.len().saturating_sub(count)..].join("\n")
 }

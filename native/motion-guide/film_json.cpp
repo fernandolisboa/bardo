@@ -1,17 +1,24 @@
-// The one fixed film for the reference engine (spike #606): instead of a
-// film written in C++ per video, it reads a motion-guide JSON scene named
-// by the MOTION_GUIDE_SCENE environment variable and draws it with the
-// engine's own shapes (scene.hpp). The scene is checked by the Rust probe
-// (`motion-guide-probe info`) and must have passed it: this parser is
-// small and trusting (no \u escapes, no trailing-garbage check), and a
-// malformed file only stops the run.
-// Evaluation mirrors spikes/motion-guide-probe/src/scene.rs step for step,
-// so both renderers see the same triangles in the same order.
+// The one fixed film for the reference engine (spike #606, issue #623):
+// instead of a film written in C++ per video, it reads a motion-guide JSON
+// scene (`bardo.motion-guide/1`) and draws it with the engine's own shapes
+// (scene.hpp). The MOTION_GUIDE_SCENE environment variable names the file,
+// or is `-` for standard input, which is how Bardo sends it. Bardo writes
+// the scene from a guide its checks passed (`MotionGuide` in
+// crates/domain): this parser is small and trusting (no
+// trailing-garbage check), and a malformed scene only stops the run.
+// Evaluation mirrors crates/domain/src/motion_guide/sample.rs step for
+// step, `cycle` included, so both renderers see the same triangles in the
+// same order.
 #include "film.hpp"
 #include <cstdlib>
+#include <iostream>
 #include <map>
 #include <memory>
 #include <sstream>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 namespace json {
 struct Value {
@@ -38,10 +45,33 @@ struct Parser {
     void ws() { while (i < s.size() && strchr(" \t\r\n", s[i])) i++; }
     char peek() { ws(); if (i >= s.size()) throw runtime_error("unexpected end of JSON"); return s[i]; }
     void expect(char c) { if (peek() != c) throw runtime_error(string("expected ") + c); i++; }
+    // One escape after its backslash, as serde_json writes them; \u as
+    // UTF-8, so names stay as distinct as Bardo's checks saw them.
+    void escape(string& out) {
+        const char e = s.at(i++);
+        switch (e) {
+        case 'n': out += '\n'; return;
+        case 't': out += '\t'; return;
+        case 'r': out += '\r'; return;
+        case 'b': out += '\b'; return;
+        case 'f': out += '\f'; return;
+        case 'u': break;
+        default: out += e; return;
+        }
+        unsigned code = unsigned(stoul(s.substr(i, 4), nullptr, 16)); i += 4;
+        if (code >= 0xD800 && code < 0xDC00 && s.compare(i, 2, "\\u") == 0) {
+            const unsigned low = unsigned(stoul(s.substr(i + 2, 4), nullptr, 16));
+            if (low >= 0xDC00 && low < 0xE000) { code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00); i += 6; }
+        }
+        if (code < 0x80) out += char(code);
+        else if (code < 0x800) { out += char(0xC0 | code >> 6); out += char(0x80 | (code & 0x3F)); }
+        else if (code < 0x10000) { out += char(0xE0 | code >> 12); out += char(0x80 | (code >> 6 & 0x3F)); out += char(0x80 | (code & 0x3F)); }
+        else { out += char(0xF0 | code >> 18); out += char(0x80 | (code >> 12 & 0x3F)); out += char(0x80 | (code >> 6 & 0x3F)); out += char(0x80 | (code & 0x3F)); }
+    }
     string str() {
         expect('"'); string out;
         while (i < s.size() && s[i] != '"') {
-            if (s[i] == '\\') { i++; char e = s.at(i); out += e == 'n' ? '\n' : e == 't' ? '\t' : e; i++; }
+            if (s[i] == '\\') { i++; escape(out); }
             else out += s[i++];
         }
         expect('"'); return out;
@@ -83,7 +113,7 @@ bool boolOr(const json::Value& k, const char* key, bool fallback) { auto v = k.g
 struct Key { int at; Ease ease; V position, rotation, size; double lens = 0, roll = 0; V target; };
 struct Shape {
     int kind, group; C color; int detail; bool tapered; V top; int parent; int from, until;
-    int repeat; V offset; vector<Key> keys;
+    int repeat; V offset; int cycle; vector<Key> keys;
 };
 struct ShotData { string name; int frames; bool shadows; double fog; vector<Key> camera; };
 struct World { V low{232,225,206}, high{117,133,150}, sun{.65,.83,.42}; double fog = 90; };
@@ -117,8 +147,12 @@ void stage(Scene& s, Beat& t) {
     frames.reserve(shapes.size());
     for (size_t i = 0; i < shapes.size(); i++) {
         const Shape& sh = shapes[i];
+        // Past its first key, a cycle reads the keys at the frame wrapped
+        // back over the cycle's length (sample.rs, key_frame).
+        const int first = sh.keys[0].at;
+        const int readAt = sh.cycle > 0 && t.frame > first ? first + (t.frame - first) % sh.cycle : t.frame;
         int ka, kb; double u;
-        between(sh.keys, t.frame, ka, kb, u);
+        between(sh.keys, readAt, ka, kb, u);
         V pos = lerp(sh.keys[ka].position, sh.keys[kb].position, u);
         V rot = lerp(sh.keys[ka].rotation, sh.keys[kb].rotation, u);
         V size = lerp(sh.keys[ka].size, sh.keys[kb].size, u);
@@ -149,8 +183,18 @@ void stage(Scene& s, Beat& t) {
 Film load() {
     const char* path = getenv("MOTION_GUIDE_SCENE");
     if (!path) { fprintf(stderr, "Set MOTION_GUIDE_SCENE to a scene file\n"); exit(2); }
-    std::ifstream in(path, std::ios::binary);
-    std::stringstream text; text << in.rdbuf();
+    // "-" reads the scene from standard input: Bardo sends it there, so no
+    // file path has to survive the conversion to the console's code page.
+    std::stringstream text;
+    if (!strcmp(path, "-")) {
+#ifdef _WIN32
+        _setmode(_fileno(stdin), _O_BINARY);
+#endif
+        text << std::cin.rdbuf();
+    } else {
+        std::ifstream in(path, std::ios::binary);
+        text << in.rdbuf();
+    }
     const string body = text.str();
     try {
         json::Parser p{body};
@@ -180,6 +224,7 @@ Film load() {
             auto parent = j.get("parent");
             sh.parent = parent ? index.at(parent->text) : -1;
             sh.from = int(numOr(j, "from", -1)); sh.until = int(numOr(j, "until", -1));
+            sh.cycle = int(numOr(j, "cycle", 0));
             sh.repeat = 1;
             if (auto r = j.get("repeat")) { sh.repeat = int(r->at("count").num()); sh.offset = vec(r->at("offset")); }
             V size{};

@@ -8,3 +8,6 @@ BARDO_FFMPEG_DIR = { value = ".ffmpeg/bin", relative = true }
 # Where `cargo xtask fetch-models` puts the pinned vision models (#190).
 # `bardo-vision` looks here first when run through cargo.
 BARDO_MODELS_DIR = { value = ".models", relative = true }
+# Where `cargo xtask build-motion-guide` puts the C++ motion-guide engine
+# (#623, Windows). `bardo-media` looks here first when run through cargo.
+BARDO_MOTION_GUIDE_DIR = { value = ".motion-guide", relative = true }

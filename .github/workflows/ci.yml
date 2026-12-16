@@ -47,11 +47,16 @@ jobs:
           key: models-${{ hashFiles('crates/vision/models.toml') }}
       - name: Fetch the pinned vision models (ADR-0024)
         run: cargo xtask fetch-models
+      - name: Build the C++ motion-guide engine with MSVC (#623)
+        run: cargo xtask build-motion-guide
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Clippy, the look job's showcase build
         run: cargo clippy -p bardo-ui --all-targets --locked --features showcase -- -D warnings
       - name: Tests
         run: cargo test --workspace --locked
+        env:
+          # The C++ engine's golden frames must run here, not skip.
+          BARDO_REQUIRE_MOTION_GUIDE: "1"
       - name: Build app
         run: cargo build -p bardo-ui --locked
