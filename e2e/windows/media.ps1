@@ -42,6 +42,19 @@ function Invoke-Media {
     if ($code -ne 0) { throw "the install failed with $code" }
     Copy-Item $Harness $paths.Program
 
+    # S12.958: the installed C++ motion-guide engine (#623) draws the
+    # starter guide with each of its builds, the frames held to the golden
+    # ones, and refuses a tall guide with its reason.
+    $guide = Keep 'motion-guide-cpp' (Installed motion-guide-cpp)
+    $builds = @($guide.engines | ForEach-Object engine) -join ','
+    Test-Check 'S12.958' "the installed C++ engine draws a guide with Direct3D 11 and with the processor, every golden frame matching ($builds)" {
+        $guide.available -and $builds -eq 'd3d11,cpu' -and
+        @($guide.engines | Where-Object { $_.error -or $_.frames -ne $guide.frames -or $_.golden -lt 1 -or $_.matching -ne $_.golden }).Count -eq 0
+    } { $guide | ConvertTo-Json -Compress -Depth 4 }
+    Test-Check 'S12.958' 'asked for a tall guide, the C++ engine refuses and says it draws 1920 x 1080 only' {
+        $guide.tall -match '1920 . 1080 only'
+    } { $guide.tall }
+
     # S8.19: a user whose temporary folder has accents and spaces.
     $temp = New-Item -ItemType Directory -Force (Join-Path $work 'Usuário de Teste\Temp')
     $env:TEMP = $temp.FullName

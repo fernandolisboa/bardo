@@ -4,3 +4,4 @@ target/
 .ffmpeg/
 .models/
 __pycache__/
+.motion-guide/

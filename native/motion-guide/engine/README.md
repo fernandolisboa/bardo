@@ -1,4 +1,4 @@
-# Reference engine (vendored for spike #606)
+# Reference engine (vendored for spike #606, shipped since #623)
 
 These files are copied unchanged from the open repository
 `cth9191/cpp-motion-guide` at commit
@@ -7,3 +7,4 @@ These files are copied unchanged from the open repository
 path, `cpu.cpp` the CPU fallback, `scene.hpp` the shapes, `film.hpp` the
 frame loop a film plugs into, `compile.cmd` the MSVC build. The only film
 built against them is `../film_json.cpp`, which reads a JSON scene.
+Moved here from `spikes/motion-guide-probe/cpp/engine` for issue #623.

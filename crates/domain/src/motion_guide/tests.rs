@@ -384,3 +384,30 @@ fn the_bound_on_triangles_holds_for_every_scene() {
         }
     }
 }
+
+#[test]
+fn a_checked_guide_reads_back_from_the_json_it_writes() {
+    // The C++ engine is handed the checked guide as a file (#623): what
+    // Bardo writes must read back as the same guide, to the bit.
+    for name in [
+        "starter",
+        "alpine",
+        "walk-door",
+        "product-turn",
+        "fog-reveal",
+        "trial-runner",
+    ] {
+        let guide = MotionGuide::parse(scene(name)).unwrap();
+        let written = guide.to_json();
+        assert_eq!(MotionGuide::parse(&written).unwrap(), guide, "{name}");
+    }
+    let cycled = edited(&|j| {
+        let ball = &mut j["shapes"][2];
+        let keys = ball["keys"].as_array().unwrap()[..13].to_vec();
+        ball["keys"] = keys.into();
+        ball["cycle"] = 12.into();
+    });
+    let guide = MotionGuide::parse(&cycled.to_string()).unwrap();
+    assert!(guide.to_json().contains("\"cycle\":12"));
+    assert_eq!(MotionGuide::parse(&guide.to_json()).unwrap(), guide);
+}

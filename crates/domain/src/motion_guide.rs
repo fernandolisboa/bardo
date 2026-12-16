@@ -21,7 +21,7 @@ mod tests;
 
 use std::collections::HashMap;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 pub use sample::{FrameConstants, GuideTriangle};
 
@@ -71,7 +71,7 @@ macro_rules! ensure {
 }
 
 /// The guide as the model wrote it, before its checks.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GuideScene {
     pub format: String,
@@ -83,7 +83,7 @@ pub struct GuideScene {
     pub shapes: Vec<GuideShape>,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct GuideWorld {
     /// Sky colour at the horizon, 0-255 per channel (values past the range
@@ -107,7 +107,7 @@ impl Default for GuideWorld {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GuideShot {
     pub name: String,
@@ -126,7 +126,7 @@ fn yes() -> bool {
 }
 
 /// How a key moves to the next one.
-#[derive(Debug, Clone, Copy, Deserialize, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum GuideEase {
     #[default]
@@ -135,7 +135,7 @@ pub enum GuideEase {
     Hold,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct CameraKey {
     pub at: u32,
@@ -150,7 +150,7 @@ pub struct CameraKey {
     pub ease: GuideEase,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum ShapeKind {
     Box,
@@ -160,7 +160,7 @@ pub enum ShapeKind {
 
 /// The engine's groups: they pick the ids pass's colours and what the clean
 /// pass keeps.
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum ShapeGroup {
     Ground,
@@ -194,7 +194,7 @@ impl ShapeGroup {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GuideShape {
     pub name: String,
@@ -230,7 +230,7 @@ pub struct GuideShape {
     pub repeat: Option<ShapeRepeat>,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ShapeKey {
     pub at: u32,
@@ -247,7 +247,7 @@ pub struct ShapeKey {
     pub ease: GuideEase,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ShapeRepeat {
     pub count: u32,
@@ -521,6 +521,14 @@ impl MotionGuide {
             sizes,
             frames,
         })
+    }
+
+    /// The guide as JSON of [`MOTION_GUIDE_FORMAT`], read back by
+    /// [`MotionGuide::parse`] as this same guide: what the C++ engine's
+    /// film reads (#623). Left-out values are written as `null`, which
+    /// both readers take as left out.
+    pub fn to_json(&self) -> String {
+        serde_json::to_string(&self.scene).expect("a guide's fields are plain data")
     }
 
     /// The guide as written.

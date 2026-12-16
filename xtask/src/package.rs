@@ -8,8 +8,11 @@
 //!    (`DirectML.dll` on Windows), `ffmpeg\` (ffmpeg, ffprobe, their DLLs
 //!    unmodified, `LICENSE.txt` and `SOURCE.txt`), `models\` (the vision
 //!    models, each checked against its pin, and `NOTICES.txt` with their
-//!    sources and licenses), and `THIRD-PARTY-NOTICES.html` made by
-//!    `cargo about` for the crates `bardo.exe` is built from.
+//!    sources and licenses), on Windows `motion-guide\` (the C++
+//!    motion-guide engine `build-motion-guide` builds, both its builds
+//!    with the Microsoft C++ runtime, and `NOTICES.txt`), and
+//!    `THIRD-PARTY-NOTICES.html` made by `cargo about` for the crates
+//!    `bardo.exe` is built from, with the engine's notices at its end.
 //! 5. Where Inno Setup 6 is installed, compiles `installer/bardo.iss` into
 //!    `target/package/Bardo-Setup-<version>-x64.exe`, with its SHA-256 next
 //!    to it (skip with `--no-installer`).
@@ -58,6 +61,9 @@ pub const NOTICES: &str = "THIRD-PARTY-NOTICES.html";
 pub const FFMPEG_SOURCE: &str = "SOURCE.txt";
 pub const MODELS_DIR: &str = "models";
 pub const MODELS_NOTICES: &str = "NOTICES.txt";
+/// The C++ motion-guide engine (#623), as `bardo_media::cpp_guide` finds
+/// it beside `bardo.exe`.
+pub const MOTION_GUIDE_DIR: &str = "motion-guide";
 /// The libraries ONNX Runtime loads at run time, copied beside `bardo.exe`
 /// by `ort`'s build: DirectML on Windows (linked statically otherwise).
 pub const RUNTIME_LIBRARIES: [&str; 1] = ["DirectML.dll"];
@@ -82,6 +88,13 @@ pub fn package(workspace: &Path, options: &Options) -> anyhow::Result<()> {
     let models_dir = workspace.join(".models");
     crate::models::fetch(workspace, Some(models_dir.clone()))?;
     let models = crate::models::Manifest::read(workspace)?;
+    // The C++ engine is built with MSVC: Windows only (issue #623).
+    let motion_guide = if cfg!(windows) {
+        Some(crate::motion_guide::build(workspace)?)
+    } else {
+        None
+    };
+    let motion_guide_notices = crate::motion_guide::notices(workspace)?;
 
     let out = target.join("package");
     let stage_dir = out.join(STAGE_DIR);
@@ -104,10 +117,16 @@ pub fn package(workspace: &Path, options: &Options) -> anyhow::Result<()> {
             models_dir: &models_dir,
             models: &models.model,
             models_notices: &models.notices(),
+            motion_guide: motion_guide
+                .as_deref()
+                .map(|built| (built, motion_guide_notices.as_str())),
         },
         &stage_dir,
     )?;
     notices(workspace, &stage_dir.join(NOTICES))?;
+    if motion_guide.is_some() {
+        append_notices(&stage_dir.join(NOTICES), &motion_guide_notices)?;
+    }
     println!("package: Bardo {version} staged in {}", stage_dir.display());
 
     if options.no_installer {
@@ -155,6 +174,9 @@ pub struct Sources<'a> {
     pub models: &'a [crate::models::Model],
     /// The text of `models\NOTICES.txt`.
     pub models_notices: &'a str,
+    /// `.motion-guide` as `build-motion-guide` leaves it, and its notices
+    /// (Windows only).
+    pub motion_guide: Option<(&'a Path, &'a str)>,
 }
 
 /// Fills `dir` (emptied first) with the installed layout.
@@ -218,6 +240,28 @@ pub fn stage(sources: &Sources, dir: &Path) -> anyhow::Result<()> {
             .with_context(|| format!("copying {}", model.file))?;
     }
     fs::write(models.join(MODELS_NOTICES), sources.models_notices)?;
+    if let Some((built, notices)) = sources.motion_guide {
+        crate::motion_guide::stage(built, &dir.join(MOTION_GUIDE_DIR), notices)?;
+    }
+    Ok(())
+}
+
+/// Adds the motion-guide engine's notices at the end of the third-party
+/// notices page, which Settings › About opens.
+fn append_notices(page: &Path, notices: &str) -> anyhow::Result<()> {
+    let html = fs::read_to_string(page)?;
+    let escaped = notices
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    let section =
+        format!("<h2 id=\"motion-guide\">Motion guide (C++)</h2>\n<pre>{escaped}</pre>\n</body>");
+    let Some(end) = html.rfind("</body>") else {
+        bail!("{} has no </body>", page.display());
+    };
+    let mut out = html;
+    out.replace_range(end..end + "</body>".len(), &section);
+    fs::write(page, out)?;
     Ok(())
 }
 
@@ -401,6 +445,7 @@ mod tests {
                 models_dir: &models_dir,
                 models: &models,
                 models_notices: "notices",
+                motion_guide: None,
             },
             &temp.path().join("stage"),
         )
@@ -430,6 +475,7 @@ mod tests {
                 models_dir: &models_dir,
                 models: &models,
                 models_notices: "notices",
+                motion_guide: None,
             },
             &dir,
         )
@@ -460,6 +506,64 @@ mod tests {
     }
 
     #[test]
+    fn the_stage_holds_the_motion_guide_engine() {
+        let temp = tempfile::tempdir().unwrap();
+        let program = temp.path().join("bardo.exe");
+        fs::write(&program, "bardo").unwrap();
+        let bin = temp.path().join("bin");
+        fake_ffmpeg(&bin);
+        let (models_dir, models) = fake_models(temp.path());
+        let built = temp.path().join("built");
+        for (folder, files) in crate::motion_guide::ENGINES {
+            fs::create_dir_all(built.join(folder)).unwrap();
+            for name in files.iter().chain(crate::motion_guide::RUNTIME.iter()) {
+                fs::write(built.join(folder).join(name), name).unwrap();
+            }
+        }
+        let dir = temp.path().join("stage");
+        stage(
+            &Sources {
+                program: &program,
+                libraries: &[],
+                ffmpeg_bin: &bin,
+                ffmpeg_source: "offer",
+                models_dir: &models_dir,
+                models: &models,
+                models_notices: "notices",
+                motion_guide: Some((&built, "engine notices")),
+            },
+            &dir,
+        )
+        .unwrap();
+        let names = walk(&dir);
+        for name in [
+            "motion-guide/NOTICES.txt",
+            "motion-guide/d3d11/film.exe",
+            "motion-guide/d3d11/preview.hlsl",
+            "motion-guide/d3d11/vcruntime140_1.dll",
+            "motion-guide/cpu/Guide.dll",
+            "motion-guide/cpu/msvcp140.dll",
+        ] {
+            assert!(names.iter().any(|n| n == name), "{name} in {names:?}");
+        }
+    }
+
+    #[test]
+    fn the_notices_page_ends_with_the_engines_notices() {
+        let temp = tempfile::tempdir().unwrap();
+        let page = temp.path().join(NOTICES);
+        fs::write(&page, "<html><body><h1>Notices</h1>\n</body>\n</html>\n").unwrap();
+        append_notices(&page, "MIT <licence> & runtime").unwrap();
+        let html = fs::read_to_string(&page).unwrap();
+        assert!(
+            html.contains("<h2 id=\"motion-guide\">Motion guide (C++)</h2>"),
+            "{html}"
+        );
+        assert!(html.contains("MIT &lt;licence&gt; &amp; runtime"), "{html}");
+        assert!(html.trim_end().ends_with("</body>\n</html>"), "{html}");
+    }
+
+    #[test]
     fn a_stage_without_the_ffmpeg_license_fails() {
         let temp = tempfile::tempdir().unwrap();
         let program = temp.path().join("bardo.exe");
@@ -477,6 +581,7 @@ mod tests {
                 models_dir: &models_dir,
                 models: &models,
                 models_notices: "notices",
+                motion_guide: None,
             },
             &temp.path().join("stage"),
         )

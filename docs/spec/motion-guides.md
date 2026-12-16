@@ -53,6 +53,15 @@ Give the video model the scene's camera, lens, blocking and cut timing as a pict
 | D (#624) | Settings *Motion guides*, guide page and tour | B (C may land after: its row then reads unavailable) |
 | E (#625) | The scene's guide: writing it, contact sheet, self-check, approval, scene chat, the clip request's reference video and provenance | B, D |
 
+## The C++ renderer (slice C, #623)
+
+- **Where it is.** The engine, unchanged, and Bardo's film `film_json.cpp` live in `native/motion-guide/` (moved from the spike). `cargo xtask build-motion-guide` builds them with MSVC (`native/motion-guide/build.cmd`) into `.motion-guide/`; on other systems it builds the processor engine alone with g++, for development. `cargo xtask package` ships the Windows build as `motion-guide\` beside `bardo.exe`: `d3d11\` (`film.exe`, the Direct3D 11 `Guide.dll`, `preview.hlsl`) and `cpu\` (`film.exe`, the processor's `Guide.dll`), each with `msvcp140.dll`, `vcruntime140.dll` and `vcruntime140_1.dll`, and `NOTICES.txt`. The engine's MIT licence and the runtime's note also end `THIRD-PARTY-NOTICES.html`, which Settings › About opens.
+- **How it runs.** `bardo_media::cpp_guide::CppGuide` finds the folder (`BARDO_MOTION_GUIDE_DIR`, then beside the executable) and starts `film.exe` in its own folder, the checked guide sent on standard input (`MOTION_GUIDE_SCENE=-`, so no path has to survive the console's code page), frames read as RGB from its output, four ahead at most; cancel kills it. Without the folder the renderer reads as unavailable and nothing else changes.
+- **Its two builds.** Direct3D 11 draws; when it cannot start (no frame came), the processor build draws instead: a choice inside this renderer, as the Rust renderer's CPU path is. A run that fails after its first frame is an error, never drawn again.
+- **Size.** 1920 × 1080 only: any other size is refused with that reason before anything starts.
+- **`cycle`.** `film_json.cpp` reads `cycle` as the domain's sampler does.
+- **Same bytes.** `crates/media/tests/fixtures/motion-guide-golden.txt` holds frames of the spike's scenes from the Rust CPU path; Windows CI holds both C++ builds to them (`BARDO_REQUIRE_MOTION_GUIDE`), and the Windows end-to-end Media job holds the installed engine to them (S12.958).
+
 ## Not in this work
 
 - Running code a model wrote, Three.js or Blender as renderers (Blender is spike #483).

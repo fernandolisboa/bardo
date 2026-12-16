@@ -1,0 +1,46 @@
+# Golden frames of the motion guides (#623): FNV-1a 64 over the RGB bytes
+# of one 1920 x 1080 frame, top row first. Taken from the Rust CPU path of
+# spike #606 (`spikes/motion-guide-probe`, `render --renderer cpu`), which
+# the C++ engine matched byte for byte. Every renderer of a guide must draw
+# these bytes: `tests/cpp_guide.rs` holds the C++ engine to them, and the
+# Rust renderer's CPU path is held to them too.
+# scene (crates/domain/src/motion_guide/scenes) pass frame hash
+starter guide 0 787efd612dd38535
+starter guide 24 d68b9f035d9be94e
+starter guide 48 abb03419de08dd8a
+starter guide 72 719b269f003cc0b5
+starter guide 95 584bc5fb4e769041
+alpine guide 0 1dbdeedfd0b151b8
+alpine guide 24 b418074a87e0f2cb
+alpine guide 48 c587813b65fe160a
+alpine guide 72 338856bc3f05607b
+alpine guide 96 589ffc36657c3e2b
+alpine guide 119 a9abb918ad15c43e
+walk-door guide 0 ce34999bde9f16d7
+walk-door guide 24 914c267749727106
+walk-door guide 48 297e0bc6e36c8a09
+walk-door guide 72 faa19edfa31799eb
+walk-door guide 96 83e04ca2f2c4e562
+walk-door guide 120 26c8e16f5e745d4f
+walk-door guide 144 deec13a70b3204c9
+walk-door guide 167 8d01d8d310412683
+product-turn guide 0 284108f1399eee31
+product-turn guide 24 e311759ae01af0c1
+product-turn guide 48 f88abc995d657da9
+product-turn guide 72 2a8385772e49e743
+product-turn guide 96 8984a37cdbbb68ad
+product-turn guide 120 ddba109fc7696ec3
+product-turn guide 143 1eb605b939b9b09d
+fog-reveal guide 0 2eafa26373bd96e7
+fog-reveal guide 24 dda732c6cec8d4af
+fog-reveal guide 48 8a8b3134750d35c8
+fog-reveal guide 72 6d692c3a3a8cb23c
+fog-reveal guide 96 8bbd13cf28600877
+fog-reveal guide 120 217113e26f3e021a
+fog-reveal guide 144 5a9ad3f44211e499
+fog-reveal guide 168 f74682732d8f110f
+fog-reveal guide 191 5222ae1b9b3fdc3c
+walk-door clean 84 b70bbee49b9bc4ee
+walk-door wire 84 5d1279a8481dfdd4
+walk-door depth 84 68beefcf4d6e9367
+walk-door ids 84 79475c15f8d1221e

@@ -14,6 +14,9 @@
 //! `cargo xtask fetch-models`: downloads the pinned vision models into
 //! `.models` (ADR-0024).
 //!
+//! `cargo xtask build-motion-guide`: builds the C++ motion-guide engine
+//! into `.motion-guide` (MSVC on Windows; issue #623).
+//!
 //! `cargo xtask package`: stages Bardo as installed and builds the Windows
 //! installer (issue #135).
 //!
@@ -23,6 +26,7 @@
 mod deps;
 mod ffmpeg;
 mod models;
+mod motion_guide;
 mod package;
 mod sizes;
 
@@ -33,7 +37,7 @@ use cargo_metadata::{CargoOpt, MetadataCommand};
 
 const USAGE: &str = "usage: cargo xtask <lint-deps | lint-sizes [--list] [--record] | \
                      fetch-ffmpeg [--archive <path>] | \
-                     fetch-models [--dir <path>] | \
+                     fetch-models [--dir <path>] | build-motion-guide | \
                      package [--no-build] [--no-installer] [--tag <vX.Y.Z>] | \
                      mirror-ffmpeg <dir>>";
 
@@ -51,6 +55,10 @@ fn main() -> anyhow::Result<ExitCode> {
         Some("package") => {
             let args: Vec<String> = std::env::args().skip(2).collect();
             package::package(workspace, &package::Options::parse(&args)?)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Some("build-motion-guide") => {
+            motion_guide::build(workspace)?;
             Ok(ExitCode::SUCCESS)
         }
         Some("mirror-ffmpeg") => {

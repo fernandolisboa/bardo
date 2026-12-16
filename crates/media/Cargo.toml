@@ -22,5 +22,17 @@ tiny-skia = { version = "0.11", default-features = false, features = ["std", "si
 # its read-fonts. Pinned: it moves fast (0.5 to 0.16 within a year).
 harfrust = "=0.16.2"
 
+[dev-dependencies]
+tempfile = "3"
+
+# The stand-in `film.exe` the C++ motion-guide tests start
+# (`standin/film.rs`, #623): never shipped, the installer packages
+# `bardo.exe` and the engine `cargo xtask build-motion-guide` builds.
+[[bin]]
+name = "film-standin"
+path = "standin/film.rs"
+test = false
+doc = false
+
 [lints]
 workspace = true
