@@ -2599,6 +2599,8 @@ pub(crate) mod testing {
         pub(crate) composed: Arc<Mutex<Vec<ComposedCall>>>,
         /// Holds composed clips (they wait to be cancelled) while set.
         pub(crate) composed_hold: Arc<AtomicBool>,
+        /// The motion guides encoded (#622); held by `composed_hold` too.
+        pub(crate) guides: Arc<Mutex<Vec<GuideCall>>>,
         /// Composed clips fail to start while set.
         pub(crate) composed_failing: AtomicBool,
     }
@@ -2634,6 +2636,49 @@ pub(crate) mod testing {
         }
 
         fn finish(self: Box<Self>) -> Result<(), MediaError> {
+            self.calls.lock().unwrap().push(self.call);
+            Ok(())
+        }
+    }
+
+    /// One motion guide encoded.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub(crate) struct GuideCall {
+        pub(crate) destination: PathBuf,
+        pub(crate) size: (u32, u32),
+        pub(crate) fps: u32,
+        pub(crate) encoder: VideoEncoder,
+        pub(crate) frames: u32,
+    }
+
+    struct FakeGuide {
+        call: GuideCall,
+        hold: Arc<AtomicBool>,
+        calls: Arc<Mutex<Vec<GuideCall>>>,
+        files: Option<Arc<MemoryProjectFiles>>,
+    }
+
+    impl FrameSink for FakeGuide {
+        fn write(&mut self, frame: &[u8]) -> Result<(), MediaError> {
+            let (width, height) = self.call.size;
+            assert_eq!(frame.len(), width as usize * height as usize * 3);
+            while self.hold.load(Ordering::SeqCst) {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            self.call.frames += 1;
+            Ok(())
+        }
+
+        fn finish(self: Box<Self>) -> Result<(), MediaError> {
+            if let Some(files) = &self.files {
+                let mut parts = self.call.destination.iter().rev();
+                let name = parts.next().unwrap().to_string_lossy().into_owned();
+                let project: VideoProjectId =
+                    uuid::Uuid::parse_str(&parts.next().unwrap().to_string_lossy())
+                        .unwrap()
+                        .into();
+                files.write(project, &name, b"guide").unwrap();
+            }
             self.calls.lock().unwrap().push(self.call);
             Ok(())
         }
@@ -3164,6 +3209,36 @@ pub(crate) mod testing {
                 },
                 hold: Arc::clone(&self.control_hold),
                 calls: Arc::clone(&self.controls),
+            }))
+        }
+
+        /// Counts a motion guide's RGB frames; writes its file once
+        /// finished.
+        fn guide_writer(
+            &self,
+            destination: &Path,
+            size: (u32, u32),
+            fps: u32,
+            encoder: VideoEncoder,
+        ) -> Result<Box<dyn FrameSink>, MediaError> {
+            if self.composed_failing.load(Ordering::SeqCst) {
+                return Err(MediaError::Failed {
+                    program: "ffmpeg".into(),
+                    status: "exit status: 1".into(),
+                    log: "the encoder refused".into(),
+                });
+            }
+            Ok(Box::new(FakeGuide {
+                call: GuideCall {
+                    destination: destination.to_owned(),
+                    size,
+                    fps,
+                    encoder,
+                    frames: 0,
+                },
+                hold: Arc::clone(&self.composed_hold),
+                calls: Arc::clone(&self.guides),
+                files: self.files.clone(),
             }))
         }
 

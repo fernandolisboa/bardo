@@ -169,6 +169,8 @@ impl Raster {
         )
     }
 
+    // The reference's own signature, kept so the port reads beside it.
+    #[allow(clippy::too_many_arguments)]
     fn triangle(
         &mut self,
         a: V,

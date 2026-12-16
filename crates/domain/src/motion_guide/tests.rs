@@ -384,3 +384,13 @@ fn the_bound_on_triangles_holds_for_every_scene() {
         }
     }
 }
+
+#[test]
+fn renderers_have_stable_codes() {
+    for renderer in GuideRendererId::ALL {
+        assert_eq!(GuideRendererId::from_code(renderer.code()), Some(renderer));
+    }
+    assert_eq!(GuideRendererId::Rust.code(), "rust");
+    assert_eq!(GuideRendererId::Cpp.code(), "cpp");
+    assert_eq!(GuideRendererId::from_code("blender"), None);
+}

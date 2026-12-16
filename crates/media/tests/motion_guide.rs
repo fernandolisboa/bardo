@@ -84,7 +84,13 @@ fn the_encoded_pictures_are_the_renderers() {
         })
         .unwrap();
     let mut frames = ffmpeg()
-        .video_frames(&clip, Duration::ZERO, Duration::from_millis(40), 24_000, size)
+        .video_frames(
+            &clip,
+            Duration::ZERO,
+            Duration::from_millis(40),
+            24_000,
+            size,
+        )
         .unwrap();
     let read = frames.next_frame().unwrap().expect("a frame");
     let mean = read
@@ -129,7 +135,11 @@ fn a_cancelled_export_leaves_no_file() {
     .unwrap_err();
     assert!(matches!(error, GuideError::Cancelled), "{error}");
     assert!(!clip.exists());
-    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "no partial file");
+    assert_eq!(
+        std::fs::read_dir(&dir).unwrap().count(),
+        0,
+        "no partial file"
+    );
 }
 
 #[test]
@@ -145,7 +155,7 @@ fn a_contact_sheet_saves_as_a_picture() {
         &(),
     )
     .unwrap();
-    sheet.save_png(&path).unwrap();
+    std::fs::write(&path, sheet.png().unwrap()).unwrap();
     let read = image::open(&path).unwrap().to_rgb8();
     assert_eq!(read.dimensions(), (sheet.width, sheet.height));
     assert_eq!(read.as_raw(), &sheet.rgb);

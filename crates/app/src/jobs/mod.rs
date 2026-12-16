@@ -88,6 +88,7 @@ pub(crate) struct BuiltInHandlers {
     pub(crate) media_search: crate::media_pool::MediaSearchHandler,
     pub(crate) media_download: crate::media_pool::MediaDownloadHandler,
     pub(crate) media_review: crate::media_review::MediaReviewHandler,
+    pub(crate) motion_guides: crate::motion_guides::MotionGuideHandler,
 }
 
 /// The handler of every job kind Bardo ships.
@@ -142,6 +143,7 @@ pub(crate) fn built_in_handlers(
         media_search,
         media_download,
         media_review,
+        motion_guides,
     } = built_in;
     let themes = Arc::new(themes);
     let mut handlers: HashMap<JobKind, Arc<dyn JobHandler>> = HashMap::new();
@@ -205,6 +207,7 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::MediaSearch, Arc::new(media_search));
     handlers.insert(JobKind::MediaDownload, Arc::new(media_download));
     handlers.insert(JobKind::MediaReview, Arc::new(media_review));
+    handlers.insert(JobKind::MotionGuide, Arc::new(motion_guides));
     handlers
 }
 

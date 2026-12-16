@@ -296,6 +296,32 @@ impl GuidePass {
     }
 }
 
+/// A guide renderer (ADR-0062): each is switched on or off by the user,
+/// and neither takes over from the other by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum GuideRendererId {
+    /// *Motion guide (Rust)*: Bardo's own port, any size.
+    Rust,
+    /// *Motion guide (C++)*: the reference engine as it is, 1920 × 1080.
+    Cpp,
+}
+
+impl GuideRendererId {
+    pub const ALL: [Self; 2] = [Self::Rust, Self::Cpp];
+
+    /// The stable name stored and sent.
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Rust => "rust",
+            Self::Cpp => "cpp",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|r| r.code() == code)
+    }
+}
+
 /// A checked guide, ready to draw any frame of.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MotionGuide {

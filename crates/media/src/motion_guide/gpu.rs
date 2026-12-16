@@ -48,7 +48,15 @@ fn triangle_bytes(tris: &[Triangle], out: &mut Vec<u8>) {
 /// The constants in the shader's layout, with the shadow flag given.
 fn constant_bytes(c: &Constants, shadow: u32) -> Vec<u8> {
     let mut out = Vec::with_capacity(CONSTANTS_BYTES as usize);
-    for q in [c.origin, c.forward, c.horizontal, c.vertical, c.sun, c.low, c.high] {
+    for q in [
+        c.origin,
+        c.forward,
+        c.horizontal,
+        c.vertical,
+        c.sun,
+        c.low,
+        c.high,
+    ] {
         for x in q {
             out.extend_from_slice(&x.to_le_bytes());
         }
@@ -179,44 +187,43 @@ impl Gpu {
             immediate_size: 0,
         });
         let attrs = wgpu::vertex_attr_array![0 => Float32x3, 1 => Uint32, 2 => Float32x3, 3 => Uint32, 4 => Float32x3];
-        let pipeline =
-            |vs: &str, fs: &str, buffers: &[wgpu::VertexBufferLayout], test: bool| {
-                device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                    label: Some(fs),
-                    layout: Some(&pipeline_layout),
-                    vertex: wgpu::VertexState {
-                        module: &module,
-                        entry_point: Some(vs),
-                        compilation_options: Default::default(),
-                        buffers,
-                    },
-                    primitive: wgpu::PrimitiveState {
-                        topology: wgpu::PrimitiveTopology::TriangleList,
-                        cull_mode: None,
-                        ..Default::default()
-                    },
-                    depth_stencil: Some(wgpu::DepthStencilState {
-                        format: DEPTH,
-                        depth_write_enabled: Some(test),
-                        depth_compare: Some(if test {
-                            wgpu::CompareFunction::Greater
-                        } else {
-                            wgpu::CompareFunction::Always
-                        }),
-                        stencil: Default::default(),
-                        bias: Default::default(),
+        let pipeline = |vs: &str, fs: &str, buffers: &[wgpu::VertexBufferLayout], test: bool| {
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(fs),
+                layout: Some(&pipeline_layout),
+                vertex: wgpu::VertexState {
+                    module: &module,
+                    entry_point: Some(vs),
+                    compilation_options: Default::default(),
+                    buffers,
+                },
+                primitive: wgpu::PrimitiveState {
+                    topology: wgpu::PrimitiveTopology::TriangleList,
+                    cull_mode: None,
+                    ..Default::default()
+                },
+                depth_stencil: Some(wgpu::DepthStencilState {
+                    format: DEPTH,
+                    depth_write_enabled: Some(test),
+                    depth_compare: Some(if test {
+                        wgpu::CompareFunction::Greater
+                    } else {
+                        wgpu::CompareFunction::Always
                     }),
-                    multisample: Default::default(),
-                    fragment: Some(wgpu::FragmentState {
-                        module: &module,
-                        entry_point: Some(fs),
-                        compilation_options: Default::default(),
-                        targets: &[Some(FORMAT.into())],
-                    }),
-                    multiview_mask: None,
-                    cache: None,
-                })
-            };
+                    stencil: Default::default(),
+                    bias: Default::default(),
+                }),
+                multisample: Default::default(),
+                fragment: Some(wgpu::FragmentState {
+                    module: &module,
+                    entry_point: Some(fs),
+                    compilation_options: Default::default(),
+                    targets: &[Some(FORMAT.into())],
+                }),
+                multiview_mask: None,
+                cache: None,
+            })
+        };
         let sky = pipeline("screen", "sky", &[], false);
         let surface = pipeline(
             "draw",
@@ -429,9 +436,7 @@ impl Gpu {
         let (w, h) = (self.width as usize, self.height as usize);
         let mut rgb = vec![0; w * h * 3];
         {
-            let data = buffer
-                .slice(..)
-                .get_mapped_range();
+            let data = buffer.slice(..).get_mapped_range();
             for y in 0..h {
                 let row = &data[y * self.padded_row as usize..][..w * 4];
                 let out = &mut rgb[y * w * 3..][..w * 3];

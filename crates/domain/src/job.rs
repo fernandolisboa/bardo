@@ -270,10 +270,14 @@ pub enum JobKind {
     /// saved and counted in the checkpoint before the next is sent, so a
     /// resumed review pays for no batch twice.
     MediaReview,
+    /// Draws a motion guide on the computer (#622, ADR-0062) with the
+    /// guide renderer it names: its contact sheet, then the guide as a
+    /// silent MP4. Free; starts over on resume.
+    MotionGuide,
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 56] = [
+    pub const ALL: [JobKind; 57] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -330,6 +334,7 @@ impl JobKind {
         JobKind::MediaSearch,
         JobKind::MediaDownload,
         JobKind::MediaReview,
+        JobKind::MotionGuide,
     ];
 
     /// Stable name stored in the database.
@@ -391,6 +396,7 @@ impl JobKind {
             JobKind::MediaSearch => "media_search",
             JobKind::MediaDownload => "media_download",
             JobKind::MediaReview => "media_review",
+            JobKind::MotionGuide => "motion_guide",
         }
     }
 }

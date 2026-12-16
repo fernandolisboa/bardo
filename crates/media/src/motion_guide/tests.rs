@@ -143,7 +143,11 @@ fn the_processor_draws_the_spikes_bytes() {
         assert_eq!(device, GuideDevice::Cpu);
         assert_eq!(frames.len(), 1);
         assert_eq!(frames[0].len(), (w * h * 3) as usize);
-        assert_eq!(fnv(&frames[0]), hash, "{name} {pass:?} {w}x{h} frame {frame}");
+        assert_eq!(
+            fnv(&frames[0]),
+            hash,
+            "{name} {pass:?} {w}x{h} frame {frame}"
+        );
     }
 }
 
@@ -191,7 +195,13 @@ fn the_graphics_card_draws_within_the_spikes_tolerance_of_the_processor() {
         return;
     };
     let cpu = RustGuide::processor();
-    let names = ["starter", "alpine", "walk-door", "product-turn", "fog-reveal"];
+    let names = [
+        "starter",
+        "alpine",
+        "walk-door",
+        "product-turn",
+        "fog-reveal",
+    ];
     for (i, name) in names.into_iter().enumerate() {
         let guide = scene(name);
         let middle = guide.frames() / 2;
@@ -244,7 +254,9 @@ fn sizes_past_the_limits_or_odd_are_refused() {
         assert!(matches!(error, GuideError::Size(_)), "{w}x{h}: {error}");
     }
     let error = cpu
-        .draw(&guide, GuidePass::Guide, 320, 180, 90..97, &(), &mut |_| Ok(()))
+        .draw(&guide, GuidePass::Guide, 320, 180, 90..97, &(), &mut |_| {
+            Ok(())
+        })
         .unwrap_err();
     assert!(matches!(error, GuideError::Renderer(_)), "{error}");
 }
@@ -276,10 +288,18 @@ fn stops_within_a_frame(renderer: &dyn GuideRenderer) {
         last: Cell::new(0.0),
     };
     let error = renderer
-        .draw(&guide, GuidePass::Guide, 160, 90, 0..guide.frames(), &monitor, &mut |_| {
-            written.set(written.get() + 1);
-            Ok(())
-        })
+        .draw(
+            &guide,
+            GuidePass::Guide,
+            160,
+            90,
+            0..guide.frames(),
+            &monitor,
+            &mut |_| {
+                written.set(written.get() + 1);
+                Ok(())
+            },
+        )
         .unwrap_err();
     assert!(matches!(error, GuideError::Cancelled), "{error}");
     assert_eq!(written.get(), 7);

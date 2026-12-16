@@ -191,7 +191,15 @@ impl GuideRenderer for RustGuide {
         check_guide_size(width, height)?;
         check_frames(guide, &frames)?;
         if self.path == Route::Processor {
-            draw_on_processor(guide, pass, (width, height), frames, self.threads, monitor, sink)?;
+            draw_on_processor(
+                guide,
+                pass,
+                (width, height),
+                frames,
+                self.threads,
+                monitor,
+                sink,
+            )?;
             return Ok(GuideDevice::Cpu);
         }
         let adapter = gpu::Adapter::find();
@@ -199,8 +207,9 @@ impl GuideRenderer for RustGuide {
             .as_ref()
             .filter(|a| a.fits(width, height) && (self.path == Route::Card || !a.software));
         let card = match (usable, self.path) {
-            (Some(adapter), _) => gpu::Gpu::new(adapter, width, height)
-                .map(|card| (card, adapter.name.clone())),
+            (Some(adapter), _) => {
+                gpu::Gpu::new(adapter, width, height).map(|card| (card, adapter.name.clone()))
+            }
             (None, Route::Card) => {
                 return Err(GuideError::Unavailable(
                     "no graphics adapter can draw this guide".into(),
@@ -215,7 +224,15 @@ impl GuideRenderer for RustGuide {
             }
             Err(error) if self.path == Route::Card => Err(GuideError::Renderer(error.0)),
             Err(_) => {
-                draw_on_processor(guide, pass, (width, height), frames, self.threads, monitor, sink)?;
+                draw_on_processor(
+                    guide,
+                    pass,
+                    (width, height),
+                    frames,
+                    self.threads,
+                    monitor,
+                    sink,
+                )?;
                 Ok(GuideDevice::Cpu)
             }
         }
@@ -393,17 +410,19 @@ pub struct GuideSheet {
 }
 
 impl GuideSheet {
-    /// Writes the sheet as a PNG at `path`.
-    pub fn save_png(&self, path: &Path) -> Result<(), GuideError> {
-        image::save_buffer_with_format(
-            path,
+    /// The sheet as a PNG file's bytes.
+    pub fn png(&self) -> Result<Vec<u8>, GuideError> {
+        let mut out = std::io::Cursor::new(Vec::new());
+        image::write_buffer_with_format(
+            &mut out,
             &self.rgb,
             self.width,
             self.height,
             image::ExtendedColorType::Rgb8,
             image::ImageFormat::Png,
         )
-        .map_err(|error| GuideError::Renderer(format!("the contact sheet: {error}")))
+        .map_err(|error| GuideError::Renderer(format!("the contact sheet: {error}")))?;
+        Ok(out.into_inner())
     }
 }
 
@@ -417,6 +436,25 @@ pub fn sheet_tile(size: (u32, u32)) -> (u32, u32) {
         x.min(MAX_GUIDE_SIDE)
     };
     (side(w), side(h))
+}
+
+/// One picture of a sheet's progress: `done` of `total` pictures before
+/// it.
+struct Tile<'a> {
+    monitor: &'a dyn Monitor,
+    done: u32,
+    total: u32,
+}
+
+impl Monitor for Tile<'_> {
+    fn should_stop(&self) -> bool {
+        self.monitor.should_stop()
+    }
+
+    fn progress(&self, fraction: f32) {
+        self.monitor
+            .progress((self.done as f32 + fraction) / self.total.max(1) as f32);
+    }
 }
 
 /// Draws `guide`'s contact sheet for a guide of `size` with `renderer`:
@@ -441,7 +479,12 @@ pub fn contact_sheet(
     for (k, start) in starts.into_iter().enumerate() {
         let (x0, y0) = ((k as u32 % columns) * tw, (k as u32 / columns) * th);
         tiles.push((x0, y0));
-        renderer.draw(guide, pass, tw, th, start..start + 1, monitor, &mut |frame| {
+        let tile = Tile {
+            monitor,
+            done: k as u32,
+            total: shots,
+        };
+        renderer.draw(guide, pass, tw, th, start..start + 1, &tile, &mut |frame| {
             let row = tw as usize * 3;
             for y in 0..th as usize {
                 let at = ((y0 as usize + y) * width as usize + x0 as usize) * 3;
