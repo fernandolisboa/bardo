@@ -34,7 +34,7 @@ use bardo_domain::{
     ConsentAnswer, ConsentRequest, Credits, DraftFinal, GeneratedClip, PlanAccount,
     PlanConsentRequest, PlanGrant, PlanSession, PlanSignIn, Provider, ProviderFailure,
     ProviderFailureKind, SecretText, SignInContext, SignInFailure, SignInFailureKind, StagedImage,
-    TokenGrant,
+    StagedVideo, TokenGrant, VideoReferenceLimits,
 };
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -291,6 +291,26 @@ pub fn models() -> Vec<ClipModel> {
         .collect()
 }
 
+/// How a model of the plan takes reference videos (#625), as
+/// `models_explore` documents its `video_references` role (read on
+/// 2026-12-16): Seedance 2.0 and its Mini take clips of 2 to 15 seconds;
+/// Happy Wan up to 45 seconds in all; Seedance 2.5 states no length, so
+/// its own longest clip, 30 seconds, is taken as the bound. Every other
+/// model takes none.
+pub fn video_limits(model: &str) -> Option<VideoReferenceLimits> {
+    let (spec, _) = request_spec(model)?;
+    let (shortest, longest) = match spec.model {
+        "seedance_2_0" | "seedance_2_0_mini" => (2, 15),
+        "seedance_2_5" => (2, 30),
+        "happy_wan" => (2, 45),
+        _ => return None,
+    };
+    Some(VideoReferenceLimits {
+        shortest_ms: shortest * 1000,
+        longest_ms: longest * 1000,
+    })
+}
+
 /// The `params` of a generation: the request's fields and the model's
 /// fixed ones. Credits only: the plan's free-trial allowance is never
 /// spent without the user asking, and leaving the field out makes the
@@ -304,9 +324,15 @@ pub fn clip_params(request: &ClipRequest) -> Option<Value> {
     if request.last.is_some() && !spec.ends_on_frame {
         return None;
     }
+    if request.guide.is_some() && video_limits(&request.model).is_none() {
+        return None;
+    }
     let references = &request.references;
-    if !references.is_empty() {
+    if !references.is_empty() || request.guide.is_some() {
         let limits = spec.references?;
+        if request.guide.is_some() && !limits.with_frames && request.last.is_some() {
+            return None;
+        }
         let frames = match limits.with_frames {
             true => 1 + usize::from(request.last.is_some()),
             false if request.last.is_some() => return None,
@@ -323,8 +349,8 @@ pub fn clip_params(request: &ClipRequest) -> Option<Value> {
     params.insert("prompt".into(), json!(prompt));
     params.insert("duration".into(), json!(request.seconds));
     params.insert("aspect_ratio".into(), json!(request.aspect.code()));
-    let opening_as_reference =
-        !references.is_empty() && spec.references.is_some_and(|limits| !limits.with_frames);
+    let opening_as_reference = (!references.is_empty() || request.guide.is_some())
+        && spec.references.is_some_and(|limits| !limits.with_frames);
     let mut medias = match opening_as_reference {
         true => vec![json!({ "role": "image_references", "value": request.image.0 })],
         false => vec![json!({ "role": "start_image", "value": request.image.0 })],
@@ -334,6 +360,10 @@ pub fn clip_params(request: &ClipRequest) -> Option<Value> {
     }
     for reference in references {
         medias.push(json!({ "role": "image_references", "value": reference.image.0 }));
+    }
+    if let Some(guide) = &request.guide {
+        // The first reference video: the prompt names its job (#625).
+        medias.push(json!({ "role": "video_references", "value": guide.0 }));
     }
     params.insert("medias".into(), Value::Array(medias));
     params.insert("use_unlim".into(), json!(false));
@@ -407,8 +437,21 @@ fn submit_params(request: &ClipRequest) -> Result<Value, ProviderFailure> {
     {
         return Err(unexpected("a reference picture was not uploaded"));
     }
+    if request
+        .guide
+        .as_ref()
+        .is_some_and(|guide| !is_uuid(&guide.0))
+    {
+        return Err(unexpected("the motion guide was not uploaded"));
+    }
     let params = clip_params(request).ok_or_else(|| match request_spec(&request.model) {
-        Some((spec, _)) if !request.references.is_empty() => {
+        Some(_) if request.guide.is_some() && video_limits(&request.model).is_none() => {
+            ProviderFailure::new(
+                ProviderFailureKind::NotAllowed,
+                format!("{} takes no reference videos", request.model),
+            )
+        }
+        Some((spec, _)) if !request.references.is_empty() || request.guide.is_some() => {
             let refused = |why: &str| {
                 ProviderFailure::new(
                     ProviderFailureKind::NotAllowed,
@@ -790,6 +833,53 @@ impl Default for HiggsfieldPlan {
 }
 
 impl<T: Transport> HiggsfieldPlan<T> {
+    /// Uploads `bytes` to the account's media (`media_upload`, a signed
+    /// PUT, `media_confirm` as `kind`) and gives the media id.
+    fn upload(
+        &self,
+        key: &ApiKey,
+        file: &str,
+        mime: &str,
+        kind: &str,
+        bytes: &[u8],
+    ) -> Result<String, ProviderFailure> {
+        let upload = self.tool(
+            key,
+            "media_upload",
+            json!({ "filename": file, "content_type": mime }),
+        )?;
+        let slot = &upload["uploads"][0];
+        let url = slot["upload_url"]
+            .as_str()
+            .filter(|url| url.starts_with("https://"))
+            .ok_or_else(|| unexpected("the upload answer has no HTTPS address"))?;
+        let media = slot["media_id"]
+            .as_str()
+            .filter(|id| is_uuid(id))
+            .ok_or_else(|| unexpected("the upload answer has no media id"))?
+            .to_owned();
+        // The address is signed for these two headers.
+        let put = HttpRequest::put(url, bytes.to_vec())
+            .header("content-type", mime)
+            .header("if-none-match", "*");
+        let response = self
+            .transport()
+            .send(&put)
+            .map_err(|error| ProviderFailure::new(ProviderFailureKind::Unreachable, error.0))?;
+        if !(200..=299).contains(&response.status) {
+            return Err(ProviderFailure::new(
+                ProviderFailureKind::ProviderDown,
+                format!("the {kind} upload failed (HTTP {})", response.status),
+            ));
+        }
+        self.tool(
+            key,
+            "media_confirm",
+            json!({ "type": kind, "media_id": media }),
+        )?;
+        Ok(media)
+    }
+
     pub fn with_transport(transport: T) -> Self {
         Self {
             mcp: McpClient::new(MCP_URL, transport),
@@ -956,42 +1046,24 @@ impl<T: Transport> ClipGenerator for HiggsfieldPlan<T> {
 
     /// Uploads the image to the account's media and gives its id.
     fn stage_image(&self, key: &ApiKey, image: &ClipImage) -> Result<StagedImage, ProviderFailure> {
-        let mime = image.format.mime();
-        let upload = self.tool(
-            key,
-            "media_upload",
-            json!({ "filename": format!("scene.{}", image.format.extension()), "content_type": mime }),
-        )?;
-        let slot = &upload["uploads"][0];
-        let url = slot["upload_url"]
-            .as_str()
-            .filter(|url| url.starts_with("https://"))
-            .ok_or_else(|| unexpected("the upload answer has no HTTPS address"))?;
-        let media = slot["media_id"]
-            .as_str()
-            .filter(|id| is_uuid(id))
-            .ok_or_else(|| unexpected("the upload answer has no media id"))?
-            .to_owned();
-        // The address is signed for these two headers.
-        let put = HttpRequest::put(url, image.bytes.clone())
-            .header("content-type", mime)
-            .header("if-none-match", "*");
-        let response = self
-            .transport()
-            .send(&put)
-            .map_err(|error| ProviderFailure::new(ProviderFailureKind::Unreachable, error.0))?;
-        if !(200..=299).contains(&response.status) {
-            return Err(ProviderFailure::new(
-                ProviderFailureKind::ProviderDown,
-                format!("the image upload failed (HTTP {})", response.status),
-            ));
-        }
-        self.tool(
-            key,
-            "media_confirm",
-            json!({ "type": "image", "media_id": media }),
-        )?;
-        Ok(StagedImage(media))
+        let file = format!("scene.{}", image.format.extension());
+        self.upload(key, &file, image.format.mime(), "image", &image.bytes)
+            .map(StagedImage)
+    }
+
+    fn reference_videos(&self, model: &str) -> Option<VideoReferenceLimits> {
+        video_limits(model)
+    }
+
+    /// Uploads a motion guide (#625) to the account's media, as the image
+    /// is, and gives its id.
+    fn stage_reference_video(
+        &self,
+        key: &ApiKey,
+        video: &bardo_domain::ClipVideo,
+    ) -> Result<StagedVideo, ProviderFailure> {
+        self.upload(key, "guide.mp4", "video/mp4", "video", &video.bytes)
+            .map(StagedVideo)
     }
 
     /// Higgsfield takes no idempotency key: the job writes down that it

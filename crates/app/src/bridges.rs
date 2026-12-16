@@ -647,6 +647,7 @@ impl BridgeJob<'_> {
                 image: StagedImage(staged_last),
                 frame: last,
             }),
+            guide: None,
         };
         self.send(
             &order,

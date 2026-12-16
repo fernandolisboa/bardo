@@ -1047,6 +1047,8 @@ pub struct Scene {
     image_references: Vec<DrawnReference>,
     /// The pictures `pending` was drawn with.
     pending_references: Vec<DrawnReference>,
+    /// Its motion guide (#625), once one is drawn.
+    motion_guide: Option<crate::SceneGuide>,
 }
 
 /// The longest text of one camera field (#605), in characters.
@@ -1278,6 +1280,7 @@ impl Scene {
             camera: SceneCamera::default(),
             image_references: Vec::new(),
             pending_references: Vec::new(),
+            motion_guide: None,
         }
     }
 
@@ -1330,9 +1333,52 @@ impl Scene {
         &self.camera
     }
 
-    /// Sets one field of its camera (#605); whether it changed.
+    /// Sets one field of its camera (#605); whether it changed. A guide
+    /// drawn from the camera before needs approval again (#625).
     pub fn set_camera(&mut self, field: CameraField, text: &str) -> bool {
-        self.camera.set(field, text)
+        let changed = self.camera.set(field, text);
+        if changed && let Some(guide) = &mut self.motion_guide {
+            guide.approved = false;
+        }
+        changed
+    }
+
+    /// The scene with its motion guide (#625), as an adapter rebuilds it.
+    pub fn with_motion_guide(mut self, guide: Option<crate::SceneGuide>) -> Self {
+        self.motion_guide = guide;
+        self
+    }
+
+    /// Its motion guide (#625), approved or waiting for approval.
+    pub fn motion_guide(&self) -> Option<&crate::SceneGuide> {
+        self.motion_guide.as_ref()
+    }
+
+    /// Its motion guide, only when approved: the one a clip sends.
+    pub fn approved_guide(&self) -> Option<&crate::SceneGuide> {
+        self.motion_guide.as_ref().filter(|guide| guide.approved)
+    }
+
+    /// Puts `guide` in place of the scene's, waiting for approval.
+    pub fn set_motion_guide(&mut self, mut guide: crate::SceneGuide) {
+        guide.approved = false;
+        self.motion_guide = Some(guide);
+    }
+
+    /// Approves the scene's guide; whether it had one to approve.
+    pub fn approve_motion_guide(&mut self) -> bool {
+        match &mut self.motion_guide {
+            Some(guide) => {
+                guide.approved = true;
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Takes the scene's guide away, returning it.
+    pub fn remove_motion_guide(&mut self) -> Option<crate::SceneGuide> {
+        self.motion_guide.take()
     }
 
     /// The scene with the pictures its image and the image waiting for
@@ -1419,6 +1465,7 @@ impl Scene {
             camera: SceneCamera::default(),
             image_references: Vec::new(),
             pending_references: Vec::new(),
+            motion_guide: None,
         }
     }
 

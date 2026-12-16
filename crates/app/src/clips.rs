@@ -2127,6 +2127,7 @@ impl ClipJob<'_> {
             first_frame,
             seconds: run.seconds,
             last,
+            guide: None,
         };
         self.send(order, generator, key, Ask::Clip(&request), cx)
     }
@@ -4215,6 +4216,7 @@ mod tests {
                 seconds,
                 aspect: bardo_domain::AspectRatio::Landscape,
                 last: None,
+                guide: None,
             }],
             "the image prompt moves the image until a motion prompt is written; \
              the image also goes inline for providers that take it so"

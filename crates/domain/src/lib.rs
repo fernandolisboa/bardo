@@ -137,6 +137,7 @@ mod reuse;
 mod runner;
 mod scene;
 mod scene_chat;
+mod scene_guide;
 mod scene_kind;
 mod scene_plan_size;
 mod schedule;
@@ -579,6 +580,12 @@ pub use scene_chat::{
     Applied, CHAT_HISTORY_MESSAGES, ChatApplyError, ChatEntry, ChatOption, ChatOptionKind,
     ChatOutcome, ChatReply, ChatRequestError, ChatTarget, MAX_CHAT_REQUEST_CHARS, Proposal,
     ProposalError, SceneChatMessage, SceneChatMessageId, SceneChatRepository, Settled,
+};
+pub use scene_guide::{
+    GUIDE_CHECK_INSTRUCTIONS, GUIDE_CHECK_SCHEMA, GUIDE_PROMPT_LINE, GuideCheck, GuideLeftOut,
+    GuideNote, GuideShotBrief, SceneGuide, ShapeNotDrawn, VideoReferenceLimits, guide_check_task,
+    guide_fingerprint, guide_retry_task, guide_shape, json_object, prompt_with_guide,
+    renderer_draws,
 };
 pub use scene_kind::{
     ComposedClip, ComposedShot, FoundShot, KindChange, ProductPictures, SceneKind, SceneKindError,

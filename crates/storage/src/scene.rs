@@ -5,9 +5,9 @@ use bardo_domain::{
     ComposedClip, ComposedMarks, ComposedShot, DraftFinal, DrawnReference, FoundShot, FrameSource,
     GenerationId, JobFailureKind, JobId, MediaAssetId, NarrationId, Place, PlaceRecord,
     PortraitsUsed, ProductChecks, ProductImageId, ProfileId, Provider, RepositoryError, Scene,
-    SceneCamera, SceneClip, SceneImage, SceneKind, ScenePlan, ScenePlanId, ScenePlanRecord,
-    ScenePlanRepository, ScenePrompt, SceneRecord, ShotBackdropDrawing, ShotColor, ShotLook,
-    StoredComposition, StretchLimit, VideoProjectId, WorldItemId,
+    SceneCamera, SceneClip, SceneGuide, SceneImage, SceneKind, ScenePlan, ScenePlanId,
+    ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord, ShotBackdropDrawing, ShotColor,
+    ShotLook, StoredComposition, StretchLimit, VideoProjectId, WorldItemId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -97,6 +97,8 @@ struct SceneRow {
     camera: [String; 4],
     /// The pictures its image and the image waiting were drawn with.
     references: (String, String),
+    /// Its motion guide (#625), as JSON; empty for none.
+    motion_guide: String,
 }
 
 /// The clip Bardo made for a composed scene, from its four columns; none
@@ -475,8 +477,17 @@ impl SceneRow {
         .with_drawn_references(
             parse_drawn_references(&self.references.0),
             parse_drawn_references(&self.references.1),
-        ))
+        )
+        .with_motion_guide(SceneGuide::from_code(&self.motion_guide)))
     }
+}
+
+/// A scene's motion guide as stored (#625): empty for none.
+fn motion_guide_code(scene: &Scene) -> String {
+    scene
+        .motion_guide()
+        .map(SceneGuide::to_code)
+        .unwrap_or_default()
 }
 
 fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> {
@@ -494,7 +505,7 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                  s.continues, s.composition, s.composed_file, s.composed_fingerprint,
                  s.composed_aspect, s.composed_length_ns, s.composed_marks,
                  s.camera_position, s.camera_lens, s.camera_move, s.camera_learns,
-                 s.image_references, s.pending_references
+                 s.image_references, s.pending_references, s.motion_guide
              FROM scene s
              JOIN scene_plan p ON p.id = s.plan_id
              LEFT JOIN media_asset m
@@ -546,6 +557,7 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                     composed_marks: row.get(48)?,
                     camera: [row.get(49)?, row.get(50)?, row.get(51)?, row.get(52)?],
                     references: (row.get(53)?, row.get(54)?),
+                    motion_guide: row.get(55)?,
                 },
                 row.get::<_, i64>(14)?,
             ))
@@ -879,11 +891,11 @@ fn insert_scene(
              follows_on, ends_on_image, continues, composition, composed_file,
              composed_fingerprint, composed_aspect, composed_length_ns, composed_marks,
              camera_position, camera_lens, camera_move, camera_learns, image_references,
-             pending_references)
+             pending_references, motion_guide)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
              ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33,
              ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45, ?46, ?47, ?48, ?49,
-             ?50, ?51, ?52, ?53)",
+             ?50, ?51, ?52, ?53, ?54)",
         params![
             plan,
             position(index)?,
@@ -941,6 +953,7 @@ fn insert_scene(
             scene.camera().learns,
             drawn_references_code(scene.image_references()),
             drawn_references_code(scene.pending_references()),
+            motion_guide_code(scene),
         ],
     )
     .map_err(boxed)?;
@@ -1109,7 +1122,8 @@ impl ScenePlanRepository for Database {
                      composition = ?33, composed_file = ?34, composed_fingerprint = ?35,
                      composed_aspect = ?36, composed_length_ns = ?37, composed_marks = ?38,
                      camera_position = ?39, camera_lens = ?40, camera_move = ?41,
-                     camera_learns = ?42, image_references = ?43, pending_references = ?44
+                     camera_learns = ?42, image_references = ?43, pending_references = ?44,
+                     motion_guide = ?45
                  WHERE plan_id = ?1 AND position = ?2",
                 params![
                     id,
@@ -1159,6 +1173,7 @@ impl ScenePlanRepository for Database {
                     scene.camera().learns,
                     drawn_references_code(scene.image_references()),
                     drawn_references_code(scene.pending_references()),
+                    motion_guide_code(scene),
                 ],
             )
             .map_err(boxed)?;
@@ -2303,6 +2318,36 @@ mod tests {
             [reference(ClipReferenceJob::Place, "W", "w.png")]
         );
         // A whole plan saved again keeps them too.
+        s.db.save_scene_plan(&stored).unwrap();
+        assert_eq!(s.db.scene_plan(s.project.id).unwrap(), Some(stored));
+    }
+
+    #[test]
+    fn a_scene_keeps_its_motion_guide_and_whether_it_is_approved() {
+        let s = setup();
+        let mut plan = plan(&s);
+        s.db.save_scene_plan(&plan).unwrap();
+        let guide = SceneGuide {
+            guide: "{\"format\":\"bardo.motion-guide/1\"}".into(),
+            renderer: "rust".into(),
+            device: "CPU".into(),
+            file: "guide-1.mp4".into(),
+            sheet: "guide-1-sheet.png".into(),
+            check: "fits".into(),
+            shape: "landscape".into(),
+            length_ms: 4000,
+            approved: false,
+        };
+        let scene = plan.scene_mut(0, time(1_800_000_012)).unwrap();
+        scene.set_motion_guide(guide.clone());
+        assert!(scene.approve_motion_guide());
+        s.db.save_scene(&plan, 0).unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        let kept = stored.scenes()[0].approved_guide().unwrap();
+        assert_eq!(kept.file, guide.file);
+        assert!(kept.approved);
+        assert_eq!(stored.scenes()[1].motion_guide(), None);
+        // A whole plan saved again keeps it too.
         s.db.save_scene_plan(&stored).unwrap();
         assert_eq!(s.db.scene_plan(s.project.id).unwrap(), Some(stored));
     }
