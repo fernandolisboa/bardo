@@ -3,15 +3,15 @@
 //! and what moves it on, and a list of videos as cards, each under its
 //! picture.
 
-use bardo_app::{MiniatureSlots, WindowClass};
+use bardo_app::WindowClass;
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, SharedString, div, relative};
+use gpui_kit::{AnyElement, App, div, px, relative};
 
 use crate::appearance::look;
 use crate::kit::{self, TextRoles as _};
-use crate::layout;
+use crate::layout::{self, common};
 use crate::parts::{FeaturedVideo, VideoTable, VideoTile};
 
 /// The featured video: its picture at the style's featured size, and
@@ -78,7 +78,7 @@ pub(in crate::layout) fn featured_video(video: FeaturedVideo, cx: &App) -> AnyEl
             Some(anchor) => kit::anchor(anchor, next),
             None => next,
         });
-    let picture = kit::miniature(&video.miniature, t.miniatures.featured, cx);
+    let picture = kit::picture(&video.miniature, t.miniatures.featured, cx);
     let card = kit::panel(cx);
     if narrow {
         card.child(picture).child(said).into_any_element()
@@ -94,61 +94,72 @@ pub(in crate::layout) fn featured_video(video: FeaturedVideo, cx: &App) -> AnyEl
     }
 }
 
-/// A list of videos as cards that wrap into rows: each as wide as its
-/// picture, which leads it, then its title, its facts, its stages and
-/// its next step. The whole card opens the video.
+/// The room a card keeps on each side of its picture, in px at 100%
+/// interface size: its padding (`p_2`).
+const CARD_PAD: f32 = 8.;
+/// The narrowest a card of the grid is, in px at 100% interface size:
+/// three share a row of a window 1000 px wide, two the narrowest
+/// window's.
+const CARD_LEAST: f32 = 224.;
+/// How many cards a row of the widest window holds, less the one that
+/// is always there: the empty places that keep a last row's cards as
+/// wide as the rows over it.
+const PLACES: usize = 8;
+
+/// A list of videos as cards in rows: the cards of a row share its
+/// width, none narrower than [`CARD_LEAST`], so no row ends in a dead
+/// column (#640). Each leads with its picture, then its
+/// title, its facts, its stages and its next step. The whole card opens
+/// the video.
 pub(in crate::layout) fn video_table(table: VideoTable, cx: &App) -> AnyElement {
+    let least = kit::scaled(CARD_LEAST);
     h_flex()
         .id(table.id)
         .flex_wrap()
         .items_stretch()
-        .gap_3()
-        .children(table.tiles.into_iter().map(|tile| video_card(tile, cx)))
+        .gap_x_3()
+        .children(
+            table
+                .tiles
+                .into_iter()
+                .map(|tile| video_card(tile, cx).flex_1().min_w(least).mb_3()),
+        )
+        // A last row with fewer cards would share its width among them:
+        // empty places, no higher than nothing, take the rest of it.
+        .children((0..PLACES).map(|_| div().flex_1().min_w(least).h(px(0.))))
         .into_any_element()
 }
 
-fn video_card(tile: VideoTile, cx: &App) -> AnyElement {
+fn video_card(tile: VideoTile, cx: &App) -> gpui_kit::Stateful<gpui_kit::Div> {
     let t = &look(cx).tokens;
-    let on_click = tile.on_click;
-    let height = t.miniatures.gallery_wide;
-    let width = MiniatureSlots::width(height);
-    let facts = SharedString::from(
-        tile.facts
-            .iter()
-            .map(|fact| fact.value.as_ref())
-            .collect::<Vec<_>>()
-            .join(" · "),
-    );
+    let on_click = tile.on_click.clone();
+    let facts = common::video_facts(&tile, || div().text_caption().text_color(t.text2));
+    let stands = common::video_stands_of(&tile.state, &tile.since);
     kit::card(cx)
         .id(tile.id)
-        .flex_none()
-        .p_2()
+        .p(kit::scaled(CARD_PAD))
         .gap_2()
         .cursor_pointer()
         .hover(|card| card.bg(t.hover))
         .on_click(move |event, window, cx| on_click(event, window, cx))
-        .child(kit::miniature(&tile.miniature, height, cx))
+        .child(kit::picture_wide(&tile.miniature, cx))
         .child(
             v_flex()
-                .w(kit::scaled(width))
+                .w_full()
+                .min_w_0()
                 .flex_1()
                 .px_1()
                 .pb_1()
                 .gap_1()
                 .child(
                     div()
-                        .truncate()
+                        .line_clamp(2)
+                        .text_ellipsis()
                         .text_body()
                         .font_semibold()
                         .child(tile.title),
                 )
-                .child(
-                    div()
-                        .text_caption()
-                        .text_color(t.text2)
-                        .truncate()
-                        .child(facts),
-                )
+                .child(facts)
                 .when(!tile.chips.is_empty(), |said| {
                     said.child(h_flex().gap_1().flex_wrap().children(tile.chips))
                 })
@@ -157,24 +168,27 @@ fn video_card(tile: VideoTile, cx: &App) -> AnyElement {
                         .as_ref()
                         .map(|stages| kit::stage_segments(stages, false, cx)),
                 )
-                .children(tile.state.map(|state| {
+                // A posted video's day goes under *Posted* where the line
+                // does not hold both: never a stump of a date.
+                .children(stands.map(|stands| {
                     div()
                         .text_caption()
                         .text_color(t.text2)
-                        .truncate()
-                        .child(state)
+                        .child(kit::dotted(stands))
                 }))
                 .children(tile.waiting.map(|waiting| {
                     div()
                         .text_caption()
                         .text_color(t.text2)
-                        .truncate()
+                        .line_clamp(2)
+                        .text_ellipsis()
                         .child(waiting)
                 }))
+                // At the card's foot: the actions of a row of cards stand
+                // on one line, however much each card says above.
                 .children(
                     tile.next
-                        .map(|action| h_flex().pt_1().child(kit::action(&action, cx))),
+                        .map(|action| h_flex().mt_auto().pt_1().child(kit::action(&action, cx))),
                 ),
         )
-        .into_any_element()
 }

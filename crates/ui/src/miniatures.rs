@@ -76,6 +76,7 @@ impl MiniatureLoader {
             },
             upright: format.aspect() == AspectRatio::Vertical,
             swatch: self.swatch,
+            initial: None,
         }
     }
 }

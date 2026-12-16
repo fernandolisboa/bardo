@@ -115,12 +115,17 @@ pub struct Posts {
     pub waiting: Option<Option<SystemTime>>,
     /// A post on the network.
     pub posted: bool,
+    /// When the first of its posts went up.
+    pub since: Option<SystemTime>,
 }
 
 impl Posts {
     pub fn of(publications: &[Publication]) -> Self {
         let mut posts = Posts::default();
         for publication in publications {
+            if publication.is_posted() {
+                posts.since = earliest(posts.since, Some(publication.posted_at));
+            }
             let Some(upload) = publication.upload() else {
                 posts.posted |= publication.is_posted();
                 continue;
@@ -308,6 +313,40 @@ pub struct VideoProgress {
     /// Where the stage of its next step stands.
     pub status: Option<StageStatus>,
     pub next: NextStep,
+    /// When the first of its posts went up, once it is posted.
+    pub posted_at: Option<SystemTime>,
+}
+
+/// Where a listed video stands, in the words of its row
+/// ([`Bardo::video_standing`], #640): a video in progress shows its
+/// stages as a line with the stage of its next step said under it, and
+/// that step; a posted one shows no line, as no stage of it waits, only
+/// that it is posted and since when.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VideoStanding {
+    /// Whether its stages show as a line.
+    pub line: bool,
+    /// Its stage and state ("Narration: Not recorded yet"), or that it
+    /// is posted ("Posted").
+    pub state: Option<String>,
+    /// The day it was posted ("October 4, 2026"), when known.
+    pub since: Option<String>,
+    /// Its next step as a sentence of its own ("Next step: record the
+    /// narration"), or why there is nothing to do; `None` once posted.
+    pub waiting: Option<String>,
+    /// The same under a heading that already says *Next step*: the step
+    /// alone ("Record the narration").
+    pub step: Option<String>,
+}
+
+/// `text` with its first letter in capitals: a step ("record the
+/// narration") where it starts a line.
+fn capitalized(text: &str) -> String {
+    let mut letters = text.chars();
+    match letters.next() {
+        Some(first) => first.to_uppercase().chain(letters).collect(),
+        None => String::new(),
+    }
 }
 
 /// The ideas of the open project that wait for the user.
@@ -661,7 +700,47 @@ impl Bardo {
             stages,
             status,
             next,
+            posted_at: posts.since.filter(|_| posts.posted),
         })
+    }
+
+    /// Where a listed video stands, in the words of its row.
+    pub fn video_standing(&self, progress: &VideoProgress) -> VideoStanding {
+        if progress.next == NextStep::Finished {
+            return VideoStanding {
+                line: false,
+                state: Some(self.text(Text::VideoListPosted).into_owned()),
+                since: progress.posted_at.map(|at| {
+                    self.catalog
+                        .date_here(&bardo_domain::local_time(at, &self.zone))
+                }),
+                waiting: None,
+                step: None,
+            };
+        }
+        VideoStanding {
+            line: true,
+            state: progress.status.map(|status| {
+                format!(
+                    "{}: {}",
+                    self.text(Text::StageName(status.stage)),
+                    self.stage_note(status.note)
+                )
+            }),
+            since: None,
+            waiting: Some(self.next_step_label(&progress.next)),
+            step: Some(self.next_step_heading(&progress.next)),
+        }
+    }
+
+    /// The step under a heading that already says *Next step*: the step
+    /// alone, as a line of its own ("Record the narration"), or why
+    /// there is nothing to do.
+    pub fn next_step_heading(&self, next: &NextStep) -> String {
+        match next {
+            NextStep::Do(action) => capitalized(&self.step_text(action.step)),
+            next => self.next_step_text(next),
+        }
     }
 
     /// The step as Overview words it: "Next step: animate the scenes
@@ -1154,6 +1233,36 @@ mod tests {
         );
         assert!(!NextStep::Finished.in_progress());
     }
+
+    /// Issue #640: a video's posts say when the first of them went up;
+    /// an upload still on its way is no post yet.
+    #[test]
+    fn posts_say_when_the_first_of_them_went_up() {
+        use bardo_domain::{
+            Network, NetworkAccountId, PostLink, ProfileId, PublicationId, PublicationKind,
+            RenderId,
+        };
+        let at = |secs| SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(secs);
+        let manual = |posted_at| Publication {
+            id: PublicationId::new(),
+            owner: ProfileId::new(),
+            project: VideoProjectId::new(),
+            account: NetworkAccountId::new(),
+            network: Network::YouTube,
+            render: RenderId::new(),
+            link: Some(PostLink::parse(Network::YouTube, "https://youtu.be/dQw4w9WgXcQ").unwrap()),
+            kind: PublicationKind::Manual,
+            posted_at,
+            linked_at: posted_at,
+            checked_at: None,
+            missing_since: None,
+            insights_id: None,
+        };
+        assert_eq!(Posts::of(&[]).since, None);
+        let posts = Posts::of(&[manual(at(2_000)), manual(at(1_000))]);
+        assert!(posts.posted);
+        assert_eq!(posts.since, Some(at(1_000)));
+    }
     mod with_a_project {
         use std::sync::Arc;
 
@@ -1472,6 +1581,75 @@ mod tests {
                     .map(|video| video.id)
                     .collect::<Vec<_>>(),
                 [kraken]
+            );
+        }
+
+        /// Issue #640: a video in progress shows its stages as a line,
+        /// its stage in words and its step, alone where a heading says
+        /// *Next step*; a posted one shows no line and no step, only that
+        /// it is posted and the day its first post went up.
+        #[test]
+        fn a_posted_video_shows_no_stages_only_that_it_is_posted_and_when() {
+            let (app, _) = app();
+            let space = app
+                .create_channel(ChannelDraft {
+                    name: "Space Archives".into(),
+                    ..ChannelDraft::default()
+                })
+                .unwrap();
+            let apollo = start(&app, space.id, "Apollo", 1_700_000_000);
+            let progress = app.video_progress(apollo).unwrap();
+            assert_eq!(progress.posted_at, None);
+            let standing = app.video_standing(&progress);
+            assert!(standing.line);
+            assert_eq!(standing.state.as_deref(), Some("Script: Not written yet"));
+            assert_eq!(standing.since, None);
+            assert_eq!(
+                standing.waiting.as_deref(),
+                Some("Next step: write the script")
+            );
+            assert_eq!(standing.step.as_deref(), Some("Write the script"));
+
+            // Noon UTC on October 4, 2026: the same day in every zone a
+            // test runs in.
+            let noon = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_791_115_200);
+            let posted = VideoProgress {
+                status: None,
+                next: NextStep::Finished,
+                posted_at: Some(noon),
+                ..progress.clone()
+            };
+            assert_eq!(
+                app.video_standing(&posted),
+                VideoStanding {
+                    line: false,
+                    state: Some("Posted".into()),
+                    since: Some("October 4, 2026".into()),
+                    waiting: None,
+                    step: None,
+                }
+            );
+            // A post whose day is not known says it is posted, no more.
+            let undated = VideoProgress {
+                posted_at: None,
+                ..posted
+            };
+            assert_eq!(app.video_standing(&undated).since, None);
+
+            // A video that waits on its post has no stage to say: why
+            // nothing is to do stands in both wordings.
+            let waiting = VideoProgress {
+                status: None,
+                next: NextStep::WaitingOnPost { at: None },
+                ..progress
+            };
+            let standing = app.video_standing(&waiting);
+            assert!(standing.line);
+            assert_eq!(standing.state, None);
+            assert_eq!(standing.step, standing.waiting);
+            assert_eq!(
+                standing.step.as_deref(),
+                Some("Nothing to do until the post goes out.")
             );
         }
 

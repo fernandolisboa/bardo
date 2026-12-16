@@ -226,6 +226,16 @@ impl OverviewScreen {
     fn miniature(&self, video: &VideoInProgress) -> Miniature {
         self.miniatures
             .miniature(video.picture.as_deref(), video.format)
+            .titled(&video.title)
+    }
+
+    /// A video's facts with its format in a word.
+    fn facts_brief(&self, video: &VideoInProgress, cx: &App) -> Vec<Fact> {
+        let bardo = self.bardo.read(cx);
+        vec![
+            Fact::new(video.channel_name.clone()),
+            Fact::new(tr(bardo, Text::VideoFormatBrief(video.format))),
+        ]
     }
 
     /// The video touched last (*Resume*), with the step that moves it on
@@ -317,16 +327,24 @@ impl OverviewScreen {
             miniature: self.miniature(video),
             title: SharedString::from(video.title.clone()),
             facts: self.facts(video, cx),
+            facts_brief: self.facts_brief(video, cx),
             chips: self.chips(video, cx),
             stages: Some(StageLine::new(bardo, &video.stages, video.next.stage())),
             state: self.stage_line(video, cx),
+            since: None,
             waiting: Some(SharedString::from(bardo.next_step_label(&video.next))),
+            step: Some(SharedString::from(bardo.next_step_heading(&video.next))),
             next: Some(action),
             on_click: open,
         }
     }
 
-    fn videos(&self, view: &OverviewView, cx: &mut Context<Self>) -> AnyElement {
+    fn videos(
+        &self,
+        view: &OverviewView,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let Some(featured) = view.featured() else {
@@ -368,6 +386,7 @@ impl OverviewScreen {
                             headings,
                             tiles: others,
                         },
+                        window,
                         cx,
                     ))
                 }),
@@ -520,7 +539,7 @@ impl OverviewScreen {
 }
 
 impl Render for OverviewScreen {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let view = self.view.clone();
         let (content, aside) = match &view {
             None => (
@@ -576,7 +595,7 @@ impl Render for OverviewScreen {
                 Vec::new(),
             ),
             Some(view) => (
-                vec![self.videos(view, cx), self.ideas(view, cx)],
+                vec![self.videos(view, window, cx), self.ideas(view, cx)],
                 vec![self.project(view, cx)],
             ),
         };

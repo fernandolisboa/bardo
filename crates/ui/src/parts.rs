@@ -739,6 +739,21 @@ pub struct Miniature {
     /// The project's color, as the placeholder's swatch; `None` for a
     /// video outside any project.
     pub swatch: Option<bardo_app::bardo_domain::ProjectColor>,
+    /// The first letter of the video's title, for the placeholder of a
+    /// slot large enough to show one (a card's, the featured video's).
+    pub initial: Option<SharedString>,
+}
+
+impl Miniature {
+    /// The miniature of the video called `title`: its placeholder, where
+    /// the slot is a picture's size, shows the title's first letter.
+    pub fn titled(mut self, title: &str) -> Self {
+        self.initial = title
+            .chars()
+            .find(|letter| letter.is_alphanumeric())
+            .map(|letter| SharedString::from(letter.to_uppercase().to_string()));
+        self
+    }
 }
 
 /// A video's stages on a line, one segment each.
@@ -792,15 +807,26 @@ pub struct VideoTile {
     pub title: SharedString,
     /// Under the title: its channel and format.
     pub facts: Vec<Fact>,
+    /// The same with the format in a word ("Short"), for a line the
+    /// whole facts do not fit; where that does not fit either, the first
+    /// of them stands alone.
+    pub facts_brief: Vec<Fact>,
     /// States of the video, as chips (an ad, a concept, archived).
     pub chips: Vec<AnyElement>,
-    /// Its stages; `None` while they are still being read.
+    /// Its stages; `None` while they are still being read, and for a
+    /// posted video, none of whose stages waits.
     pub stages: Option<StageLine>,
-    /// Its stage and state in words ("Narration · not recorded yet").
+    /// Its stage and state in words ("Narration: Not recorded yet"), or
+    /// that it is posted ("Posted").
     pub state: Option<SharedString>,
+    /// The day it was posted, when known ("October 4, 2026").
+    pub since: Option<SharedString>,
     /// Its next step in words ("Next step: record the narration"), or
     /// why there is nothing to do.
     pub waiting: Option<SharedString>,
+    /// The same under a heading that says *Next step*: the step alone
+    /// ("Record the narration").
+    pub step: Option<SharedString>,
     /// What goes there, as a quiet action with its estimate.
     pub next: Option<Action>,
     /// Picking the row: opens the video.
@@ -1206,6 +1232,19 @@ pub struct BudgetMeter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Issue #640: a placeholder at a picture's size shows the first
+    /// letter of the video's title, in capitals; what is no letter or
+    /// figure is passed over, and a title without one shows none.
+    #[test]
+    fn a_placeholder_shows_the_first_letter_of_the_title() {
+        let initial = |title: &str| Miniature::default().titled(title).initial;
+        assert_eq!(initial("the probe").as_deref(), Some("T"));
+        assert_eq!(initial("¿Órbita?").as_deref(), Some("Ó"));
+        assert_eq!(initial("13 voices").as_deref(), Some("1"));
+        assert_eq!(initial("…"), None);
+        assert_eq!(initial(""), None);
+    }
 
     const NUMBERS: GuideRef = GuideRef {
         page: "performance-metrics",

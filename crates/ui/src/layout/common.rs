@@ -13,7 +13,7 @@ use gpui_kit::component::{ActiveTheme as _, Icon, h_flex, v_flex};
 use gpui_kit::component::{Selectable as _, StyledExt as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ElementId, FocusHandle, Font, FontFeatures, FontStyle, FontWeight,
+    AnyElement, App, Div, ElementId, FocusHandle, Font, FontFeatures, FontStyle, FontWeight,
     KeyDownEvent, MouseButton, MouseDownEvent, Pixels, Rems, SharedString, TextRun, Window, div,
     relative,
 };
@@ -24,7 +24,7 @@ use crate::icons;
 use crate::kit::{self, TextRoles as _, Tipped as _};
 use crate::parts::{
     Collection, CollectionKind, Figure, Header, Help, Inspector, NavItem, Navigation, ScreenParts,
-    Sections, Stages, Tile, Toolbar, scenes,
+    Sections, Stages, Tile, Toolbar, VideoTile, scenes,
 };
 use crate::tour::Anchored as _;
 
@@ -1727,4 +1727,58 @@ pub(super) fn section_tabs(sections: Sections, cx: &App) -> (AnyElement, Option<
     )
     .into_any_element();
     (row, shown)
+}
+
+/// A listed video's facts on one line, in the longest form the line
+/// holds whole (#640): its channel and its format; then the format in a
+/// word; then the channel alone, which shortens ("…") only where even
+/// that does not fit. The format never shows as a stump of itself. Each
+/// form is drawn in `line`, which carries the text's role and color.
+pub(in crate::layout) fn video_facts(tile: &VideoTile, line: impl Fn() -> Div) -> AnyElement {
+    let said = |facts: &[crate::parts::Fact]| {
+        facts
+            .iter()
+            .map(|fact| fact.value.as_ref())
+            .collect::<Vec<_>>()
+            .join(kit::SEPARATOR)
+    };
+    let mut forms = vec![said(&tile.facts), said(&tile.facts_brief)];
+    forms.extend(tile.facts.first().map(|first| first.value.to_string()));
+    forms.retain(|form| !form.is_empty());
+    forms.dedup();
+    let last = forms.len().saturating_sub(1);
+    kit::first_fitting(
+        forms
+            .into_iter()
+            .enumerate()
+            .map(|(ix, form)| {
+                let form = SharedString::from(form);
+                if ix == last {
+                    line()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .child(form)
+                        .into_any_element()
+                } else {
+                    line().whitespace_nowrap().child(form).into_any_element()
+                }
+            })
+            .collect(),
+    )
+    .into_any_element()
+}
+
+/// Where a listed video stands, on one line: its stage in words, or
+/// that it is posted and since when.
+pub(in crate::layout) fn video_stands_of(
+    state: &Option<SharedString>,
+    since: &Option<SharedString>,
+) -> Option<SharedString> {
+    let said: Vec<&str> = [state, since]
+        .into_iter()
+        .flatten()
+        .map(|text| text.as_ref())
+        .collect();
+    (!said.is_empty()).then(|| SharedString::from(said.join(kit::SEPARATOR)))
 }

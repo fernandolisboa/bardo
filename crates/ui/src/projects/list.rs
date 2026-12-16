@@ -179,7 +179,10 @@ impl ProjectsScreen {
         if let Some(channel) = &video.channel_name {
             facts.push(Fact::new(channel.clone()));
         }
+        let mut facts_brief = facts.clone();
         facts.push(Fact::new(tr(bardo, Text::VideoFormatName(video.format))));
+        facts_brief.push(Fact::new(tr(bardo, Text::VideoFormatBrief(video.format))));
+        let standing = progress.map(|progress| bardo.video_standing(progress));
         let chip = |tone, text| kit::chip(tone, tr(bardo, text), cx).into_any_element();
         let mut chips = Vec::new();
         if video.is_ad {
@@ -210,28 +213,28 @@ impl ProjectsScreen {
                 .and_then(|progress| bardo.next_step_estimate(&progress.next))
                 .map(SharedString::from),
         );
+        let said = |part: fn(&bardo_app::VideoStanding) -> Option<String>| {
+            standing.as_ref().and_then(part).map(SharedString::from)
+        };
         VideoTile {
             id: ("video-list-row", ix).into(),
             miniature: self
                 .list
                 .miniatures
-                .miniature(video.picture.as_deref(), video.format),
+                .miniature(video.picture.as_deref(), video.format)
+                .titled(&video.title),
             title: SharedString::from(video.title.clone()),
             facts,
+            facts_brief,
             chips,
+            // A posted video shows no line of stages: none of them waits.
             stages: progress
+                .filter(|_| standing.as_ref().is_some_and(|standing| standing.line))
                 .map(|progress| StageLine::new(bardo, &progress.stages, progress.next.stage())),
-            state: progress.and_then(|progress| progress.status).map(|status| {
-                SharedString::from(format!(
-                    "{}: {}",
-                    bardo.text(Text::StageName(status.stage)),
-                    bardo.stage_note(status.note)
-                ))
-            }),
-            waiting: progress.map(|progress| match &progress.next {
-                NextStep::Finished => tr(bardo, Text::VideoListPosted),
-                next => SharedString::from(bardo.next_step_label(next)),
-            }),
+            state: said(|standing| standing.state.clone()),
+            since: said(|standing| standing.since.clone()),
+            waiting: said(|standing| standing.waiting.clone()),
+            step: said(|standing| standing.step.clone()),
             next: Some(action),
             on_click: open,
         }
@@ -260,7 +263,11 @@ impl ProjectsScreen {
     }
 
     /// The Videos screen as the list of videos.
-    pub(super) fn list_screen(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn list_screen(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         if self.list.stale {
             self.read_list(cx);
         }
@@ -306,7 +313,7 @@ impl ProjectsScreen {
                 ],
                 tiles,
             };
-            parts.content.push(layout::video_table(table, cx));
+            parts.content.push(layout::video_table(table, window, cx));
         }
         layout::screen(parts, cx)
     }

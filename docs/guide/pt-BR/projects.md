@@ -13,7 +13,7 @@ Um projeto de vídeo é um vídeo no caminho entre uma ideia aprovada e uma publ
 <a id="list"></a>
 ## A lista de vídeos
 
-Vídeos começa na lista: todos os vídeos do projeto aberto, de todos os canais, do mais novo ao mais antigo. Cada linha traz a [miniatura](overview.md#miniatures) do vídeo, o título, o canal e o formato (um anúncio e um conceito levam uma marca), uma linha com as etapas e poucas palavras sobre a que espera, e o próximo passo. Um clique na linha abre o vídeo onde você o deixou; o botão da linha, **Continuar** ou **Abrir**, vai direto à etapa do próximo passo, com o custo de um passo pago ao lado. Um vídeo já publicado diz **Publicado**.
+Vídeos começa na lista: todos os vídeos do projeto aberto, de todos os canais, do mais novo ao mais antigo. Cada linha traz a [miniatura](overview.md#miniatures) do vídeo, o título, o canal e o formato (um anúncio e um conceito levam uma marca), uma linha com as etapas e poucas palavras sobre a que espera, e o próximo passo. Um clique na linha abre o vídeo onde você o deixou; o botão da linha, **Continuar** ou **Abrir**, vai direto à etapa do próximo passo, com o custo de um passo pago ao lado. Um vídeo já publicado não mostra a linha de etapas: diz **Publicado** e o dia em que a primeira publicação foi ao ar.
 
 As linhas aparecem de uma vez, e as etapas e a miniatura de cada uma vão sendo preenchidas conforme o Bardo as lê, então uma lista longa rola enquanto elas chegam. **Mostrar arquivados**, no menu **⋯**, lista os vídeos arquivados no lugar.
 

@@ -490,9 +490,9 @@ pub fn featured_video(video: crate::parts::FeaturedVideo, cx: &App) -> AnyElemen
 
 /// A list of videos, each with its miniature, as the interface style
 /// draws it (#400).
-pub fn video_table(table: crate::parts::VideoTable, cx: &App) -> AnyElement {
+pub fn video_table(table: crate::parts::VideoTable, window: &mut Window, cx: &App) -> AnyElement {
     match current(cx) {
-        UiStyle::Bancada => bancada::video_table(table, cx),
+        UiStyle::Bancada => bancada::video_table(table, window, cx),
         UiStyle::Palco => palco::video_table(table, cx),
         UiStyle::Caderno => caderno::video_table(table, cx),
     }
