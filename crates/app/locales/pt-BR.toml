@@ -6,6 +6,7 @@ tagline = "Crie e opere canais dark, com IA ajudando em cada etapa."
 details = "Detalhes"
 
 [settings]
+motion_guides_tab = "Guias de movimento"
 media_banks_tab = "Acervos de mídia"
 dossier_channels_title = "Canais com profundidade própria"
 dossier_channels_hint = "Estes canais pesquisam os vídeos deles em outra profundidade. Mude um em Canais."
@@ -7703,3 +7704,36 @@ help = "Ajuda"
 [pictures]
 missing_openai_key = "O modelo de imagem escolhido aqui é da OpenAI: salve uma chave da OpenAI em Configurações ou escolha outro modelo de imagem."
 not_offered = "O modelo de imagem escolhido para isto (o do canal ou o padrão das Configurações) não é mais oferecido. Escolha outro e tente de novo."
+
+[guide_renderers]
+title = "Renderizadores"
+note = "Um guia de movimento é um esboço simples de uma cena em movimento (formas e uma câmera) que o modelo de clipe segue. Os dois renderizadores desenham o mesmo guia; ligue os que o Bardo pode oferecer."
+rust = "Guia de movimento (Rust)"
+cpp = "Guia de movimento (C++)"
+rust_hint = "A versão do próprio Bardo. Desenha em qualquer tamanho, na placa de vídeo, ou no processador quando não há uma."
+cpp_hint = "O motor de referência como ele é. Desenha só em 1920 × 1080, então serve para vídeos na horizontal."
+offer = "Oferecer este renderizador"
+on = "Ligado"
+off = "Desligado"
+missing = "Não está neste computador"
+missing_note = "Esta cópia do Bardo não tem este renderizador, então nenhum guia pode ser desenhado com ele. Nenhum outro renderizador entra no lugar dele."
+default = "Renderizador padrão"
+ask = "Perguntar a cada vez"
+default_hint = "Desenha todo guia, a menos que você escolha outro para ele. Perguntar a cada vez aparece com os dois renderizadores ligados."
+both_off = "Os dois renderizadores estão desligados: guias de movimento não são oferecidos em lugar nenhum. Ligue um para usá-los."
+not_saved = "A configuração dos guias de movimento não pôde ser salva. Tente de novo."
+
+[tour.motion-guide-settings]
+name = "Tour dos guias de movimento"
+
+[tour.motion-guide-settings.rust]
+title = "Guia de movimento (Rust)"
+body = "A versão do próprio Bardo: qualquer tamanho de quadro, na placa de vídeo ou no processador. Ligado desde o início."
+
+[tour.motion-guide-settings.cpp]
+title = "Guia de movimento (C++)"
+body = "O motor de referência como ele é: só 1920 × 1080. Aparece como Não está neste computador onde esta cópia do Bardo não o tem."
+
+[tour.motion-guide-settings.default]
+title = "O renderizador padrão"
+body = "Ele desenha todo guia, a menos que você escolha outro. Perguntar a cada vez aparece com os dois ligados."

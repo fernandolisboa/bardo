@@ -24,11 +24,12 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     Accent, ApiKey, AppCredentials, BankCode, BankKey, Budget, CaptionHighlight, ChannelDraft,
     ChatPlacement, ClipFit, ClipModelRef, ConnectedIdentity, ConnectionStatus, DecisionEngineId,
-    Density, InterfaceSize, Meter, MetricsSyncOnStart, Money, MotionDefault, Network,
-    NetworkAccount, NetworkAccountDraft, NetworkConnection, Persona, Product, ProductBrief,
-    ProductDraft, ProductKind, ProductOwnership, ProductionMode, Provider, Rate, Resolution,
-    ScenesView, Score, SidebarMode, StartScreen, StretchLimit, StyleChoice, ThumbnailLook,
-    TokenSet, Transition, UiLanguage, UiStyle, UiThemePreference, VideoFormat, VoiceFlag,
+    Density, GuideRendererId, InterfaceSize, Meter, MetricsSyncOnStart, Money, MotionDefault,
+    Network, NetworkAccount, NetworkAccountDraft, NetworkConnection, Persona, Product,
+    ProductBrief, ProductDraft, ProductKind, ProductOwnership, ProductionMode, Provider, Rate,
+    Resolution, ScenesView, Score, SidebarMode, StartScreen, StretchLimit, StyleChoice,
+    ThumbnailLook, TokenSet, Transition, UiLanguage, UiStyle, UiThemePreference, VideoFormat,
+    VoiceFlag,
 };
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, Zeroizing};
@@ -433,6 +434,10 @@ struct PreferencesEntry {
     /// (#444). Missing from older files: the current setting stays.
     #[serde(default)]
     reuse_threshold: Option<i64>,
+    /// The motion guide renderers (#624): each on or off and the default.
+    /// Missing from older files: the current settings stay.
+    #[serde(default)]
+    guide_renderers: Option<GuideRenderersEntry>,
     /// Which media banks are switched on (#440), by code. Missing from
     /// older files: the current switches stay.
     #[serde(default)]
@@ -692,6 +697,15 @@ struct StyleEntry {
     name: String,
     #[serde(default)]
     sections: String,
+}
+
+/// The motion guide renderers in a settings file (#624).
+#[derive(Serialize, Deserialize)]
+struct GuideRenderersEntry {
+    rust: bool,
+    cpp: bool,
+    /// `rust`, `cpp` or `ask`.
+    default: String,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -1184,6 +1198,11 @@ impl Bardo {
                 research_depth: Some(profile.research_depth.code().to_owned()),
                 allow_share_alike: Some(profile.allow_share_alike),
                 reuse_threshold: Some(profile.reuse_threshold.percent().into()),
+                guide_renderers: Some(GuideRenderersEntry {
+                    rust: profile.guide_renderers.is_on(GuideRendererId::Rust),
+                    cpp: profile.guide_renderers.is_on(GuideRendererId::Cpp),
+                    default: profile.guide_renderers.default_renderer().code().to_owned(),
+                }),
                 media_review_model: Some(profile.media_review_model.code().to_owned()),
                 text_provider: Some(profile.text_provider.code().to_owned()),
                 text_model: Some(profile.text_model.clone()),
@@ -1828,6 +1847,21 @@ impl Bardo {
         if let Some(percent) = entry.reuse_threshold {
             self.set_reuse_threshold(percent).map_err(failed)?;
         }
+        if let Some(guides) = &entry.guide_renderers {
+            // Both on first, so any default the file names fits; then the
+            // default, then the ones the file has off. A default this copy
+            // does not know leaves the one here.
+            for renderer in GuideRendererId::ALL {
+                self.set_guide_renderer_on(renderer, true).map_err(failed)?;
+            }
+            if let Some(default) = bardo_domain::GuideDefault::from_code(&guides.default) {
+                self.set_guide_default(default).map_err(failed)?;
+            }
+            self.set_guide_renderer_on(GuideRendererId::Rust, guides.rust)
+                .map_err(failed)?;
+            self.set_guide_renderer_on(GuideRendererId::Cpp, guides.cpp)
+                .map_err(failed)?;
+        }
         if let Some(model) = &entry.media_review_model {
             self.set_media_review_model(bardo_domain::ReviewModel::from_code_or_default(model))
                 .map_err(failed)?;
@@ -2243,6 +2277,11 @@ pub(crate) mod tests {
             .unwrap();
         app.set_allow_share_alike(true).unwrap();
         app.set_reuse_threshold(55).unwrap();
+        // The motion guide renderers (#624).
+        app.set_guide_default(bardo_domain::GuideDefault::Renderer(GuideRendererId::Cpp))
+            .unwrap();
+        app.set_guide_renderer_on(GuideRendererId::Rust, false)
+            .unwrap();
         app.set_media_review_model(bardo_domain::ReviewModel::Main)
             .unwrap();
         // The media banks' switches and keys (#440).
@@ -2668,6 +2707,15 @@ pub(crate) mod tests {
         assert_eq!(other.analysis_limit().minutes(), 25);
         assert!(other.allow_share_alike());
         assert_eq!(other.reuse_threshold().percent(), 55);
+        assert_eq!(
+            other.guide_renderer_settings(),
+            app.guide_renderer_settings()
+        );
+        assert!(!other.guide_renderer_settings().is_on(GuideRendererId::Rust));
+        assert_eq!(
+            other.guide_pick(),
+            bardo_domain::GuidePick::Use(GuideRendererId::Cpp)
+        );
         assert_eq!(other.media_review_model(), bardo_domain::ReviewModel::Main);
         let banks = other.media_banks().unwrap();
         let bank = |code: BankCode| *banks.iter().find(|setting| setting.bank == code).unwrap();

@@ -40,6 +40,11 @@ impl GuideRenderers {
         self
     }
 
+    /// Whether `id` is on this computer.
+    pub(crate) fn has(&self, id: GuideRendererId) -> bool {
+        self.0.contains_key(&id)
+    }
+
     fn get(&self, id: GuideRendererId) -> Option<&Arc<dyn GuideRenderer>> {
         self.0.get(&id)
     }

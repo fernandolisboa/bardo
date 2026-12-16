@@ -1,0 +1,30 @@
+---
+id: motion-guide-settings
+title: Guias de movimento
+group: reference
+place: settings/motion-guides
+tour: motion-guide-settings
+---
+
+# Guias de movimento
+
+Um guia de movimento é um esboço simples de uma cena em movimento: formas lisas, uma luz e uma câmera, desenhadas a partir de uma descrição curta e enviadas com o pedido de clipe da cena, para que o modelo de clipe siga o movimento e o enquadramento dele. [Configurações › Guias de movimento](bardo:go/settings/motion-guides) guarda quais renderizadores desenham guias e qual desenha por padrão. Desenhar um guia é grátis: roda neste computador e não precisa de chave. [Mostre a aba](bardo:tour/motion-guide-settings).
+
+<a id="renderers"></a>
+## Os renderizadores
+
+Os dois renderizadores leem o mesmo guia e desenham os mesmos quadros; a diferença é o que cada um consegue desenhar.
+
+- **Guia de movimento (Rust)**: a versão do próprio Bardo. Desenha em qualquer tamanho de quadro, na placa de vídeo, ou no processador quando não há uma.
+- **Guia de movimento (C++)**: o motor de referência como ele é. Desenha só em 1920 × 1080, então serve para vídeos na horizontal.
+
+**Oferecer este renderizador** liga ou desliga cada um; cada um mostra **Ligado** ou **Desligado** ao lado do nome. Um renderizador que esta cópia do Bardo não tem aparece como **Não está neste computador**: nenhum guia pode ser desenhado com ele, e nenhum outro entra no lugar dele. Os dois começam ligados.
+
+Com os dois desligados, guias de movimento não são oferecidos em lugar nenhum, e a aba diz isso.
+
+<a id="default"></a>
+## O renderizador padrão
+
+**Renderizador padrão** desenha todo guia, a menos que você escolha outro para ele: **Rust**, **C++** ou **Perguntar a cada vez**. **Perguntar a cada vez** só aparece com os dois renderizadores ligados. O Rust é o padrão até você mudar. Desligar o renderizador padrão torna padrão o que continua ligado, e a aba mostra isso na hora.
+
+Os renderizadores e o padrão vão no [arquivo de configurações](backup.md#settings-file) e em todo backup.

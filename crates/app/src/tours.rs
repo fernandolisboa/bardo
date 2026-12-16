@@ -162,6 +162,13 @@ pub enum Control {
     SettingsCustomBanks,
     /// Settings › Media banks: what a search sends, and to whom.
     SettingsBankSent,
+    /// Settings › Motion guides: the Rust renderer, its switch and
+    /// whether it is on this computer (#624).
+    SettingsGuideRust,
+    /// Settings › Motion guides: the C++ renderer, likewise.
+    SettingsGuideCpp,
+    /// Settings › Motion guides: the default renderer (#624).
+    SettingsGuideDefault,
     /// Brief: the product and the angle the ad project was approved from.
     BriefAngle,
     /// Brief: the claims the video uses, each switchable off.
@@ -2115,6 +2122,32 @@ pub const MEDIA_BANKS: Tour = {
     }
 };
 
+/// Settings › Motion guides: the renderers and the default one (#624).
+pub const MOTION_GUIDE_SETTINGS: Tour = {
+    const AT: TourPlace = TourPlace::Settings(SettingsTab::MotionGuides);
+    const PAGE: &str = "motion-guide-settings";
+    const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
+    Tour {
+        id: TourId::MotionGuideSettings,
+        version: 1,
+        place: Some(AT),
+        steps: &[
+            TourStep::at("rust", control(Control::SettingsGuideRust))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "renderers"),
+            TourStep::at("cpp", control(Control::SettingsGuideCpp))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "renderers"),
+            TourStep::at("default", control(Control::SettingsGuideDefault))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "default"),
+        ],
+    }
+};
+
 pub const PROJECT_KEYS: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Project);
     const PAGE: &str = "project-keys";
@@ -2142,7 +2175,7 @@ pub const PROJECT_KEYS: Tour = {
 
 impl Tour {
     /// Every tour Bardo ships.
-    pub const ALL: [&'static Tour; 43] = [
+    pub const ALL: [&'static Tour; 44] = [
         &WELCOME,
         &OVERVIEW,
         &LIBRARY,
@@ -2186,6 +2219,7 @@ impl Tour {
         &DOSSIER_SETTINGS,
         &DOSSIER_MEDIA,
         &MEDIA_BANKS,
+        &MOTION_GUIDE_SETTINGS,
     ];
 
     pub fn get(id: TourId) -> &'static Tour {
@@ -2233,6 +2267,7 @@ impl Tour {
             TourId::DossierResearch => &DOSSIER_RESEARCH,
             TourId::DossierMedia => &DOSSIER_MEDIA,
             TourId::MediaBanks => &MEDIA_BANKS,
+            TourId::MotionGuideSettings => &MOTION_GUIDE_SETTINGS,
         }
     }
 
@@ -3347,6 +3382,7 @@ mod tests {
             (SettingsTab::Project, TourId::ProjectKeys),
             (SettingsTab::Dossier, TourId::DossierSettings),
             (SettingsTab::MediaBanks, TourId::MediaBanks),
+            (SettingsTab::MotionGuides, TourId::MotionGuideSettings),
         ];
         for (tab, tour) in tabs {
             assert_eq!(Tour::of(TourPlace::Settings(tab)).map(|t| t.id), Some(tour));

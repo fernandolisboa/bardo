@@ -53,6 +53,9 @@ use crate::parts::{FieldHint, Form, FormField, FormGroup, Header, PlaceTabs, Scr
 use crate::shell::tr;
 use crate::{guide, layout};
 
+#[path = "settings_motion_guides.rs"]
+mod motion_guides;
+
 /// One choice of when a start syncs metrics.
 #[derive(Clone)]
 struct SyncChoice {
@@ -257,6 +260,10 @@ pub struct SettingsScreen {
     metrics_error: Option<Text>,
     /// Why the default research depth was not saved (#436).
     depth_error: Option<Text>,
+    /// Why the last motion guide setting was not saved (#624).
+    guides_error: Option<Text>,
+    /// Why the default motion guide renderer was not saved (#624).
+    guide_default_error: Option<Text>,
     /// Why *Allow ShareAlike licences* could not be saved (#439).
     share_alike_error: Option<Text>,
     /// Why the media review model was not saved (#441).
@@ -483,6 +490,8 @@ impl SettingsScreen {
             metrics_sync,
             metrics_error: None,
             depth_error: None,
+            guides_error: None,
+            guide_default_error: None,
             share_alike_error: None,
             review_model_error: None,
             reuse_threshold_error: None,
@@ -3202,6 +3211,7 @@ impl SettingsScreen {
             SettingsTab::Metrics => self.render_metrics(window, cx),
             SettingsTab::Dossier => self.render_dossier(cx),
             SettingsTab::MediaBanks => self.media_banks.clone().into_any_element(),
+            SettingsTab::MotionGuides => self.render_motion_guides(cx),
             SettingsTab::Storage => self.storage.clone().into_any_element(),
             SettingsTab::Project => self.project_keys.clone().into_any_element(),
             SettingsTab::Backup => self.backup.clone().into_any_element(),
@@ -4630,7 +4640,7 @@ impl Render for SettingsScreen {
             (tab, _) => self.render_tab(tab, window, cx),
         };
         let bardo = self.bardo.read(cx);
-        // Eleven tabs on one row: the ones with no room wait in its
+        // Twelve tabs on one row: the ones with no room wait in its
         // menu, the one on screen never among them (#399).
         let labels = SettingsTab::ALL
             .iter()

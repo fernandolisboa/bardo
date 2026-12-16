@@ -45,6 +45,7 @@ mod found_scenes;
 mod google_plan;
 mod google_route;
 mod guide;
+mod guide_settings;
 mod guide_site;
 pub mod help;
 pub mod i18n;
@@ -1107,6 +1108,9 @@ pub struct Bardo {
     world_book: world::WorldBook,
     /// The video whose settings popup is open over its screen (#366).
     video_settings_open: Option<bardo_domain::VideoProjectId>,
+    /// The motion guide renderers on this computer (#622, #624): the same
+    /// ones the guide job draws with.
+    guide_renderers: crate::motion_guides::GuideRenderers,
 }
 
 impl Bardo {
@@ -1801,6 +1805,7 @@ impl Bardo {
         let pack_media_handler = Self::pack_media_handler(&folder_book, Arc::clone(&projects));
         let (project_export_handler, project_import_handler) =
             Self::package_handlers(profile.id, &folder_book, Arc::clone(&projects));
+        let guide_renderers = crate::motion_guides::GuideRenderers::built_in();
         let program = std::env::current_exe().unwrap_or_default();
         let runner = match role {
             RunnerRole::App => crate::jobs::Runner::app(),
@@ -1881,7 +1886,7 @@ impl Bardo {
                     motion_guides: crate::motion_guides::MotionGuideHandler {
                         files: Arc::clone(&files),
                         media: Arc::clone(&providers.media),
-                        renderers: crate::motion_guides::GuideRenderers::built_in(),
+                        renderers: guide_renderers.clone(),
                     },
                     media_review: crate::media_review::MediaReviewHandler {
                         owner: profile.id,
@@ -1995,6 +2000,7 @@ impl Bardo {
             folder_book,
             world_book,
             video_settings_open: None,
+            guide_renderers,
         })
         .inspect(|bardo| {
             if bardo.role == RunnerRole::App {
