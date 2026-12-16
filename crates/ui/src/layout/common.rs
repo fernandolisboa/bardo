@@ -8,7 +8,9 @@
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::ScenesForm;
-use bardo_app::{Columns, Destination, NavSection, Side, StageState, TourAnchor, WindowClass};
+use bardo_app::{
+    Columns, Destination, NavSection, Side, StageState, TextRole, TourAnchor, WindowClass,
+};
 use gpui_kit::component::{ActiveTheme as _, Icon, h_flex, v_flex};
 use gpui_kit::component::{Selectable as _, StyledExt as _};
 use gpui_kit::prelude::*;
@@ -502,6 +504,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
     {
         NOTICES.set(0.);
         BARS_END.set(0.);
+        FIGURE_HELD.set(false);
         kit::toolbar_cut_reset();
     }
     // What the keys over the collection do is one more sentence of the
@@ -1440,6 +1443,9 @@ thread_local! {
     /// What the arrangement leaves between that bar and the collection
     /// when no notice is between them.
     pub(super) static BEFORE_COLLECTION: std::cell::Cell<f32> = const { std::cell::Cell::new(0.) };
+    /// A figure drawn since the screen last started whose value its card
+    /// did not hold at any size.
+    pub(super) static FIGURE_HELD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// For the look job's walk: the height of the notices in sight, and
@@ -1663,41 +1669,145 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
         .into_any_element()
 }
 
-/// The page's figures as a row of cards.
+/// The least a figure's card is given: two of them share the detail
+/// column beside a list at 1000 px, four the width of a page (#641).
+const FIGURE_AT_LEAST: f32 = 168.;
+
+/// The page's figures as a grid of cards (#641): four across where the
+/// room holds them, two by two beside a list, one under the other in the
+/// least room. The cards go in pairs, so a row never holds three of four
+/// and leaves the fourth alone; every card in a row is as wide as the
+/// others. A figure with nothing to show ("—") is one cell like the rest.
 pub(super) fn figures(summary: Vec<Figure>, cx: &App) -> AnyElement {
-    let t = look(cx).tokens;
-    let mono = cx.theme().mono_font_family.clone();
+    let gap = kit::scaled(12.);
+    let mut cards = summary.into_iter().map(|figure| figure_card(figure, cx));
+    let mut pairs = Vec::new();
+    loop {
+        let pair: Vec<AnyElement> = cards.by_ref().take(2).collect();
+        if pair.is_empty() {
+            break;
+        }
+        // A pair's least width is its cards' and the gap between them; it
+        // grows by as many shares as it holds cards, so the cards of two
+        // pairs in a row stay as wide as each other.
+        let n = pair.len() as f32;
+        pairs.push(
+            h_flex()
+                .flex_wrap()
+                .items_stretch()
+                .gap(gap)
+                .flex_basis(kit::scaled(FIGURE_AT_LEAST * n + 12. * (n - 1.)))
+                .flex_grow(n)
+                .min_w(kit::scaled(FIGURE_AT_LEAST))
+                .children(pair),
+        );
+    }
     h_flex()
-        .gap_3()
         .flex_wrap()
         .items_stretch()
-        .children(summary.into_iter().map(|figure| {
-            kit::panel(cx)
-                .flex_1()
-                .min_w(kit::scaled(220.))
-                .gap_1()
-                .when_some(figure.tone, |card, tone| card.border_color(tone.ink(cx)))
-                .child(div().text_body().text_color(t.text2).child(figure.label))
-                .child(
-                    h_flex()
-                        .gap_2()
-                        .items_baseline()
-                        .child(
-                            div()
-                                .text_display()
-                                .font_semibold()
-                                .font_family(mono.clone())
-                                .child(figure.value),
-                        )
-                        .children(
-                            figure
-                                .beside
-                                .map(|beside| div().font_semibold().child(beside)),
-                        ),
-                )
-                .children(figure.line)
-        }))
+        .gap(gap)
+        .children(pairs)
         .into_any_element()
+}
+
+/// A figure's card: its label over its value.
+fn figure_card(figure: Figure, cx: &App) -> AnyElement {
+    let t = look(cx).tokens;
+    kit::panel(cx)
+        .flex_1()
+        .min_w(kit::scaled(FIGURE_AT_LEAST))
+        .gap_1()
+        .when_some(figure.tone, |card, tone| card.border_color(tone.ink(cx)))
+        .child(div().text_body().text_color(t.text2).child(figure.label))
+        .child(figure_value(figure.value, figure.beside, cx))
+        .children(figure.line)
+        .into_any_element()
+}
+
+/// Whether a figure's value is said in words ("On", "By Claude") rather
+/// than a number ("0:28", "−19.1 LUFS", "US$ 47.25", "—"): words are not
+/// set at the size of a number (#641).
+pub(super) fn said_in_words(value: &str) -> bool {
+    let value = value.trim();
+    !value.is_empty() && value != "—" && !value.chars().any(|c| c.is_ascii_digit())
+}
+
+/// A figure's value, and what goes beside it ("of 2 in alert"). A
+/// number in the figures' face at the display size, a step down where
+/// its card does not hold it whole with what is beside it on one line
+/// (Palco's figures are the largest); where neither size does, what is
+/// beside it goes under it, and the number alone takes the largest size
+/// its card holds. Never past its card. Words in the text face at the
+/// size of a card's title, wrapping where they must.
+fn figure_value(value: SharedString, beside: Option<SharedString>, cx: &App) -> AnyElement {
+    let beside_part = || {
+        beside
+            .clone()
+            .map(|beside| div().font_semibold().child(beside))
+    };
+    if said_in_words(&value) {
+        return h_flex()
+            .min_w_0()
+            .gap_2()
+            .items_baseline()
+            .child(div().min_w_0().text_heading().font_semibold().child(value))
+            .children(beside_part())
+            .into_any_element();
+    }
+    let mono = cx.theme().mono_font_family.clone();
+    let number = |role: TextRole| {
+        div()
+            .whitespace_nowrap()
+            .text_role(role)
+            .font_semibold()
+            .font_family(mono.clone())
+            .child(value.clone())
+    };
+    let number_alone = || {
+        kit::first_fitting(vec![
+            number(TextRole::Display).into_any_element(),
+            number(TextRole::Title).into_any_element(),
+            number(TextRole::Heading).into_any_element(),
+        ])
+        .noting_held(note_figure_held)
+        .into_any_element()
+    };
+    if beside.is_none() {
+        return number_alone();
+    }
+    let row = |role: TextRole| {
+        h_flex()
+            .gap_2()
+            .items_baseline()
+            .whitespace_nowrap()
+            .child(number(role))
+            .children(beside_part())
+            .into_any_element()
+    };
+    kit::first_fitting(vec![
+        row(TextRole::Display),
+        row(TextRole::Title),
+        v_flex()
+            .min_w_0()
+            .child(number_alone())
+            .children(beside_part())
+            .into_any_element(),
+    ])
+    .into_any_element()
+}
+
+/// Records, for the look job's walk, a figure whose value its card did
+/// not hold at any size.
+fn note_figure_held() {
+    #[cfg(feature = "showcase")]
+    FIGURE_HELD.set(true);
+}
+
+/// For the look job's walk: whether a figure's value did not show whole
+/// since the screen last started to draw (#641).
+#[cfg(feature = "showcase")]
+pub(super) fn figure_held_on_screen() -> bool {
+    FIGURE_HELD.get()
 }
 
 /// The sections as tabs, and the one shown.

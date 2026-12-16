@@ -41,6 +41,15 @@ installer, and its notes there are the section below.
   the cards of a row share its width (three in a window 1000 px wide),
   and a video with no picture yet shows its shape in the project's color
   with the first letter of its title.
+- **Figures in a grid** (#641): the summary figures of the *Render* and
+  *Publish* stages and of *Performance* (and of Costs) stand two by two
+  beside a list and four across where the screen is wide, where they were
+  piled one per row; the stage's actions show without scrolling in a
+  window 1000 × 700. A figure said in words (*On*, *By Claude*) is set at
+  a card title's size, not a number's, and a number steps down a size
+  where its card does not hold it whole (Palco's figures are the largest).
+  In Caderno's narrow video rows, *Open* and *Continue* drawn as an icon
+  show an arrow, no longer a plus (#652).
 
 ### Pictures
 

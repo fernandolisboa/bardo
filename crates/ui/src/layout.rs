@@ -227,6 +227,7 @@ pub(crate) fn on_screen(window: &Window, cx: &mut App) -> bardo_app::BarsSeen {
             (at_100(shown), at_100(needs))
         }),
         toolbar_cut: crate::kit::toolbar_cut_on_screen(),
+        figure_held: common::figure_held_on_screen(),
     }
 }
 
@@ -732,5 +733,26 @@ mod tests {
         let closed = room(640., false);
         assert!(!closed.jobs_over(0.));
         assert_eq!(closed.screen(0.), 640.);
+    }
+
+    /// Issue #641: a figure said in words is not set at a number's size;
+    /// a number, a length, a level and the dash of "nothing yet" are.
+    #[test]
+    fn a_figure_in_words_is_told_from_a_number() {
+        for words in ["On", "Ligadas", "By Claude", "Não calculado"] {
+            assert!(common::said_in_words(words), "{words}");
+        }
+        for number in [
+            "0:28",
+            "16:9",
+            "−19,1 LUFS",
+            "US$ 47,25",
+            "1 of 4",
+            "27 mil",
+            "—",
+            "",
+        ] {
+            assert!(!common::said_in_words(number), "{number}");
+        }
     }
 }

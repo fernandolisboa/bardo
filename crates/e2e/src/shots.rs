@@ -66,6 +66,9 @@ struct Shot {
     /// A toolbar cut its end, so its leading action did not show whole
     /// (#637).
     toolbar_cut: bool,
+    /// A figure's value did not show whole in its card at any size
+    /// (#641).
+    figure_held: bool,
 }
 
 /// A bar as a shot saw it.
@@ -153,6 +156,7 @@ impl Shot {
                 .and_then(|floor| u32::try_from(floor).ok())
                 .unwrap_or(TITLE_AT_LEAST),
             toolbar_cut: value["toolbar_cut"].as_bool().unwrap_or_default(),
+            figure_held: value["figure_held"].as_bool().unwrap_or_default(),
         })
     }
 
@@ -333,9 +337,14 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
     let mut crowded_header = Vec::new();
     // A toolbar's leading action is never cut by its bar (#637).
     let mut cut_toolbar = Vec::new();
+    // A figure's value shows whole in its card (#641).
+    let mut held_figure = Vec::new();
     for (shot, _) in &shots {
         if shot.toolbar_cut {
             cut_toolbar.push(json!(shot.name));
+        }
+        if shot.figure_held {
+            held_figure.push(json!(shot.name));
         }
         for bar in shot.wrapped() {
             wrapped.push(json!({ "shot": shot.name, "bar": bar }));
@@ -407,6 +416,7 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
         "wrapped": wrapped,
         "crowded_header": crowded_header,
         "cut_toolbar": cut_toolbar,
+        "held_figure": held_figure,
         "low_collection": low_collection,
         "alike": alike,
         "same_in_both_languages": same_in_both_languages,
@@ -453,6 +463,7 @@ mod tests {
             header_title: Some((160, 312)),
             title_at_least: TITLE_AT_LEAST,
             toolbar_cut: false,
+            figure_held: false,
         }
     }
 
@@ -538,6 +549,39 @@ mod tests {
         assert!(json(Some(true)));
         assert!(!json(Some(false)));
         // A shot recorded before the walk said it cut nothing.
+        assert!(!json(None));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// Issue #641: a shot whose figure's value its card did not hold says so.
+    #[test]
+    fn a_shot_reads_whether_a_figure_was_held() {
+        let dir = std::env::temp_dir().join(format!("bardo-shot-figure-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let json = |held: Option<bool>| {
+            let mut value = json!({
+                "name": "palco-hc-dark-pt-BR-1000x700-videos-render",
+                "style": "palco",
+                "theme": "hc-dark",
+                "language": "pt-BR",
+                "place": "videos-render",
+                "width": 1000,
+                "height": 700,
+                "measure": 1000,
+                "interface_shown": "100",
+                "interface_seen": "100",
+                "grounds": ["#000000"],
+            });
+            if let Some(held) = held {
+                value["figure_held"] = json!(held);
+            }
+            let path = dir.join("shot.json");
+            std::fs::write(&path, value.to_string()).unwrap();
+            Shot::read(&path).unwrap().figure_held
+        };
+        assert!(json(Some(true)));
+        assert!(!json(Some(false)));
+        // A shot recorded before the walk held nothing.
         assert!(!json(None));
         std::fs::remove_dir_all(&dir).ok();
     }

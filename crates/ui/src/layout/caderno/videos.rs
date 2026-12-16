@@ -5,7 +5,7 @@
 
 use bardo_app::WindowClass;
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::{h_flex, v_flex};
+use gpui_kit::component::{IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, SharedString, div, relative};
 
@@ -211,8 +211,11 @@ fn video_row(tile: VideoTile, slot: f32, cx: &App) -> AnyElement {
                     )
                 }),
         )
-        .children(tile.next.map(|action| {
+        .children(tile.next.map(|mut action| {
             div().flex_none().child(if narrow {
+                // Its icon alone says "go to it", never the kit's plus,
+                // which reads as "add" (#652).
+                action.icon.get_or_insert(IconName::ArrowRight);
                 kit::action_icon(&action, cx)
             } else {
                 kit::action(&action, cx).into_any_element()
