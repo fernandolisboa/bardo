@@ -2003,9 +2003,13 @@ impl GuideScreen {
             .gap_2()
             .items_center()
             .child(
+                // One line beside its two buttons, in every style (#638).
                 div()
                     .flex_1()
                     .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
                     .text_heading()
                     .font_semibold()
                     .child(tr(bardo, Text::AskRow)),

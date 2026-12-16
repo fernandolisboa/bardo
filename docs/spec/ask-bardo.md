@@ -42,7 +42,7 @@ Each slice adds its terms to `docs/CONTEXT.md` when it lands.
 
 ## How a question works
 
-1. The user types in the Guide's field (*Search the guide or ask a question*). As they type, Bardo lists the guide's best matching sections: free, on the computer, in any state of the network. Enter opens the first of them, as today.
+1. The user types in the Guide's field (*Search or ask*). As they type, Bardo lists the guide's best matching sections: free, on the computer, in any state of the network. Enter opens the first of them, as today.
 2. Above the results, the ***Ask Bardo*** row shows the model and the most the question can cost (*Ask Bardo · quick model · under US$ 0.01*). It is never the row Enter picks: the user asks with Ctrl+Enter, by clicking the row, or by moving onto it with the arrows and pressing Enter. When a saved answer has the same question, it is listed first and costs nothing. Sending needs the app's Claude key; without one the row says so and links to Settings › API keys.
 3. A **help job** builds the request and asks the help model. The model receives:
    - the question, with the conversation's earlier questions and answers when it is a follow-up;
@@ -137,7 +137,7 @@ With no Claude key, no network, or a failed answer, the field still works: the r
 
 ## Where it shows
 
-**First, in the Guide.** The Guide screen's search field becomes *Search the guide or ask a question*. Results list as today, under the *Ask Bardo* row. An answer opens in the content area as a page of its own; the collection gains a group **Your questions** with the saved ones, newest first. The Guide's menu gains **Ask Bardo…**, which opens the Guide with the field focused, and so does **Ctrl+F1** from any screen but the editor. F1 and Shift+F1 do what they do today. Everything is reachable from the keyboard: the row, the steps' *Show me*, the sources, the follow-up field.
+**First, in the Guide.** The Guide screen's search field becomes *Search or ask*. Results list as today, under the *Ask Bardo* row. An answer opens in the content area as a page of its own; the collection gains a group **Your questions** with the saved ones, newest first. The Guide's menu gains **Ask Bardo…**, which opens the Guide with the field focused, and so does **Ctrl+F1** from any screen but the editor. F1 and Shift+F1 do what they do today. Everything is reachable from the keyboard: the row, the steps' *Show me*, the sources, the follow-up field.
 
 **Then, over any screen.** Once the interface styles give every screen one help button (#399), its menu gains *Ask Bardo*, which opens the **Ask panel**: the same field, results, answer and follow-up in a panel over the current screen, which stays open while the user follows the steps, and closes with Esc or its button. While a pointer shows, and in a window under 960 wide, the panel folds to a bar with the step's number and *Next step*, so it never covers what it points at. The Guide keeps the same conversation and the saved questions.
 

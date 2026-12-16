@@ -117,25 +117,38 @@ pub fn fact(fact: &Fact, cx: &App) -> Div {
         )
 }
 
-/// Facts on a line, a middle dot between them; the line wraps between
-/// facts, never inside one.
-pub fn facts(facts: &[Fact], cx: &App) -> Div {
+/// Facts on lines that wrap between facts, never inside one, a middle dot
+/// between two facts on the same line: no line starts or ends with a dot
+/// (issue #638).
+pub fn facts(facts: &[Fact], cx: &App) -> super::Flow {
     let t = &look(cx).tokens;
-    let mut line = h_flex().min_w_0().flex_wrap().gap_x_2().gap_y_1();
+    let text2 = t.text2;
+    super::flow(
+        facts
+            .iter()
+            .map(|one| fact(one, cx).into_any_element())
+            .collect(),
+        move || {
+            div()
+                .flex_none()
+                .text_body()
+                .text_color(text2)
+                .child("·")
+                .into_any_element()
+        },
+    )
+}
+
+/// Facts on one line that never wraps, a middle dot between them: a
+/// toolbar's end, where the line decides beforehand what fits.
+pub fn facts_line(facts: &[Fact], cx: &App) -> Div {
+    let t = &look(cx).tokens;
+    let mut line = h_flex().min_w_0().gap_2();
     for (ix, one) in facts.iter().enumerate() {
-        let one = fact(one, cx);
-        line = line.child(if ix == 0 {
-            one
-        } else {
-            // The dot goes down to the next line with the fact it
-            // precedes: a line never ends on one.
-            h_flex()
-                .min_w_0()
-                .max_w_full()
-                .gap_2()
-                .child(div().flex_none().text_body().text_color(t.text2).child("·"))
-                .child(one.flex_shrink(1.))
-        });
+        if ix > 0 {
+            line = line.child(div().flex_none().text_body().text_color(t.text2).child("·"));
+        }
+        line = line.child(fact(one, cx));
     }
     line
 }

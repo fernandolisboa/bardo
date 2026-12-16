@@ -1569,14 +1569,18 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
         .min_w_0()
         .gap(kit::scaled(2.))
         .child(
+            // The title keeps its words whole: where the row is too short
+            // for it beside its marks and state, they go under it (#638).
             h_flex()
-                .gap_2()
+                .flex_wrap()
+                .gap_x_2()
+                .gap_y_1()
                 .justify_between()
                 .items_center()
                 .child(
                     h_flex()
                         .gap_2()
-                        .min_w_0()
+                        .max_w_full()
                         .children(
                             tile.number
                                 .map(|number| div().text_body().text_color(t.text2).child(number)),
@@ -1586,7 +1590,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                         .children(chosen.marked.then(|| kit::chosen_mark(cx)))
                         .children(tile.title.map(|title| {
                             div()
-                                .min_w_0()
+                                .max_w_full()
                                 .when(chosen.marked, |title| title.font_semibold())
                                 .child(title)
                         })),
@@ -1594,21 +1598,27 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                 .child(
                     h_flex()
                         .flex_none()
+                        .max_w_full()
                         .gap_1()
                         .children(tile.marks)
                         .children(tile.status),
                 ),
         )
         .children(tile.text.map(|text| {
-            div()
-                .text_caption()
-                .text_color(t.text2)
+            let line = div().min_w_0().text_caption().text_color(t.text2);
+            if pictured {
                 // Beside a picture the line is one: a long appearance
                 // would push the rows apart.
-                .when(pictured, |text| {
-                    text.overflow_hidden().whitespace_nowrap().text_ellipsis()
-                })
-                .child(text)
+                line.overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .child(text)
+            } else if text.contains(kit::SEPARATOR) {
+                // Parts joined by a dot wrap part by part (#638).
+                line.child(kit::dotted(text))
+            } else {
+                line.child(text)
+            }
         }))
         .children(
             tile.time

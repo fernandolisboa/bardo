@@ -1,0 +1,292 @@
+//! Items on lines that wrap between items, a separator between two items
+//! that share a line (issue #638): a run of facts, or a text whose parts
+//! are joined by " · ". A line never starts or ends with the separator,
+//! and an item breaks inside only when it is wider than the whole line:
+//! it then takes lines of its own, a text part wrapping between its words
+//! and any other item ending in "…".
+//!
+//! Flex wrap cannot do this: it would keep the separator with one of its
+//! items, so a wrapped line starts or ends with it. A [`Flow`] measures its
+//! items as it is laid out, then lays the separators only between items
+//! that end up on the same line. Where the lines break is
+//! [`bardo_app::flow_lines`], tested without a window.
+
+use bardo_app::flow_lines;
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, App, AvailableSpace, Bounds, ElementId, GlobalElementId, InspectorElementId,
+    LayoutId, Pixels, SharedString, Size, Style, Window, div, point, px, size,
+};
+
+use super::scaled_px;
+
+/// What joins the parts of a text that a [`Flow`] lays out item by item.
+pub const SEPARATOR: &str = " · ";
+
+/// The gap on each side of a separator, and between lines, in px at 100%
+/// interface size: the spacing scale's `gap_2` and `gap_1`.
+const GAP_X: f32 = 8.;
+const GAP_Y: f32 = 4.;
+
+/// See the module's words.
+pub struct Flow {
+    items: Vec<AnyElement>,
+    /// The text of each item that is a text's part: one wider than the
+    /// line wraps, and the flow measures how high it gets.
+    texts: Vec<Option<SharedString>>,
+    /// One fewer than the items: the one at `ix` goes between items `ix`
+    /// and `ix + 1`, when they share a line.
+    separators: Vec<AnyElement>,
+    /// The width each item and separator needs, measured as the flow
+    /// asks for its layout.
+    item_sizes: Vec<Size<Pixels>>,
+    separator_sizes: Vec<Size<Pixels>>,
+    /// What prepaint placed, painted in that order.
+    placed: Vec<usize>,
+    placed_separators: Vec<usize>,
+}
+
+/// `items` on lines that wrap between items, `separator()` between two
+/// items on the same line.
+pub fn flow(items: Vec<AnyElement>, separator: impl Fn() -> AnyElement) -> Flow {
+    let separators = (1..items.len()).map(|_| separator()).collect();
+    let texts = vec![None; items.len()];
+    Flow {
+        items,
+        texts,
+        separators,
+        item_sizes: Vec::new(),
+        separator_sizes: Vec::new(),
+        placed: Vec::new(),
+        placed_separators: Vec::new(),
+    }
+}
+
+/// A text's parts as a [`Flow`], in the text's own style: `text` is split
+/// at each [`SEPARATOR`], and each part stays whole on its line.
+pub fn dotted(text: impl Into<SharedString>) -> Flow {
+    let text = text.into();
+    dotted_parts(text.split(SEPARATOR).map(str::to_owned))
+}
+
+/// Parts of a text as a [`Flow`], in the text's own style, a middle dot
+/// between two parts on the same line.
+fn dotted_parts(parts: impl IntoIterator<Item = impl Into<SharedString>>) -> Flow {
+    let parts: Vec<SharedString> = parts
+        .into_iter()
+        .map(Into::into)
+        .filter(|part: &SharedString| !part.is_empty())
+        .collect();
+    let items = parts
+        .iter()
+        .map(|part| div().child(part.clone()).into_any_element())
+        .collect();
+    let mut flow = flow(items, || div().flex_none().child("·").into_any_element());
+    flow.texts = parts.into_iter().map(Some).collect();
+    flow
+}
+
+fn widths(sizes: &[Size<Pixels>]) -> Vec<f32> {
+    sizes.iter().map(|size| f32::from(size.width)).collect()
+}
+
+/// The height of `lines`, each as high as its highest item.
+fn lines_height(
+    lines: &[std::ops::Range<usize>],
+    item_sizes: &[Size<Pixels>],
+    gap_y: Pixels,
+) -> Pixels {
+    let mut height = px(0.);
+    for (ix, line) in lines.iter().enumerate() {
+        if ix > 0 {
+            height += gap_y;
+        }
+        height += line_height(line, item_sizes);
+    }
+    height
+}
+
+fn line_height(line: &std::ops::Range<usize>, item_sizes: &[Size<Pixels>]) -> Pixels {
+    item_sizes[line.clone()]
+        .iter()
+        .map(|size| size.height)
+        .fold(px(0.), Pixels::max)
+}
+
+impl IntoElement for Flow {
+    type Element = Self;
+
+    fn into_element(self) -> Self {
+        self
+    }
+}
+
+impl Element for Flow {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        let whole = size(AvailableSpace::MaxContent, AvailableSpace::MaxContent);
+        self.item_sizes = self
+            .items
+            .iter_mut()
+            .map(|item| item.layout_as_root(whole, window, cx))
+            .collect();
+        self.separator_sizes = self
+            .separators
+            .iter_mut()
+            .map(|separator| separator.layout_as_root(whole, window, cx))
+            .collect();
+        let item_sizes = self.item_sizes.clone();
+        // A part wider than the line wraps in the text's style, which the
+        // flow's parent set: measured here as the text measures itself.
+        let text_style = window.text_style();
+        let rem = window.rem_size();
+        let font_size = text_style.font_size.to_pixels(rem);
+        let text_line_height = text_style.line_height_in_pixels(rem);
+        let texts = self.texts.clone();
+        let item_widths = widths(&item_sizes);
+        let separator_widths = widths(&self.separator_sizes);
+        let gap_x = f32::from(scaled_px(GAP_X));
+        let gap_y = scaled_px(GAP_Y);
+        // It may shrink to nothing in a row: it then wraps more.
+        let mut style = Style {
+            flex_shrink: 1.,
+            ..Style::default()
+        };
+        style.min_size.width = px(0.).into();
+        let layout = window.request_measured_layout(style, move |known, available, window, _| {
+            let room = known.width.or(match available.width {
+                AvailableSpace::Definite(width) => Some(width),
+                AvailableSpace::MinContent => Some(px(0.)),
+                AvailableSpace::MaxContent => None,
+            });
+            let room = room.map_or(f32::INFINITY, f32::from);
+            let lines = flow_lines(&item_widths, &separator_widths, gap_x, room);
+            let mut heights = item_sizes.clone();
+            for (ix, height) in heights.iter_mut().enumerate() {
+                if item_widths[ix] <= room {
+                    continue;
+                }
+                if let Some(text) = &texts[ix] {
+                    let run = text_style.to_run(text.len());
+                    if let Ok(wrapped) = window.text_system().shape_text(
+                        text.clone(),
+                        font_size,
+                        &[run],
+                        Some(Pixels::from(room)),
+                        None,
+                    ) {
+                        height.height = wrapped
+                            .iter()
+                            .map(|line| line.size(text_line_height).height)
+                            .fold(px(0.), |sum, line| sum + line);
+                    }
+                }
+            }
+            let width = lines
+                .iter()
+                .map(|line| {
+                    let items: f32 = item_widths[line.clone()].iter().sum();
+                    let joins: f32 = separator_widths[line.start..line.end.saturating_sub(1)]
+                        .iter()
+                        .map(|separator| separator + 2. * gap_x)
+                        .sum();
+                    items + joins
+                })
+                .fold(0., f32::max)
+                .min(room);
+            size(Pixels::from(width), lines_height(&lines, &heights, gap_y))
+        });
+        (layout, ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        (): &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let gap_x = scaled_px(GAP_X);
+        let gap_y = scaled_px(GAP_Y);
+        let room = bounds.size.width;
+        let lines = flow_lines(
+            &widths(&self.item_sizes),
+            &widths(&self.separator_sizes),
+            f32::from(gap_x),
+            f32::from(room),
+        );
+        self.placed.clear();
+        self.placed_separators.clear();
+        let mut top = bounds.top();
+        for line in &lines {
+            // What each item takes on screen: an item wider than the line
+            // is held to it, and a text part then wraps.
+            let mut sizes = Vec::with_capacity(line.len());
+            for ix in line.clone() {
+                let mut needed = self.item_sizes[ix];
+                if needed.width > room {
+                    let held = size(AvailableSpace::Definite(room), AvailableSpace::MaxContent);
+                    needed = self.items[ix].layout_as_root(held, window, cx);
+                }
+                sizes.push(needed);
+            }
+            let height = sizes
+                .iter()
+                .map(|size| size.height)
+                .fold(px(0.), Pixels::max);
+            let mut left = bounds.left();
+            for (ix, needed) in line.clone().zip(sizes) {
+                if ix > line.start {
+                    let separator = &mut self.separators[ix - 1];
+                    let mark = self.separator_sizes[ix - 1];
+                    left += gap_x;
+                    let y = top + (height - mark.height) / 2.;
+                    separator.prepaint_at(point(left.round(), y.round()), window, cx);
+                    self.placed_separators.push(ix - 1);
+                    left += mark.width + gap_x;
+                }
+                let y = top + (height - needed.height) / 2.;
+                self.items[ix].prepaint_at(point(left.round(), y.round()), window, cx);
+                self.placed.push(ix);
+                left += needed.width;
+            }
+            top += height + gap_y;
+        }
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        (): &mut (),
+        (): &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        for &ix in &self.placed_separators {
+            self.separators[ix].paint(window, cx);
+        }
+        for &ix in &self.placed {
+            self.items[ix].paint(window, cx);
+        }
+    }
+}
