@@ -1,0 +1,690 @@
+//! A scene's motion guide (#625, slice E of #608, docs/spec/motion-guides.md,
+//! ADR-0062): the text model writes the guide from the scene's shot, Bardo
+//! draws it with the renderer the user picked, the text model checks the
+//! contact sheet against its shot list once, and the guide waits in the
+//! scene for the user's approval. Only an approved guide goes with the
+//! scene's clip (`crate::clips`), to a model that takes reference videos.
+//!
+//! One job (`scene_guide`) does the three steps; each paid answer and the
+//! drawn files are kept on the job before the next step, so a resumed job
+//! pays for no answer twice. No renderer stands in for another: the C++
+//! engine draws 1920 × 1080 only, and a tall video asks the user to pick
+//! the Rust port for its guide.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::SystemTime;
+
+use bardo_domain::{
+    ApiKey, ClipGenerator, CostPurpose, FrameShape, GUIDE_CHECK_INSTRUCTIONS, GUIDE_CHECK_SCHEMA,
+    GeneratedText, GuideCheck, GuidePick, GuideRendererId, GuideShotBrief, ImageFormat, Job,
+    JobFailure, JobFailureKind, JobId, JobKind, MOTION_GUIDE_PROMPT, MotionGuide, ProfileId,
+    ProjectFiles, Provider, RepositoryError, Scene, SceneGuide, ScenePlan, ScenePlanId,
+    ScenePlanRepository, SecretStore, ShapeNotDrawn, TextEffort, TextFormat, TextGenerator,
+    TextImage, TextModel, TextRequest, VideoProjectId, guide_check_task, guide_retry_task,
+    guide_shape, image_dimensions, json_object, renderer_draws, shape_of,
+};
+use bardo_media::motion_guide::GuideDevice;
+use serde::{Deserialize, Serialize};
+
+use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
+use crate::jobs::{JobContext, JobHandler, Work};
+use crate::motion_guides::{Drawn, GuidePayload, MotionGuideHandler};
+use crate::{Bardo, KeyState, SceneError};
+
+/// Why a scene offers no motion guide.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GuideUnavailable {
+    /// Both renderers are off in Settings › Motion guides.
+    RenderersOff,
+    /// The scene has no picture yet.
+    NoImage,
+    /// No video model is offered for the scene.
+    NoModel,
+    /// The scene's video model takes no reference videos.
+    ModelTakesNone,
+    /// The scene is shorter or longer than its model takes a reference
+    /// video.
+    Length,
+}
+
+/// What a scene offers for its motion guide.
+#[derive(Debug, Clone, PartialEq)]
+pub enum GuideOffer {
+    /// No guide: why.
+    None(GuideUnavailable),
+    /// *Make a motion guide*.
+    Ready {
+        /// The renderer the settings pick; `None` asks the user each time.
+        renderer: Option<GuideRendererId>,
+        /// The renderers on, and on this computer, that draw this shape.
+        drawable: Vec<GuideRendererId>,
+        /// The renderers on that do not draw this shape (C++ for a tall
+        /// video): the scene says so and offers the others.
+        refused: Vec<ShapeNotDrawn>,
+        /// The shape the guide is drawn at: the scene picture's.
+        shape: FrameShape,
+        /// What writing and checking the guide costs at most.
+        estimate: SpendEstimate,
+    },
+}
+
+/// A scene's motion guide panel.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SceneGuideView {
+    pub offer: GuideOffer,
+    /// The scene's guide, approved or waiting.
+    pub guide: Option<SceneGuide>,
+    /// The latest guide job of the scene.
+    pub job: Option<Job>,
+    /// Where the guide's MP4 and contact sheet are, to play and show them.
+    pub file: Option<PathBuf>,
+    pub sheet: Option<PathBuf>,
+}
+
+/// Why a motion guide was not made, approved or removed.
+#[derive(Debug, thiserror::Error)]
+pub enum SceneGuideError {
+    #[error("no motion guide is offered here: {0:?}")]
+    NotOffered(GuideUnavailable),
+    /// The renderer is off in Settings, or not on this computer.
+    #[error("the {} motion guide renderer is off or not on this computer", .0.code())]
+    RendererOff(GuideRendererId),
+    #[error(transparent)]
+    Shape(ShapeNotDrawn),
+    #[error("a motion guide is already being made for this scene")]
+    Busy,
+    #[error("no {0} key saved")]
+    MissingKey(Provider),
+    #[error("over budget")]
+    OverBudget(SpendEstimate),
+    #[error("the scene has no motion guide")]
+    NoGuide,
+    #[error(transparent)]
+    Scene(#[from] SceneError),
+}
+
+impl From<RepositoryError> for SceneGuideError {
+    fn from(error: RepositoryError) -> Self {
+        Self::Scene(SceneError::Repository(error))
+    }
+}
+
+/// The paid calls of a guide: the writing and the check. A retry of an
+/// invalid answer is one more, which the estimate leaves out.
+fn guide_calls() -> PlannedCall {
+    PlannedCall::new(Provider::Claude, CostPurpose::MotionGuide, 2)
+}
+
+/// What a scene guide job works on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct SceneGuidePayload {
+    pub(crate) project: String,
+    pub(crate) plan: String,
+    pub(crate) scene: usize,
+    pub(crate) renderer: String,
+    pub(crate) shape: String,
+    pub(crate) length_ms: u64,
+    /// The task, rendered when the job was queued.
+    pub(crate) task: String,
+}
+
+/// What a scene guide job has done so far, kept on the job.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+struct GuideSteps {
+    /// The guide the text model wrote, checked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    written: Option<String>,
+    /// What was drawn last, and from which guide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    drawn: Option<DrawnGuide>,
+    /// The check, once answered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    checked: Option<CheckedGuide>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct DrawnGuide {
+    guide: String,
+    file: String,
+    sheet: String,
+    device: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct CheckedGuide {
+    note: String,
+    /// The fixed guide the check wrote, when the first did not fit and the
+    /// fix passes the format's checks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    revised: Option<String>,
+}
+
+impl GuideSteps {
+    fn of(cx: &JobContext) -> Self {
+        cx.checkpoint()
+            .and_then(|text| serde_json::from_str(text).ok())
+            .unwrap_or_default()
+    }
+
+    fn save(&self, cx: &mut JobContext) -> Result<(), JobFailure> {
+        let json = serde_json::to_string(self).expect("guide steps serialize");
+        cx.save_checkpoint(json, bardo_domain::Progress::ZERO)
+            .map_err(|error| JobFailure::unexpected(error.to_string()))
+    }
+}
+
+/// How a device is kept: `cpu`, or the card's name.
+fn device_code(device: &GuideDevice) -> String {
+    match device {
+        GuideDevice::Cpu => "cpu".to_owned(),
+        GuideDevice::Gpu(name) => name.clone(),
+    }
+}
+
+fn unexpected(error: impl std::fmt::Display) -> JobFailure {
+    JobFailure::unexpected(error.to_string())
+}
+
+/// Runs scene guide jobs.
+pub(crate) struct SceneGuideHandler {
+    pub(crate) owner: ProfileId,
+    pub(crate) plans: Arc<dyn ScenePlanRepository>,
+    pub(crate) files: Arc<dyn ProjectFiles>,
+    pub(crate) text: Arc<dyn TextGenerator>,
+    pub(crate) secrets: Arc<dyn SecretStore>,
+    pub(crate) costs: CostBook,
+    pub(crate) drawer: MotionGuideHandler,
+}
+
+impl JobHandler for SceneGuideHandler {
+    fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
+        let payload: SceneGuidePayload = serde_json::from_str(payload).map_err(unexpected)?;
+        self.make(&payload, cx)
+    }
+}
+
+impl SceneGuideHandler {
+    fn key(&self) -> Result<ApiKey, JobFailure> {
+        self.secrets
+            .get(self.owner, Provider::Claude)
+            .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
+            .ok_or_else(|| {
+                JobFailure::new(
+                    JobFailureKind::MissingKey,
+                    "no key is saved for the text provider",
+                )
+            })
+    }
+
+    /// Sends `request`, records what it cost and returns the answer; `None`
+    /// when the job was told to stop before anything was sent.
+    fn ask(
+        &self,
+        request: &TextRequest,
+        project: VideoProjectId,
+        cx: &mut JobContext,
+    ) -> Result<Option<GeneratedText>, JobFailure> {
+        let key = self.key()?;
+        if cx.should_stop() {
+            return Ok(None);
+        }
+        let paid_call = PlannedCall::text(CostPurpose::MotionGuide, request);
+        let generated = {
+            let _paying = self
+                .costs
+                .paying_for_project(cx.id(), &paid_call, project)?;
+            self.text
+                .generate_until(&key, request, &cx.stop())
+                .map_err(|failure| {
+                    self.costs.record_failed_for_project(
+                        &failure,
+                        &paid_call,
+                        Some(cx.id()),
+                        project,
+                    );
+                    JobFailure::new(
+                        failure.kind.into(),
+                        crate::text_choice::failed_detail(&failure),
+                    )
+                })
+        }?;
+        self.costs.record_for_project(
+            PaidCall {
+                provider: generated.provider,
+                model: &generated.model,
+                purpose: CostPurpose::MotionGuide,
+                usage: generated.usage.into(),
+                job: Some(cx.id()),
+                reported: None,
+            },
+            project,
+        );
+        Ok(Some(generated))
+    }
+
+    fn writing(task: String) -> TextRequest {
+        TextRequest {
+            model: TextModel::Main,
+            effort: TextEffort::Everyday,
+            answer_tokens: Some(6_000),
+            instructions: MOTION_GUIDE_PROMPT.to_owned(),
+            prompt: task,
+            images: Vec::new(),
+            format: TextFormat::Prose,
+        }
+    }
+
+    /// The guide in an answer, checked, or what the check said.
+    fn read_guide(answer: &str) -> Result<MotionGuide, String> {
+        let text = json_object(answer).ok_or("the answer holds no JSON object")?;
+        MotionGuide::parse(text).map_err(|error| error.to_string())
+    }
+
+    /// Writes the guide: once, and once more with the check's message when
+    /// the first answer is not a valid guide. `None` when stopped.
+    fn write(
+        &self,
+        payload: &SceneGuidePayload,
+        project: VideoProjectId,
+        cx: &mut JobContext,
+    ) -> Result<Option<String>, JobFailure> {
+        let Some(first) = self.ask(&Self::writing(payload.task.clone()), project, cx)? else {
+            return Ok(None);
+        };
+        let problem = match Self::read_guide(&first.text) {
+            Ok(guide) => return Ok(Some(guide.to_json())),
+            Err(problem) => problem,
+        };
+        let retry = guide_retry_task(&payload.task, &first.text, &problem);
+        let Some(second) = self.ask(&Self::writing(retry), project, cx)? else {
+            return Ok(None);
+        };
+        Self::read_guide(&second.text)
+            .map(|guide| Some(guide.to_json()))
+            .map_err(|problem| {
+                JobFailure::new(
+                    JobFailureKind::Unexpected,
+                    format!("the text model wrote no valid motion guide: {problem}"),
+                )
+            })
+    }
+
+    /// Draws `guide` into the files of try `n`; `None` when stopped.
+    fn draw(
+        &self,
+        payload: &SceneGuidePayload,
+        guide: &str,
+        n: u32,
+        cx: &JobContext,
+    ) -> Result<Option<DrawnGuide>, JobFailure> {
+        let shape = FrameShape::ALL
+            .into_iter()
+            .find(|shape| shape.code() == payload.shape)
+            .ok_or_else(|| unexpected(format!("no frame shape {}", payload.shape)))?;
+        let (width, height) = shape.size();
+        let stem = format!("guide-{}-{n}", cx.id());
+        let order = GuidePayload {
+            project: payload.project.clone(),
+            guide: guide.to_owned(),
+            pass: bardo_domain::GuidePass::Guide.code().to_owned(),
+            width,
+            height,
+            renderer: payload.renderer.clone(),
+            file: format!("{stem}.mp4"),
+            sheet: format!("{stem}-sheet.png"),
+        };
+        let device = match self.drawer.draw(&order, Some(cx))? {
+            Drawn::By(device) => device_code(&device),
+            // Drawn before the app closed; what drew it is not known.
+            Drawn::Already => String::new(),
+            Drawn::Stopped => return Ok(None),
+        };
+        Ok(Some(DrawnGuide {
+            guide: guide.to_owned(),
+            file: order.file,
+            sheet: order.sheet,
+            device,
+        }))
+    }
+
+    /// Has the text model check the drawn guide on its contact sheet. An
+    /// answer that cannot be read counts as one that found nothing.
+    fn check(
+        &self,
+        payload: &SceneGuidePayload,
+        project: VideoProjectId,
+        drawn: &DrawnGuide,
+        cx: &mut JobContext,
+    ) -> Result<Option<CheckedGuide>, JobFailure> {
+        let guide = MotionGuide::parse(&drawn.guide).map_err(unexpected)?;
+        let sheet = self
+            .files
+            .read(project, &drawn.sheet)
+            .map_err(|error| JobFailure::new(JobFailureKind::Files, error.to_string()))?;
+        let request = TextRequest {
+            model: TextModel::Main,
+            effort: TextEffort::Everyday,
+            answer_tokens: Some(6_000),
+            instructions: GUIDE_CHECK_INSTRUCTIONS.to_owned(),
+            prompt: guide_check_task(&payload.task, &guide),
+            images: vec![TextImage {
+                bytes: sheet,
+                format: ImageFormat::Png,
+                label: None,
+            }],
+            format: TextFormat::Json {
+                schema: GUIDE_CHECK_SCHEMA.to_owned(),
+            },
+        };
+        let Some(answer) = self.ask(&request, project, cx)? else {
+            return Ok(None);
+        };
+        let Some(check) = GuideCheck::parse(&answer.text) else {
+            return Ok(Some(CheckedGuide {
+                note: String::new(),
+                revised: None,
+            }));
+        };
+        let revised = match check.fits {
+            true => None,
+            false => Self::read_guide(&check.guide)
+                .ok()
+                .map(|guide| guide.to_json())
+                .filter(|revised| *revised != drawn.guide),
+        };
+        Ok(Some(CheckedGuide {
+            note: check.note,
+            revised,
+        }))
+    }
+
+    fn remove(&self, project: VideoProjectId, drawn: &DrawnGuide) {
+        let _ = self.files.remove(project, &drawn.file);
+        let _ = self.files.remove(project, &drawn.sheet);
+    }
+
+    fn make(&self, payload: &SceneGuidePayload, cx: &mut JobContext) -> Result<(), JobFailure> {
+        let project = VideoProjectId::from(
+            uuid::Uuid::parse_str(&payload.project).map_err(unexpected)?,
+        );
+        let plan_id = ScenePlanId::from(uuid::Uuid::parse_str(&payload.plan).map_err(unexpected)?);
+        let mut steps = GuideSteps::of(cx);
+        if steps.written.is_none() {
+            let Some(written) = self.write(payload, project, cx)? else {
+                return Ok(());
+            };
+            steps.written = Some(written);
+            steps.save(cx)?;
+        }
+        let written = steps.written.clone().expect("written above");
+        if steps.drawn.is_none() {
+            let Some(drawn) = self.draw(payload, &written, 1, cx)? else {
+                return Ok(());
+            };
+            steps.drawn = Some(drawn);
+            steps.save(cx)?;
+        }
+        if steps.checked.is_none() {
+            let drawn = steps.drawn.clone().expect("drawn above");
+            let Some(checked) = self.check(payload, project, &drawn, cx)? else {
+                return Ok(());
+            };
+            steps.checked = Some(checked);
+            steps.save(cx)?;
+        }
+        let checked = steps.checked.clone().expect("checked above");
+        if let Some(revised) = &checked.revised {
+            let first = steps.drawn.clone().expect("drawn above");
+            if first.guide != *revised {
+                let Some(redrawn) = self.draw(payload, revised, 2, cx)? else {
+                    return Ok(());
+                };
+                self.remove(project, &first);
+                steps.drawn = Some(redrawn);
+                steps.save(cx)?;
+            }
+        }
+        let drawn = steps.drawn.clone().expect("drawn above");
+        let guide = SceneGuide {
+            guide: drawn.guide.clone(),
+            renderer: payload.renderer.clone(),
+            device: drawn.device.clone(),
+            file: drawn.file.clone(),
+            sheet: drawn.sheet.clone(),
+            check: checked.note,
+            shape: payload.shape.clone(),
+            length_ms: payload.length_ms,
+            approved: false,
+        };
+        // The scenes were planned again since: the guide went with them.
+        let plan = self
+            .plans
+            .scene_plan(project)
+            .map_err(unexpected)?
+            .filter(|plan| plan.id == plan_id);
+        let Some(mut plan) = plan else {
+            self.remove(project, &drawn);
+            return Ok(());
+        };
+        let scene = plan
+            .scene_mut(payload.scene, SystemTime::now())
+            .map_err(unexpected)?;
+        let replaced = scene.remove_motion_guide();
+        scene.set_motion_guide(guide);
+        self.plans
+            .save_scene(&plan, payload.scene)
+            .map_err(unexpected)?;
+        if let Some(old) = replaced.filter(|old| old.file != drawn.file) {
+            let _ = self.files.remove(project, &old.file);
+            let _ = self.files.remove(project, &old.sheet);
+        }
+        Ok(())
+    }
+}
+
+impl Bardo {
+    /// The generator of `provider`'s clips.
+    fn clip_generator(&self, provider: Provider) -> Option<&Arc<dyn ClipGenerator>> {
+        self.clips
+            .iter()
+            .find(|generator| generator.provider() == provider)
+    }
+
+    /// The shape of scene `scene`'s picture, which its clip keeps.
+    fn picture_shape(&self, project: VideoProjectId, scene: &Scene) -> Option<FrameShape> {
+        let image = scene.image()?;
+        let bytes = self.files.read(project, &image.file).ok()?;
+        let (width, height) = image_dimensions(&bytes)?;
+        Some(guide_shape(shape_of(width, height)))
+    }
+
+    /// What scene `index` offers for its guide.
+    fn guide_offer(
+        &self,
+        project: &bardo_domain::VideoProject,
+        plan: &ScenePlan,
+        index: usize,
+    ) -> Result<GuideOffer, SceneGuideError> {
+        let scene = plan.scene(index).map_err(SceneError::from)?;
+        let none = |why| Ok(GuideOffer::None(why));
+        let renderer = match self.guide_pick() {
+            GuidePick::Hidden => return none(GuideUnavailable::RenderersOff),
+            GuidePick::Use(renderer) => Some(renderer),
+            GuidePick::Ask => None,
+        };
+        let Some(shape) = self.picture_shape(project.id, scene) else {
+            return none(GuideUnavailable::NoImage);
+        };
+        let view = self.clips_view(project, Some(plan))?;
+        let Some(model) = view.scenes.get(index).and_then(|view| view.model.clone()) else {
+            return none(GuideUnavailable::NoModel);
+        };
+        let limits = self
+            .clip_generator(model.id.provider())
+            .and_then(|generator| generator.reference_videos(model.id.model()));
+        let Some(limits) = limits else {
+            return none(GuideUnavailable::ModelTakesNone);
+        };
+        if !limits.takes(scene.duration().as_millis() as u64) {
+            return none(GuideUnavailable::Length);
+        }
+        let settings = self.guide_renderer_settings();
+        let on: Vec<GuideRendererId> = GuideRendererId::ALL
+            .into_iter()
+            .filter(|id| settings.is_on(*id) && self.guide_renderer_available(*id))
+            .collect();
+        let (drawable, refused): (Vec<_>, Vec<_>) = on
+            .into_iter()
+            .map(|id| (id, renderer_draws(id, shape)))
+            .partition(|(_, draws)| draws.is_ok());
+        Ok(GuideOffer::Ready {
+            renderer,
+            drawable: drawable.into_iter().map(|(id, _)| id).collect(),
+            refused: refused
+                .into_iter()
+                .filter_map(|(_, draws)| draws.err())
+                .collect(),
+            shape,
+            estimate: self.estimate(&[guide_calls()])?,
+        })
+    }
+
+    fn scene_guide_jobs(&self, project: VideoProjectId, index: usize) -> Vec<Job> {
+        let work = Work::SceneGuide {
+            project: project.to_string(),
+            scene: index,
+        };
+        self.jobs()
+            .into_iter()
+            .filter(|job| Work::of(job).as_ref() == Some(&work))
+            .collect()
+    }
+
+    /// Scene `index`'s motion guide panel.
+    pub fn scene_guide(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<SceneGuideView, SceneGuideError> {
+        let plan = self.own_plan(project)?;
+        let video = self
+            .themes
+            .project(project)?
+            .ok_or(SceneError::ProjectNotFound)?;
+        let guide = plan
+            .scene(index)
+            .map_err(SceneError::from)?
+            .motion_guide()
+            .cloned();
+        let path = |file: &str| self.files.path(project, file);
+        Ok(SceneGuideView {
+            offer: self.guide_offer(&video, &plan, index)?,
+            file: guide.as_ref().map(|guide| path(&guide.file)),
+            sheet: guide.as_ref().map(|guide| path(&guide.sheet)),
+            guide,
+            job: self.scene_guide_jobs(project, index).pop(),
+        })
+    }
+
+    /// Starts writing, drawing and checking scene `index`'s motion guide
+    /// with `renderer`. The guide replaces the scene's once drawn, and
+    /// waits for approval. Past the text provider's budget it needs
+    /// `consent`.
+    pub fn make_scene_guide(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        renderer: GuideRendererId,
+        consent: BudgetConsent,
+    ) -> Result<JobId, SceneGuideError> {
+        let plan = self.own_plan(project)?;
+        let video = self
+            .themes
+            .project(project)?
+            .ok_or(SceneError::ProjectNotFound)?;
+        let shape = match self.guide_offer(&video, &plan, index)? {
+            GuideOffer::None(why) => return Err(SceneGuideError::NotOffered(why)),
+            GuideOffer::Ready { shape, .. } => shape,
+        };
+        if !self.guide_renderer_settings().is_on(renderer)
+            || !self.guide_renderer_available(renderer)
+        {
+            return Err(SceneGuideError::RendererOff(renderer));
+        }
+        renderer_draws(renderer, shape).map_err(SceneGuideError::Shape)?;
+        if self.work_busy(&Work::SceneGuide {
+            project: project.to_string(),
+            scene: index,
+        }) {
+            return Err(SceneGuideError::Busy);
+        }
+        if self.work_key_state(Provider::Claude) == KeyState::NotSet {
+            return Err(SceneGuideError::MissingKey(Provider::Claude));
+        }
+        if let Err(estimate) = self.check_video_budget(project, &[guide_calls()], consent)? {
+            return Err(SceneGuideError::OverBudget(estimate));
+        }
+        let scene = plan.scene(index).map_err(SceneError::from)?;
+        let length_ms = scene.duration().as_millis() as u64;
+        let brief = GuideShotBrief {
+            narration: &scene.text,
+            picture: scene.prompt().as_str(),
+            motion: scene.own_motion_prompt().map(|prompt| prompt.as_str()),
+            camera: scene.camera(),
+            length_ms,
+            shape,
+        };
+        let payload = SceneGuidePayload {
+            project: project.to_string(),
+            plan: plan.id.to_string(),
+            scene: index,
+            renderer: renderer.code().to_owned(),
+            shape: shape.code().to_owned(),
+            length_ms,
+            task: brief.task(),
+        };
+        let job = Job::new(
+            self.profile.id,
+            JobKind::SceneGuide,
+            serde_json::to_string(&payload).expect("a payload serializes"),
+        );
+        Ok(self.jobs.enqueue(job)?)
+    }
+
+    /// Approves scene `index`'s motion guide: its clips may send it.
+    pub fn approve_scene_guide(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<ScenePlan, SceneGuideError> {
+        let mut plan = self.own_plan(project)?;
+        if !plan
+            .scene_mut(index, SystemTime::now())
+            .map_err(SceneError::from)?
+            .approve_motion_guide()
+        {
+            return Err(SceneGuideError::NoGuide);
+        }
+        self.scene_plans.save_scene(&plan, index)?;
+        Ok(plan)
+    }
+
+    /// Removes scene `index`'s motion guide and its files.
+    pub fn remove_scene_guide(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<ScenePlan, SceneGuideError> {
+        let mut plan = self.own_plan(project)?;
+        let removed = plan
+            .scene_mut(index, SystemTime::now())
+            .map_err(SceneError::from)?
+            .remove_motion_guide()
+            .ok_or(SceneGuideError::NoGuide)?;
+        self.scene_plans.save_scene(&plan, index)?;
+        let _ = self.files.remove(project, &removed.file);
+        let _ = self.files.remove(project, &removed.sheet);
+        Ok(plan)
+    }
+}

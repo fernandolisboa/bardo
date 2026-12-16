@@ -514,6 +514,9 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         // 1,600 tokens once Claude scales it) in, a short reply and an
         // instruction and a prompt per option out.
         CostPurpose::SceneChat => tokens(4_500, 700),
+        // A guide of a few shots and shapes, written or checked on its
+        // contact sheet (#625).
+        CostPurpose::MotionGuide => tokens(3_000, 6_000),
         // The guide's excerpts, its map, the places and the situation in,
         // a short answer with a little thought out (Ask Bardo, #421). Its
         // estimate is computed from the request instead: this is only what

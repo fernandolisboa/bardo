@@ -274,10 +274,16 @@ pub enum JobKind {
     /// guide renderer it names: its contact sheet, then the guide as a
     /// silent MP4. Free; starts over on resume.
     MotionGuide,
+    /// Writes a scene's motion guide with the text model, draws it with
+    /// the renderer it names and has the text model check it on its
+    /// contact sheet (#625); the guide then waits for the user's approval.
+    /// Each paid answer is kept before the next step, so a resumed job
+    /// pays for none twice.
+    SceneGuide,
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 57] = [
+    pub const ALL: [JobKind; 58] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -335,6 +341,7 @@ impl JobKind {
         JobKind::MediaDownload,
         JobKind::MediaReview,
         JobKind::MotionGuide,
+        JobKind::SceneGuide,
     ];
 
     /// Stable name stored in the database.
@@ -397,6 +404,7 @@ impl JobKind {
             JobKind::MediaDownload => "media_download",
             JobKind::MediaReview => "media_review",
             JobKind::MotionGuide => "motion_guide",
+            JobKind::SceneGuide => "scene_guide",
         }
     }
 }

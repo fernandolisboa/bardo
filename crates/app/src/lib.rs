@@ -98,6 +98,7 @@ mod render;
 mod research;
 mod retention;
 mod scene_chat;
+mod scene_guides;
 mod scenes;
 mod scheduler;
 mod schedules;
@@ -358,6 +359,7 @@ pub use render::{
 };
 pub use research::{NicheResearchView, NicheResult, NicheRow, ResearchError};
 pub use retention::{CutRetention, DropView, PostedRetention};
+pub use scene_guides::{GuideOffer, GuideUnavailable, SceneGuideError, SceneGuideView};
 pub use scene_chat::{AppliedState, ChatAvailability, ChatLine, SceneChatError, SceneChatView};
 pub use scenes::{SceneError, ScenesView};
 pub use scheduler::{MissedPost, MissedPostError};
@@ -1887,6 +1889,19 @@ impl Bardo {
                         files: Arc::clone(&files),
                         media: Arc::clone(&providers.media),
                         renderers: guide_renderers.clone(),
+                    },
+                    scene_guides: crate::scene_guides::SceneGuideHandler {
+                        owner: profile.id,
+                        plans: Arc::clone(&scene_plans),
+                        files: Arc::clone(&files),
+                        text: Arc::clone(&providers.text),
+                        secrets: Arc::clone(&secrets),
+                        costs: cost_book.clone(),
+                        drawer: crate::motion_guides::MotionGuideHandler {
+                            files: Arc::clone(&files),
+                            media: Arc::clone(&providers.media),
+                            renderers: guide_renderers.clone(),
+                        },
                     },
                     media_review: crate::media_review::MediaReviewHandler {
                         owner: profile.id,

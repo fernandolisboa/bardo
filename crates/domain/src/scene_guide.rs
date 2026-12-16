@@ -103,6 +103,8 @@ impl fmt::Display for ShapeNotDrawn {
     }
 }
 
+impl std::error::Error for ShapeNotDrawn {}
+
 /// Whether `renderer` draws a guide at `shape`.
 pub fn renderer_draws(renderer: GuideRendererId, shape: FrameShape) -> Result<(), ShapeNotDrawn> {
     match (renderer, shape) {

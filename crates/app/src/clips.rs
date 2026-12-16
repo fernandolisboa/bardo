@@ -464,6 +464,21 @@ pub(crate) struct ClipRun {
     /// first frame: the model takes references only without frames.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) opens_as_reference: bool,
+    /// The scene's approved motion guide, handed over with it (#625).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) guide: Option<StagedGuide>,
+    /// Why the scene's motion guide did not go, for the clip's notes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) guide_left: Option<String>,
+}
+
+/// A motion guide handed over with a clip (#625).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct StagedGuide {
+    pub(crate) fingerprint: String,
+    pub(crate) renderer: String,
+    /// The guide as the provider refers to it.
+    pub(crate) staged: String,
 }
 
 /// What [`ClipJob::stage_references`] hands over: the references, the
@@ -528,6 +543,8 @@ impl ClipRun {
         self.references.clear();
         self.left_out.clear();
         self.opens_as_reference = false;
+        self.guide = None;
+        self.guide_left = None;
     }
 
     /// The references sent, by job and name.
@@ -541,11 +558,16 @@ impl ClipRun {
     /// The prompt sent: the scene's, with what each reference defines
     /// (#605).
     fn request_prompt(&self) -> String {
-        bardo_domain::clip_prompt_with_references(
+        let prompt = bardo_domain::clip_prompt_with_references(
             &self.prompt,
             &self.sent_references(),
             self.opens_as_reference,
-        )
+        );
+        match &self.guide {
+            // The guide's line first: the prompt gives way to it (#625).
+            Some(_) => bardo_domain::prompt_with_guide(&prompt, bardo_domain::CLIP_PROMPT_CHARS),
+            None => prompt,
+        }
     }
 
     /// What its references were, for the clip's notes: empty when it had
@@ -556,7 +578,23 @@ impl ClipRun {
             .iter()
             .map(|(name, why)| (name.as_str(), why.as_str()))
             .collect();
-        bardo_domain::reference_notes(&self.sent_references(), self.opens_as_reference, &left)
+        let references =
+            bardo_domain::reference_notes(&self.sent_references(), self.opens_as_reference, &left);
+        let guide = match (&self.guide, &self.guide_left) {
+            (Some(guide), _) => Some(bardo_domain::GuideNote::Sent {
+                fingerprint: guide.fingerprint.clone(),
+                renderer: guide.renderer.clone(),
+            }),
+            (None, Some(why)) => {
+                bardo_domain::GuideLeftOut::from_text(why).map(bardo_domain::GuideNote::LeftOut)
+            }
+            (None, None) => None,
+        };
+        match guide {
+            None => references,
+            Some(note) if references.is_empty() => note.to_string(),
+            Some(note) => format!("{references}; {note}"),
+        }
     }
 }
 
@@ -2127,7 +2165,10 @@ impl ClipJob<'_> {
             first_frame,
             seconds: run.seconds,
             last,
-            guide: None,
+            guide: run
+                .guide
+                .as_ref()
+                .map(|guide| bardo_domain::StagedVideo(guide.staged.clone())),
         };
         self.send(order, generator, key, Ask::Clip(&request), cx)
     }
@@ -2239,6 +2280,8 @@ impl ClipJob<'_> {
                     references: Vec::new(),
                     left_out: Vec::new(),
                     opens_as_reference: false,
+                    guide: None,
+                    guide_left: None,
                 };
                 match self.run_of(order.scene) {
                     Some(run) => {
@@ -2338,6 +2381,8 @@ impl ClipJob<'_> {
                 references: Vec::new(),
                 left_out: Vec::new(),
                 opens_as_reference: false,
+                guide: None,
+                guide_left: None,
             });
             self.save_state(cx)?;
         }
@@ -2525,13 +2570,29 @@ impl ClipJob<'_> {
             generator,
             key,
         );
-        let (references, left_out, opens_as_reference) = match staged_references {
+        let (references, left_out, mut opens_as_reference) = match staged_references {
             Ok(staged) => staged,
             Err(failure) => {
                 read.iter().for_each(|name| self.remove_frame(name));
                 return self.submit_failed(order, failure, cx).map(Err);
             }
         };
+        // The scene's approved motion guide (#625), for a model that takes
+        // reference videos.
+        let exact_frames = start.is_some() || last.is_some();
+        let (guide, guide_left) =
+            match self.stage_guide(scene, &model, exact_frames, generator, key) {
+                Ok(staged) => staged,
+                Err(failure) => {
+                    read.iter().for_each(|name| self.remove_frame(name));
+                    return self.submit_failed(order, failure, cx).map(Err);
+                }
+            };
+        if guide.is_some() && model.references.is_some_and(|limits| !limits.with_frames) {
+            // A model that takes references only without frames opens on
+            // the scene's picture given as the first one.
+            opens_as_reference = true;
+        }
         let prompt = order.prompt(scene);
         let ClipLength { seconds, stretch } = model.durations.fit(scene.duration(), self.stretch);
         let stretch_percent = stretch.map_or(0, StretchLimit::percent);
@@ -2558,6 +2619,8 @@ impl ClipJob<'_> {
             references,
             left_out,
             opens_as_reference,
+            guide,
+            guide_left,
         };
         // The frames of an earlier staging are not sent any more.
         let earlier = self.run_of(order.scene).map(|run| run.frames());
@@ -2671,6 +2734,53 @@ impl ClipJob<'_> {
         }
         let opens_as_reference = choice.opening_as_reference && !staged.is_empty();
         Ok((staged, left_out, opens_as_reference))
+    }
+
+    /// Hands the scene's approved motion guide over (#625), when the model
+    /// takes reference videos of its length and, for a model that takes
+    /// references only without frames, the clip starts and ends on no
+    /// exact frame. Returns it, or why it stays home (`None` for a scene
+    /// without a guide).
+    fn stage_guide(
+        &mut self,
+        scene: &Scene,
+        model: &ClipModel,
+        exact_frames: bool,
+        generator: &Arc<dyn ClipGenerator>,
+        key: &mut ApiKey,
+    ) -> Result<(Option<StagedGuide>, Option<String>), ProviderFailure> {
+        use bardo_domain::GuideLeftOut;
+        let left = |why: GuideLeftOut| Ok((None, Some(why.to_string())));
+        let Some(guide) = scene.motion_guide() else {
+            return Ok((None, None));
+        };
+        if !guide.approved {
+            return left(GuideLeftOut::NotApproved);
+        }
+        let Some(limits) = generator.reference_videos(model.id.model()) else {
+            return left(GuideLeftOut::NotTaken);
+        };
+        if exact_frames && model.references.is_some_and(|limits| !limits.with_frames) {
+            return left(GuideLeftOut::ExactFrames);
+        }
+        if !limits.takes(guide.length_ms) {
+            return left(GuideLeftOut::Length);
+        }
+        let Ok(bytes) = self.handler.files.read(self.project, &guide.file) else {
+            return left(GuideLeftOut::Unreadable);
+        };
+        let video = bardo_domain::ClipVideo { bytes };
+        let handed = self.call(generator, key, |key| {
+            generator.stage_reference_video(key, &video)
+        })?;
+        Ok((
+            Some(StagedGuide {
+                fingerprint: guide.fingerprint(),
+                renderer: guide.renderer.clone(),
+                staged: handed.0,
+            }),
+            None,
+        ))
     }
 
     /// A follow-on's frame could not be read (#446): the scene fails, the
