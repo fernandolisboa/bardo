@@ -4102,7 +4102,7 @@ impl Render for ProjectsScreen {
             return layout::screen(parts, cx);
         }
         if self.list.shown {
-            return self.list_screen(cx);
+            return self.list_screen(window, cx);
         }
         self.read_field_focus(window, cx);
         self.drawn.clear();

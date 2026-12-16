@@ -32,6 +32,15 @@ installer, and its notes there are the section below.
   *about US$ 0,01* keeps one face; columns of figures still line up. A
   high contrast theme draws its figures in the Windows font, as its text.
   Only the terminal themes, monospace throughout, keep a monospace face.
+- **The video list holds its titles** (#640): in Bancada the table's
+  *Video* column takes the room the other two leave, so a title shows
+  whole (on two lines where one does not hold it) and the line under it
+  drops the format to a word (*Short*) before it would be cut; the
+  *Next step* column says the step alone. A posted video shows no line of
+  stages: it says *Posted* and the day its first post went up. In Palco
+  the cards of a row share its width (three in a window 1000 px wide),
+  and a video with no picture yet shows its shape in the project's color
+  with the first letter of its title.
 
 ### Pictures
 

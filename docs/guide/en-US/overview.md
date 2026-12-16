@@ -36,7 +36,7 @@ In a window under 960 px wide the sidebar becomes a column of icons. Point at an
 <a id="miniatures"></a>
 ## Miniatures
 
-A video's **miniature** is a small copy of the picture of its first scene that has one; a picture still waiting for your review does not count. It is never cut to fit: a vertical video's picture stands whole in the middle of the slot. A video with no picture yet shows an empty slot in its shape, with the project's color in a corner. Bardo makes the small copies in the background and keeps them apart from your work: they are not part of a [backup](backup.md) or of a project's package, and Bardo makes them again when they are missing.
+A video's **miniature** is a small copy of the picture of its first scene that has one; a picture still waiting for your review does not count. It is never cut to fit: a vertical video's picture stands whole in the middle of the slot. A video with no picture yet shows an empty slot in its shape, with the project's color in a corner; where the slot is a picture's size (a card, the video the Overview features), the shape is tinted with the project's color and holds the first letter of the title. Bardo makes the small copies in the background and keeps them apart from your work: they are not part of a [backup](backup.md) or of a project's package, and Bardo makes them again when they are missing.
 
 A video already posted on a network is left out. A video whose post waits to go out is still listed, and says it waits.
 

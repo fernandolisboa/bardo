@@ -11,7 +11,7 @@ use gpui_kit::{AnyElement, App, SharedString, div, relative};
 
 use crate::appearance::look;
 use crate::kit::{self, TextRoles as _};
-use crate::layout;
+use crate::layout::{self, common};
 use crate::parts::{FeaturedVideo, StageLine, VideoTable, VideoTile};
 
 /// A quiet caption over a part: the caption's size, as written.
@@ -93,7 +93,11 @@ pub(in crate::layout) fn featured_video(video: FeaturedVideo, cx: &App) -> AnyEl
             h_flex()
                 .gap(t.panel)
                 .items_start()
-                .child(kit::miniature(&video.miniature, slot, cx))
+                .child(if narrow {
+                    kit::miniature(&video.miniature, slot, cx)
+                } else {
+                    kit::picture(&video.miniature, slot, cx)
+                })
                 .child(
                     v_flex()
                         .flex_1()
@@ -146,22 +150,16 @@ pub(in crate::layout) fn video_table(table: VideoTable, cx: &App) -> AnyElement 
 
 fn video_row(tile: VideoTile, slot: f32, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
-    let on_click = tile.on_click;
+    let on_click = tile.on_click.clone();
     let narrow = layout::window_class(cx) == WindowClass::Narrow;
-    let facts = SharedString::from(
-        tile.facts
-            .iter()
-            .map(|fact| fact.value.as_ref())
-            .collect::<Vec<_>>()
-            .join(" · "),
-    );
-    // Where it stands: its stage in words, and what it waits on.
-    let stands = tile
-        .state
+    let facts = common::video_facts(&tile, || div().text_caption().text_color(t.text2));
+    // Where it stands: its stage in words (or that it is posted, and
+    // since when), and what it waits on.
+    let stands = common::video_stands_of(&tile.state, &tile.since)
         .into_iter()
         .chain(tile.waiting)
         .collect::<Vec<_>>()
-        .join(" · ");
+        .join(kit::SEPARATOR);
     h_flex()
         .id(tile.id)
         .min_h(t.row_miniature)
@@ -180,26 +178,24 @@ fn video_row(tile: VideoTile, slot: f32, cx: &App) -> AnyElement {
                 .min_w_0()
                 .gap(kit::scaled(2.))
                 .child(
+                    // The title whole, on two lines where one does not
+                    // hold it; its chips go under it before it is cut.
                     h_flex()
-                        .gap_2()
+                        .gap_x_2()
+                        .flex_wrap()
                         .min_w_0()
                         .child(
                             div()
                                 .min_w_0()
-                                .truncate()
+                                .line_clamp(2)
+                                .text_ellipsis()
                                 .text_heading()
                                 .font_semibold()
                                 .child(tile.title),
                         )
                         .children(tile.chips),
                 )
-                .child(
-                    div()
-                        .text_caption()
-                        .text_color(t.text2)
-                        .truncate()
-                        .child(facts),
-                )
+                .child(facts)
                 .children(
                     tile.stages
                         .as_ref()

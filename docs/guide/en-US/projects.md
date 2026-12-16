@@ -13,7 +13,7 @@ A video project is one video on its way from an approved idea to a published pos
 <a id="list"></a>
 ## The list of videos
 
-Videos starts on the list: every video of the open project, across its channels, newest first. Each row has the video's [miniature](overview.md#miniatures), its title, channel and format (an ad and a concept say so with a mark), a line of its stages with a few words on the one that waits, and its next step. A click on a row opens the video where you left it; the button on the row, **Continue** or **Open**, goes straight to the stage of its next step, with what a paid step would cost beside it. A video already posted says **Posted**.
+Videos starts on the list: every video of the open project, across its channels, newest first. Each row has the video's [miniature](overview.md#miniatures), its title, channel and format (an ad and a concept say so with a mark), a line of its stages with a few words on the one that waits, and its next step. A click on a row opens the video where you left it; the button on the row, **Continue** or **Open**, goes straight to the stage of its next step, with what a paid step would cost beside it. A video already posted shows no line of stages: it says **Posted**, and the day its first post went up.
 
 The rows show at once, and each row's stages and miniature fill in as Bardo reads them, so a long list scrolls while they arrive. **Show archived**, in the **⋯** menu, lists the archived videos instead.
 

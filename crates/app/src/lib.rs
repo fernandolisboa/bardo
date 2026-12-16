@@ -314,7 +314,7 @@ pub use openai_route::ChatGptPlanWriter;
 pub use originality::ReuseNotice;
 pub use overview::{
     IdeasWaiting, NavCounts, NextAction, NextStep, OverviewView, Posts, StepEstimates, StepKind,
-    StepRank, VideoInProgress, VideoListed, VideoProgress, next_step,
+    StepRank, VideoInProgress, VideoListed, VideoProgress, VideoStanding, next_step,
 };
 pub use packages::{
     FolderOpened, OpenFolderError, PackageChoice, PackageOffer, PackageProblem, package_text,

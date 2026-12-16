@@ -3,21 +3,26 @@
 //! what moves it on, and a list of videos as a table with a miniature per
 //! row.
 
-use bardo_app::WindowClass;
+use bardo_app::{StageState, TextRole, WindowClass};
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, SharedString, div, relative};
+use gpui_kit::{AnyElement, App, FontWeight, Pixels, SharedString, Window, div, relative};
 
 use crate::appearance::look;
 use crate::kit::{self, TextRoles as _};
-use crate::layout;
+use crate::layout::{self, common};
 use crate::parts::{FeaturedVideo, VideoTable, VideoTile};
 
-/// The columns of a table of videos after the video's own, in px at 100%
-/// interface size: where it stands, and its next step.
-const STAGE_COLUMN: f32 = 200.;
-const NEXT_COLUMN: f32 = 232.;
+/// The stage's column of a table of videos, in px at 100% interface
+/// size: as wide as the widest state said under a line of stages, no
+/// narrower than a line of nine segments reads and no wider than the
+/// column was before it was measured (#640).
+const STAGE_LEAST: f32 = 140.;
+const STAGE_MOST: f32 = 200.;
+/// The next step's column: a step in a few lines of caption over its
+/// button, with its estimate beside it.
+const NEXT_COLUMN: f32 = 196.;
 
 /// A small caption over a part, as the navigation's: semibold, quiet, in
 /// capitals.
@@ -73,7 +78,11 @@ pub(in crate::layout) fn featured_video(video: FeaturedVideo, cx: &App) -> AnyEl
             h_flex()
                 .gap(t.panel)
                 .items_start()
-                .child(kit::miniature(&video.miniature, slot, cx))
+                .child(if narrow {
+                    kit::miniature(&video.miniature, slot, cx)
+                } else {
+                    kit::picture(&video.miniature, slot, cx)
+                })
                 .child(
                     v_flex()
                         .flex_1()
@@ -105,13 +114,20 @@ pub(in crate::layout) fn featured_video(video: FeaturedVideo, cx: &App) -> AnyEl
 }
 
 /// A list of videos as a table in a panel: a caption row, then a row per
-/// video at the density's height for a row with a miniature. In a narrow
-/// window the stage's column gives way; the stage stays said under the
-/// title.
-pub(in crate::layout) fn video_table(table: VideoTable, cx: &App) -> AnyElement {
+/// video at the density's height for a row with a miniature. The video's
+/// column takes the room the other two leave: the stage's is as wide as
+/// what its rows say, the next step's holds a step in two lines. In a
+/// narrow window the stage's column gives way; the stage stays said
+/// under the title.
+pub(in crate::layout) fn video_table(
+    table: VideoTable,
+    window: &mut Window,
+    cx: &App,
+) -> AnyElement {
     let t = &look(cx).tokens;
     let narrow = layout::window_class(cx) == WindowClass::Narrow;
     let slot = t.miniatures.in_row(t.row_miniature_px);
+    let stage_column = stage_column(&table.tiles, window, cx);
     let [video, stage, next] = table.headings;
     let captions = h_flex()
         .px(t.panel)
@@ -119,12 +135,7 @@ pub(in crate::layout) fn video_table(table: VideoTable, cx: &App) -> AnyElement 
         .gap_3()
         .child(div().flex_1().min_w_0().child(caption(&video, cx)))
         .when(!narrow, |row| {
-            row.child(
-                div()
-                    .flex_none()
-                    .w(kit::scaled(STAGE_COLUMN))
-                    .child(caption(&stage, cx)),
-            )
+            row.child(div().flex_none().w(stage_column).child(caption(&stage, cx)))
         })
         .child(
             div()
@@ -140,30 +151,105 @@ pub(in crate::layout) fn video_table(table: VideoTable, cx: &App) -> AnyElement 
             table
                 .tiles
                 .into_iter()
-                .map(|tile| video_row(tile, slot, narrow, cx)),
+                .map(|tile| video_row(tile, slot, stage_column, narrow, cx)),
         )
         .into_any_element()
 }
 
-fn video_row(tile: VideoTile, slot: f32, narrow: bool, cx: &App) -> AnyElement {
+/// How wide the stage's column is, in px on screen: what its widest row
+/// says, between [`STAGE_LEAST`] and [`STAGE_MOST`]. Flex cannot share a
+/// width across rows, so it is measured.
+fn stage_column(tiles: &[VideoTile], window: &mut Window, cx: &App) -> Pixels {
+    let mark = kit::scaled_px(POSTED_MARK);
+    tiles
+        .iter()
+        .flat_map(|tile| {
+            // A posted row leads its state with a mark.
+            let lead = if tile.stages.is_none() {
+                mark
+            } else {
+                Pixels::ZERO
+            };
+            [
+                (tile.state.as_ref(), lead),
+                (tile.since.as_ref(), Pixels::ZERO),
+            ]
+        })
+        .filter_map(|(text, lead)| Some((text?, lead)))
+        .map(|(text, lead)| {
+            lead + kit::text_width(
+                text,
+                TextRole::Caption,
+                FontWeight::NORMAL,
+                None,
+                window,
+                cx,
+            )
+        })
+        .fold(kit::scaled_px(STAGE_LEAST), Pixels::max)
+        .min(kit::scaled_px(STAGE_MOST))
+}
+
+/// The room a posted row's mark takes before its state: the mark and
+/// the gap after it.
+const POSTED_MARK: f32 = 20.;
+
+/// A caption's line of a row, quiet, that shortens where it runs past
+/// its column.
+fn quiet(text: SharedString, cx: &App) -> gpui_kit::Div {
+    div()
+        .text_caption()
+        .text_color(look(cx).tokens.text2)
+        .truncate()
+        .child(text)
+}
+
+/// Where a row's video stands, in the stage's column: its stages as a
+/// line with the stage of its next step said under it; for a posted
+/// video no line, that it is posted, after the mark of a stage done,
+/// and the day under it.
+fn stands(tile: &VideoTile, cx: &App) -> gpui_kit::Div {
     let t = &look(cx).tokens;
-    let on_click = tile.on_click;
-    let stage = tile.stages.as_ref().map(|stages| {
-        v_flex()
+    let Some(stages) = &tile.stages else {
+        return v_flex()
             .gap_1()
-            .child(kit::stage_segments(stages, false, cx))
             .children(tile.state.clone().map(|state| {
-                div()
-                    .text_caption()
-                    .text_color(t.text2)
-                    .truncate()
-                    .child(state)
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::stage_mark(StageState::Done))
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(t.text)
+                            .truncate()
+                            .child(state),
+                    )
             }))
-    });
+            .children(tile.since.clone().map(|since| quiet(since, cx)));
+    };
+    v_flex()
+        .gap_1()
+        .child(kit::stage_segments(stages, false, cx))
+        .children(tile.state.clone().map(|state| quiet(state, cx)))
+}
+
+fn video_row(
+    tile: VideoTile,
+    slot: f32,
+    stage_column: Pixels,
+    narrow: bool,
+    cx: &App,
+) -> AnyElement {
+    let t = &look(cx).tokens;
+    let on_click = tile.on_click.clone();
+    let facts = common::video_facts(&tile, || div().text_body().text_color(t.text2));
+    let stands = stands(&tile, cx);
     h_flex()
         .id(tile.id)
         .min_h(t.row_miniature)
         .px(t.panel)
+        .py_1()
         .gap_3()
         .items_center()
         .border_t(t.border_width)
@@ -177,13 +263,17 @@ fn video_row(tile: VideoTile, slot: f32, narrow: bool, cx: &App) -> AnyElement {
                 .flex_1()
                 .min_w_0()
                 .child(
+                    // The title whole, on two lines where one does not
+                    // hold it; its chips go under it before it is cut.
                     h_flex()
-                        .gap_2()
+                        .gap_x_2()
+                        .flex_wrap()
                         .min_w_0()
                         .child(
                             div()
                                 .min_w_0()
-                                .truncate()
+                                .line_clamp(2)
+                                .text_ellipsis()
                                 .text_body()
                                 .font_semibold()
                                 .child(tile.title),
@@ -191,37 +281,23 @@ fn video_row(tile: VideoTile, slot: f32, narrow: bool, cx: &App) -> AnyElement {
                         .children(tile.chips),
                 )
                 // The facts on one line: a row keeps its height.
-                .child(
-                    div()
-                        .text_body()
-                        .text_color(t.text2)
-                        .truncate()
-                        .child(SharedString::from(
-                            tile.facts
-                                .iter()
-                                .map(|fact| fact.value.as_ref())
-                                .collect::<Vec<_>>()
-                                .join(" · "),
-                        )),
-                )
+                .child(facts)
                 // In a narrow window the stage has no column: said here.
                 .when(narrow, |video| {
-                    video.children(tile.state.map(|state| {
-                        div()
-                            .text_caption()
-                            .text_color(t.text2)
-                            .truncate()
-                            .child(state)
-                    }))
+                    // A posted video's day goes under *Posted* where the
+                    // line does not hold both: never a stump of a date.
+                    video.children(common::video_stands_of(&tile.state, &tile.since).map(
+                        |stands| {
+                            div()
+                                .text_caption()
+                                .text_color(t.text2)
+                                .child(kit::dotted(stands))
+                        },
+                    ))
                 }),
         )
         .when(!narrow, |row| {
-            row.child(
-                div()
-                    .flex_none()
-                    .w(kit::scaled(STAGE_COLUMN))
-                    .children(stage),
-            )
+            row.child(div().flex_none().w(stage_column).child(stands))
         })
         .child(
             v_flex()
@@ -229,13 +305,15 @@ fn video_row(tile: VideoTile, slot: f32, narrow: bool, cx: &App) -> AnyElement {
                 .w(kit::scaled(NEXT_COLUMN))
                 .gap_1()
                 .items_start()
-                .children(tile.waiting.map(|waiting| {
+                // The step alone: the column's heading says what it is.
+                .children(tile.step.map(|step| {
                     div()
                         .w_full()
                         .text_caption()
                         .text_color(t.text2)
-                        .truncate()
-                        .child(waiting)
+                        .line_clamp(3)
+                        .text_ellipsis()
+                        .child(step)
                 }))
                 .children(tile.next.map(|action| kit::action(&action, cx))),
         )
