@@ -215,7 +215,11 @@ fn video_row(tile: VideoTile, slot: f32, cx: &App) -> AnyElement {
             div().flex_none().child(if narrow {
                 // Its icon alone says "go to it", never the kit's plus,
                 // which reads as "add" (#652).
-                action.icon.get_or_insert(IconName::ArrowRight);
+                // An action that keeps its whole form (an estimate, a
+                // reason it cannot run) keeps it as wide rows draw it.
+                if action.disabled.is_none() && action.estimate.is_none() {
+                    action.icon.get_or_insert(IconName::ArrowRight);
+                }
                 kit::action_icon(&action, cx)
             } else {
                 kit::action(&action, cx).into_any_element()

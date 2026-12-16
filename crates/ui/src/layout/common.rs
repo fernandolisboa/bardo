@@ -1672,6 +1672,8 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
 /// The least a figure's card is given: two of them share the detail
 /// column beside a list at 1000 px, four the width of a page (#641).
 const FIGURE_AT_LEAST: f32 = 168.;
+/// The gap between the figures' cards, across and down.
+const FIGURE_GAP: f32 = 12.;
 
 /// The page's figures as a grid of cards (#641): four across where the
 /// room holds them, two by two beside a list, one under the other in the
@@ -1679,7 +1681,7 @@ const FIGURE_AT_LEAST: f32 = 168.;
 /// and leaves the fourth alone; every card in a row is as wide as the
 /// others. A figure with nothing to show ("—") is one cell like the rest.
 pub(super) fn figures(summary: Vec<Figure>, cx: &App) -> AnyElement {
-    let gap = kit::scaled(12.);
+    let gap = kit::scaled(FIGURE_GAP);
     let mut cards = summary.into_iter().map(|figure| figure_card(figure, cx));
     let mut pairs = Vec::new();
     loop {
@@ -1696,7 +1698,7 @@ pub(super) fn figures(summary: Vec<Figure>, cx: &App) -> AnyElement {
                 .flex_wrap()
                 .items_stretch()
                 .gap(gap)
-                .flex_basis(kit::scaled(FIGURE_AT_LEAST * n + 12. * (n - 1.)))
+                .flex_basis(kit::scaled(FIGURE_AT_LEAST * n + FIGURE_GAP * (n - 1.)))
                 .flex_grow(n)
                 .min_w(kit::scaled(FIGURE_AT_LEAST))
                 .children(pair),

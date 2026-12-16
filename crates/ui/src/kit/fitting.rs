@@ -113,7 +113,7 @@ impl Element for Fitting {
         style.min_size.width = px(0.).into();
         let layout = window.request_measured_layout(style, move |known, available, _, _| {
             let widths: Vec<Pixels> = needs.iter().map(|need| need.width).collect();
-            let height = needs
+            let tallest = needs
                 .iter()
                 .map(|need| need.height)
                 .fold(px(0.), Pixels::max);
@@ -125,6 +125,13 @@ impl Element for Fitting {
                 AvailableSpace::MinContent => px(0.),
                 AvailableSpace::MaxContent => widths.first().copied().unwrap_or(px(0.)),
             });
+            // As tall as the form that shows whole in that width (a figure
+            // a size down is shorter); the tallest while none does, since
+            // the last, held to the room, may take more lines (#641).
+            let height = widths
+                .iter()
+                .position(|need| shows_in(*need, width))
+                .map_or(tallest, |ix| needs[ix].height);
             size(width, height)
         });
         (layout, ())
