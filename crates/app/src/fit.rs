@@ -198,11 +198,71 @@ pub fn fit_toolbar(room: f32, start: f32, end: ToolbarNeeds, gap: f32) -> Toolba
     .map_or(ToolbarForm::Cut, |(form, _)| form)
 }
 
+/// How a toolbar lays out in its room (#637): the form its end takes
+/// and the lines it takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ToolbarFit {
+    pub form: ToolbarForm,
+    /// One, or two: the controls on the first line and the facts and
+    /// actions on the second.
+    pub lines: usize,
+    /// The controls in their shorter form (a view switch as one button
+    /// with a menu).
+    pub shorter: bool,
+}
+
+/// Fits a toolbar into `room` as [`fit_toolbar`] does while its end fits
+/// beside its controls, at least as icons with the leading action whole.
+/// Shorter than that, the controls take their shorter form (`shorter` is
+/// what they then need; the same as `start` when they have none), and
+/// only when that does not hold the end either, the toolbar takes a
+/// second line rather than cut its actions (#637): the controls on the
+/// first (shorter too when even they alone do not fit), and the end in
+/// the widest form the second holds. A toolbar with no controls keeps
+/// one line.
+pub fn fit_toolbar_lines(
+    room: f32,
+    start: f32,
+    shorter: f32,
+    end: ToolbarNeeds,
+    gap: f32,
+) -> ToolbarFit {
+    let form = fit_toolbar(room, start, end, gap);
+    if form != ToolbarForm::Cut || start <= 0. {
+        return ToolbarFit {
+            form,
+            lines: 1,
+            shorter: false,
+        };
+    }
+    if shorter < start {
+        let form = fit_toolbar(room, shorter, end, gap);
+        if form != ToolbarForm::Cut {
+            return ToolbarFit {
+                form,
+                lines: 1,
+                shorter: true,
+            };
+        }
+    }
+    ToolbarFit {
+        form: fit_toolbar(room, 0., end, gap),
+        lines: 2,
+        shorter: start > room && shorter < start,
+    }
+}
+
 /// A stage strip and a toolbar on one row (#405): the forms each takes.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StripRow {
     pub stages: Vec<StageForm>,
     pub tools: ToolbarForm,
+    /// One when the strip and the toolbar share the row; more when the
+    /// toolbar takes the line under the strip (and, with no room for its
+    /// end beside its controls, one more) (#637).
+    pub lines: usize,
+    /// The toolbar's controls in their shorter form.
+    pub shorter: bool,
 }
 
 /// Fits a video's stage strip and the stage's toolbar into one row
@@ -213,12 +273,65 @@ pub struct StripRow {
 /// then the leading action's estimate; and only then the stages' names,
 /// the farthest from the stage on screen first ([`fit_strip`]). A
 /// stage's name is how the user finds the way, and an action's name
-/// stays in its icon's tooltip.
+/// stays in its icon's tooltip. When even every stage as its mark and
+/// the barest toolbar do not fit, the toolbar's controls take their
+/// shorter form (`shorter`, the same as `start` when they have none);
+/// when that does not fit either, the toolbar goes to a line of its own
+/// under the strip ([`fit_toolbar_lines`]), so its leading action is
+/// never cut (#637).
 #[expect(
     clippy::too_many_arguments,
     reason = "what each of the two lines needs, measured by the interface"
 )]
 pub fn fit_strip_row(
+    room: f32,
+    stages: &[StageNeeds],
+    current: usize,
+    strip_gap: f32,
+    start: f32,
+    shorter: f32,
+    end: ToolbarNeeds,
+    gap: f32,
+    between: f32,
+) -> StripRow {
+    let gaps = strip_gap * stages.len().saturating_sub(1) as f32;
+    let marks = stages.iter().map(|stage| stage.mark).sum::<f32>() + gaps;
+    let has_tools = start > 0. || end.icons > 0.;
+    let one_row = |start: f32| {
+        let joined = start
+            + end.icons
+            + if start > 0. && end.icons > 0. {
+                gap
+            } else {
+                0.
+            };
+        marks <= room - joined - between
+    };
+    if !has_tools || one_row(start) {
+        return strip_row_of(room, stages, current, strip_gap, start, end, gap, between);
+    }
+    if shorter < start && one_row(shorter) {
+        return StripRow {
+            shorter: true,
+            ..strip_row_of(room, stages, current, strip_gap, shorter, end, gap, between)
+        };
+    }
+    let tools = fit_toolbar_lines(room, start, shorter, end, gap);
+    StripRow {
+        stages: fit_strip(room, stages, current, strip_gap),
+        tools: tools.form,
+        lines: 1 + tools.lines,
+        shorter: tools.shorter,
+    }
+}
+
+/// [`fit_strip_row`] for a row whose toolbar's controls need `start`,
+/// once the marks and the barest toolbar fit in it.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "what each of the two lines needs, measured by the interface"
+)]
+fn strip_row_of(
     room: f32,
     stages: &[StageNeeds],
     current: usize,
@@ -243,6 +356,8 @@ pub fn fit_strip_row(
     let row = |tools: ToolbarForm| StripRow {
         stages: fit_strip(strip_room(tools).max(0.), stages, current, strip_gap),
         tools,
+        lines: 1,
+        shorter: false,
     };
     if let Some(tools) = [ToolbarForm::Whole, ToolbarForm::Actions]
         .into_iter()
@@ -520,6 +635,99 @@ mod tests {
         assert_eq!(fit_toolbar(0., 200., END, GAP), ToolbarForm::Cut);
     }
 
+    /// Issue #637: the leading action is never cut by its bar.
+    #[test]
+    fn a_toolbar_too_short_for_its_icons_takes_a_second_line() {
+        // 200 + 8 + 120 = 328 holds the controls and the icons.
+        assert_eq!(
+            fit_toolbar_lines(328., 200., 200., END, GAP),
+            ToolbarFit {
+                form: ToolbarForm::Icons,
+                lines: 1,
+                shorter: false
+            }
+        );
+        // One px less: the end leaves for a line of its own, and there
+        // it has the whole room, so it shows as much as that holds.
+        assert_eq!(
+            fit_toolbar_lines(327., 200., 200., END, GAP),
+            ToolbarFit {
+                form: ToolbarForm::Actions,
+                lines: 2,
+                shorter: false
+            }
+        );
+        assert_eq!(
+            fit_toolbar_lines(230., 200., 200., END, GAP),
+            ToolbarFit {
+                form: ToolbarForm::Lead,
+                lines: 2,
+                shorter: false
+            }
+        );
+        assert_eq!(
+            fit_toolbar_lines(120., 200., 200., END, GAP),
+            ToolbarFit {
+                form: ToolbarForm::Icons,
+                lines: 2,
+                shorter: false
+            }
+        );
+        // Under the icons themselves the window is narrower than any of
+        // Bardo's: the second line is cut.
+        assert_eq!(
+            fit_toolbar_lines(119., 200., 200., END, GAP).form,
+            ToolbarForm::Cut
+        );
+    }
+
+    /// Issue #637: shorter controls (a view switch as a menu) keep the
+    /// toolbar to one line before it takes a second.
+    #[test]
+    fn a_toolbars_controls_shorten_before_it_takes_a_second_line() {
+        // 200 + 8 + 120 do not fit 327; 120 + 8 + 120 do.
+        assert_eq!(
+            fit_toolbar_lines(327., 200., 120., END, GAP),
+            ToolbarFit {
+                form: ToolbarForm::Icons,
+                lines: 1,
+                shorter: true
+            }
+        );
+        // The shorter controls are not enough: a second line, the
+        // controls whole on the first.
+        assert_eq!(
+            fit_toolbar_lines(247., 200., 120., END, GAP),
+            ToolbarFit {
+                form: ToolbarForm::Lead,
+                lines: 2,
+                shorter: false
+            }
+        );
+        // Controls wider than the room itself shorten on their line.
+        assert!(fit_toolbar_lines(150., 200., 120., END, GAP).shorter);
+        // With room, the controls stay whole.
+        assert!(!fit_toolbar_lines(328., 200., 120., END, GAP).shorter);
+    }
+
+    #[test]
+    fn a_toolbar_with_room_keeps_one_line_in_the_form_it_fits() {
+        for room in [700., 607., 507., 427.] {
+            let fit = fit_toolbar_lines(room, 200., 200., END, GAP);
+            assert_eq!(fit.lines, 1);
+            assert_eq!(fit.form, fit_toolbar(room, 200., END, GAP));
+        }
+        // With no controls there is nothing to leave a line to.
+        assert_eq!(
+            fit_toolbar_lines(100., 0., 0., END, GAP),
+            ToolbarFit {
+                form: ToolbarForm::Cut,
+                lines: 1,
+                shorter: false
+            }
+        );
+    }
+
     #[test]
     fn a_toolbar_without_controls_gives_its_whole_line_to_the_end() {
         assert_eq!(fit_toolbar(400., 0., END, GAP), ToolbarForm::Whole);
@@ -584,7 +792,7 @@ mod tests {
     fn strip_row(room: f32) -> StripRow {
         // The controls need 150, the gaps are 8, and 16 stay free
         // between the strip and the toolbar.
-        fit_strip_row(room, &row_stages(), 2, 2., 150., ROW_TOOLS, 8., 16.)
+        fit_strip_row(room, &row_stages(), 2, 2., 150., 150., ROW_TOOLS, 8., 16.)
     }
 
     /// Issue #405: Palco's toolbar stands in the stage strip's row.
@@ -635,9 +843,53 @@ mod tests {
     }
 
     #[test]
-    fn a_row_with_no_room_keeps_every_mark_and_the_bare_toolbar() {
-        let row = strip_row(200.);
+    fn a_row_with_room_for_every_mark_and_the_bare_toolbar_is_one_line() {
+        // 7 × 36 + 12 = 264 for the marks, 150 + 8 + 80 for the
+        // toolbar, 16 between.
+        let row = strip_row(264. + 238. + 16.);
+        assert_eq!(row.lines, 1);
         assert_eq!(row.tools, ToolbarForm::Icons);
+        assert_eq!(row.stages, vec![StageForm::Mark; 7]);
+    }
+
+    #[test]
+    fn a_row_with_shorter_controls_keeps_the_toolbar_in_the_strips_row() {
+        // The marks (264), 16 between, shorter controls (90) and the
+        // icons (80) with their gap: 458.
+        let row = fit_strip_row(458., &row_stages(), 2, 2., 150., 90., ROW_TOOLS, 8., 16.);
+        assert_eq!(row.lines, 1);
+        assert!(row.shorter);
+        assert_eq!(row.tools, ToolbarForm::Icons);
+        // Whole controls when they fit.
+        let row = fit_strip_row(518., &row_stages(), 2, 2., 150., 90., ROW_TOOLS, 8., 16.);
+        assert_eq!((row.lines, row.shorter), (1, false));
+        // Too short even for the shorter controls: a line of its own.
+        let row = fit_strip_row(457., &row_stages(), 2, 2., 150., 90., ROW_TOOLS, 8., 16.);
+        assert_eq!(row.lines, 2);
+    }
+
+    /// Issue #637: in Palco the leading action was cut by the row.
+    #[test]
+    fn a_row_too_short_for_the_marks_and_the_toolbar_puts_the_toolbar_under_the_strip() {
+        let row = strip_row(264. + 238. + 15.);
+        assert_eq!(row.lines, 2);
+        // The strip has the row to itself again: the stage on screen has
+        // its name back, and only the two farthest are their marks.
+        assert_eq!(row.stages[2], StageForm::Named);
+        assert_eq!(
+            row.stages
+                .iter()
+                .filter(|form| **form == StageForm::Mark)
+                .count(),
+            2
+        );
+        // The toolbar has the whole line under it: 150 + 8 + 300.
+        assert_eq!(row.tools, ToolbarForm::Whole);
+        // In less room than the controls and the icons need, the
+        // toolbar's end takes one more line.
+        let row = strip_row(200.);
+        assert_eq!(row.lines, 3);
+        assert_eq!(row.tools, ToolbarForm::Actions);
         assert_eq!(row.stages, vec![StageForm::Mark; 7]);
         // A toolbar with nothing in it leaves the strip the whole row.
         let none = ToolbarNeeds {
@@ -646,7 +898,7 @@ mod tests {
             lead: 0.,
             icons: 0.,
         };
-        let row = fit_strip_row(852., &row_stages(), 0, 2., 0., none, 8., 0.);
+        let row = fit_strip_row(852., &row_stages(), 0, 2., 0., 0., none, 8., 0.);
         assert_eq!(row.stages, vec![StageForm::Whole; 7]);
     }
 }

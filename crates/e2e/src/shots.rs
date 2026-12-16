@@ -63,6 +63,9 @@ struct Shot {
     /// How short the shot's interface style lets the title be cut in
     /// this window.
     title_at_least: u32,
+    /// A toolbar cut its end, so its leading action did not show whole
+    /// (#637).
+    toolbar_cut: bool,
 }
 
 /// A bar as a shot saw it.
@@ -149,6 +152,7 @@ impl Shot {
                 .as_u64()
                 .and_then(|floor| u32::try_from(floor).ok())
                 .unwrap_or(TITLE_AT_LEAST),
+            toolbar_cut: value["toolbar_cut"].as_bool().unwrap_or_default(),
         })
     }
 
@@ -327,7 +331,12 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
     let mut wrapped = Vec::new();
     let mut low_collection = Vec::new();
     let mut crowded_header = Vec::new();
+    // A toolbar's leading action is never cut by its bar (#637).
+    let mut cut_toolbar = Vec::new();
     for (shot, _) in &shots {
+        if shot.toolbar_cut {
+            cut_toolbar.push(json!(shot.name));
+        }
         for bar in shot.wrapped() {
             wrapped.push(json!({ "shot": shot.name, "bar": bar }));
         }
@@ -397,6 +406,7 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
         "wide_navigation": wide_navigation,
         "wrapped": wrapped,
         "crowded_header": crowded_header,
+        "cut_toolbar": cut_toolbar,
         "low_collection": low_collection,
         "alike": alike,
         "same_in_both_languages": same_in_both_languages,
@@ -442,6 +452,7 @@ mod tests {
             start: Some(168),
             header_title: Some((160, 312)),
             title_at_least: TITLE_AT_LEAST,
+            toolbar_cut: false,
         }
     }
 
@@ -496,6 +507,39 @@ mod tests {
         // The editor has no header to crowd.
         seen.header_title = None;
         assert_eq!(seen.crowded_header(), None);
+    }
+
+    /// Issue #637: a shot whose toolbar cut its leading action says so.
+    #[test]
+    fn a_shot_reads_whether_a_toolbar_cut_its_end() {
+        let dir = std::env::temp_dir().join(format!("bardo-shot-cut-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let json = |cut: Option<bool>| {
+            let mut value = json!({
+                "name": "palco-phosphor-pt-BR-1000x700-videos-clips",
+                "style": "palco",
+                "theme": "phosphor",
+                "language": "pt-BR",
+                "place": "videos-clips",
+                "width": 1000,
+                "height": 700,
+                "measure": 1000,
+                "interface_shown": "100",
+                "interface_seen": "100",
+                "grounds": ["#0A0F0A"],
+            });
+            if let Some(cut) = cut {
+                value["toolbar_cut"] = json!(cut);
+            }
+            let path = dir.join("shot.json");
+            std::fs::write(&path, value.to_string()).unwrap();
+            Shot::read(&path).unwrap().toolbar_cut
+        };
+        assert!(json(Some(true)));
+        assert!(!json(Some(false)));
+        // A shot recorded before the walk said it cut nothing.
+        assert!(!json(None));
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

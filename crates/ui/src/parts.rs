@@ -265,6 +265,11 @@ impl ScreenParts {
 pub struct Toolbar {
     /// The filter, the view switch, and marks about the whole collection.
     pub controls: Vec<AnyElement>,
+    /// The shorter form of a control, by its index in `controls`: what a
+    /// toolbar too short for its controls and its barest end shows in its
+    /// place before it takes a second line (#637), such as a view switch
+    /// as one button with a menu.
+    pub shorter: Vec<(usize, AnyElement)>,
     pub facts: Vec<Fact>,
     pub actions: Vec<Action>,
     /// What the actions do, behind an info mark after them.

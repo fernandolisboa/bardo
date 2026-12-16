@@ -1,7 +1,8 @@
 //! Pieces that keep a row inside the card or column that holds it
 //! (issue #636): a control and its info mark that move together, and the
 //! width a text draws at, for a table's column that must hold its widest
-//! cell in every row.
+//! cell in every row; and buttons side by side that go one under the
+//! other when the column does not hold them (#637).
 
 use bardo_app::TextRole;
 use gpui_kit::component::button::Button;
@@ -23,6 +24,14 @@ pub fn with_mark(control: Button, mark: impl IntoElement) -> Div {
         .max_w_full()
         .child(div().flex().min_w_0().child(control.max_w_full()))
         .child(div().flex_none().child(mark))
+}
+
+/// Buttons side by side, that go one under the other when the column
+/// does not hold them side by side (#637): a decision's two (*Use the new
+/// picture*, *Keep the current one*) in a narrow inspector.
+/// The buttons go in as its children.
+pub fn buttons() -> Div {
+    h_flex().flex_wrap().gap_2().items_center().min_w_0()
 }
 
 /// How wide `text` draws at `role` and `weight`, in px on screen, in

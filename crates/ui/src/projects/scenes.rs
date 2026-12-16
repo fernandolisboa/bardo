@@ -487,11 +487,11 @@ impl ProjectsScreen {
             // narrow for the gallery the table shows, and the gallery's
             // segment says so.
             let shown = crate::layout::scenes_form(cx);
-            let switch = kit::segmented(
-                "scenes-view",
-                // Each view as its icon, named in its tooltip: the
-                // toolbar keeps to one line beside the inspector (#399).
-                ScenesForm::ALL.iter().map(|form| {
+            // Each view as its icon, named in its tooltip: the toolbar
+            // keeps to one line beside the inspector (#399).
+            let views: Vec<kit::Segment> = ScenesForm::ALL
+                .iter()
+                .map(|form| {
                     let off = crate::layout::form_gives_way(*form, cx);
                     let name = if off {
                         bardo
@@ -516,15 +516,27 @@ impl ProjectsScreen {
                             ScenesForm::Reading => Lucide::TextAlignStart,
                         })
                         .disabled(off)
-                }),
-                ScenesForm::ALL.iter().position(|form| *form == shown),
+                })
+                .collect();
+            let picked = ScenesForm::ALL.iter().position(|form| *form == shown);
+            let pick = || {
                 cx.listener(|this, index: &usize, _, cx| {
                     if let Some(form) = ScenesForm::ALL.get(*index) {
                         this.set_scenes_view(form.view(), cx);
                     }
-                }),
-                cx,
-            );
+                })
+            };
+            let switch = kit::segmented("scenes-view", views.clone(), picked, pick(), cx);
+            // Where the toolbar is too short for the switch and its
+            // actions, one button with the views in its menu (#637).
+            tools.shorter.push((
+                tools.controls.len(),
+                kit::anchor(
+                    TourAnchor::Control(Control::ScenesViewSwitch),
+                    kit::segmented_menu("scenes-view-menu", views, picked, pick()),
+                )
+                .into_any_element(),
+            ));
             tools.controls.push(
                 kit::anchor(TourAnchor::Control(Control::ScenesViewSwitch), switch)
                     .into_any_element(),
@@ -1774,8 +1786,7 @@ impl ProjectsScreen {
                             .child(pictured(Text::SceneNewImage, Some(pending))),
                     )
                     .body(
-                        h_flex()
-                            .gap_2()
+                        kit::buttons()
                             .child(
                                 kit::button(
                                     ("accept-scene-image", index),
@@ -4095,8 +4106,7 @@ impl ProjectsScreen {
                         )),
                 )
                 .child(
-                    h_flex()
-                        .gap_2()
+                    kit::buttons()
                         .child(
                             kit::button(
                                 ("play-pending-clip", index),

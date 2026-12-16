@@ -47,15 +47,15 @@ use bardo_app::bardo_domain::{Channel, ProjectColor};
 use bardo_app::{Bardo, ProjectFilter, Side, Text, TextRole, TourAnchor};
 pub use bardo_app::{Lead, Rank};
 pub use bars::stage_mark;
-#[cfg(feature = "showcase")]
-pub use bars::title_on_screen;
 pub use bars::{
     FactsMore, StripStage, Tabs, header_line, more_menu, stage_strip, strip_row, tab_row,
     toolbar_line,
 };
+#[cfg(feature = "showcase")]
+pub use bars::{title_on_screen, toolbar_cut_on_screen, toolbar_cut_reset};
 pub use families::{
     RowLook, Segment, action, action_icon, chip, chip_with, choice, chosen_mark, fact, facts,
-    facts_line, focus_ring, focus_ring_while, in_group, segmented,
+    facts_line, focus_ring, focus_ring_while, in_group, segmented, segmented_menu,
 };
 pub use fitting::{first_fitting, whole_or_none};
 pub use flow::{Flow, SEPARATOR, dotted, flow};
@@ -77,7 +77,7 @@ use gpui_kit::{
     AnyElement, App, BoxShadow, Div, ElementId, Entity, Hsla, Pixels, Rems, ScrollHandle,
     SharedString, Stateful, Window, div, rems,
 };
-pub use held::{text_width, with_mark};
+pub use held::{buttons, text_width, with_mark};
 pub use lead::{Asked, Leading, lead_if};
 pub use miniature::{miniature, stage_segments};
 pub use sections::{inspector_heading, inspector_section, notice_line, state};

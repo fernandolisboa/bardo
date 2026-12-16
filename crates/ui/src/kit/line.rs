@@ -9,6 +9,13 @@
 //! which are tested without a window. Flex alone cannot do this: a fact
 //! that leaves goes behind a "+N" that counts it, and a stage gives up its
 //! fact before its name, the farthest from the stage on screen first.
+//!
+//! A line made with [`lines`] may take more than one line, each as high
+//! as the one: a toolbar whose leading action would be cut puts its end
+//! on a line of its own (#637). How many it takes is decided as it is
+//! laid out, from what its `plan` measured; its `arrange` decides the
+//! same by the same rule and starts each further line with
+//! [`Piece::next_line`].
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -19,6 +26,21 @@ use gpui_kit::{
 /// What shows on a line `room` wide (in px on screen), from its start.
 pub type Arrange = Box<dyn FnOnce(Pixels, &mut Window, &mut App) -> Vec<Piece>>;
 
+/// What an `arrange` of [`lines`] adds to its room when it decides how
+/// many lines it takes: placed, the room may be a fraction of a px
+/// narrower than the one the layout measured, and asking for a line more
+/// than the layout gave would cut it.
+pub fn laid_slack() -> Pixels {
+    super::fixed(1.)
+}
+
+/// How many lines a part takes in a room this wide (in px on screen).
+pub type Count = Box<dyn Fn(Pixels) -> usize>;
+
+/// What a part of several lines measures as it asks for its layout: how
+/// many lines it then takes in each room.
+pub type Plan = Box<dyn FnOnce(&mut Window, &mut App) -> Count>;
+
 /// A piece of a line: an element, at the width it needs or held to less.
 pub struct Piece {
     element: AnyElement,
@@ -28,6 +50,9 @@ pub struct Piece {
     /// Laid where the next piece starts, and under it: it takes no room
     /// on the line.
     behind: bool,
+    /// Starts the next line: what follows it starts at the start of the
+    /// line under.
+    breaks: bool,
 }
 
 impl Piece {
@@ -37,6 +62,18 @@ impl Piece {
             element: element.into_any_element(),
             held_to: None,
             behind: false,
+            breaks: false,
+        }
+    }
+
+    /// What ends a line of a part made with [`lines`]: the pieces after
+    /// it start the next line.
+    pub fn next_line() -> Self {
+        Self {
+            element: gpui_kit::div().into_any_element(),
+            held_to: None,
+            behind: false,
+            breaks: true,
         }
     }
 
@@ -46,18 +83,21 @@ impl Piece {
             element,
             held_to: Some(width),
             behind: false,
+            breaks: false,
         }
     }
 
     /// `element`, `width` wide, laid from where the next piece starts
     /// and under the pieces that follow, taking no room of its own: a
     /// frame around several pieces (what a tour lights), which cannot
-    /// hold them, since each piece is measured by itself.
+    /// hold them, since each piece is measured by itself. It is laid at
+    /// the top of its line, so it may be as high as the lines it frames.
     pub fn behind(element: impl IntoElement, width: Pixels) -> Self {
         Self {
             element: element.into_any_element(),
             held_to: Some(width),
             behind: true,
+            breaks: false,
         }
     }
 }
@@ -66,6 +106,9 @@ impl Piece {
 pub struct Line {
     height: Pixels,
     gap: Pixels,
+    /// For a part of several lines: what decides how many it takes.
+    plan: Option<Plan>,
+
     arrange: Option<Arrange>,
     placed: Vec<AnyElement>,
 }
@@ -81,6 +124,29 @@ pub fn line(
     Line {
         height,
         gap,
+        plan: None,
+        arrange: Some(Box::new(arrange)),
+        placed: Vec::new(),
+    }
+}
+
+/// A part of lines each `height` high, with `gap` between its pieces:
+/// `plan` measures what it holds as it asks for its layout and says how
+/// many lines it takes in each room; `arrange` gives what shows in the
+/// room it gets, by the same rule, each line after the first started
+/// with [`Piece::next_line`]. Placed, the room may be a fraction of a px
+/// narrower than the one its layout was measured in ([`laid_slack`]).
+/// It takes all the width its row leaves.
+pub fn lines(
+    height: Pixels,
+    gap: Pixels,
+    plan: impl FnOnce(&mut Window, &mut App) -> Count + 'static,
+    arrange: impl FnOnce(Pixels, &mut Window, &mut App) -> Vec<Piece> + 'static,
+) -> Line {
+    Line {
+        height,
+        gap,
+        plan: Some(Box::new(plan)),
         arrange: Some(Box::new(arrange)),
         placed: Vec::new(),
     }
@@ -148,8 +214,24 @@ impl Element for Line {
         };
         style.min_size.width = px(0.).into();
         style.max_size.width = relative(1.).into();
-        style.size.height = self.height.into();
-        (window.request_layout(style, [], cx), ())
+        let Some(plan) = self.plan.take() else {
+            style.size.height = self.height.into();
+            return (window.request_layout(style, [], cx), ());
+        };
+        // Measured here, where the pieces can still be laid out; the
+        // room is known only inside the measure, which can lay out none.
+        let count = plan(window, cx);
+        let height = self.height;
+        let layout = window.request_measured_layout(style, move |known, available, _, _| {
+            let room = known.width.or(match available.width {
+                AvailableSpace::Definite(width) => Some(width),
+                AvailableSpace::MinContent => Some(px(0.)),
+                AvailableSpace::MaxContent => None,
+            });
+            let taken = room.map_or(1, |room| count(room).max(1));
+            size(px(0.), height * taken as f32)
+        });
+        (layout, ())
     }
 
     fn prepaint(
@@ -166,8 +248,14 @@ impl Element for Line {
         };
         let mut pieces = arrange(bounds.size.width, window, cx);
         let mut left = bounds.left();
+        let mut line_top = bounds.top();
         window.with_content_mask(Some(ContentMask { bounds }), |window| {
             for piece in &mut pieces {
+                if piece.breaks {
+                    left = bounds.left();
+                    line_top += self.height;
+                    continue;
+                }
                 let width = match piece.held_to {
                     Some(width) => AvailableSpace::Definite(width),
                     None => AvailableSpace::MaxContent,
@@ -177,7 +265,11 @@ impl Element for Line {
                     window,
                     cx,
                 );
-                let top = bounds.top() + (bounds.size.height - needed.height) / 2.;
+                let top = if piece.behind {
+                    line_top
+                } else {
+                    line_top + (self.height - needed.height) / 2.
+                };
                 piece
                     .element
                     .prepaint_at(point(left.round(), top.round()), window, cx);
@@ -186,7 +278,11 @@ impl Element for Line {
                 }
             }
         });
-        self.placed = pieces.into_iter().map(|piece| piece.element).collect();
+        self.placed = pieces
+            .into_iter()
+            .filter(|piece| !piece.breaks)
+            .map(|piece| piece.element)
+            .collect();
     }
 
     fn paint(

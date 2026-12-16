@@ -153,7 +153,7 @@ fn strip(stages: Stages, tools: Option<Toolbar>, cx: &App) -> AnyElement {
         .relative()
         .flex_none()
         .w_full()
-        .h(height)
+        .min_h(height)
         .px_4()
         .overflow_hidden();
     match tools {
