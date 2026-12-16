@@ -14,6 +14,7 @@ use bardo_domain::{
     MotionGuide, MotionGuideError, ProjectFiles, VideoProjectId,
 };
 use bardo_media::MediaEngine;
+use bardo_media::cpp_guide::CppGuide;
 use bardo_media::ffmpeg::Monitor;
 use bardo_media::motion_guide::{
     GuideDevice, GuideError, GuideRenderer, RustGuide, check_guide_size, contact_sheet,
@@ -30,9 +31,15 @@ use crate::{AppError, Bardo};
 pub(crate) struct GuideRenderers(BTreeMap<GuideRendererId, Arc<dyn GuideRenderer>>);
 
 impl GuideRenderers {
-    /// The renderers Bardo ships: the Rust port, part of its own binary.
+    /// The renderers Bardo ships: the Rust port, part of its own binary,
+    /// and the C++ engine (#623) when its sidecar is beside Bardo. Without
+    /// the sidecar the C++ renderer reads as unavailable.
     pub(crate) fn built_in() -> Self {
-        Self::default().with(GuideRendererId::Rust, Arc::new(RustGuide::new()))
+        let renderers = Self::default().with(GuideRendererId::Rust, Arc::new(RustGuide::new()));
+        match CppGuide::locate() {
+            Ok(cpp) => renderers.with(GuideRendererId::Cpp, Arc::new(cpp)),
+            Err(_) => renderers,
+        }
     }
 
     pub(crate) fn with(mut self, id: GuideRendererId, renderer: Arc<dyn GuideRenderer>) -> Self {
@@ -279,6 +286,17 @@ mod tests {
     use bardo_storage::MemoryProjectFiles;
 
     use super::*;
+
+    #[test]
+    fn the_cpp_renderer_is_offered_only_where_its_sidecar_is() {
+        let renderers = GuideRenderers::built_in();
+        assert!(renderers.has(GuideRendererId::Rust));
+        assert_eq!(
+            renderers.has(GuideRendererId::Cpp),
+            bardo_media::cpp_guide::CppGuide::locate().is_ok(),
+            "without the sidecar the C++ renderer reads as unavailable"
+        );
+    }
     use crate::editor::testing::FakeMedia;
     use crate::narrations::tests::{Harness, project};
 

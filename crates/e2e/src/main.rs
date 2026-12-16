@@ -26,6 +26,7 @@ use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
 mod media;
+mod motion_guide;
 #[cfg(test)]
 mod qa_after_audit;
 mod seed;
@@ -38,7 +39,8 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | restore <zip> | window-lock | seed-showcase \
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
-                     | media-fixtures <folder> | import-media <file>... | export <networks|all> [title]>";
+                     | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
+                     | motion-guide-cpp>";
 
 /// How long a job may take before the command gives up on it.
 const JOB_PATIENCE: Duration = Duration::from_secs(300);
@@ -65,6 +67,12 @@ fn main() -> anyhow::Result<()> {
     }
     if let ("sheets", [folder, out]) = (command.as_str(), &args[1..]) {
         let out = sheets::sheets(Path::new(folder), Path::new(out))?;
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
+    // Runs the installed C++ motion-guide engine only: no Bardo opens.
+    if let ("motion-guide-cpp", []) = (command.as_str(), &args[1..]) {
+        let out = motion_guide::motion_guide_cpp()?;
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }

@@ -96,6 +96,8 @@ Name: "backgroundagent"; Description: "{cm:AgentTask}"; GroupDescription: "{cm:A
 Type: filesandordirs; Name: "{app}\ffmpeg"
 ; Same for the vision models: a newer pin may rename or drop one.
 Type: filesandordirs; Name: "{app}\models"
+; And the C++ motion-guide engine (#623) with its runtime.
+Type: filesandordirs; Name: "{app}\motion-guide"
 
 [Files]
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
