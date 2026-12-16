@@ -267,10 +267,9 @@ pub use clip::{
     current_clip_model, no_clip_edit, no_draft_final, no_last_frame,
 };
 pub use clip_reference::{
-    ClipReference, ClipReferenceJob, ClipReferenceLimits, DrawnReference, ReferenceChoice,
-    CLIP_PROMPT_CHARS, ReferenceLeftOut, ReferenceNotes, choose_clip_references,
-    clip_prompt_with_references,
-    reference_notes, reference_notes_in,
+    CLIP_PROMPT_CHARS, ClipReference, ClipReferenceJob, ClipReferenceLimits, DrawnReference,
+    ReferenceChoice, ReferenceLeftOut, ReferenceNotes, choose_clip_references,
+    clip_prompt_with_references, reference_notes, reference_notes_in,
 };
 pub use composition::{
     Bar, Body, COMPOSITION_FORMAT, COUNT, Composition, CompositionError, CompositionValue, Cue,

@@ -359,8 +359,8 @@ pub use render::{
 };
 pub use research::{NicheResearchView, NicheResult, NicheRow, ResearchError};
 pub use retention::{CutRetention, DropView, PostedRetention};
-pub use scene_guides::{GuideOffer, GuideUnavailable, SceneGuideError, SceneGuideView};
 pub use scene_chat::{AppliedState, ChatAvailability, ChatLine, SceneChatError, SceneChatView};
+pub use scene_guides::{GuideOffer, GuideUnavailable, SceneGuideError, SceneGuideView};
 pub use scenes::{SceneError, ScenesView};
 pub use scheduler::{MissedPost, MissedPostError};
 pub use schedules::{ScheduleError, ScheduleResult, ScheduleUpdate};
@@ -3605,6 +3605,10 @@ pub(crate) mod testing {
         /// How `fake/range` takes reference pictures (#605); none when
         /// `None`.
         pub(crate) references: Mutex<Option<bardo_domain::ClipReferenceLimits>>,
+        /// How `fake/range` takes reference videos (#625); none when `None`.
+        pub(crate) video_references: Mutex<Option<bardo_domain::VideoReferenceLimits>>,
+        /// The motion guides handed over (#625).
+        pub(crate) staged_guides: Mutex<Vec<bardo_domain::ClipVideo>>,
     }
 
     impl FakeClips {
@@ -3858,6 +3862,26 @@ pub(crate) mod testing {
                     shortest: Duration::from_secs(3),
                     longest: Duration::from_secs(15),
                 })
+        }
+
+        fn reference_videos(&self, model: &str) -> Option<bardo_domain::VideoReferenceLimits> {
+            (model == "fake/range")
+                .then(|| *self.video_references.lock().unwrap())
+                .flatten()
+        }
+
+        fn stage_reference_video(
+            &self,
+            key: &ApiKey,
+            video: &bardo_domain::ClipVideo,
+        ) -> Result<bardo_domain::StagedVideo, ProviderFailure> {
+            self.keys.lock().unwrap().push(key.expose().to_owned());
+            let mut staged = self.staged_guides.lock().unwrap();
+            staged.push(video.clone());
+            Ok(bardo_domain::StagedVideo(format!(
+                "https://fake/guide-{}",
+                staged.len()
+            )))
         }
 
         fn stage_video(

@@ -7648,6 +7648,119 @@ mod tests {
         );
     }
 
+    /// Gives scene 0 a motion guide (#625), approved or not, and lets
+    /// `fake/range` take reference videos when `videos`.
+    fn guided(h: &Harness, app: &Bardo, project: &VideoProject, approved: bool, videos: bool) {
+        if videos {
+            *h.clips.video_references.lock().unwrap() = Some(bardo_domain::VideoReferenceLimits {
+                shortest_ms: 0,
+                longest_ms: 600_000,
+            });
+        }
+        h.files.write(project.id, "guide-0.mp4", b"guide").unwrap();
+        let mut plan = plan_of(app, project);
+        let scene = plan.scene_mut(0, std::time::SystemTime::now()).unwrap();
+        scene.set_motion_guide(bardo_domain::SceneGuide {
+            guide: "{}".into(),
+            renderer: "rust".into(),
+            device: "cpu".into(),
+            file: "guide-0.mp4".into(),
+            sheet: "guide-0-sheet.png".into(),
+            check: String::new(),
+            shape: "landscape".into(),
+            length_ms: scene.duration().as_millis() as u64,
+            approved: false,
+        });
+        if approved {
+            scene.approve_motion_guide();
+        }
+        h.db.save_scene(&plan, 0).unwrap();
+    }
+
+    #[test]
+    fn an_approved_guide_goes_as_the_first_reference_video_and_its_notes_name_it() {
+        let (h, app, project) = chef_drawn(Some(bardo_domain::ClipReferenceLimits {
+            images: 3,
+            with_frames: true,
+        }));
+        guided(&h, &app, &project, true, true);
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let sent = &h.clips.submissions()[0];
+        assert_eq!(
+            sent.guide,
+            Some(bardo_domain::StagedVideo("https://fake/guide-1".into()))
+        );
+        assert_eq!(h.clips.staged_guides.lock().unwrap()[0].bytes, b"guide");
+        assert!(sent.prompt.starts_with(bardo_domain::GUIDE_PROMPT_LINE));
+        assert!(sent.prompt.contains("Reference 1, the chef"));
+        let notes = clip_instructions(&app, &project);
+        let fingerprint = bardo_domain::guide_fingerprint("{}");
+        assert!(
+            notes.ends_with(&format!(
+                "; references: 1 the chef (person); motion guide {fingerprint} drawn by rust"
+            )),
+            "{notes}"
+        );
+        assert_eq!(
+            bardo_domain::GuideNote::find_in(&notes),
+            Some(bardo_domain::GuideNote::Sent {
+                fingerprint,
+                renderer: "rust".into()
+            })
+        );
+    }
+
+    #[test]
+    fn a_guide_not_approved_or_to_a_model_without_reference_videos_stays_home() {
+        let (h, app, project) = chef_drawn(None);
+        guided(&h, &app, &project, false, true);
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        assert_eq!(h.clips.submissions()[0].guide, None);
+        assert!(h.clips.staged_guides.lock().unwrap().is_empty());
+        assert!(
+            clip_instructions(&app, &project)
+                .ends_with("; motion guide left out: the motion guide is not approved")
+        );
+
+        let (h, app, project) = chef_drawn(None);
+        guided(&h, &app, &project, true, false);
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        assert_eq!(h.clips.submissions()[0].guide, None);
+        assert!(
+            clip_instructions(&app, &project)
+                .ends_with("; motion guide left out: the model takes no reference videos")
+        );
+    }
+
+    #[test]
+    fn a_guide_on_a_model_without_frames_beside_references_opens_on_the_picture() {
+        let (h, app, project) = chef_drawn(Some(bardo_domain::ClipReferenceLimits {
+            images: 5,
+            with_frames: false,
+        }));
+        guided(&h, &app, &project, true, true);
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let sent = &h.clips.submissions()[0];
+        assert!(sent.guide.is_some());
+        assert!(sent.prompt.contains("Reference 1, the scene's picture"));
+    }
+
     #[test]
     fn a_model_without_references_gets_the_request_it_always_got() {
         let (h, app, project) = chef_drawn(None);

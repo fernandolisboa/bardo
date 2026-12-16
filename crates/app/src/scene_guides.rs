@@ -405,9 +405,8 @@ impl SceneGuideHandler {
     }
 
     fn make(&self, payload: &SceneGuidePayload, cx: &mut JobContext) -> Result<(), JobFailure> {
-        let project = VideoProjectId::from(
-            uuid::Uuid::parse_str(&payload.project).map_err(unexpected)?,
-        );
+        let project =
+            VideoProjectId::from(uuid::Uuid::parse_str(&payload.project).map_err(unexpected)?);
         let plan_id = ScenePlanId::from(uuid::Uuid::parse_str(&payload.plan).map_err(unexpected)?);
         let mut steps = GuideSteps::of(cx);
         if steps.written.is_none() {
@@ -686,5 +685,173 @@ impl Bardo {
         let _ = self.files.remove(project, &removed.file);
         let _ = self.files.remove(project, &removed.sheet);
         Ok(plan)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bardo_domain::{CostRepository as _, GuideRendererId, JobState};
+
+    use super::*;
+    use crate::scenes::tests::{Harness, cast_project, done, wait_done};
+
+    /// A tiny valid guide: one shot of `frames` frames and the ground.
+    fn guide(frames: u32, lens: u32) -> String {
+        serde_json::json!({
+            "format": "bardo.motion-guide/1",
+            "fps": 24,
+            "shots": [{
+                "name": "Wide",
+                "frames": frames,
+                "camera": [{"at": 0, "position": [0, 1.6, 6], "target": [0, 1, 0], "lens": lens}],
+            }],
+            "shapes": [{
+                "name": "ground", "kind": "box", "group": "ground", "color": "#b6b3a1",
+                "keys": [{"at": 0, "position": [0, -0.1, 0], "size": [20, 0.2, 20]}],
+            }],
+        })
+        .to_string()
+    }
+
+    fn drawn(videos: bool) -> (Harness, Bardo, bardo_domain::VideoProject) {
+        let h = Harness::new();
+        if videos {
+            *h.clips.video_references.lock().unwrap() = Some(bardo_domain::VideoReferenceLimits {
+                shortest_ms: 0,
+                longest_ms: 600_000,
+            });
+        }
+        let app = h.start();
+        let project = cast_project(&h, &app);
+        done(
+            &app,
+            app.generate_scene_images(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        (h, app, project)
+    }
+
+    #[test]
+    fn a_scene_offers_a_guide_only_when_its_model_takes_reference_videos() {
+        let (_h, app, project) = drawn(false);
+        assert_eq!(
+            app.scene_guide(project.id, 0).unwrap().offer,
+            GuideOffer::None(GuideUnavailable::ModelTakesNone)
+        );
+        assert!(matches!(
+            app.make_scene_guide(project.id, 0, GuideRendererId::Rust, BudgetConsent::Ask),
+            Err(SceneGuideError::NotOffered(
+                GuideUnavailable::ModelTakesNone
+            ))
+        ));
+
+        let (_h, app, project) = drawn(true);
+        let GuideOffer::Ready {
+            renderer, drawable, ..
+        } = app.scene_guide(project.id, 0).unwrap().offer
+        else {
+            panic!("a guide is offered");
+        };
+        assert_eq!(renderer, Some(GuideRendererId::Rust), "Rust by default");
+        assert!(drawable.contains(&GuideRendererId::Rust));
+    }
+
+    #[test]
+    fn with_both_renderers_off_no_guide_is_offered() {
+        let (_h, mut app, project) = drawn(true);
+        app.set_guide_renderer_on(GuideRendererId::Rust, false)
+            .unwrap();
+        app.set_guide_renderer_on(GuideRendererId::Cpp, false)
+            .unwrap();
+        assert_eq!(
+            app.scene_guide(project.id, 0).unwrap().offer,
+            GuideOffer::None(GuideUnavailable::RenderersOff)
+        );
+    }
+
+    #[test]
+    fn a_guide_is_written_retried_once_drawn_checked_and_waits_for_approval() {
+        let (h, app, project) = drawn(true);
+        let asked = h.text.requests.lock().unwrap().len();
+        h.answer("Here it is: {\"format\": \"bardo.motion-guide/1\"}".into());
+        h.answer(format!("```json\n{}\n```", guide(4, 35)));
+        h.answer(
+            serde_json::json!({"fits": false, "note": "the lens is too wide",
+                               "guide": guide(4, 50)})
+            .to_string(),
+        );
+        let job = app
+            .make_scene_guide(project.id, 0, GuideRendererId::Rust, BudgetConsent::Ask)
+            .unwrap();
+        done(&app, job);
+
+        let requests: Vec<TextRequest> = h.text.requests.lock().unwrap()[asked..].to_vec();
+        assert_eq!(requests.len(), 3, "write, retry, check");
+        assert_eq!(requests[0].instructions, MOTION_GUIDE_PROMPT);
+        assert!(requests[0].prompt.contains("<scene>"));
+        assert!(requests[1].prompt.contains("The check said:"));
+        assert_eq!(requests[2].images.len(), 1, "the contact sheet");
+        assert_eq!(requests[2].images[0].format, ImageFormat::Png);
+
+        let view = app.scene_guide(project.id, 0).unwrap();
+        let saved = view.guide.unwrap();
+        assert!(!saved.approved, "a new guide waits for approval");
+        assert_eq!(saved.renderer, "rust");
+        assert_eq!(saved.check, "the lens is too wide");
+        assert!(saved.guide.contains("50"), "the check's fix was drawn");
+        assert!(h.files.exists(project.id, &saved.file));
+        assert!(h.files.exists(project.id, &saved.sheet));
+        assert!(
+            !h.files.exists(project.id, &format!("guide-{job}-1.mp4")),
+            "the first drawing went"
+        );
+        let costs =
+            h.db.recent_costs(app.profile().id, CostPurpose::MotionGuide, 10)
+                .unwrap();
+        assert_eq!(costs.len(), 3);
+
+        let plan = app.approve_scene_guide(project.id, 0).unwrap();
+        assert!(plan.scenes()[0].approved_guide().is_some());
+        // A camera change since needs the guide approved again.
+        let plan = app
+            .edit_scene_camera(project.id, 0, bardo_domain::CameraField::Lens, "85 mm")
+            .unwrap();
+        assert!(plan.scenes()[0].approved_guide().is_none());
+
+        app.remove_scene_guide(project.id, 0).unwrap();
+        assert!(!h.files.exists(project.id, &saved.file));
+        assert!(app.scene_guide(project.id, 0).unwrap().guide.is_none());
+    }
+
+    #[test]
+    fn two_invalid_answers_fail_the_guide_and_draw_nothing() {
+        let (h, app, project) = drawn(true);
+        h.answer("no guide".into());
+        h.answer("{\"format\": \"bardo.motion-guide/1\"}".into());
+        let job = app
+            .make_scene_guide(project.id, 0, GuideRendererId::Rust, BudgetConsent::Ask)
+            .unwrap();
+        let job = wait_done(&app, job);
+        assert_eq!(job.state(), JobState::Failed);
+        assert!(
+            job.failure()
+                .unwrap()
+                .detail
+                .contains("no valid motion guide"),
+            "{:?}",
+            job.failure()
+        );
+        assert!(app.scene_guide(project.id, 0).unwrap().guide.is_none());
+    }
+
+    #[test]
+    fn a_renderer_that_is_off_or_not_here_draws_nothing() {
+        let (_h, mut app, project) = drawn(true);
+        app.set_guide_renderer_on(GuideRendererId::Cpp, false)
+            .unwrap();
+        assert!(matches!(
+            app.make_scene_guide(project.id, 0, GuideRendererId::Cpp, BudgetConsent::Ask),
+            Err(SceneGuideError::RendererOff(GuideRendererId::Cpp))
+        ));
     }
 }
