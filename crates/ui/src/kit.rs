@@ -34,6 +34,7 @@ mod families;
 mod fitting;
 mod flow;
 mod forms;
+mod held;
 pub mod lead;
 mod line;
 mod miniature;
@@ -76,6 +77,7 @@ use gpui_kit::{
     AnyElement, App, BoxShadow, Div, ElementId, Entity, Hsla, Pixels, Rems, ScrollHandle,
     SharedString, Stateful, Window, div, rems,
 };
+pub use held::{text_width, with_mark};
 pub use lead::{Asked, Leading, lead_if};
 pub use miniature::{miniature, stage_segments};
 pub use sections::{inspector_heading, inspector_section, notice_line, state};

@@ -718,6 +718,7 @@ impl Render for JobsPanel {
                             tr(bardo, Text::StartTestJob),
                             kit::Rank::Secondary,
                         )
+                        .max_w_full()
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, _, cx| {
                                 this.start_test_job(TestJob::succeeding(), cx)
@@ -730,6 +731,7 @@ impl Render for JobsPanel {
                             tr(bardo, Text::StartFailingTestJob),
                             kit::Rank::Secondary,
                         )
+                        .max_w_full()
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, _, cx| {
                                 this.start_test_job(TestJob::failing(), cx)
@@ -773,10 +775,13 @@ impl Render for JobsPanel {
             .bg(look(cx).tokens.surface)
             .border_l_1()
             .border_color(theme.border)
+            // Where the title and the tour do not fit on one line, the
+            // tour goes under the title, inside the panel's padding (#636).
             .child(
                 h_flex()
                     .p_3()
                     .gap_2()
+                    .flex_wrap()
                     .justify_between()
                     .child(div().font_semibold().child(tr(bardo, Text::JobsTitle)))
                     .children(guide::panel_tour(bardo, has_jobs, cx)),

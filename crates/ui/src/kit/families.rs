@@ -257,9 +257,13 @@ pub fn segmented<S: Into<Segment>>(
             })
             .map(|button| in_group(button, ix, count))
     });
+    // Never wider than what holds it: where its segments do not fit on
+    // one line they wrap to the next, each whole (#636).
     h_flex()
         .flex_none()
-        .h(t.control)
+        .max_w_full()
+        .flex_wrap()
+        .min_h(t.control)
         .p(fixed(2.))
         .gap(fixed(2.))
         .bg(t.sunken)
@@ -514,7 +518,15 @@ pub fn action(action: &Action, cx: &App) -> Div {
     let button = button
         .disabled(action.disabled.is_some() || action.held)
         .on_click(move |event, window, cx| on_click(event, window, cx));
-    let row = h_flex().flex_none().gap_2().items_center();
+    // Never wider than what holds it: where the estimate does not fit
+    // beside the button it goes under it (#636).
+    let row = h_flex()
+        .flex_none()
+        .max_w_full()
+        .flex_wrap()
+        .gap_x_2()
+        .gap_y_1()
+        .items_center();
     let button = match action.disabled.clone() {
         Some(reason) => button
             .tip_as((action.id.clone(), "why"), reason)

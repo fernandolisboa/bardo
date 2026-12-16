@@ -734,6 +734,7 @@ typesafe = "Save a TypeSafe key under Settings to have ideas ranked."
 
 [themes.in_line]
 button = "Suggest in the line of a style"
+button_short = "In a style's line"
 hint = "Claude proposes {n} new ideas in the territory of a learned style's Themes section, never retelling a reference video's subject; the decision engine ranks them as it ranks any."
 style = "Learned style"
 start = "Suggest"
@@ -2473,7 +2474,6 @@ provider = "Provider"
 usage = "Usage"
 spent = "Spent"
 budget = "Budget"
-state = "State"
 
 [nav.section]
 project = "Project"
