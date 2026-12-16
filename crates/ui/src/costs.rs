@@ -6,10 +6,10 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use bardo_app::bardo_domain::{BudgetLevel, Meter, Month, Provider};
+use bardo_app::bardo_domain::{BudgetLevel, Meter, Money, Month, Provider};
 use bardo_app::{
     Bardo, Control, CostsView, Destination, ProjectFilter, ProviderSpend, RateRow, SpendRow, Text,
-    TourAnchor,
+    TextRole, TourAnchor,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::SearchableVec;
@@ -17,8 +17,8 @@ use gpui_kit::component::select::SelectEvent;
 use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Task, Window,
-    div, relative,
+    AnyElement, App, ClickEvent, Entity, FontWeight, Pixels, ScrollHandle, SharedString,
+    Subscription, Task, Window, div, relative,
 };
 
 use crate::appearance::look;
@@ -610,25 +610,39 @@ impl CostsScreen {
                     })
                     .collect::<Vec<_>>()
                     .join(", ");
+                // The model's name shortens before the link and its mark
+                // leave the card; where the line is too short for all three
+                // the link and the mark go under the name, together (#636).
                 h_flex()
-                    .gap_1()
+                    .flex_wrap()
+                    .gap_x_1()
+                    .gap_y_1()
                     .items_center()
                     .text_caption()
                     .child(
                         div()
+                            .min_w_0()
+                            .max_w_full()
+                            .truncate()
                             .font_family(mono.clone())
                             .text_color(t.warning)
                             .child(SharedString::from(model)),
                     )
-                    .children(add_price)
-                    .child(guide::info(
-                        bardo,
-                        "unpriced-info",
-                        SharedString::from(
-                            bardo.text_with(Text::CostsUnpriced, &[("models", &models)]),
-                        ),
-                        guide::refs::COSTS_RATES,
-                    ))
+                    .child(
+                        h_flex()
+                            .flex_none()
+                            .gap_1()
+                            .items_center()
+                            .children(add_price)
+                            .child(guide::info(
+                                bardo,
+                                "unpriced-info",
+                                SharedString::from(
+                                    bardo.text_with(Text::CostsUnpriced, &[("models", &models)]),
+                                ),
+                                guide::refs::COSTS_RATES,
+                            )),
+                    )
                     .into_any_element()
             }
             None => small(tr(bardo, Text::CostsUnpricedNone)),
@@ -667,13 +681,45 @@ impl CostsScreen {
         cx.notify();
     }
 
+    /// The budgets tables' columns for this month's words and amounts.
+    fn columns(&self, window: &mut Window, cx: &App) -> Columns {
+        let bardo = self.bardo.read(cx);
+        let mono = cx.theme().mono_font_family.clone();
+        let mut names = vec![(tr(bardo, Text::CostsColumnProvider), TextRole::Caption)];
+        let mut amounts = vec![
+            (tr(bardo, Text::CostsColumnSpent), TextRole::Caption, false),
+            (tr(bardo, Text::CostsColumnBudget), TextRole::Caption, false),
+        ];
+        let money = |amount: Option<Money>| {
+            let text = amount.map_or_else(|| "—".to_owned(), |amount| bardo.money(amount));
+            (SharedString::from(text), TextRole::Body, true)
+        };
+        if let Some(view) = &self.view {
+            for spend in &view.providers {
+                names.push((
+                    tr(bardo, Text::ProviderName(spend.provider)),
+                    TextRole::Body,
+                ));
+                amounts.push(money(Some(spend.spent)));
+                amounts.push(money(spend.budget));
+            }
+            // A project's name shortens in the provider's column; its
+            // amounts are held whole like the app's.
+            for key in &view.project_keys {
+                amounts.push(money(Some(key.spent)));
+                amounts.push(money(key.budget));
+            }
+        }
+        Columns::measure(&names, &amounts, mono, window, cx)
+    }
+
     /// Every paid provider's month against its budget, as a table.
-    fn budgets_table(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn budgets_table(&self, columns: &Columns, cx: &mut Context<Self>) -> AnyElement {
         let rows: Vec<AnyElement> = self
             .view
             .iter()
             .flat_map(|view| view.providers.iter())
-            .map(|spend| self.budget_row(spend, cx))
+            .map(|spend| self.budget_row(spend, columns, cx))
             .collect();
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
@@ -682,25 +728,25 @@ impl CostsScreen {
         // last columns (issue #153).
         let table = kit::card(cx).id("costs-budgets").overflow_x_scroll().child(
             v_flex()
-                .min_w(kit::scaled(BUDGETS_TABLE_MIN_WIDTH))
+                .min_w(columns.table)
                 .child(
-                    columns(
-                        div().child(heading(Text::CostsColumnProvider)),
-                        div().child(heading(Text::CostsColumnUsage)),
-                        div().child(heading(Text::CostsColumnSpent)),
-                        div().child(heading(Text::CostsColumnBudget)),
-                        div().child(heading(Text::CostsColumnState)),
-                        h_flex().child(guide::info(
-                            bardo,
-                            "costs-providers-info",
-                            tr(bardo, Text::CostsProvidersHint),
-                            guide::refs::COSTS_BUDGETS,
-                        )),
-                    )
-                    .py_2()
-                    .text_caption()
-                    .font_semibold()
-                    .text_color(t.text2),
+                    columns
+                        .line(
+                            div().child(heading(Text::CostsColumnProvider)),
+                            div().child(heading(Text::CostsColumnUsage)),
+                            div().child(heading(Text::CostsColumnSpent)),
+                            div().child(heading(Text::CostsColumnBudget)),
+                            h_flex().child(guide::info(
+                                bardo,
+                                "costs-providers-info",
+                                tr(bardo, Text::CostsProvidersHint),
+                                guide::refs::COSTS_BUDGETS,
+                            )),
+                        )
+                        .py_2()
+                        .text_caption()
+                        .font_semibold()
+                        .text_color(t.text2),
                 )
                 .children(rows),
         );
@@ -712,7 +758,12 @@ impl CostsScreen {
         .into_any_element()
     }
 
-    fn budget_row(&self, spend: &ProviderSpend, cx: &mut Context<Self>) -> AnyElement {
+    fn budget_row(
+        &self,
+        spend: &ProviderSpend,
+        columns: &Columns,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let t = look(cx).tokens;
@@ -783,10 +834,33 @@ impl CostsScreen {
                                 .child(SharedString::from(format!("{percent}%"))),
                         )
                         .into_any_element(),
-                    None => div()
-                        .text_body()
-                        .text_color(t.text2)
-                        .child(tr(bardo, Text::BudgetNone))
+                    // Setting one is done where the bar would be: the
+                    // actions column holds the icons alone (#636).
+                    None => h_flex()
+                        .justify_between()
+                        .items_center()
+                        .gap_2()
+                        // The words give way before the button wraps under
+                        // them: the budget's dash says it too.
+                        .child(kit::whole_or_none(
+                            div()
+                                .text_body()
+                                .text_color(t.text2)
+                                .child(tr(bardo, Text::BudgetNone)),
+                        ))
+                        .child(
+                            kit::button(
+                                ("set-budget", provider as usize),
+                                tr(bardo, Text::SetBudget),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener({
+                                let row = spend.clone();
+                                move |this, _: &ClickEvent, window, cx| {
+                                    this.edit_budget(&row, window, cx)
+                                }
+                            })),
+                        )
                         .into_any_element(),
                 }
             };
@@ -802,8 +876,8 @@ impl CostsScreen {
         };
 
         let row = spend.clone();
-        let actions = (!editing).then(|| match spend.budget {
-            Some(_) => h_flex()
+        let actions = (!editing && spend.budget.is_some()).then(|| {
+            h_flex()
                 .gap_1()
                 .child(
                     kit::icon_button(
@@ -826,17 +900,7 @@ impl CostsScreen {
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, _, cx| this.remove_budget(provider, cx),
                     )),
-                ),
-            None => h_flex().child(
-                kit::button(
-                    ("set-budget", provider as usize),
-                    tr(bardo, Text::SetBudget),
-                    kit::Rank::Secondary,
                 )
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.edit_budget(&row, window, cx)
-                })),
-            ),
         });
 
         // What projects' own keys paid is in the spend, not in the budget.
@@ -849,39 +913,46 @@ impl CostsScreen {
                     &[("amount", &bardo.money(spend.project_keys))],
                 )))
         });
-        columns(
-            v_flex()
-                .child(
+        // The state goes under the bar it tells about, and what projects'
+        // keys paid under the whole row (#636): neither squeezes a column.
+        let usage = v_flex()
+            .gap_1()
+            .items_start()
+            .child(div().w_full().child(usage))
+            .children(state.map(|state| state.max_w_full()));
+        v_flex()
+            .py(kit::scaled(10.))
+            .gap_1()
+            .text_body()
+            .border_t(t.border_width)
+            .border_color(t.border)
+            .child(
+                columns.line(
                     div()
                         .font_semibold()
                         .child(tr(bardo, Text::ProviderName(provider))),
-                )
-                .children(by_projects),
-            usage,
-            div()
-                .font_family(mono.clone())
-                .child(SharedString::from(bardo.money(spend.spent))),
-            div()
-                .font_family(mono)
-                .text_color(t.text2)
-                .child(SharedString::from(
-                    spend
-                        .budget
-                        .map_or_else(|| "—".to_owned(), |b| bardo.money(b)),
-                )),
-            h_flex().children(state),
-            h_flex().children(actions),
-        )
-        .py(kit::scaled(10.))
-        .text_body()
-        .border_t(t.border_width)
-        .border_color(t.border)
-        .into_any_element()
+                    usage,
+                    div()
+                        .font_family(mono.clone())
+                        .child(SharedString::from(bardo.money(spend.spent))),
+                    div()
+                        .font_family(mono)
+                        .text_color(t.text2)
+                        .child(SharedString::from(
+                            spend
+                                .budget
+                                .map_or_else(|| "—".to_owned(), |b| bardo.money(b)),
+                        )),
+                    h_flex().children(actions),
+                ),
+            )
+            .children(by_projects.map(|note| div().px_4().child(note)))
+            .into_any_element()
     }
 
     /// What each project's own key paid this month against the project's
     /// budget for it (#343); nothing when no project has its own key.
-    fn project_keys_table(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    fn project_keys_table(&self, columns: &Columns, cx: &mut Context<Self>) -> Option<AnyElement> {
         let keys = &self.view.as_ref()?.project_keys;
         if keys.is_empty() {
             return None;
@@ -928,41 +999,45 @@ impl CostsScreen {
                 )),
                 _ => None,
             };
-            columns(
-                v_flex()
-                    .min_w_0()
-                    .child(div().font_semibold().truncate().child(name))
-                    .child(
-                        div()
-                            .text_caption()
-                            .text_color(t.text2)
-                            .child(tr(bardo, Text::ProviderName(key.provider))),
-                    ),
-                usage,
-                div()
-                    .font_family(mono.clone())
-                    .child(SharedString::from(bardo.money(key.spent))),
-                div()
-                    .font_family(mono.clone())
-                    .text_color(t.text2)
-                    .child(SharedString::from(
-                        key.budget
-                            .map_or_else(|| "—".to_owned(), |b| bardo.money(b)),
-                    )),
-                h_flex().children(state),
-                h_flex(),
-            )
-            .py(kit::scaled(10.))
-            .text_body()
-            .border_t(t.border_width)
-            .border_color(t.border)
+            columns
+                .line(
+                    v_flex()
+                        .min_w_0()
+                        .child(div().font_semibold().truncate().child(name))
+                        .child(
+                            div()
+                                .text_caption()
+                                .text_color(t.text2)
+                                .child(tr(bardo, Text::ProviderName(key.provider))),
+                        ),
+                    v_flex()
+                        .gap_1()
+                        .items_start()
+                        .child(div().w_full().child(usage))
+                        .children(state.map(|state| state.max_w_full())),
+                    div()
+                        .font_family(mono.clone())
+                        .child(SharedString::from(bardo.money(key.spent))),
+                    div()
+                        .font_family(mono.clone())
+                        .text_color(t.text2)
+                        .child(SharedString::from(
+                            key.budget
+                                .map_or_else(|| "—".to_owned(), |b| bardo.money(b)),
+                        )),
+                    h_flex(),
+                )
+                .py(kit::scaled(10.))
+                .text_body()
+                .border_t(t.border_width)
+                .border_color(t.border)
         });
         let card = kit::card(cx)
             .id("costs-project-keys")
             .overflow_x_scroll()
             .child(
                 v_flex()
-                    .min_w(kit::scaled(BUDGETS_TABLE_MIN_WIDTH))
+                    .min_w(columns.table)
                     .child(
                         h_flex()
                             .px_4()
@@ -1521,52 +1596,110 @@ impl CostsScreen {
     }
 }
 
-/// The budgets table's state column: the longest state chip whole.
-const STATE_WIDTH: f32 = 152.;
-/// The budgets table's columns side by side, with their gaps and padding.
-const BUDGETS_TABLE_MIN_WIDTH: f32 = 682.;
+/// The usage column at its narrowest, and the actions column (two icon
+/// buttons), in px at 100% interface size.
+const USAGE_AT_LEAST: f32 = 100.;
+const ACTIONS_WIDTH: f32 = 84.;
 
-/// A line of the budgets table: provider, usage, spent, budget, state and
-/// actions, each in its column.
-fn columns(
-    provider: impl IntoElement,
-    usage: impl IntoElement,
-    spent: impl IntoElement,
-    budget: impl IntoElement,
-    state: impl IntoElement,
-    actions: impl IntoElement,
-) -> gpui_kit::Div {
-    h_flex()
-        .px_4()
-        .gap_3()
-        .items_center()
-        .child(div().w(kit::scaled(110.)).flex_none().child(provider))
-        .child(div().flex_1().min_w(kit::scaled(100.)).child(usage))
-        .child(
+/// The columns of the budgets tables (#636): the provider's and the two
+/// amounts' as wide as their widest cell, measured, so a name never wraps
+/// and two amounts never touch; usage takes what is left.
+struct Columns {
+    provider: Pixels,
+    amount: Pixels,
+    /// The table at its narrowest: under it the card scrolls sideways
+    /// (#153).
+    table: Pixels,
+}
+
+impl Columns {
+    /// The columns for `names` (headers and provider names, at their
+    /// roles, in the strong weight) and `amounts` (headers, in the strong
+    /// weight, and money, in `mono`), in `window`.
+    fn measure(
+        names: &[(SharedString, TextRole)],
+        amounts: &[(SharedString, TextRole, bool)],
+        mono: SharedString,
+        window: &mut Window,
+        cx: &App,
+    ) -> Columns {
+        let mut provider = Pixels::ZERO;
+        for (text, role) in names {
+            provider = provider.max(kit::text_width(
+                text,
+                *role,
+                FontWeight::SEMIBOLD,
+                None,
+                window,
+                cx,
+            ));
+        }
+        let mut amount = Pixels::ZERO;
+        for (text, role, is_money) in amounts {
+            let (weight, family) = if *is_money {
+                (FontWeight::NORMAL, Some(mono.clone()))
+            } else {
+                (FontWeight::SEMIBOLD, None)
+            };
+            amount = amount.max(kit::text_width(text, *role, weight, family, window, cx));
+        }
+        let rem = window.rem_size();
+        // The line's side padding (px_4) and its four gaps (gap_3).
+        let spacing = gpui_kit::rems(2. * 1. + 4. * 0.75).to_pixels(rem);
+        let rest = kit::scaled(USAGE_AT_LEAST + ACTIONS_WIDTH).to_pixels(rem) + spacing;
+        Columns {
+            provider,
+            amount,
+            table: table_width(provider, amount, rest),
+        }
+    }
+
+    /// A line of a budgets table: provider, usage, spent, budget and
+    /// actions, each in its column.
+    fn line(
+        &self,
+        provider: impl IntoElement,
+        usage: impl IntoElement,
+        spent: impl IntoElement,
+        budget: impl IntoElement,
+        actions: impl IntoElement,
+    ) -> gpui_kit::Div {
+        let amount = |child: AnyElement| {
             div()
-                .w(kit::scaled(72.))
+                .w(self.amount)
                 .flex_none()
                 .flex()
                 .justify_end()
-                .child(spent),
-        )
-        .child(
-            div()
-                .w(kit::scaled(72.))
-                .flex_none()
-                .flex()
-                .justify_end()
-                .child(budget),
-        )
-        .child(div().w(kit::scaled(STATE_WIDTH)).flex_none().child(state))
-        .child(
-            div()
-                .w(kit::scaled(84.))
-                .flex_none()
-                .flex()
-                .justify_end()
-                .child(actions),
-        )
+                .child(child)
+        };
+        h_flex()
+            .px_4()
+            .gap_3()
+            .items_center()
+            .child(div().w(self.provider).flex_none().min_w_0().child(provider))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(kit::scaled(USAGE_AT_LEAST))
+                    .child(usage),
+            )
+            .child(amount(spent.into_any_element()))
+            .child(amount(budget.into_any_element()))
+            .child(
+                div()
+                    .w(kit::scaled(ACTIONS_WIDTH))
+                    .flex_none()
+                    .flex()
+                    .justify_end()
+                    .child(actions),
+            )
+    }
+}
+
+/// The narrowest a budgets table goes: its provider column, two amount
+/// columns and what does not depend on the words (`rest`).
+fn table_width(provider: Pixels, amount: Pixels, rest: Pixels) -> Pixels {
+    provider + amount * 2. + rest
 }
 
 fn section_title(_cx: &App, text: SharedString) -> AnyElement {
@@ -1624,13 +1757,14 @@ fn spend_line(
 }
 
 impl Render for CostsScreen {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let month = self.month_switch(cx);
         let summary = self.figures(cx);
+        let columns = self.columns(window, cx);
         let budgets = v_flex()
             .gap_3()
-            .child(self.budgets_table(cx))
-            .children(self.project_keys_table(cx))
+            .child(self.budgets_table(&columns, cx))
+            .children(self.project_keys_table(&columns, cx))
             .into_any_element();
         let rates = self.render_rates(cx).into_any_element();
         let aside = self.breakdown(cx);

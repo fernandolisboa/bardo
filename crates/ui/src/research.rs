@@ -373,21 +373,39 @@ impl ResearchScreen {
                                 cx.listener(|this, _: &ClickEvent, _, cx| this.run(false, cx)),
                             ),
                         )
-                        .child(
-                            kit::button("refresh-research", refresh_label, kit::Rank::Secondary)
-                                .max_w_full()
-                                .on_click(
+                        .child({
+                            // *Update all* with what it costs, beside its
+                            // mark; where that does not fit the column, the
+                            // short label, the cost in its tooltip (#636).
+                            let refresh = |id: &'static str, label: SharedString| {
+                                let button = kit::button(id, label, kit::Rank::Secondary).on_click(
                                     cx.listener(|this, _: &ClickEvent, _, cx| this.run(true, cx)),
-                                ),
-                        )
-                        .children(cost.map(|cost| {
-                            guide::info(
-                                bardo,
-                                "research-cost-info",
-                                cost,
-                                guide::refs::RESEARCH_RUN,
-                            )
-                        })),
+                                );
+                                match &cost {
+                                    Some(cost) => kit::with_mark(
+                                        button,
+                                        guide::info(
+                                            bardo,
+                                            "research-cost-info",
+                                            cost.clone(),
+                                            guide::refs::RESEARCH_RUN,
+                                        ),
+                                    ),
+                                    None => {
+                                        h_flex().min_w_0().max_w_full().child(button.max_w_full())
+                                    }
+                                }
+                            };
+                            let whole = refresh("refresh-research", refresh_label.clone());
+                            let short =
+                                refresh("refresh-research-short", tr(bardo, Text::RefreshResearch))
+                                    .id("refresh-research-tip")
+                                    .tooltip(kit::tip(refresh_label));
+                            kit::first_fitting(vec![
+                                whole.into_any_element(),
+                                short.into_any_element(),
+                            ])
+                        }),
                 ))
             })
             .children(self.render_job(cx))
@@ -476,32 +494,42 @@ impl ResearchScreen {
         let theme = cx.theme();
         let scores = row.result.as_ref().and_then(|result| result.scores);
 
+        // The rank has a column of its own; the title, then the scores,
+        // wrap beside it, the scores whole each (#636).
         let header = h_flex()
-            .gap_3()
-            .justify_between()
+            .gap_2()
             .items_start()
             .child(
+                div()
+                    .flex_none()
+                    .text_heading()
+                    .text_color(theme.muted_foreground)
+                    .child(SharedString::from(format!("{}.", ix + 1))),
+            )
+            .child(
                 h_flex()
-                    .gap_2()
+                    .flex_1()
                     .min_w_0()
+                    .flex_wrap()
+                    .justify_between()
+                    .items_center()
+                    .gap_x_3()
+                    .gap_y_1()
                     .child(
-                        div()
-                            .text_body()
-                            .text_color(theme.muted_foreground)
-                            .child(SharedString::from(format!("{}.", ix + 1))),
-                    )
-                    .child(
-                        // A row's title: it shortens before it runs under
-                        // the scores.
                         div()
                             .min_w_0()
-                            .truncate()
+                            .max_w_full()
                             .text_heading()
                             .font_semibold()
                             .child(SharedString::from(row.niche.label().to_owned())),
-                    ),
-            )
-            .children(scores.map(|scores| score_tags(bardo, scores, cx)));
+                    )
+                    .children(scores.map(|scores| {
+                        div()
+                            .min_w_0()
+                            .max_w_full()
+                            .child(score_tags(bardo, scores, cx))
+                    })),
+            );
 
         let body: AnyElement = match &row.result {
             None => muted(cx, tr(bardo, Text::ResearchNotFetched)),
@@ -615,7 +643,7 @@ fn score_tags(bardo: &Bardo, scores: NicheScores, cx: &App) -> impl IntoElement 
     let fact = |label: Text, score: Score| {
         Fact::labeled(tr(bardo, label), score.value().to_string()).figure()
     };
-    kit::facts_line(
+    kit::facts(
         &[
             fact(Text::ResearchOpportunity, scores.opportunity()),
             fact(Text::ResearchCompetition, scores.competition),
@@ -623,7 +651,6 @@ fn score_tags(bardo: &Bardo, scores: NicheScores, cx: &App) -> impl IntoElement 
         ],
         cx,
     )
-    .flex_none()
 }
 
 impl Render for ResearchScreen {

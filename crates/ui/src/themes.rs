@@ -608,33 +608,36 @@ impl ThemesScreen {
     /// with Suggest and Cancel while open.
     fn render_in_line(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let info = guide::info(
-            bardo,
-            "themes-in-line-info",
-            SharedString::from(bardo.text_with(
-                Text::SuggestInLineHint,
-                &[("n", &SUGGESTIONS_PER_RUN.to_string())],
-            )),
-            guide::refs::THEMES_IN_LINE,
-        );
+        let info = || {
+            guide::info(
+                bardo,
+                "themes-in-line-info",
+                SharedString::from(bardo.text_with(
+                    Text::SuggestInLineHint,
+                    &[("n", &SUGGESTIONS_PER_RUN.to_string())],
+                )),
+                guide::refs::THEMES_IN_LINE,
+            )
+        };
         let Some(select) = &self.in_line else {
-            return h_flex()
-                .gap_2()
-                .items_center()
-                .child(
-                    kit::button(
-                        "suggest-in-line",
-                        tr(bardo, Text::SuggestInLine),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(
-                        cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.open_in_line(window, cx)
-                        }),
-                    ),
+            // The whole label beside its mark, or the short one where the
+            // column is too narrow for that, the whole in its tooltip (#636).
+            let form = |id: &'static str, label: Text| {
+                kit::with_mark(
+                    kit::button(id, tr(bardo, label), kit::Rank::Secondary).on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| this.open_in_line(window, cx),
+                    )),
+                    info(),
                 )
-                .child(info)
-                .into_any_element();
+            };
+            return kit::first_fitting(vec![
+                form("suggest-in-line", Text::SuggestInLine).into_any_element(),
+                form("suggest-in-line-short", Text::SuggestInLineShort)
+                    .id("suggest-in-line-tip")
+                    .tooltip(kit::tip(tr(bardo, Text::SuggestInLine)))
+                    .into_any_element(),
+            ])
+            .into_any_element();
         };
         v_flex()
             .gap_2()
@@ -647,7 +650,7 @@ impl ThemesScreen {
                     .gap_1()
                     .items_center()
                     .child(kit::section_heading(tr(bardo, Text::SuggestInLine)))
-                    .child(info),
+                    .child(info()),
             )
             .child(field(
                 tr(bardo, Text::InLineStyle),
@@ -746,46 +749,43 @@ impl ThemesScreen {
             // Nothing to suggest for without a niche; a running job shows
             // its progress instead of the buttons.
             .when(has_niche && !running, |panel| {
+                let suggest = kit::button(
+                    "suggest-themes",
+                    tr(bardo, Text::SuggestThemes),
+                    kit::Lead::NextStep,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.suggest(Run::Suggest, BudgetConsent::Ask, cx)
+                }));
+                let rank = (waiting > 0).then(|| {
+                    kit::button(
+                        "rank-themes",
+                        tr(bardo, Text::RankThemes),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.suggest(Run::Rank, BudgetConsent::Ask, cx)
+                    }))
+                });
+                let info = guide::info(
+                    bardo,
+                    "suggest-themes-info",
+                    SharedString::from(bardo.text_with(
+                        Text::SuggestThemesHint,
+                        &[("n", &SUGGESTIONS_PER_RUN.to_string())],
+                    )),
+                    guide::refs::THEMES_SUGGEST,
+                );
+                // The mark stays beside the last button: where the row
+                // wraps they go to the next line together (#636).
+                let row = h_flex().gap_2().flex_wrap();
+                let row = match rank {
+                    Some(rank) => row.child(suggest).child(kit::with_mark(rank, info)),
+                    None => row.child(kit::with_mark(suggest, info)),
+                };
                 panel.child(kit::anchor(
                     TourAnchor::Control(Control::ThemesSuggest),
-                    h_flex()
-                        .gap_2()
-                        .flex_wrap()
-                        .child(
-                            kit::button(
-                                "suggest-themes",
-                                tr(bardo, Text::SuggestThemes),
-                                kit::Lead::NextStep,
-                            )
-                            .on_click(cx.listener(
-                                |this, _: &ClickEvent, _, cx| {
-                                    this.suggest(Run::Suggest, BudgetConsent::Ask, cx)
-                                },
-                            )),
-                        )
-                        .when(waiting > 0, |row| {
-                            row.child(
-                                kit::button(
-                                    "rank-themes",
-                                    tr(bardo, Text::RankThemes),
-                                    kit::Rank::Secondary,
-                                )
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, _, cx| {
-                                        this.suggest(Run::Rank, BudgetConsent::Ask, cx)
-                                    },
-                                )),
-                            )
-                        })
-                        .child(guide::info(
-                            bardo,
-                            "suggest-themes-info",
-                            SharedString::from(bardo.text_with(
-                                Text::SuggestThemesHint,
-                                &[("n", &SUGGESTIONS_PER_RUN.to_string())],
-                            )),
-                            guide::refs::THEMES_SUGGEST,
-                        )),
+                    row,
                 ))
             })
             .children(in_line)

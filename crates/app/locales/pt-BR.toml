@@ -376,8 +376,8 @@ finished = "Encerradas"
 [jobs.test]
 title = "Tarefas de teste"
 hint = "Uma contagem de dez segundos para testar progresso, cancelamento, nova tentativa e retomada depois de reiniciar."
-start = "Iniciar tarefa de teste"
-start_failing = "Iniciar tarefa de teste com falha"
+start = "Iniciar teste"
+start_failing = "Iniciar teste com falha"
 
 [job]
 waits_for_folder = "Aguarda a pasta do projeto"
@@ -735,6 +735,7 @@ typesafe = "Salve uma chave da TypeSafe em Configurações para ranquear as idei
 
 [themes.in_line]
 button = "Sugerir na linha de um estilo"
+button_short = "Na linha de um estilo"
 hint = "O Claude propõe {n} ideias novas no território da seção Temas de um estilo aprendido, sem recontar o assunto de um vídeo de referência; o motor de decisão as ranqueia como ranqueia qualquer uma."
 style = "Estilo aprendido"
 start = "Sugerir"
@@ -2493,7 +2494,6 @@ provider = "Provedor"
 usage = "Uso"
 spent = "Gasto"
 budget = "Orçamento"
-state = "Estado"
 
 [nav.section]
 project = "Projeto"

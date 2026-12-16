@@ -778,6 +778,9 @@ pub enum Text {
     ThemesStyleWithoutThemes,
     ThemesStyleHoldsName,
     SuggestInLine,
+    /// *Suggest in the line of a style* where its column is too narrow for
+    /// the whole label (#636).
+    SuggestInLineShort,
     SuggestInLineHint,
     InLineStyle,
     InLineStart,
@@ -2853,7 +2856,6 @@ pub enum Text {
     CostsColumnUsage,
     CostsColumnSpent,
     CostsColumnBudget,
-    CostsColumnState,
     NavSectionName(NavSection),
     /// An entry of the navigation: a place, or places under tabs.
     NavEntryName(NavEntry),
@@ -7429,6 +7431,7 @@ impl Text {
             Text::ThemesStyleWithoutThemes => "themes.error.style_without_themes",
             Text::ThemesStyleHoldsName => "themes.error.style_holds_name",
             Text::SuggestInLine => "themes.in_line.button",
+            Text::SuggestInLineShort => "themes.in_line.button_short",
             Text::SuggestInLineHint => "themes.in_line.hint",
             Text::InLineStyle => "themes.in_line.style",
             Text::InLineStart => "themes.in_line.start",
@@ -9043,7 +9046,6 @@ impl Text {
             Text::CostsColumnUsage => "costs.column.usage",
             Text::CostsColumnSpent => "costs.column.spent",
             Text::CostsColumnBudget => "costs.column.budget",
-            Text::CostsColumnState => "costs.column.state",
             Text::NavSectionName(section) => match section {
                 NavSection::Project => "nav.section.project",
                 NavSection::Library => "nav.section.library",
@@ -11733,6 +11735,7 @@ mod tests {
             Text::ThemesStyleWithoutThemes,
             Text::ThemesStyleHoldsName,
             Text::SuggestInLine,
+            Text::SuggestInLineShort,
             Text::SuggestInLineHint,
             Text::InLineStyle,
             Text::InLineStart,
@@ -13585,7 +13588,6 @@ mod tests {
         texts.push(Text::CostsColumnUsage);
         texts.push(Text::CostsColumnSpent);
         texts.push(Text::CostsColumnBudget);
-        texts.push(Text::CostsColumnState);
         texts.extend(NavSection::ALL.map(Text::NavSectionName));
         texts.extend(
             Destination::SECTIONS

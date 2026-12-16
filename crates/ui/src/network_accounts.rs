@@ -1437,52 +1437,95 @@ impl NetworkAccountsPanel {
                     .p_3()
                     .gap_1()
                     .when(open, |card| card.border_color(look(cx).tokens.accent_edge))
-                    .child(
+                    .child({
+                        // Each item as high as the buttons beside it, so the
+                        // first line of a wrapped name lines up with them.
+                        let item = |child: AnyElement| {
+                            div()
+                                .min_w_0()
+                                .max_w_full()
+                                .min_h(look(cx).tokens.control)
+                                .flex()
+                                .items_center()
+                                .child(child)
+                        };
+                        // The name, handle and preset wrap; *Edit* and ⋯ stay
+                        // inside the card, at the end of the first line (#636).
                         h_flex()
                             .gap_2()
+                            .items_start()
                             .child(
-                                div()
-                                    .font_semibold()
-                                    .child(tr(bardo, Text::NetworkName(network))),
+                                h_flex()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .flex_wrap()
+                                    .gap_x_2()
+                                    .child(item(
+                                        div()
+                                            .font_semibold()
+                                            .child(tr(bardo, Text::NetworkName(network)))
+                                            .into_any_element(),
+                                    ))
+                                    .child(item(
+                                        div()
+                                            .min_w_0()
+                                            .truncate()
+                                            .text_body()
+                                            .text_color(theme.muted_foreground)
+                                            .child(SharedString::from(format!(
+                                                "@{}",
+                                                account.details.handle()
+                                            )))
+                                            .into_any_element(),
+                                    ))
+                                    .child(item(preset.into_any_element())),
                             )
-                            .child(div().text_body().text_color(theme.muted_foreground).child(
-                                SharedString::from(format!("@{}", account.details.handle())),
-                            ))
-                            .child(preset)
-                            .child(div().flex_1())
-                            .child(tagged(
-                                TourAnchor::Control(Control::AccountEdit),
-                                kit::button(
-                                    ("edit-account", network as usize),
-                                    tr(bardo, Text::EditNetworkAccount),
-                                    kit::Rank::Quiet,
-                                )
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                    this.open(Editing::Existing(id, network), window, cx)
-                                }))
-                                .into_any_element(),
-                            ))
-                            .child({
-                                // Removing is rare: it waits in the item's
-                                // *more* menu.
-                                let panel = cx.entity().downgrade();
-                                kit::more_menu(More {
-                                    id: ("account-more", network as usize).into(),
-                                    name: tr(bardo, Text::FormItemActions),
-                                    items: vec![MoreItem::new(
-                                        tr(bardo, Text::RemoveNetworkAccount),
-                                        None,
-                                        move |_, cx| {
-                                            let _ = panel.update(cx, |this, cx| {
-                                                this.confirm_remove = Some(id);
-                                                this.notice = None;
-                                                cx.notify();
-                                            });
-                                        },
-                                    )],
-                                })
-                            }),
-                    )
+                            .child(
+                                h_flex()
+                                    .flex_none()
+                                    .gap_1()
+                                    .min_h(look(cx).tokens.control)
+                                    .items_center()
+                                    .child(tagged(
+                                        TourAnchor::Control(Control::AccountEdit),
+                                        kit::button(
+                                            ("edit-account", network as usize),
+                                            tr(bardo, Text::EditNetworkAccount),
+                                            kit::Rank::Quiet,
+                                        )
+                                        .on_click(cx.listener(
+                                            move |this, _: &ClickEvent, window, cx| {
+                                                this.open(
+                                                    Editing::Existing(id, network),
+                                                    window,
+                                                    cx,
+                                                )
+                                            },
+                                        ))
+                                        .into_any_element(),
+                                    ))
+                                    .child({
+                                        // Removing is rare: it waits in the item's
+                                        // *more* menu.
+                                        let panel = cx.entity().downgrade();
+                                        kit::more_menu(More {
+                                            id: ("account-more", network as usize).into(),
+                                            name: tr(bardo, Text::FormItemActions),
+                                            items: vec![MoreItem::new(
+                                                tr(bardo, Text::RemoveNetworkAccount),
+                                                None,
+                                                move |_, cx| {
+                                                    let _ = panel.update(cx, |this, cx| {
+                                                        this.confirm_remove = Some(id);
+                                                        this.notice = None;
+                                                        cx.notify();
+                                                    });
+                                                },
+                                            )],
+                                        })
+                                    }),
+                            )
+                    })
                     .child(tagged(
                         TourAnchor::Control(Control::AccountPreset),
                         div()

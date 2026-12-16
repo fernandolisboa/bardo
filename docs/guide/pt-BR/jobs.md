@@ -59,4 +59,4 @@ Fechar o Bardo, ou desligar o computador, nunca perde uma tarefa. Na próxima ve
 <a id="test"></a>
 ## Tarefas de teste
 
-**Iniciar tarefa de teste** roda uma contagem de dez segundos que não faz nada e não custa nada, para testar progresso, cancelamento, nova tentativa e o Bardo fechando no meio. **Iniciar tarefa de teste com falha** falha de propósito, para você ver uma nova tentativa automática e uma falha.
+**Iniciar teste** roda uma contagem de dez segundos que não faz nada e não custa nada, para testar progresso, cancelamento, nova tentativa e o Bardo fechando no meio. **Iniciar teste com falha** falha de propósito, para você ver uma nova tentativa automática e uma falha.
