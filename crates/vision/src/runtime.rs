@@ -2,8 +2,10 @@
 //! otherwise, with plain-slice inputs and outputs.
 
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use bardo_domain::{Device, VisionError};
+use ort::environment::Environment;
 use ort::session::Session;
 use ort::session::builder::{GraphOptimizationLevel, SessionBuilder};
 use ort::value::TensorRef;
@@ -29,6 +31,17 @@ fn failed(error: impl std::fmt::Display) -> VisionError {
     VisionError::Failed(error.to_string())
 }
 
+/// One ONNX Runtime environment for the process. ONNX Runtime keeps only a
+/// weak handle to it, so it is held here for as long as the app runs.
+fn environment() -> Result<&'static Environment, VisionError> {
+    static ENVIRONMENT: OnceLock<Environment> = OnceLock::new();
+    if let Some(environment) = ENVIRONMENT.get() {
+        return Ok(environment);
+    }
+    let built = ort::init().with_name("bardo").build().map_err(failed)?;
+    Ok(ENVIRONMENT.get_or_init(|| built))
+}
+
 /// Builder errors carry the builder back, which is not `Send`; keep the
 /// message.
 fn b<T>(result: Result<T, ort::Error<SessionBuilder>>) -> Result<T, VisionError> {
@@ -36,7 +49,7 @@ fn b<T>(result: Result<T, ort::Error<SessionBuilder>>) -> Result<T, VisionError>
 }
 
 fn cpu(path: &Path, threads: usize) -> Result<Session, VisionError> {
-    let mut builder = b(Session::builder()
+    let mut builder = b(Session::builder(environment()?)
         .map_err(failed)?
         .with_optimization_level(GraphOptimizationLevel::Level3))?;
     if threads > 0 {
@@ -49,15 +62,15 @@ fn cpu(path: &Path, threads: usize) -> Result<Session, VisionError> {
 
 #[cfg(windows)]
 fn directml(path: &Path) -> Result<Session, VisionError> {
-    use ort::execution_providers::DirectMLExecutionProvider;
+    use ort::ep::DirectML;
     // DirectML needs memory patterns off and sequential execution.
-    let builder = b(Session::builder()
+    let builder = b(Session::builder(environment()?)
         .map_err(failed)?
         .with_optimization_level(GraphOptimizationLevel::Level3))?;
     let builder = b(builder.with_memory_pattern(false))?;
     let builder = b(builder.with_parallel_execution(false))?;
     b(
-        builder.with_execution_providers([DirectMLExecutionProvider::default()
+        builder.with_execution_providers([DirectML::default()
             .build()
             .error_on_failure()]),
     )?
