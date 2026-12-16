@@ -1848,19 +1848,16 @@ impl Bardo {
             self.set_reuse_threshold(percent).map_err(failed)?;
         }
         if let Some(guides) = &entry.guide_renderers {
-            // Both on first, so any default the file names fits; then the
-            // default, then the ones the file has off. A default this copy
-            // does not know leaves the one here.
-            for renderer in GuideRendererId::ALL {
-                self.set_guide_renderer_on(renderer, true).map_err(failed)?;
-            }
-            if let Some(default) = bardo_domain::GuideDefault::from_code(&guides.default) {
-                self.set_guide_default(default).map_err(failed)?;
-            }
-            self.set_guide_renderer_on(GuideRendererId::Rust, guides.rust)
-                .map_err(failed)?;
-            self.set_guide_renderer_on(GuideRendererId::Cpp, guides.cpp)
-                .map_err(failed)?;
+            // Saved at once, as the file has them; a default this copy
+            // does not know leaves the one here (made to fit what is on).
+            let default = bardo_domain::GuideDefault::from_code(&guides.default)
+                .unwrap_or(self.guide_renderer_settings().default_renderer());
+            self.set_guide_renderers(bardo_domain::GuideRendererSettings::new(
+                guides.rust,
+                guides.cpp,
+                default,
+            ))
+            .map_err(failed)?;
         }
         if let Some(model) = &entry.media_review_model {
             self.set_media_review_model(bardo_domain::ReviewModel::from_code_or_default(model))

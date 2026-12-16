@@ -47,6 +47,17 @@ impl Bardo {
         Ok(true)
     }
 
+    /// Sets every motion guide setting at once (a settings file's), made
+    /// consistent; nothing is saved when they are the ones here.
+    pub fn set_guide_renderers(&mut self, settings: GuideRendererSettings) -> Result<(), AppError> {
+        let next = GuideRendererSettings::new(
+            settings.is_on(GuideRendererId::Rust),
+            settings.is_on(GuideRendererId::Cpp),
+            settings.default_renderer(),
+        );
+        self.save_guide_renderers(next)
+    }
+
     fn save_guide_renderers(&mut self, next: GuideRendererSettings) -> Result<(), AppError> {
         if next == self.profile.guide_renderers {
             return Ok(());
@@ -112,6 +123,35 @@ mod tests {
         app.set_guide_renderer_on(GuideRendererId::Cpp, false)
             .unwrap();
         assert_eq!(app.guide_pick(), GuidePick::Hidden);
+    }
+
+    #[test]
+    fn a_guide_is_not_queued_with_a_renderer_that_is_off() {
+        let harness = Harness::new();
+        let mut app = harness.start();
+        let project = crate::narrations::tests::project(&app).id;
+        app.set_guide_renderer_on(GuideRendererId::Cpp, false)
+            .unwrap();
+        let starter = include_str!("../../domain/src/motion_guide/scenes/starter.json");
+        let refused = app.draw_motion_guide(
+            project,
+            starter,
+            bardo_domain::FrameShape::Landscape,
+            GuideRendererId::Cpp,
+        );
+        assert!(matches!(
+            refused,
+            Err(crate::GuideOrderError::Off(GuideRendererId::Cpp))
+        ));
+        assert!(
+            app.draw_motion_guide(
+                project,
+                starter,
+                bardo_domain::FrameShape::Landscape,
+                GuideRendererId::Rust,
+            )
+            .is_ok()
+        );
     }
 
     #[test]

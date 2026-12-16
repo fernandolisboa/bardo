@@ -13,7 +13,7 @@ A motion guide is a plain moving sketch of a scene: flat shapes, a light and a c
 <a id="renderers"></a>
 ## The renderers
 
-Both renderers read the same guide and draw the same frames; they differ in what they can draw.
+Both renderers read the same guide and draw the same frames where both can; they differ in what they can draw.
 
 - **Motion guide (Rust)**: Bardo's own port. Draws any frame size, on the graphics card, or on the processor when there is none.
 - **Motion guide (C++)**: the reference engine as it is. Draws 1920 × 1080 only, so it suits landscape videos.
@@ -25,6 +25,6 @@ With both off, motion guides are not offered anywhere, and the tab says so.
 <a id="default"></a>
 ## The default renderer
 
-**Default renderer** draws every guide unless you pick another for it: **Rust**, **C++** or **Ask each time**. **Ask each time** is offered only with both renderers on. Rust is the default until you change it. Turning off the default's renderer makes the one still on the default, and the tab shows it at once.
+**Default renderer** draws every guide unless you pick another for it: **Rust**, **C++** or **Ask each time**. **Ask each time** is offered only with both renderers on. Rust is the default until you change it. Turning off the default's renderer makes the one still on the default, and the tab shows it at once; turning it back on does not make it the default again. If this copy of Bardo does not have the default renderer, a notice under **Default renderer** says so: guides drawn with it fail until you pick another, and none stands in by itself.
 
 The renderers and the default travel in the [settings file](backup.md#settings-file) and in every backup.

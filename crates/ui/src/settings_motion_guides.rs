@@ -36,9 +36,6 @@ impl SettingsScreen {
                 true,
             ))
             .fields(fields)
-            .when_some(self.guides_error, |group, error| {
-                group.body(kit::notice(Tone::Danger, tr(bardo, error), cx))
-            })
     }
 
     /// A renderer as a field: its name with whether it is on (or not on
@@ -69,7 +66,12 @@ impl SettingsScreen {
                 cx.notify();
                 saved
             });
-            this.guides_error = saved.err().map(|_| Text::GuideRenderersNotSaved);
+            this.guides_error = saved
+                .err()
+                .map(|_| (renderer, Text::GuideRenderersNotSaved));
+            if this.guides_error.is_none() {
+                this.guide_default_error = None;
+            }
             cx.notify();
         }));
         // A renderer that is on but not here: why no guide is drawn with
@@ -78,12 +80,17 @@ impl SettingsScreen {
             .then(|| kit::notice(Tone::Warning, tr(bardo, Text::GuideRendererMissingNote), cx));
         let control = v_flex().min_w_0().gap_2().child(switch).children(missing);
         let anchor = match renderer {
-            GuideRendererId::Rust => Control::SettingsGuideRust,
-            GuideRendererId::Cpp => Control::SettingsGuideCpp,
+            GuideRendererId::Rust => TourAnchor::Control(Control::SettingsGuideRust),
+            GuideRendererId::Cpp => TourAnchor::Control(Control::SettingsGuideCpp),
         };
         FormField::new(tr(bardo, name), control)
-            .anchor(TourAnchor::Control(anchor))
+            .anchor(anchor)
             .info(state)
+            .failed(
+                self.guides_error
+                    .filter(|(failed, _)| *failed == renderer)
+                    .map(|(_, error)| tr(bardo, error)),
+            )
             .hint(FieldHint::always(tr(bardo, about)))
     }
 
@@ -112,6 +119,12 @@ impl SettingsScreen {
             .into_iter()
             .map(|default| kit::Segment::from(name(default)).disabled(!offered.contains(&default)));
         let chosen = settings.default_renderer();
+        // A default this copy of Bardo cannot draw with stays the user's
+        // choice; the tab says so under it.
+        let missing = match chosen {
+            GuideDefault::Renderer(renderer) => !bardo.guide_renderer_available(renderer),
+            GuideDefault::Ask => false,
+        };
         let picker = kit::segmented(
             "guide-default",
             segments,
@@ -128,6 +141,9 @@ impl SettingsScreen {
                     saved
                 });
                 this.guide_default_error = saved.err().map(|_| Text::GuideRenderersNotSaved);
+                if this.guide_default_error.is_none() {
+                    this.guides_error = None;
+                }
                 cx.notify();
             }),
             cx,
@@ -139,6 +155,10 @@ impl SettingsScreen {
                 h_flex().child(picker),
             )
             .failed(self.guide_default_error.map(|error| tr(bardo, error)))
+            .after(
+                missing
+                    .then(|| kit::notice(Tone::Warning, tr(bardo, Text::GuideDefaultMissing), cx)),
+            )
             .hint(guide::hint(
                 bardo,
                 tr(bardo, Text::GuideDefaultHint),

@@ -7707,7 +7707,7 @@ not_offered = "O modelo de imagem escolhido para isto (o do canal ou o padrão d
 
 [guide_renderers]
 title = "Renderizadores"
-note = "Um guia de movimento é um esboço simples de uma cena em movimento (formas e uma câmera) que o modelo de clipe segue. Os dois renderizadores desenham o mesmo guia; ligue os que o Bardo pode oferecer."
+note = "Um guia de movimento é um esboço simples e animado de uma cena (formas e uma câmera) que o modelo de clipe segue. Os dois renderizadores leem o mesmo guia e o desenham igual onde os dois conseguem; ligue os que o Bardo pode oferecer."
 rust = "Guia de movimento (Rust)"
 cpp = "Guia de movimento (C++)"
 rust_hint = "A versão do próprio Bardo. Desenha em qualquer tamanho, na placa de vídeo, ou no processador quando não há uma."
@@ -7718,10 +7718,11 @@ off = "Desligado"
 missing = "Não está neste computador"
 missing_note = "Esta cópia do Bardo não tem este renderizador, então nenhum guia pode ser desenhado com ele. Nenhum outro renderizador entra no lugar dele."
 default = "Renderizador padrão"
-ask = "Perguntar a cada vez"
-default_hint = "Desenha todo guia, a menos que você escolha outro para ele. Perguntar a cada vez aparece com os dois renderizadores ligados."
+ask = "Perguntar toda vez"
+default_hint = "Desenha todo guia, a menos que você escolha outro para ele. Perguntar toda vez só aparece com os dois renderizadores ligados."
 both_off = "Os dois renderizadores estão desligados: guias de movimento não são oferecidos em lugar nenhum. Ligue um para usá-los."
 not_saved = "A configuração dos guias de movimento não pôde ser salva. Tente de novo."
+default_missing = "Esta cópia do Bardo não tem o renderizador padrão, então guias desenhados com ele falham. Escolha outro para desenhá-los; nenhum entra no lugar sozinho."
 
 [tour.motion-guide-settings]
 name = "Tour dos guias de movimento"
@@ -7732,8 +7733,8 @@ body = "A versão do próprio Bardo: qualquer tamanho de quadro, na placa de ví
 
 [tour.motion-guide-settings.cpp]
 title = "Guia de movimento (C++)"
-body = "O motor de referência como ele é: só 1920 × 1080. Aparece como Não está neste computador onde esta cópia do Bardo não o tem."
+body = "O motor de referência como ele é: só 1920 × 1080. Quando esta cópia do Bardo não tem esse renderizador, ele aparece como Não está neste computador."
 
 [tour.motion-guide-settings.default]
 title = "O renderizador padrão"
-body = "Ele desenha todo guia, a menos que você escolha outro. Perguntar a cada vez aparece com os dois ligados."
+body = "Ele desenha todo guia, a menos que você escolha outro. Perguntar toda vez só aparece com os dois ligados."

@@ -7708,7 +7708,7 @@ not_offered = "The picture model chosen for this (the channel's, or the default 
 
 [guide_renderers]
 title = "Renderers"
-note = "A motion guide is a plain moving sketch of a scene (shapes and a camera) that a clip model follows. Both renderers draw the same guide; turn on the ones Bardo may offer."
+note = "A motion guide is a plain moving sketch of a scene (shapes and a camera) that a clip model follows. Both renderers read the same guide and draw it alike where both can; turn on the ones Bardo may offer."
 rust = "Motion guide (Rust)"
 cpp = "Motion guide (C++)"
 rust_hint = "Bardo's own port. Draws any size, on the graphics card, or on the processor when there is none."
@@ -7720,9 +7720,10 @@ missing = "Not on this computer"
 missing_note = "This copy of Bardo does not have this renderer, so no guide can be drawn with it. No other renderer stands in for it."
 default = "Default renderer"
 ask = "Ask each time"
-default_hint = "Draws every guide unless you pick another for it. Ask each time is offered with both renderers on."
+default_hint = "Draws every guide unless you pick another for it. Ask each time is offered only with both renderers on."
 both_off = "Both renderers are off: motion guides are not offered anywhere. Turn one on to use them."
 not_saved = "The motion guide setting could not be saved. Try again."
+default_missing = "This copy of Bardo does not have the default renderer, so guides drawn with it fail. Pick another to draw them; none stands in by itself."
 
 [tour.motion-guide-settings]
 name = "Motion guides tour"
@@ -7737,4 +7738,4 @@ body = "The reference engine as it is: 1920 × 1080 only. It reads Not on this c
 
 [tour.motion-guide-settings.default]
 title = "The default renderer"
-body = "It draws every guide unless you pick another. Ask each time is offered with both on."
+body = "It draws every guide unless you pick another. Ask each time is offered only with both on."

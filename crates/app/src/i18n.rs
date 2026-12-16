@@ -5129,6 +5129,7 @@ pub enum Text {
     GuideDefaultHint,
     GuideRenderersBothOff,
     GuideRenderersNotSaved,
+    GuideDefaultMissing,
 }
 
 impl Text {
@@ -5518,6 +5519,7 @@ impl Text {
             Text::GuideDefaultHint => "guide_renderers.default_hint",
             Text::GuideRenderersBothOff => "guide_renderers.both_off",
             Text::GuideRenderersNotSaved => "guide_renderers.not_saved",
+            Text::GuideDefaultMissing => "guide_renderers.default_missing",
             Text::PoolTermsTitle => "pool.terms_title",
             Text::PoolTermsHint => "pool.terms_hint",
             Text::PoolTermsNoDossier => "pool.terms_no_dossier",
@@ -15733,6 +15735,7 @@ mod tests {
             Text::GuideDefaultHint,
             Text::GuideRenderersBothOff,
             Text::GuideRenderersNotSaved,
+            Text::GuideDefaultMissing,
         ]);
         texts.extend(crate::place_catalog::pointer_only_controls().map(Text::PointerAnchorBody));
         for place in crate::CatalogPlace::all() {

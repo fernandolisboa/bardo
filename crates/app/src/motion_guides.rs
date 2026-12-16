@@ -90,6 +90,10 @@ pub enum GuideOrderError {
     /// The guide does not pass the format's checks.
     #[error(transparent)]
     Guide(#[from] MotionGuideError),
+    /// The user turned this renderer off in Settings › Motion guides
+    /// (#624): nothing is drawn with it, and none stands in.
+    #[error("the {} motion guide renderer is off", .0.code())]
+    Off(GuideRendererId),
     #[error(transparent)]
     App(#[from] AppError),
 }
@@ -104,7 +108,7 @@ impl Bardo {
     /// Queues `guide` (the format's JSON) to be drawn with `renderer` at
     /// `shape`'s frame size into `project`'s folder: a contact sheet, then
     /// the guide pass as a silent MP4. Refused when the guide does not
-    /// pass its checks.
+    /// pass its checks, or when the user turned `renderer` off.
     pub fn draw_motion_guide(
         &self,
         project: VideoProjectId,
@@ -112,6 +116,9 @@ impl Bardo {
         shape: FrameShape,
         renderer: GuideRendererId,
     ) -> Result<GuideOrder, GuideOrderError> {
+        if !self.profile.guide_renderers.is_on(renderer) {
+            return Err(GuideOrderError::Off(renderer));
+        }
         MotionGuide::parse(guide)?;
         let (width, height) = shape.size();
         let stem = uuid::Uuid::new_v4();

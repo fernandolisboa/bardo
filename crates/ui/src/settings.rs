@@ -261,7 +261,7 @@ pub struct SettingsScreen {
     /// Why the default research depth was not saved (#436).
     depth_error: Option<Text>,
     /// Why the last motion guide setting was not saved (#624).
-    guides_error: Option<Text>,
+    guides_error: Option<(bardo_app::bardo_domain::GuideRendererId, Text)>,
     /// Why the default motion guide renderer was not saved (#624).
     guide_default_error: Option<Text>,
     /// Why *Allow ShareAlike licences* could not be saved (#439).
