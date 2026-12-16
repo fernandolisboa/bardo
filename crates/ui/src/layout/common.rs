@@ -1580,6 +1580,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                 .child(
                     h_flex()
                         .gap_2()
+                        .min_w_0()
                         .max_w_full()
                         .children(
                             tile.number
@@ -1590,6 +1591,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                         .children(chosen.marked.then(|| kit::chosen_mark(cx)))
                         .children(tile.title.map(|title| {
                             div()
+                                .min_w_0()
                                 .max_w_full()
                                 .when(chosen.marked, |title| title.font_semibold())
                                 .child(title)

@@ -157,7 +157,10 @@ impl Element for Flow {
         let text_style = window.text_style();
         let rem = window.rem_size();
         let font_size = text_style.font_size.to_pixels(rem);
-        let text_line_height = text_style.line_height_in_pixels(rem);
+        // As the text snaps its own lines, so the height matches.
+        let text_line_height =
+            window.pixel_snap(text_style.line_height.to_pixels(font_size.into(), rem));
+        let wraps = text_style.white_space == gpui_kit::WhiteSpace::Normal;
         let texts = self.texts.clone();
         let item_widths = widths(&item_sizes);
         let separator_widths = widths(&self.separator_sizes);
@@ -179,7 +182,7 @@ impl Element for Flow {
             let lines = flow_lines(&item_widths, &separator_widths, gap_x, room);
             let mut heights = item_sizes.clone();
             for (ix, height) in heights.iter_mut().enumerate() {
-                if item_widths[ix] <= room {
+                if item_widths[ix] <= room || !wraps {
                     continue;
                 }
                 if let Some(text) = &texts[ix] {
@@ -189,7 +192,7 @@ impl Element for Flow {
                         font_size,
                         &[run],
                         Some(Pixels::from(room)),
-                        None,
+                        text_style.line_clamp,
                     ) {
                         height.height = wrapped
                             .iter()
@@ -227,11 +230,14 @@ impl Element for Flow {
         let gap_x = scaled_px(GAP_X);
         let gap_y = scaled_px(GAP_Y);
         let room = bounds.size.width;
+        // The bounds are snapped to the screen's pixels and may be a
+        // fraction narrower than the room the layout measured the lines
+        // in: the same lines, so the height it said holds.
         let lines = flow_lines(
             &widths(&self.item_sizes),
             &widths(&self.separator_sizes),
             f32::from(gap_x),
-            f32::from(room),
+            f32::from(room + super::fixed(1.)),
         );
         self.placed.clear();
         self.placed_separators.clear();

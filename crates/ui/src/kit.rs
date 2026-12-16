@@ -31,6 +31,7 @@
 
 mod bars;
 mod families;
+mod fitting;
 mod flow;
 mod forms;
 pub mod lead;
@@ -38,7 +39,6 @@ mod line;
 mod miniature;
 mod sections;
 mod stock;
-mod whole;
 
 use std::rc::Rc;
 
@@ -56,6 +56,7 @@ pub use families::{
     RowLook, Segment, action, action_icon, chip, chip_with, choice, chosen_mark, fact, facts,
     facts_line, focus_ring, focus_ring_while, in_group, segmented,
 };
+pub use fitting::{first_fitting, whole_or_none};
 pub use flow::{Flow, SEPARATOR, dotted, flow};
 pub use forms::{
     field_error, field_note, form, form_field, form_group, guide_note, holds_focus, save_bar,
@@ -81,7 +82,6 @@ pub use sections::{inspector_heading, inspector_section, notice_line, state};
 pub use stock::{
     Tipped, checkbox, checkbox_alone, menu_item, menu_item_held, progress, text_area, tip,
 };
-pub use whole::whole_or_none;
 
 use crate::appearance::{look, medium_controls, tokens};
 use crate::tour::Anchored as _;

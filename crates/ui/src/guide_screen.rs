@@ -2003,16 +2003,26 @@ impl GuideScreen {
             .gap_2()
             .items_center()
             .child(
-                // One line beside its two buttons, in every style (#638).
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .overflow_hidden()
-                    .whitespace_nowrap()
-                    .text_ellipsis()
-                    .text_heading()
-                    .font_semibold()
-                    .child(tr(bardo, Text::AskRow)),
+                // One line beside its two buttons, in every style: where
+                // the heading's size does not fit whole, the body's (#638).
+                div().flex_1().min_w_0().child(kit::first_fitting(
+                    [
+                        div().text_heading(),
+                        div()
+                            .text_body()
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_ellipsis(),
+                    ]
+                    .into_iter()
+                    .map(|title| {
+                        title
+                            .font_semibold()
+                            .child(tr(bardo, Text::AskRow))
+                            .into_any_element()
+                    })
+                    .collect(),
+                )),
             )
             .child(open_in_guide)
             .child(close);
