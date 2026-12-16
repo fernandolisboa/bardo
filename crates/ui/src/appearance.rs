@@ -29,8 +29,10 @@ use gpui_kit::{
 /// Open Font License, whose text sits beside the files in `fonts/`.
 ///
 /// - JetBrains Mono: what terminal themes draw their interface in.
-/// - Geist and Geist Mono: Bancada's text and its figures, regular and
-///   semibold, the type scale's two weights.
+/// - Geist: Bancada's text, regular and semibold, the type scale's two
+///   weights. Geist Tabular: its figures, which is the same face with the
+///   figures of one width in place of the proportional ones, under a
+///   family name of its own (`fonts/README.md`), as Caderno's are.
 /// - Barlow: Palco's text and figures. Barlow Titling: Palco's headings
 ///   and titles, which is Barlow Condensed under a family name of its
 ///   own (`fonts/README.md`): the text system of Windows files a
@@ -46,8 +48,8 @@ const EMBEDDED_FONTS: [&[u8]; 16] = [
     include_bytes!("../fonts/JetBrainsMono-Bold.ttf"),
     include_bytes!("../fonts/Geist-Regular.ttf"),
     include_bytes!("../fonts/Geist-SemiBold.ttf"),
-    include_bytes!("../fonts/GeistMono-Regular.ttf"),
-    include_bytes!("../fonts/GeistMono-SemiBold.ttf"),
+    include_bytes!("../fonts/GeistTabular-Regular.ttf"),
+    include_bytes!("../fonts/GeistTabular-SemiBold.ttf"),
     include_bytes!("../fonts/Barlow-Regular.ttf"),
     include_bytes!("../fonts/Barlow-SemiBold.ttf"),
     include_bytes!("../fonts/BarlowTitling-Regular.ttf"),
@@ -465,10 +467,9 @@ pub struct Look {
     pub size: InterfaceSize,
     pub size_shown: InterfaceSize,
     pub tokens: Tokens,
-    /// The platform's interface and monospace families, for a theme that
-    /// asks for the system's font (high contrast).
+    /// The platform's interface family, for a theme that asks for the
+    /// system's font (high contrast): its text and its figures alike.
     system_font: SharedString,
-    system_mono: SharedString,
 }
 
 impl Look {
@@ -569,7 +570,6 @@ pub fn init(style: UiStyle, choices: Choices, cx: &mut App) {
     }
     let theme = Theme::global(cx);
     let system_font = theme.font_family.clone();
-    let system_mono = theme.mono_font_family.clone();
     // A first guess before any window exists; the shell confirms it with
     // its window's appearance once it opens.
     let chosen = choices.theme.resolve(mode_of(cx.window_appearance()));
@@ -592,7 +592,6 @@ pub fn init(style: UiStyle, choices: Choices, cx: &mut App) {
         size_shown,
         tokens: Tokens::new(&resolved),
         system_font,
-        system_mono,
     });
     show(chosen, cx);
 }
@@ -683,12 +682,7 @@ pub fn show(theme: UiTheme, cx: &mut App) {
     THEME.set(Some(theme));
     MEDIUM_CONTROLS.set(comfortable.control > 32.);
     EDITOR.set(Some(EditorTokens::new(&EditorPalette::for_theme(theme))));
-    let config = Rc::new(config(
-        theme,
-        &resolved,
-        look.system_font.clone(),
-        look.system_mono.clone(),
-    ));
+    let config = Rc::new(config(theme, &resolved, look.system_font.clone()));
     // `update` re-syncs gpui-kit's token copies and refreshes every window.
     Theme::update(cx, |gpui_theme| gpui_theme.apply_config(&config));
 }
@@ -699,18 +693,19 @@ fn hex(value: Rgb) -> Option<SharedString> {
 
 /// The gpui-kit theme for `theme` as `look` resolved it: Bardo's tokens on
 /// gpui-kit's keys.
-fn config(
-    theme: UiTheme,
-    look: &Resolved,
-    system_font: SharedString,
-    system_mono: SharedString,
-) -> ThemeConfig {
-    let family = |font: &UiFont, system: SharedString| match font {
+///
+/// Figures take the library's monospace key, which only a terminal theme
+/// fills with a monospace family: a theme on the system's font draws its
+/// figures in that font too, never the platform's monospace one, which
+/// would leave a gap each side of an amount's mark and change face
+/// mid-line (#644).
+fn config(theme: UiTheme, look: &Resolved, system_font: SharedString) -> ThemeConfig {
+    let family = |font: &UiFont| match font {
         UiFont::Embedded(family) => SharedString::from(family.clone()),
-        UiFont::System => system,
+        UiFont::System => system_font.clone(),
     };
-    let font = family(&look.family, system_font);
-    let mono = family(&look.figures, system_mono);
+    let font = family(&look.family);
+    let mono = family(&look.figures);
     ThemeConfig {
         is_default: false,
         name: SharedString::new_static(theme.code()),
@@ -819,4 +814,33 @@ fn colors(p: &Palette) -> ThemeConfigColors {
     c.scrollbar_thumb_hover = hex(p.text3);
     c.window_border = hex(p.frame);
     c
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bardo_app::bardo_domain::ThemeFamily;
+
+    #[test]
+    fn figures_on_the_system_font_are_drawn_in_it() {
+        // High contrast keeps the platform's font: its amounts too (#644).
+        let system = SharedString::new_static("Segoe UI");
+        for &style in UiStyle::ALL {
+            for theme in UiTheme::ALL {
+                let look = bardo_app::resolve(style, theme, Accent::Automatic, Density::default());
+                let config = config(theme, &look, system.clone());
+                if look.family == UiFont::System {
+                    assert_eq!(
+                        config.mono_font_family,
+                        Some(system.clone()),
+                        "{style} {theme}"
+                    );
+                }
+                if theme.family() != ThemeFamily::Terminal {
+                    let figures = config.mono_font_family.clone().unwrap_or_default();
+                    assert!(!figures.contains("Mono"), "{style} {theme}: {figures}");
+                }
+            }
+        }
+    }
 }

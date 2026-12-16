@@ -773,7 +773,9 @@ mod tests {
         );
         assert_eq!((look.radius, look.radius_panel), (5., 8.));
         assert_eq!(look.family, UiFont::Embedded("Geist".into()));
-        assert_eq!(look.figures, UiFont::Embedded("Geist Mono".into()));
+        // Its figures are Geist's own, cut with the figures of one width
+        // (#644): the text face, not a monospace one.
+        assert_eq!(look.figures, UiFont::Embedded("Geist Tabular".into()));
         assert_eq!(look.rem, 16.);
         assert_eq!(look.text_rems(TextRole::Body), 13. / 16.);
         assert_eq!(
@@ -881,6 +883,30 @@ mod tests {
                 assert_eq!(look.figures, UiFont::Embedded(values.figures.clone()));
                 assert!(!look.overlay_shadow.is_empty(), "{style} {theme}");
             }
+        }
+    }
+
+    #[test]
+    fn figures_are_the_text_face_outside_the_terminal_themes() {
+        // A figure set in a monospace family inside proportional text
+        // leaves a gap each side of its mark and changes face mid-line
+        // (#644): outside a terminal theme, which is monospace throughout,
+        // figures take the text's family or its cut with tabular figures.
+        for (style, theme, density) in every_look() {
+            if theme.family() == ThemeFamily::Terminal {
+                continue;
+            }
+            let look = resolve(style, theme, Accent::Automatic, density);
+            let tabular = match &look.family {
+                UiFont::Embedded(family) => UiFont::Embedded(format!("{family} Tabular")),
+                UiFont::System => UiFont::System,
+            };
+            assert!(
+                look.figures == look.family || look.figures == tabular,
+                "{style} {theme}: {:?} beside {:?}",
+                look.figures,
+                look.family
+            );
         }
     }
 
