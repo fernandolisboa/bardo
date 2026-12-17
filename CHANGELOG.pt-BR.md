@@ -1,0 +1,225 @@
+# Registro de alterações
+
+O que mudou em cada versão do Bardo, da mais nova para a mais antiga. Cada
+versão é uma [release no GitHub](https://github.com/fernandolisboa/bardo/releases)
+com o instalador, e as notas dela trazem a seção abaixo e a do
+[`CHANGELOG.md`](CHANGELOG.md), em inglês. Este registro começa na 0.7.0;
+as versões anteriores estão só no `CHANGELOG.md`.
+
+## 0.7.0
+
+### Quem faz o trabalho de IA
+
+- **OpenAI ou Gemini podem escrever o texto** (#570): **Texto**, em *Quem
+  faz o trabalho de IA* em Configurações › Chaves de API, escolhe quem
+  escreve cada tarefa de texto (ideias, roteiros, planos de cenas, prompts,
+  títulos, o chat da cena e o Pergunte ao Bardo): Claude (o padrão), OpenAI
+  com a sua chave da OpenAI, ou Gemini. **Modelo principal** escolhe o
+  modelo com que a OpenAI ou o Gemini escrevem. **Pesquisa na web**
+  escolhe quem pesquisa dossiês e produtos: Claude (o padrão) ou a OpenAI
+  com a busca na web dela. Um provedor cuja chave não foi salva não pode
+  ser escolhido e diz qual chave falta. A chave da OpenAI tem o seu cartão,
+  a configuração passo a passo e a verificação em Configurações › Chaves de
+  API. Estimativas, orçamentos e Custos dizem o provedor e o modelo que
+  responderam. Uma tarefa em andamento quando a escolha muda falha na
+  próxima requisição sem enviar nada, então nenhuma tarefa fica dividida
+  entre dois provedores. O Bardo nunca manda sozinho uma requisição que
+  falhou para outro provedor.
+- **O seu plano Google AI para o texto do Gemini** (#577, #578): **Plano
+  Google AI**, em *Planos com login*, encontra e verifica a sua linha de
+  comando do Antigravity, instalada e com login, depois que você lê e
+  marca o que dizem os termos do Google. Enquanto o Gemini escreve, a
+  **Rota do Google** escolhe a chave do Gemini (o padrão) ou o plano, e
+  **Quando uma rota não puder pagar** diz se uma requisição que o plano
+  recusa passa para a chave. O plano roda com todas as ferramentas
+  negadas; imagens e um modelo que o plano não lista vão sempre para a
+  chave, com o preço mostrado antes.
+- **Narração com vozes do Google** (#575): *Escolher uma voz*, num
+  narrador, lista as trinta vozes prontas do Gemini ao lado das suas vozes
+  da ElevenLabs, agrupadas por provedor. Uma voz do Google é lida pelo
+  Gemini 3.8 Flash TTS com a sua chave do Gemini e ouvida de volta pelo
+  Gemini Transcribe para marcar o tempo das palavras nas legendas; as duas
+  chamadas têm preço e ficam registradas em Custos. Vozes clonadas, troca
+  de voz, limpeza e marcação de tempo de uma gravação continuam com a
+  ElevenLabs.
+- **Análise de vídeo pela OpenAI** (#588): **Análise de vídeo** escolhe
+  quem analisa os arquivos de vídeo de onde um estilo aprendido é
+  aprendido: Google (o padrão) ou OpenAI. Com a OpenAI o arquivo nunca sai
+  deste computador: o modelo pede ao Bardo quadros, um recorte da imagem
+  ou um trecho do som, em poucas rodadas e dentro de um limite que o Bardo
+  controla, e então responde. A estimativa é o máximo que essas rodadas
+  podem custar (cerca de US$ 5 para um trecho de 10 minutos); **Tentar de
+  novo** continua da última rodada respondida. Links do YouTube são sempre
+  analisados pelo Google.
+- A falha de créditos da OpenAI esgotados não oferece mais uma rota de
+  plano que esta versão não tem (#613).
+
+### Música e transcrição
+
+- **Música pelo Lyria** (#574): ao lado de **Gerar música**, escolha quem
+  compõe, cada um com o que custa uma faixa: ElevenLabs Music (o padrão)
+  ou o Lyria do Google com a sua chave do Gemini, a US$ 0,08 a faixa. O
+  Lyria faz músicas de até uns três minutos, então é oferecido para
+  narrações de três minutos ou menos, e aparece acinzentado com esse
+  motivo acima. Uma faixa do Lyria que volta mais curta que o vídeo ou que
+  pode ter canto fica para revisão com uma marca (ela já foi paga); uma
+  que pode ter canto só pode ser usada depois que você a ouvir. Uma faixa
+  mais longa que o corte termina com o corte, em fade out.
+- **Escolha quem transcreve** (#574): **Transcrição**, em *Quem faz o
+  trabalho de IA* em Configurações › Chaves de API, escolhe quem escreve o
+  que uma captura diz, para conferir se segue o roteiro: ElevenLabs (o
+  padrão) ou o Gemini Transcribe do Google com a sua chave do Gemini. A
+  voz da captura continua com a ElevenLabs. A política de privacidade diz
+  o que vai para o Google em cada caso.
+
+### Aparência
+
+- **Valores na fonte do texto** (#644): a Bancada desenha preços, tempos
+  e contagens em Geist com algarismos de largura igual, onde usava Geist
+  Mono, então *US$ 47,25* não tem mais um espaço de cada lado da vírgula e
+  uma linha como *cerca de US$ 0,01* fica numa fonte só; colunas de números
+  continuam alinhadas. Um tema de alto contraste desenha os números na
+  fonte do Windows, como o texto. Só os temas de terminal, monoespaçados
+  por inteiro, mantêm uma fonte monoespaçada.
+- **A lista de vídeos mostra os títulos** (#640): na Bancada, a coluna
+  *Vídeo* da tabela ocupa o espaço que as outras duas deixam, então um
+  título aparece inteiro (em duas linhas quando uma não basta) e a linha
+  abaixo dele reduz o formato a uma palavra (*Short*) antes de ser
+  cortada; a coluna *Próximo passo* diz só o passo. Um vídeo publicado não
+  mostra a linha de etapas: diz *Publicado* e o dia em que a primeira
+  publicação foi ao ar. No Palco, os cartões de uma fileira dividem a
+  largura dela (três numa janela de 1000 px), e um vídeo ainda sem imagem
+  mostra o formato na cor do projeto com a primeira letra do título.
+- **Números em grade** (#641): os números de resumo das etapas *Render* e
+  *Publicação* e de *Desempenho* (e de Custos) ficam dois a dois ao lado
+  de uma lista e quatro lado a lado onde a tela é larga, onde antes
+  ficavam empilhados um por linha; as ações da etapa aparecem sem rolar
+  numa janela de 1000 × 700. Um número dito em palavras (*Ligado*, *Pelo
+  Claude*) usa o tamanho de um título de cartão, não o de um número, e um
+  número desce um tamanho quando o cartão não o comporta inteiro (os
+  números do Palco são os maiores). Nas linhas estreitas de vídeos do
+  Caderno, *Abrir* e *Continuar* desenhados como ícone mostram uma seta,
+  não mais um sinal de mais (#652).
+- **Templates em lista** (#642): os tipos de template são uma lista, uma
+  linha por tipo, sob dois títulos, *Para vídeos* e *Para anúncios*, e o
+  tipo mostrado é a linha selecionada, onde antes eram uma nuvem de botões
+  cujo selecionado parecia desativado. As versões ficam listadas sob o
+  nome do template, e *Importar de outro projeto* e *Abrir arquivo de
+  item…* ficam no menu **⋯** dele. *Tornar próprio deste projeto* perde o
+  ícone quando o detalhe é estreito.
+- **Definir orçamento numa janela estreita** (#653): em Custos ›
+  Orçamentos, um provedor sem orçamento dá a *Definir orçamento* o espaço
+  que tem: as palavras saem primeiro, depois o botão vira um **+**; ele
+  não é mais desenhado por cima da coluna *Gasto*.
+- **Palavras e linhas com pontos ficam inteiras** (#638): uma linha de
+  informações separadas por *·* quebra entre os itens, nunca no meio de
+  um, e nunca começa nem termina com o ponto; nomes de redes mantêm as
+  palavras inteiras, e a contagem de canais da barra de título aparece
+  inteira ou não aparece.
+- **Linhas ficam dentro dos cartões** (#636): em Custos (chamadas sem
+  preço, Orçamentos), Contas, Vídeos, Produtos, Pesquisa e Tarefas, linhas
+  que passavam do cartão agora quebram ou cedem espaço; as colunas de
+  Orçamentos são medidas pelo conteúdo e o indicador de estado fica sob a
+  barra de uso.
+- **A ação principal de uma barra de ferramentas nunca é cortada** (#637):
+  quando as outras ações já viraram ícones e a barra ainda não cabe, ela
+  ganha uma segunda linha; no Palco, a barra de ferramentas ganha uma
+  linha própria sob a faixa de etapas.
+- **Cabeçalhos e faixa de etapas** (#639, #660): a etapa em que você está
+  mantém o nome na faixa; os nomes das etapas aparecem inteiros ou só o
+  da atual, nunca cortados; no cabeçalho de um vídeo, as informações saem
+  antes de o título encurtar, e na janela mais estreita o caminho de volta
+  é só a seta.
+- **Pequenos alinhamentos** (#643, #659, #661, #662): as dicas em *Quem
+  faz o trabalho de IA* têm uma ou duas linhas com *Mais no guia*; os
+  cartões de estilo da interface dividem a fileira; os números de resumo
+  mantêm duas colunas até 640 px; a linha de estado dos vídeos no Caderno
+  quebra por itens inteiros e as linhas da visão de leitura têm o mesmo
+  recuo da cena aberta; o indicador de predefinição de uma conta ganha
+  linha própria em 640 px; as palavras da narração perdem um espaço
+  duplo; o título Voz em Narradores não aparece mais repetido.
+- **Desempenho diz *todas sincronizadas*** (#658) quando todas as
+  publicações estão sincronizadas, onde antes repetia a contagem
+  (*4 4 sincronizadas*).
+
+### Imagens
+
+- **Escolha o modelo de imagem** (#573): **Modelo de imagem**, em *Quem
+  faz o trabalho de IA* em Configurações › Chaves de API, escolhe o modelo
+  que desenha todas as imagens: Nano Banana 2 (o padrão), Nano Banana 3 ou
+  Pro com a sua chave do Gemini, ou o GPT Image da OpenAI em qualidade
+  padrão ou fina com a sua chave da OpenAI. O menu mostra quanto custa uma
+  imagem com cada um; um modelo cuja chave não foi salva diz qual chave
+  falta. Um canal pode escolher o seu, ao lado do modelo de vídeo. Uma
+  tarefa de imagem nunca troca de modelo sozinha, e Custos e os detalhes
+  de cada imagem dizem o modelo que a desenhou.
+
+### Clipes
+
+- **Primeiro um rascunho em 480p** (#604): **Clipes das cenas**, num
+  canal, pode fazer o clipe de cada cena como um rascunho barato em 480p
+  nos modelos que têm esse nível (Seedance 2.0 e 2.5 no plano da
+  Higgsfield). O rascunho toca no corte marcado como **Rascunho**; **Fazer
+  o final**, com o preço no botão, termina o rascunho em 1080p (Seedance
+  2.5, em até sete dias) ou amplia os próprios quadros dele (Seedance 2.0),
+  sem nunca gerar o clipe de novo. **Em resolução final** faz um clipe
+  completo novo. Custos lista rascunhos e finais separados. Um rascunho não
+  pode ser editado com IA até o final dele ser feito (#633).
+- **O clipe vê as referências da cena** (#605): as imagens com que a
+  imagem de uma cena foi desenhada (os retratos do elenco, o produto, o
+  lugar e os objetos recorrentes) vão junto com o clipe nos modelos que
+  aceitam imagens de referência, cada uma com a sua função no prompt;
+  **Referências**, ao lado do clipe, lista o que foi e o que ficou de fora.
+  Novos no plano da Higgsfield: **Seedance 2.0 Mini** e **Happy Wan**.
+- **A câmera da cena** (#605): **Câmera**, em Movimento numa cena, diz
+  como ela é filmada (**Posição**, **Lente**, **Movimento**, **O que o
+  espectador entende**). O plano de cenas preenche e todo prompt de clipe
+  leva a câmera.
+- **Vídeos de controle que o ModelArk não lê** (#223): o vídeo de
+  controle de uma captura fora do que o Seedance 2.5 no BytePlus ModelArk
+  lê (taxa de quadros, lados, pixels, proporção) é recusado com o motivo
+  antes de qualquer envio ou cobrança.
+
+### Guias de movimento
+
+- **Um guia de movimento para a cena** (#608, #622, #623, #625): na etapa
+  Clipes, **Criar guia de movimento** pede ao modelo de texto uma animação
+  curta, cinza, de formas simples, que mostra ao modelo de vídeo a câmera,
+  a lente, o enquadramento e o ritmo do clipe. O Bardo desenha o guia
+  neste computador, sem custo, e mostra a folha de contato e o que
+  desenhou; o modelo de texto confere a folha uma vez. **Aprovar guia**
+  manda o guia com os clipes da cena como o primeiro vídeo de referência,
+  nos modelos que aceitam vídeos de referência (Seedance 2.0, 2.0 Mini,
+  2.5 e Happy Wan no plano da Higgsfield). Escrever e conferir custam o
+  mesmo que duas requisições de texto.
+- **Configurações › Guias de movimento** (#624): ligue ou desligue cada
+  renderizador (a versão em Rust, na placa de vídeo ou no processador; o
+  motor em C++, só 1920 × 1080) e escolha o padrão, ou **Perguntar toda
+  vez**. Um renderizador que falta nesta cópia diz isso e nunca é trocado
+  por outro.
+
+### Privacidade
+
+- **A política de privacidade está na versão 21**: agora ela diz o que
+  vai para a OpenAI quando ela escreve, pesquisa ou analisa arquivos de
+  vídeo (os quadros e o som que pede, nunca o arquivo), para o Google no
+  texto do Gemini, nas vozes, na transcrição e na música do Lyria, e o que
+  a linha de comando do seu plano Google AI recebe. Depois de atualizar,
+  aceite a política de novo em Configurações › Sobre antes de o Bardo usar
+  o YouTube; até lá, os envios agendados para o YouTube que o próprio
+  Bardo publica param e pedem o aceite, e as métricas do YouTube não são
+  lidas. Vídeos já agendados no próprio YouTube saem como planejado.
+
+### Por dentro
+
+- O Bardo volta a ser compilado com o Rust estável, com o ONNX Runtime
+  1.31 para os modelos de visão locais (#257).
+
+### Atualizando da 0.6.0
+
+O banco de dados se atualiza sozinho na primeira abertura; projetos,
+estilos, chaves e conexões continuam. Nada muda até você escolher outro
+provedor: o Claude continua escrevendo, a ElevenLabs continua narrando e
+transcrevendo, o Google continua analisando arquivos de vídeo, e os clipes
+são feitos em resolução completa. Aceite a política de privacidade de novo
+em Configurações › Sobre antes de o Bardo usar o YouTube.
