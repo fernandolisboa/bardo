@@ -3204,6 +3204,9 @@ pub enum Text {
     PerformanceHistoryEmpty,
     PerformancePosts,
     PerformanceTracked,
+    /// Every post of the channel is synced: the count would repeat the
+    /// figure beside it.
+    PerformanceTrackedAll,
     PerformanceTile,
     PerformanceOwnerNotConnected,
     PerformanceOwnerReconnect,
@@ -9440,6 +9443,7 @@ impl Text {
             Text::PerformanceHistoryEmpty => "performance.history_empty",
             Text::PerformancePosts => "performance.posts",
             Text::PerformanceTracked => "performance.tracked",
+            Text::PerformanceTrackedAll => "performance.tracked_all",
             Text::PerformanceTile => "performance.tile",
             Text::DecisionEngineLabel => "decision_engine.label",
             Text::DecisionEngineHint => "decision_engine.hint",
@@ -14566,6 +14570,7 @@ mod tests {
         texts.push(Text::PerformanceHistoryEmpty);
         texts.push(Text::PerformancePosts);
         texts.push(Text::PerformanceTracked);
+        texts.push(Text::PerformanceTrackedAll);
         texts.push(Text::PerformanceTile);
         texts.push(Text::DecisionEngineLabel);
         texts.push(Text::DecisionEngineHint);
