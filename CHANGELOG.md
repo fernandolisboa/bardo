@@ -7,7 +7,7 @@ counterpart. From 0.7.0 on, every entry is also written in Portuguese in
 [`CHANGELOG.pt-BR.md`](CHANGELOG.pt-BR.md), under the same version heading and
 with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
-## Unreleased
+## 0.8.0
 
 ### Research
 
@@ -26,15 +26,28 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   sends Firecrawl one line: your instruction or the dossier's question,
   with the video's title and angle (privacy policy, version 22). Without
   a Firecrawl key nothing changes.
-- **Groundwork for leads from Firecrawl's indexes** (#671): Bardo gains
-  the groundwork to look a topic up in Firecrawl's two free indexes of
-  primary sources, the Research Index of papers and the Government Index
-  of US statutes, regulations, court opinions and agencies' publications,
-  with your own Firecrawl key. Nothing on screen changes yet: the key's card and the
-  lookups before each research pass of a dossier come next (#672). The
-  lookups use no Firecrawl credits on any plan; only papers the index
-  scores as plausible, and only `https` pages, are kept, and a PDF is kept
-  as a lead without its address.
+- **What a lead is** (#671): the indexes are Firecrawl's Research Index
+  of papers and its Government Index of US statutes, regulations, court
+  opinions and agencies' publications, reached with your own Firecrawl
+  key. The lookups use no Firecrawl credits on any plan; only papers the
+  index scores as plausible, and only `https` pages, are kept, and a PDF
+  is kept as a lead without its address.
+
+### Privacy
+
+- **The privacy policy is at version 22**: it now says what goes to
+  Firecrawl when a dossier's research looks a pass up in its indexes. After
+  updating, accept it again in Settings › About before Bardo uses YouTube;
+  until then, scheduled YouTube uploads that Bardo publishes itself stop
+  and ask for it, and YouTube metrics are not read. Videos already
+  scheduled on YouTube itself publish as planned.
+
+### Upgrading from 0.7.0
+
+The database updates itself on the first start; projects, styles, keys and
+connections carry over. Research works as before until you save a
+Firecrawl key. Accept the privacy policy again in Settings › About before
+Bardo uses YouTube.
 
 ## 0.7.0
 
