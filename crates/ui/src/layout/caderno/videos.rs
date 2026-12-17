@@ -206,8 +206,10 @@ fn video_row(tile: VideoTile, slot: f32, cx: &App) -> AnyElement {
                         div()
                             .text_caption()
                             .text_color(t.text2)
-                            .truncate()
-                            .child(SharedString::from(stands)),
+                            .min_w_0()
+                            // Whole items on as many lines as they take
+                            // (#659): a cut line ended in a separator.
+                            .child(kit::dotted(stands)),
                     )
                 }),
         )

@@ -454,6 +454,10 @@ pub fn reading(
                 .max_w(measure)
                 .min_h(t.row_miniature)
                 .py_2()
+                // Inset like the open scene (#659): the hover and focus
+                // ground keeps a margin around the number and the
+                // miniature, and both line up with what is open.
+                .px(kit::scaled(OPEN_PADDING))
                 .gap_3()
                 .items_center()
                 .text_body()
