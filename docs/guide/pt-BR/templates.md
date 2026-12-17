@@ -13,7 +13,7 @@ Os modelos são os prompts que o Bardo envia à IA. Mude um para mudar como o Ba
 <a id="kinds"></a>
 ## Tipos de modelo
 
-Há um modelo para cada tipo de geração:
+Há um modelo para cada tipo de geração. A lista ao lado os mostra em dois grupos, **Para vídeos** e **Para anúncios** (os tipos de anúncio e o prompt de conceito); escolha um para editá-lo:
 
 - **Roteiro**: o roteiro do vídeo ([Roteiro](script.md)). O roteiro de um anúncio vem do modelo Roteiro de anúncio.
 - **Prompts de imagem**: o plano de cenas e o prompt de imagem de cada cena ([Cenas e imagens](scenes.md#plan)).
@@ -38,7 +38,7 @@ Cada tipo tem um modelo global, e um projeto pode ter o seu. Na entrada **Modelo
 <a id="versions"></a>
 ## Versões
 
-Cada vez que você salva, entra uma versão, numerada em ordem; a mais nova é a **Atual** e é a que as gerações usam. As versões anteriores continuam na lista: escolha uma para carregar o texto dela no editor, e salve para torná-la a atual de novo. Cada geração registra a versão que usou, então os **Detalhes** de um roteiro dizem qual versão o escreveu.
+Cada vez que você salva, entra uma versão, numerada em ordem; a mais nova é a **Atual** e é a que as gerações usam. As versões ficam listadas abaixo do nome do modelo, da mais nova para a mais antiga, e as anteriores continuam ali: escolha uma para carregar o texto dela no editor, e salve para torná-la a atual de novo. Cada geração registra a versão que usou, então os **Detalhes** de um roteiro dizem qual versão o escreveu.
 
 Quando uma atualização do Bardo melhora um padrão que você nunca mudou, o padrão novo entra como a próxima versão. Um modelo que você editou fica como você deixou; **Carregar o padrão do Bardo** mostra o que mudou.
 
@@ -65,4 +65,4 @@ Escreva uma variável como `{{nome}}`; cada geração a troca pelo valor do proj
 <a id="sharing"></a>
 ## Compartilhar com outros projetos
 
-Quando um projeto tem o próprio modelo, **Compartilhamento**, abaixo do editor, marca o modelo como **Compartilhável** para seus outros projetos, exporta para um deles, torna o modelo global ou o salva em arquivo. **Importar de outro projeto**, no topo, traz o modelo de outro projeto: um vinculado recebe cada nova versão do original e não pode ser salvo aqui; um independente copia só a versão mais recente, como a próxima versão do modelo deste projeto. Veja [Compartilhar entre projetos](global-library.md#sharing).
+Quando um projeto tem o próprio modelo, **Compartilhamento**, abaixo do editor, marca o modelo como **Compartilhável** para seus outros projetos, exporta para um deles, torna o modelo global ou o salva em arquivo. **Importar de outro projeto**, no menu **⋯** ao lado do nome do modelo, traz o modelo de outro projeto: um vinculado recebe cada nova versão do original e não pode ser salvo aqui; um independente copia só a versão mais recente, como a próxima versão do modelo deste projeto. Veja [Compartilhar entre projetos](global-library.md#sharing).

@@ -18,7 +18,7 @@ use bardo_app::{
 };
 use gpui_kit::component::input::TextareaState;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, IconName, Selectable as _, StyledExt as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, IconName, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -29,7 +29,10 @@ use crate::appearance::look;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::library::{self, LibraryScope};
-use crate::parts::{Collection, CollectionKind, FormField, Header, Inspector, ScreenParts, Tile};
+use crate::parts::{
+    Collection, CollectionKind, Form, FormField, FormHeading, Header, Inspector, InspectorSection,
+    More, ScreenParts, Tile,
+};
 use crate::sharing::{ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
 use crate::{guide, layout};
@@ -62,7 +65,8 @@ pub struct TemplatesScreen {
     scroll: ScrollHandle,
     /// The project's own template's sharing, below the editor.
     sharing: Entity<SharingPanel>,
-    /// *Import from another project* and *Open item file…*.
+    /// *Import from another project* and *Open item file…*, in the
+    /// template's *more* menu; the panel draws what an import opens.
     import: Entity<ImportPanel>,
     _subscriptions: Vec<Subscription>,
 }
@@ -77,8 +81,9 @@ impl TemplatesScreen {
         let instructions = cx.new(|cx| TextareaState::new(window, cx).auto_grow(4, 12));
         let prompt = cx.new(|cx| TextareaState::new(window, cx).auto_grow(6, 16));
         let sharing = cx.new(|_| SharingPanel::new(bardo.clone(), "template-sharing"));
-        let import =
-            cx.new(|_| ImportPanel::new(bardo.clone(), "template-import", LibraryKind::Template));
+        let import = cx.new(|_| {
+            ImportPanel::new(bardo.clone(), "template-import", LibraryKind::Template).in_menu()
+        });
         let subscriptions = vec![
             cx.subscribe_in(&sharing, window, |this, _, event, window, cx| {
                 this.shared_changed(*event, window, cx)
@@ -294,18 +299,28 @@ impl TemplatesScreen {
             ),
         };
         let muted = look(cx).tokens.text2;
+        // Where its icon leaves the words no room (Palco's narrow
+        // inspector), the button goes without it (#642).
         let make_own = (self.source == TemplateSource::Global).then(|| {
-            h_flex().child(
-                kit::button_with_icon(
-                    "template-make-own",
-                    IconName::Copy,
-                    tr(bardo, Text::TemplateMakeOwn),
-                    kit::Rank::Secondary,
-                )
-                .on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| this.make_own(window, cx)),
-                ),
-            )
+            let forms = [true, false].map(|with_icon| {
+                let label = tr(bardo, Text::TemplateMakeOwn);
+                let button = if with_icon {
+                    kit::button_with_icon(
+                        "template-make-own",
+                        IconName::Copy,
+                        label,
+                        kit::Rank::Secondary,
+                    )
+                } else {
+                    kit::button("template-make-own-plain", label, kit::Rank::Secondary)
+                };
+                h_flex()
+                    .child(button.on_click(
+                        cx.listener(|this, _: &ClickEvent, window, cx| this.make_own(window, cx)),
+                    ))
+                    .into_any_element()
+            });
+            kit::first_fitting(forms.into())
         });
         Some(
             kit::anchor(
@@ -347,81 +362,118 @@ impl TemplatesScreen {
         ))
     }
 
-    /// The template's versions, newest first, under the kind buttons.
+    /// The kinds of template as a list (#642): the ones every video uses,
+    /// then the ones only ads use, each group under its heading; the
+    /// kind shown is the selected row.
     fn collection(&self, cx: &mut Context<Self>) -> Collection {
-        let mut collection = Collection::new(CollectionKind::List, "template-versions");
-        collection.tiles = self
-            .versions
-            .iter()
-            .enumerate()
-            .map(|(ix, version)| {
-                let picked = version.clone();
+        let mut collection = Collection::new(CollectionKind::List, "template-kinds");
+        let bardo = self.bardo.read(cx);
+        let (videos, ads): (Vec<TemplateKind>, Vec<TemplateKind>) = TemplateKind::ALL
+            .into_iter()
+            .partition(|kind| !kind.for_ads());
+        let groups = [
+            (Text::TemplateGroupVideos, videos),
+            (Text::TemplateGroupAds, ads),
+        ];
+        let mut tiles = Vec::new();
+        for (heading, kinds) in groups {
+            for (ix, kind) in kinds.into_iter().enumerate() {
                 let mut tile = Tile::new(
-                    ("template-version", ix),
+                    SharedString::from(format!("template-kind-{kind}")),
                     Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.notice = None;
-                        this.load(&picked, window, cx);
+                        if this.kind != kind {
+                            this.kind = kind;
+                            this.notice = None;
+                            this.reload(window, cx);
+                        }
                     })),
                 );
-                let bardo = self.bardo.read(cx);
-                tile.selected = self.base == Some(version.id);
-                tile.title = Some(SharedString::from(bardo.text_with(
-                    Text::TemplateVersionLabel,
-                    &[("n", &version.number.to_string())],
-                )));
-                tile.text = Some(SharedString::from(bardo.time_ago(version.created_at)));
-                tile.status = (ix == 0).then(|| {
-                    kit::chip_with(
-                        Tone::Success,
-                        IconName::Check,
-                        tr(bardo, Text::TemplateCurrent),
-                        cx,
-                    )
-                    .into_any_element()
-                });
-                tile
-            })
-            .collect();
+                tile.group = (ix == 0).then(|| tr(bardo, heading));
+                tile.selected = kind == self.kind;
+                tile.title = Some(tr(bardo, Text::TemplateKindName(kind)));
+                tiles.push(tile);
+            }
+        }
+        collection.tiles = tiles;
+        collection
+    }
+
+    /// The template's versions, newest first, as rows of a list: the
+    /// version the editor started from is the selected one, the newest
+    /// says it is current.
+    fn render_versions(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if self.versions.is_empty() {
+            return None;
+        }
         let bardo = self.bardo.read(cx);
-        let kinds = TemplateKind::ALL.map(|kind| {
-            kit::button(
-                SharedString::from(format!("template-kind-{kind}")),
-                tr(bardo, Text::TemplateKindName(kind)),
-                kit::Rank::Secondary,
-            )
-            .selected(kind == self.kind)
-            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                if this.kind != kind {
-                    this.kind = kind;
+        let muted = look(cx).tokens.text2;
+        let rows = self.versions.iter().enumerate().map(|(ix, version)| {
+            let picked = version.clone();
+            kit::list_row(("template-version", ix), self.base == Some(version.id), cx)
+                .child(
+                    h_flex()
+                        .min_w_0()
+                        .gap_2()
+                        .items_center()
+                        .child(div().flex_none().text_body().font_semibold().child(
+                            SharedString::from(bardo.text_with(
+                                Text::TemplateVersionLabel,
+                                &[("n", &version.number.to_string())],
+                            )),
+                        ))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .whitespace_nowrap()
+                                .text_ellipsis()
+                                .text_caption()
+                                .text_color(muted)
+                                .child(SharedString::from(bardo.time_ago(version.created_at))),
+                        )
+                        .children((ix == 0).then(|| {
+                            kit::chip_with(
+                                Tone::Success,
+                                IconName::Check,
+                                tr(bardo, Text::TemplateCurrent),
+                                cx,
+                            )
+                        })),
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.notice = None;
-                    this.reload(window, cx);
-                }
-            }))
+                    this.load(&picked, window, cx);
+                }))
+                .into_any_element()
         });
-        collection.controls = std::iter::once(
-            kit::anchor(
-                TourAnchor::Control(Control::TemplateKinds),
-                h_flex().gap_2().flex_wrap().items_center().children(kinds),
+        let section = InspectorSection::new(tr(bardo, Text::TemplateVersionsTitle))
+            .body(v_flex().gap_1().children(rows));
+        Some(
+            kit::anchor_in(
+                TourAnchor::Control(Control::TemplateVersions),
+                kit::inspector_section(section, Some(&self.scroll), cx),
+                Some(&self.scroll),
             )
             .into_any_element(),
         )
-        .chain(std::iter::once(
-            div()
-                .w_full()
-                .pt_1()
-                .text_body()
-                .font_semibold()
-                .child(tr(bardo, Text::TemplateVersionsTitle))
-                .into_any_element(),
-        ))
-        .collect();
-        collection
+    }
+
+    /// The template's own actions, in the *more* menu beside its name
+    /// (#642): *Import from another project* and *Open item file…*.
+    fn more(&self, cx: &mut Context<Self>) -> More {
+        More {
+            id: "template-more".into(),
+            name: tr(self.bardo.read(cx), Text::FormItemActions),
+            items: ImportPanel::menu(&self.import, cx),
+        }
     }
 
     fn render_editor(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         let on_instructions = kit::holds_focus(&self.instructions, window, cx);
         let on_prompt = kit::holds_focus(&self.prompt, window, cx);
         let source = self.render_source(cx);
+        let versions = self.render_versions(cx);
         let confirm = self.render_confirm(cx);
         let linked = self.sharing.read(cx).is_linked();
         // A template is always shown as saved (its current version), so
@@ -490,16 +542,18 @@ impl TemplatesScreen {
         let scroll = Some(&self.scroll);
         v_flex()
             .gap_3()
-            .child(kit::section_heading(tr(
-                bardo,
-                Text::TemplateKindName(self.kind),
-            )))
             .children(
                 self.no_project
                     .then(|| kit::notice(Tone::Info, tr(bardo, Text::LibraryNoProject), cx)),
             )
-            .child(self.import.clone())
+            .children(
+                self.import
+                    .read(cx)
+                    .has_content()
+                    .then(|| self.import.clone()),
+            )
             .children(source)
+            .children(versions)
             .children(base_number.map(|n| {
                 div()
                     .text_caption()
@@ -656,7 +710,18 @@ impl Render for TemplatesScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let collection = self.collection(cx);
         let editor = self.render_editor(window, cx).into_any_element();
+        let more = self.more(cx);
         let bardo = self.bardo.read(cx);
+        // The kind's name heads the detail, with the imports behind its
+        // *more* menu (#642).
+        let form = Form {
+            heading: Some(
+                FormHeading::new(tr(bardo, Text::TemplateKindName(self.kind)))
+                    .more(Some(more), None),
+            ),
+            notices: Vec::new(),
+            groups: Vec::new(),
+        };
         let mut header = Header::place(bardo, Destination::Templates, cx);
         header.help.explain(
             tr(bardo, Text::TemplatesHint),
@@ -670,7 +735,7 @@ impl Render for TemplatesScreen {
         );
         let mut parts = ScreenParts::new(header);
         parts.collection = Some(collection);
-        parts.inspector = Some(Inspector::new(vec![editor]));
+        parts.inspector = Some(Inspector::of_form(form, vec![editor], None));
         parts.scroll = Some(self.scroll.clone());
         layout::screen(parts, cx)
     }

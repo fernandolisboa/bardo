@@ -89,6 +89,20 @@ impl TemplateKind {
         TemplateKind::SceneChat,
     ];
 
+    /// Whether it writes for ads only: the angles, an ad's script, scene
+    /// plan and posts, and the concept image of a product of kind *idea*.
+    /// Lists of kinds set these apart from the ones every video uses.
+    pub fn for_ads(self) -> bool {
+        matches!(
+            self,
+            TemplateKind::AdAngles
+                | TemplateKind::AdScript
+                | TemplateKind::AdScenePlan
+                | TemplateKind::ConceptPrompt
+                | TemplateKind::AdMetadata
+        )
+    }
+
     /// Stable name stored in the database.
     pub fn code(self) -> &'static str {
         match self {
@@ -974,6 +988,32 @@ mod tests {
 
     fn at(secs: u64) -> SystemTime {
         SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000 + secs)
+    }
+
+    #[test]
+    fn the_ad_kinds_are_the_ones_named_for_ads_and_the_concept_prompt() {
+        let ads: Vec<TemplateKind> = TemplateKind::ALL
+            .into_iter()
+            .filter(|kind| kind.for_ads())
+            .collect();
+        assert_eq!(
+            ads,
+            [
+                TemplateKind::AdAngles,
+                TemplateKind::AdScript,
+                TemplateKind::AdScenePlan,
+                TemplateKind::ConceptPrompt,
+                TemplateKind::AdMetadata,
+            ]
+        );
+        // Every ad kind's code says so but the concept image's.
+        for kind in TemplateKind::ALL {
+            assert_eq!(
+                kind.code().starts_with("ad_") || kind == TemplateKind::ConceptPrompt,
+                kind.for_ads(),
+                "{kind:?}"
+            );
+        }
     }
 
     fn body(instructions: &str, prompt: &str) -> TemplateBody {

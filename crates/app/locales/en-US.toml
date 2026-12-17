@@ -1456,6 +1456,8 @@ prompt = "Prompt sent"
 [templates]
 title = "Templates"
 hint = "Templates are the prompts Bardo sends to the AI. Saving creates a new version; old versions stay here, and every generation records the version it used."
+group_videos = "For videos"
+group_ads = "For ads"
 versions = "Versions"
 version = "Version {n}"
 current = "Current"
@@ -3986,7 +3988,7 @@ name = "Templates tour"
 
 [tour.templates.kinds]
 title = "Kinds of template"
-body = "A template is a prompt Bardo sends to the AI: for the script, the scenes' image prompts, the music prompt and the post metadata. Pick the kind to edit."
+body = "A template is a prompt Bardo sends to the AI: for the script, the scenes' image prompts, the music prompt and the post metadata. The list groups the kinds for videos and the ones for ads: pick the kind to edit."
 
 [tour.templates.source]
 title = "This project's or global"

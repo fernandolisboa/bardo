@@ -13,7 +13,7 @@ Templates are the prompts Bardo sends to the AI. Change one to change how Bardo 
 <a id="kinds"></a>
 ## Kinds of template
 
-There is one template per kind of generation:
+There is one template per kind of generation. The list at the side names them in two groups, **For videos** and **For ads** (the ad kinds and the concept prompt); pick one to edit it:
 
 - **Script**: the video's script ([Script](script.md)). An ad's script comes from the Ad script template instead.
 - **Image prompts**: the scene plan and each scene's image prompt ([Scenes and images](scenes.md#plan)).
@@ -38,7 +38,7 @@ Each kind has a global template, and a project may have its own. On a project's 
 <a id="versions"></a>
 ## Versions
 
-Every save adds a version, numbered in order; the newest is **Current** and is what generations use. Older versions stay in the list: pick one to load its text into the editor, and save it to make it current again. Each generation records the version it used, so a script's **Details** tells which one wrote it.
+Every save adds a version, numbered in order; the newest is **Current** and is what generations use. The versions are listed under the template's name, newest first, and older ones stay there: pick one to load its text into the editor, and save it to make it current again. Each generation records the version it used, so a script's **Details** tells which one wrote it.
 
 When an update to Bardo improves a default you never changed, the new default comes in as the next version. A template you edited stays as you left it; **Load Bardo's default** shows what changed.
 
@@ -65,4 +65,4 @@ Write a variable as `{{name}}`; each generation replaces it with the project's v
 <a id="sharing"></a>
 ## Sharing with other projects
 
-When a project has its own template, **Sharing** under the editor marks it **Shareable** for your other projects, exports it to one of them, makes it global or saves it to a file. **Import from another project** at the top brings another project's template in: a linked one takes each new version of the original and cannot be saved here; an independent one copies only the latest version, as the next version of this project's own. See [Sharing between projects](global-library.md#sharing).
+When a project has its own template, **Sharing** under the editor marks it **Shareable** for your other projects, exports it to one of them, makes it global or saves it to a file. **Import from another project**, in the **⋯** menu beside the template's name, brings another project's template in: a linked one takes each new version of the original and cannot be saved here; an independent one copies only the latest version, as the next version of this project's own. See [Sharing between projects](global-library.md#sharing).

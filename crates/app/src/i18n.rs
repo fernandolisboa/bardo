@@ -1694,6 +1694,10 @@ pub enum Text {
     TemplatesTitle,
     TemplatesHint,
     TemplateKindName(TemplateKind),
+    /// The heading over the kinds every video uses.
+    TemplateGroupVideos,
+    /// The heading over the kinds only ads use.
+    TemplateGroupAds,
     TemplateVersionsTitle,
     /// Placeholder: `{n}`.
     TemplateVersionLabel,
@@ -8097,6 +8101,8 @@ impl Text {
             Text::TemplateKindName(kind) => {
                 return format!("templates.kind.{}", kind.code()).into();
             }
+            Text::TemplateGroupVideos => "templates.group_videos",
+            Text::TemplateGroupAds => "templates.group_ads",
             Text::TemplateVersionsTitle => "templates.versions",
             Text::TemplateVersionLabel => "templates.version",
             Text::TemplateCurrent => "templates.current",
@@ -12171,6 +12177,8 @@ mod tests {
             Text::ScenesNotLoaded,
             Text::TemplatesTitle,
             Text::TemplatesHint,
+            Text::TemplateGroupVideos,
+            Text::TemplateGroupAds,
             Text::TemplateVersionsTitle,
             Text::TemplateVersionLabel,
             Text::TemplateCurrent,
