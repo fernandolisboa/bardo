@@ -322,6 +322,22 @@ impl ProjectsScreen {
     /// before the video's.
     pub(super) fn list_link(&self, label: SharedString, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
+        let back = cx.listener(|this, _: &ClickEvent, _, cx| this.show_list(cx));
+        // In the narrowest window the arrow alone leads back: its words
+        // are room the video's title needs (#660).
+        if layout::window_class(cx) == bardo_app::WindowClass::Narrow {
+            return kit::anchor(
+                TourAnchor::Control(Control::VideoList),
+                kit::icon_button(
+                    "videos-back",
+                    IconName::ChevronLeft,
+                    tr(bardo, Text::VideoListAll),
+                    kit::Rank::Quiet,
+                )
+                .on_click(back),
+            )
+            .into_any_element();
+        }
         kit::anchor(
             TourAnchor::Control(Control::VideoList),
             kit::button_with_icon(
@@ -330,7 +346,7 @@ impl ProjectsScreen {
                 label,
                 kit::Rank::Quiet,
             )
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.show_list(cx)))
+            .on_click(back)
             .tip(tr(bardo, Text::VideoListAll)),
         )
         .into_any_element()
