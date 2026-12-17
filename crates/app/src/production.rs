@@ -406,17 +406,18 @@ impl Bardo {
             .filter(|call| call.purpose == CostPurpose::SceneImage)
             .map(|call| call.provider)
             .find(|provider| self.work_key_state(*provider) == KeyState::NotSet);
+        // A draft already made owes its final in every mode: it was asked
+        // for, even on a scene the mode leaves a still (#617).
+        calls.extend(
+            work.scenes
+                .iter()
+                .filter_map(|scene| scene.owed_final.clone()),
+        );
         for scene in work
             .scenes
             .iter()
-            .filter(|scene| mode.animates(scene.start))
+            .filter(|scene| scene.needs_clip && mode.animates(scene.start))
         {
-            if let Some(owed) = &scene.owed_final {
-                calls.push(owed.clone());
-            }
-            if !scene.needs_clip {
-                continue;
-            }
             let model = match &scene.own_model {
                 Some(own) => bardo_domain::current_clip_model(models, &retired, own)
                     .map(|current| current.model),

@@ -4268,6 +4268,18 @@ mod tests {
         assert_eq!(remaining(&app), owed, "waiting for review");
         app.accept_scene_clip(project.id, 0).unwrap();
         assert_eq!(remaining(&app), owed, "in use");
+        // In a mode that animates nothing, the draft made still owes it.
+        app.set_project_production(project.id, Some(ProductionMode::Economy))
+            .unwrap();
+        assert_eq!(
+            app.production(project.id)
+                .unwrap()
+                .estimate(ProductionMode::Economy)
+                .unwrap()
+                .remaining,
+            micros(20_000, first)
+        );
+        app.set_project_production(project.id, None).unwrap();
 
         // Its final made, the scene owes nothing more.
         done(
