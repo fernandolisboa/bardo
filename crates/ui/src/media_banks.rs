@@ -93,6 +93,7 @@ impl MediaBanksPanel {
             added: None,
             labelled: None,
         };
+        panel.labelled = Some(panel.bardo.read(cx).ui_language());
         for bank in BankCode::ALL {
             if bank.key() == KeyNeed::Required {
                 panel.key_input(bank, window, cx);
