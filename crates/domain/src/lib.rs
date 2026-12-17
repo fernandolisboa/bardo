@@ -128,6 +128,7 @@ mod provider_key;
 mod publication;
 mod redaction;
 mod reel;
+mod reference_index;
 mod reference_video;
 mod removal;
 mod render;
@@ -540,6 +541,10 @@ pub use reel::{
     Container, LIMIT_RECHECK, Mp4Layout, NextTry, PublishingLimit, REEL_FPS, REEL_MAX_BYTES,
     REEL_MAX_DURATION, REEL_MAX_WIDTH, REEL_MIN_DURATION, ReelFile, ReelSpecProblem, check_reel,
     format_cover_time, mp4_layout, parse_cover_time,
+};
+pub use reference_index::{
+    INDEX_ADDRESS_MAX, INDEX_EXCERPT_MAX, INDEX_LABEL_MAX, INDEX_QUERY_MAX, INDEX_RECORDS_MAX,
+    INDEX_TITLE_MAX, IndexKind, IndexQuery, IndexQueryError, IndexRecord, ReferenceIndex,
 };
 pub use reference_video::{
     Analysed, AnalysisLimit, EstimatedMeasures, MAX_QUOTED_WORDS, MAX_REFERENCE_VIDEOS, Moment,

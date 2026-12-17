@@ -1,0 +1,34 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+
+{
+  "success": true,
+  "data": {
+    "gov": [
+      {
+        "url": "https://www.law.cornell.edu/uscode/text/15/6501",
+        "title": "15 U.S. Code § 6501 - Definitions",
+        "description": "In this chapter: The term \"child\" means an individual under the age of 13.",
+        "position": 1,
+        "jurisdiction": "us",
+        "court": null,
+        "updatedAt": 1765000000000
+      }
+    ],
+    "web": [
+      {
+        "url": "http://www.example.gov/plain-http",
+        "title": "A page served over plain HTTP",
+        "description": "Dropped.",
+        "position": 2,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.example.gov/report.pdf",
+        "title": "A report",
+        "description": "Kept without its address.",
+        "position": 3
+      }
+    ]
+  }
+}

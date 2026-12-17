@@ -1,0 +1,133 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+
+{
+  "success": true,
+  "partial": false,
+  "results": [
+    {
+      "paperId": "5484370965657131290",
+      "primaryId": "pmid:20203042",
+      "ids": {
+        "doi": [
+          "10.1126/science.1177265"
+        ],
+        "pmid": [
+          "20203042"
+        ]
+      },
+      "title": "The Chicxulub asteroid impact and mass extinction at the Cretaceous-Paleogene boundary.",
+      "abstract": "The Cretaceous-Paleogene boundary approximately 65.5 million years ago marks one of the three largest mass extinctions in the past 500 million years. The extinc …",
+      "fullTextLicensed": false,
+      "authors": [
+        "Peter Schulte",
+        "Laia Alegret",
+        "Ignacio Arenillas"
+      ],
+      "createdDate": "2010-03-05",
+      "updateDate": "2010-05-24",
+      "score": 0.9697812340596745
+    },
+    {
+      "paperId": "5931340706772107744",
+      "primaryId": "pmcid:PMC5680197",
+      "ids": {
+        "doi": [
+          "10.1038/s41598-017-14199-x"
+        ],
+        "pmcid": [
+          "PMC5680197"
+        ],
+        "pmid": [
+          "29123110"
+        ]
+      },
+      "title": "Site of asteroid impact changed the history of life on Earth: the low probability of mass extinction.",
+      "abstract": "Sixty-six million years ago, an asteroid approximately 9 km in diameter hit the hydrocarbon- and sulfur-rich sedimentary rocks in what is now Mexico. Recent stu …",
+      "passage": "The coincidence of a mass extinction at the Cretaceous/Paleogene (K–Pg) boundary and the iridium (sourced from the asteroid) layer of the Chicxulub impact were …",
+      "fullTextLicensed": true,
+      "authors": [
+        "Kunio Kaiho",
+        "Naga Oshima"
+      ],
+      "createdDate": "2017-11-09",
+      "updateDate": "2019-11-20",
+      "score": 0.9686375957383286
+    },
+    {
+      "paperId": "4451504413677742930",
+      "primaryId": "pmcid:PMC7568312",
+      "ids": {
+        "doi": [
+          "10.1073/pnas.2004596117"
+        ],
+        "pmcid": [
+          "PMC7568312"
+        ],
+        "pmid": [
+          "32989138"
+        ]
+      },
+      "title": "Organic matter from the Chicxulub crater exacerbated the K-Pg impact winter.",
+      "abstract": "An asteroid impact in the Yucatán Peninsula set off a sequence of events that led to the Cretaceous-Paleogene (K-Pg) mass extinction of 76% species, including t …",
+      "fullTextLicensed": false,
+      "authors": [
+        "Shelby L Lyons",
+        "A Tyler Karp",
+        "Timothy J Bralower"
+      ],
+      "createdDate": "2020-10-13",
+      "updateDate": "2025-04-03",
+      "score": 0.9677754411395619
+    },
+    {
+      "paperId": "6514727170369248078",
+      "primaryId": "pmid:11539442",
+      "ids": {
+        "doi": [
+          "10.1016/0012-821x(94)90186-4"
+        ],
+        "pmid": [
+          "11539442"
+        ]
+      },
+      "title": "Impact winter and the Cretaceous/Tertiary extinctions: results of a Chicxulub asteroid impact model.",
+      "abstract": "The Chicxulub impact crater in Mexico is the site of the impact purported to have caused mass extinctions at the Cretaceous/Tertiary (K/T) boundary. 2-D hydroco …",
+      "fullTextLicensed": false,
+      "authors": [
+        "K O Pope",
+        "K H Baines",
+        "A C Ocampo"
+      ],
+      "createdDate": "1994-01-01",
+      "updateDate": "2019-10-27",
+      "score": 0.9639942583634138
+    },
+    {
+      "paperId": "5104765714112052055",
+      "primaryId": "pmcid:PMC7382232",
+      "ids": {
+        "doi": [
+          "10.1073/pnas.2006087117"
+        ],
+        "pmcid": [
+          "PMC7382232"
+        ],
+        "pmid": [
+          "32601204"
+        ]
+      },
+      "title": "Asteroid impact, not volcanism, caused the end-Cretaceous dinosaur extinction.",
+      "abstract": "The Cretaceous/Paleogene mass extinction, 66 Ma, included the demise of non-avian dinosaurs. Intense debate has focused on the relative roles of Deccan volcanis …",
+      "fullTextLicensed": false,
+      "authors": [
+        "Alfio Alessandro Chiarenza",
+        "Alexander Farnsworth",
+        "Philip D Mannion"
+      ],
+      "createdDate": "2020-07-21",
+      "updateDate": "2020-09-17",
+      "score": 0.9507467030299832
+    }
+  ]
+}

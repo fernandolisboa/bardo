@@ -1,0 +1,31 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+
+{
+  "success": true,
+  "data": {
+    "web": [
+      {
+        "url": "https://www.example.gov/files/annual-report.pdf",
+        "title": "Annual Report | Agency One",
+        "description": "The first agency's report.",
+        "position": 1,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.example.gov/files/annual-report.pdf?page=2",
+        "title": "Annual Report",
+        "description": "The first agency's report, its second page.",
+        "position": 2,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://other.example.gov/annual-report.pdf",
+        "title": "Annual Report",
+        "description": "Another agency's report of the same name.",
+        "position": 3,
+        "jurisdiction": "us-ca"
+      }
+    ]
+  }
+}

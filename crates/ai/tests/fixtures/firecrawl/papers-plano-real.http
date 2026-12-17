@@ -1,0 +1,208 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+
+{
+  "success": true,
+  "partial": false,
+  "results": [
+    {
+      "paperId": "7412339066936504786",
+      "primaryId": "pmcid:PMC9518867",
+      "ids": {
+        "doi": [
+          "10.1371/journal.pone.0275282"
+        ],
+        "pmcid": [
+          "PMC9518867"
+        ],
+        "pmid": [
+          "36170260"
+        ]
+      },
+      "title": "RegBR: A novel Brazilian government framework to classify and analyze industry-specific regulations.",
+      "abstract": "Government transparency and openness are key factors to bring forth the modernization of the state. The combination of transparency and digital information has …",
+      "passage": "In the opposite direction, in the 80s and 90s, the Brazilian economy was marked by crises and hyperinflation. In 1986, the president at the time José Sarney lau …",
+      "fullTextLicensed": true,
+      "authors": [
+        "Letícia Moreira Valle",
+        "Stefano Giacomazzi Dantas",
+        "Daniel Guerreiro E Silva"
+      ],
+      "createdDate": "2022-09-28",
+      "updateDate": "2022-10-07",
+      "score": 0.8094455346312199
+    },
+    {
+      "paperId": "7883583747449049062",
+      "primaryId": "pmcid:PMC8639097",
+      "ids": {
+        "doi": [
+          "10.1371/journal.pone.0259314"
+        ],
+        "pmcid": [
+          "PMC8639097"
+        ],
+        "pmid": [
+          "34855772"
+        ]
+      },
+      "title": "Taylor's rule, political cycle, and Latin America-An analysis of time series in search of responsibility for monetary stabilization.",
+      "abstract": "The decades before 1990 were dramatic for Latin American economies. However, from 1990 onwards, a set of policies followed by the various states in the region a …",
+      "passage": "Involving a trade balance deficit (1995–1998). | [17–21] Privatization process for state-owned companies (1990’s) | Important sectors of the economy, such as tr …",
+      "fullTextLicensed": true,
+      "authors": [
+        "Nadja Simone Menezes Nery de Oliveira",
+        "Paulo Reis Mourao"
+      ],
+      "createdDate": "2021-12-02",
+      "updateDate": "2022-01-12",
+      "score": 0.7977479941998427
+    },
+    {
+      "paperId": "4171177297018518580",
+      "primaryId": "pmcid:PMC6422064",
+      "ids": {
+        "doi": [
+          "10.1093/ije/dyy170"
+        ],
+        "pmcid": [
+          "PMC6422064"
+        ],
+        "pmid": [
+          "30883654"
+        ]
+      },
+      "title": "Trends and inequalities in maternal and child health in a Brazilian city: methodology and sociodemographic description of four population-based birth cohort studies, 1982-2015.",
+      "abstract": "BACKGROUND: Few low-middle-income countries have data from comparable birth cohort studies spanning over time. We report on the methods used by the Pelotas coho …",
+      "passage": "Yet another limitation is that the 1993 cohort study took place during a period of hyperinflation. According to the National Consumer Price Index, whereas annua …",
+      "fullTextLicensed": true,
+      "authors": [
+        "Andréa Dâmaso Bertoldi",
+        "Fernando C Barros",
+        "Pedro R C Hallal"
+      ],
+      "createdDate": "2019-04-01",
+      "updateDate": "2026-03-03",
+      "score": 0.7492082449659166
+    },
+    {
+      "paperId": "2006948769190196439",
+      "primaryId": "pmcid:PMC11548774",
+      "ids": {
+        "doi": [
+          "10.1371/journal.pone.0312599"
+        ],
+        "pmcid": [
+          "PMC11548774"
+        ],
+        "pmid": [
+          "39514613"
+        ]
+      },
+      "title": "Trade liberalization and total factor productivity in Brazil: A vecm modeling.",
+      "abstract": "This paper aims to investigate trade openness's effects on total factor productivity (TFP) using monthly data from December 1991 to March 2024. The analysis als …",
+      "passage": "That denotes the unfavorable expectations regarding the expected investment returns during this decade. After various monetary stabilization plans, the Plano Re …",
+      "fullTextLicensed": true,
+      "authors": [
+        "Edivo Oliveira de Almeida",
+        "Julio Vicente Cateia",
+        "William Barbosa"
+      ],
+      "createdDate": "2024-11-08",
+      "updateDate": "2026-09-10",
+      "score": 0.7143792469950135
+    },
+    {
+      "paperId": "2560068249388515982",
+      "primaryId": "pmcid:PMC5354279",
+      "ids": {
+        "doi": [
+          "10.1371/journal.pone.0173280"
+        ],
+        "pmcid": [
+          "PMC5354279"
+        ],
+        "pmid": [
+          "28301506"
+        ]
+      },
+      "title": "Measuring complexity in Brazilian economic crises.",
+      "abstract": "Capital flows are responsible for a strong influence on the foreign exchange rates and stock prices macroeconomic parameters. In volatile economies, capital flo …",
+      "passage": "The chosen data are Ibovespa (Bovespa Stock Exchange main Index) and the “dollar-real” parity, generating the LMC and SDL complexity measures temporal series th …",
+      "fullTextLicensed": true,
+      "authors": [
+        "Letícia P D Mortoza",
+        "José R C Piqueira"
+      ],
+      "createdDate": "2017-03-16",
+      "updateDate": "2026-01-27",
+      "score": 0.684351315794043
+    },
+    {
+      "paperId": "1325939938462350546",
+      "primaryId": "arxiv:physics/0301007",
+      "ids": {
+        "arxiv": [
+          "physics/0301007"
+        ]
+      },
+      "title": "Finite-Time Singularity Signature of Hyperinflation",
+      "abstract": "We present a novel analysis extending the recent work of Mizuno et al. [2002] on the hyperinflations of Germany (1920/1/1-1923/11/1), Hungary (1945/4/30-1946/7/ …",
+      "fullTextLicensed": true,
+      "authors": [
+        "D. Sornette",
+        "H. Takayasu",
+        "W. -X. Zhou"
+      ],
+      "createdDate": "2003-01-06",
+      "updateDate": "2009-11-10",
+      "score": 0.6661346394329928
+    },
+    {
+      "paperId": "1460722807702199436",
+      "primaryId": "arxiv:1601.00092",
+      "ids": {
+        "arxiv": [
+          "1601.00092"
+        ]
+      },
+      "title": "Hyperinflation in Brazil, Israel, and Nicaragua revisited",
+      "abstract": "The aim of this work is to address the description of hyperinflation regimes in economy. The spirals of hyperinflation developed in Brazil, Israel, and Nicaragu …",
+      "fullTextLicensed": true,
+      "authors": [
+        "M. A. Szybisz",
+        "L. Szybisz"
+      ],
+      "createdDate": "2016-01-01",
+      "updateDate": "2016-09-21",
+      "score": 0.5295946671043256
+    },
+    {
+      "paperId": "7998719669318672448",
+      "primaryId": "pmcid:PMC8507351",
+      "ids": {
+        "doi": [
+          "10.1007/s13280-021-01637-4"
+        ],
+        "pmcid": [
+          "PMC8507351"
+        ],
+        "pmid": [
+          "34637088"
+        ]
+      },
+      "title": "Forest frontiers out of control: The long-term effects of discourses, policies, and markets on conservation and development of the Brazilian Amazon.",
+      "abstract": "With the Brazilian military governments of the 1960s, systematic economic development of the Amazon began. Social and environmental concerns have entered Amazon …",
+      "passage": "In 1974, the Polamazonia program was launched to stimulate extractive and agricultural activities through the creation of development poles for mining, logging, …",
+      "fullTextLicensed": true,
+      "authors": [
+        "Benno Pokorny",
+        "Pablo Pacheco",
+        "Wil de Jong"
+      ],
+      "createdDate": "2021-12-01",
+      "updateDate": "2023-11-08",
+      "score": 0.481899484256632
+    }
+  ]
+}

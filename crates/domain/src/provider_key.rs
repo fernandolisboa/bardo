@@ -57,6 +57,13 @@ pub enum Provider {
     TypeSafe,
     /// Market research and public video statistics.
     YouTubeData,
+    /// Firecrawl's free indexes of primary sources (the Research Index of
+    /// papers and the Government Index), looked up for leads before a
+    /// dossier's research pass (#670, ADR-0063). Only those lookups are
+    /// used, and they cost no credits on any plan, so it has no rates or
+    /// budget. Its key is kept like any other once the lookup ships
+    /// (#672); until then Settings offers no card for it.
+    Firecrawl,
     /// The X API, billed per post from the credits of the user's own X
     /// developer app. Bardo signs in to it as a network (Settings ›
     /// Networks); it has no API key.
@@ -65,7 +72,7 @@ pub enum Provider {
 
 impl Provider {
     /// In the order the settings screen lists them.
-    pub const ALL: [Provider; 14] = [
+    pub const ALL: [Provider; 15] = [
         Provider::Claude,
         Provider::ClaudePlan,
         Provider::OpenAi,
@@ -79,6 +86,7 @@ impl Provider {
         Provider::BytePlus,
         Provider::TypeSafe,
         Provider::YouTubeData,
+        Provider::Firecrawl,
         Provider::X,
     ];
 
@@ -98,6 +106,7 @@ impl Provider {
             Provider::BytePlus => "byteplus",
             Provider::TypeSafe => "typesafe",
             Provider::YouTubeData => "youtube-data",
+            Provider::Firecrawl => "firecrawl",
             Provider::X => "x",
         }
     }
@@ -105,11 +114,13 @@ impl Provider {
     /// Whether Bardo calls it with an API key the user saves in Settings ›
     /// API keys. X goes through the connected network account instead,
     /// the Higgsfield plan through its own sign-in, and the Claude plan
-    /// through the user's own Claude Code.
+    /// through the user's own Claude Code. Firecrawl will have a key, but
+    /// its card comes with the lookup that uses it (#672).
     pub fn has_key(self) -> bool {
         !matches!(
             self,
-            Provider::X
+            Provider::Firecrawl
+                | Provider::X
                 | Provider::HiggsfieldPlan
                 | Provider::ClaudePlan
                 | Provider::ChatGptPlan
@@ -131,12 +142,14 @@ impl Provider {
     }
 
     /// Whether calls cost money. The YouTube Data API is free within a
-    /// daily quota, and the Claude, ChatGPT and Google AI plans are paid by the month
-    /// (ADR-0060, ADR-0061), so none has rates or a budget.
+    /// daily quota, Firecrawl's index lookups are free (ADR-0063), and the
+    /// Claude, ChatGPT and Google AI plans are paid by the month (ADR-0060,
+    /// ADR-0061), so none has rates or a budget.
     pub fn is_paid(self) -> bool {
         !matches!(
             self,
             Provider::YouTubeData
+                | Provider::Firecrawl
                 | Provider::ClaudePlan
                 | Provider::ChatGptPlan
                 | Provider::GooglePlan

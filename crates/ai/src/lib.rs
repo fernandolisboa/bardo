@@ -1,5 +1,6 @@
 //! Adapters for the decision engine, generative providers, voices, market
-//! data, public video statistics and Bardo's own releases.
+//! data, public video statistics, indexes of primary sources and Bardo's
+//! own releases.
 
 pub mod antigravity;
 pub mod byteplus;
@@ -10,6 +11,7 @@ pub mod claude_code;
 pub mod claude_research;
 pub mod claude_stream;
 pub mod elevenlabs;
+pub mod firecrawl;
 pub mod gemini;
 pub mod gemini_speech;
 pub mod gemini_stream;
@@ -49,6 +51,7 @@ pub use elevenlabs::{
     ElevenLabsAlignment, ElevenLabsMusic, ElevenLabsPreviews, ElevenLabsSpeech,
     ElevenLabsTranscription, ElevenLabsVoiceChanger, ElevenLabsVoiceIsolator, ElevenLabsVoices,
 };
+pub use firecrawl::FirecrawlIndexes;
 pub use gemini::GeminiImages;
 pub use gemini_speech::{GeminiSpeech, GeminiVoices};
 pub use gemini_text::GeminiTextGenerator;

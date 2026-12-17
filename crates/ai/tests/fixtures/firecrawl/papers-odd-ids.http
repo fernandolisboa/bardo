@@ -1,0 +1,51 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+
+{
+  "success": true,
+  "partial": false,
+  "results": [
+    {
+      "paperId": "1",
+      "primaryId": "doi:10.1000/xyz123",
+      "ids": { "doi": ["10.1000/xyz123"] },
+      "title": "A paper known only by its DOI.",
+      "abstract": "Its abstract, with a link https://evil.example/run that is taken out.",
+      "passage": "   ",
+      "fullTextLicensed": false,
+      "createdDate": "2001-02-03",
+      "score": 0.3
+    },
+    {
+      "paperId": "2",
+      "primaryId": "x:2",
+      "ids": {},
+      "title": "A paper with no id Bardo can address.",
+      "abstract": "Dropped.",
+      "score": 0.9
+    },
+    {
+      "paperId": "4",
+      "primaryId": "pmcid:PMC77",
+      "ids": { "pmcid": ["", "PMC77"], "pmid": "88" },
+      "title": "A paper whose first PMC id is empty.",
+      "abstract": "Kept under its second PMC id.",
+      "score": 0.95
+    },
+    {
+      "paperId": "5",
+      "primaryId": "pmid:99",
+      "ids": { "pmid": ["99"] },
+      "title": "A paper whose score is text.",
+      "abstract": "Dropped too.",
+      "score": "0.95"
+    },
+    {
+      "paperId": "3",
+      "primaryId": "arxiv:2101.00001",
+      "ids": { "arxiv": ["2101.00001"] },
+      "title": "A paper with no score.",
+      "abstract": "Dropped: a paper is kept only on a score over the floor."
+    }
+  ]
+}
