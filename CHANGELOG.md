@@ -4,7 +4,48 @@ What changed in each version of Bardo, newest first. Each version is a
 [release on GitHub](https://github.com/fernandolisboa/bardo/releases) with the
 installer, and its notes there are the section below.
 
-## Unreleased
+## 0.7.0
+
+### Who does the AI work
+
+- **OpenAI or Gemini can write the text** (#570): **Text**, under *Who
+  does the AI work* in Settings › API keys, picks who writes every text
+  task (ideas, scripts, scene plans, prompts, titles, the scene chat and
+  Ask Bardo): Claude (the default), OpenAI on your OpenAI key, or Gemini.
+  **Main model** picks the model OpenAI or Gemini writes with.
+  **Research on the web** picks who researches dossiers and products:
+  Claude (the default) or OpenAI with its web search. A provider whose key
+  is not saved can't be picked and says which key it needs. The OpenAI key
+  has its card, step-by-step setup and check in Settings › API keys.
+  Estimates, budgets and Costs name the provider and model that answered.
+  A job running when the choice changes fails at its next request with
+  nothing sent, so no job is split between two providers. Bardo never
+  sends a failed request to another provider by itself.
+- **Your Google AI plan for Gemini's text** (#577, #578): **Google AI
+  plan**, under *Plans you sign in to*, finds and checks your own
+  installed, signed-in Antigravity command line, after you read and tick
+  what Google's terms say. While Gemini writes, **Google route** then
+  picks the Gemini key (the default) or the plan, and **When a route
+  can't pay** says whether a request the plan refuses moves to the key.
+  The plan runs with every tool denied; pictures and a model the plan
+  does not list always go to the key, priced first.
+- **Narration by Google voices** (#575): *Choose a voice* on a narrator
+  lists Gemini's thirty ready-made voices beside your ElevenLabs ones,
+  grouped by provider. A Google voice is read by Gemini 3.8 Flash TTS on
+  your Gemini key and heard back by Gemini Transcribe to time its words
+  for the captions; both calls are priced and recorded in Costs. Cloned
+  voices, voice changing, cleaning and timing a recording stay with
+  ElevenLabs.
+- **Video analysis by OpenAI** (#588): **Video analysis** picks who
+  analyses the video files a learned style is learned from: Google (the
+  default) or OpenAI. With OpenAI the file never leaves this computer: the
+  model asks Bardo for frames, a cropped part or a stretch of sound, a few
+  turns at most within a budget Bardo holds, then answers. The estimate is
+  the most those turns can cost (about US$ 5 for a 10-minute excerpt);
+  **Retry** goes on from the last answered turn. YouTube links are always
+  analysed by Google.
+- The failure for used-up OpenAI credits no longer offers a plan route
+  this version does not have (#613).
 
 ### Music and transcription
 
@@ -21,7 +62,7 @@ installer, and its notes there are the section below.
   the AI work* in Settings › API keys, picks who writes down what a
   capture says to check it follows the script: ElevenLabs (the default)
   or Google's Gemini Transcribe on your Gemini key. The capture's voice
-  stays with ElevenLabs. The privacy policy (version 17) says what goes
+  stays with ElevenLabs. The privacy policy says what goes
   to Google for each.
 
 ### Appearance
@@ -61,6 +102,31 @@ installer, and its notes there are the section below.
   provider with no budget gives *Set budget* the room it has: the words
   go first, then the button becomes a **+**; it is no longer drawn over
   the *Spent* column.
+- **Words and dotted lines stay whole** (#638): a line of facts joined by
+  *·* wraps between items, never inside one, and never starts or ends
+  with the dot; network names keep whole words, and the title bar's
+  channel count shows whole or not at all.
+- **Rows stay inside their cards** (#636): on Costs (unpriced calls,
+  Budgets), Accounts, Videos, Products, Research and Jobs, rows that ran
+  past their card now wrap or give way; Budgets' columns are measured
+  from their cells and the state chip sits under the usage bar.
+- **A toolbar's main action is never cut** (#637): once its other
+  actions are icons, a toolbar that still does not fit takes a second
+  line; in Palco the toolbar takes a line of its own under the stage
+  strip.
+- **Headers and the stage strip** (#639, #660): the stage you are on
+  keeps its name in the strip; stage names show whole or only the current
+  one, never cut short; in a video's header the facts leave before the
+  title shortens, and in the narrowest window the way back is its arrow.
+- **Small alignments** (#643, #659, #661, #662): the hints under *Who
+  does the AI work* are one or two lines with *More in the guide*; the
+  interface style cards share their row; summary figures keep two columns
+  down to 640 px; Caderno's video state line flows by whole items and the
+  reading view's rows are inset like the open scene; an account's preset
+  chip takes its own line at 640 px; the narration's words lose a double
+  gap; the Voice heading on Narrators is no longer repeated.
+- **Performance says *all synced*** (#658) when every post is synced,
+  where it read the count twice (*4 4 synced*).
 
 ### Pictures
 
@@ -73,6 +139,71 @@ installer, and its notes there are the section below.
   own, beside its video model. A picture job never changes model by
   itself, and Costs and each picture's details name the model that drew
   it.
+
+### Clips
+
+- **A 480p draft first** (#604): a channel's **Scene clips** can make
+  each scene's clip as a cheap 480p draft on models with a draft tier
+  (Seedance 2.0 and 2.5 on the Higgsfield plan). The draft plays in the
+  cut marked **Draft**; **Make the final**, priced on the button, finishes
+  it at 1080p (Seedance 2.5, within seven days) or upscales its own frames
+  (Seedance 2.0), never generating the clip again. **Full resolution
+  instead** makes a new full clip. Costs lists drafts and finals apart. A
+  draft can't be edited with AI until its final is made (#633).
+- **The clip sees the scene's references** (#605): the pictures a
+  scene's image was drawn with (the cast's portraits, the product, the
+  place and recurring objects) go with its clip on models that take
+  reference pictures, each with its job in the prompt; **References**
+  beside the clip lists what went and what was left out. New on the
+  Higgsfield plan: **Seedance 2.0 Mini** and **Happy Wan**.
+- **The scene's camera** (#605): **Camera**, under a scene's Motion, says
+  how it is shot (**Position**, **Lens**, **Move**, **The viewer
+  learns**). The scene plan fills it and every clip prompt carries it.
+- **Control videos ModelArk can't read** (#223): a capture's control
+  video outside what Seedance 2.5 on BytePlus ModelArk reads (frame rate,
+  sides, pixels, shape) is refused with the reason before anything is
+  staged or paid.
+
+### Motion guides
+
+- **A motion guide for a scene** (#608, #622, #623, #625): on the Clips
+  stage, **Make a motion guide** has the text model write a short grey
+  animation of simple shapes that shows the video model the clip's
+  camera, lens, framing and timing. Bardo draws it on this computer, for
+  free, shows its contact sheet and what drew it; the text model checks
+  the sheet once. **Approve guide** sends it with the scene's clips as
+  their first reference video, on models that take reference videos
+  (Seedance 2.0, 2.0 Mini, 2.5 and Happy Wan on the Higgsfield plan).
+  Writing and checking cost what two text requests cost.
+- **Settings › Motion guides** (#624): turn each renderer on or off (the
+  Rust port, on the graphics card or the processor; the C++ engine,
+  1920 × 1080 only) and pick the default, or **Ask each time**. A
+  renderer missing from this copy says so and is never replaced by
+  another.
+
+### Privacy
+
+- **The privacy policy is at version 21**: it now says what goes to
+  OpenAI when it writes, researches or analyses video files (frames and
+  sound it asks for, never the file), to Google for Gemini's text, its
+  voices, transcription and Lyria music, and what your Google AI plan's
+  command line receives. After updating, accept it again in Settings ›
+  About before Bardo uses YouTube; until then, scheduled YouTube uploads
+  that Bardo publishes itself stop and ask for it, and YouTube metrics are
+  not read. Videos already scheduled on YouTube itself publish as planned.
+
+### Under the hood
+
+- Bardo builds on stable Rust again, with ONNX Runtime 1.31 for the local
+  vision models (#257).
+
+### Upgrading from 0.6.0
+
+The database updates itself on the first start; projects, styles, keys and
+connections carry over. Nothing changes until you pick another provider:
+Claude still writes, ElevenLabs still narrates and transcribes, Google
+still analyses video files, and clips are made at full resolution. Accept
+the privacy policy again in Settings › About before Bardo uses YouTube.
 
 ## 0.6.0
 
