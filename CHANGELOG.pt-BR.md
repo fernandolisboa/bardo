@@ -6,7 +6,7 @@ com o instalador, e as notas dela trazem a seção abaixo e a do
 [`CHANGELOG.md`](CHANGELOG.md), em inglês. Este registro começa na 0.7.0;
 as versões anteriores estão só no `CHANGELOG.md`.
 
-## Unreleased
+## 0.8.0
 
 ### Pesquisa
 
@@ -27,16 +27,30 @@ as versões anteriores estão só no `CHANGELOG.md`.
   instrução ou a pergunta do dossiê, com o título e o ângulo do vídeo
   (política de privacidade, versão 22). Sem uma chave do Firecrawl nada
   muda.
-- **Base para pistas dos índices do Firecrawl** (#671): o Bardo ganha a
-  base para consultar um tema nos dois índices gratuitos de fontes primárias do
-  Firecrawl, o Research Index de artigos científicos e o Government Index
-  de leis, regulamentos, decisões judiciais e publicações de órgãos do
-  governo dos EUA, com a sua própria chave do Firecrawl. Nada muda na tela
-  ainda: o cartão da chave e as consultas antes de cada passada de
-  pesquisa de um dossiê vêm a seguir (#672). As consultas não gastam
-  créditos do Firecrawl em nenhum plano; só ficam os artigos que o índice
-  pontua como plausíveis e só páginas `https`, e um PDF fica como pista sem
-  o endereço.
+- **O que é uma pista** (#671): os índices são o Research Index de
+  artigos científicos do Firecrawl e o Government Index de leis,
+  regulamentos, decisões judiciais e publicações de órgãos do governo dos
+  EUA, consultados com a sua própria chave do Firecrawl. As consultas não
+  gastam créditos do Firecrawl em nenhum plano; só ficam os artigos que o
+  índice pontua como plausíveis e só páginas `https`, e um PDF fica como
+  pista sem o endereço.
+
+### Privacidade
+
+- **A política de privacidade está na versão 22**: agora ela diz o que
+  vai para o Firecrawl quando a pesquisa de um dossiê consulta os índices
+  dele numa passada. Depois de atualizar, aceite a política de novo em
+  Configurações › Sobre antes de o Bardo usar o YouTube; até lá, os envios
+  agendados para o YouTube que o próprio Bardo publica param e pedem o
+  aceite, e as métricas do YouTube não são lidas. Vídeos já agendados no
+  próprio YouTube saem como planejado.
+
+### Atualizando da 0.7.0
+
+O banco de dados se atualiza sozinho na primeira abertura; projetos,
+estilos, chaves e conexões continuam. A pesquisa funciona como antes até
+você salvar uma chave do Firecrawl. Aceite a política de privacidade de
+novo em Configurações › Sobre antes de o Bardo usar o YouTube.
 
 ## 0.7.0
 
