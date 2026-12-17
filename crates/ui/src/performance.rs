@@ -279,10 +279,17 @@ impl PerformanceScreen {
             tr(bardo, Text::PerformancePosts),
             view.posts.len().to_string(),
         );
-        posts.beside = Some(SharedString::from(bardo.text_with(
-            Text::PerformanceTracked,
-            &[("n", &view.status.tracked.to_string())],
-        )));
+        // The count of synced posts, unless it would repeat the figure.
+        posts.beside = Some(
+            if !view.posts.is_empty() && view.status.tracked == view.posts.len() {
+                tr(bardo, Text::PerformanceTrackedAll)
+            } else {
+                SharedString::from(bardo.text_with(
+                    Text::PerformanceTracked,
+                    &[("n", &view.status.tracked.to_string())],
+                ))
+            },
+        );
         // With the owner's numbers, they lead; likes and comments stay on
         // each post.
         if let Some(owner) = totals.owner {
