@@ -19,6 +19,9 @@ pub struct Fitting {
     shown: Option<usize>,
     /// Told when the form shown does not show whole: no form fitted.
     on_held: Option<fn()>,
+    /// Whether the last form wraps in the room it is held to, so it still
+    /// shows whole there (#661): `on_held` is not told.
+    last_wraps: bool,
 }
 
 /// `child`, whole or not at all.
@@ -29,6 +32,7 @@ pub fn whole_or_none(child: impl IntoElement) -> Fitting {
         last_holds: false,
         shown: None,
         on_held: None,
+        last_wraps: false,
     }
 }
 
@@ -41,6 +45,7 @@ pub fn first_fitting(forms: Vec<AnyElement>) -> Fitting {
         last_holds: true,
         shown: None,
         on_held: None,
+        last_wraps: false,
     }
 }
 
@@ -49,6 +54,13 @@ impl Fitting {
     /// room: the look job's walk records it.
     pub fn noting_held(mut self, noted: fn()) -> Self {
         self.on_held = Some(noted);
+        self
+    }
+
+    /// The last form wraps where no form fits on one line: held to the
+    /// room it takes more lines and is not cut, so nothing is noted.
+    pub fn last_wraps(mut self) -> Self {
+        self.last_wraps = true;
         self
     }
 }
@@ -153,7 +165,7 @@ impl Element for Fitting {
             let form = &mut self.forms[ix];
             let mut needed = self.needs[ix];
             if !shows_in(needed.width, room) {
-                if let Some(noted) = self.on_held {
+                if let Some(noted) = self.on_held.filter(|_| !self.last_wraps) {
                     noted();
                 }
                 needed = form.layout_as_root(
