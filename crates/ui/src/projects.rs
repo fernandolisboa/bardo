@@ -3927,7 +3927,9 @@ impl ProjectsScreen {
                     .overflow_y_scroll()
                     .flex()
                     .flex_wrap()
-                    .gap_x_1()
+                    // Each word's own padding is the space between two
+                    // (#662): a gap on top of it set the text apart from
+                    // the script it reads.
                     .gap_y(kit::scaled(2.))
                     .p_2()
                     .children(words),
