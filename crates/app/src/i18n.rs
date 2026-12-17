@@ -90,6 +90,11 @@ pub enum Text {
     OverviewAlso,
     /// A step's estimate beside its button: "about $1.40".
     OverviewAbout,
+    /// A clip step's estimate when its clips are drafts first (#617): the
+    /// drafts, and what their finals add after them.
+    OverviewAboutWithFinals,
+    /// "Next step: {step}, about {amount} + finals about {finals}" (#617).
+    OverviewNextWithFinals,
     OverviewNextLabel,
     OverviewNextWithCost,
     OverviewWorking,
@@ -5973,6 +5978,8 @@ impl Text {
             Text::OverviewOpenVideo => "overview.open_video",
             Text::OverviewAlso => "overview.also",
             Text::OverviewAbout => "overview.about",
+            Text::OverviewAboutWithFinals => "overview.about_with_finals",
+            Text::OverviewNextWithFinals => "overview.next_with_finals",
             Text::OverviewNextLabel => "overview.next",
             Text::OverviewNextWithCost => "overview.next_cost",
             Text::OverviewWorking => "overview.working",
@@ -11043,6 +11050,8 @@ mod tests {
             Text::OverviewOpenVideo,
             Text::OverviewAlso,
             Text::OverviewAbout,
+            Text::OverviewAboutWithFinals,
+            Text::OverviewNextWithFinals,
             Text::OverviewNextLabel,
             Text::OverviewNextWithCost,
             Text::OverviewWorking,

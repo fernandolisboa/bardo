@@ -57,7 +57,7 @@ A new clip waits beside the current one as **New clip to review**. **Play** it f
 <a id="drafts"></a>
 ## Drafts and finals
 
-When the channel's **Scene clips** is **A 480p draft first** ([Channels](channels.md#clip-drafts)) and the scene's video model has a draft tier, the scene's clip is made as a cheap 480p draft: the button reads **Animate as a draft**, and the line under the model gives the draft's price beside the full clip's. Today the models with a draft tier are Seedance 2.0 and Seedance 2.5 on the Higgsfield plan; every other model makes its clips as before.
+When the channel's **Scene clips** is **A 480p draft first** ([Channels](channels.md#clip-drafts)) and the scene's video model has a draft tier, the scene's clip is made as a cheap 480p draft: the button reads **Animate as a draft**, and the line under the model gives the draft's price, then what its final adds, then the full clip's. The stage's *clips* figure says the drafts' price and what their finals will add, and so does the step on [Overview](overview.md); the video's whole estimate on [Projects](projects.md#mode) counts both too. Today the models with a draft tier are Seedance 2.0 and Seedance 2.5 on the Higgsfield plan; every other model makes its clips as before.
 
 Review the draft as any new clip and use it: it plays in the cut, marked **Draft**. Then **Make the final**, with its price on the button, pays for the final, which keeps the draft you approved and never generates the clip again:
 

@@ -57,7 +57,7 @@ Um novo clipe espera ao lado do atual como **Novo clipe para revisar**. **Reprod
 <a id="drafts"></a>
 ## Rascunhos e finais
 
-Quando **Clipes das cenas** do canal está em **Primeiro um rascunho em 480p** ([Canais](channels.md#clip-drafts)) e o modelo de vídeo da cena tem nível de rascunho, o clipe da cena é feito como um rascunho barato em 480p: o botão diz **Animar como rascunho**, e a linha abaixo do modelo mostra o preço do rascunho ao lado do preço do clipe completo. Hoje os modelos com rascunho são o Seedance 2.0 e o Seedance 2.5 no plano da Higgsfield; os outros modelos fazem os clipes como antes.
+Quando **Clipes das cenas** do canal está em **Primeiro um rascunho em 480p** ([Canais](channels.md#clip-drafts)) e o modelo de vídeo da cena tem nível de rascunho, o clipe da cena é feito como um rascunho barato em 480p: o botão diz **Animar como rascunho**, e a linha abaixo do modelo mostra o preço do rascunho, depois quanto a versão final acrescenta, depois o preço do clipe completo. O número de *clipes* da etapa diz o preço dos rascunhos e quanto as finais vão acrescentar, e o passo na [Visão geral](overview.md) também; a estimativa do vídeo inteiro em [Projetos](projects.md#mode) conta os dois. Hoje os modelos com rascunho são o Seedance 2.0 e o Seedance 2.5 no plano da Higgsfield; os outros modelos fazem os clipes como antes.
 
 Revise o rascunho como qualquer clipe novo e use-o: ele toca no corte, marcado como **Rascunho**. Depois, **Fazer o final**, com o preço no botão, paga pelo final, que mantém o rascunho aprovado e nunca gera o clipe de novo:
 

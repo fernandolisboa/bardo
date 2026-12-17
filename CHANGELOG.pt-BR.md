@@ -52,6 +52,18 @@ estilos, chaves e conexões continuam. A pesquisa funciona como antes até
 você salvar uma chave do Firecrawl. Aceite a política de privacidade de
 novo em Configurações › Sobre antes de o Bardo usar o YouTube.
 
+### Clipes
+
+- **A estimativa do vídeo conta os rascunhos e as finais** (#617): quando
+  o canal faz primeiro rascunhos em 480p, a estimativa do vídeo inteiro
+  em Produção e gastos conta cada clipe que falta como o rascunho mais a
+  versão final, e um rascunho já feito, aguardando revisão ou ainda em
+  produção, como a final que ele deve enquanto o modelo puder fazê-la.
+  Clipes e o próximo passo da Visão geral dizem o preço dos rascunhos e
+  quanto as finais vão acrescentar, e a linha de cada cena mostra o preço
+  da final ao lado do rascunho, então um rascunho nunca aparece como o
+  custo inteiro de um clipe.
+
 ## 0.7.0
 
 ### Quem faz o trabalho de IA

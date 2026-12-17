@@ -49,6 +49,17 @@ connections carry over. Research works as before until you save a
 Firecrawl key. Accept the privacy policy again in Settings › About before
 Bardo uses YouTube.
 
+### Clips
+
+- **The video's estimate counts drafts and their finals** (#617): when a
+  channel makes 480p drafts first, the whole-video estimate under
+  Production and spend counts each clip left to make as its draft plus
+  its final, and a draft already made, waiting for review or still being
+  made as the final it owes while its model can make one. Clips and the
+  Overview's next step say the drafts' price and what their finals will
+  add, and each scene's line gives its final's price beside the draft's,
+  so a draft is never shown as the whole cost of a clip.
+
 ## 0.7.0
 
 ### Who does the AI work
