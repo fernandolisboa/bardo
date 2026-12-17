@@ -438,6 +438,10 @@ struct PreferencesEntry {
     /// Missing from older files: the current settings stay.
     #[serde(default)]
     guide_renderers: Option<GuideRenderersEntry>,
+    /// Which indexes a dossier's research looks up for leads (#672), by
+    /// code. Missing from older files: the current switches stay.
+    #[serde(default)]
+    index_leads: Option<BTreeMap<String, bool>>,
     /// Which media banks are switched on (#440), by code. Missing from
     /// older files: the current switches stay.
     #[serde(default)]
@@ -1203,6 +1207,12 @@ impl Bardo {
                     cpp: profile.guide_renderers.is_on(GuideRendererId::Cpp),
                     default: profile.guide_renderers.default_renderer().code().to_owned(),
                 }),
+                index_leads: Some(
+                    bardo_domain::IndexKind::ALL
+                        .into_iter()
+                        .map(|index| (index.code().to_owned(), profile.index_leads.is_on(index)))
+                        .collect(),
+                ),
                 media_review_model: Some(profile.media_review_model.code().to_owned()),
                 text_provider: Some(profile.text_provider.code().to_owned()),
                 text_model: Some(profile.text_model.clone()),
@@ -1859,6 +1869,17 @@ impl Bardo {
             ))
             .map_err(failed)?;
         }
+        if let Some(switches) = &entry.index_leads {
+            // An index this copy does not know is skipped; one the file
+            // does not name keeps its switch.
+            let mut next = self.index_leads();
+            for (code, on) in switches {
+                if let Some(index) = bardo_domain::IndexKind::from_code(code) {
+                    next = next.with(index, *on);
+                }
+            }
+            self.set_index_leads(next).map_err(failed)?;
+        }
         if let Some(model) = &entry.media_review_model {
             self.set_media_review_model(bardo_domain::ReviewModel::from_code_or_default(model))
                 .map_err(failed)?;
@@ -2280,6 +2301,9 @@ pub(crate) mod tests {
         app.set_guide_renderer_on(GuideRendererId::Rust, false)
             .unwrap();
         app.set_media_review_model(bardo_domain::ReviewModel::Main)
+            .unwrap();
+        // The index leads' switches (#672).
+        app.set_index_lead(bardo_domain::IndexKind::Government, false)
             .unwrap();
         // The media banks' switches and keys (#440).
         app.save_bank_key(BankCode::Pexels, "pexels-key-from-a-file-01")
@@ -2714,6 +2738,7 @@ pub(crate) mod tests {
             bardo_domain::GuidePick::Use(GuideRendererId::Cpp)
         );
         assert_eq!(other.media_review_model(), bardo_domain::ReviewModel::Main);
+        assert!(other.index_leads().papers && !other.index_leads().government);
         let banks = other.media_banks().unwrap();
         let bank = |code: BankCode| *banks.iter().find(|setting| setting.bank == code).unwrap();
         assert!(!bank(BankCode::Nasa).on);

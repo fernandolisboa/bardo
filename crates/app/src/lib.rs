@@ -50,6 +50,7 @@ mod guide_settings;
 mod guide_site;
 pub mod help;
 pub mod i18n;
+mod index_leads;
 mod item_file;
 mod jobs;
 mod learned_look;
@@ -1684,6 +1685,7 @@ impl Bardo {
             themes: Arc::clone(&themes),
             channels: Arc::clone(&channels),
             researcher: Arc::clone(&providers.researcher),
+            indexes: providers.others.indexes.clone(),
             text: Arc::clone(&providers.text),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),

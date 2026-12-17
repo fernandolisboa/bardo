@@ -298,6 +298,50 @@ fn is_address_part(part: &str) -> bool {
     host_like && (has_more || ADDRESS_ENDINGS.contains(&ending))
 }
 
+/// Whether `text` names the page at `url`: one of its words, set apart by
+/// spaces, brackets or quotes and with the punctuation after it aside, is
+/// that address as pages are matched (scheme, `www.`, fragment and a last
+/// slash aside). A longer address that only starts with `url` does not
+/// name it.
+pub fn names_address(text: &str, url: &str) -> bool {
+    let key = page_key(url);
+    if key.is_empty() {
+        return false;
+    }
+    text.split(|c: char| {
+        c.is_whitespace()
+            || matches!(
+                c,
+                '<' | '>' | '"' | '\'' | '[' | ']' | '{' | '}' | '`' | '|'
+            )
+            || matches!(c, '“' | '”' | '‘' | '’' | '«' | '»')
+    })
+    .map(bare_address)
+    .filter(|word| word.contains('.') && word.contains('/'))
+    .any(|word| page_key(word) == key)
+}
+
+/// `word` without the punctuation and the brackets a sentence put around
+/// an address. A bracket that closes one the address opened is its own
+/// (`https://doi.org/10.1016/0012-821x(94)90186-4`).
+fn bare_address(word: &str) -> &str {
+    let mut word = word.trim_start_matches('(');
+    loop {
+        let trimmed = word.trim_end_matches(['.', ',', ';', ':', '!', '?', '*', '_']);
+        let opened = trimmed.matches('(').count();
+        let closed = trimmed.matches(')').count();
+        let trimmed = if closed > opened {
+            trimmed.strip_suffix(')').unwrap_or(trimmed)
+        } else {
+            trimmed
+        };
+        if trimmed.len() == word.len() {
+            return word;
+        }
+        word = trimmed;
+    }
+}
+
 /// `text` with every web address taken out, on one line: an address in a
 /// pass's prompt is one the provider may fetch.
 pub fn take_out_web_addresses(text: &str) -> String {
@@ -599,6 +643,38 @@ impl Dossier {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn notes_name_an_address_only_as_a_whole_word() {
+        use super::names_address;
+        let url = "https://pmc.ncbi.nlm.nih.gov/articles/PMC123";
+        assert!(names_address(&format!("The crater is dated ({url})."), url));
+        assert!(names_address(
+            "See https://PMC.ncbi.nlm.nih.gov/articles/PMC123/, then.",
+            url
+        ));
+        assert!(names_address(
+            "[source](http://www.pmc.ncbi.nlm.nih.gov/articles/PMC123#abstract)",
+            url
+        ));
+        // A longer address, another page, or no address at all.
+        assert!(!names_address(
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC1234",
+            url
+        ));
+        assert!(!names_address(
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC123/figure",
+            url
+        ));
+        assert!(!names_address("PMC123 is the paper.", url));
+        // Brackets an address holds are its own; those around it are not.
+        let doi = "https://doi.org/10.1016/0012-821x(94)90186-4";
+        assert!(names_address(&format!("Dated there ({doi})."), doi));
+        assert!(names_address(&format!("See “{doi}”, [paper]({doi})"), doi));
+        assert!(!names_address("https://doi.org/10.1016/0012-821x", doi));
+        assert!(!names_address(&format!("{url}(1)"), url));
+        assert!(!names_address("anything", ""));
+    }
+
     use std::time::Duration;
 
     use super::*;

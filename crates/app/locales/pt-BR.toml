@@ -638,7 +638,7 @@ placeholder = "AIza…"
 
 [provider.firecrawl]
 name = "Firecrawl"
-purpose = "Pistas dos índices gratuitos do Firecrawl, de artigos científicos e de documentos do governo dos EUA, consultados antes de cada passada de pesquisa de um dossiê. As consultas não gastam créditos do Firecrawl."
+purpose = "Pistas dos índices gratuitos do Firecrawl, de artigos científicos e de documentos do governo dos EUA, consultados antes de cada passada de pesquisa de um dossiê. As consultas não gastam créditos do Firecrawl, e o teste também não: é uma consulta gratuita."
 placeholder = "fc-…"
 
 [provider.x]
@@ -7076,6 +7076,7 @@ stopping = "Parada. Desistindo do pedido que estava em andamento…"
 stopped = "A última execução foi parada."
 failed = "A última execução não terminou. Tarefas mostra o motivo; tentar de novo por lá mantém as passadas já feitas."
 done = "Pesquisa concluída: {added} adicionadas, esperando por você."
+leads_free = "Antes de cada passada, o Bardo consulta o foco dela nestes índices em busca de pistas: {indexes}. As consultas são gratuitas e não entram nos valores acima."
 
 [dossier.questions]
 title = "Perguntas em aberto"
@@ -7101,6 +7102,10 @@ cost = "Custo {amount}"
 unpriced = "Custo sem preço"
 bible = "Bíblia da história"
 wish = "Desejo: {text}"
+lookup = "A passada {pass} consultou “{query}”. Pistas: {found}"
+lookup_found = "{index}: {leads}"
+lookup_failed = "{index}: nenhuma ({why}); a passada seguiu sem elas"
+lookup_nothing = "{index}: nenhuma encontrada"
 
 [dossier.bible]
 title = "Bíblia da história"
@@ -7143,6 +7148,10 @@ body = "Um canal pode pesquisar os vídeos dele em outra profundidade. Eles apar
 [tour.dossier-settings.sent]
 title = "O que uma pesquisa envia"
 body = "Cada passada envia ao Claude o tema e um foco, e o Claude busca na web. Nenhum roteiro, arquivo ou chave vai junto."
+
+[tour.dossier-settings.index-leads]
+title = "Pistas de índices"
+body = "Com uma chave do Firecrawl salva, cada passada de pesquisa parte de registros de artigos científicos e de publicações do governo dos EUA, consultados de graça. Desligue qualquer um dos índices aqui."
 
 [tour.dossier-settings.licences]
 title = "Licenças da mídia encontrada"
@@ -7411,6 +7420,21 @@ logo = "Logotipo ou marca"
 person = "Pessoa identificável"
 minor = "Mostra menor de idade"
 restriction = "Restrição do acervo"
+
+[index_leads]
+title = "Pistas de índices"
+hint = "Antes de cada passada de pesquisa, o Bardo consulta o foco da passada nestes índices de fontes primárias, com a sua chave do Firecrawl, e entrega à passada até cinco registros de cada um como pistas para abrir, citar ou ignorar. As consultas não gastam créditos do Firecrawl."
+no_key = "Desligadas até você salvar uma chave do Firecrawl. Sem ela, a pesquisa funciona como sempre funcionou."
+open_keys = "Abrir Chaves de API"
+not_saved = "Não foi possível salvar a configuração. Tente de novo."
+
+[index_leads.name]
+papers = "Artigos científicos"
+government = "Publicações do governo dos EUA"
+
+[index_leads.about]
+papers = "Resumos de cerca de 43 milhões de artigos, a maioria do PubMed, bioRxiv, medRxiv e arXiv. Forte em ciência e medicina."
+government = "Leis, regulamentos, decisões judiciais e publicações de órgãos federais, estaduais e locais dos EUA. Só tem material dos EUA."
 
 [review_model]
 title = "Revisão de mídia"

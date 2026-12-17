@@ -61,8 +61,8 @@ pub enum Provider {
     /// papers and the Government Index), looked up for leads before a
     /// dossier's research pass (#670, ADR-0063). Only those lookups are
     /// used, and they cost no credits on any plan, so it has no rates or
-    /// budget. Its key is kept like any other once the lookup ships
-    /// (#672); until then Settings offers no card for it.
+    /// budget. Its key is saved in Settings › API keys like any other
+    /// (#672); its test is one free lookup.
     Firecrawl,
     /// The X API, billed per post from the credits of the user's own X
     /// developer app. Bardo signs in to it as a network (Settings ›
@@ -114,13 +114,11 @@ impl Provider {
     /// Whether Bardo calls it with an API key the user saves in Settings ›
     /// API keys. X goes through the connected network account instead,
     /// the Higgsfield plan through its own sign-in, and the Claude plan
-    /// through the user's own Claude Code. Firecrawl will have a key, but
-    /// its card comes with the lookup that uses it (#672).
+    /// through the user's own Claude Code.
     pub fn has_key(self) -> bool {
         !matches!(
             self,
-            Provider::Firecrawl
-                | Provider::X
+            Provider::X
                 | Provider::HiggsfieldPlan
                 | Provider::ClaudePlan
                 | Provider::ChatGptPlan
@@ -681,7 +679,8 @@ mod tests {
                 Provider::Kling,
                 Provider::BytePlus,
                 Provider::TypeSafe,
-                Provider::YouTubeData
+                Provider::YouTubeData,
+                Provider::Firecrawl
             ]
         );
     }

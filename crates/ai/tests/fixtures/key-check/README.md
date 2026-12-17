@@ -28,3 +28,11 @@ OpenAI (#570): `openai-valid.http` (the model list), `openai-rejected.http`
 (401 `invalid_api_key`) and `openai-restricted.http` (403 for a restricted
 project key that may not read models) are written from OpenAI's documented
 error shape, like the adapter's fixtures in `fixtures/openai`.
+
+Firecrawl (#672): the test is one free lookup in the Research Index.
+`firecrawl-rejected.http` (401) and `firecrawl-no-credits.http` (402) are
+the adapter's fixtures of the same answers (`fixtures/firecrawl`);
+`firecrawl-valid.http` is a one-record answer in the recorded shape;
+`firecrawl-rate-limited.http` (429) and `firecrawl-not-succeeded.http`
+(a 200 that says it failed) are written from Firecrawl's documented error
+shape. Re-record with a real key when a check misbehaves.

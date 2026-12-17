@@ -19,10 +19,10 @@ use std::rc::Rc;
 use bardo_app::bardo_domain::{
     Accent, AntigravityFailureKind, AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION,
     BytePlusField, BytePlusFieldError, ChatPlacement, ClaudeRoute, DecisionEngineId, Density,
-    HelpModel, InterfaceSize, KeyCheckOutcome, LicenceCode, MetricsSyncOnStart, ModeChoice,
-    Network, PlanLimitStatus, Provider, ResearchDepth, ResearchProvider, ReuseThreshold,
-    ReviewModel, ScenesView, SidebarMode, StartScreen, TextProvider, ThemeFamily, ThemeMode,
-    TranscriptionProvider, UiLanguage, UiStyle, UiTheme, VideoAnalysisProvider,
+    HelpModel, IndexKind, InterfaceSize, KeyCheckOutcome, LicenceCode, MetricsSyncOnStart,
+    ModeChoice, Network, PlanLimitStatus, Provider, ResearchDepth, ResearchProvider,
+    ReuseThreshold, ReviewModel, ScenesView, SidebarMode, StartScreen, TextProvider, ThemeFamily,
+    ThemeMode, TranscriptionProvider, UiLanguage, UiStyle, UiTheme, VideoAnalysisProvider,
 };
 use bardo_app::{
     AgentStatus, AiChoiceError, AppCredentialsStatus, Bardo, ClaudeCodePick, ClaudePlanOutcome,
@@ -266,6 +266,8 @@ pub struct SettingsScreen {
     guide_default_error: Option<Text>,
     /// Why *Allow ShareAlike licences* could not be saved (#439).
     share_alike_error: Option<Text>,
+    /// Why an index leads switch was not saved (#672).
+    index_lead_error: Option<Text>,
     /// Why the media review model was not saved (#441).
     review_model_error: Option<Text>,
     /// Why the reuse threshold could not be saved (#444).
@@ -493,6 +495,7 @@ impl SettingsScreen {
             guides_error: None,
             guide_default_error: None,
             share_alike_error: None,
+            index_lead_error: None,
             review_model_error: None,
             reuse_threshold_error: None,
             decision_engine,
@@ -4139,9 +4142,10 @@ impl SettingsScreen {
 
     /// Settings › Dossier: the default research depth (#436), the
     /// channels with a depth of their own, what a dossier sends, the
-    /// licences found media may have, the review's model and the reuse
-    /// notice's share.
+    /// indexes looked up for leads, the licences found media may have,
+    /// the review's model and the reuse notice's share.
     fn render_dossier(&self, cx: &mut Context<Self>) -> AnyElement {
+        let leads = self.index_leads_group(cx);
         let licences = self.licences_group(cx);
         let review = self.review_model_group(cx);
         let reuse = self.reuse_threshold_group(cx);
@@ -4246,7 +4250,72 @@ impl SettingsScreen {
                 ),
             )
             .anchor(TourAnchor::Control(Control::SettingsDossierSent));
-        self.tab_form(vec![research, channels, sent, licences, review, reuse], cx)
+        self.tab_form(
+            vec![research, channels, sent, leads, licences, review, reuse],
+            cx,
+        )
+    }
+
+    /// Settings › Dossier: which indexes of primary sources a research
+    /// looks up for leads before each pass (#672, ADR-0063). The lookups
+    /// are Firecrawl's and free; without a Firecrawl key the switches
+    /// read off and cannot be turned, and the group says where the key
+    /// goes.
+    fn index_leads_group(&self, cx: &mut Context<Self>) -> FormGroup {
+        let bardo = self.bardo.read(cx);
+        let has_key = bardo.index_leads_key_saved();
+        let mut group = FormGroup::new(tr(bardo, Text::SettingsIndexLeadsTitle))
+            .note(guide::hint(
+                bardo,
+                tr(bardo, Text::SettingsIndexLeadsHint),
+                guide::refs::DOSSIER_SETTINGS_INDEX_LEADS,
+                true,
+            ))
+            .anchor(TourAnchor::Control(Control::SettingsIndexLeads));
+        for index in IndexKind::ALL {
+            let switch = kit::checkbox(
+                ("settings-index-lead", index as usize),
+                tr(bardo, Text::IndexKindName(index)),
+                bardo.index_lead_on(index),
+            )
+            .disabled(!has_key)
+            .on_click(cx.listener(move |this, checked: &bool, _, cx| {
+                let on = *checked;
+                let saved = this
+                    .bardo
+                    .update(cx, |bardo, _| bardo.set_index_lead(index, on));
+                this.index_lead_error = saved.err().map(|_| Text::SettingsIndexLeadNotSaved);
+                cx.notify();
+            }));
+            group = group.field(
+                FormField::unlabeled(switch)
+                    .hint(FieldHint::always(tr(bardo, Text::IndexKindHint(index))))
+                    .wide(),
+            );
+        }
+        if let Some(error) = self.index_lead_error {
+            group = group.body(kit::field_note(tr(bardo, error), cx));
+        }
+        if !has_key {
+            group = group
+                .body(kit::field_note(
+                    tr(bardo, Text::SettingsIndexLeadsNoKey),
+                    cx,
+                ))
+                .body(
+                    h_flex().child(
+                        kit::button(
+                            "settings-index-leads-keys",
+                            tr(bardo, Text::SettingsIndexLeadsOpenKeys),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(|_, window, cx| {
+                            guide::go(GuidePlace::Settings(SettingsTab::Keys), window, cx)
+                        }),
+                    ),
+                );
+        }
+        group
     }
 
     fn set_reuse_threshold(&mut self, percent: i64, cx: &mut Context<Self>) {

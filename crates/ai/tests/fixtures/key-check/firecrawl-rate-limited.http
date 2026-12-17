@@ -1,0 +1,4 @@
+HTTP/1.1 429 Too Many Requests
+content-type: application/json; charset=utf-8
+
+{"success":false,"error":"Rate limit exceeded. Consumed (req/min): 101, Remaining (req/min): 0. Please retry after 31s."}

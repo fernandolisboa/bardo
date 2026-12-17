@@ -1200,6 +1200,10 @@ impl DossierPanel {
         });
         let active = current(view, false).is_some_and(|run| run.job.state().is_active());
         let researched_before = view.runs.iter().any(|run| !run.bible);
+        let leads = self
+            .video
+            .map(|video| bardo.dossier_index_leads(video))
+            .unwrap_or_default();
         let buttons = h_flex()
             .flex_wrap()
             .gap_2()
@@ -1261,6 +1265,18 @@ impl DossierPanel {
                     .as_ref()
                     .and_then(|(estimate, usual)| ceiling_note(bardo, estimate, *usual, cx)),
             )
+            // The index lookups a run makes cost nothing: said beside
+            // what the run can cost.
+            .children((!leads.is_empty()).then(|| {
+                let names: Vec<String> = leads
+                    .iter()
+                    .map(|index| bardo.text(Text::IndexKindName(*index)).into_owned())
+                    .collect();
+                hint(SharedString::from(bardo.text_with(
+                    Text::DossierLeadsFree,
+                    &[("indexes", &names.join(", "))],
+                )))
+            }))
             .children(self.render_run_status(view, false, cx));
         kit::anchor(TourAnchor::Control(Control::DossierResearch), card).into_any_element()
     }
@@ -1667,6 +1683,42 @@ impl DossierPanel {
                                 Text::DossierRunInstruction
                             },
                             &[("text", text)],
+                        ))
+                }))
+                // What each pass looked up in the indexes, and what it got.
+                .children(run.lookups.iter().map(|pass| {
+                    let found: Vec<String> = pass
+                        .lookups
+                        .iter()
+                        .map(|lookup| {
+                            let index = bardo.text(Text::IndexKindName(lookup.index));
+                            match lookup.outcome {
+                                Ok(0) => bardo
+                                    .text_with(Text::DossierRunLookupNothing, &[("index", &index)]),
+                                Ok(leads) => bardo.text_with(
+                                    Text::DossierRunLookupFound,
+                                    &[("index", &index), ("leads", &leads.to_string())],
+                                ),
+                                Err(kind) => bardo.text_with(
+                                    Text::DossierRunLookupFailed,
+                                    &[
+                                        ("index", &index),
+                                        ("why", &bardo.text(Text::JobFailureKindName(kind))),
+                                    ],
+                                ),
+                            }
+                        })
+                        .collect();
+                    div()
+                        .text_caption()
+                        .text_color(theme.muted_foreground)
+                        .child(bardo.text_with(
+                            Text::DossierRunLookup,
+                            &[
+                                ("pass", &pass.pass.to_string()),
+                                ("query", &pass.query),
+                                ("found", &found.join(" · ")),
+                            ],
                         ))
                 }))
         };

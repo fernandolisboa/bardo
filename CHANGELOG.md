@@ -11,6 +11,21 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Research
 
+- **Leads from Firecrawl's free indexes before each research pass**
+  (#672): save a Firecrawl key in Settings › API keys (the free plan is
+  enough, and **Test key** is one free lookup that sends nothing of
+  yours) and a dossier's research looks each pass's focus up in two
+  indexes of primary sources first: research papers and US government
+  publications. Each index gives a pass up to five leads, quoted as
+  material the pass may open, cite or ignore; only a lead the pass's
+  notes cite counts among the pages the run read, and every entry still
+  waits for you. Settings › Dossier has a switch per index, both on once
+  the key is saved. The lookups are free and never appear in Costs, a
+  lookup that fails never fails the run, and each run on the Research tab
+  says what every pass looked up and how many leads it got. A lookup
+  sends Firecrawl one line: your instruction or the dossier's question,
+  with the video's title and angle (privacy policy, version 22). Without
+  a Firecrawl key nothing changes.
 - **Groundwork for leads from Firecrawl's indexes** (#671): Bardo gains
   the groundwork to look a topic up in Firecrawl's two free indexes of
   primary sources, the Research Index of papers and the Government Index

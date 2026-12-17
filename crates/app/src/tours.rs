@@ -146,6 +146,9 @@ pub enum Control {
     SettingsDossierChannels,
     /// Settings › Dossier: what a research sends.
     SettingsDossierSent,
+    /// Settings › Dossier: the indexes looked up for leads before each
+    /// pass (#672).
+    SettingsIndexLeads,
     /// Settings › Dossier: the licences of found media and *Allow
     /// ShareAlike licences* (#439).
     SettingsLicences,
@@ -2022,7 +2025,7 @@ pub const DOSSIER_SETTINGS: Tour = {
     const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::DossierSettings,
-        version: 3,
+        version: 4,
         place: Some(AT),
         steps: &[
             TourStep::at("depth", control(Control::SettingsResearchDepth))
@@ -2037,6 +2040,10 @@ pub const DOSSIER_SETTINGS: Tour = {
                 .on(AT)
                 .missing(TAB)
                 .learn(PAGE, "sent"),
+            TourStep::at("index-leads", control(Control::SettingsIndexLeads))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "index-leads"),
             TourStep::at("licences", control(Control::SettingsLicences))
                 .on(AT)
                 .missing(TAB)

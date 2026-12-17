@@ -24,6 +24,9 @@ pub const INDEX_EXCERPT_MAX: usize = 300;
 pub const INDEX_ADDRESS_MAX: usize = 300;
 /// The longest date or jurisdiction kept, in characters.
 pub const INDEX_LABEL_MAX: usize = 32;
+/// The most records a dossier's research pass takes from one index as
+/// leads (ADR-0063 point 5).
+pub const INDEX_LEADS_PER_INDEX: u8 = 5;
 
 /// Which index a lookup goes to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -45,6 +48,57 @@ impl IndexKind {
             IndexKind::Papers => "papers",
             IndexKind::Government => "government",
         }
+    }
+
+    /// The index `code` names; `None` for one this Bardo does not know.
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|kind| kind.code() == code)
+    }
+}
+
+/// Which indexes a dossier's research may look up before each pass
+/// (Settings › Dossier, ADR-0063 point 5). Both are on until the user
+/// turns one off; a switch only counts while a key for the indexes'
+/// provider is saved, so without one nothing is looked up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IndexSwitches {
+    pub papers: bool,
+    pub government: bool,
+}
+
+impl Default for IndexSwitches {
+    fn default() -> Self {
+        Self {
+            papers: true,
+            government: true,
+        }
+    }
+}
+
+impl IndexSwitches {
+    pub fn is_on(self, index: IndexKind) -> bool {
+        match index {
+            IndexKind::Papers => self.papers,
+            IndexKind::Government => self.government,
+        }
+    }
+
+    /// These switches with `index` turned on or off.
+    #[must_use]
+    pub fn with(mut self, index: IndexKind, on: bool) -> Self {
+        match index {
+            IndexKind::Papers => self.papers = on,
+            IndexKind::Government => self.government = on,
+        }
+        self
+    }
+
+    /// The indexes switched on, in their fixed order.
+    pub fn on(self) -> Vec<IndexKind> {
+        IndexKind::ALL
+            .into_iter()
+            .filter(|index| self.is_on(*index))
+            .collect()
     }
 }
 
@@ -248,6 +302,20 @@ impl<T: ReferenceIndex + ?Sized> ReferenceIndex for Arc<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn both_indexes_are_on_until_one_is_turned_off() {
+        let switches = IndexSwitches::default();
+        assert_eq!(switches.on(), IndexKind::ALL.to_vec());
+        let switches = switches.with(IndexKind::Papers, false);
+        assert_eq!(switches.on(), vec![IndexKind::Government]);
+        assert!(!switches.is_on(IndexKind::Papers));
+        assert_eq!(
+            IndexKind::from_code("government"),
+            Some(IndexKind::Government)
+        );
+        assert_eq!(IndexKind::from_code("patents"), None);
+    }
 
     #[test]
     fn a_query_is_on_one_line_without_addresses() {

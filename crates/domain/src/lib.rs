@@ -324,7 +324,7 @@ pub use dossier::{
     MEDIA_TERM_SHOWS_MAX, Mark, Marks, MediaTerm, PLANNED_QUESTIONS, PLANNED_TERMS, QUESTION_MAX,
     REAL_PEOPLE_RULE, RealPeople, ResearchDepth, StatementFrame, TakenIn, UnknownDossierCode,
     WrittenEntry, checked_entries_text, dossier_check_schema, dossier_statements, entry_key,
-    is_web_address, next_focus, take_out_web_addresses,
+    is_web_address, names_address, next_focus, take_out_web_addresses,
 };
 pub use due::{DUE_GRACE, DueStep, PREPARE_AHEAD, UNPUBLISHED_LIFETIME, due_step, prepare_at};
 pub use edit::{Edge, Edit, EditError, HISTORY_DEPTH, History, Item, ItemRef, Shift, Track};
@@ -543,8 +543,9 @@ pub use reel::{
     format_cover_time, mp4_layout, parse_cover_time,
 };
 pub use reference_index::{
-    INDEX_ADDRESS_MAX, INDEX_EXCERPT_MAX, INDEX_LABEL_MAX, INDEX_QUERY_MAX, INDEX_RECORDS_MAX,
-    INDEX_TITLE_MAX, IndexKind, IndexQuery, IndexQueryError, IndexRecord, ReferenceIndex,
+    INDEX_ADDRESS_MAX, INDEX_EXCERPT_MAX, INDEX_LABEL_MAX, INDEX_LEADS_PER_INDEX, INDEX_QUERY_MAX,
+    INDEX_RECORDS_MAX, INDEX_TITLE_MAX, IndexKind, IndexQuery, IndexQueryError, IndexRecord,
+    IndexSwitches, ReferenceIndex,
 };
 pub use reference_video::{
     Analysed, AnalysisLimit, EstimatedMeasures, MAX_QUOTED_WORDS, MAX_REFERENCE_VIDEOS, Moment,

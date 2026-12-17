@@ -3769,6 +3769,9 @@ pub(crate) mod tests {
         pub(crate) text: Arc<FakeTextGenerator>,
         /// Research on the web.
         pub(crate) researcher: Arc<crate::product_sheets::testing::FakeResearcher>,
+        /// The indexes of primary sources a dossier research looks up
+        /// (#672); none unless a test adds one.
+        pub(crate) indexes: Vec<Arc<dyn bardo_domain::ReferenceIndex>>,
         /// The analysis model of reference videos.
         pub(crate) analyst: Arc<crate::style_learning::testing::FakeAnalyst>,
         /// Reads reference videos in place of `analyst` when set: a real
@@ -3840,6 +3843,7 @@ pub(crate) mod tests {
                 files,
                 text: Arc::default(),
                 researcher: Arc::default(),
+                indexes: Vec::new(),
                 analyst: Arc::default(),
                 other_analyst: None,
                 openai_analyst: Arc::new(crate::style_learning::testing::FakeAnalyst::openai()),
@@ -4003,7 +4007,10 @@ pub(crate) mod tests {
                 video_stats: Arc::clone(&self.stats) as _,
                 text: Arc::clone(&self.text) as _,
                 researcher: Arc::clone(&self.researcher) as _,
-                others: Default::default(),
+                others: crate::text_choice::OtherProviders {
+                    indexes: self.indexes.clone(),
+                    ..Default::default()
+                },
                 analyst: self
                     .other_analyst
                     .clone()

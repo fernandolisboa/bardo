@@ -25,7 +25,7 @@ pub use check::{
 pub use research::{
     DossierQuestion, FOCUS_INSTRUCTION_MAX, Focus, MAX_DOSSIER_QUESTIONS, MAX_MEDIA_TERMS,
     MEDIA_TERM_MAX, MEDIA_TERM_SHOWS_MAX, MediaTerm, PLANNED_QUESTIONS, PLANNED_TERMS,
-    QUESTION_MAX, ResearchDepth, TakenIn, WrittenEntry, entry_key, next_focus,
+    QUESTION_MAX, ResearchDepth, TakenIn, WrittenEntry, entry_key, names_address, next_focus,
     take_out_web_addresses,
 };
 

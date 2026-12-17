@@ -27,7 +27,8 @@ impl ProfileRepository for Database {
                         openai_switch_to_key, picture_provider, picture_model,
                         transcription_provider, antigravity_path, google_plan_terms_at,
                         google_route, google_switch_to_plan, google_switch_to_key,
-                        video_analysis_provider, guide_rust_on, guide_cpp_on, guide_default
+                        video_analysis_provider, guide_rust_on, guide_cpp_on, guide_default,
+                        index_papers_on, index_government_on
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -93,6 +94,7 @@ impl ProfileRepository for Database {
                             row.get::<_, bool>(48)?,
                             row.get::<_, String>(49)?,
                         ),
+                        (row.get::<_, bool>(50)?, row.get::<_, bool>(51)?),
                     ))
                 },
             )
@@ -143,6 +145,7 @@ impl ProfileRepository for Database {
             (google_route, google_switch_to_plan, google_switch_to_key),
             video_analysis_provider,
             (guide_rust_on, guide_cpp_on, guide_default),
+            (index_papers_on, index_government_on),
         )) = row
         else {
             return Ok(None);
@@ -210,6 +213,10 @@ impl ProfileRepository for Database {
                     bardo_domain::GuideDefault::Renderer(bardo_domain::GuideRendererId::Rust),
                 ),
             ),
+            index_leads: bardo_domain::IndexSwitches {
+                papers: index_papers_on,
+                government: index_government_on,
+            },
             privacy: match (privacy_version, privacy_accepted_at) {
                 (Some(version), Some(at)) => Some(PrivacyConsent {
                     version: u32::try_from(version).map_err(boxed)?,
@@ -242,11 +249,12 @@ impl ProfileRepository for Database {
                                            google_plan_terms_at, google_route,
                                            google_switch_to_plan, google_switch_to_key,
                                            video_analysis_provider, guide_rust_on,
-                                           guide_cpp_on, guide_default)
+                                           guide_cpp_on, guide_default, index_papers_on,
+                                           index_government_on)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
                          ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45,
-                         ?46, ?47, ?48, ?49, ?50)
+                         ?46, ?47, ?48, ?49, ?50, ?51, ?52)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -296,7 +304,9 @@ impl ProfileRepository for Database {
                      video_analysis_provider = excluded.video_analysis_provider,
                      guide_rust_on = excluded.guide_rust_on,
                      guide_cpp_on = excluded.guide_cpp_on,
-                     guide_default = excluded.guide_default",
+                     guide_default = excluded.guide_default,
+                     index_papers_on = excluded.index_papers_on,
+                     index_government_on = excluded.index_government_on",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -366,6 +376,8 @@ impl ProfileRepository for Database {
                         .guide_renderers
                         .is_on(bardo_domain::GuideRendererId::Cpp),
                     profile.guide_renderers.default_renderer().code(),
+                    profile.index_leads.papers,
+                    profile.index_leads.government,
                 ],
             )
             .map_err(boxed)?;
@@ -510,6 +522,21 @@ mod tests {
             loaded.video_analysis_provider,
             VideoAnalysisProvider::Google
         );
+    }
+
+    #[test]
+    fn the_index_leads_switches_are_kept_and_start_both_on() {
+        use bardo_domain::{IndexKind, IndexSwitches};
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.index_leads, IndexSwitches::default());
+        profile.index_leads = profile.index_leads.with(IndexKind::Government, false);
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert!(loaded.index_leads.papers);
+        assert!(!loaded.index_leads.government);
     }
 
     #[test]

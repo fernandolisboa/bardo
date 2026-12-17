@@ -83,6 +83,17 @@ O Seedance 2.5 recusa rostos reais no que recebe, então uma foto sua vai pela b
 4. Escolha **Create key** e copie a chave. Ela aparece só desta vez.
 5. Cole no campo **ElevenLabs** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**. Uma chave sem um desses recursos falha com uma mensagem que diz qual falta.
 
+<a id="firecrawl"></a>
+## Firecrawl
+
+O Bardo usa só os dois índices gratuitos do Firecrawl (artigos científicos e publicações do governo dos EUA), que a pesquisa de um dossiê consulta em busca de pistas quando os índices estão ligados em [Configurações › Dossiê](bardo:go/settings/dossier). As consultas não gastam créditos em nenhum plano, então o plano gratuito basta: sem cartão, até 1.000 consultas por dia em cada índice.
+
+1. Abra o [Firecrawl](https://www.firecrawl.dev/) e entre, ou crie uma conta. Fique no plano **Free**.
+2. Abra [API Keys](https://www.firecrawl.dev/app/api-keys) no painel do Firecrawl.
+3. Copie a chave listada ali, ou crie uma nova para o Bardo. Ela começa com `fc-`.
+4. Cole no campo **Firecrawl** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**. O teste faz uma consulta gratuita, de uma palavra fixa, no índice de artigos.
+5. Em [Configurações › Dossiê](bardo:go/settings/dossier), **Pistas de índices** agora mostra os dois índices ligados. Desligue o que você não quiser.
+
 <a id="gemini"></a>
 ## Gemini
 

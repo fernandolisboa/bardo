@@ -1,5 +1,6 @@
 //! Tests provider keys with the cheapest authenticated call each provider
-//! offers: a read that spends no credits (one quota unit for YouTube).
+//! offers: a read that spends no credits (one quota unit for YouTube; one
+//! free index lookup for Firecrawl).
 
 use std::time::Duration;
 
@@ -18,6 +19,9 @@ const NO_SUCH_HIGGSFIELD_REQUEST: &str = "00000000-0000-0000-0000-000000000000";
 /// check looks up a task by a custom id no task has: valid keys get an
 /// empty list (or a not-found service code), invalid ones get 401.
 const NO_SUCH_KLING_TASK: &str = "bardo-key-check";
+
+/// What Firecrawl's key test looks up: one word, nothing of the user's.
+const FIRECRAWL_TEST_QUERY: &str = "photosynthesis";
 
 /// Longest provider message passed on; longer ones are cut.
 const MAX_DETAIL_CHARS: usize = 300;
@@ -66,10 +70,15 @@ pub fn check_request(provider: Provider, key: &ApiKey) -> Option<HttpRequest> {
             HttpRequest::get("https://www.googleapis.com/youtube/v3/i18nLanguages?part=snippet")
                 .header("x-goog-api-key", key)
         }
-        // Its Test (one free index lookup) comes with its Settings card
-        // (#672).
-        Provider::Firecrawl
-        | Provider::X
+        // Firecrawl has no account endpoint that spends nothing but the
+        // indexes themselves: one lookup of one record in the Research
+        // Index, which costs no credits on any plan (ADR-0063). A fixed
+        // query, so the test sends nothing of the user's.
+        Provider::Firecrawl => HttpRequest::get(format!(
+            "https://api.firecrawl.dev/v2/search/research/papers?query={FIRECRAWL_TEST_QUERY}&k=1"
+        ))
+        .header("authorization", format!("Bearer {key}")),
+        Provider::X
         | Provider::HiggsfieldPlan
         | Provider::ClaudePlan
         | Provider::ChatGptPlan
@@ -83,6 +92,10 @@ pub fn check_request(provider: Provider, key: &ApiKey) -> Option<HttpRequest> {
 pub fn classify(provider: Provider, response: &HttpResponse) -> KeyCheck {
     let body: Value = serde_json::from_str(&response.body).unwrap_or(Value::Null);
     let outcome = match (provider, response.status) {
+        // Firecrawl says in the body whether a lookup succeeded.
+        (Provider::Firecrawl, 200..=299) if body["success"].as_bool() != Some(true) => {
+            KeyCheckOutcome::Unexpected
+        }
         (_, 200..=299) => KeyCheckOutcome::Valid,
         (Provider::Higgsfield | Provider::BytePlus, 404) => KeyCheckOutcome::Valid,
         (Provider::Higgsfield, 403) => KeyCheckOutcome::LimitReached,
@@ -173,6 +186,8 @@ fn kling_code(body: &Value) -> u64 {
 fn message(body: &Value) -> Option<String> {
     let text = [
         &body["error"]["message"],
+        // Firecrawl's error is the message itself.
+        &body["error"],
         &body["detail"]["message"],
         &body["detail"],
         &body["message"],

@@ -4947,6 +4947,13 @@ pub enum Text {
     DossierRunsNone,
     DossierRunPasses,
     DossierRunEndedEarly,
+    /// What one pass of a run looked up in the indexes (#672).
+    DossierRunLookup,
+    DossierRunLookupFound,
+    DossierRunLookupFailed,
+    DossierRunLookupNothing,
+    /// A run's estimate says its index lookups are free (#672).
+    DossierLeadsFree,
     DossierRunTaken,
     DossierRunOver,
     DossierRunInstruction,
@@ -5044,6 +5051,12 @@ pub enum Text {
     SettingsShareAlike,
     SettingsShareAlikeHint,
     SettingsShareAlikeNotSaved,
+    /// Settings › Dossier: the indexes looked up for leads (#672).
+    SettingsIndexLeadsTitle,
+    SettingsIndexLeadsHint,
+    SettingsIndexLeadsNoKey,
+    SettingsIndexLeadsOpenKeys,
+    SettingsIndexLeadNotSaved,
     LicenceCreditRequired,
     LicenceCreditedAnyway,
     LicenceOffered,
@@ -5065,6 +5078,9 @@ pub enum Text {
     /// The media review's model in Settings › Dossier (#441).
     ReviewModelName(bardo_domain::ReviewModel),
     ReviewModelDescription(bardo_domain::ReviewModel),
+    /// An index of primary sources and what it holds (#672).
+    IndexKindName(bardo_domain::IndexKind),
+    IndexKindHint(bardo_domain::IndexKind),
     /// What a media bank offers, under which licenses and how Bardo
     /// keeps to its etiquette (#440).
     BankAbout(bardo_domain::BankCode),
@@ -5691,6 +5707,16 @@ impl Text {
             Text::DossierRunsNone => "dossier.runs.none",
             Text::DossierRunPasses => "dossier.runs.passes",
             Text::DossierRunEndedEarly => "dossier.runs.ended_early",
+            Text::DossierRunLookup => "dossier.runs.lookup",
+            Text::DossierRunLookupFound => "dossier.runs.lookup_found",
+            Text::DossierRunLookupFailed => "dossier.runs.lookup_failed",
+            Text::DossierRunLookupNothing => "dossier.runs.lookup_nothing",
+            Text::DossierLeadsFree => "dossier.research.leads_free",
+            Text::SettingsIndexLeadsTitle => "index_leads.title",
+            Text::SettingsIndexLeadsHint => "index_leads.hint",
+            Text::SettingsIndexLeadsNoKey => "index_leads.no_key",
+            Text::SettingsIndexLeadsOpenKeys => "index_leads.open_keys",
+            Text::SettingsIndexLeadNotSaved => "index_leads.not_saved",
             Text::DossierRunTaken => "dossier.runs.taken",
             Text::DossierRunOver => "dossier.runs.over",
             Text::DossierRunInstruction => "dossier.runs.instruction",
@@ -5908,6 +5934,12 @@ impl Text {
             }
             Text::ReviewModelDescription(value) => {
                 return format!("review_model.description.{}", value.code()).into();
+            }
+            Text::IndexKindName(value) => {
+                return format!("index_leads.name.{}", value.code()).into();
+            }
+            Text::IndexKindHint(value) => {
+                return format!("index_leads.about.{}", value.code()).into();
             }
             Text::BankAbout(value) => {
                 return format!("banks.about.{}", value.code()).into();
@@ -15603,6 +15635,16 @@ mod tests {
             Text::DossierRunsNone,
             Text::DossierRunPasses,
             Text::DossierRunEndedEarly,
+            Text::DossierRunLookup,
+            Text::DossierRunLookupFound,
+            Text::DossierRunLookupFailed,
+            Text::DossierRunLookupNothing,
+            Text::DossierLeadsFree,
+            Text::SettingsIndexLeadsTitle,
+            Text::SettingsIndexLeadsHint,
+            Text::SettingsIndexLeadsNoKey,
+            Text::SettingsIndexLeadsOpenKeys,
+            Text::SettingsIndexLeadNotSaved,
             Text::DossierRunTaken,
             Text::DossierRunOver,
             Text::DossierRunInstruction,
@@ -15785,6 +15827,8 @@ mod tests {
         texts.extend(bardo_domain::Warning::ALL.map(Text::WarningName));
         texts.extend(bardo_domain::ReviewModel::ALL.map(Text::ReviewModelName));
         texts.extend(bardo_domain::ReviewModel::ALL.map(Text::ReviewModelDescription));
+        texts.extend(bardo_domain::IndexKind::ALL.map(Text::IndexKindName));
+        texts.extend(bardo_domain::IndexKind::ALL.map(Text::IndexKindHint));
         texts.extend(bardo_domain::BankCode::ALL.map(Text::BankAbout));
         texts.extend(bardo_domain::LicenceCondition::ALL.map(Text::LicenceConditionText));
         texts.extend(bardo_domain::Mark::ALL.map(Text::DossierMarkHint));
