@@ -12,6 +12,11 @@
 /// that needs less keeps what it needs.
 pub const TITLE_AT_LEAST: f32 = 160.;
 
+/// How many times its least a title keeps while a fact is still on the
+/// line (#660): about two dozen letters, which holds most titles whole.
+/// A longer one shortens to this before the facts leave.
+pub const TITLE_AT_EASE: f32 = 2.;
+
 /// The text size [`TITLE_AT_LEAST`] is for, in px at 100% interface size.
 pub const TITLE_AT_LEAST_SIZE: f32 = 18.;
 
@@ -38,9 +43,12 @@ pub struct HeaderFit {
 /// title (the way here), which gives way last, down to `before_at_least`;
 /// `title` and `facts` what each needs, `more` what the "+N" that holds
 /// the facts put away needs, and `title_at_least` how short the title may
-/// get before a fact leaves. The title shortens first; then facts leave
-/// from the right; then the way here narrows (a picker shortens its
-/// label, #639); and only then the title goes under its least.
+/// get before the way here narrows. Facts leave first, from the right,
+/// while the title would be shorter than its ease ([`TITLE_AT_EASE`]
+/// times its least, #660): the title names what is open, and the facts
+/// stay one click away behind "+N". Then the title shortens down to its
+/// least; then the way here narrows (a picker shortens its label, #639);
+/// and only then the title goes under its least.
 #[expect(
     clippy::too_many_arguments,
     reason = "what each piece of the line needs, measured by the interface"
@@ -67,15 +75,26 @@ pub fn fit_header(
             + if hidden { more } else { 0. }
             + gap * pieces.saturating_sub(1) as f32
     };
+    // The title at its ease, with as many facts as the line still holds.
+    let ease = title.min(title_at_least * TITLE_AT_EASE);
     for shown in (0..=facts.len()).rev() {
         let left = room - rest(shown, before);
-        if left >= floor {
+        if left >= ease {
             return HeaderFit {
                 title: left.min(title),
                 facts: shown,
                 before,
             };
         }
+    }
+    // Every fact has left: the title shortens down to its least.
+    let left = room - rest(0, before);
+    if left >= floor {
+        return HeaderFit {
+            title: left.min(title),
+            facts: 0,
+            before,
+        };
     }
     // No fact on the line: the way here gives the title what it lacks.
     let lacks = floor - (room - rest(0, before));
@@ -495,13 +514,40 @@ mod tests {
     }
 
     #[test]
-    fn the_title_shortens_before_a_fact_leaves() {
-        // 50 + 80 + 60 and three gaps take 214 of 400: the title gets 186.
+    fn facts_leave_before_the_title_goes_under_its_ease() {
+        // With both facts the title would get 186 and with one 216, under
+        // the 300 it needs (its ease is 320); with none, 50 + 30 and two
+        // gaps take 96 of 400: the title is whole.
         let fit = fit_header(400., 50., 50., 300., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
         assert_eq!(
             fit,
             HeaderFit {
-                title: 186.,
+                title: 300.,
+                facts: 0,
+                before: 50.,
+            }
+        );
+        // A fact stays where the title is whole beside it.
+        let fit = fit_header(484., 50., 50., 300., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
+        assert_eq!(
+            fit,
+            HeaderFit {
+                title: 300.,
+                facts: 1,
+                before: 50.,
+            }
+        );
+    }
+
+    #[test]
+    fn a_long_title_shortens_to_its_ease_and_keeps_the_facts() {
+        // 50 + 80 + 60 and three gaps take 214 of 540: the title gets 326,
+        // over its ease of 320, and both facts stay.
+        let fit = fit_header(540., 50., 50., 900., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
+        assert_eq!(
+            fit,
+            HeaderFit {
+                title: 326.,
                 facts: 2,
                 before: 50.,
             }
@@ -509,19 +555,16 @@ mod tests {
     }
 
     #[test]
-    fn at_the_titles_least_width_facts_leave_from_the_right_into_the_more() {
-        // With both facts the title would get 136; with one and the "+N",
-        // 50 + 80 + 30 and three gaps take 184 of 350: 166.
+    fn with_no_fact_left_the_title_shortens_down_to_its_least() {
         let fit = fit_header(350., 50., 50., 300., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
         assert_eq!(
             fit,
             HeaderFit {
-                title: 166.,
-                facts: 1,
+                title: 254.,
+                facts: 0,
                 before: 50.,
             }
         );
-        // Shorter still: no fact, the "+N" alone.
         let fit = fit_header(260., 50., 50., 300., TITLE_AT_LEAST, &[80., 60.], 30., GAP);
         assert_eq!(
             fit,
@@ -591,9 +634,12 @@ mod tests {
                 before: 164.,
             }
         );
-        // A fact leaves before the way here narrows a pixel.
-        let fit = fit_header(546., 200., 120., 400., 250., &[80.], 30., GAP);
-        assert_eq!((fit.facts, fit.before, fit.title), (1, 200., 250.));
+        // A fact leaves before the title loses a letter, and long before
+        // the way here narrows a pixel.
+        let fit = fit_header(696., 200., 120., 400., 250., &[80.], 30., GAP);
+        assert_eq!((fit.facts, fit.before, fit.title), (1, 200., 400.));
+        let fit = fit_header(695., 200., 120., 400., 250., &[80.], 30., GAP);
+        assert_eq!((fit.facts, fit.before, fit.title), (0, 200., 400.));
         let fit = fit_header(545., 200., 120., 400., 250., &[80.], 30., GAP);
         assert_eq!((fit.facts, fit.before, fit.title), (0, 200., 299.));
         // The way here never goes under its least; the title gives the

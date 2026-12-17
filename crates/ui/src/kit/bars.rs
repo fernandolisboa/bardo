@@ -77,12 +77,12 @@ pub fn title_on_screen() -> (f32, f32) {
 }
 
 /// The start of a header's line: the way here, the title, then the
-/// facts. The title shortens to its least (`title_floor` of the title's
-/// size) before a fact leaves; facts leave from the right behind a "+N"
-/// that shows them (and runs `on_facts`, when the facts open something).
-/// With `trail_at_least`, the last step of the way here (a picker) then
-/// narrows down to that width before the title goes under its least
-/// (#639).
+/// facts. Facts leave from the right, behind a "+N" that shows them (and
+/// runs `on_facts`, when the facts open something), before the title
+/// goes under its ease (#660); with none left the title shortens to its
+/// least (`title_floor` of the title's size). With `trail_at_least`, the
+/// last step of the way here (a picker) then narrows down to that width
+/// before the title goes under its least (#639).
 pub fn header_line(
     height: Pixels,
     trail: Vec<AnyElement>,
