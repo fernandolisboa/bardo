@@ -684,6 +684,9 @@ pub struct Tile {
     /// A time span: the scene's start and end.
     pub time: Option<SharedString>,
     pub title: Option<SharedString>,
+    /// Whether the title is a name in a long list (the guide's pages): at
+    /// body size, on one line, cut with "…" (#643).
+    pub title_one_line: bool,
     /// A line or two about it.
     pub text: Option<SharedString>,
     /// Its state, as a chip.
@@ -716,6 +719,7 @@ impl Tile {
             number: None,
             time: None,
             title: None,
+            title_one_line: false,
             text: None,
             status: None,
             state: None,

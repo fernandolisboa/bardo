@@ -7,14 +7,16 @@
 
 use std::collections::BTreeMap;
 
-use bardo_app::bardo_domain::{BankCode, BankFailure, CustomBankId, FoundKind, KeyNeed};
+use bardo_app::bardo_domain::{
+    BankCode, BankFailure, CustomBankId, FoundKind, KeyNeed, UiLanguage,
+};
 use bardo_app::{
     BankSetting, Bardo, Control, CustomBankAdded, CustomBankSetting, TEST_TERM, TestFound, Text,
     TourAnchor, description_problem,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{Disableable as _, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, ClickEvent, Entity, PathPromptOptions, ScrollHandle, SharedString, Task, Window,
@@ -60,6 +62,8 @@ pub struct MediaBanksPanel {
     /// The custom banks as last read; `Err` when they could not be.
     custom: Option<Result<Vec<CustomBankSetting>, ()>>,
     added: Option<Added>,
+    /// The language the key inputs' placeholder is in.
+    labelled: Option<UiLanguage>,
 }
 
 impl MediaBanksPanel {
@@ -71,9 +75,10 @@ impl MediaBanksPanel {
     ) -> Self {
         // Read again when Bardo changes (a settings file brought keys in),
         // not on every frame: a read asks Credential Manager.
-        cx.observe(&bardo, |this, _, cx| {
+        cx.observe_in(&bardo, window, |this, _, window, cx| {
             this.settings = None;
             this.custom = None;
+            this.relabel(window, cx);
             cx.notify();
         })
         .detach();
@@ -86,6 +91,7 @@ impl MediaBanksPanel {
             settings: None,
             custom: None,
             added: None,
+            labelled: None,
         };
         for bank in BankCode::ALL {
             if bank.key() == KeyNeed::Required {
@@ -93,6 +99,22 @@ impl MediaBanksPanel {
             }
         }
         panel
+    }
+
+    /// The key inputs' placeholder follows the interface language (#643).
+    fn relabel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let bardo = self.bardo.read(cx);
+        let language = bardo.ui_language();
+        if self.labelled == Some(language) {
+            return;
+        }
+        self.labelled = Some(language);
+        let hint = tr(bardo, Text::BanksKeyPlaceholder);
+        for input in self.keys.values() {
+            input.update(cx, |input, cx| {
+                input.set_placeholder(hint.clone(), window, cx)
+            });
+        }
     }
 
     /// The masked key input of `bank`, made the first time it is drawn.
@@ -500,9 +522,11 @@ impl MediaBanksPanel {
                 ),
             )
             .children(key)
+            // *Test search* and the bank's site on one line: where the
+            // words do not fit beside it, the site is its icon (#643).
             .child(
                 h_flex()
-                    .flex_wrap()
+                    .min_w_0()
                     .gap_2()
                     .items_center()
                     .child(
@@ -516,16 +540,13 @@ impl MediaBanksPanel {
                             cx.listener(move |this, _: &ClickEvent, _, cx| this.test(bank, cx)),
                         ),
                     )
-                    .child(
-                        kit::button(
-                            ("bank-home", id),
-                            tr(bardo, Text::BanksOpenSite),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(move |_, _, cx| cx.open_url(bank.home())),
-                    )
-                    .children(test),
-            );
+                    .child(site_button(
+                        id,
+                        tr(bardo, Text::BanksOpenSite),
+                        bank.home().to_owned(),
+                    )),
+            )
+            .children(test);
         FormField::new(bank.name(), control)
             .info(state)
             .failed(self.errors.get(&bank).map(|error| tr(bardo, *error)))
@@ -633,29 +654,32 @@ impl MediaBanksPanel {
                 ),
             )
             .children(key)
+            // *Test search* and the site on one line, as a built-in
+            // bank's; *Remove bank* beside them where there is room, else
+            // under them.
             .child(
                 h_flex()
                     .flex_wrap()
+                    .min_w_0()
                     .gap_2()
                     .items_center()
                     .child(
-                        kit::button(
-                            ("bank-test", id),
-                            tr(bardo, Text::BanksTest),
-                            kit::Rank::Secondary,
-                        )
-                        .disabled(needs_key || testing)
-                        .on_click(
-                            cx.listener(move |this, _: &ClickEvent, _, cx| this.test(bank, cx)),
-                        ),
-                    )
-                    .child(
-                        kit::button(
-                            ("bank-home", id),
-                            tr(bardo, Text::BanksOpenSite),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(move |_, _, cx| cx.open_url(&home)),
+                        h_flex()
+                            .min_w_0()
+                            .gap_2()
+                            .items_center()
+                            .child(
+                                kit::button(
+                                    ("bank-test", id),
+                                    tr(bardo, Text::BanksTest),
+                                    kit::Rank::Secondary,
+                                )
+                                .disabled(needs_key || testing)
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, _, cx| this.test(bank, cx),
+                                )),
+                            )
+                            .child(site_button(id, tr(bardo, Text::BanksOpenSite), home)),
                     )
                     .child(
                         kit::button(
@@ -666,9 +690,9 @@ impl MediaBanksPanel {
                         .on_click(cx.listener(
                             move |this, _: &ClickEvent, _, cx| this.remove(custom_id, cx),
                         )),
-                    )
-                    .children(test),
-            );
+                    ),
+            )
+            .children(test);
         FormField::new(description.name.clone(), control)
             .info(state)
             .failed(self.errors.get(&bank).map(|error| tr(bardo, *error)))
@@ -726,6 +750,27 @@ impl MediaBanksPanel {
             ),
         )
     }
+}
+
+/// A bank's site: *Open the bank's site* where the line has the room,
+/// else its icon alone, named in its tooltip (#643).
+fn site_button(id: usize, label: SharedString, home: String) -> AnyElement {
+    let worded_home = home.clone();
+    kit::first_fitting(vec![
+        kit::button(("bank-home", id), label.clone(), kit::Rank::Quiet)
+            .on_click(move |_, _, cx| cx.open_url(&worded_home))
+            .into_any_element(),
+        kit::icon_button(
+            ("bank-home-icon", id),
+            IconName::ExternalLink,
+            label,
+            kit::Rank::Quiet,
+        )
+        .on_click(move |_, _, cx| cx.open_url(&home))
+        .into_any_element(),
+    ])
+    .noting_held(crate::layout::note_held)
+    .into_any_element()
 }
 
 impl Render for MediaBanksPanel {

@@ -1190,6 +1190,7 @@ impl GuideScreen {
                     );
                     tile.group = (ix == 0).then(|| tr(bardo, Text::GuideGroupName(group)));
                     tile.title = Some(SharedString::from(entry.title.clone()));
+                    tile.title_one_line = true;
                     tile.selected = self.view == View::Page && entry.id == page.id;
                     collection.tiles.push(tile);
                 }
@@ -1206,6 +1207,7 @@ impl GuideScreen {
                 );
                 tile.group = (ix == 0).then(|| tr(bardo, Text::GuideYourQuestions));
                 tile.title = Some(SharedString::from(one_line(&summary.question, TITLE_CHARS)));
+                tile.title_one_line = true;
                 tile.text = Some(SharedString::from(bardo.time_ago(summary.last_asked)));
                 tile.selected = self.view == View::Answer(id);
                 collection.tiles.push(tile);
@@ -2104,6 +2106,7 @@ impl GuideScreen {
                 );
                 let bardo = self.bardo.read(cx);
                 tile.title = Some(SharedString::from(one_line(&summary.question, TITLE_CHARS)));
+                tile.title_one_line = true;
                 tile.text = Some(SharedString::from(bardo.time_ago(summary.last_asked)));
                 body.push(layout::tile_row(tile, cx));
             }
