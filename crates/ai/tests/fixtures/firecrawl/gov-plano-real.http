@@ -1,0 +1,66 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+
+{
+  "success": true,
+  "data": {
+    "web": [
+      {
+        "url": "https://1997-2001.state.gov/background_notes/brazil_0997_bgn.html",
+        "title": "Background Notes: Brazil, September 1997",
+        "description": "Brazil embarked on its most successful economic stabilization program, the Plano Real (named for the new currency, the real, plural: reais) in July 1994. Inflat …",
+        "position": 1,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.govinfo.gov/content/pkg/GOVPUB-ITC1-PURL-gpo88579/pdf/GOVPUB-ITC1-PURL-gpo88579.pdf",
+        "title": "Market Developments in Mercosur Countries Affecting Leading U.S. Exports (Staff Research Paper)",
+        "description": "… real (initially with a value equal to one U.S. dollar), the Real Plan facilitated a sharp deceleration of sustained inflation. Consequently, inflation, which …",
+        "position": 2,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.sec.gov/Archives/edgar/data/205317/000119312510209580/dex99d.htm",
+        "title": "https://www.sec.gov/Archives/edgar/data/205317/000119312510209580/dex99d.htm",
+        "description": "The second stage of the Plano Real, initiated on March 1, 1994, began the process of reform of the Brazilian monetary system. Brazil’s long history of high infl …",
+        "position": 3,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.sec.gov/Archives/edgar/data/205317/000119312508203844/dex99d.htm",
+        "title": "https://www.sec.gov/Archives/edgar/data/205317/000119312508203844/dex99d.htm",
+        "description": "Prior to the introduction of the real as Brazil’s official currency in July 1994 pursuant to the Plano Real, Brazil’s economic performance had been characterize …",
+        "position": 4,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.sec.gov/Archives/edgar/data/205317/000119312509200670/dex99d.htm",
+        "title": "https://www.sec.gov/Archives/edgar/data/205317/000119312509200670/dex99d.htm",
+        "description": "Prior to the introduction of the real as Brazil’s official currency in July 1994 pursuant to the Plano Real, Brazil’s economic performance had been characterize …",
+        "position": 5,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.sec.gov/Archives/edgar/data/205317/000119312512320337/d386597dex99r.htm",
+        "title": "https://www.sec.gov/Archives/edgar/data/205317/000119312512320337/d386597dex99r.htm",
+        "description": "The real was introduced as Brazil’s official currency in July 1994, pursuant to the Plano Real, in order to address economic problems in Brazil that were relate …",
+        "position": 6,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.sec.gov/Archives/edgar/data/1160846/000116084604000040/btmform_20f.htm",
+        "title": "Capital Expenditures",
+        "description": "Under the Real Plan (\"Real Plan\"), on July 1, 1994, the real was introduced as the official unit of Brazilian currency, with each real having an exchange rate o …",
+        "position": 7,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.sec.gov/Archives/edgar/data/1355444/000119312521110513/d116496d20f.htm",
+        "title": "Table of Contents",
+        "description": "Historically, Brazil has experienced high inflation rates. Inflation and certain actions taken by the Central Bank to curb it have had significant negative effe …",
+        "position": 8,
+        "jurisdiction": "us"
+      }
+    ]
+  }
+}

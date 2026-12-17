@@ -1,0 +1,175 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+
+{
+  "success": true,
+  "partial": false,
+  "results": [
+    {
+      "paperId": "4521401910575813664",
+      "primaryId": "arxiv:1203.1895",
+      "ids": {
+        "arxiv": [
+          "1203.1895"
+        ]
+      },
+      "title": "Classic Nintendo Games are (Computationally) Hard",
+      "abstract": "We prove NP-hardness results for five of Nintendo's largest video game franchises: Mario, Donkey Kong, Legend of Zelda, Metroid, and Pokemon. Our results apply …",
+      "fullTextLicensed": true,
+      "authors": [
+        "Greg Aloupis",
+        "Erik D. Demaine",
+        "Alan Guo"
+      ],
+      "createdDate": "2012-03-08",
+      "updateDate": "2015-02-10",
+      "score": 0.188376590891016
+    },
+    {
+      "paperId": "8893300817808827832",
+      "primaryId": "arxiv:2208.07699",
+      "ids": {
+        "arxiv": [
+          "2208.07699"
+        ]
+      },
+      "title": "tile2tile: Learning Game Filters for Platformer Style Transfer",
+      "abstract": "We present tile2tile, an approach for style transfer between levels of tile-based platformer games. Our method involves training models that translate levels fr …",
+      "fullTextLicensed": true,
+      "authors": [
+        "Anurag Sarkar",
+        "Seth Cooper"
+      ],
+      "createdDate": "2022-08-15",
+      "updateDate": "2022-08-17",
+      "score": 0.17553629116556202
+    },
+    {
+      "paperId": "9114432553651083765",
+      "primaryId": "pmcid:PMC13824068",
+      "ids": {
+        "doi": [
+          "10.1007/s40614-026-00528-x"
+        ],
+        "pmcid": [
+          "PMC13824068"
+        ],
+        "pmid": [
+          "43128884"
+        ]
+      },
+      "title": "Behavior Analysis and Game Design: The Contingencies of Video Game Genres.",
+      "abstract": "This article proposes an integrated conceptual framework for analyzing video games through functional analysis, arguing that game design is fundamentally the ar …",
+      "fullTextLicensed": true,
+      "authors": [
+        "Marlon Alexandre de Oliveira",
+        "Lilian Cerri Mazza",
+        "Hernando Borges Neves Filho"
+      ],
+      "createdDate": "2026-11-09",
+      "updateDate": "2026-12-04",
+      "score": 0.14647750886173394
+    },
+    {
+      "paperId": "4995308585043802216",
+      "primaryId": "arxiv:2107.06638",
+      "ids": {
+        "arxiv": [
+          "2107.06638"
+        ]
+      },
+      "title": "Procedural Content Generation using Behavior Trees (PCGBT)",
+      "abstract": "Behavior trees (BTs) are a popular method for modeling NPC and enemy AI behavior and have been widely used in commercial games. In this work, rather than use BT …",
+      "fullTextLicensed": true,
+      "authors": [
+        "Anurag Sarkar",
+        "Seth Cooper"
+      ],
+      "createdDate": "2021-06-24",
+      "updateDate": "2021-10-11",
+      "score": 0.11273218566153297
+    },
+    {
+      "paperId": "976238006768168766",
+      "primaryId": "arxiv:1702.00539",
+      "ids": {
+        "arxiv": [
+          "1702.00539"
+        ]
+      },
+      "title": "Procedural Content Generation via Machine Learning (PCGML)",
+      "abstract": "This survey explores Procedural Content Generation via Machine Learning (PCGML), defined as the generation of game content using machine learning models trained …",
+      "fullTextLicensed": true,
+      "authors": [
+        "Adam Summerville",
+        "Sam Snodgrass",
+        "Matthew Guzdial"
+      ],
+      "createdDate": "2017-02-02",
+      "updateDate": "2018-05-08",
+      "score": 0.10159026240065563
+    },
+    {
+      "paperId": "186119465513638153",
+      "primaryId": "arxiv:2610.38987",
+      "ids": {
+        "arxiv": [
+          "2610.38987"
+        ]
+      },
+      "title": "Syntactic Segmentation and Collage Generation for Videogame Levels with Perceptual Distance",
+      "abstract": "In procedural videogame level design, many existing techniques combine hand-authored level chunks. Some existing analysis techniques also rely on a higher-level …",
+      "fullTextLicensed": true,
+      "authors": [
+        "Ross Mawhorter",
+        "Matthew Guzdial"
+      ],
+      "createdDate": "2026-10-28",
+      "updateDate": "2026-10-30",
+      "score": 0.09112296101485616
+    },
+    {
+      "paperId": "2315368163141328546",
+      "primaryId": "arxiv:2311.16645",
+      "ids": {
+        "arxiv": [
+          "2311.16645"
+        ]
+      },
+      "title": "Deriving and Evaluating a Detailed Taxonomy of Game Bugs",
+      "abstract": "Game development has become an extremely competitive multi-billion-dollar industry. Many games fail even after years of development efforts because of game-brea …",
+      "fullTextLicensed": true,
+      "authors": [
+        "Nigar Azhar Butt",
+        "Salman Sherin",
+        "Muhammad Uzair Khan"
+      ],
+      "createdDate": "2023-11-28",
+      "updateDate": "2023-11-29",
+      "score": 0.08035746882220708
+    },
+    {
+      "paperId": "171294133531614154",
+      "primaryId": "pmid:29239631",
+      "ids": {
+        "doi": [
+          "10.1037/bul0000139"
+        ],
+        "pmid": [
+          "29239631"
+        ]
+      },
+      "title": "Video game training does not enhance cognitive ability: A comprehensive meta-analytic investigation.",
+      "abstract": "As a result of considerable potential scientific and societal implications, the possibility of enhancing cognitive ability by training has been one of the most …",
+      "fullTextLicensed": false,
+      "authors": [
+        "Giovanni Sala",
+        "K Semir Tatlidil",
+        "Fernand Gobet"
+      ],
+      "createdDate": "2018-02-01",
+      "updateDate": "2020-11-19",
+      "score": 0.0737582309428154
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+HTTP/1.1 429 Too Many Requests
+content-type: application/json; charset=utf-8
+
+{
+  "success": false,
+  "error": "You've hit Firecrawl's keyless free tier rate limit. To continue now, create a free API key at https://firecrawl.dev/k/<redacted>\n\nThen authenticate with:\nAuthorization: Bearer YOUR_API_KEY",
+  "reason": "credits",
+  "retry_after_seconds": 42227,
+  "signup_url": "https://firecrawl.dev/k/<redacted>"
+}

@@ -247,7 +247,7 @@ fn kept_text(text: &str) -> String {
 /// `text` with control characters as spaces and invisible format
 /// characters (zero-width spaces and joiners, soft hyphens, direction
 /// marks) taken out, so a name cannot hide from the checks inside a word.
-fn plain_chars(text: &str) -> String {
+pub(crate) fn plain_chars(text: &str) -> String {
     text.chars()
         .filter(|c| !invisible(*c))
         .map(|c| if c.is_control() { ' ' } else { c })

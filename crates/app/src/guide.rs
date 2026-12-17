@@ -1029,6 +1029,9 @@ impl SetupTarget {
                     Provider::BytePlus => &["byteplus"],
                     Provider::TypeSafe => &["typesafe"],
                     Provider::YouTubeData => &["youtube-data"],
+                    // No card yet, so no setup screen: its section of the
+                    // page comes with the card (#672).
+                    Provider::Firecrawl => &[],
                     // No key: the Claude plan is the user's own Claude Code.
                     Provider::ClaudePlan => return ("claude-plan", &["install", "sign-in"]),
                     // No key: the ChatGPT plan is a sign-in at OpenAI.

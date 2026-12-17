@@ -221,18 +221,61 @@ const ADDRESS_ENDINGS: &[&str] = &[
 ];
 
 /// Whether `word` reads as a web address: with a scheme, starting with
-/// `www.`, an IPv4 address, a host followed by a path, a query, a fragment
-/// or a port, or a host ending in a common top-level domain. Punctuation
-/// around it (brackets, quotes, a full stop) does not hide it.
+/// `www.` or `localhost`, an IPv4 address, a host followed by a path, a
+/// query, a fragment or a port, or a host ending in a common top-level
+/// domain. Punctuation around it or inside it (brackets, quotes, guillemets,
+/// an ellipsis, a comma before the next word, a full stop of any script, a
+/// possessive `'s`) does not hide it, and neither does a protocol-relative
+/// `//` or a user name before an `@` with a path after the host.
 fn is_address_word(word: &str) -> bool {
-    let word = word.trim_matches(|c: char| c.is_ascii_punctuation() && c != '/');
-    let lower = word.to_ascii_lowercase();
-    if lower.contains("://") || lower.starts_with("www.") {
+    word.split(|c: char| {
+        !(c.is_alphanumeric()
+            || matches!(
+                c,
+                '.' | '/'
+                    | ':'
+                    | '?'
+                    | '#'
+                    | '@'
+                    | '-'
+                    | '_'
+                    | '~'
+                    | '%'
+                    | '='
+                    | '&'
+                    | '+'
+                    | '\''
+                    | '’'
+            ))
+    })
+    .any(is_address_part)
+}
+
+/// [`is_address_word`] for one run of characters an address may hold.
+fn is_address_part(part: &str) -> bool {
+    let lower = part.to_lowercase();
+    let lower = lower
+        .trim_start_matches(|c: char| !c.is_alphanumeric())
+        .trim_end_matches(|c: char| !c.is_alphanumeric() && c != '/');
+    let lower = lower
+        .strip_suffix("'s")
+        .or_else(|| lower.strip_suffix("’s"))
+        .unwrap_or(lower);
+    if lower.contains(":/") || lower.starts_with("www.") {
         return true;
     }
+    if lower == "localhost" || lower.starts_with("localhost:") || lower.starts_with("localhost/") {
+        return true;
+    }
+    // A user name before the host hides nothing when a path, a port, a
+    // query or a fragment follows; an e-mail address alone stays.
+    let lower = match lower.split_once('@') {
+        Some((user, rest)) if !user.contains('/') && rest.contains(['/', ':', '?', '#']) => rest,
+        _ => lower,
+    };
     let (host, has_more) = match lower.find(['/', '?', '#', ':']) {
         Some(at) => (&lower[..at], true),
-        None => (lower.as_str(), false),
+        None => (lower, false),
     };
     let parts: Vec<&str> = host.split('.').collect();
     if parts.len() == 4
@@ -249,7 +292,7 @@ fn is_address_word(word: &str) -> bool {
         && !host.contains('@')
         && name
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
+            .all(|c| c.is_alphanumeric() || c == '-' || c == '.')
         && (2..=24).contains(&ending.len())
         && ending.chars().all(|c| c.is_ascii_alphabetic());
     host_like && (has_more || ADDRESS_ENDINGS.contains(&ending))
@@ -715,6 +758,34 @@ mod tests {
                  example.org#x example.net:8080 203.0.113.5 example.museum it"
             ),
             "Who wrote it (see it"
+        );
+        // Nor do an ellipsis, a possessive, guillemets, a full stop of
+        // another script, a comma before the next word, a protocol-relative
+        // start, a broken scheme, a user name or a local host.
+        for hidden in [
+            "FTC.gov…",
+            "Regulations.gov's",
+            "Regulations.gov’s",
+            "«evil.com»",
+            "evil.com。",
+            "evil.com,and",
+            "//evil.com/x",
+            "http:/evil.com/x",
+            "a@evil.com/payload",
+            "localhost:8080/x",
+            "localhost",
+            "bücher.de/x",
+        ] {
+            assert_eq!(
+                take_out_web_addresses(&format!("see {hidden} now")),
+                "see now",
+                "{hidden}"
+            );
+        }
+        // An e-mail address, a time and a ratio stay.
+        assert_eq!(
+            take_out_web_addresses("Write to press@example.org at 10:30, 3/4 of them"),
+            "Write to press@example.org at 10:30, 3/4 of them"
         );
     }
 

@@ -6,6 +6,21 @@ com o instalador, e as notas dela trazem a seção abaixo e a do
 [`CHANGELOG.md`](CHANGELOG.md), em inglês. Este registro começa na 0.7.0;
 as versões anteriores estão só no `CHANGELOG.md`.
 
+## Unreleased
+
+### Pesquisa
+
+- **Base para pistas dos índices do Firecrawl** (#671): o Bardo ganha a
+  base para consultar um tema nos dois índices gratuitos de fontes primárias do
+  Firecrawl, o Research Index de artigos científicos e o Government Index
+  de leis, regulamentos, decisões judiciais e publicações de órgãos do
+  governo dos EUA, com a sua própria chave do Firecrawl. Nada muda na tela
+  ainda: o cartão da chave e as consultas antes de cada passada de
+  pesquisa de um dossiê vêm a seguir (#672). As consultas não gastam
+  créditos do Firecrawl em nenhum plano; só ficam os artigos que o índice
+  pontua como plausíveis e só páginas `https`, e um PDF fica como pista sem
+  o endereço.
+
 ## 0.7.0
 
 ### Quem faz o trabalho de IA

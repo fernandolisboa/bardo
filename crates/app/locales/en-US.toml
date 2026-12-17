@@ -636,6 +636,11 @@ name = "YouTube Data API"
 purpose = "Niche research and public video statistics. Each test uses 1 unit of your daily quota."
 placeholder = "AIza…"
 
+[provider.firecrawl]
+name = "Firecrawl"
+purpose = "Leads from Firecrawl's free indexes of papers and US government documents, looked up before each research pass of a dossier. The lookups use no Firecrawl credits."
+placeholder = "fc-…"
+
 [provider.x]
 name = "X API"
 purpose = "Posts on X, billed per post from your X app's credits. Reached through the connected X account, with no API key."

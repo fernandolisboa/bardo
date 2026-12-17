@@ -1,0 +1,66 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+
+{
+  "success": true,
+  "data": {
+    "web": [
+      {
+        "url": "https://www.ftc.gov/business-guidance/blog/2019/11/youtube-channel-owners-your-content-directed-children",
+        "title": "YouTube channel owners: Is your content directed to children?",
+        "description": "However, if your intended audience is kids under 13, you're covered by COPPA and have to honor the Rule's requirements. The Rule sets out ...",
+        "position": 1,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.ftc.gov/business-guidance/blog/2019/11/youtube-channel-owners-your-content-directed-children?mobile-app=true&page=11&theme=false",
+        "title": "YouTube channel owners: Is your content directed to children? | Federal Trade Commission",
+        "description": "… If your channel or video is accidentally labeled as \"Made for Adults\" and COPPA determines it's made for kids, will you still be fined? Also, if Youtube label …",
+        "position": 2,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.ftc.gov/comment/5117",
+        "title": "YouTube channel owners: Is your content directed to children? | Federal Trade Commission",
+        "description": "… violations of the Children’s Online Privacy Protection Act Rule, we’ve heard that question from channel owners – sometimes called content creators. If you’re …",
+        "position": 3,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.ftc.gov/business-guidance/blog/2019/11/youtube-channel-owners-your-content-directed-children?page=3",
+        "title": "YouTube channel owners: Is your content directed to children? | Federal Trade Commission",
+        "description": "What about channels that provide independent commentary and use animation or clips of things considered for kids? Are they problematic under COPPA? Sir I am hav …",
+        "position": 4,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.ftc.gov/business-guidance/blog/2019/11/youtube-channel-owners-your-content-directed-children?page=27",
+        "title": "YouTube channel owners: Is your content directed to children? | Federal Trade Commission",
+        "description": "… violations of the Children’s Online Privacy Protection Act Rule, we’ve heard that question from channel owners – sometimes called content creators. If you’re …",
+        "position": 5,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.ftc.gov/business-guidance/blog/2019/11/youtube-channel-owners-your-content-directed-children?page=38",
+        "title": "YouTube channel owners: Is your content directed to children? | Federal Trade Commission",
+        "description": "… violations of the Children’s Online Privacy Protection Act Rule, we’ve heard that question from channel owners – sometimes called content creators. If you’re …",
+        "position": 6,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.ftc.gov/business-guidance/blog/2019/11/youtube-channel-owners-your-content-directed-children?page=17",
+        "title": "YouTube channel owners: Is your content directed to children? | Federal Trade Commission",
+        "description": "… violations of the Children’s Online Privacy Protection Act Rule, we’ve heard that question from channel owners – sometimes called content creators. If you’re …",
+        "position": 7,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.ftc.gov/business-guidance/blog/2019/11/youtube-channel-owners-your-content-directed-children?page=20",
+        "title": "YouTube channel owners: Is your content directed to children? | Federal Trade Commission",
+        "description": "… AT THE COPPA RULE? Yes, the FTC is currently evaluating the Rule in light of rapid changes in technology.\" It gives me hope that things on YouTube will be get …",
+        "position": 8,
+        "jurisdiction": "us"
+      }
+    ]
+  }
+}

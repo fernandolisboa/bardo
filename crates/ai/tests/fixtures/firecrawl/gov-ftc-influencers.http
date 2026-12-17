@@ -1,0 +1,45 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+
+{
+  "success": true,
+  "data": {
+    "web": [
+      {
+        "url": "https://www.ftc.gov/business-guidance/resources/disclosures-101-social-media-influencers",
+        "title": "Disclosures 101 for Social Media Influencers | Federal Trade Commission",
+        "description": "… proof that a product can treat a health condition. For More Information Have more questions? The FTC’s Endorsement Guides: What People Are Asking is an FTC st …",
+        "position": 1,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.ftc.gov/business-guidance/advertising-marketing/endorsements-influencers-reviews",
+        "title": "Endorsements, Influencers, and Reviews",
+        "description": "The FTC has tips to help your company comply with the law. Disclosures 101 for Social Media Influencers. Do you work with brands to recommend or endorse ...",
+        "position": 2,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.ftc.gov/system/files/ftc_gov/pdf/1001A_Influencer%20Guide_508.pdf",
+        "title": "Disclosures 101 for Social Media Influencers",
+        "description": "… proof that a product can treat a health condition. FOR MORE INFORMATION Have more questions? The FTC’s Endorsement Guides: What People Are Asking is an FTC st …",
+        "position": 3,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.bulkorder.ftc.gov/publications/disclosures-101-social-media-influencers",
+        "title": "Disclosures 101 for Social Media Influencers | FTC Bulkorder Publications",
+        "description": "… is encrypted and transmitted securely. Disclosures 101 for Social Media Influencers If you work with brands to recommend or endorse products, this guide will …",
+        "position": 4,
+        "jurisdiction": "us"
+      },
+      {
+        "url": "https://www.ftc.gov/business-guidance/blog/2019/11/disclosures-101-new-ftc-resources-social-media-influencers",
+        "title": "Disclosures 101: New FTC resources for social media influencers | Federal Trade Commission",
+        "description": "Disclosures 101: New FTC resources for social media influencers Are you an influencer who works with brands to recommend or endorse products or services in soci …",
+        "position": 5,
+        "jurisdiction": "us"
+      }
+    ]
+  }
+}

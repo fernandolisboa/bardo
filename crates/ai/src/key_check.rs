@@ -66,7 +66,10 @@ pub fn check_request(provider: Provider, key: &ApiKey) -> Option<HttpRequest> {
             HttpRequest::get("https://www.googleapis.com/youtube/v3/i18nLanguages?part=snippet")
                 .header("x-goog-api-key", key)
         }
-        Provider::X
+        // Its Test (one free index lookup) comes with its Settings card
+        // (#672).
+        Provider::Firecrawl
+        | Provider::X
         | Provider::HiggsfieldPlan
         | Provider::ClaudePlan
         | Provider::ChatGptPlan

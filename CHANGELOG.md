@@ -7,6 +7,20 @@ counterpart. From 0.7.0 on, every entry is also written in Portuguese in
 [`CHANGELOG.pt-BR.md`](CHANGELOG.pt-BR.md), under the same version heading and
 with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
+## Unreleased
+
+### Research
+
+- **Groundwork for leads from Firecrawl's indexes** (#671): Bardo gains
+  the groundwork to look a topic up in Firecrawl's two free indexes of
+  primary sources, the Research Index of papers and the Government Index
+  of US statutes, regulations, court opinions and agencies' publications,
+  with your own Firecrawl key. Nothing on screen changes yet: the key's card and the
+  lookups before each research pass of a dossier come next (#672). The
+  lookups use no Firecrawl credits on any plan; only papers the index
+  scores as plausible, and only `https` pages, are kept, and a PDF is kept
+  as a lead without its address.
+
 ## 0.7.0
 
 ### Who does the AI work

@@ -247,7 +247,8 @@ impl PlannedCall {
             Provider::HiggsfieldPlan => bardo_ai::higgsfield_plan::DEFAULT_MODEL,
             Provider::Kling => bardo_ai::kling::DEFAULT_MODEL,
             Provider::BytePlus => bardo_ai::byteplus::MODEL,
-            Provider::YouTubeData => "",
+            // Quota or free lookups, under no model.
+            Provider::YouTubeData | Provider::Firecrawl => "",
             Provider::X => bardo_domain::X_POST,
         };
         Self {
