@@ -1678,14 +1678,17 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
 }
 
 /// The least a figure's card is given: two of them share the detail
-/// column beside a list at 1000 px, four the width of a page (#641).
-const FIGURE_AT_LEAST: f32 = 168.;
+/// column beside a list down to the narrowest window (#661), where one
+/// under the other pushed the stage's action under the fold; four share
+/// the width of a page (#641). A value its card does not hold at the
+/// display size steps down ([`figure_value`]).
+const FIGURE_AT_LEAST: f32 = 128.;
 /// The gap between the figures' cards, across and down.
 const FIGURE_GAP: f32 = 12.;
 
 /// The page's figures as a grid of cards (#641): four across where the
-/// room holds them, two by two beside a list, one under the other in the
-/// least room. The cards go in pairs, so a row never holds three of four
+/// room holds them, two by two beside a list, one under the other only
+/// where a column is narrower than two cards at their least. The cards go in pairs, so a row never holds three of four
 /// and leaves the fourth alone; every card in a row is as wide as the
 /// others. A figure with nothing to show ("—") is one cell like the rest.
 pub(super) fn figures(summary: Vec<Figure>, cx: &App) -> AnyElement {
@@ -1747,7 +1750,8 @@ pub(super) fn said_in_words(value: &str) -> bool {
 /// its card does not hold it whole with what is beside it on one line
 /// (Palco's figures are the largest); where neither size does, what is
 /// beside it goes under it, and the number alone takes the largest size
-/// its card holds. Never past its card. Words in the text face at the
+/// its card holds, on two lines between a value and its unit where one
+/// line of the smallest does not hold both (#661). Never past its card. Words in the text face at the
 /// size of a card's title, wrapping where they must.
 fn figure_value(value: SharedString, beside: Option<SharedString>, cx: &App) -> AnyElement {
     let beside_part = || {
@@ -1778,7 +1782,17 @@ fn figure_value(value: SharedString, beside: Option<SharedString>, cx: &App) -> 
             number(TextRole::Display).into_any_element(),
             number(TextRole::Title).into_any_element(),
             number(TextRole::Heading).into_any_element(),
+            // In the least card a value with its unit ("−19.1 LUFS")
+            // breaks between the two before it is cut (#661).
+            div()
+                .min_w_0()
+                .text_role(TextRole::Heading)
+                .font_semibold()
+                .font_family(mono.clone())
+                .child(value.clone())
+                .into_any_element(),
         ])
+        .last_wraps()
         .noting_held(note_figure_held)
         .into_any_element()
     };
