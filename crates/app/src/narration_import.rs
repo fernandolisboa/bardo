@@ -420,12 +420,14 @@ pub(crate) mod testing {
     }
 
     /// Times each character of the text 50 ms (or `step`) after the one
-    /// before; `failure` wins when set. Keeps the requests.
+    /// before; `failure` wins when set. Keeps the requests. Answers after
+    /// `delay`, when set, so a test can see an import while it runs.
     #[derive(Default)]
     pub(crate) struct FakeAligner {
         pub(crate) requests: Mutex<Vec<SeenAlignment>>,
         pub(crate) failure: Mutex<Option<ProviderFailure>>,
         pub(crate) step: Mutex<Option<Duration>>,
+        pub(crate) delay: Mutex<Option<Duration>>,
     }
 
     impl FakeAligner {
@@ -451,6 +453,10 @@ pub(crate) mod testing {
             });
             if let Some(failure) = self.failure.lock().unwrap().clone() {
                 return Err(failure);
+            }
+            let delay = *self.delay.lock().unwrap();
+            if let Some(delay) = delay {
+                std::thread::sleep(delay);
             }
             let step = self
                 .step
@@ -812,6 +818,9 @@ mod tests {
             Err(NarrationError::Busy)
         ));
         wait_done(&app, generating);
+        // The import must still be running when the narration is asked
+        // for: with nothing slowing it, it can end first.
+        *h.aligner.delay.lock().unwrap() = Some(Duration::from_millis(100));
         let importing = app
             .import_narration(
                 project.id,

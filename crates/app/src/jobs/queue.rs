@@ -650,6 +650,10 @@ impl Shared {
             }
         }
         let _ = self.repository.release(id);
+        // A handler may have queued the next job straight into storage
+        // (a take's analysis queues its control video): tick now, which
+        // reads it, rather than leave it waiting for the next tick.
+        state.next_tick = Instant::now();
         self.changed();
         self.wake.notify_all();
     }

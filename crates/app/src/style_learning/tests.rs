@@ -2019,6 +2019,9 @@ fn write_again_writes_from_every_analysis_and_analyses_nothing() {
         .lock()
         .unwrap()
         .push(writing_with_pacing("Cuts on every beat."));
+    // Still writing when the view is read: with nothing slowing it, the
+    // job can end first.
+    *h.text.delay.lock().unwrap() = Duration::from_millis(100);
     let job = app.write_style_again(style.id, BudgetConsent::Ask).unwrap();
     assert!(app.style_learning(style.id).unwrap().busy);
     let ended = done(&app, job);

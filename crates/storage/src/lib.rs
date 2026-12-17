@@ -68,7 +68,7 @@ mod world;
 mod youtube_data;
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::RepositoryError;
@@ -155,8 +155,39 @@ impl Database {
         Self::init(conn)
     }
 
+    /// A fresh database in memory, as migrated as a new file.
+    ///
+    /// Migrating from nothing costs a second or more in a debug build, and
+    /// grows with every migration, so the first call in a process migrates
+    /// one template and every call copies it page by page (SQLite's backup
+    /// API), which keeps `user_version` and the sharing triggers: `init`
+    /// then finds nothing to do. The app's tests open thousands of these.
     pub fn open_in_memory() -> Result<Self, StorageError> {
-        Self::init(Connection::open_in_memory()?)
+        static TEMPLATE: OnceLock<Mutex<Connection>> = OnceLock::new();
+        let template = match TEMPLATE.get() {
+            Some(template) => template,
+            None => {
+                let migrated = Self::init(Connection::open_in_memory()?)?;
+                let conn = Arc::try_unwrap(migrated.conn)
+                    .unwrap_or_else(|_| unreachable!("a new database has one handle"))
+                    .into_inner()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                // Two first calls at once each migrate; one template stays.
+                TEMPLATE.get_or_init(|| Mutex::new(conn))
+            }
+        };
+        let mut conn = Connection::open_in_memory()?;
+        {
+            let template = template
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            rusqlite::backup::Backup::new(&template, &mut conn)?.run_to_completion(
+                i32::MAX,
+                Duration::ZERO,
+                None,
+            )?;
+        }
+        Self::init(conn)
     }
 
     fn init(mut conn: Connection) -> Result<Self, StorageError> {
@@ -236,4 +267,63 @@ pub(crate) fn from_unix_millis(millis: i64) -> SystemTime {
 /// (`data_home`).
 pub fn default_database_path() -> Result<PathBuf, StorageError> {
     Ok(data_home().roaming()?.join("bardo.db"))
+}
+
+#[cfg(test)]
+mod in_memory_tests {
+    use super::*;
+
+    fn schema(db: &Database) -> Vec<(String, String)> {
+        let conn = db.conn();
+        let mut statement = conn
+            .prepare("SELECT name, IFNULL(sql, '') FROM sqlite_master ORDER BY name")
+            .unwrap();
+        statement
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
+    }
+
+    #[test]
+    fn a_database_in_memory_is_a_migrated_new_file_of_its_own() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = Database::open(&dir.path().join("bardo.db")).unwrap();
+        let first = Database::open_in_memory().unwrap();
+        let second = Database::open_in_memory().unwrap();
+
+        // Copied from the template, it is what migrating a new file makes,
+        // sharing triggers included.
+        assert_eq!(schema(&first), schema(&file));
+        assert_eq!(schema(&second), schema(&file));
+        let version: i64 = second
+            .conn()
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
+        assert_eq!(
+            usize::try_from(version).unwrap(),
+            migrations::SCHEMA_VERSION
+        );
+        let enforced: bool = second
+            .conn()
+            .pragma_query_value(None, "foreign_keys", |row| row.get(0))
+            .unwrap();
+        assert!(enforced);
+
+        // Each copy is its own database.
+        first
+            .conn()
+            .execute_batch("CREATE TABLE only_in_first (id INTEGER);")
+            .unwrap();
+        assert!(
+            !schema(&second)
+                .iter()
+                .any(|(name, _)| name == "only_in_first")
+        );
+        assert!(
+            !schema(&Database::open_in_memory().unwrap())
+                .iter()
+                .any(|(name, _)| name == "only_in_first")
+        );
+    }
 }
