@@ -1,0 +1,5 @@
+{
+  "success": false,
+  "error": "An API key is required for provider tools. Sign up for a free API key at https://firecrawl.dev/k/<redacted>\n\nThen authenticate with:\nAuthorization: Bearer YOUR_API_KEY",
+  "signup_url": "https://firecrawl.dev/k/<redacted>"
+}
