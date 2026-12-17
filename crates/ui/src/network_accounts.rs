@@ -1397,6 +1397,16 @@ impl NetworkAccountsPanel {
                         cx,
                     )
                 };
+                // In the narrowest window the chip takes a line of its own
+                // under the header (#662): beside *Edit* and ⋯ the room
+                // left cut it.
+                let preset = preset.into_any_element();
+                let (preset_beside, preset_under) =
+                    if layout::window_class(cx) == bardo_app::WindowClass::Narrow {
+                        (None, Some(preset))
+                    } else {
+                        (Some(preset), None)
+                    };
                 let confirm = (self.confirm_remove == Some(id)).then(|| {
                     v_flex()
                         .gap_2()
@@ -1478,7 +1488,7 @@ impl NetworkAccountsPanel {
                                             )))
                                             .into_any_element(),
                                     ))
-                                    .child(item(preset.into_any_element())),
+                                    .children(preset_beside.map(item)),
                             )
                             .child(
                                 h_flex()
@@ -1526,12 +1536,15 @@ impl NetworkAccountsPanel {
                                     }),
                             )
                     })
+                    .children(preset_under.map(|preset| h_flex().child(preset)))
                     .child(tagged(
                         TourAnchor::Control(Control::AccountPreset),
                         div()
                             .text_caption()
                             .text_color(theme.muted_foreground)
-                            .child(SharedString::from(
+                            // Whole items per line: a value keeps its unit
+                            // ("-14 LUFS", #662).
+                            .child(kit::dotted(
                                 bardo.preset_summary(&account.render_preset(self.format())),
                             ))
                             .into_any_element(),

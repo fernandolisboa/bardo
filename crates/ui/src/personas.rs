@@ -1842,7 +1842,9 @@ impl PersonasScreen {
             ),
             FormGroup::new(tr(bardo, Text::FormGroupVoice))
                 .field(
-                    FormField::new(tr(bardo, Text::PersonaVoice), voice)
+                    // The group's heading names it: a label under it
+                    // said "Voice" twice (#662).
+                    FormField::unlabeled(voice)
                         .error(error_for(VOICE_ERRORS))
                         // Where the voice is kept: said while the
                         // picker is open.
