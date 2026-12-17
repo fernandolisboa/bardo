@@ -50,6 +50,17 @@ installer, and its notes there are the section below.
   where its card does not hold it whole (Palco's figures are the largest).
   In Caderno's narrow video rows, *Open* and *Continue* drawn as an icon
   show an arrow, no longer a plus (#652).
+- **Templates as a list** (#642): the kinds of template are a list, one
+  row per kind, under two headings, *For videos* and *For ads*, and the
+  kind shown is the selected row, where they were a cloud of buttons whose
+  selected one looked disabled. The versions are listed under the
+  template's name, and *Import from another project* and *Open item
+  file…* wait in its **⋯** menu. *Make it this project's own* drops its
+  icon where the detail is narrow.
+- **Set budget in a narrow window** (#653): on Costs › Budgets, a
+  provider with no budget gives *Set budget* the room it has: the words
+  go first, then the button becomes a **+**; it is no longer drawn over
+  the *Spent* column.
 
 ### Pictures
 

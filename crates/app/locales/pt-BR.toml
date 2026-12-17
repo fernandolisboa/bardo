@@ -1456,7 +1456,11 @@ prompt = "Prompt enviado"
 [templates]
 title = "Templates"
 hint = "Templates são os prompts que o Bardo envia à IA. Salvar cria uma nova versão; as antigas continuam aqui, e cada geração registra a versão que usou."
+group_videos = "Para vídeos"
+group_ads = "Para anúncios"
 versions = "Versões"
+versions_all = "Todas as {n} versões"
+versions_fewer = "Só as mais novas"
 version = "Versão {n}"
 current = "Atual"
 editing = "Editando a partir da versão {n}. Salvar cria a versão {next}."
@@ -3985,7 +3989,7 @@ name = "Tour dos Modelos"
 
 [tour.templates.kinds]
 title = "Tipos de modelo"
-body = "Um modelo é um prompt que o Bardo envia à IA: para o roteiro, os prompts de imagem das cenas, o prompt de música e os metadados da publicação. Escolha o tipo que quer editar."
+body = "Um modelo é um prompt que o Bardo envia à IA: para o roteiro, os prompts de imagem das cenas, o prompt de música e os metadados da publicação. A lista separa os tipos para vídeos dos tipos para anúncios: escolha o que quer editar."
 
 [tour.templates.source]
 title = "Do projeto ou global"

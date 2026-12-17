@@ -13,7 +13,7 @@ Templates are the prompts Bardo sends to the AI. Change one to change how Bardo 
 <a id="kinds"></a>
 ## Kinds of template
 
-There is one template per kind of generation:
+There is one template per kind of generation. The list at the side names them in two groups, **For videos** and **For ads** (the ad kinds and the concept prompt); pick one to edit it:
 
 - **Script**: the video's script ([Script](script.md)). An ad's script comes from the Ad script template instead.
 - **Image prompts**: the scene plan and each scene's image prompt ([Scenes and images](scenes.md#plan)).
@@ -24,6 +24,7 @@ There is one template per kind of generation:
 - **Localized version**: a version's script, adapted sentence by sentence for another language or country ([Versions in other languages](script.md#versions)). Besides the target channel's facts, it reads `{{source_language}}`, `{{source_country}}`, the original title and its numbered sentences.
 - **Look prompt**: the image prompt for a persona's drawn look, from your description ([The look](personas.md#look)). It reads `{{persona}}` and `{{look_description}}`, and it must keep declining real people.
 - **Take prompt**: the prompt a take model gets for one take of a capture ([The take's prompt](capture.md#take-prompt)). It reads `{{look}}`, `{{set}}`, `{{words}}` and `{{instruction}}`: what the model does with the take's mode, which the prompt should keep.
+- **Scene chat**: the replies of a scene's chat, which asks a question or proposes options for the scene's image or clip ([Scenes and images](scenes.md)).
 - **Ad angles**: the ad angles proposed for a product on a channel ([Ad angles](products.md#angles)). Besides the channel's facts, it reads `{{product}}`, `{{product_audience}}`, `{{product_claims}}` (the confirmed claims, numbered), `{{product_notes}}`, `{{ad_frameworks}}`, `{{angles_to_avoid}}` and `{{angle_count}}`. After its instructions Bardo always adds the rules of every ad, which no edit removes: state only what the numbered claims state; invent no testimonial, review, rating, number of customers, award or press mention; state no deadline or scarcity the advertiser's notes do not state; never present a drawn person as a real customer, doctor or expert; never show another brand's logo or copy a competitor's ad.
 - **Ad script**: the script of an ad ([Script](script.md#write)). Besides the channel's facts, the theme and `{{target_length}}` (2 seconds under the ad's length), it reads `{{product}}` (its name, kind and summary), `{{product_concept}}` (whether the product exists or is a concept), `{{ad_segment}}` (who the ad speaks to), `{{ad_hook}}` (the angle's first words), `{{ad_framework}}` (the ad's format and its steps), `{{brief_claims}}` (the claims of the Brief stage, numbered), `{{offer}}`, `{{call_to_action}}`, `{{must_say}}` and `{{never_say}}`. After its instructions Bardo always adds the rules of every ad, as for ad angles, and for a product of kind *idea* the rules of a concept: speak of it as an idea, never say or imply it can be bought, ordered, downloaded or used today, and state no price and no "buy now" unless your own call to action says so. An edit that leaves `{{brief_claims}}` or `{{never_say}}` out does not leave them unsent: Bardo adds the brief's claims and what must never be said after the prompt. The [claims check](script.md#claims) that reads the script afterwards is not a template.
 - **Ad metadata**: each network's post of an ad at the Publish stage ([Before an ad goes out](uploading.md#ad-review)). Besides the channel's facts, the theme, `{{script}}` and `{{networks}}`, it reads `{{product}}`, `{{product_concept}}`, `{{ad_hook}}`, `{{brief_claims}}`, `{{offer}}`, `{{call_to_action}}` and `{{link}}` (where the ad sends viewers, from the Brief stage). After its instructions Bardo always adds the rules of every ad, and for a product of kind *idea* the rules of a concept; the brief's claims and what must never be said are always sent, even by an edit that leaves `{{brief_claims}}` out. The check of the post texts that follows is not a template.
@@ -38,7 +39,7 @@ Each kind has a global template, and a project may have its own. On a project's 
 <a id="versions"></a>
 ## Versions
 
-Every save adds a version, numbered in order; the newest is **Current** and is what generations use. Older versions stay in the list: pick one to load its text into the editor, and save it to make it current again. Each generation records the version it used, so a script's **Details** tells which one wrote it.
+Every save adds a version, numbered in order; the newest is **Current** and is what generations use. The versions are listed under the template's name, newest first, and older ones stay there: pick one to load its text into the editor, and save it to make it current again. Each generation records the version it used, so a script's **Details** tells which one wrote it.
 
 When an update to Bardo improves a default you never changed, the new default comes in as the next version. A template you edited stays as you left it; **Load Bardo's default** shows what changed.
 
@@ -65,4 +66,4 @@ Write a variable as `{{name}}`; each generation replaces it with the project's v
 <a id="sharing"></a>
 ## Sharing with other projects
 
-When a project has its own template, **Sharing** under the editor marks it **Shareable** for your other projects, exports it to one of them, makes it global or saves it to a file. **Import from another project** at the top brings another project's template in: a linked one takes each new version of the original and cannot be saved here; an independent one copies only the latest version, as the next version of this project's own. See [Sharing between projects](global-library.md#sharing).
+When a project has its own template, **Sharing** under the editor marks it **Shareable** for your other projects, exports it to one of them, makes it global or saves it to a file. **Import from another project**, in the **⋯** menu beside the template's name, brings another project's template in: a linked one takes each new version of the original and cannot be saved here; an independent one copies only the latest version, as the next version of this project's own. See [Sharing between projects](global-library.md#sharing).

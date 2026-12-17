@@ -764,6 +764,15 @@ impl CostsScreen {
         columns: &Columns,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        // *Set budget* in each of the forms it may take.
+        let mut on_set = [(); 3].map(|_| {
+            let row = spend.clone();
+            Some(
+                cx.listener(move |this: &mut Self, _: &ClickEvent, window, cx| {
+                    this.edit_budget(&row, window, cx)
+                }),
+            )
+        });
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let t = look(cx).tokens;
@@ -778,12 +787,16 @@ impl CostsScreen {
 
         let usage: AnyElement =
             if editing {
+                // The amount on a line of its own and the buttons under
+                // it, wrapping: in a narrow window nothing goes over the
+                // amounts beside (#653).
                 v_flex()
                     .gap_1()
+                    .child(div().w_full().child(kit::input(&self.budget_input)))
                     .child(
                         h_flex()
                             .gap_2()
-                            .child(div().flex_1().child(kit::input(&self.budget_input)))
+                            .flex_wrap()
                             .child(
                                 kit::button(
                                     ("save-budget", provider as usize),
@@ -835,33 +848,61 @@ impl CostsScreen {
                         )
                         .into_any_element(),
                     // Setting one is done where the bar would be: the
-                    // actions column holds the icons alone (#636).
-                    None => h_flex()
-                        .justify_between()
-                        .items_center()
-                        .gap_2()
-                        // The words give way before the button wraps under
-                        // them: the budget's dash says it too.
-                        .child(kit::whole_or_none(
-                            div()
-                                .text_body()
-                                .text_color(t.text2)
-                                .child(tr(bardo, Text::BudgetNone)),
-                        ))
-                        .child(
+                    // actions column holds the icons alone (#636). The
+                    // words go first, then the button gives way to its
+                    // icon: nothing is drawn over the amounts (#653).
+                    None => {
+                        let label = tr(bardo, Text::SetBudget);
+                        let worded = h_flex()
+                            .justify_between()
+                            .items_center()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .flex_none()
+                                    .text_body()
+                                    .text_color(t.text2)
+                                    .child(tr(bardo, Text::BudgetNone)),
+                            )
+                            .child(
+                                kit::button(
+                                    ("set-budget", provider as usize),
+                                    label.clone(),
+                                    kit::Rank::Secondary,
+                                )
+                                .on_click(on_set[0].take().expect("one listener per form")),
+                            );
+                        let button = h_flex().child(
                             kit::button(
-                                ("set-budget", provider as usize),
-                                tr(bardo, Text::SetBudget),
+                                ("set-budget-alone", provider as usize),
+                                label.clone(),
                                 kit::Rank::Secondary,
                             )
-                            .on_click(cx.listener({
-                                let row = spend.clone();
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.edit_budget(&row, window, cx)
-                                }
-                            })),
-                        )
-                        .into_any_element(),
+                            .on_click(on_set[1].take().expect("one listener per form")),
+                        );
+                        let icon = h_flex().child(
+                            kit::icon_button(
+                                ("set-budget-icon", provider as usize),
+                                Lucide::Plus,
+                                label,
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(on_set[2].take().expect("one listener per form")),
+                        );
+                        // At the cell's end, as the bar's figure is.
+                        h_flex()
+                            .w_full()
+                            .justify_end()
+                            .child(
+                                kit::first_fitting(vec![
+                                    worded.into_any_element(),
+                                    button.into_any_element(),
+                                    icon.into_any_element(),
+                                ])
+                                .noting_held(crate::layout::note_held),
+                            )
+                            .into_any_element()
+                    }
                 }
             };
 

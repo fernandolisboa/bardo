@@ -656,6 +656,13 @@ fn place_tabs(tabs: PlaceTabs, cx: &App) -> AnyElement {
     }
 }
 
+/// For a [`crate::kit::first_fitting`] none of whose forms may fit: the look
+/// job's walk reports the shot (`held_figure`), as it does a figure
+/// whose card does not hold it (#641, #653).
+pub(crate) fn note_held() {
+    common::note_figure_held();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
