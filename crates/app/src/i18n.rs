@@ -1699,6 +1699,9 @@ pub enum Text {
     /// The heading over the kinds only ads use.
     TemplateGroupAds,
     TemplateVersionsTitle,
+    /// Placeholder: `{n}`, how many versions there are.
+    TemplateVersionsAll,
+    TemplateVersionsFewer,
     /// Placeholder: `{n}`.
     TemplateVersionLabel,
     TemplateCurrent,
@@ -8104,6 +8107,8 @@ impl Text {
             Text::TemplateGroupVideos => "templates.group_videos",
             Text::TemplateGroupAds => "templates.group_ads",
             Text::TemplateVersionsTitle => "templates.versions",
+            Text::TemplateVersionsAll => "templates.versions_all",
+            Text::TemplateVersionsFewer => "templates.versions_fewer",
             Text::TemplateVersionLabel => "templates.version",
             Text::TemplateCurrent => "templates.current",
             Text::TemplateEditing => "templates.editing",
@@ -12180,6 +12185,8 @@ mod tests {
             Text::TemplateGroupVideos,
             Text::TemplateGroupAds,
             Text::TemplateVersionsTitle,
+            Text::TemplateVersionsAll,
+            Text::TemplateVersionsFewer,
             Text::TemplateVersionLabel,
             Text::TemplateCurrent,
             Text::TemplateEditing,

@@ -37,6 +37,9 @@ use crate::sharing::{ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
 use crate::{guide, layout};
 
+/// The versions listed before *All versions*: the newest ones.
+const VERSIONS_LISTED: usize = 3;
+
 pub struct TemplatesScreen {
     bardo: Entity<Bardo>,
     scope: LibraryScope,
@@ -55,6 +58,8 @@ pub struct TemplatesScreen {
     versions: Vec<TemplateVersion>,
     /// The version whose text the editor started from.
     base: Option<TemplateVersionId>,
+    /// Whether every version is listed, not only the newest few.
+    all_versions: bool,
     instructions: Entity<TextareaState>,
     prompt: Entity<TextareaState>,
     errors: Vec<TemplateFieldError>,
@@ -102,6 +107,7 @@ impl TemplatesScreen {
             confirm: None,
             versions: Vec::new(),
             base: None,
+            all_versions: false,
             instructions,
             prompt,
             errors: Vec::new(),
@@ -320,7 +326,7 @@ impl TemplatesScreen {
                     ))
                     .into_any_element()
             });
-            kit::first_fitting(forms.into())
+            kit::first_fitting(forms.into()).noting_held(layout::note_held)
         });
         Some(
             kit::anchor(
@@ -383,6 +389,7 @@ impl TemplatesScreen {
                     Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {
                         if this.kind != kind {
                             this.kind = kind;
+                            this.all_versions = false;
                             this.notice = None;
                             this.reload(window, cx);
                         }
@@ -407,48 +414,84 @@ impl TemplatesScreen {
         }
         let bardo = self.bardo.read(cx);
         let muted = look(cx).tokens.text2;
-        let rows = self.versions.iter().enumerate().map(|(ix, version)| {
-            let picked = version.clone();
-            kit::list_row(("template-version", ix), self.base == Some(version.id), cx)
+        // The newest few, and the one the editor started from: the
+        // fields stay in sight however many saves a template has had.
+        let listed = |ix: usize, version: &TemplateVersion| {
+            self.all_versions || ix < VERSIONS_LISTED || self.base == Some(version.id)
+        };
+        let hidden = self
+            .versions
+            .iter()
+            .enumerate()
+            .filter(|(ix, version)| !listed(*ix, version))
+            .count();
+        let toggle = (self.all_versions || hidden > 0).then(|| {
+            let label = if self.all_versions {
+                tr(bardo, Text::TemplateVersionsFewer)
+            } else {
+                SharedString::from(bardo.text_with(
+                    Text::TemplateVersionsAll,
+                    &[("n", &self.versions.len().to_string())],
+                ))
+            };
+            h_flex()
                 .child(
-                    h_flex()
-                        .min_w_0()
-                        .gap_2()
-                        .items_center()
-                        .child(div().flex_none().text_body().font_semibold().child(
-                            SharedString::from(bardo.text_with(
-                                Text::TemplateVersionLabel,
-                                &[("n", &version.number.to_string())],
-                            )),
-                        ))
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .overflow_hidden()
-                                .whitespace_nowrap()
-                                .text_ellipsis()
-                                .text_caption()
-                                .text_color(muted)
-                                .child(SharedString::from(bardo.time_ago(version.created_at))),
-                        )
-                        .children((ix == 0).then(|| {
-                            kit::chip_with(
-                                Tone::Success,
-                                IconName::Check,
-                                tr(bardo, Text::TemplateCurrent),
-                                cx,
-                            )
-                        })),
+                    kit::link("template-versions-all", label).on_click(cx.listener(
+                        |this, _: &ClickEvent, _, cx| {
+                            this.all_versions = !this.all_versions;
+                            cx.notify();
+                        },
+                    )),
                 )
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.notice = None;
-                    this.load(&picked, window, cx);
-                }))
                 .into_any_element()
         });
+        let rows = self
+            .versions
+            .iter()
+            .enumerate()
+            .filter(|(ix, version)| listed(*ix, version))
+            .map(|(ix, version)| {
+                let picked = version.clone();
+                kit::list_row(("template-version", ix), self.base == Some(version.id), cx)
+                    .child(
+                        h_flex()
+                            .min_w_0()
+                            .gap_2()
+                            .items_center()
+                            .child(div().flex_none().text_body().font_semibold().child(
+                                SharedString::from(bardo.text_with(
+                                    Text::TemplateVersionLabel,
+                                    &[("n", &version.number.to_string())],
+                                )),
+                            ))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .overflow_hidden()
+                                    .whitespace_nowrap()
+                                    .text_ellipsis()
+                                    .text_caption()
+                                    .text_color(muted)
+                                    .child(SharedString::from(bardo.time_ago(version.created_at))),
+                            )
+                            .children((ix == 0).then(|| {
+                                kit::chip_with(
+                                    Tone::Success,
+                                    IconName::Check,
+                                    tr(bardo, Text::TemplateCurrent),
+                                    cx,
+                                )
+                            })),
+                    )
+                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        this.notice = None;
+                        this.load(&picked, window, cx);
+                    }))
+                    .into_any_element()
+            });
         let section = InspectorSection::new(tr(bardo, Text::TemplateVersionsTitle))
-            .body(v_flex().gap_1().children(rows));
+            .body(v_flex().gap_1().children(rows).children(toggle));
         Some(
             kit::anchor_in(
                 TourAnchor::Control(Control::TemplateVersions),

@@ -1799,8 +1799,9 @@ fn figure_value(value: SharedString, beside: Option<SharedString>, cx: &App) -> 
 }
 
 /// Records, for the look job's walk, a figure whose value its card did
-/// not hold at any size.
-fn note_figure_held() {
+/// not hold at any size, or a piece none of whose forms fitted whole
+/// (a fitting that notes it with [`crate::layout::note_held`]).
+pub(super) fn note_figure_held() {
     #[cfg(feature = "showcase")]
     FIGURE_HELD.set(true);
 }

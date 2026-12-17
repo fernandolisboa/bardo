@@ -787,12 +787,16 @@ impl CostsScreen {
 
         let usage: AnyElement =
             if editing {
+                // The amount on a line of its own and the buttons under
+                // it, wrapping: in a narrow window nothing goes over the
+                // amounts beside (#653).
                 v_flex()
                     .gap_1()
+                    .child(div().w_full().child(kit::input(&self.budget_input)))
                     .child(
                         h_flex()
                             .gap_2()
-                            .child(div().flex_1().child(kit::input(&self.budget_input)))
+                            .flex_wrap()
                             .child(
                                 kit::button(
                                     ("save-budget", provider as usize),
@@ -885,12 +889,19 @@ impl CostsScreen {
                             )
                             .on_click(on_set[2].take().expect("one listener per form")),
                         );
-                        kit::first_fitting(vec![
-                            worded.into_any_element(),
-                            button.into_any_element(),
-                            icon.into_any_element(),
-                        ])
-                        .into_any_element()
+                        // At the cell's end, as the bar's figure is.
+                        h_flex()
+                            .w_full()
+                            .justify_end()
+                            .child(
+                                kit::first_fitting(vec![
+                                    worded.into_any_element(),
+                                    button.into_any_element(),
+                                    icon.into_any_element(),
+                                ])
+                                .noting_held(crate::layout::note_held),
+                            )
+                            .into_any_element()
                     }
                 }
             };
