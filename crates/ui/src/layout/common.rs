@@ -1579,6 +1579,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
     let t = &look(cx).tokens;
     let on_click = tile.on_click;
     let chosen = kit::RowLook::on_screen(tile.selected, false, cx);
+    let one_line = tile.title_one_line;
     let ring = focus
         .filter(|_| tile.selected)
         .map(|focus| kit::focus_ring_while(focus.clone(), t.focus, true));
@@ -1620,6 +1621,13 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                             div()
                                 .min_w_0()
                                 .max_w_full()
+                                .when(one_line, |title| {
+                                    title
+                                        .text_body()
+                                        .overflow_hidden()
+                                        .whitespace_nowrap()
+                                        .text_ellipsis()
+                                })
                                 .when(chosen.marked, |title| title.font_semibold())
                                 .child(title)
                         })),

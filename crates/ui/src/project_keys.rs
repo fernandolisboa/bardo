@@ -27,6 +27,11 @@ use crate::layout;
 use crate::parts::{FieldHint, Form, FormField, FormGroup};
 use crate::shell::tr;
 
+/// The least a key's input is wide beside *Save key*, in px at 100%:
+/// a half-width field keeps the two on one line in every interface style
+/// (#643).
+const KEY_INPUT_AT_LEAST: f32 = 140.;
+
 /// What the panel holds for one provider besides what `Bardo` knows.
 struct Row {
     input: Entity<InputState>,
@@ -614,7 +619,7 @@ impl ProjectKeysPanel {
                 actions.child(
                     div()
                         .flex_1()
-                        .min_w(kit::scaled(200.))
+                        .min_w(kit::scaled(KEY_INPUT_AT_LEAST))
                         .child(kit::input(&row.input)),
                 )
             })

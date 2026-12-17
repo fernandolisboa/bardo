@@ -259,7 +259,7 @@ pub fn segmented<S: Into<Segment>>(
     });
     // Never wider than what holds it: where its segments do not fit on
     // one line they wrap to the next, each whole (#636).
-    h_flex()
+    let well = h_flex()
         .flex_none()
         .max_w_full()
         .flex_wrap()
@@ -270,7 +270,10 @@ pub fn segmented<S: Into<Segment>>(
         .border(t.border_width)
         .border_color(t.border)
         .rounded(outer)
-        .children(buttons)
+        .children(buttons);
+    // The well hugs its segments whatever holds it: in a block that runs
+    // the width, the holder runs it and the well does not (#643).
+    h_flex().flex_none().max_w_full().child(well)
 }
 
 /// A [`segmented`] control's shorter form (#637): one button showing the

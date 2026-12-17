@@ -386,6 +386,16 @@ pub(crate) fn radio(on: bool, cx: &App) -> impl IntoElement + use<> {
         })
 }
 
+/// The least a style card in Settings is wide before the row of cards
+/// wraps, in px at 100%: three fit beside each other at a 1000 px
+/// window in every interface style (#643).
+const SETTINGS_CARD_AT_LEAST: f32 = 200.;
+/// The most a style card in Settings is wide: a card alone on its line
+/// does not run the page's width.
+const SETTINGS_CARD_AT_MOST: f32 = 320.;
+/// A style card's width in the Appearance panel, in px at 100%.
+const PANEL_CARD: f32 = 124.;
+
 /// One card per interface style, however many there are, each a sketch of
 /// its arrangement and its name; the chosen one has the selection's edge
 /// and its name in the strong weight. The cards wrap into rows, and the
@@ -412,9 +422,9 @@ pub(crate) fn style_cards(
         (bardo.ui_style(), texts)
     };
     let count = UiStyle::ALL.len();
-    let (width, sketch_height) = match card {
-        CardFor::Settings => (260., 84.),
-        CardFor::Panel => (124., 64.),
+    let sketch_height = match card {
+        CardFor::Settings => 84.,
+        CardFor::Panel => 64.,
     };
     let mut cards = Vec::with_capacity(count);
     for (ix, (style, (name, description))) in UiStyle::ALL.iter().zip(texts).enumerate() {
@@ -434,8 +444,13 @@ pub(crate) fn style_cards(
                     })
                     .child(name.clone()),
             );
+        // In Settings the cards share the row's width, each as tall as the
+        // tallest (#643); in the panel each keeps its own width.
         let content = v_flex()
-            .w(kit::scaled(width))
+            .map(|content| match card {
+                CardFor::Settings => content.size_full().min_w_0(),
+                CardFor::Panel => content.w(kit::scaled(PANEL_CARD)),
+            })
             .overflow_hidden()
             .rounded(t.radius_lg)
             .border(t.border_width)
@@ -452,6 +467,7 @@ pub(crate) fn style_cards(
             )
             .child(
                 v_flex()
+                    .flex_1()
                     .px(kit::scaled(10.))
                     .py_2()
                     .gap(kit::scaled(2.))
@@ -467,20 +483,27 @@ pub(crate) fn style_cards(
             CardFor::Settings => ("interface-style-card", style as usize),
             CardFor::Panel => ("interface-style-choice", style as usize),
         };
-        cards.push(kit::in_group(
-            kit::choice(
-                id,
-                name,
-                chosen,
-                content,
-                move |window, cx| on_pick(style, window, cx),
-                window,
-                cx,
-            )
-            .rounded(t.radius_lg),
-            ix,
-            count,
-        ));
+        let choice = kit::choice(
+            id,
+            name,
+            chosen,
+            content,
+            move |window, cx| on_pick(style, window, cx),
+            window,
+            cx,
+        )
+        .rounded(t.radius_lg);
+        cards.push(match card {
+            // Three across where the page has the room (at a 1000 px
+            // window); two and one, then one a row, where it has not.
+            CardFor::Settings => kit::in_group(choice.flex_1().min_w_0(), ix, count)
+                .flex_grow(1.)
+                .flex_shrink(1.)
+                .flex_basis(kit::scaled(SETTINGS_CARD_AT_LEAST))
+                .min_w_0()
+                .max_w(kit::scaled(SETTINGS_CARD_AT_MOST)),
+            CardFor::Panel => kit::in_group(choice, ix, count),
+        });
     }
     h_flex()
         .flex_wrap()
