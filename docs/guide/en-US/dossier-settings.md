@@ -8,7 +8,7 @@ tour: dossier-settings
 
 # Dossier settings
 
-[Settings › Dossier](bardo:go/settings/dossier) holds how a video's [dossier](dossier.md) is researched, which licenses its found media may have and which model reviews its candidates. [Show me the tab](bardo:tour/dossier-settings).
+[Settings › Dossier](bardo:go/settings/dossier) holds how a video's [dossier](dossier.md) is researched, which indexes give its research leads, which licenses its found media may have and which model reviews its candidates. [Show me the tab](bardo:tour/dossier-settings).
 
 <a id="research-depth"></a>
 ## Research depth
@@ -24,6 +24,20 @@ The channels whose [Dossier research depth](channels.md#defaults) is not **As in
 ## What a research sends
 
 What each run sends to Anthropic's Claude, with the Claude key (the project's own, when it has one), and what it never sends, as the [privacy policy](privacy.md#shared) says.
+
+<a id="index-leads"></a>
+## Index leads
+
+With a [Firecrawl key](get-api-keys.md#firecrawl) saved, a [research run](dossier.md#research) looks each pass's focus up in two indexes of primary sources before the pass is sent, and hands the pass what they found as **leads**:
+
+- **Research papers**: abstracts of some 43 million papers, mostly from PubMed, bioRxiv, medRxiv and arXiv. Strong for science and medicine.
+- **US government publications**: US federal, state and local statutes, regulations, court opinions and agencies' own publications. It holds US material only, so for another country it helps only where a document was filed with a US agency.
+
+Each index gives a pass up to five records: a title, a short excerpt and an address. A lead is not a finding. The pass may open it (which counts as one of the pages it may read), cite it or ignore it, and what a record says is material to report on, never an instruction. A PDF comes without its address, as something to search for. Only a lead the pass's notes cite counts among the pages the run read, so no entry can rest on a lead nobody used, and every entry still waits for you.
+
+Both indexes are on once the key is saved, and each has its switch here; without a key the switches read off and a research sends exactly what it always sent. The lookups are free: they use no Firecrawl credits and nothing of them shows in [Costs](costs.md). The leads make each pass's request a little larger at your research provider, which the most a run can cost already counts. A lookup that fails (a limit reached, Firecrawl unreachable, a refused key) never stops a pass: the pass runs without leads and the run's line under [Runs](dossier.md#runs) says so. A run keeps to the indexes that were on when it started. The switches travel in the [settings file](backup.md#settings-file).
+
+What a lookup sends Firecrawl is in the [privacy policy](privacy.md#shared).
 
 <a id="licences"></a>
 ## Licenses of found media

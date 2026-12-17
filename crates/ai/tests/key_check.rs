@@ -78,6 +78,7 @@ fn an_invalid_key_is_rejected_by_every_provider_with_its_message() {
             Provider::YouTubeData,
             "API key not valid. Please pass a valid API key.",
         ),
+        (Provider::Firecrawl, "Unauthorized: Invalid token"),
     ];
     for (provider, message) in messages {
         let checked = check(provider, &format!("{}-rejected", provider.code()));
@@ -106,6 +107,10 @@ fn quotas_rate_limits_and_credits_are_limits_not_bad_keys() {
         (Provider::TypeSafe, "typesafe-rate-limited"),
         (Provider::Higgsfield, "higgsfield-no-credits"),
         (Provider::Kling, "kling-no-units"),
+        // Free lookups still have a limit per minute and per day, and a
+        // plan past its allotment answers 402.
+        (Provider::Firecrawl, "firecrawl-rate-limited"),
+        (Provider::Firecrawl, "firecrawl-no-credits"),
     ] {
         assert_eq!(
             check(provider, name).outcome,
@@ -148,6 +153,23 @@ fn an_unknown_answer_is_unexpected_and_names_the_status() {
 }
 
 #[test]
+fn firecrawls_test_is_one_free_lookup_that_sends_nothing_of_the_users() {
+    let request = check_request(Provider::Firecrawl, &key(Provider::Firecrawl)).unwrap();
+    assert_eq!(
+        request.url,
+        "https://api.firecrawl.dev/v2/search/research/papers?query=photosynthesis&k=1"
+    );
+    // A 200 that says it did not succeed is no proof of a key.
+    assert_eq!(
+        check(Provider::Firecrawl, "firecrawl-not-succeeded"),
+        KeyCheck::new(
+            KeyCheckOutcome::Unexpected,
+            Some("The research index is being rebuilt.".into())
+        )
+    );
+}
+
+#[test]
 fn long_provider_messages_are_cut() {
     let long = "x".repeat(1000);
     let checked = classify(
@@ -184,6 +206,11 @@ fn each_provider_gets_its_key_in_its_own_header_and_never_in_the_url() {
             Provider::YouTubeData,
             "x-goog-api-key",
             "test-key-0001-abcdef",
+        ),
+        (
+            Provider::Firecrawl,
+            "authorization",
+            "Bearer test-key-0001-abcdef",
         ),
     ];
     for (provider, header, value) in expected {

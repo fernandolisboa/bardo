@@ -49,6 +49,9 @@ pub struct OtherProviders {
     /// OpenAI's text on the ChatGPT plan (#572): only in a build that
     /// offers the plan's route (`CHATGPT_PLAN_ROUTE_ON`).
     pub chatgpt_plan: Option<Arc<dyn crate::ChatGptPlanWriter>>,
+    /// The indexes of primary sources a dossier's research takes leads
+    /// from (#672, ADR-0063): Firecrawl's two.
+    pub indexes: Vec<Arc<dyn bardo_domain::ReferenceIndex>>,
 }
 
 impl OtherProviders {
@@ -80,6 +83,7 @@ impl OtherProviders {
         Self {
             writers,
             researchers,
+            indexes: vec![Arc::new(bardo_ai::FirecrawlIndexes::new())],
             chatgpt_plan: crate::CHATGPT_PLAN_ROUTE_ON.then(|| {
                 Arc::new(bardo_ai::ChatGptPlanText::new()) as Arc<dyn crate::ChatGptPlanWriter>
             }),

@@ -378,6 +378,7 @@ pub mod refs {
     pub const DOSSIER_SETTINGS_CHANNELS: GuideRef = at("dossier-settings", "channels");
     pub const DOSSIER_SETTINGS_LICENCES: GuideRef = at("dossier-settings", "licences");
     pub const DOSSIER_SETTINGS_REVIEW_MODEL: GuideRef = at("dossier-settings", "media-review");
+    pub const DOSSIER_SETTINGS_INDEX_LEADS: GuideRef = at("dossier-settings", "index-leads");
     pub const DOSSIER_SHARE_ALIKE: GuideRef = at("dossier-settings", "share-alike");
     pub const DOSSIER_SETTINGS_REUSE: GuideRef = at("dossier-settings", "reuse-threshold");
     pub const EDITOR_REUSE: GuideRef = at("editor", "reuse");
@@ -388,7 +389,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 199] = [
+    pub const ALL: [GuideRef; 200] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -435,6 +436,7 @@ pub mod refs {
         DOSSIER_SETTINGS_CHANNELS,
         DOSSIER_SETTINGS_LICENCES,
         DOSSIER_SETTINGS_REVIEW_MODEL,
+        DOSSIER_SETTINGS_INDEX_LEADS,
         DOSSIER_SHARE_ALIKE,
         BRIEF_ANGLE,
         BRIEF_CLAIMS,

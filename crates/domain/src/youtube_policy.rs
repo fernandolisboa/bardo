@@ -74,7 +74,11 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 21: the policy says that, with OpenAI chosen for video
 /// analysis, a reference video file's frames and sound go to OpenAI as
 /// the model asks for them, never the file (#588).
-pub const PRIVACY_POLICY_VERSION: u32 = 21;
+/// Version 22: the policy says that, with a Firecrawl key saved and an
+/// index switched on, each pass of a dossier research is preceded by a
+/// lookup of its focus in Firecrawl's free indexes, and what that sends
+/// (#672).
+pub const PRIVACY_POLICY_VERSION: u32 = 22;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

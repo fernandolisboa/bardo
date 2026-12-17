@@ -9,10 +9,12 @@
 # - `[[choice]]`: every provider or route a user can now choose, with the
 #   checks that cover it (new here, or filed by its slice on the session
 #   issues: real-key and real-plan checks S7.263 to S7.346 on #233, Windows
-#   checks S12.884 to S12.940 on #239) and the cassettes it plays;
+#   checks S12.884 to S12.940 on #239, and the later S7.381 to S7.394 and
+#   S12.943 to S12.970) and the cassettes it plays;
 # - `[[check]]`: the checks this file adds, in the catalog's shape (id,
 #   text, place, route, the ticket whose journey or run covers it, the
-#   evidence it needs); ids follow the session issues' next free numbers;
+#   evidence it needs); ids follow the session issues' next free numbers,
+#   so they step over the numbers slices filed there in between;
 # - `[[cassette]]`: one per new kind of call, seeded from the fixtures its
 #   slice wrote (`crates/ai/tests/fixtures`), all *written*, none captured;
 # - `[[capture]]`: what the capture run (#540) records for the new calls,
@@ -116,6 +118,14 @@ slices = [575]
 checks = ["S7.360", "S7.370"]
 covered_by = ["S7.329", "S7.330", "S7.331", "S7.332", "S7.333", "S12.917", "S12.918"]
 cassettes = ["gemini-speech-part", "gemini-transcribe-inline"]
+
+[[choice]]
+id = "leads:firecrawl"
+what = "Index leads for a dossier's research from Firecrawl's two free indexes, on the user's Firecrawl key (ADR-0063)"
+slices = [671, 672]
+checks = ["S12.971", "S12.972"]
+covered_by = ["S7.394", "S12.967", "S12.968", "S12.969", "S12.970"]
+cassettes = ["firecrawl-key-check", "firecrawl-papers-lookup", "firecrawl-government-lookup", "firecrawl-lookup-no-credits", "firecrawl-lookup-limit", "firecrawl-lookup-outage"]
 
 # ----------------------------------------------------------------- checks
 #
@@ -416,6 +426,22 @@ route = "real-account"
 ticket = 543
 evidence = ["screen"]
 network_only = true
+
+[[check]]
+id = "S12.971"
+text = "Setup with a Firecrawl key seeded: its card in Settings › API keys says Saved and Test key answers Valid from one free lookup; Settings › Dossier › Index leads shows both indexes on, each switch survives a restart, and with the key removed both show off, cannot be changed and name the missing key."
+place = "Settings"
+route = "journey"
+ticket = 538
+evidence = ["screen", "state"]
+
+[[check]]
+id = "S12.972"
+text = "A dossier research with a Firecrawl key seeded: the estimate says the lookups are free; the run's line on the Research tab names, per pass, what was looked up and how many leads each index gave; Costs gains no row for a lookup; with an index refusing (no credits, too many requests, an outage) the run still finishes and the line names the index that gave nothing and why; with both switches off no lookup is made."
+place = "Dossier"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
 
 # -------------------------------------------------------------- cassettes
 #
@@ -921,6 +947,99 @@ why_not_captured = "a plan: a runner signs in to nobody's plan"
 
 [[cassette.step]]
 seed = "google-plan/write-quota-midway"
+
+# Firecrawl's index lookups (#671, #672): free calls on the user's key, so
+# the capture run records none of them.
+
+[[cassette]]
+id = "firecrawl-key-check"
+call = "Firecrawl key check (one free lookup of a fixed word)"
+player = "transport"
+origin = "written"
+capture = false
+why_not_captured = "the capture run holds no Firecrawl key: a lookup is free, and the index's records change from day to day"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/research/papers"
+match = []
+seed = "key-check/firecrawl-valid.http"
+
+[[cassette]]
+id = "firecrawl-papers-lookup"
+call = "Firecrawl lookup, research papers index"
+player = "transport"
+origin = "written"
+capture = false
+why_not_captured = "the capture run holds no Firecrawl key: a lookup is free, and the index's records change from day to day"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/research/papers"
+match = []
+seed = "firecrawl/papers-chicxulub.http"
+
+[[cassette]]
+id = "firecrawl-government-lookup"
+call = "Firecrawl lookup, US government publications index"
+player = "transport"
+origin = "written"
+capture = false
+why_not_captured = "the capture run holds no Firecrawl key: a lookup is free, and the index's records change from day to day"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/gov"
+match = []
+seed = "firecrawl/gov-ftc-influencers.http"
+
+[[cassette]]
+id = "firecrawl-lookup-no-credits"
+call = "Firecrawl lookup refused for payment (402)"
+player = "transport"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/research/papers"
+match = []
+seed = "firecrawl/papers-payment-required.http"
+
+[[cassette]]
+id = "firecrawl-lookup-limit"
+call = "Firecrawl lookup refused for too many requests (429)"
+player = "transport"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/gov"
+match = []
+seed = "firecrawl/gov-keyless-cap.http"
+
+[[cassette]]
+id = "firecrawl-lookup-outage"
+call = "Firecrawl lookup during an outage"
+player = "transport"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/gov"
+match = []
+seed = "firecrawl/gov-outage.http"
 
 # ---------------------------------------------------------------- capture
 #

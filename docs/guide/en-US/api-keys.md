@@ -24,6 +24,7 @@ Bardo has no AI of its own and no account to sign up for. It works with your acc
 - **BytePlus ModelArk** makes performed clips with Seedance 2.5 straight from ModelArk, whose final finishes the approved draft. You need it only for performed clips, if you pick that take model. Its field takes the ModelArk key and an object storage bucket of yours for the take's files.
 - **TypeSafe (JEV)** is the decision engine: it ranks video ideas and scores cut suggestions. You need it to rank ideas and suggest cuts.
 - **YouTube Data API** gives niche research and public video statistics. You need it for research and your posts' public numbers.
+- **Firecrawl** gives a dossier's research [leads](dossier-settings.md#index-leads) from its two free indexes: research papers and US government publications. It is optional, its free plan is enough and the lookups use no credits; without the key, research works as it always has.
 
 You do not need every key on day one. A screen that needs a missing key says so. Clips are optional: a scene without a clip keeps its still image.
 
@@ -86,7 +87,7 @@ Once saved, a key never shows again: the state beside its provider's name says *
 <a id="testing"></a>
 ## Testing a key
 
-**Test key** ([show me](bardo:show/settings/keys#key-test)) makes the cheapest call the provider offers that needs a valid key, and says what it found: the key works, the provider rejected it, it lacks a permission or an enabled API, or a quota or credit balance is blocking it right now. A YouTube Data API test uses 1 unit of your daily quota.
+**Test key** ([show me](bardo:show/settings/keys#key-test)) makes the cheapest call the provider offers that needs a valid key, and says what it found: the key works, the provider rejected it, it lacks a permission or an enabled API, or a quota or credit balance is blocking it right now. A YouTube Data API test uses 1 unit of your daily quota; a Firecrawl test is one free lookup.
 
 <a id="budgets"></a>
 ## Costs and budgets

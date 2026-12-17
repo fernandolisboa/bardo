@@ -638,7 +638,7 @@ placeholder = "AIza…"
 
 [provider.firecrawl]
 name = "Firecrawl"
-purpose = "Leads from Firecrawl's free indexes of papers and US government documents, looked up before each research pass of a dossier. The lookups use no Firecrawl credits."
+purpose = "Leads from Firecrawl's free indexes of papers and US government documents, looked up before each research pass of a dossier. The lookups use no Firecrawl credits, and neither does the test: it is one free lookup."
 placeholder = "fc-…"
 
 [provider.x]
@@ -7077,6 +7077,7 @@ stopping = "Stopped. Giving up the request that was out…"
 stopped = "The last run was stopped."
 failed = "The last run did not finish. Jobs shows why; retrying it there keeps the passes already done."
 done = "Research done: {added} added, waiting for you."
+leads_free = "Before each pass, Bardo looks its focus up in these indexes for leads: {indexes}. The lookups are free and are not in the amounts above."
 
 [dossier.questions]
 title = "Open questions"
@@ -7102,6 +7103,10 @@ cost = "Cost {amount}"
 unpriced = "Cost not priced"
 bible = "Story bible"
 wish = "Wish: {text}"
+lookup = "Pass {pass} looked up “{query}”. Leads: {found}"
+lookup_found = "{index}: {leads}"
+lookup_failed = "{index}: none ({why}), so the pass ran without them"
+lookup_nothing = "{index}: none found"
 
 [dossier.bible]
 title = "Story bible"
@@ -7144,6 +7149,10 @@ body = "A channel can research its videos at another depth. They are listed here
 [tour.dossier-settings.sent]
 title = "What a research sends"
 body = "Each pass sends Claude the topic and one focus, and Claude searches the web. No script, file or key goes along."
+
+[tour.dossier-settings.index-leads]
+title = "Index leads"
+body = "With a Firecrawl key saved, each research pass starts from records of research papers and US government publications, looked up for free. Turn either index off here."
 
 [tour.dossier-settings.licences]
 title = "Licenses of found media"
@@ -7412,6 +7421,21 @@ logo = "Logo or trademark"
 person = "Identifiable person"
 minor = "Shows a minor"
 restriction = "Bank restriction"
+
+[index_leads]
+title = "Index leads"
+hint = "Before each research pass, Bardo looks the pass's focus up in these indexes of primary sources, on your Firecrawl key, and hands the pass up to five records from each as leads to open, cite or ignore. The lookups use no Firecrawl credits."
+no_key = "Off until a Firecrawl key is saved. Without one, research works as it always has."
+open_keys = "Open API keys"
+not_saved = "The setting could not be saved. Try again."
+
+[index_leads.name]
+papers = "Research papers"
+government = "US government publications"
+
+[index_leads.about]
+papers = "Abstracts of some 43 million papers, mostly from PubMed, bioRxiv, medRxiv and arXiv. Strong for science and medicine."
+government = "US federal, state and local statutes, regulations, court opinions and agencies' own publications. It holds US material only."
 
 [review_model]
 title = "Media review"

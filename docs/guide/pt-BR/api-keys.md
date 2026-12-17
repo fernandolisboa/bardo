@@ -24,6 +24,7 @@ O Bardo não tem IA própria nem conta para criar. Ele trabalha com as suas cont
 - **BytePlus ModelArk** gera clipes interpretados com o Seedance 2.5 direto do ModelArk, cuja versão final completa o rascunho aprovado. Você só precisa dela para clipes interpretados, se escolher esse modelo de tomada. O campo dela recebe a chave do ModelArk e um bucket seu de armazenamento de objetos para os arquivos da tomada.
 - **TypeSafe (JEV)** é o motor de decisão: ranqueia ideias de vídeo e pontua sugestões de corte. Você precisa dele para ranquear ideias e sugerir cortes.
 - **YouTube Data API** traz a pesquisa de nicho e as estatísticas públicas dos vídeos. Você precisa dela para a pesquisa e para os números públicos dos seus posts.
+- **Firecrawl** dá à pesquisa de um dossiê [pistas](dossier-settings.md#index-leads) dos seus dois índices gratuitos: artigos científicos e publicações do governo dos EUA. É opcional, o plano gratuito basta e as consultas não gastam créditos; sem a chave, a pesquisa funciona como sempre funcionou.
 
 Você não precisa de todas as chaves no primeiro dia. Uma tela que depende de uma chave que falta avisa. Clipes são opcionais: uma cena sem clipe fica com a imagem parada.
 
@@ -86,7 +87,7 @@ Depois de salva, uma chave nunca mais aparece: o estado ao lado do nome do prove
 <a id="testing"></a>
 ## Testar uma chave
 
-**Testar chave** ([mostrar](bardo:show/settings/keys#key-test)) faz a chamada mais barata que o provedor oferece e que exige uma chave válida, e diz o que encontrou: a chave funciona, o provedor recusou, falta uma permissão ou uma API ativada, ou uma cota ou falta de créditos está bloqueando agora. Um teste da YouTube Data API usa 1 unidade da sua cota diária.
+**Testar chave** ([mostrar](bardo:show/settings/keys#key-test)) faz a chamada mais barata que o provedor oferece e que exige uma chave válida, e diz o que encontrou: a chave funciona, o provedor recusou, falta uma permissão ou uma API ativada, ou uma cota ou falta de créditos está bloqueando agora. Um teste da YouTube Data API usa 1 unidade da sua cota diária; um teste do Firecrawl é uma consulta gratuita.
 
 <a id="budgets"></a>
 ## Custos e orçamentos

@@ -10,6 +10,23 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Pesquisa
 
+- **Pistas dos índices gratuitos do Firecrawl antes de cada passada da
+  pesquisa** (#672): salve uma chave do Firecrawl em Configurações ›
+  Chaves de API (o plano gratuito basta, e **Testar chave** é uma consulta
+  gratuita que não envia nada seu) e a pesquisa de um dossiê passa a
+  consultar o foco de cada passada em dois índices de fontes primárias:
+  artigos científicos e publicações do governo dos EUA. Cada índice dá à
+  passada até cinco pistas, citadas como material que ela pode abrir,
+  citar ou ignorar; só uma pista citada nas notas da passada conta entre
+  as páginas que a execução leu, e toda entrada continua esperando por
+  você. Configurações › Dossiê tem uma opção por índice, as duas ligadas
+  assim que a chave é salva. As consultas são gratuitas e nunca aparecem
+  em Custos, uma consulta que falha nunca derruba a execução, e cada
+  execução na aba Pesquisa diz o que cada passada consultou e quantas
+  pistas recebeu. Uma consulta envia ao Firecrawl uma linha: a sua
+  instrução ou a pergunta do dossiê, com o título e o ângulo do vídeo
+  (política de privacidade, versão 22). Sem uma chave do Firecrawl nada
+  muda.
 - **Base para pistas dos índices do Firecrawl** (#671): o Bardo ganha a
   base para consultar um tema nos dois índices gratuitos de fontes primárias do
   Firecrawl, o Research Index de artigos científicos e o Government Index

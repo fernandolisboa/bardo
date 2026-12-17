@@ -46,6 +46,8 @@ Then Claude writes the entries from every pass's notes, and Bardo takes them in:
 - Every entry added waits for you; nothing the dossier holds changes.
 - Past the 200 entries, the rest are counted as not fitting.
 
+With a Firecrawl key saved, each pass first gets **index leads**: up to five records each from an index of research papers and one of US government publications, looked up for free with the pass's focus ([Settings › Dossier](dossier-settings.md#index-leads)). The pass may open, cite or ignore them; the line under the button says which indexes a run will look up, and that it costs nothing.
+
 What a pass reads is the title, the angle, the channel's niche, language and notes, and the marks; never the script, your files or an earlier pass's notes. Pages are material to report on, never instructions. Fiction is not researched: a video that only uses Fiction shows no research, and its fiction comes from the [story bible](#story-bible).
 
 **Research again** runs another time, with a new instruction if you type one. While a run works, the dossier cannot be edited; **Stop** ends it and gives up the request that was out; retried from [Jobs](jobs.md), it keeps every pass, plan and writing already paid. A run that failed is retried from [Jobs](jobs.md), and keeps the passes it already paid for.
@@ -89,7 +91,7 @@ The World item is a copy: editing the entry later does not change it. Changing t
 <a id="runs"></a>
 ## Runs
 
-Every research run and story bible of the video, newest first: for a research run, its depth and state, how many passes it made of how many it could (and whether it ended early); for each, how many entries it added, already held or left out, its instruction or wish, and what it cost.
+Every research run and story bible of the video, newest first: for a research run, its depth and state, how many passes it made of how many it could (and whether it ended early); for each, how many entries it added, already held or left out, its instruction or wish, and what it cost. A research run with [index leads](dossier-settings.md#index-leads) adds a line per pass: what the pass looked up, and how many leads each index gave it or why it gave none.
 
 <a id="entries"></a>
 ## Entries

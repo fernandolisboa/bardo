@@ -46,6 +46,8 @@ Depois, o Claude escreve as entradas a partir das notas de todas as passadas, e 
 - Toda entrada adicionada espera por você; nada que o dossiê tem muda.
 - Passadas as 200 entradas, o resto é contado como não coube.
 
+Com uma chave do Firecrawl salva, cada passada recebe antes **pistas de índices**: até cinco registros de um índice de artigos científicos e de um de publicações do governo dos EUA, consultados de graça com o foco da passada ([Configurações › Dossiê](dossier-settings.md#index-leads)). A passada pode abri-las, citá-las ou ignorá-las; a linha abaixo do botão diz quais índices uma execução vai consultar, e que isso não custa nada.
+
 O que uma passada lê é o título, o ângulo, o nicho, o idioma e as notas do canal, e as marcas; nunca o roteiro, os seus arquivos ou as notas de uma passada anterior. Páginas são material para relatar, nunca instruções. Ficção não é pesquisada: um vídeo que só usa Ficção não mostra pesquisa, e a ficção dele vem da [bíblia da história](#story-bible).
 
 **Pesquisar de novo** executa outra vez, com uma instrução nova se você digitar uma. Enquanto uma execução trabalha, o dossiê não pode ser editado; **Parar** encerra a execução e desiste do pedido que estava em andamento; tentada de novo em [Tarefas](jobs.md), ela mantém cada passada, planejamento e escrita já pagos. Uma execução que falhou é tentada de novo em [Tarefas](jobs.md) e mantém as passadas que já pagou.
@@ -89,7 +91,7 @@ O item do Mundo é uma cópia: editar a entrada depois não o muda. Mudar a marc
 <a id="runs"></a>
 ## Execuções
 
-Todas as pesquisas e bíblias da história do vídeo, da mais nova para a mais antiga: para uma pesquisa, a profundidade e o estado, quantas passadas fez de quantas podia (e se terminou antes); para cada uma, quantas entradas adicionou, já existiam ou ficaram de fora, a instrução ou o desejo, e quanto custou.
+Todas as pesquisas e bíblias da história do vídeo, da mais nova para a mais antiga: para uma pesquisa, a profundidade e o estado, quantas passadas fez de quantas podia (e se terminou antes); para cada uma, quantas entradas adicionou, já existiam ou ficaram de fora, a instrução ou o desejo, e quanto custou. Uma pesquisa com [pistas de índices](dossier-settings.md#index-leads) acrescenta uma linha por passada: o que a passada consultou, e quantas pistas cada índice deu ou por que não deu nenhuma.
 
 <a id="entries"></a>
 ## Entradas

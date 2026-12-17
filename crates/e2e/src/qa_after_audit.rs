@@ -25,10 +25,12 @@ const TICKETS: [u32; 4] = [535, 538, 540, 543];
 
 const EVIDENCE: [&str; 4] = ["screen", "video", "state", "file"];
 
-/// What the slices of #544 and #560 filed on the session issues, which a
-/// choice may name as already covering it: real-key and real-plan checks
-/// on #233, Windows checks on #239.
-const FILED: [(u32, u32, u32); 2] = [(7, 263, 346), (12, 884, 940)];
+/// What slices filed on the session issues, which a choice may name as
+/// already covering it: real-key and real-plan checks on #233, Windows
+/// checks on #239. The first two ranges are those of #544 and #560; the
+/// last two were filed after this file was written (up to #672), and its
+/// own later checks step over them.
+const FILED: [(u32, u32, u32); 4] = [(7, 263, 346), (12, 884, 940), (7, 381, 394), (12, 943, 970)];
 
 /// The first free numbers when this file was written: its own checks
 /// start there, so they never take a number a slice filed.
@@ -178,6 +180,10 @@ fn offered_choices() -> BTreeSet<String> {
             Provider::OpenAi => {
                 ids.insert("picture:openai".to_owned());
             }
+            Provider::Firecrawl => {
+                // The index leads of a dossier's research (ADR-0063).
+                ids.insert("leads:firecrawl".to_owned());
+            }
             Provider::Gemini => {
                 // The picture models added to the catalog, Lyria and the
                 // Google voices; Gemini's text and transcription are above.
@@ -277,7 +283,8 @@ fn check_ids_are_new_unique_and_named() {
             );
         }
     }
-    // New numbers run without a hole from the first free one.
+    // New numbers run without a hole from the first free one, stepping
+    // over the numbers slices filed on the session issues since.
     for (session, first) in FIRST_NEW {
         let mut steps: Vec<u32> = checks
             .keys()
@@ -286,7 +293,14 @@ fn check_ids_are_new_unique_and_named() {
             .map(|(_, step)| step)
             .collect();
         steps.sort_unstable();
-        let expected: Vec<u32> = (first..).take(steps.len()).collect();
+        let expected: Vec<u32> = (first..)
+            .filter(|step| {
+                !FILED
+                    .iter()
+                    .any(|(s, from, to)| *s == session && (*from..=*to).contains(step))
+            })
+            .take(steps.len())
+            .collect();
         assert_eq!(steps, expected, "S{session} numbers have a hole");
     }
     // Every check is some choice's, and every id a choice names exists.

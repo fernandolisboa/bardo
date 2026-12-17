@@ -211,6 +211,10 @@ pub struct UserProfile {
     /// (#624): both on, Rust by default, until the user changes them in
     /// Settings › Motion guides.
     pub guide_renderers: crate::GuideRendererSettings,
+    /// Which indexes of primary sources a dossier's research looks up
+    /// for leads before each pass (#672, ADR-0063): both on, which only
+    /// counts once a Firecrawl key is saved. Settings › Dossier.
+    pub index_leads: crate::IndexSwitches,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -261,6 +265,7 @@ impl UserProfile {
             google_switches: crate::ClaudeRouteSwitches::default(),
             picture_model: None,
             guide_renderers: crate::GuideRendererSettings::default(),
+            index_leads: crate::IndexSwitches::default(),
             privacy: None,
         }
     }

@@ -1,0 +1,23 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+
+{
+  "success": true,
+  "partial": false,
+  "results": [
+    {
+      "paperId": "5484370965657131290",
+      "primaryId": "pmid:20203042",
+      "ids": {
+        "pmid": [
+          "20203042"
+        ]
+      },
+      "title": "Photosynthesis.",
+      "abstract": "A review of the light reactions.",
+      "fullTextLicensed": false,
+      "createdDate": "2010-03-05",
+      "score": 0.91
+    }
+  ]
+}

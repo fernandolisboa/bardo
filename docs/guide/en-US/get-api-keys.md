@@ -83,6 +83,17 @@ Seedance 2.5 refuses real faces in what it is sent, so a photo of you goes throu
 4. Select **Create key** and copy the key. It shows only this once.
 5. Paste it into the **ElevenLabs** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**. A key missing one of those features fails with a message naming it.
 
+<a id="firecrawl"></a>
+## Firecrawl
+
+Bardo uses only Firecrawl's two free indexes (research papers and US government publications), which a dossier's research looks up for leads when the indexes are on in [Settings › Dossier](bardo:go/settings/dossier). The lookups use no credits on any plan, so the free plan is enough: no card, up to 1,000 lookups a day in each index.
+
+1. Open [Firecrawl](https://www.firecrawl.dev/) and sign in, or create an account. Stay on the **Free** plan.
+2. Open [API Keys](https://www.firecrawl.dev/app/api-keys) in Firecrawl's dashboard.
+3. Copy the key listed there, or create a new one for Bardo. It starts with `fc-`.
+4. Paste it into the **Firecrawl** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**. The test makes one free lookup, of a fixed word, in the papers index.
+5. In [Settings › Dossier](bardo:go/settings/dossier), **Index leads** now shows both indexes on. Turn off any you do not want.
+
 <a id="gemini"></a>
 ## Gemini
 
