@@ -117,6 +117,9 @@ pub struct ClipsView {
     pub missing: Vec<usize>,
     /// What animating them would cost; `None` when none is missing.
     pub missing_estimate: Option<SpendEstimate>,
+    /// What the finals of the drafts among them would cost afterwards
+    /// (#617); `None` when none of them is a draft.
+    pub missing_finals: Option<SpendEstimate>,
 }
 
 /// One scene's clip settings and work.
@@ -148,6 +151,9 @@ pub struct SceneClipView {
     /// resolution would cost instead, for the user's explicit *Generate
     /// at full resolution*.
     pub full_price: Option<Money>,
+    /// When the next clip is a draft: what its final would cost after it
+    /// (#617), so a draft is never shown as the whole price of the scene.
+    pub draft_final_price: Option<Money>,
     /// When the scene's clip is a draft: how its final is made and what
     /// it costs (#604).
     pub final_offer: Option<FinalOffer>,
@@ -3220,6 +3226,12 @@ impl Bardo {
                     _ => full_price,
                 };
                 let full_price = full_price.filter(|_| step == ClipStep::Draft);
+                let draft_final_price = match step {
+                    ClipStep::Draft => model.as_ref().zip(length).and_then(|(model, length)| {
+                        priced(&model.draft.as_ref()?.final_model, length.seconds)
+                    }),
+                    _ => None,
+                };
                 // The final the scene's draft can have (#604), from the
                 // model it is a draft of, as offered now.
                 let final_offer = scene.clip().and_then(|clip| {
@@ -3283,6 +3295,7 @@ impl Bardo {
                     follow_on,
                     step,
                     full_price,
+                    draft_final_price,
                     final_offer,
                 }
             })
@@ -3300,6 +3313,11 @@ impl Bardo {
             true => None,
             false => Some(self.estimate(&clip_calls(&scenes, &missing, false))?),
         };
+        let finals = final_calls(&scenes, &missing);
+        let missing_finals = match finals.is_empty() {
+            true => None,
+            false => Some(self.estimate(&finals)?),
+        };
         Ok(ClipsView {
             models,
             default_model,
@@ -3309,6 +3327,7 @@ impl Bardo {
             scenes,
             missing,
             missing_estimate,
+            missing_finals,
         })
     }
 
@@ -3333,6 +3352,56 @@ impl Bardo {
             })
             .map(|run| run.scene)
             .collect()
+    }
+
+    /// The finals owed by the drafts a provider is making now for `plan`
+    /// (#617), by scene: what each will cost once approved, from the
+    /// order's model and the length it asked for.
+    pub(crate) fn finals_of_drafts_being_made(
+        &self,
+        plan: &ScenePlan,
+        models: &[ClipModel],
+    ) -> std::collections::HashMap<usize, PlannedCall> {
+        let being_made = self.clips_being_made(plan);
+        let id = plan.id.to_string();
+        self.jobs()
+            .iter()
+            .filter(|job| job.state().is_active())
+            .filter_map(clip_payload)
+            .filter(|payload| payload.plan == id)
+            .flat_map(|payload| {
+                let stretch = payload.stretch();
+                payload
+                    .scenes
+                    .into_iter()
+                    .map(move |order| (order, stretch))
+            })
+            .filter(|(order, _)| order.draft && being_made.contains(&order.scene))
+            .filter_map(|(order, stretch)| {
+                let scene = plan.scene(order.scene).ok()?;
+                let provider: Provider = order.provider.parse().ok()?;
+                let model = models.iter().find(|model| {
+                    model.id.provider() == provider && model.id.model() == order.model
+                })?;
+                let tier = model.draft.as_ref()?;
+                let seconds = model.durations.fit(scene.duration(), stretch).seconds;
+                Some((order.scene, draft_final_call(model, tier, seconds)))
+            })
+            .collect()
+    }
+
+    /// The final `clip` still owes when it is a draft its model can finish
+    /// or upscale now (#617), as its offer would price it.
+    pub(crate) fn final_owed(
+        models: &[ClipModel],
+        clip: &bardo_domain::SceneClip,
+        now: SystemTime,
+    ) -> Option<PlannedCall> {
+        let of = clip.draft.as_ref()?;
+        let model = models.iter().find(|model| model.id == of.model)?;
+        let tier = model.draft.as_ref()?;
+        (tier.final_way == of.final_way && tier.can_finish(clip.generation.generated_at, now))
+            .then(|| draft_final_call(model, tier, clip.seconds))
     }
 
     /// Starts a job that animates scene `index`'s image into a clip with
@@ -3957,6 +4026,35 @@ fn clip_calls(views: &[SceneClipView], scenes: &[usize], full: bool) -> Vec<Plan
         .collect()
 }
 
+/// The finals the drafts among `scenes` will need once approved (#617):
+/// one for each scene whose next clip is a draft, priced as its tier's
+/// final, as long as the draft.
+fn final_calls(views: &[SceneClipView], scenes: &[usize]) -> Vec<PlannedCall> {
+    scenes
+        .iter()
+        .filter_map(|&index| {
+            let view = &views[index];
+            let model = view.model.as_ref()?;
+            let tier = model
+                .draft
+                .as_ref()
+                .filter(|_| view.step == ClipStep::Draft)?;
+            Some(draft_final_call(model, tier, view.seconds?))
+        })
+        .collect()
+}
+
+/// The paid call of the final of a `seconds` long draft of `model` (#604).
+pub(crate) fn draft_final_call(
+    model: &ClipModel,
+    tier: &bardo_domain::ClipDraftTier,
+    seconds: u32,
+) -> PlannedCall {
+    PlannedCall::new(model.id.provider(), CostPurpose::ClipFinal, 1)
+        .with_model(tier.final_model.model())
+        .with_video_seconds(seconds)
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::Mutex;
@@ -4105,6 +4203,105 @@ mod tests {
             app.scenes(project.id).unwrap().clips.scenes[0].final_offer,
             None
         );
+    }
+
+    #[test]
+    fn with_drafts_on_the_whole_video_estimate_counts_each_draft_and_its_final() {
+        let h = Harness::new();
+        h.clips.offer_drafts(false);
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        let remaining = |app: &Bardo| {
+            app.production(project.id)
+                .unwrap()
+                .estimate(ProductionMode::ChannelModel)
+                .unwrap()
+                .remaining
+        };
+        let micros = |rate: u64, seconds: u64| Money::from_micros(rate * seconds);
+        channel_drafts(&app, &project, false);
+        let clips = app.scenes(project.id).unwrap().clips;
+        let seconds: u64 = clips
+            .scenes
+            .iter()
+            .map(|scene| u64::from(scene.seconds.unwrap()))
+            .sum();
+        let first = u64::from(clips.scenes[0].seconds.unwrap());
+        // Without drafts every clip is made at full resolution (US$ 0.05
+        // a second) and nothing is said of finals.
+        assert_eq!(remaining(&app), micros(50_000, seconds));
+        assert_eq!(clips.missing_finals, None);
+        assert_eq!(clips.scenes[0].draft_final_price, None);
+
+        // Drafts first: each clip is a draft (US$ 0.01) and its upscale
+        // (US$ 0.02), in the whole-video estimate and on Clips alike.
+        channel_drafts(&app, &project, true);
+        assert_eq!(remaining(&app), micros(30_000, seconds));
+        let clips = app.scenes(project.id).unwrap().clips;
+        assert_eq!(
+            clips.missing_estimate.as_ref().unwrap().total(),
+            micros(10_000, seconds)
+        );
+        assert_eq!(
+            clips.missing_finals.as_ref().unwrap().total(),
+            micros(20_000, seconds)
+        );
+        assert_eq!(
+            clips.scenes[0].draft_final_price,
+            Some(micros(20_000, first))
+        );
+        // The Overview's step says both.
+        let (_, estimates) = app.stages_of(project.id).unwrap();
+        assert_eq!(estimates.clip_finals, clips.missing_finals);
+
+        // A draft a provider is making, waiting for review, then in use
+        // still owes its final.
+        h.clips.hold(true);
+        let id = app
+            .generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+            .unwrap();
+        wait_for(&h.clips, |clips| !clips.polls.lock().unwrap().is_empty());
+        let owed = micros(30_000, seconds).saturating_sub(micros(10_000, first));
+        assert_eq!(remaining(&app), owed, "being made");
+        h.clips.hold(false);
+        done(&app, id);
+        assert_eq!(remaining(&app), owed, "waiting for review");
+        app.accept_scene_clip(project.id, 0).unwrap();
+        assert_eq!(remaining(&app), owed, "in use");
+
+        // Its final made, the scene owes nothing more.
+        done(
+            &app,
+            app.finish_scene_draft(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        assert_eq!(remaining(&app), micros(30_000, seconds - first));
+        app.accept_scene_clip(project.id, 0).unwrap();
+        assert_eq!(remaining(&app), micros(30_000, seconds - first));
+    }
+
+    #[test]
+    fn a_draft_past_the_time_its_final_can_be_made_owes_none() {
+        let h = Harness::new();
+        h.clips.offer_drafts(true);
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        channel_drafts(&app, &project, true);
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let plan = app.accept_scene_clip(project.id, 0).unwrap();
+        let clip = plan.scenes()[0].clip().unwrap().clone();
+        let models = app.clip_models();
+        let made = clip.generation.generated_at;
+        // Seedance-like: the model finishes its own draft, at its own
+        // rate, within a day.
+        let owed = Bardo::final_owed(&models, &clip, made).unwrap();
+        assert_eq!(owed.purpose, CostPurpose::ClipFinal);
+        assert_eq!(owed.model, "fake/range");
+        assert!(Bardo::final_owed(&models, &clip, made + Duration::from_secs(86_400)).is_none());
     }
 
     #[test]

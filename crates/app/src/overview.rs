@@ -57,6 +57,9 @@ pub struct NextAction {
     pub step: StepKind,
     /// What the step would spend, when it calls a paid provider.
     pub estimate: Option<SpendEstimate>,
+    /// What the finals of the drafts it makes would spend after it (#617),
+    /// when the step animates clips as drafts first.
+    pub finals: Option<SpendEstimate>,
 }
 
 /// What the user does next.
@@ -104,6 +107,8 @@ pub struct StepEstimates {
     pub plan: Option<SpendEstimate>,
     pub images: Option<SpendEstimate>,
     pub clips: Option<SpendEstimate>,
+    /// The finals the clips' drafts will need afterwards (#617).
+    pub clip_finals: Option<SpendEstimate>,
 }
 
 /// Where a video's posts stand, from its publications.
@@ -188,10 +193,15 @@ pub fn next_step(stages: &[StageStatus], posts: Posts, estimates: &StepEstimates
                 StepKind::AnimateClips(_) => estimates.clips.clone(),
                 _ => None,
             };
+            let finals = match step {
+                StepKind::AnimateClips(_) => estimates.clip_finals.clone(),
+                _ => None,
+            };
             NextStep::Do(NextAction {
                 stage: status.stage,
                 step,
                 estimate,
+                finals,
             })
         };
         match status.state {
@@ -206,6 +216,7 @@ pub fn next_step(stages: &[StageStatus], posts: Posts, estimates: &StepEstimates
                         stage: Stage::Edit,
                         step: StepKind::BuildCut,
                         estimate: None,
+                        finals: None,
                     });
                 }
                 continue;
@@ -259,6 +270,7 @@ pub fn next_step(stages: &[StageStatus], posts: Posts, estimates: &StepEstimates
         stage: Stage::Publish,
         step: StepKind::Post,
         estimate: None,
+        finals: None,
     })
 }
 
@@ -749,11 +761,26 @@ impl Bardo {
         match next {
             NextStep::Do(action) => {
                 let step = self.step_text(action.step);
-                match &action.estimate {
-                    Some(estimate) if estimate.total() > Money::default() => self.text_with(
-                        Text::OverviewNextWithCost,
-                        &[("step", &step), ("amount", &self.money(estimate.total()))],
-                    ),
+                let finals = action
+                    .finals
+                    .as_ref()
+                    .map(SpendEstimate::total)
+                    .filter(|finals| *finals > Money::default());
+                match (&action.estimate, finals) {
+                    (Some(estimate), Some(finals)) if estimate.total() > Money::default() => self
+                        .text_with(
+                            Text::OverviewNextWithFinals,
+                            &[
+                                ("step", &step),
+                                ("amount", &self.money(estimate.total())),
+                                ("finals", &self.money(finals)),
+                            ],
+                        ),
+                    (Some(estimate), None) if estimate.total() > Money::default() => self
+                        .text_with(
+                            Text::OverviewNextWithCost,
+                            &[("step", &step), ("amount", &self.money(estimate.total()))],
+                        ),
                     _ => self.text_with(Text::OverviewNextLabel, &[("step", &step)]),
                 }
             }
@@ -796,8 +823,24 @@ impl Bardo {
             return None;
         };
         let total = action.estimate.as_ref()?.total();
-        (total > Money::default())
-            .then(|| self.text_with(Text::OverviewAbout, &[("amount", &self.money(total))]))
+        (total > Money::default()).then(|| {
+            self.about_with_finals(total, action.finals.as_ref().map(SpendEstimate::total))
+        })
+    }
+
+    /// "about {amount}", and what the drafts' finals add after it when
+    /// there are any (#617): a draft is never shown as the whole price.
+    pub fn about_with_finals(&self, amount: Money, finals: Option<Money>) -> String {
+        match finals.filter(|finals| *finals > Money::default()) {
+            Some(finals) => self.text_with(
+                Text::OverviewAboutWithFinals,
+                &[
+                    ("amount", &self.money(amount)),
+                    ("finals", &self.money(finals)),
+                ],
+            ),
+            None => self.text_with(Text::OverviewAbout, &[("amount", &self.money(amount))]),
+        }
     }
 
     fn step_text(&self, step: StepKind) -> String {
@@ -851,6 +894,7 @@ impl Bardo {
             plan: scenes.plan_estimate.clone(),
             images: scenes.images_estimate.clone(),
             clips: scenes.clips.missing_estimate.clone(),
+            clip_finals: scenes.clips.missing_finals.clone(),
         };
         Some((stages, estimates))
     }
@@ -932,6 +976,7 @@ mod tests {
             stage,
             step,
             estimate: None,
+            finals: None,
         })
     }
 
@@ -961,6 +1006,7 @@ mod tests {
                 stage: Stage::Script,
                 step: StepKind::WriteScript,
                 estimate: Some(priced(3)),
+                finals: None,
             })
         );
     }
@@ -1020,6 +1066,7 @@ mod tests {
                 stage: Stage::Narration,
                 step: StepKind::RecordNarration,
                 estimate: Some(priced(40)),
+                finals: None,
             })
         );
         stages[1] = status(
@@ -1067,6 +1114,7 @@ mod tests {
                 stage: Stage::Scenes,
                 step: StepKind::PlanScenes,
                 estimate: Some(priced(5)),
+                finals: None,
             })
         );
         assert_eq!(
@@ -1083,6 +1131,7 @@ mod tests {
                 stage: Stage::Scenes,
                 step: StepKind::DrawImages(5),
                 estimate: Some(priced(80)),
+                finals: None,
             })
         );
     }
@@ -1134,6 +1183,7 @@ mod tests {
                 stage: Stage::Clips,
                 step: StepKind::AnimateClips(7),
                 estimate: Some(priced(140)),
+                finals: None,
             })
         );
         let review = all_done_but(status(

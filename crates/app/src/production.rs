@@ -95,6 +95,10 @@ struct PlannedScene {
     needs_image: bool,
     needs_clip: bool,
     own_model: Option<bardo_domain::ClipModelRef>,
+    /// The final its draft still owes (#617): a draft clip in use or
+    /// waiting for review, or one a provider is making, that its model
+    /// can still finish or upscale.
+    owed_final: Option<PlannedCall>,
 }
 
 /// What is left to make before the clips, the same in every mode.
@@ -104,6 +108,9 @@ struct VideoWork {
     /// How far the channel's clips stretch; `None` when they cover every
     /// scene.
     stretch: Option<StretchLimit>,
+    /// Whether the channel makes drafts first (#604): a clip left to make
+    /// is then a draft and its final.
+    drafts: bool,
 }
 
 impl Bardo {
@@ -277,6 +284,9 @@ impl Bardo {
         let (scenes, portraits) = match &plan {
             Some(plan) => {
                 let being_made = self.clips_being_made(plan);
+                let models = self.clip_models();
+                let mut drafts_made = self.finals_of_drafts_being_made(plan, &models);
+                let now = std::time::SystemTime::now();
                 let scenes: Vec<PlannedScene> = plan
                     .scenes()
                     .iter()
@@ -295,6 +305,16 @@ impl Bardo {
                             && !being_made.contains(&index)
                             && !scene.is_undrawn(),
                         own_model: scene.clip_model().cloned(),
+                        // The clip waiting for review is the one to finish
+                        // next, else the one a provider is making, else
+                        // the one in use.
+                        owed_final: match scene.pending_clip() {
+                            Some(pending) => Self::final_owed(&models, pending, now),
+                            None if being_made.contains(&index) => drafts_made.remove(&index),
+                            None => scene
+                                .clip()
+                                .and_then(|clip| Self::final_owed(&models, clip, now)),
+                        },
                     })
                     .collect();
                 let missing = plan.missing_images();
@@ -345,6 +365,7 @@ impl Bardo {
                         needs_image: !composed,
                         needs_clip: !composed,
                         own_model: None,
+                        owed_final: None,
                     })
                     .collect();
                 (scenes, TYPICAL_CAST)
@@ -362,6 +383,7 @@ impl Bardo {
             calls,
             scenes,
             stretch: self.channel_clip_stretch(project)?,
+            drafts: self.channel_clip_drafts(project)?,
         })
     }
 
@@ -387,8 +409,14 @@ impl Bardo {
         for scene in work
             .scenes
             .iter()
-            .filter(|scene| scene.needs_clip && mode.animates(scene.start))
+            .filter(|scene| mode.animates(scene.start))
         {
+            if let Some(owed) = &scene.owed_final {
+                calls.push(owed.clone());
+            }
+            if !scene.needs_clip {
+                continue;
+            }
             let model = match &scene.own_model {
                 Some(own) => bardo_domain::current_clip_model(models, &retired, own)
                     .map(|current| current.model),
@@ -400,11 +428,24 @@ impl Bardo {
             if missing_key.is_none() && self.work_key_state(provider) == KeyState::NotSet {
                 missing_key = Some(provider);
             }
-            calls.push(
-                PlannedCall::new(provider, CostPurpose::SceneClip, 1)
-                    .with_model(model.id.model())
-                    .with_video_seconds(model.durations.fit(scene.length, work.stretch).seconds),
-            );
+            let seconds = model.durations.fit(scene.length, work.stretch).seconds;
+            // Drafts first (#617): a draft at its tier's rate, then its
+            // final, as the Clips stage makes them.
+            match model.draft.as_ref().filter(|_| work.drafts) {
+                Some(tier) => {
+                    calls.push(
+                        PlannedCall::new(provider, CostPurpose::ClipDraft, 1)
+                            .with_model(tier.model.model())
+                            .with_video_seconds(seconds),
+                    );
+                    calls.push(crate::clips::draft_final_call(model, tier, seconds));
+                }
+                None => calls.push(
+                    PlannedCall::new(provider, CostPurpose::SceneClip, 1)
+                        .with_model(model.id.model())
+                        .with_video_seconds(seconds),
+                ),
+            }
         }
         let (remaining, partial) = self.cost_book.price(&calls)?;
         Ok(ModeEstimate {

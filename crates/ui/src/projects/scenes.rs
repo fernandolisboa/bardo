@@ -575,7 +575,14 @@ impl ProjectsScreen {
                         Text::ScenesNextClips,
                         &[("n", &view.clips.missing.len().to_string())],
                     ),
-                    bardo.text_with(Text::OverviewAbout, &[("amount", &bardo.money(amount))]),
+                    // A draft's final is said beside it (#617).
+                    bardo.about_with_finals(
+                        amount,
+                        view.clips
+                            .missing_finals
+                            .as_ref()
+                            .map(|finals| finals.total()),
+                    ),
                 )
                 .figure(),
             );
@@ -3659,6 +3666,12 @@ impl ProjectsScreen {
                         ("seconds", &seconds),
                         ("resolution", resolution),
                         ("price", &bardo.money(price)),
+                        (
+                            "final",
+                            &view
+                                .draft_final_price
+                                .map_or_else(|| "—".to_owned(), |price| bardo.money(price)),
+                        ),
                         (
                             "full",
                             &view

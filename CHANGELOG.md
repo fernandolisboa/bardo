@@ -36,6 +36,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   scores as plausible, and only `https` pages, are kept, and a PDF is kept
   as a lead without its address.
 
+### Clips
+
+- **The video's estimate counts drafts and their finals** (#617): when a
+  channel makes 480p drafts first, the whole-video estimate under
+  Production and spend counts each clip left to make as its draft plus
+  its final, and a draft already made, waiting for review or still being
+  made as the final it owes while its model can make one. Clips and the
+  Overview's next step say the drafts' price and what their finals will
+  add, and each scene's line gives its final's price beside the draft's,
+  so a draft is never shown as the whole cost of a clip.
+
 ## 0.7.0
 
 ### Who does the AI work
