@@ -23,6 +23,8 @@
 //! `cargo xtask mirror-ffmpeg <dir>`: the pinned ffmpeg archives and their
 //! source, for the release that mirrors them.
 
+#[cfg(test)]
+mod changelog;
 mod deps;
 mod ffmpeg;
 mod models;

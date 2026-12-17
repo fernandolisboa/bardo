@@ -2,7 +2,10 @@
 
 What changed in each version of Bardo, newest first. Each version is a
 [release on GitHub](https://github.com/fernandolisboa/bardo/releases) with the
-installer, and its notes there are the section below.
+installer, and its notes there are the section below with its Portuguese
+counterpart. From 0.7.0 on, every entry is also written in Portuguese in
+[`CHANGELOG.pt-BR.md`](CHANGELOG.pt-BR.md), under the same version heading and
+with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ## 0.7.0
 
