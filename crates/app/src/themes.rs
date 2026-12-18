@@ -1743,8 +1743,12 @@ mod tests {
 
         let job = suggest(&app, &channel);
         let records =
-            h.db.costs_between(app.profile().id, SystemTime::UNIX_EPOCH, SystemTime::now())
-                .unwrap();
+            h.db.costs_between(
+                app.profile().id,
+                SystemTime::UNIX_EPOCH,
+                SystemTime::now() + std::time::Duration::from_secs(60),
+            )
+            .unwrap();
         let ranking_calls = SUGGESTIONS_PER_RUN.div_ceil(RANK_BATCH);
         assert_eq!(records.len(), 1 + ranking_calls);
         assert_eq!(
@@ -1834,8 +1838,12 @@ mod tests {
         assert!(matches!(written[0].1.format, TextFormat::Json { .. }));
 
         let records =
-            h.db.costs_between(app.profile().id, SystemTime::UNIX_EPOCH, SystemTime::now())
-                .unwrap();
+            h.db.costs_between(
+                app.profile().id,
+                SystemTime::UNIX_EPOCH,
+                SystemTime::now() + std::time::Duration::from_secs(60),
+            )
+            .unwrap();
         let ideas = records
             .iter()
             .find(|record| record.purpose == CostPurpose::ThemeIdeas)
@@ -1947,11 +1955,15 @@ mod tests {
 
     fn idea_records(h: &Harness, app: &Bardo) -> Vec<bardo_domain::CostRecord> {
         use bardo_domain::CostRepository;
-        h.db.costs_between(app.profile().id, SystemTime::UNIX_EPOCH, SystemTime::now())
-            .unwrap()
-            .into_iter()
-            .filter(|record| record.purpose == bardo_domain::CostPurpose::ThemeIdeas)
-            .collect()
+        h.db.costs_between(
+            app.profile().id,
+            SystemTime::UNIX_EPOCH,
+            SystemTime::now() + std::time::Duration::from_secs(60),
+        )
+        .unwrap()
+        .into_iter()
+        .filter(|record| record.purpose == bardo_domain::CostPurpose::ThemeIdeas)
+        .collect()
     }
 
     #[test]
@@ -3378,8 +3390,12 @@ mod tests {
 
         assert_eq!(h.text.requests().len(), 1, "Claude is asked once");
         let costs =
-            h.db.costs_between(app.profile().id, SystemTime::UNIX_EPOCH, SystemTime::now())
-                .unwrap();
+            h.db.costs_between(
+                app.profile().id,
+                SystemTime::UNIX_EPOCH,
+                SystemTime::now() + std::time::Duration::from_secs(60),
+            )
+            .unwrap();
         let ideas = costs
             .iter()
             .filter(|cost| cost.purpose == CostPurpose::ThemeIdeas)

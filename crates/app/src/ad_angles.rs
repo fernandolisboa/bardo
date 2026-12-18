@@ -2197,8 +2197,12 @@ mod tests {
 
         let job = suggest(&h, &app, product.id, channel.id);
         let records =
-            h.db.costs_between(app.profile().id, SystemTime::UNIX_EPOCH, SystemTime::now())
-                .unwrap();
+            h.db.costs_between(
+                app.profile().id,
+                SystemTime::UNIX_EPOCH,
+                SystemTime::now() + std::time::Duration::from_secs(60),
+            )
+            .unwrap();
         let purposes: Vec<_> = records
             .iter()
             .map(|record| (record.provider, record.purpose))

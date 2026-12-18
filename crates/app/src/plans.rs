@@ -2434,7 +2434,9 @@ mod chatgpt_tests {
         h.db.costs_between(
             app.profile().id,
             std::time::SystemTime::UNIX_EPOCH,
-            std::time::SystemTime::now(),
+            // `at < to` in whole milliseconds: a record of this very
+            // millisecond would be left out.
+            std::time::SystemTime::now() + std::time::Duration::from_secs(60),
         )
         .unwrap()
         .into_iter()
