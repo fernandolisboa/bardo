@@ -1,8 +1,8 @@
 //! Plans Bardo signs in to instead of saving a key (ADR-0028): the
 //! Higgsfield plan, whose credits pay for clips through Higgsfield's MCP
 //! server, and the ChatGPT plan (#571, ADR-0061), whose usage pays for
-//! OpenAI's text through *Sign in with ChatGPT*. The ChatGPT plan is built
-//! switched off ([`CHATGPT_PLAN_ROUTE_ON`]).
+//! OpenAI's text through *Sign in with ChatGPT*. The ChatGPT plan is behind
+//! [`CHATGPT_PLAN_ROUTE_ON`], on since #590.
 //!
 //! Signing in waits for the user, so like a network's sign-in it is not a
 //! job: each step is prepared here, run on a background thread and handed
@@ -2305,8 +2305,8 @@ mod chatgpt_tests {
         plan: Arc<crate::openai_route::testing::FakeChatGpt>,
     }
 
-    /// Bardo with the ChatGPT plan's route on, as a build that offers it
-    /// would start (the shipped build does not: `CHATGPT_PLAN_ROUTE_ON`).
+    /// Bardo with the ChatGPT plan's route on, as the shipped build starts
+    /// (`CHATGPT_PLAN_ROUTE_ON`, on since #590), with stand-in writers.
     fn start_with_route(h: &Harness) -> (Bardo, OpenAiText) {
         use bardo_domain::TextProvider;
         let writers = bardo_ai::openai::MAIN_MODELS.map(|model| {

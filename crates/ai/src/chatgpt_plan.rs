@@ -13,9 +13,10 @@
 //! the plan; the user's **Check** also sends one tiny request, since only a
 //! finished answer proves the plan can be used.
 //!
-//! The route is built switched off (`bardo_app`'s `CHATGPT_PLAN_ROUTE_ON`):
-//! nothing constructs this adapter unless a build turns it on, and its tests
-//! run against a stand-in authorization server on the loopback address.
+//! The route is behind `bardo_app`'s `CHATGPT_PLAN_ROUTE_ON` (on since
+//! #590): nothing constructs this adapter in a build that turns it off, and
+//! its tests run against a stand-in authorization server on the loopback
+//! address.
 
 use std::time::{Duration, SystemTime};
 

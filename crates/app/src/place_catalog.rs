@@ -154,6 +154,16 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Settings(SettingsTab::Keys),
         Control::GoogleRoute,
     ),
+    // The ChatGPT plan's card and the OpenAI route under it (#590),
+    // named by pointers on their own.
+    (
+        GuidePlace::Settings(SettingsTab::Keys),
+        Control::ChatGptPlanCard,
+    ),
+    (
+        GuidePlace::Settings(SettingsTab::Keys),
+        Control::OpenAiRoute,
+    ),
     (
         GuidePlace::Settings(SettingsTab::Appearance),
         Control::AppearanceHelpModel,
@@ -446,7 +456,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 246] = [
+    pub const ALL: [Control; 248] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -654,6 +664,8 @@ impl Control {
         Control::GooglePlanCard,
         Control::GoogleRoute,
         Control::ClaudeRoute,
+        Control::ChatGptPlanCard,
+        Control::OpenAiRoute,
         Control::TextProvider,
         Control::ResearchProvider,
         Control::PictureModel,
@@ -907,6 +919,8 @@ impl Control {
             Control::GooglePlanCard => "google-plan-card",
             Control::ClaudeRoute => "claude-route",
             Control::GoogleRoute => "google-route",
+            Control::ChatGptPlanCard => "chatgpt-plan-card",
+            Control::OpenAiRoute => "openai-route",
             Control::TextProvider => "text-provider",
             Control::ResearchProvider => "research-provider",
             Control::PictureModel => "picture-model",

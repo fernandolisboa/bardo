@@ -516,11 +516,16 @@ pub enum Control {
     ClaudePlanCard,
     /// Settings › API keys: the Google AI plan's card (#577).
     GooglePlanCard,
+    /// Settings › API keys: the ChatGPT plan's card (#571, on since #590).
+    ChatGptPlanCard,
     /// Settings › API keys: which way Claude text goes, key or plan (#548).
     ClaudeRoute,
     /// Settings › API keys: which way Google's text goes, Gemini key or
     /// Google AI plan (#578).
     GoogleRoute,
+    /// Settings › API keys: which way OpenAI's text goes, OpenAI key or
+    /// ChatGPT plan (#572, on since #590).
+    OpenAiRoute,
     /// Settings › API keys: who writes the text (#570).
     TextProvider,
     /// Settings › API keys: who researches on the web (#570).

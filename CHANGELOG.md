@@ -174,7 +174,9 @@ Bardo uses YouTube.
   your plan, with the same two switches as the Claude route, both off.
   OpenAI now opens plan usage to personal projects that run locally, as
   Bardo does. Pictures and research by OpenAI stay on the key. The guide
-  page *Use your ChatGPT plan* and the Settings tour cover it.
+  page *Use your ChatGPT plan* and the Settings tour cover it. The
+  privacy policy (version 23) says what the sign-in and its checks send
+  OpenAI; Bardo asks you to accept it again before using YouTube.
 - **The plan's model list is read as OpenAI documents it** (#590): the
   card's check keeps the models OpenAI lists for display, so a real plan
   no longer fails it for an answer in the documented shape.

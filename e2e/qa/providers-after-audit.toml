@@ -65,7 +65,7 @@ cassettes = ["claude-plan-check", "claude-plan-prose", "claude-plan-json", "clau
 
 [[choice]]
 id = "route:chatgpt-plan"
-what = "OpenAI text on the user's ChatGPT plan (built switched off until #590)"
+what = "OpenAI text on the user's ChatGPT plan (on since #590)"
 slices = [571, 572]
 checks = ["S7.355", "S7.378"]
 covered_by = ["S7.307", "S7.309", "S7.313", "S7.314", "S7.316", "S7.317", "S12.893", "S12.894", "S12.898", "S12.899", "S12.900", "S12.901"]
@@ -200,12 +200,11 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "S7.355"
-text = "Once #590 turns the ChatGPT plan route on: Text = OpenAI, OpenAI route on the ChatGPT plan (stand-in sign-in server): suggest themes and write a script. Both run on the plan: Costs reads *ChatGPT plan: … runs this month, at no charge. At the API's rates they would cost …*."
+text = "Text = OpenAI, OpenAI route on the ChatGPT plan (stand-in sign-in server): suggest themes and write a script. Both run on the plan: Costs reads *ChatGPT plan: … runs this month, at no charge. At the API's rates they would cost …*."
 place = "Themes"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
-waits_on = 590
 
 [[check]]
 id = "S7.356"
@@ -265,7 +264,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "S7.363"
-text = "Text = OpenAI, the recording answering credit used up: the job fails with the reason naming the OpenAI API key's credits or spending limit, shows no action button (no *Use the ChatGPT plan for this job* while that route is off), and no request reaches Claude or Gemini."
+text = "Text = OpenAI, the recording answering credit used up: the job fails with the reason naming the OpenAI API key's credits or spending limit, shows no action button (no *Use the ChatGPT plan for this job* while the ChatGPT plan is not signed in), and no request reaches Claude or Gemini."
 place = "Jobs"
 route = "journey"
 ticket = 535
@@ -410,13 +409,12 @@ network_only = true
 
 [[check]]
 id = "S7.378"
-text = "Manual, once #590 turns the route on: sign in with ChatGPT on OpenAI's page from Settings, and write one real text on the plan; ChatGPT's usage shows it, the API key's usage does not."
+text = "Manual: sign in with ChatGPT on OpenAI's page from Settings, and write one real text on the plan; ChatGPT's usage shows it, the API key's usage does not."
 place = "Settings"
 route = "real-account"
 ticket = 543
 evidence = ["screen"]
 network_only = true
-waits_on = 590
 
 [[check]]
 id = "S7.379"

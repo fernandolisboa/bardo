@@ -22,8 +22,8 @@
 //! never sent again by itself (ADR-0030), and one stopped by its job is
 //! given up (ADR-0034).
 //!
-//! The route is built switched off (`bardo_app`'s `CHATGPT_PLAN_ROUTE_ON`):
-//! nothing constructs this adapter unless a build turns it on.
+//! The route is behind `bardo_app`'s `CHATGPT_PLAN_ROUTE_ON` (on since
+//! #590): nothing constructs this adapter in a build that turns it off.
 
 use bardo_domain::{
     ApiKey, GeneratedText, LimitReason, Provider, ProviderFailure, ProviderFailureKind, Stop,

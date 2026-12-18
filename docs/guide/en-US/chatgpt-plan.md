@@ -11,7 +11,7 @@ If you pay for a ChatGPT plan, its usage can pay for Bardo's text written by Ope
 <a id="sign-in"></a>
 ## Sign in
 
-In [Settings › API keys](bardo:go/settings/keys), under **Plans you sign in to**, the **ChatGPT plan** field has **Sign in**:
+In [Settings › API keys](bardo:go/settings/keys), under **Plans you sign in to**, the **ChatGPT plan** field ([show me](bardo:show/settings/keys#chatgpt-plan-card)) has **Sign in**:
 
 1. Click **Sign in**. Your browser opens OpenAI's sign-in page.
 2. Sign in to the ChatGPT account whose plan should pay, and choose **Allow** for everything Bardo asks for. Bardo needs the use of your plan; without it, nothing is kept and the field says so.
@@ -32,7 +32,7 @@ The sign-in is kept in Windows Credential Manager, never in Bardo's database, it
 <a id="route"></a>
 ## The OpenAI route
 
-In [Settings › API keys](bardo:go/settings/keys), under the plans, **OpenAI route** says which way Bardo's text goes when OpenAI writes it (the text provider chosen in [who does the AI work](ai-providers.md#text)):
+In [Settings › API keys](bardo:go/settings/keys), under the plans, **OpenAI route** ([show me](bardo:show/settings/keys#openai-route)) says which way Bardo's text goes when OpenAI writes it (the text provider chosen in [who does the AI work](ai-providers.md#text)):
 
 - **API key**, the default: the OpenAI API, paid in dollars from your OpenAI key.
 - **ChatGPT plan**: your plan's usage, at no charge in Bardo. It can be picked once you are signed in; until then the field says so.

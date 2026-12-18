@@ -2,9 +2,9 @@
 //! text goes, the OpenAI API with the saved key (the default) or the
 //! user's ChatGPT plan through *Sign in with ChatGPT* (#571).
 //!
-//! The route is built switched off (`CHATGPT_PLAN_ROUTE_ON`): a build that
-//! does not offer the ChatGPT plan sets no [`ChatGptRoute`], so every
-//! OpenAI text request uses the key, whatever a profile saved.
+//! The route is behind `CHATGPT_PLAN_ROUTE_ON` (on since #590): a build
+//! that turns it off sets no [`ChatGptRoute`], so every OpenAI text request
+//! uses the key, whatever a profile saved.
 //!
 //! It works as the Claude route does (ADR-0060 §4, `claude_route.rs`), and
 //! shares its job scope: a job's route is the way of the provider that
