@@ -412,8 +412,9 @@ fn write_records_file(db: &Database, project: ProjectId, to: &Path) -> Result<()
         conn.close().map_err(|(_, error)| database_error(error))?;
         // Written without a flush along the way: the finished file goes to
         // the disk once, before a project's folder may take it in place of
-        // its records.
-        File::open(to)?.sync_all()?;
+        // its records. Opened to write: Windows flushes no file opened
+        // only to read ("Access is denied").
+        fs::OpenOptions::new().write(true).open(to)?.sync_all()?;
         Ok(())
     })();
     drop(scratch);
