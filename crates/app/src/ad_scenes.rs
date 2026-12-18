@@ -1990,7 +1990,8 @@ pub(crate) mod ad_tests {
         );
         assert!(view.plan.as_ref().unwrap().scenes()[1].picture().is_some());
         assert!(app.end_card(project.id).unwrap().unwrap().out_of_date);
-        assert!(app.render_review(project.id).is_ok());
+        // The video is not rendered with an end card that is out of date.
+        assert!(app.end_card_waits(project.id).unwrap());
 
         // Composed again: in the layout each image calls for now, with
         // nothing drawn and nothing paid.

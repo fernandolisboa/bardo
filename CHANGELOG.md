@@ -127,7 +127,8 @@ Bardo uses YouTube.
   photo saved with an alpha channel and nothing see-through is offered
   only the card. Pictures you already have are read once the first time
   this version starts, and ad pictures composed before it read **To
-  compose** once.
+  compose** once: compose them again before rendering, as a video waits
+  for an end card that is out of date.
 
 ### Jobs
 

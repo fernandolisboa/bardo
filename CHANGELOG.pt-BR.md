@@ -135,7 +135,9 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   imagem entra, então uma foto salva com canal alfa e sem nada
   transparente só recebe o cartão. As imagens que você já tem são lidas
   uma vez na primeira vez que esta versão abre, e as imagens de anúncio
-  compostas antes dela ficam como **A compor** uma vez.
+  compostas antes dela ficam como **A compor** uma vez: componha de novo
+  antes de renderizar, porque o vídeo espera por um cartão final
+  desatualizado.
 
 ### Tarefas
 
