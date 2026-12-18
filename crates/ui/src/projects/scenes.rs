@@ -3686,6 +3686,10 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let seconds = |ms: u64| format!("{:.1}", ms as f64 / 1000.0);
+        // A reason every shot shares (the guide waits for approval, the
+        // clip is a draft) is said once, under the title.
+        let first = view.shots[0].fix.refused;
+        let shared = first.filter(|_| view.shots.iter().all(|shot| shot.fix.refused == first));
         let rows: Vec<AnyElement> = view
             .shots
             .iter()
@@ -3734,7 +3738,9 @@ impl ProjectsScreen {
                         .into_any_element()
                     }
                     None => div().into_any_element(),
+                    Some(_) if shared.is_some() => div().into_any_element(),
                     Some(refused) => div()
+                        .w_full()
                         .text_caption()
                         .text_color(theme.muted_foreground)
                         .child(tr(bardo, shot_refusal_text(refused)))
@@ -3769,6 +3775,13 @@ impl ProjectsScreen {
                             guide::refs::CLIPS_MOTION_GUIDE,
                         )),
                 )
+                .children(shared.map(|refused| {
+                    div()
+                        .w_full()
+                        .text_caption()
+                        .text_color(theme.muted_foreground)
+                        .child(tr(bardo, shot_refusal_text(refused)))
+                }))
                 .children(rows)
                 .into_any_element(),
         )
