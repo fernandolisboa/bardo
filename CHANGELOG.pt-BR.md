@@ -111,6 +111,19 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   quando não cabem, com o motivo de um plano não poder ser corrigido
   logo abaixo desse plano.
 
+### Produtos
+
+- **O arquivo de configurações leva a ficha de cada produto** (#314):
+  junto com o briefing vão o texto da ficha, cada afirmação com a fonte e
+  a situação dela, e as páginas lidas. Um produto que o arquivo adiciona
+  chega com a ficha; num produto que ele substitui, a ficha do arquivo é
+  somada à de lá do jeito que uma pesquisa soma, então nada do que existe
+  muda e uma afirmação rejeitada lá continua rejeitada. Cada afirmação
+  chega como saiu: confirmada continua confirmada, a que esperava continua
+  esperando. Um produto cuja ficha está sendo preenchida não é importado,
+  e uma ficha que este Bardo não consegue ler é listada e fica de fora
+  enquanto o briefing entra. Arquivos feitos antes continuam importando.
+
 ### Tarefas
 
 - **Uma tarefa que terminou não roda de novo** (#202): uma tarefa cujo

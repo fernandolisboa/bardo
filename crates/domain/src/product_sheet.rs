@@ -281,6 +281,29 @@ impl Claim {
         })
     }
 
+    /// A claim brought in from a settings file (#314), under a new id. It
+    /// keeps the state it left with and never arrives more trusted: a
+    /// confirmed claim without the time it was confirmed waits, a claim
+    /// that waits or was rejected holds no such time, and a typed claim
+    /// that waits (a sheet never holds one) is read as a model's reading
+    /// of the brief, the way [`Claim::found`] reads it. `None` when what
+    /// the file holds cannot be a claim.
+    pub fn carried(record: ClaimRecord) -> Option<Self> {
+        let mut claim = Self::restore(record)?;
+        claim.id = ClaimId::new();
+        match claim.state {
+            ClaimState::Confirmed if claim.confirmed_at.is_none() => {
+                claim.state = ClaimState::Found;
+            }
+            ClaimState::Confirmed => {}
+            ClaimState::Found | ClaimState::Rejected => claim.confirmed_at = None,
+        }
+        if claim.state == ClaimState::Found && claim.source == ClaimSource::Typed {
+            claim.source = ClaimSource::Brief;
+        }
+        Some(claim)
+    }
+
     pub fn record(&self) -> ClaimRecord {
         ClaimRecord {
             id: self.id,
@@ -733,6 +756,20 @@ pub struct SheetTaken {
     pub claims_over: usize,
 }
 
+/// A product's sheet as a settings file carries it (#314), read and
+/// checked: its text valid, its claims under new ids, each no more
+/// trusted than it left.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CarriedSheet {
+    pub text: SheetText,
+    /// Whether the user chose the restricted category on the sheet it
+    /// came from.
+    pub restricted_chosen: bool,
+    pub claims: Vec<Claim>,
+    pub sources: Vec<SheetSource>,
+    pub researched_at: Option<SystemTime>,
+}
+
 /// An address as pages are matched by: without scheme, `www.`, fragment
 /// or a slash at its end, and without case in its host.
 pub(crate) fn page_key(url: &str) -> String {
@@ -979,6 +1016,101 @@ impl ProductSheet {
         Ok(())
     }
 
+    /// Adds the parts of `text` the sheet does not hold: a part that has
+    /// text keeps it, and rows are added by their name. A category
+    /// networks restrict is said once and stays until the user changes
+    /// it, and what the user chose stays, "none" too; where the sheet has
+    /// none and the user chose none, `restricted_chosen` says whether the
+    /// one taken was chosen by the user.
+    fn take_text(&mut self, text: SheetText, restricted_chosen: bool) {
+        let same = |a: &str, b: &str| folded(a) == folded(b);
+        if self.text.summary.is_empty() {
+            self.text.summary = text.summary;
+        }
+        if self.text.category.is_empty() {
+            self.text.category = text.category;
+        }
+        if self.text.looks.is_empty() {
+            self.text.looks = text.looks;
+        }
+        if self.text.restricted.is_none() && !self.restricted_chosen {
+            self.text.restricted = text.restricted;
+            self.restricted_chosen = restricted_chosen;
+        }
+        for segment in text.segments {
+            if self.text.segments.len() < SheetText::MAX_SEGMENTS
+                && !self
+                    .text
+                    .segments
+                    .iter()
+                    .any(|held| same(&held.name, &segment.name))
+            {
+                self.text.segments.push(segment);
+            }
+        }
+        for objection in text.objections {
+            if self.text.objections.len() < SheetText::MAX_OBJECTIONS
+                && !self
+                    .text
+                    .objections
+                    .iter()
+                    .any(|held| same(&held.objection, &objection.objection))
+            {
+                self.text.objections.push(objection);
+            }
+        }
+        for alternative in text.alternatives {
+            if self.text.alternatives.len() < SheetText::MAX_ALTERNATIVES
+                && !self
+                    .text
+                    .alternatives
+                    .iter()
+                    .any(|held| same(&held.name, &alternative.name))
+            {
+                self.text.alternatives.push(alternative);
+            }
+        }
+    }
+
+    /// Adds the pages the sheet does not list yet, up to its limit.
+    fn take_sources(&mut self, pages: impl IntoIterator<Item = SheetSource>) {
+        for page in pages {
+            let key = page_key(&page.url);
+            if self.sources.len() < Self::MAX_SOURCES
+                && !self.sources.iter().any(|held| page_key(&held.url) == key)
+            {
+                self.sources.push(page);
+            }
+        }
+    }
+
+    /// Takes in the sheet a settings file carried for this product (#314)
+    /// the way a run's is taken: it adds what is new and changes nothing
+    /// the sheet holds. A claim the sheet knows stays as it is, so one
+    /// the user rejected here stays rejected; a new claim arrives in the
+    /// state it left with ([`Claim::carried`]). A rejected claim takes no
+    /// place; any other is left out once the sheet is full.
+    pub fn take_carried(&mut self, carried: CarriedSheet, now: SystemTime) -> SheetTaken {
+        self.take_text(carried.text, carried.restricted_chosen);
+        let mut taken = SheetTaken::default();
+        for claim in carried.claims {
+            if self.knows(claim.text()) {
+                taken.claims_known += 1;
+                continue;
+            }
+            if claim.state() != ClaimState::Rejected && self.is_full() {
+                taken.claims_over += 1;
+                continue;
+            }
+            self.claims.push(claim);
+            taken.claims_added += 1;
+        }
+        self.take_sources(carried.sources);
+        self.researched_at = self.researched_at.max(carried.researched_at);
+        self.updated_at = now;
+        taken
+    }
+
     /// Takes in a sheet a model wrote from the brief and, after a
     /// research, from the `pages` it read.
     ///
@@ -997,55 +1129,7 @@ impl ProductSheet {
         product_link: &str,
         now: SystemTime,
     ) -> SheetTaken {
-        let written_text = written.text.fitted();
-        let same = |a: &str, b: &str| folded(a) == folded(b);
-        if self.text.summary.is_empty() {
-            self.text.summary = written_text.summary;
-        }
-        if self.text.category.is_empty() {
-            self.text.category = written_text.category;
-        }
-        if self.text.looks.is_empty() {
-            self.text.looks = written_text.looks;
-        }
-        // A category networks restrict is said once and stays until the
-        // user changes it, and what the user chose stays, "none" too.
-        if self.text.restricted.is_none() && !self.restricted_chosen {
-            self.text.restricted = written_text.restricted;
-        }
-        for segment in written_text.segments {
-            if self.text.segments.len() < SheetText::MAX_SEGMENTS
-                && !self
-                    .text
-                    .segments
-                    .iter()
-                    .any(|held| same(&held.name, &segment.name))
-            {
-                self.text.segments.push(segment);
-            }
-        }
-        for objection in written_text.objections {
-            if self.text.objections.len() < SheetText::MAX_OBJECTIONS
-                && !self
-                    .text
-                    .objections
-                    .iter()
-                    .any(|held| same(&held.objection, &objection.objection))
-            {
-                self.text.objections.push(objection);
-            }
-        }
-        for alternative in written_text.alternatives {
-            if self.text.alternatives.len() < SheetText::MAX_ALTERNATIVES
-                && !self
-                    .text
-                    .alternatives
-                    .iter()
-                    .any(|held| same(&held.name, &alternative.name))
-            {
-                self.text.alternatives.push(alternative);
-            }
-        }
+        self.take_text(written.text.fitted(), false);
 
         let mut taken = SheetTaken::default();
         for claim in written.claims {
@@ -1091,18 +1175,11 @@ impl ProductSheet {
             taken.claims_added += 1;
         }
 
-        for page in pages {
-            let key = page_key(&page.url);
-            if self.sources.len() < Self::MAX_SOURCES
-                && !self.sources.iter().any(|held| page_key(&held.url) == key)
-            {
-                self.sources.push(SheetSource {
-                    url: page.url.clone(),
-                    title: page.title.clone(),
-                    read_at: page.read_at.unwrap_or(now),
-                });
-            }
-        }
+        self.take_sources(pages.iter().map(|page| SheetSource {
+            url: page.url.clone(),
+            title: page.title.clone(),
+            read_at: page.read_at.unwrap_or(now),
+        }));
         if !pages.is_empty() {
             self.researched_at = Some(now);
         }
@@ -1944,5 +2021,245 @@ mod tests {
         sheet
             .change_claim(ids[0], at(8), |claim| claim.bring_back(at(8)))
             .unwrap();
+    }
+
+    fn record(text: &str, source: ClaimSource, state: ClaimState) -> ClaimRecord {
+        ClaimRecord {
+            id: ClaimId::new(),
+            text: text.to_owned(),
+            kind: ClaimKind::Proof,
+            source,
+            state,
+            flagged: true,
+            sensitive_choice: Some(false),
+            confirmed_at: (state == ClaimState::Confirmed).then(|| at(2)),
+            edited_at: Some(at(3)),
+            created_at: at(1),
+        }
+    }
+
+    #[test]
+    fn a_carried_claim_keeps_its_state_and_never_arrives_more_trusted() {
+        let web = ClaimSource::Web {
+            url: "https://review.example/lamp".into(),
+            title: "A review".into(),
+        };
+        let confirmed = record("Lights a desk", web.clone(), ClaimState::Confirmed);
+        let claim = Claim::carried(confirmed.clone()).unwrap();
+        assert_ne!(claim.id, confirmed.id);
+        assert_eq!(
+            claim.record(),
+            ClaimRecord {
+                id: claim.id,
+                ..confirmed.clone()
+            }
+        );
+
+        for state in [ClaimState::Found, ClaimState::Rejected] {
+            let claim = Claim::carried(ClaimRecord {
+                confirmed_at: Some(at(2)),
+                ..record("Lights a desk", web.clone(), state)
+            })
+            .unwrap();
+            assert_eq!(claim.state(), state);
+            assert_eq!(claim.confirmed_at(), None);
+        }
+
+        // Confirmed without the time it was confirmed: it waits.
+        let claim = Claim::carried(ClaimRecord {
+            confirmed_at: None,
+            ..confirmed
+        })
+        .unwrap();
+        assert_eq!(claim.state(), ClaimState::Found);
+        assert_eq!(*claim.source(), web);
+
+        // A typed claim that waits is a model's reading of the brief.
+        for typed in [
+            record("Ships in two days", ClaimSource::Typed, ClaimState::Found),
+            ClaimRecord {
+                confirmed_at: None,
+                ..record(
+                    "Ships in two days",
+                    ClaimSource::Typed,
+                    ClaimState::Confirmed,
+                )
+            },
+        ] {
+            let claim = Claim::carried(typed).unwrap();
+            assert_eq!(claim.state(), ClaimState::Found);
+            assert_eq!(*claim.source(), ClaimSource::Brief);
+        }
+        let rejected = Claim::carried(record(
+            "Ships in two days",
+            ClaimSource::Typed,
+            ClaimState::Rejected,
+        ))
+        .unwrap();
+        assert_eq!(*rejected.source(), ClaimSource::Typed);
+
+        assert!(Claim::carried(record(" ", ClaimSource::Brief, ClaimState::Found)).is_none());
+        let long = "x".repeat(Claim::MAX_TEXT_CHARS + 1);
+        assert!(Claim::carried(record(&long, ClaimSource::Brief, ClaimState::Found)).is_none());
+    }
+
+    #[test]
+    fn a_carried_sheet_adds_what_is_new_and_changes_nothing_held() {
+        let product = ProductId::new();
+        let mut sheet = ProductSheet::empty(product, at(0));
+        sheet
+            .set_text(
+                SheetText {
+                    summary: "Held summary".into(),
+                    segments: vec![AudienceSegment {
+                        name: "Students".into(),
+                        wants: "Held".into(),
+                        ..AudienceSegment::default()
+                    }],
+                    ..SheetText::default()
+                },
+                at(1),
+            )
+            .unwrap();
+        // set_text marks no restricted choice while the category stays none.
+        assert!(!sheet.restricted_chosen());
+        let rejected = sheet
+            .add_claim("Lights a desk", ClaimKind::Benefit, at(1))
+            .unwrap();
+        sheet
+            .change_claim(rejected, at(1), |claim| claim.reject())
+            .unwrap();
+        sheet.take_sources([SheetSource {
+            url: "https://lamp.example/".into(),
+            title: "Lamp".into(),
+            read_at: at(1),
+        }]);
+
+        let carry =
+            |text: &str, state| Claim::carried(record(text, ClaimSource::Brief, state)).unwrap();
+        let carried = CarriedSheet {
+            text: SheetText {
+                summary: "File summary".into(),
+                category: "Lighting".into(),
+                restricted: Some(RestrictedCategory::Health),
+                segments: vec![
+                    AudienceSegment {
+                        name: "students".into(),
+                        wants: "File".into(),
+                        ..AudienceSegment::default()
+                    },
+                    AudienceSegment {
+                        name: "Night owls".into(),
+                        ..AudienceSegment::default()
+                    },
+                ],
+                looks: "Brass".into(),
+                ..SheetText::default()
+            },
+            restricted_chosen: true,
+            claims: vec![
+                carry("Lights a desk.", ClaimState::Confirmed),
+                carry("Folds flat", ClaimState::Confirmed),
+                carry("Lasts ten years", ClaimState::Found),
+                carry("Cheapest lamp", ClaimState::Rejected),
+            ],
+            sources: vec![
+                SheetSource {
+                    url: "http://www.lamp.example".into(),
+                    title: "Same page".into(),
+                    read_at: at(4),
+                },
+                SheetSource {
+                    url: "https://review.example".into(),
+                    title: "Review".into(),
+                    read_at: at(4),
+                },
+            ],
+            researched_at: Some(at(4)),
+        };
+        let taken = sheet.take_carried(carried, at(9));
+        assert_eq!(taken.claims_added, 3);
+        assert_eq!(taken.claims_known, 1);
+
+        let text = sheet.text();
+        assert_eq!(text.summary, "Held summary");
+        assert_eq!(text.category, "Lighting");
+        assert_eq!(text.looks, "Brass");
+        assert_eq!(text.restricted, Some(RestrictedCategory::Health));
+        assert!(sheet.restricted_chosen());
+        let names: Vec<_> = text.segments.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["Students", "Night owls"]);
+        assert_eq!(text.segments[0].wants, "Held");
+
+        let states: Vec<_> = sheet
+            .claims()
+            .iter()
+            .map(|claim| (claim.text(), claim.state()))
+            .collect();
+        assert_eq!(
+            states,
+            [
+                ("Lights a desk", ClaimState::Rejected),
+                ("Folds flat", ClaimState::Confirmed),
+                ("Lasts ten years", ClaimState::Found),
+                ("Cheapest lamp", ClaimState::Rejected),
+            ]
+        );
+        assert_eq!(sheet.sources().len(), 2);
+        assert_eq!(sheet.sources()[0].title, "Lamp");
+        assert_eq!(sheet.researched_at, Some(at(4)));
+        assert_eq!(sheet.updated_at, at(9));
+    }
+
+    #[test]
+    fn a_carried_sheet_keeps_the_restricted_category_the_user_chose_here() {
+        let mut sheet = ProductSheet::empty(ProductId::new(), at(0));
+        sheet
+            .set_text(
+                SheetText {
+                    restricted: Some(RestrictedCategory::Finance),
+                    ..SheetText::default()
+                },
+                at(1),
+            )
+            .unwrap();
+        sheet.set_text(SheetText::default(), at(1)).unwrap();
+        assert!(sheet.restricted_chosen());
+        sheet.take_carried(
+            CarriedSheet {
+                text: SheetText {
+                    restricted: Some(RestrictedCategory::Health),
+                    ..SheetText::default()
+                },
+                ..CarriedSheet::default()
+            },
+            at(2),
+        );
+        assert_eq!(sheet.text().restricted, None);
+    }
+
+    #[test]
+    fn a_full_sheet_takes_only_rejected_carried_claims() {
+        let mut sheet = ProductSheet::empty(ProductId::new(), at(0));
+        for n in 0..ProductSheet::MAX_CLAIMS {
+            sheet
+                .add_claim(&format!("Claim {n}"), ClaimKind::Feature, at(0))
+                .unwrap();
+        }
+        let carry =
+            |text: &str, state| Claim::carried(record(text, ClaimSource::Brief, state)).unwrap();
+        let taken = sheet.take_carried(
+            CarriedSheet {
+                claims: vec![
+                    carry("One more", ClaimState::Found),
+                    carry("Turned down", ClaimState::Rejected),
+                ],
+                ..CarriedSheet::default()
+            },
+            at(1),
+        );
+        assert_eq!(taken.claims_over, 1);
+        assert_eq!(taken.claims_added, 1);
+        assert_eq!(sheet.claims().last().unwrap().text(), "Turned down");
     }
 }

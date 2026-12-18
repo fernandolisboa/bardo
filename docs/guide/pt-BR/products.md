@@ -59,7 +59,7 @@ Um desenho novo espera revisão: **Manter** faz dele a imagem de conceito do pro
 
 O logo opcional é um PNG, com pelo menos 64 px de cada lado e 200 px no lado maior, usado só no cartão final do anúncio. Fundo transparente fica melhor. Ele pede a mesma confirmação das imagens. **Trocar logo…** substitui e **Remover logo** tira depois que você confirma.
 
-As imagens e o logo ficam no banco de dados do Bardo, então todo backup, inclusive o só do banco de dados, leva eles junto ([Backup e restauração](backup.md)). Um arquivo de configurações leva os briefings, mas não as imagens; um produto que ele substitui continua com as imagens que tem ([Arquivo de configurações](backup.md#settings-file)).
+As imagens e o logo ficam no banco de dados do Bardo, então todo backup, inclusive o só do banco de dados, leva eles junto ([Backup e restauração](backup.md)). Um arquivo de configurações leva os briefings e as fichas, mas não as imagens; um produto que ele substitui continua com as imagens que tem ([Arquivo de configurações](backup.md#settings-file)).
 
 <a id="sheet"></a>
 ## A ficha
@@ -74,7 +74,7 @@ As imagens e o logo ficam no banco de dados do Bardo, então todo backup, inclus
 
 Tudo, menos a lista de páginas, é seu para editar; **Salvar a ficha** guarda as alterações. **Categoria restrita** marca um produto de uma categoria que as redes restringem: saúde e medicamentos, produtos financeiros, álcool, jogos de azar, emagrecimento, adulto ou político. O Bardo então lembra você de conferir as regras de cada rede antes de publicar, e não bloqueia nada.
 
-Os backups levam a ficha com o resto do banco de dados. Um arquivo de configurações não leva; um produto que ele substitui mantém a ficha que tem.
+Os backups levam a ficha com o resto do banco de dados. Um [arquivo de configurações](backup.md#settings-file) também leva: o texto, cada afirmação com a fonte e a situação dela, e as páginas lidas. Um produto que o arquivo adiciona chega com a ficha. Num produto que ele substitui, a ficha do arquivo é somada à daqui do jeito que uma pesquisa soma: o que a ficha daqui tem fica como está, uma afirmação que você rejeitou aqui continua rejeitada, e só o que é novo entra. Cada afirmação chega como saiu: a que você confirmou continua confirmada, a que esperava continua esperando, e a que você rejeitou continua rejeitada. Enquanto a ficha daqui está sendo preenchida, o produto não é importado; importe de novo quando a execução terminar. Uma ficha que este Bardo não consegue ler é listada e fica de fora, e o briefing entra mesmo assim.
 
 <a id="research"></a>
 ## Preencher a ficha

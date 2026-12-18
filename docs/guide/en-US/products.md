@@ -59,7 +59,7 @@ A new drawing waits for review: **Keep** makes it the product's concept image, r
 
 The optional logo is a PNG, at least 64 px on each side and 200 px on its longer side, used only on the ad's end card. A transparent background looks best. It asks for the same confirmation as the images. **Replace logo…** swaps it and **Remove logo** drops it after you confirm.
 
-Images and the logo are kept in Bardo's database, so every backup, including one of the database only, carries them ([Backup and restore](backup.md)). A settings file carries the briefs but not the pictures; a product it replaces keeps the pictures it has ([Settings file](backup.md#settings-file)).
+Images and the logo are kept in Bardo's database, so every backup, including one of the database only, carries them ([Backup and restore](backup.md)). A settings file carries the briefs and sheets but not the pictures; a product it replaces keeps the pictures it has ([Settings file](backup.md#settings-file)).
 
 <a id="sheet"></a>
 ## The sheet
@@ -74,7 +74,7 @@ Images and the logo are kept in Bardo's database, so every backup, including one
 
 Everything but the list of pages is yours to edit; **Save the sheet** keeps the changes. **Restricted category** marks a product in a category networks restrict: health and medicines, financial products, alcohol, gambling, weight loss, adult or political. Bardo then reminds you to check each network's rules before you publish, and blocks nothing.
 
-Backups carry the sheet with the rest of the database. A settings file does not; a product it replaces keeps the sheet it has.
+Backups carry the sheet with the rest of the database. A [settings file](backup.md#settings-file) carries it too: its text, every claim with its source and where it stands, and the pages read. A product the file adds arrives with its sheet. For a product it replaces, the file's sheet is added to the one here the way a research adds: what the sheet here holds stays as it is, a claim you rejected here stays rejected, and only what is new comes in. Each claim arrives as it left: one you confirmed stays confirmed, one that waited still waits, and one you rejected stays rejected. While the sheet here is being filled, the product is not imported; import it again once the run ends. A sheet this Bardo cannot read is listed and left out, and the brief still comes in.
 
 <a id="research"></a>
 ## Filling the sheet

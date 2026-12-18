@@ -62,7 +62,7 @@ Each slice adds its terms to `docs/CONTEXT.md` when it lands.
 
 ## Products and images
 
-- A product belongs to the user profile, like a persona. Its images and logo are kept in the database with it, like a persona's look, so every kind of backup carries them. The settings file carries the briefs and sheets, not the images.
+- A product belongs to the user profile, like a persona. Its images and logo are kept in the database with it, like a persona's look, so every kind of backup carries them. The settings file carries the briefs and sheets, not the images. A sheet brought in from a settings file is added to the product's own the way a run adds (nothing held changes, a rejected claim stays rejected), and each claim keeps the state it left with: never more trusted (#314).
 - Images are PNG, JPEG or WebP, 600 to 6,000 px a side, at most 10 MB each; the user's file is never changed. The user marks each as a *photo* or a *screen* (a photo unless changed). A photo with transparency is taken as already cut out.
 - The logo is a PNG, used only on the end card.
 - **Facts the user stands behind**, one per line in the brief, are the only claims that start confirmed.
