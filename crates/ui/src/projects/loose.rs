@@ -137,6 +137,7 @@ impl ProjectsScreen {
         } else {
             v_flex()
                 .gap_1()
+                .items_start()
                 .children(form.products.iter().enumerate().map(|(ix, (id, name))| {
                     let id = *id;
                     kit::button(
