@@ -553,6 +553,7 @@ pub struct ProductPicture {
     width: u32,
     height: u32,
     transparent: bool,
+    see_through: Option<bool>,
 }
 
 impl std::fmt::Debug for ProductPicture {
@@ -563,6 +564,7 @@ impl std::fmt::Debug for ProductPicture {
             .field("width", &self.width)
             .field("height", &self.height)
             .field("transparent", &self.transparent)
+            .field("see_through", &self.see_through)
             .finish()
     }
 }
@@ -621,6 +623,9 @@ impl ProductPicture {
             width,
             height,
             transparent,
+            // A file that declares no transparency has nothing to look
+            // at: no pixel of it is see-through.
+            see_through: (!transparent).then_some(false),
         })
     }
 
@@ -665,9 +670,31 @@ impl ProductPicture {
     }
 
     /// Whether the file says it carries transparency
-    /// ([`image_declares_transparency`]).
-    pub fn transparent(&self) -> bool {
+    /// ([`image_declares_transparency`]). A file may say so and still
+    /// have no see-through pixel: see [`ProductPicture::see_through`].
+    pub fn declares_transparency(&self) -> bool {
         self.transparent
+    }
+
+    /// The picture with what its pixels say (#320): whether any of them
+    /// is see-through. Decided once, when the picture comes in, by
+    /// whoever can read pixels, and kept with it. A file that declares no
+    /// transparency has none, whatever is said here.
+    pub fn decided(mut self, see_through: bool) -> Self {
+        self.see_through = Some(see_through && self.transparent);
+        self
+    }
+
+    /// What was decided from its pixels, `None` while nobody looked: a
+    /// picture kept before #320, until Bardo reads it once.
+    pub fn see_through_decided(&self) -> Option<bool> {
+        self.see_through
+    }
+
+    /// Whether any pixel of it is see-through. Until its pixels were
+    /// looked at, what the file declares.
+    pub fn see_through(&self) -> bool {
+        self.see_through_decided().unwrap_or(self.transparent)
     }
 }
 
@@ -744,9 +771,10 @@ impl ProductImage {
     }
 
     /// Whether the picture is taken as already cut out of its background:
-    /// a photo whose file carries transparency.
+    /// a photo with a see-through pixel
+    /// ([`ProductPicture::see_through`]).
     pub fn cut_out(&self) -> bool {
-        self.kind.is_photo() && self.picture.transparent()
+        self.kind.is_photo() && self.picture.see_through()
     }
 
     /// The same image on another product (a duplicate), under an id of
@@ -874,6 +902,31 @@ pub trait ProductRepository: Send + Sync {
     /// How many images the product has, without reading them.
     fn image_count(&self, product: ProductId) -> Result<usize, RepositoryError> {
         Ok(self.images(product)?.len())
+    }
+
+    /// The stored pictures (images and concept images alike, by their
+    /// id) whose pixels nobody looked at yet (#320): kept before a
+    /// picture's see-through pixels were decided as it came in. Each is
+    /// read once ([`ProductRepository::picture_bytes`]) and told with
+    /// [`ProductRepository::set_see_through`].
+    fn undecided_pictures(&self) -> Result<Vec<ProductImageId>, RepositoryError> {
+        Ok(Vec::new())
+    }
+
+    /// The file of the stored picture `image` (an image or a concept
+    /// image); `None` when it is gone.
+    fn picture_bytes(&self, _image: ProductImageId) -> Result<Option<Vec<u8>>, RepositoryError> {
+        Ok(None)
+    }
+
+    /// Keeps what the pixels of the picture `image` say: whether any is
+    /// see-through.
+    fn set_see_through(
+        &self,
+        _image: ProductImageId,
+        _see_through: bool,
+    ) -> Result<(), RepositoryError> {
+        Ok(())
     }
 
     /// Adds the image after the product's others. Returns `false`, and
@@ -1419,14 +1472,14 @@ mod tests {
         let picture = ProductPicture::image(png(1200, 1600, false)).unwrap();
         assert_eq!(picture.format(), ImageFormat::Png);
         assert_eq!((picture.width(), picture.height()), (1200, 1600));
-        assert!(!picture.transparent());
+        assert!(!picture.declares_transparency());
         assert_eq!(
             ProductPicture::image(jpeg(600, 600)).unwrap().format(),
             ImageFormat::Jpeg
         );
         let webp = ProductPicture::image(webp(6000, 2000)).unwrap();
         assert_eq!(webp.format(), ImageFormat::Webp);
-        assert!(webp.transparent());
+        assert!(webp.declares_transparency());
     }
 
     #[test]
@@ -1528,6 +1581,36 @@ mod tests {
         assert!(image(true, ProductImageKind::Photo).cut_out());
         assert!(!image(false, ProductImageKind::Photo).cut_out());
         assert!(!image(true, ProductImageKind::Screen).cut_out());
+    }
+
+    #[test]
+    fn a_picture_is_see_through_by_its_pixels_once_they_were_looked_at() {
+        // An RGBA file nobody looked at yet goes by what it declares.
+        let declared = ProductPicture::image(png(800, 800, true)).unwrap();
+        assert_eq!(declared.see_through_decided(), None);
+        assert!(declared.see_through());
+
+        // Looked at: every pixel opaque, so it is no cut-out, whatever
+        // the file declares.
+        let opaque = declared.clone().decided(false);
+        assert_eq!(opaque.see_through_decided(), Some(false));
+        assert!(!opaque.see_through());
+        assert!(opaque.declares_transparency());
+        let photo = |picture: ProductPicture| {
+            ProductImage::new(
+                ProductId::new(),
+                picture,
+                ProductImageKind::Photo,
+                SystemTime::UNIX_EPOCH,
+            )
+        };
+        assert!(!photo(opaque).cut_out());
+        assert!(photo(declared.decided(true)).cut_out());
+
+        // A file with no alpha has nothing to look at.
+        let plain = ProductPicture::image(png(800, 800, false)).unwrap();
+        assert_eq!(plain.see_through_decided(), Some(false));
+        assert!(!plain.clone().decided(true).see_through());
     }
 
     #[test]

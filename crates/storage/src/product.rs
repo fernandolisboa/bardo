@@ -107,6 +107,20 @@ struct ImageRow {
     kind: String,
     image: Vec<u8>,
     confirmed_at: i64,
+    see_through: Option<bool>,
+}
+
+/// The stored picture through the domain's checks, with what was decided
+/// from its pixels, if anything was.
+fn stored_picture(
+    image: Vec<u8>,
+    see_through: Option<bool>,
+) -> Result<ProductPicture, RepositoryError> {
+    let picture = ProductPicture::image(image).map_err(boxed)?;
+    Ok(match see_through {
+        Some(see_through) => picture.decided(see_through),
+        None => picture,
+    })
 }
 
 impl ImageRow {
@@ -117,6 +131,7 @@ impl ImageRow {
             kind: row.get(2)?,
             image: row.get(3)?,
             confirmed_at: row.get(4)?,
+            see_through: row.get(5)?,
         })
     }
 
@@ -126,7 +141,7 @@ impl ImageRow {
         Ok(ProductImage {
             id: ProductImageId::from(Uuid::parse_str(&self.id).map_err(boxed)?),
             product: ProductId::from(Uuid::parse_str(&self.product_id).map_err(boxed)?),
-            picture: ProductPicture::image(self.image).map_err(boxed)?,
+            picture: stored_picture(self.image, self.see_through)?,
             kind: ProductImageKind::from_code(&self.kind)
                 .ok_or_else(|| boxed(InvalidRow(format!("image kind {:?}", self.kind))))?,
             confirmed_at: from_unix_millis(self.confirmed_at),
@@ -231,8 +246,8 @@ impl ProductRepository for Database {
         let conn = self.conn();
         let rows = conn
             .prepare(
-                "SELECT id, product_id, kind, image, confirmed_at FROM product_image
-                 WHERE product_id = ?1 ORDER BY position",
+                "SELECT id, product_id, kind, image, confirmed_at, see_through
+                 FROM product_image WHERE product_id = ?1 ORDER BY position",
             )
             .and_then(|mut statement| {
                 statement
@@ -277,8 +292,8 @@ impl ProductRepository for Database {
             .unwrap_or(taken.len() as i64);
         tx.execute(
             "INSERT INTO product_image (id, product_id, position, kind, image, format, width,
-                                        height, confirmed_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                                        height, confirmed_at, see_through)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             params![
                 image.id.to_string(),
                 product,
@@ -289,11 +304,60 @@ impl ProductRepository for Database {
                 image.picture.width(),
                 image.picture.height(),
                 to_unix_millis(image.confirmed_at),
+                image.picture.see_through_decided(),
             ],
         )
         .map_err(boxed)?;
         tx.commit().map_err(boxed)?;
         Ok(true)
+    }
+
+    fn undecided_pictures(&self) -> Result<Vec<ProductImageId>, RepositoryError> {
+        let conn = self.conn();
+        let rows: Vec<String> = conn
+            .prepare(
+                "SELECT id FROM product_image WHERE see_through IS NULL
+                 UNION ALL
+                 SELECT id FROM product_concept WHERE see_through IS NULL",
+            )
+            .and_then(|mut statement| {
+                statement
+                    .query_map([], |row| row.get(0))?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .map_err(boxed)?;
+        rows.into_iter()
+            .map(|id| Ok(ProductImageId::from(Uuid::parse_str(&id).map_err(boxed)?)))
+            .collect()
+    }
+
+    fn picture_bytes(&self, image: ProductImageId) -> Result<Option<Vec<u8>>, RepositoryError> {
+        self.conn()
+            .query_row(
+                "SELECT image FROM product_image WHERE id = ?1
+                 UNION ALL
+                 SELECT image FROM product_concept WHERE id = ?1",
+                [image.to_string()],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(boxed)
+    }
+
+    fn set_see_through(
+        &self,
+        image: ProductImageId,
+        see_through: bool,
+    ) -> Result<(), RepositoryError> {
+        let conn = self.conn();
+        for table in ["product_image", "product_concept"] {
+            conn.execute(
+                &format!("UPDATE {table} SET see_through = ?2 WHERE id = ?1"),
+                params![image.to_string(), see_through],
+            )
+            .map_err(boxed)?;
+        }
+        Ok(())
     }
 
     fn set_image_kind(
@@ -502,12 +566,13 @@ impl Database {
             String,
             Option<String>,
             i64,
+            Option<bool>,
         );
         let row: Option<ConceptRow> = self
             .conn()
             .query_row(
                 "SELECT id, image, prompt, template_id, template_number, writer_model,
-                        image_model, job_id, drawn_at
+                        image_model, job_id, drawn_at, see_through
                  FROM product_concept WHERE product_id = ?1 AND slot = ?2",
                 params![product.to_string(), slot],
                 |row| {
@@ -521,12 +586,24 @@ impl Database {
                         row.get(6)?,
                         row.get(7)?,
                         row.get(8)?,
+                        row.get(9)?,
                     ))
                 },
             )
             .optional()
             .map_err(boxed)?;
-        let Some((id, image, prompt, template_id, template_number, writer, drawer, job, at)) = row
+        let Some((
+            id,
+            image,
+            prompt,
+            template_id,
+            template_number,
+            writer,
+            drawer,
+            job,
+            at,
+            see_through,
+        )) = row
         else {
             return Ok(None);
         };
@@ -535,7 +612,7 @@ impl Database {
             id: ProductImageId::from(uuid(&id)?),
             product,
             // Through the domain's checks, as an imported image is.
-            picture: ProductPicture::image(image).map_err(boxed)?,
+            picture: stored_picture(image, see_through)?,
             drawing: ConceptDrawing {
                 prompt,
                 template: match (template_id, template_number) {
@@ -570,8 +647,8 @@ impl Database {
         tx.execute(
             "INSERT INTO product_concept (id, product_id, slot, image, format, width, height,
                  prompt, template_id, template_number, writer_model, image_model, job_id,
-                 drawn_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                 drawn_at, see_through)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
             params![
                 concept.id.to_string(),
                 product,
@@ -587,6 +664,7 @@ impl Database {
                 drawing.image_model,
                 drawing.job.map(|job| job.to_string()),
                 to_unix_millis(concept.drawn_at),
+                concept.picture.see_through_decided(),
             ],
         )
         .map_err(boxed)?;
@@ -792,6 +870,51 @@ mod tests {
         assert!(
             !db.set_image_kind(saved.id, ProductImageId::new(), ProductImageKind::Photo)
                 .unwrap()
+        );
+    }
+
+    #[test]
+    fn what_a_pictures_pixels_say_is_kept_and_an_undecided_one_is_decided_once() {
+        let (db, owner) = database_with_profile();
+        let saved = product(owner, "Notebook");
+        ProductRepository::save(&db, &saved).unwrap();
+        let picture = |mark: u8| ProductPicture::image(png(800, 1000, mark)).unwrap();
+        let photo = |picture: ProductPicture| {
+            ProductImage::new(saved.id, picture, ProductImageKind::Photo, at(1))
+        };
+        // Decided as it came in: kept either way.
+        let opaque = photo(picture(1).decided(false));
+        let cut_out = photo(picture(2).decided(true));
+        // Kept before pixels were looked at.
+        let old = photo(picture(3));
+        for image in [&opaque, &cut_out, &old] {
+            assert!(db.add_image(image).unwrap());
+        }
+        let stored = db.images(saved.id).unwrap();
+        assert_eq!(stored, [opaque.clone(), cut_out.clone(), old.clone()]);
+        assert!(!stored[0].cut_out());
+        assert!(stored[1].cut_out());
+        assert!(stored[2].cut_out(), "undecided: what the file declares");
+
+        // Only the undecided one waits to be read, with a concept image
+        // kept the same way; a file with no alpha never does.
+        let mut drawn = concept(saved.id, 4);
+        drawn.picture = picture(5);
+        db.save_concept(&drawn).unwrap();
+        let ids = db.undecided_pictures().unwrap();
+        assert_eq!(ids.len(), 2);
+        assert!(ids.contains(&old.id) && ids.contains(&drawn.id));
+        assert_eq!(db.picture_bytes(old.id).unwrap(), Some(png(800, 1000, 3)));
+        assert_eq!(db.picture_bytes(drawn.id).unwrap(), Some(png(800, 1000, 5)));
+        assert_eq!(db.picture_bytes(ProductImageId::new()).unwrap(), None);
+
+        db.set_see_through(old.id, false).unwrap();
+        db.set_see_through(drawn.id, true).unwrap();
+        assert_eq!(db.undecided_pictures().unwrap(), []);
+        assert!(!db.images(saved.id).unwrap()[2].cut_out());
+        assert_eq!(
+            db.concept(saved.id).unwrap().unwrap().picture,
+            picture(5).decided(true)
         );
     }
 

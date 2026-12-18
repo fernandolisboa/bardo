@@ -23,4 +23,4 @@ An ad's *product in use* scene (ADR-0040) shows the product being used, so it ha
 
 - The product in use costs at least one scene image, and a redraw each time the user turns a picture down; a check costs nothing.
 - The stored scene gains one column, `product_checks` (migration 0074): two flags and two generation ids in one line. A line that will not read holds nothing, so the scene is drawn and checked again rather than shown unchecked.
-- A product image re-marked as a screen after drawing is not sent again; scenes drawn with it keep their picture until drawn again (follow-up #320 covers how image kinds and transparency are stored).
+- A product image re-marked as a screen after drawing is not sent again; scenes drawn with it keep their picture until drawn again (#320 has composed pictures follow an image's kind and real transparency; drawn scenes are unchanged).

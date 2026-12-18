@@ -4,10 +4,11 @@ use bardo_domain::{
     AspectRatio, BackdropId, CastMember, CastRecord, ClipDraftOf, ClipModelRef, ClipReferenceJob,
     ComposedClip, ComposedMarks, ComposedShot, DraftFinal, DrawnReference, FoundShot, FrameSource,
     GenerationId, JobFailureKind, JobId, MediaAssetId, NarrationId, Place, PlaceRecord,
-    PortraitsUsed, ProductChecks, ProductImageId, ProfileId, Provider, RepositoryError, Scene,
-    SceneCamera, SceneClip, SceneGuide, SceneImage, SceneKind, ScenePlan, ScenePlanId,
-    ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord, ShotBackdropDrawing, ShotColor,
-    ShotLook, StoredComposition, StretchLimit, VideoProjectId, WorldItemId,
+    PortraitsUsed, ProductChecks, ProductImageId, ProductLayout, ProfileId, Provider,
+    RepositoryError, Scene, SceneCamera, SceneClip, SceneGuide, SceneImage, SceneKind, ScenePlan,
+    ScenePlanId, ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord,
+    ShotBackdropDrawing, ShotColor, ShotLook, StoredComposition, StretchLimit, VideoProjectId,
+    WorldItemId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -74,6 +75,8 @@ struct SceneRow {
     /// The end card design it shows, and the one its picture shows (#281).
     card: Option<String>,
     shot_card: Option<String>,
+    /// The layout its composed picture sets its image in (#320).
+    shot_layout: Option<String>,
     objects: String,
     /// The found asset it shows (#444), with the asset's file, kind and
     /// length as the project holds them (none when it is gone), the in
@@ -207,6 +210,7 @@ fn composed_shot(
     look: Option<&str>,
     tones: Option<&str>,
     card: Option<String>,
+    layout: Option<&str>,
 ) -> Result<Option<ComposedShot>, RepositoryError> {
     match (file, image, aspect) {
         // An end card's picture may show no image (#281); every other
@@ -224,6 +228,8 @@ fn composed_shot(
                 // A look that will not read is no look: the picture is
                 // composed again, for free.
                 look: look.and_then(ShotLook::from_code),
+                // A layout that will not read is none, likewise.
+                layout: layout.and_then(ProductLayout::from_code),
                 tones: tones.map(ShotColor::list_from_code).unwrap_or_default(),
             }))
         }
@@ -244,6 +250,13 @@ fn shot_look_code(scene: &Scene) -> Option<String> {
         .shot()
         .and_then(|shot| shot.look)
         .map(|look| look.code())
+}
+
+fn shot_layout_code(scene: &Scene) -> Option<&'static str> {
+    scene
+        .shot()
+        .and_then(|shot| shot.layout)
+        .map(ProductLayout::code)
 }
 
 fn shot_tones_code(scene: &Scene) -> Option<String> {
@@ -445,6 +458,7 @@ impl SceneRow {
                 self.shot_look.as_deref(),
                 self.shot_tones.as_deref(),
                 self.shot_card,
+                self.shot_layout.as_deref(),
             )?,
         )
         .with_card(self.card)
@@ -505,7 +519,7 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                  s.continues, s.composition, s.composed_file, s.composed_fingerprint,
                  s.composed_aspect, s.composed_length_ns, s.composed_marks,
                  s.camera_position, s.camera_lens, s.camera_move, s.camera_learns,
-                 s.image_references, s.pending_references, s.motion_guide
+                 s.image_references, s.pending_references, s.motion_guide, s.shot_layout
              FROM scene s
              JOIN scene_plan p ON p.id = s.plan_id
              LEFT JOIN media_asset m
@@ -542,6 +556,7 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                     product_checks: row.get(28)?,
                     card: row.get(29)?,
                     shot_card: row.get(30)?,
+                    shot_layout: row.get(56)?,
                     objects: row.get(31)?,
                     found: row.get(32)?,
                     found_media: (row.get(33)?, row.get(34)?, row.get(35)?),
@@ -919,11 +934,11 @@ fn insert_scene(
              follows_on, ends_on_image, continues, composition, composed_file,
              composed_fingerprint, composed_aspect, composed_length_ns, composed_marks,
              camera_position, camera_lens, camera_move, camera_learns, image_references,
-             pending_references, motion_guide)
+             pending_references, motion_guide, shot_layout)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
              ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33,
              ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45, ?46, ?47, ?48, ?49,
-             ?50, ?51, ?52, ?53, ?54)",
+             ?50, ?51, ?52, ?53, ?54, ?55)",
         params![
             plan,
             position(index)?,
@@ -982,6 +997,7 @@ fn insert_scene(
             drawn_references_code(scene.image_references()),
             drawn_references_code(scene.pending_references()),
             motion_guide_code(scene),
+            shot_layout_code(scene),
         ],
     )
     .map_err(boxed)?;
@@ -1151,7 +1167,7 @@ impl ScenePlanRepository for Database {
                      composed_aspect = ?36, composed_length_ns = ?37, composed_marks = ?38,
                      camera_position = ?39, camera_lens = ?40, camera_move = ?41,
                      camera_learns = ?42, image_references = ?43, pending_references = ?44,
-                     motion_guide = ?45
+                     motion_guide = ?45, shot_layout = ?46
                  WHERE plan_id = ?1 AND position = ?2",
                 params![
                     id,
@@ -1202,6 +1218,7 @@ impl ScenePlanRepository for Database {
                     drawn_references_code(scene.image_references()),
                     drawn_references_code(scene.pending_references()),
                     motion_guide_code(scene),
+                    shot_layout_code(scene),
                 ],
             )
             .map_err(boxed)?;
@@ -2019,6 +2036,7 @@ mod tests {
             card: None,
             aspect: AspectRatio::Vertical,
             look: Some(look),
+            layout: Some(ProductLayout::Cutout),
             tones: vec![ShotColor([1, 2, 3]), ShotColor([200, 100, 0])],
         };
         plan.set_shot_look(0, look, time(1_800_000_019)).unwrap();
@@ -2044,6 +2062,7 @@ mod tests {
             card: Some("card-a".into()),
             aspect: AspectRatio::Vertical,
             look: Some(ShotLook::default()),
+            layout: None,
             tones: Vec::new(),
         };
         plan.scene_mut(1, time(1_800_000_022))
@@ -2054,7 +2073,7 @@ mod tests {
         assert_eq!(stored.scenes()[1].card(), Some("card-a"));
         assert_eq!(stored.scenes()[1].shot(), Some(&card));
         // It shows another image than the scene's: composed again.
-        assert!(stored.scenes()[1].needs_shot(AspectRatio::Vertical));
+        assert!(stored.scenes()[1].needs_shot(AspectRatio::Vertical, &[]));
         plan.set_end_card("card-b".into(), time(1_800_000_023));
         s.db.save_scene(&plan, 1).unwrap();
         let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
@@ -2071,7 +2090,16 @@ mod tests {
         let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
         assert_eq!(stored.scenes()[0].look(), ShotLook::default());
         assert_eq!(stored.scenes()[0].shot().unwrap().look, None);
-        assert!(stored.scenes()[0].needs_shot(AspectRatio::Vertical));
+        assert!(stored.scenes()[0].needs_shot(AspectRatio::Vertical, &[]));
+        // A layout that will not read is none (#320).
+        s.db.conn()
+            .execute(
+                "UPDATE scene SET shot_look = NULL, shot_layout = 'x' WHERE position = 0",
+                [],
+            )
+            .unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert_eq!(stored.scenes()[0].shot().unwrap().layout, None);
         s.db.save_scene(&plan, 0).unwrap();
 
         // A drawn scene again keeps neither the image nor the picture.

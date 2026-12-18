@@ -147,6 +147,26 @@ pub(crate) fn read_picture(path: &Path) -> Result<Vec<u8>, ProductError> {
     Ok(bytes)
 }
 
+/// `picture` with what its pixels say (#320): whether any is see-through,
+/// which makes a photo a cut-out. Only a file that declares transparency
+/// is read; one that will not be read has no see-through pixel anyone
+/// could show, and is a card.
+pub(crate) fn looked_at(
+    composer: &dyn bardo_domain::ShotComposer,
+    picture: ProductPicture,
+) -> ProductPicture {
+    if picture.see_through_decided().is_some() {
+        return picture;
+    }
+    let see_through = composer
+        .see_through(picture.bytes())
+        .unwrap_or_else(|error| {
+            tracing::warn!(%error, "a product picture's pixels could not be read");
+            false
+        });
+    picture.decided(see_through)
+}
+
 impl Bardo {
     /// The products ads of the open project may use: its own and every
     /// global one, archived ones included, ordered by name.
@@ -477,6 +497,7 @@ impl Bardo {
             return Err(ProductError::NotConfirmed);
         }
         let picture = ProductPicture::image(read_picture(path)?).map_err(ProductError::Image)?;
+        let picture = looked_at(self.composer.as_ref(), picture);
         let image = ProductImage::new(
             id,
             picture,
@@ -488,6 +509,41 @@ impl Bardo {
         }
         tracing::info!("imported a product image");
         Ok(image)
+    }
+
+    /// Reads, once, the pictures kept before their see-through pixels
+    /// were decided as they came in (#320), and keeps what each says.
+    /// Until then such a picture goes by what its file declares. Reading
+    /// pixels takes a while: off the UI thread, one picture at a time. A
+    /// file that declares no transparency is not read at all.
+    pub fn look_at_undecided_pictures(&self) -> impl FnOnce() + Send + 'static {
+        let products = std::sync::Arc::clone(&self.products);
+        let composer = std::sync::Arc::clone(&self.composer);
+        move || {
+            let waiting = match products.undecided_pictures() {
+                Ok(waiting) => waiting,
+                Err(error) => {
+                    tracing::warn!(%error, "the product pictures to look at could not be listed");
+                    return;
+                }
+            };
+            for id in waiting {
+                let kept = products
+                    .picture_bytes(id)
+                    .map(|bytes| bytes.and_then(|bytes| ProductPicture::image(bytes).ok()))
+                    .and_then(|picture| match picture {
+                        Some(picture) => products.set_see_through(
+                            id,
+                            looked_at(composer.as_ref(), picture).see_through(),
+                        ),
+                        // Gone meanwhile, or no product image any more.
+                        None => Ok(()),
+                    });
+                if let Err(error) = kept {
+                    tracing::warn!(%error, "what a product picture shows was not kept");
+                }
+            }
+        }
     }
 
     /// Marks one of the product's images as a photo or a screen.
@@ -752,14 +808,33 @@ mod tests {
         let h = Harness::new();
         let app = h.start();
         let product = app.create_product(draft("Notebook")).unwrap();
-        let bytes = png(900, 1200, true, 1);
+        // A real cut-out: its left half is see-through.
+        let mut bytes = Vec::new();
+        image::RgbaImage::from_fn(900, 1200, |x, _| match x < 450 {
+            true => image::Rgba([0, 0, 0, 0]),
+            false => image::Rgba([200, 60, 40, 255]),
+        })
+        .write_to(
+            &mut std::io::Cursor::new(&mut bytes),
+            image::ImageFormat::Png,
+        )
+        .unwrap();
         let path = h.file("cutout.png", &bytes);
         let before = SystemTime::now() - std::time::Duration::from_secs(1);
         let image = app.import_product_image(product.id, &path, true).unwrap();
         assert_eq!(image.picture.bytes(), bytes);
         assert_eq!(image.picture.format(), ImageFormat::Png);
         assert_eq!(image.kind, ProductImageKind::Photo);
-        assert!(image.cut_out(), "a photo with transparency is cut out");
+        assert!(
+            image.cut_out(),
+            "a photo with a see-through pixel is cut out"
+        );
+        // A file that declares transparency and will not be read has no
+        // see-through pixel anyone could show (#320): a card.
+        let broken = h.file("broken.png", &png(900, 1200, true, 1));
+        let broken = app.import_product_image(product.id, &broken, true).unwrap();
+        assert!(!broken.cut_out());
+        app.remove_product_image(product.id, broken.id).unwrap();
         assert!(image.confirmed_at >= before);
         assert_eq!(
             app.product_images(product.id).unwrap(),

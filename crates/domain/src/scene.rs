@@ -20,9 +20,10 @@ use std::time::{Duration, SystemTime};
 use crate::{
     AspectRatio, BackdropId, ClipModelRef, ComposedClip, ComposedShot, Composition,
     ContentLanguage, DrawnReference, FoundShot, Generation, GenerationId, Graphics, JobFailureKind,
-    KindChange, MediaAssetId, Narration, NarrationId, ProductImageId, ProductPictures, ProfileId,
-    RepositoryError, SceneKind, SceneKindError, SceneWords, ShotBackdropDrawing, ShotLook,
-    StoredComposition, StretchLimit, VideoLook, VideoProjectId, WorldItemId, spoken_words,
+    KindChange, MediaAssetId, Narration, NarrationId, ProductImage, ProductImageId, ProductLayout,
+    ProductPictures, ProfileId, RepositoryError, SceneKind, SceneKindError, SceneWords,
+    ShotBackdropDrawing, ShotLook, StoredComposition, StretchLimit, VideoLook, VideoProjectId,
+    WorldItemId, spoken_words,
 };
 
 uuid_id!(
@@ -1970,16 +1971,34 @@ impl Scene {
         self.shot.as_ref()
     }
 
+    /// The layout the image it shows is set in now (#320), `images`
+    /// being its product's as they are: what its look says for an image
+    /// of that kind, cut out or not. `None` when it shows no image, or
+    /// one that is not among `images`.
+    pub fn shot_layout(&self, images: &[ProductImage]) -> Option<ProductLayout> {
+        let shown = self.product_image?;
+        images
+            .iter()
+            .find(|image| image.id == shown)
+            .map(|image| self.look.layout_for(image.kind, image.cut_out()))
+    }
+
     /// Whether a composed scene still waits for its picture in `aspect`:
     /// it has none, or the one it has shows another image, was made for
-    /// another shape or in another look, or (an end card) shows another
-    /// design or none was set yet.
-    pub fn needs_shot(&self, aspect: AspectRatio) -> bool {
+    /// another shape or in another look, sets its image in another
+    /// layout than `images` (its product's, as they are now) call for,
+    /// or (an end card) shows another design or none was set yet. An
+    /// image that is not among `images` has no layout to compare: its
+    /// picture stands until it is.
+    pub fn needs_shot(&self, aspect: AspectRatio, images: &[ProductImage]) -> bool {
         self.shows_composed_shot()
             && !self.shot.as_ref().is_some_and(|shot| {
                 shot.image == self.product_image
                     && shot.aspect == aspect
                     && shot.look == Some(self.look)
+                    && self
+                        .shot_layout(images)
+                        .is_none_or(|layout| shot.layout == Some(layout))
                     && (!self.is_end_card() || (self.card.is_some() && shot.card == self.card))
             })
     }
@@ -3206,10 +3225,11 @@ impl ScenePlan {
     }
 
     /// Composed scenes that wait for their picture in `aspect`, which
-    /// Bardo makes for free.
-    pub fn missing_shots(&self, aspect: AspectRatio) -> Vec<usize> {
+    /// Bardo makes for free; `images` are the product's as they are now
+    /// ([`Scene::needs_shot`]).
+    pub fn missing_shots(&self, aspect: AspectRatio, images: &[ProductImage]) -> Vec<usize> {
         (0..self.scenes.len())
-            .filter(|&index| self.scenes[index].needs_shot(aspect))
+            .filter(|&index| self.scenes[index].needs_shot(aspect, images))
             .collect()
     }
 
@@ -5838,6 +5858,7 @@ mod tests {
             card: None,
             aspect: AspectRatio::Vertical,
             look: Some(ShotLook::default()),
+            layout: Some(ProductLayout::Card),
             tones: Vec::new(),
         }
     }
@@ -5942,7 +5963,7 @@ mod tests {
             .collect();
         assert_eq!(composed, [false, false, true]);
         assert_eq!(plan.missing_images(), [0, 1], "the others are drawn");
-        assert_eq!(plan.missing_shots(AspectRatio::Vertical), [2]);
+        assert_eq!(plan.missing_shots(AspectRatio::Vertical, &[]), [2]);
     }
 
     #[test]
@@ -6042,7 +6063,7 @@ mod tests {
             vec![kinded(0, "drawn", None), kinded(1, "product_shot", None)],
         );
         assert_eq!(plan.missing_images(), [0]);
-        assert_eq!(plan.missing_shots(AspectRatio::Vertical), [1]);
+        assert_eq!(plan.missing_shots(AspectRatio::Vertical, &[]), [1]);
         assert_eq!(plan.scenes()[1].picture(), None);
 
         let scene = plan.scene_mut(1, SystemTime::UNIX_EPOCH).unwrap();
@@ -6050,9 +6071,9 @@ mod tests {
         assert_eq!(scene.picture(), Some("shot-a.png"));
         assert!(!scene.can_animate());
         assert!(scene.files().any(|file| file == "shot-a.png"));
-        assert!(plan.missing_shots(AspectRatio::Vertical).is_empty());
+        assert!(plan.missing_shots(AspectRatio::Vertical, &[]).is_empty());
         assert_eq!(
-            plan.missing_shots(AspectRatio::Landscape),
+            plan.missing_shots(AspectRatio::Landscape, &[]),
             [1],
             "made for another shape"
         );
@@ -6100,7 +6121,7 @@ mod tests {
         assert_eq!(plan.set_shot_look(1, look, later), Ok(true));
         assert_eq!(plan.updated_at, later);
         assert_eq!(plan.scenes()[1].look(), look);
-        assert_eq!(plan.missing_shots(AspectRatio::Vertical), [1]);
+        assert_eq!(plan.missing_shots(AspectRatio::Vertical, &[]), [1]);
         assert_eq!(plan.scenes()[1].picture(), Some("shot-a.png"));
         assert_eq!(plan.set_shot_look(1, look, later), Ok(false));
         assert_eq!(
@@ -6117,11 +6138,83 @@ mod tests {
         old.look = None;
         let scene = plan.scene_mut(1, SystemTime::UNIX_EPOCH).unwrap();
         scene.add_shot(old);
-        assert!(scene.needs_shot(AspectRatio::Vertical));
+        assert!(scene.needs_shot(AspectRatio::Vertical, &[]));
         let mut new = shot(image_id, "shot-c.png");
         new.look = Some(look);
         scene.add_shot(new);
-        assert!(!scene.needs_shot(AspectRatio::Vertical));
+        assert!(!scene.needs_shot(AspectRatio::Vertical, &[]));
+    }
+
+    #[test]
+    fn a_picture_set_in_another_layout_than_its_image_calls_for_is_composed_again() {
+        use crate::{ProductImage, ProductImageKind, ProductPicture};
+        let n = narration(STORY, 0);
+        let photo = pictures(&[ProductImageKind::Photo]);
+        let image_id = photo.first().unwrap();
+        let mut plan = ad_plan(
+            &n,
+            &photo,
+            vec![kinded(0, "drawn", None), kinded(1, "product_shot", None)],
+        );
+        // A PNG header, RGBA: 800 x 800.
+        let mut bytes = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        bytes.extend(800u32.to_be_bytes());
+        bytes.extend(800u32.to_be_bytes());
+        bytes.extend([8, 6, 0, 0, 0]);
+        let image = |kind: ProductImageKind, see_through: bool| ProductImage {
+            id: image_id,
+            product: crate::ProductId::new(),
+            picture: ProductPicture::image(bytes.clone())
+                .unwrap()
+                .decided(see_through),
+            kind,
+            confirmed_at: SystemTime::UNIX_EPOCH,
+        };
+        let vertical = AspectRatio::Vertical;
+        let photo = [image(ProductImageKind::Photo, false)];
+        assert_eq!(
+            plan.scenes()[1].shot_layout(&photo),
+            Some(ProductLayout::Card)
+        );
+        assert_eq!(plan.scenes()[1].shot_layout(&[]), None);
+        assert_eq!(plan.scenes()[0].shot_layout(&photo), None, "shows no image");
+
+        // Composed as a card while the image was a photo.
+        plan.scene_mut(1, SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .add_shot(shot(image_id, "shot-a.png"));
+        assert!(plan.missing_shots(vertical, &photo).is_empty());
+
+        // Marked a screen: the same look now sets it in a device, so the
+        // picture is out of date, and is still shown meanwhile.
+        let screen = [image(ProductImageKind::Screen, false)];
+        assert_eq!(plan.missing_shots(vertical, &screen), [1]);
+        assert_eq!(plan.scenes()[1].picture(), Some("shot-a.png"));
+        let mut device = shot(image_id, "shot-b.png");
+        device.layout = Some(ProductLayout::Device);
+        plan.scene_mut(1, SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .add_shot(device);
+        assert!(plan.missing_shots(vertical, &screen).is_empty());
+        // Marked a photo again: out of date once more.
+        assert_eq!(plan.missing_shots(vertical, &photo), [1]);
+
+        // A photo found to be see-through stands cut out.
+        let cut_out = [image(ProductImageKind::Photo, true)];
+        assert_eq!(
+            plan.scenes()[1].shot_layout(&cut_out),
+            Some(ProductLayout::Cutout)
+        );
+        assert_eq!(plan.missing_shots(vertical, &cut_out), [1]);
+
+        // A picture made before layouts were recorded is composed again.
+        let mut old = shot(image_id, "shot-c.png");
+        old.layout = None;
+        let scene = plan.scene_mut(1, SystemTime::UNIX_EPOCH).unwrap();
+        scene.add_shot(old);
+        assert!(scene.needs_shot(vertical, &photo));
+        // An image that is gone has no layout to compare.
+        assert!(!scene.needs_shot(vertical, &[]));
     }
 
     #[test]
@@ -7177,6 +7270,7 @@ mod tests {
             card: None,
             aspect: AspectRatio::Vertical,
             look: Some(plan.scenes()[0].look()),
+            layout: Some(ProductLayout::Card),
             tones: Vec::new(),
         };
         assert_eq!(plan.scene_mut(0, now).unwrap().add_shot(shot), None);
@@ -7185,7 +7279,7 @@ mod tests {
                 .unwrap()
         );
         assert_eq!(plan.scenes()[0].picture(), None);
-        assert!(!plan.scenes()[0].needs_shot(AspectRatio::Vertical));
+        assert!(!plan.scenes()[0].needs_shot(AspectRatio::Vertical, &[]));
         assert!(
             plan.scenes()[0].files().any(|file| file == "shot.png"),
             "its product shot is kept, unused"

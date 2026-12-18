@@ -125,6 +125,20 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   e uma ficha que este Bardo não consegue ler é listada e fica de fora
   enquanto o briefing entra. Arquivos feitos antes continuam importando.
 
+- **As fotos de produto seguem o tipo da imagem e a transparência real
+  dela** (#320): marcar de novo a imagem de um produto como foto ou tela
+  agora deixa as imagens do anúncio que a mostram como **A compor**, o
+  cartão final também, e compor de novo, o que é grátis, apresenta a
+  imagem do jeito novo (uma tela dentro de um aparelho, uma foto como
+  cartão ou recortada). E uma foto só é **Recortada** quando pelo menos
+  um pixel dela é transparente: o Bardo lê os pixels uma vez, quando a
+  imagem entra, então uma foto salva com canal alfa e sem nada
+  transparente só recebe o cartão. As imagens que você já tem são lidas
+  uma vez na primeira vez que esta versão abre, e as imagens de anúncio
+  compostas antes dela ficam como **A compor** uma vez: componha de novo
+  antes de renderizar, porque o vídeo espera por um cartão final
+  desatualizado.
+
 ### Tarefas
 
 - **Uma tarefa que terminou não roda de novo** (#202): uma tarefa cujo

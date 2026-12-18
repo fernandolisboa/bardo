@@ -225,6 +225,8 @@ fn concept_values(product: &Product) -> TemplateValues {
 pub(crate) struct ProductConceptHandler {
     pub(crate) owner: ProfileId,
     pub(crate) products: Arc<dyn ProductRepository>,
+    /// Reads the drawing's pixels as it comes in (#320).
+    pub(crate) composer: Arc<dyn bardo_domain::ShotComposer>,
     pub(crate) text: Arc<dyn TextGenerator>,
     /// The picture model in force and the catalog that draws (#573).
     pub(crate) pictures: crate::pictures::PictureChoice,
@@ -448,7 +450,10 @@ impl ProductConceptHandler {
                 ));
             }
         };
-        Ok((picture, image.model))
+        Ok((
+            crate::products::looked_at(self.composer.as_ref(), picture),
+            image.model,
+        ))
     }
 
     fn fit(&self, bytes: &[u8], extension: &str) -> Result<ProductPicture, JobFailure> {

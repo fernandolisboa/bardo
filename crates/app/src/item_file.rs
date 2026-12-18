@@ -595,6 +595,9 @@ fn open_product(
                 .ok_or(ItemFileError::Invalid)?;
             let picture = ProductPicture::image(decode_bytes(&image.image)?)
                 .map_err(|_| ItemFileError::Invalid)?;
+            // What its pixels say is decided here, as for any picture
+            // that comes in (#320): the file carries none of it.
+            let picture = crate::products::looked_at(app.composer.as_ref(), picture);
             Ok((kind, picture))
         })
         .collect::<Result<Vec<_>, ItemFileError>>()?;

@@ -117,6 +117,18 @@ Bardo uses YouTube.
   stays confirmed, waiting still waits. A product whose sheet is being
   filled here is not imported with the file's sheet, and a sheet this Bardo cannot read is listed
   and left out while the brief comes in. Files made before still import.
+- **Product shots follow an image's kind and its real transparency**
+  (#320): marking a product's image again as a photo or a screen now
+  marks the ad pictures that show it **To compose**, the end card
+  included, and composing them again, which is free, sets the image the
+  new way (a screen in a device, a photo as a card or cut out). And a
+  photo is **Cut out** only when at least one of its pixels is
+  see-through: Bardo reads the pixels once, as the picture comes in, so a
+  photo saved with an alpha channel and nothing see-through is offered
+  only the card. Pictures you already have are read once the first time
+  this version starts, and ad pictures composed before it read **To
+  compose** once: compose them again before rendering, as a video waits
+  for an end card that is out of date.
 
 ### Jobs
 

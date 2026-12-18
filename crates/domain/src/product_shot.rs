@@ -327,6 +327,10 @@ pub trait ShotComposer: Send + Sync {
     /// no see-through pixel is a card.
     fn compose(&self, image: &[u8], recipe: &ShotRecipe<'_>) -> Result<ComposedPicture, ShotError>;
 
+    /// Whether any pixel of `image` (the file's bytes) is see-through
+    /// (#320): what makes a photo a cut-out, whatever the file declares.
+    fn see_through(&self, image: &[u8]) -> Result<bool, ShotError>;
+
     /// The picture of an end card (#281) as `recipe` says, without its
     /// text, which the media engine sets on it.
     fn compose_card(&self, recipe: &CardRecipe<'_>) -> Result<ComposedPicture, ShotError>;
