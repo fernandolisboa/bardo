@@ -485,6 +485,7 @@ declined = "The provider declined this request under its safety rules. Change wh
 media = "ffmpeg could not read or write a media file. Check the file named, then retry."
 missed = "The scheduled post's time passed without it, so nothing was posted. Choose what to do on the project's Publish stage."
 files = "A file couldn't be read or written. Check that the folder exists and the disk has room, then retry."
+folder_away = "The project's folder went away while this ran (a drive unplugged, a network share gone). Nothing was lost or drawn again: it goes on by itself once the folder is back."
 cut_short = "Bardo closed before it finished. Start it again."
 restored = "This was under way when the backup was made, so Bardo didn't resume it after the restore. Check the network: if the post isn't there, retry."
 checksum = "The installer doesn't match the checksum its release publishes, so Bardo didn't keep it. Try again; if it happens again, report it."
@@ -6108,7 +6109,7 @@ body = "Themes still to rank, ranked themes to approve or discard, and approved 
 
 [tour.overview.project]
 title = "The project"
-body = "The project's channels, what its work spent this month and the narrators its channels speak with by default."
+body = "The project's channels, what its work spent this month and the narrators its channels speak with by default. When the project's folder cannot be found, Overview says so first, with Locate… and, for a folder gone for good, Make a new folder here…."
 
 [tour.library]
 name = "Global library tour"
@@ -6130,12 +6131,23 @@ not_found = "Folder not found"
 not_found_hint = "Bardo can't find this project's folder at {folder}. Its jobs wait until you locate it: nothing is drawn again meanwhile."
 locate = "Locate…"
 locate_prompt = "Locate the project's folder"
+make_new = "Make a new folder here…"
+make_new_prompt = "Choose where the project's new folder goes"
+make_new_hint = "Gone for good (a dead drive, a backup restored without its media)? Make a new folder here… gives the project a new, empty folder: its jobs start again, and what its videos kept in the old folder is made again when you ask. If the old folder ever comes back, Locate… still takes it."
 show = "Show folder"
 
 [locate_error]
+no_answer = "The folder didn't answer in time (a slow or unreachable network share). Try again once it answers."
 not_a_project_folder = "This isn't a project folder: it has no bardo-project.json."
 other_project = "This folder belongs to another project."
 other_copy = "This folder belongs to another copy of Bardo or another profile."
+not_found = "This project no longer exists."
+not_saved = "Couldn't save the folder. Try again."
+
+[new_folder_error]
+not_lost = "This project's folder is there: there is nothing to replace."
+too_deep = "That place is too deep: files inside would pass the Windows path limit. Choose a shorter one."
+not_made = "Couldn't make the folder there. Check that the drive is plugged in and you can write to it."
 not_found = "This project no longer exists."
 not_saved = "Couldn't save the folder. Try again."
 

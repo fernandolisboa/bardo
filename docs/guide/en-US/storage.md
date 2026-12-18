@@ -43,4 +43,11 @@ While media moves, no other job starts and the [background agent](background-age
 
 When a project's folder cannot be found (it was moved or renamed, or its drive is not plugged in), the switcher and Overview mark the project **Folder not found**. Until you locate it, none of its jobs start, here or in the background agent: they wait on [Jobs](jobs.md), marked as waiting for the folder. Nothing is taken as missing meanwhile, so no portrait or image is drawn again. A scheduled post of that project waits too, and shows as [missed](missed-posts.md) if its time passes.
 
-**Locate…** asks for the folder. Bardo accepts only the folder whose `bardo-project.json` names this project; a folder of another project, or of another copy of Bardo, is refused. Plugging the drive back in is enough too: Bardo sees the folder again when you open the switcher.
+**Locate…** asks for the folder. Bardo accepts only the folder whose `bardo-project.json` names this project; a folder of another project, or of another copy of Bardo, is refused. Plugging the drive back in is enough too: Bardo reads the folders again in the background every few seconds, and at once when you open the switcher.
+
+Bardo never waits on a folder for long: each is given three seconds to answer, and one that does not (a network share that stopped responding) counts as not found until it answers again. A scene job that was already running when the folder went away (a drive unplugged mid-job) keeps every portrait and image it could not read, fails no scene and pays for nothing: it waits on Jobs, marked as waiting for the folder, and goes on by itself once the folder is back.
+
+<a id="new-folder"></a>
+## A folder gone for good
+
+When the folder will not come back (a dead drive, a backup restored on a new computer without its media), **Make a new folder here…** asks where and gives the project a new, empty folder there, named for the project, with a new `bardo-project.json`. Its jobs start again; what its videos kept in the old folder (images, clips, narration, renders) is missing, and is made again when you ask for it. Nothing else changes: the project keeps its channels, videos and records. If the old folder ever comes back, **Locate…** still takes it.

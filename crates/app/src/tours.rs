@@ -780,7 +780,7 @@ pub const OVERVIEW: Tour = {
     const CONTENT: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Overview,
-        version: 1,
+        version: 2,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "videos", control(Control::OverviewVideos))

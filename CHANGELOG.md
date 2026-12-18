@@ -141,6 +141,29 @@ Bardo uses YouTube.
   goes on from where it stopped, and a job the background agent took
   over stays the agent's.
 
+### Projects
+
+- **A new folder for a project whose folder is gone for good** (#348):
+  when a project's folder cannot be found, the switcher and Overview now
+  offer **Make a new folder here…** beside **Locate…**. It asks where,
+  and gives the project a new, empty folder there: its jobs start again,
+  and what its videos kept in the old folder is made again when you ask.
+  If the old folder comes back later, **Locate…** still takes it.
+- **A drive unplugged during a job loses nothing** (#348): a scene job
+  that finds a portrait missing because the project's folder went away
+  while it ran now keeps the portrait, fails no scene and pays for
+  nothing. The job waits on Jobs and goes on by itself once the folder
+  is back.
+- **A slow network folder never freezes Bardo** (#348): project folders
+  are read in the background, each given three seconds at most, and a
+  folder that does not answer counts as not found. Opening the switcher
+  or typing a new project's name no longer reads the disk on the
+  window's thread.
+- **Jobs follow a moved channel** (#348): a job retried after its
+  channel moved to another project waits for that project's folder, not
+  the old one's. A channel moved while media is being moved gets its own
+  move, queued right behind.
+
 ## 0.7.0
 
 ### Who does the AI work

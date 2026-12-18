@@ -568,6 +568,10 @@ pub enum JobFailureKind {
     /// Reading or writing files failed: a full disk, a folder gone, a
     /// backup file that is not whole. Retrying fails until that changes.
     Files,
+    /// The project's folder went away while the job ran (a drive
+    /// unplugged, a share gone, #348): nothing was let go or drawn again.
+    /// The job waits for the folder and goes on once it is back.
+    FolderAway,
     /// Bardo closed before the job finished, and the job does not resume
     /// (a restore): nothing changed, and the user starts it again.
     CutShort,
@@ -643,7 +647,7 @@ pub enum JobFailureKind {
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 32] = [
+    pub const ALL: [JobFailureKind; 33] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -676,6 +680,7 @@ impl JobFailureKind {
         JobFailureKind::GooglePlanLimit,
         JobFailureKind::GooglePlanCannotTake,
         JobFailureKind::GeminiCreditsUsedUp,
+        JobFailureKind::FolderAway,
     ];
 
     /// Stable name stored in the database.
@@ -695,6 +700,7 @@ impl JobFailureKind {
             JobFailureKind::Media => "media",
             JobFailureKind::Missed => "missed",
             JobFailureKind::Files => "files",
+            JobFailureKind::FolderAway => "folder_away",
             JobFailureKind::CutShort => "cut_short",
             JobFailureKind::Restored => "restored",
             JobFailureKind::Checksum => "checksum",
@@ -719,7 +725,11 @@ impl JobFailureKind {
     /// Whether another attempt may succeed, so the queue retries it.
     pub fn is_transient(self) -> bool {
         match self {
-            JobFailureKind::Simulated | JobFailureKind::ProviderUnavailable => true,
+            // A job whose folder went away waits for it (the folder gate)
+            // and goes on once it is back.
+            JobFailureKind::Simulated
+            | JobFailureKind::ProviderUnavailable
+            | JobFailureKind::FolderAway => true,
             JobFailureKind::Unexpected
             | JobFailureKind::MissingKey
             | JobFailureKind::KeyRejected

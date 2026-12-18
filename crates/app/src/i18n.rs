@@ -948,6 +948,11 @@ pub enum Text {
     WorldPictureOrigin(PictureOrigin),
     LocateFolder,
     LocateFolderPrompt,
+    /// *Make a new folder here…*, for a project whose folder is gone for
+    /// good (#348).
+    NewProjectFolder,
+    NewProjectFolderPrompt,
+    NewProjectFolderHint,
     ShowFolder,
     SettingsStorageTab,
     BaseFolderLabel,
@@ -961,6 +966,7 @@ pub enum Text {
     BaseFolderNotSaved,
     StorageMoveHint,
     LocateRefused(crate::LocateError),
+    NewFolderRefused(crate::NewFolderError),
     PackageExportBusy,
     PackageNotAPackage,
     PackageNewer,
@@ -6296,6 +6302,9 @@ impl Text {
             }
             Text::LocateFolder => "project_folder.locate",
             Text::LocateFolderPrompt => "project_folder.locate_prompt",
+            Text::NewProjectFolder => "project_folder.make_new",
+            Text::NewProjectFolderPrompt => "project_folder.make_new_prompt",
+            Text::NewProjectFolderHint => "project_folder.make_new_hint",
             Text::ShowFolder => "project_folder.show",
             Text::SettingsStorageTab => "settings.storage_tab",
             Text::BaseFolderLabel => "storage.base_folder",
@@ -6312,8 +6321,16 @@ impl Text {
                 crate::LocateError::NotAProjectFolder => "locate_error.not_a_project_folder",
                 crate::LocateError::OtherProject => "locate_error.other_project",
                 crate::LocateError::OtherCopy => "locate_error.other_copy",
+                crate::LocateError::NoAnswer => "locate_error.no_answer",
                 crate::LocateError::NotFound => "locate_error.not_found",
                 crate::LocateError::NotSaved => "locate_error.not_saved",
+            },
+            Text::NewFolderRefused(error) => match error {
+                crate::NewFolderError::NotLost => "new_folder_error.not_lost",
+                crate::NewFolderError::TooDeep => "new_folder_error.too_deep",
+                crate::NewFolderError::NotMade => "new_folder_error.not_made",
+                crate::NewFolderError::NotFound => "new_folder_error.not_found",
+                crate::NewFolderError::NotSaved => "new_folder_error.not_saved",
             },
             Text::PackageExportBusy => "package.export_busy",
             Text::PackageNotAPackage => "package.not_a_package",
@@ -11418,6 +11435,9 @@ mod tests {
             Text::CastFromWorld,
             Text::LocateFolder,
             Text::LocateFolderPrompt,
+            Text::NewProjectFolder,
+            Text::NewProjectFolderPrompt,
+            Text::NewProjectFolderHint,
             Text::ShowFolder,
             Text::SettingsStorageTab,
             Text::BaseFolderLabel,
@@ -12941,6 +12961,7 @@ mod tests {
             .map(Text::PermanentReasonText),
         );
         texts.extend(crate::LocateError::ALL.map(Text::LocateRefused));
+        texts.extend(crate::NewFolderError::ALL.map(Text::NewFolderRefused));
         texts.extend(PersonaFieldError::ALL.map(Text::PersonaFieldError));
         texts.extend(WorldItemFieldError::ALL.map(Text::WorldItemFieldError));
         texts.extend(PictureOrigin::ALL.map(Text::WorldPictureOrigin));

@@ -830,6 +830,23 @@ pub(crate) fn to_json(payload: &impl Serialize) -> String {
     serde_json::to_string(payload).expect("a scene payload serializes")
 }
 
+/// Ends a run whose project folder went away while it ran (#348): the job
+/// goes back to the queue, where the folder gate holds it until the folder
+/// is back, without using up an attempt. Run outside the queue, it fails
+/// as `FolderAway`.
+pub(crate) fn wait_for_folder(cx: &mut Option<&mut JobContext>) -> Result<(), JobFailure> {
+    match cx.as_mut() {
+        Some(cx) => {
+            cx.defer(SystemTime::now());
+            Ok(())
+        }
+        None => Err(JobFailure::new(
+            JobFailureKind::FolderAway,
+            "the project's folder cannot be reached".to_owned(),
+        )),
+    }
+}
+
 pub(crate) fn unexpected(error: impl std::fmt::Display) -> JobFailure {
     JobFailure::unexpected(error.to_string())
 }
@@ -1078,6 +1095,21 @@ pub(crate) struct SceneHandler {
     /// The world's characters (#337): a picked character's portrait comes
     /// from its picture for the video's look, and one drawn is kept there.
     pub(crate) world: crate::world::WorldBook,
+    /// Whether the video's project folder is there (#348): a file that
+    /// will not read is let go only when it is.
+    pub(crate) folders: Arc<crate::folders::FolderWatch>,
+}
+
+impl SceneHandler {
+    /// Whether the folder that holds the video's media is there now, read
+    /// from the disk within the limit. A loose video's folder is taken as
+    /// there: it is not a project's.
+    fn video_folder_reachable(&self, video: VideoProjectId) -> bool {
+        match self.folders.video_project(video) {
+            Some(project) => self.folders.reaches_now(project),
+            None => true,
+        }
+    }
 }
 
 impl JobHandler for SceneHandler {
@@ -1897,6 +1929,13 @@ impl SceneHandler {
                     Some(Err(NotAdded::NoRoom)) | None => without.push(missing_reference(cast)),
                 }
             }
+            // A portrait that will not read because the project's folder
+            // went away during the job (a drive unplugged) is not lost:
+            // nothing is failed, let go or drawn, and the job waits for the
+            // folder (#348).
+            if !unreadable.is_empty() && !self.video_folder_reachable(project) {
+                return wait_for_folder(&mut cx);
+            }
             if !without.is_empty() {
                 let people = without.join(" and ");
                 match waiting.iter_mut().find(|(names, _)| *names == people) {
@@ -2114,6 +2153,11 @@ impl SceneHandler {
                             references.images.len(),
                             &scene_image_prompt(&edit.prompt, &shown, &referenced, setting),
                         ),
+                        Some(Err(NotAdded::Unreadable))
+                            if !self.video_folder_reachable(project) =>
+                        {
+                            return wait_for_folder(&mut cx);
+                        }
                         Some(Err(why)) => {
                             failed.push(JobFailure::new(
                                 JobFailureKind::Files,
@@ -5227,6 +5271,71 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_folder_that_goes_away_mid_job_lets_no_portrait_go_and_the_job_waits_for_it() {
+        // The gate only stops jobs from starting (#348): a drive unplugged
+        // while a scene job runs makes the portrait read as missing. It is
+        // kept, nothing is failed or bought, and the job waits.
+        let h = Harness::new();
+        let disk = Arc::new(bardo_storage::MemoryProjectFolders::default());
+        let app = h.start_from(Repositories {
+            project_folders: Arc::clone(&disk) as _,
+            ..Repositories::shared_with_files(
+                h.process_db(),
+                Arc::clone(&h.secrets) as _,
+                Arc::clone(&h.files) as _,
+            )
+        });
+        let project = cast_project(&h, &app);
+        done(
+            &app,
+            app.generate_scene_images(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let owner = app.open_project().unwrap().unwrap().id;
+        let folder = app.project_folder(owner).unwrap();
+        let manifest = bardo_domain::ProjectFolders::manifest(&*disk, &folder).unwrap();
+        let plan = app.scenes(project.id).unwrap().plan.unwrap();
+        let portrait = plan.cast()[0].portrait().unwrap().clone();
+        let bytes = h.files.read(project.id, &portrait.file).unwrap();
+        // Unplugged with nothing having looked yet: the job starts.
+        disk.remove(&folder);
+        h.files.remove(project.id, &portrait.file).unwrap();
+        assert!(app.unreachable_projects().is_empty());
+
+        let asked = h.images.requests.lock().unwrap().len();
+        let id = app
+            .regenerate_scene_image(project.id, 0, BudgetConsent::Ask)
+            .unwrap();
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while !app.unreachable_projects().contains(&owner) {
+            assert!(std::time::Instant::now() < deadline, "the job never ran");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        std::thread::sleep(Duration::from_millis(100));
+        let job = app.jobs().into_iter().find(|j| j.id() == id).unwrap();
+        assert_eq!(job.state(), JobState::Queued, "back in the queue");
+        assert_eq!(job.failure(), None, "no attempt used up");
+        assert_eq!(job.attempts(), 0);
+        assert!(app.waits_for_folder(&job));
+        assert_eq!(h.images.requests.lock().unwrap().len(), asked, "unpaid");
+        let plan = app.scenes(project.id).unwrap().plan.unwrap();
+        assert_eq!(plan.cast()[0].portrait(), Some(&portrait), "not let go");
+        assert_eq!(plan.cast()[0].failure(), None);
+        assert_eq!(plan.scene(0).unwrap().failure(), None, "nothing failed");
+
+        // Plugged back in: the job goes on, with the portrait it had.
+        h.files.write(project.id, &portrait.file, &bytes).unwrap();
+        disk.put_manifest(&folder, manifest);
+        app.check_folders_now();
+        let job = done(&app, id);
+        assert_eq!(job.state(), JobState::Done);
+        let requests = h.images.requests.lock().unwrap()[asked..].to_vec();
+        assert_eq!(requests.len(), 1, "the scene only, not the portrait");
+        let plan = app.scenes(project.id).unwrap().plan.unwrap();
+        assert_eq!(plan.cast()[0].portrait(), Some(&portrait));
+    }
+
+    #[test]
     fn a_project_whose_folder_cannot_be_reached_lets_no_portrait_go_and_draws_nothing() {
         // ADR-0047 item 3 over ADR-0035: files in an unplugged folder would
         // read as missing, and a portrait that will not read is let go and
@@ -5256,7 +5365,7 @@ pub(crate) mod tests {
         // The drive is unplugged: the folder and its files are gone.
         disk.remove(&folder);
         h.files.remove(project.id, &portrait.file).unwrap();
-        app.check_folders();
+        app.check_folders_now();
 
         let asked = h.images.requests.lock().unwrap().len();
         let id = app
@@ -5274,7 +5383,7 @@ pub(crate) mod tests {
         // Plugged back in: the job runs, with the portrait it had.
         h.files.write(project.id, &portrait.file, &bytes).unwrap();
         disk.put_manifest(&folder, manifest);
-        app.check_folders();
+        app.check_folders_now();
         let job = done(&app, id);
         assert_eq!(job.state(), JobState::Done);
         let requests = h.images.requests.lock().unwrap()[asked..].to_vec();

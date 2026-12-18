@@ -98,7 +98,21 @@ pub struct ProjectSwitcher {
     archived: bool,
     /// The archive or delete dialog, while open.
     removal: Option<(Entity<RemovalPanel>, Subscription)>,
+    /// The folder the new project or import form shows.
+    preview: FolderPreview,
     _subscriptions: Vec<Subscription>,
+}
+
+/// The folder a new or imported project gets, as its form shows it: named
+/// away from the window's thread, since a name taken on the disk is read
+/// there (#348).
+#[derive(Default)]
+struct FolderPreview {
+    /// The name, place and id it was asked for.
+    asked: Option<(String, Option<PathBuf>, ProjectId)>,
+    /// The folder, once named.
+    shown: Option<PathBuf>,
+    reading: Option<Task<()>>,
 }
 
 impl EventEmitter<ProjectSwitched> for ProjectSwitcher {}
@@ -143,6 +157,7 @@ impl ProjectSwitcher {
             picking: None,
             archived: false,
             removal: None,
+            preview: FolderPreview::default(),
             _subscriptions: subscriptions,
         }
     }
@@ -377,14 +392,101 @@ impl ProjectSwitcher {
             window,
             cx,
             move |this, folder, _, cx| {
-                let located = this.bardo.update(cx, |bardo, cx| {
-                    let located = bardo.locate_project_folder(id, &folder);
-                    cx.notify();
-                    located
+                this.at_desk(cx, move |desk| {
+                    desk.locate(id, &folder).err().map(|error| error.message())
                 });
-                this.problem = located.err().map(|error| error.message());
             },
         );
+    }
+
+    /// Names the folder the open form shows, in the background, when its
+    /// name or place changed since.
+    fn want_folder_preview(&mut self, cx: &mut Context<Self>) {
+        let typed = |name: &Entity<InputState>, cx: &App| {
+            let typed = name.read(cx).value().trim().to_owned();
+            if typed.is_empty() {
+                "…".to_owned()
+            } else {
+                typed
+            }
+        };
+        let asked = match (&self.form, &self.import) {
+            (Some(form), _) => (typed(&form.name, cx), form.place.clone(), form.id),
+            (None, Some(form)) => (typed(&form.name, cx), form.place.clone(), form.id),
+            (None, None) => return,
+        };
+        // One name at a time: a share that hangs keeps one lookup waiting,
+        // not one per key typed. The next is asked once it answers.
+        if self.preview.asked.as_ref() == Some(&asked) || self.preview.reading.is_some() {
+            return;
+        }
+        let namer = self.bardo.read(cx).folder_namer(asked.1.as_deref());
+        let (name, id) = (asked.0.clone(), asked.2);
+        self.preview.asked = Some(asked.clone());
+        self.preview.reading = Some(cx.spawn(async move |this, cx| {
+            let folder = cx
+                .background_executor()
+                .spawn(async move { namer.name(&name, id) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if this.preview.asked.as_ref() == Some(&asked) {
+                    this.preview.shown = Some(folder);
+                }
+                this.preview.reading = None;
+                // What was typed meanwhile.
+                this.want_folder_preview(cx);
+                cx.notify();
+            });
+        }));
+    }
+
+    /// The folder the form shows: the last one named, while the next is.
+    fn preview_folder(&self) -> PathBuf {
+        self.preview
+            .shown
+            .clone()
+            .unwrap_or_else(|| PathBuf::from("…"))
+    }
+
+    /// Gives a project whose folder is gone for good a new, empty folder
+    /// where the user picks (#348).
+    fn make_new_folder(&mut self, id: ProjectId, window: &mut Window, cx: &mut Context<Self>) {
+        self.problem = None;
+        self.ask_folder(
+            Text::NewProjectFolderPrompt,
+            window,
+            cx,
+            move |this, place, _, cx| {
+                this.at_desk(cx, move |desk| {
+                    desk.make_new(id, &place).err().map(|error| error.message())
+                });
+            },
+        );
+    }
+
+    /// Locates or makes a project's folder in the background, since both
+    /// read the disk (#348), then shows what went wrong, if anything.
+    fn at_desk(
+        &mut self,
+        cx: &mut Context<Self>,
+        work: impl FnOnce(bardo_app::FolderDesk) -> Option<Text> + Send + 'static,
+    ) {
+        let desk = self.bardo.read(cx).folder_desk();
+        self.picking = Some(cx.spawn(async move |this, cx| {
+            let problem = cx
+                .background_executor()
+                .spawn(async move { work(desk) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.picking = None;
+                this.bardo.update(cx, |bardo, cx| {
+                    bardo.folders_changed();
+                    cx.notify();
+                });
+                this.problem = problem;
+                cx.notify();
+            });
+        }));
     }
 
     fn pick_color(&mut self, color: ProjectColor, cx: &mut Context<Self>) {
@@ -968,6 +1070,18 @@ impl ProjectSwitcher {
                                     },
                                 )),
                             )
+                            .child(
+                                kit::button(
+                                    "project-make-new-folder",
+                                    tr(bardo, Text::NewProjectFolder),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, window, cx| {
+                                        this.make_new_folder(id, window, cx);
+                                    },
+                                )),
+                            )
                         })
                         .when(!missing, |row| {
                             row.child(
@@ -981,6 +1095,14 @@ impl ProjectSwitcher {
                             )
                         }),
                 )
+                .when(missing, |part| {
+                    part.child(
+                        div()
+                            .text_caption()
+                            .text_color(look(cx).tokens.text2)
+                            .child(tr(bardo, Text::NewProjectFolderHint)),
+                    )
+                })
         });
         let open_name = open.and_then(|id| {
             bardo
@@ -1327,16 +1449,7 @@ impl ProjectSwitcher {
                 .child(tr(bardo, error))
                 .into_any_element()
         });
-        let typed = form.name.read(cx).value().to_string();
-        let folder = bardo.new_project_folder(
-            if typed.trim().is_empty() {
-                "…"
-            } else {
-                typed.trim()
-            },
-            form.id,
-            form.place.as_deref(),
-        );
+        let folder = self.preview_folder();
         let folder_field = kit::field(
             tr(bardo, Text::ProjectFolderLabel),
             None,
@@ -1452,16 +1565,7 @@ impl ProjectSwitcher {
                 .child(tr(bardo, error))
                 .into_any_element()
         });
-        let typed = form.name.read(cx).value().to_string();
-        let folder = bardo.new_project_folder(
-            if typed.trim().is_empty() {
-                "…"
-            } else {
-                typed.trim()
-            },
-            form.id,
-            form.place.as_deref(),
-        );
+        let folder = self.preview_folder();
         let swatches: Vec<AnyElement> = ProjectColor::ALL
             .into_iter()
             .map(|color| {
@@ -1684,7 +1788,12 @@ impl Render for ProjectSwitcher {
                 let _ = on_change.update(cx, |this, cx| this.set_open(open, window, cx));
             })
             .trigger(trigger)
-            .content(move |_, _, cx| this.update(cx, |this, cx| this.render_panel(cx)));
+            .content(move |_, _, cx| {
+                this.update(cx, |this, cx| {
+                    this.want_folder_preview(cx);
+                    this.render_panel(cx)
+                })
+            });
         kit::anchor(
             TourAnchor::Control(Control::OpenProject),
             h_flex()

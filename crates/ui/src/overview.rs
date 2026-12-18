@@ -95,14 +95,73 @@ impl OverviewScreen {
             let _ = this.update(cx, |this, cx| {
                 this.locating = None;
                 match picked {
-                    Some(Ok(folder)) => {
-                        let located = this.bardo.update(cx, |bardo, cx| {
-                            let located = bardo.locate_project_folder(project, &folder);
-                            cx.notify();
-                            located
-                        });
-                        this.locate_error = located.err().map(|error| error.message());
-                    }
+                    Some(Ok(folder)) => this.at_desk(cx, move |desk| {
+                        desk.locate(project, &folder)
+                            .err()
+                            .map(|error| error.message())
+                    }),
+                    Some(Err(())) => this.locate_error = Some(Text::FileDialogFailed),
+                    None => {}
+                }
+                cx.notify();
+            });
+        }));
+    }
+
+    /// Locates or makes the project's folder in the background, since both
+    /// read the disk (#348), then shows what went wrong, if anything.
+    fn at_desk(
+        &mut self,
+        cx: &mut Context<Self>,
+        work: impl FnOnce(bardo_app::FolderDesk) -> Option<Text> + Send + 'static,
+    ) {
+        let desk = self.bardo.read(cx).folder_desk();
+        self.locating = Some(cx.spawn(async move |this, cx| {
+            let problem = cx
+                .background_executor()
+                .spawn(async move { work(desk) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.locating = None;
+                this.bardo.update(cx, |bardo, cx| {
+                    bardo.folders_changed();
+                    cx.notify();
+                });
+                this.locate_error = problem;
+                cx.notify();
+            });
+        }));
+    }
+
+    /// Gives the open project, whose folder is gone for good, a new empty
+    /// folder where the user picks (#348).
+    fn make_new_folder(
+        &mut self,
+        project: bardo_app::bardo_domain::ProjectId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let asked = cx.prompt_for_paths(PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some(tr(self.bardo.read(cx), Text::NewProjectFolderPrompt)),
+        });
+        self.locate_error = None;
+        self.locating = Some(cx.spawn_in(window, async move |this, cx| {
+            let picked = match asked.await {
+                Ok(Ok(Some(paths))) => paths.into_iter().next().map(Ok),
+                Ok(Ok(None)) | Err(_) => None,
+                Ok(Err(_)) => Some(Err(())),
+            };
+            let _ = this.update(cx, |this, cx| {
+                this.locating = None;
+                match picked {
+                    Some(Ok(place)) => this.at_desk(cx, move |desk| {
+                        desk.make_new(project, &place)
+                            .err()
+                            .map(|error| error.message())
+                    }),
                     Some(Err(())) => this.locate_error = Some(Text::FileDialogFailed),
                     None => {}
                 }
@@ -112,7 +171,7 @@ impl OverviewScreen {
     }
 
     /// The open project's folder cannot be found: what that holds back,
-    /// and *Locate…*.
+    /// *Locate…* and *Make a new folder here…*.
     fn folder_notice(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
         let project = bardo.open_project().ok().flatten()?;
@@ -130,18 +189,39 @@ impl OverviewScreen {
                     cx,
                 ))
                 .child(
-                    h_flex().child(
-                        kit::button(
-                            "overview-locate",
-                            tr(bardo, Text::LocateFolder),
-                            kit::Rank::Secondary,
+                    h_flex()
+                        .gap_2()
+                        .flex_wrap()
+                        .child(
+                            kit::button(
+                                "overview-locate",
+                                tr(bardo, Text::LocateFolder),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
+                                    this.locate(id, window, cx);
+                                },
+                            )),
                         )
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| {
-                                this.locate(id, window, cx);
-                            },
-                        )),
-                    ),
+                        .child(
+                            kit::button(
+                                "overview-make-new-folder",
+                                tr(bardo, Text::NewProjectFolder),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
+                                    this.make_new_folder(id, window, cx);
+                                },
+                            )),
+                        ),
+                )
+                .child(
+                    div()
+                        .text_caption()
+                        .text_color(look(cx).tokens.text2)
+                        .child(tr(bardo, Text::NewProjectFolderHint)),
                 )
                 .children(
                     self.locate_error

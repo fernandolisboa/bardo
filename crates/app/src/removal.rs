@@ -1271,7 +1271,7 @@ mod tests {
         let (space, _, _) = filled(&s, "Space");
         let folder = space.folder.clone().unwrap();
         s.disk.remove(&folder);
-        s.app.check_folders();
+        s.app.check_folders_now();
         let preview = s.app.delete_preview(Removable::Project(space.id)).unwrap();
         assert_eq!(preview.folder, None);
         s.app

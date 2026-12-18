@@ -921,6 +921,19 @@ impl JobQueue {
         self.shared.wake.notify_all();
     }
 
+    /// What `wake` does, for whoever learns that a job may start now; it
+    /// does nothing once the queue is gone, and keeps no queue alive.
+    pub(crate) fn waker(&self) -> impl Fn() + Send + Sync + 'static {
+        let shared = Arc::downgrade(&self.shared);
+        move || {
+            if let Some(shared) = shared.upgrade() {
+                let _state = shared.state();
+                shared.changed();
+                shared.wake.notify_all();
+            }
+        }
+    }
+
     /// Every job, oldest first, as of now.
     pub(crate) fn jobs(&self) -> Vec<Job> {
         self.shared.state().jobs.clone()
