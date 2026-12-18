@@ -2570,8 +2570,18 @@ fn stretches_of_videos_join_into_one_silent_clip() {
     let make = |name: &str, size: &str, rate: u32, seconds: u32| {
         let path = dir.join(name);
         let status = std::process::Command::new(ffmpeg.ffmpeg_path())
-            .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i"])
-            .arg(format!("testsrc2=size={size}:rate={rate}:duration={seconds}"))
+            .args([
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+            ])
+            .arg(format!(
+                "testsrc2=size={size}:rate={rate}:duration={seconds}"
+            ))
             .args(["-f", "lavfi", "-i"])
             .arg(format!("sine=duration={seconds}"))
             .args(["-shortest", "-pix_fmt", "yuv420p", "-c:v", "mpeg4"])
@@ -2595,7 +2605,11 @@ fn stretches_of_videos_join_into_one_silent_clip() {
     };
     ffmpeg
         .join_video(
-            &[part(&base, 0.0, 2.0), part(&shot, 0.0, 3.0), part(&base, 5.0, 6.0)],
+            &[
+                part(&base, 0.0, 2.0),
+                part(&shot, 0.0, 3.0),
+                part(&base, 5.0, 6.0),
+            ],
             (640, 360),
             24,
             encoder,

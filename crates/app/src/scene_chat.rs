@@ -555,7 +555,11 @@ fn options_text(
                      This scene shows the product in use: a change to how things look is made \
                      in the image chat, where the new image is checked against the product, \
                      not here. Offer only `new_clip`{}, or ask a question that says so.{guide}",
-                    if guide.is_empty() { "" } else { " or `change_guide`" }
+                    if guide.is_empty() {
+                        ""
+                    } else {
+                        " or `change_guide`"
+                    }
                 );
             }
             let edit_clip = prices.edit_clip.as_ref().map(|price| {
@@ -1268,8 +1272,7 @@ impl Bardo {
                 &prices,
                 reference,
                 scene_shows_product,
-                plan.scene(index)
-                    .is_ok_and(|scene| scene.clip().is_some()),
+                plan.scene(index).is_ok_and(|scene| scene.clip().is_some()),
             ),
         );
         values.insert(
@@ -1378,16 +1381,13 @@ impl Bardo {
                 // review is not applied twice, and none is applied over a
                 // new image or clip waiting for review: it would be thrown
                 // away.
-                let applies = message
-                    .proposal()
-                    .is_some_and(|proposal| {
-                        (0..proposal.options().len()).any(|option| {
-                            message
-                                .option_with_guide(option, image, clip, fingerprint.as_deref())
-                                .is_ok()
-                        })
+                let applies = message.proposal().is_some_and(|proposal| {
+                    (0..proposal.options().len()).any(|option| {
+                        message
+                            .option_with_guide(option, image, clip, fingerprint.as_deref())
+                            .is_ok()
                     })
-                    && !pending
+                }) && !pending
                     && !matches!(
                         applied,
                         Some(
@@ -1464,7 +1464,9 @@ impl Bardo {
         let (clip, guide) = match target {
             ChatTarget::Image => (None, None),
             ChatTarget::Clip => {
-                let guide = scene.motion_guide().map(bardo_domain::SceneGuide::fingerprint);
+                let guide = scene
+                    .motion_guide()
+                    .map(bardo_domain::SceneGuide::fingerprint);
                 if scene.clip().is_none() && guide.is_none() {
                     return Err(SceneChatError::NoClip);
                 }

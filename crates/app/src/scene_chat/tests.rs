@@ -1182,7 +1182,10 @@ fn the_chat_changes_a_guide_before_any_clip_and_the_change_waits_for_approval() 
     let request = h.text.requests().last().unwrap().clone();
     assert!(request.prompt.contains("`change_guide`"));
     assert!(request.prompt.contains("no clip yet"));
-    assert!(!request.prompt.contains("`new_clip` ("), "no clip to make anew");
+    assert!(
+        !request.prompt.contains("`new_clip` ("),
+        "no clip to make anew"
+    );
     assert!(request.prompt.contains("- Close (2.0-4.0 s)"));
     assert_eq!(request.images.len(), 2, "the image and the contact sheet");
     assert_eq!(request.images[1].format, ImageFormat::Png);
@@ -1230,7 +1233,12 @@ fn a_reply_about_a_clip_without_a_guide_offers_no_guide_change() {
     let h = Harness::new();
     let app = h.start();
     let (project, _) = animated_project(&h, &app);
-    assert!(app.scene_chat(project.id, 2).unwrap().guide_estimate.is_none());
+    assert!(
+        app.scene_chat(project.id, 2)
+            .unwrap()
+            .guide_estimate
+            .is_none()
+    );
     ask_clip(&h, &app, project.id, guide_answer());
     let request = h.text.requests().last().unwrap().clone();
     assert!(!request.prompt.contains("`change_guide`"));

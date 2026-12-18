@@ -404,7 +404,11 @@ pub struct ShotFix {
 
 /// The shots of `guide` and whether each can replace its part of `clip`
 /// with a clip made by `model`; empty when the guide will not read.
-pub fn shot_fixes(guide: &SceneGuide, clip: Option<&crate::SceneClip>, model: ShotModel) -> Vec<ShotFix> {
+pub fn shot_fixes(
+    guide: &SceneGuide,
+    clip: Option<&crate::SceneClip>,
+    model: ShotModel,
+) -> Vec<ShotFix> {
     let Ok(read) = MotionGuide::parse(&guide.guide) else {
         return Vec::new();
     };
@@ -431,7 +435,10 @@ pub fn shot_fixes(guide: &SceneGuide, clip: Option<&crate::SceneClip>, model: Sh
         .map(|span| {
             let refused = whole.or_else(|| {
                 let recorded = clip.map_or(0, |clip| clip.recorded().as_millis() as u64);
-                if model.videos.is_some_and(|limits| !limits.takes(span.length_ms())) {
+                if model
+                    .videos
+                    .is_some_and(|limits| !limits.takes(span.length_ms()))
+                {
                     Some(ShotFixRefused::Length)
                 } else if span.to_ms > recorded {
                     Some(ShotFixRefused::PastClip)
@@ -442,6 +449,17 @@ pub fn shot_fixes(guide: &SceneGuide, clip: Option<&crate::SceneClip>, model: Sh
             ShotFix { span, refused }
         })
         .collect()
+}
+
+/// What a shot fix's prompt says before the scene's motion prompt
+/// (#645): it is one shot of the scene, going on from the first frame.
+pub const SHOT_FIX_PROMPT: &str = "This clip is one shot of a longer scene and replaces only that \
+shot: continue from the first frame given, with no cut, fade or flash, framed and timed as the \
+motion guide shows. The shot:";
+
+/// The prompt of a shot fix of the shot `name`, moved by `motion`.
+pub fn shot_fix_prompt(name: &str, motion: &str) -> String {
+    format!("{SHOT_FIX_PROMPT} {}. {}", name.trim(), motion.trim())
 }
 
 /// What a fixed shot's clip says it is (provenance): the shot, where it

@@ -278,6 +278,42 @@ pub(crate) struct ClipOrder {
     /// model or upscaler.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) priced_as: Option<String>,
+    /// A shot of the scene's motion guide fixed on its own (#645): a clip
+    /// of the shot's length, from the scene's clip's frame where the shot
+    /// starts and with the shot cut out of the guide, spliced into the
+    /// scene's clip in place of the shot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) shot: Option<ShotOrder>,
+}
+
+/// What a shot fix replaces, fixed when it is asked for (#645).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct ShotOrder {
+    /// The generation of the scene's clip it goes into: the scene's clip
+    /// then. Once the scene has another clip, there is nothing to fix.
+    pub(crate) clip: String,
+    /// The fingerprint of the guide it was cut from: once the scene's
+    /// guide changed, the shot is not sent.
+    pub(crate) guide: String,
+    pub(crate) index: usize,
+    pub(crate) name: String,
+    pub(crate) from_ms: u64,
+    pub(crate) to_ms: u64,
+}
+
+impl ShotOrder {
+    fn span(&self) -> bardo_domain::GuideShotSpan {
+        bardo_domain::GuideShotSpan {
+            index: self.index,
+            name: self.name.clone(),
+            from_ms: self.from_ms,
+            to_ms: self.to_ms,
+        }
+    }
+
+    fn length(&self) -> std::time::Duration {
+        std::time::Duration::from_millis(self.to_ms.saturating_sub(self.from_ms))
+    }
 }
 
 /// What a clip edit changes, fixed when it is applied (its price was
@@ -325,9 +361,26 @@ impl ClipOrder {
             Some(motion) => scene.clip_prompt_with(motion),
             None => scene.clip_prompt(),
         };
-        match self.follows {
-            true => bardo_domain::follow_on_prompt(&prompt, self.ends_on_image),
-            false => prompt,
+        match (&self.shot, self.follows) {
+            (Some(shot), _) => bardo_domain::shot_fix_prompt(&shot.name, &prompt),
+            (None, true) => bardo_domain::follow_on_prompt(&prompt, self.ends_on_image),
+            (None, false) => prompt,
+        }
+    }
+
+    /// How long its clip covers: the shot of a shot fix (#645), else the
+    /// scene.
+    fn covers(&self, scene: &Scene) -> std::time::Duration {
+        self.shot
+            .as_ref()
+            .map_or_else(|| scene.duration(), ShotOrder::length)
+    }
+
+    /// How far it may stretch: a shot fix plays at its own speed.
+    fn stretch(&self, job: Option<StretchLimit>) -> Option<StretchLimit> {
+        match self.shot {
+            Some(_) => None,
+            None => job,
         }
     }
 }
@@ -1585,6 +1638,9 @@ impl ClipRequests for ClipJob<'_> {
         let Some(mut plan) = self.saved_plan()? else {
             return Ok(());
         };
+        if let Some(shot) = &order.shot {
+            return self.save_shot_fix(order, shot, provider, &run, plan, bytes);
+        }
         // A draft keeps what its final needs (#604): the provider's id of
         // its work and how its model makes the final.
         let draft = match (order.draft, &run.request) {
@@ -1705,6 +1761,77 @@ impl ClipRequests for ClipJob<'_> {
             }
         }
         // Once more, in case storage refused the record at acceptance.
+        self.record(order)
+    }
+}
+
+impl ClipJob<'_> {
+    /// Saves a shot fix (#645): the scene's clip it was asked for, with
+    /// the shot replaced by the new clip, waits for review beside it as
+    /// every new clip does. Once the scene has another clip, the new clip
+    /// has nothing to go into and is not kept.
+    fn save_shot_fix(
+        &mut self,
+        order: &ClipOrder,
+        shot: &ShotOrder,
+        provider: Provider,
+        run: &ClipRun,
+        mut plan: ScenePlan,
+        bytes: &[u8],
+    ) -> Result<(), JobFailure> {
+        let scene = plan.scene(order.scene).map_err(unexpected)?;
+        let Some(base) = scene
+            .clip()
+            .filter(|clip| clip.generation.id.to_string() == shot.clip)
+            .cloned()
+        else {
+            for name in run.frames() {
+                self.remove_frame(&name);
+            }
+            return self.record(order);
+        };
+        let generation = GenerationId::new();
+        let file = clip_file(generation);
+        self.splice_shot(&base, shot, bytes, &file)?;
+        let clip = SceneClip {
+            draft: None,
+            follows: base.follows.clone(),
+            file: file.clone(),
+            seconds: base.seconds,
+            stretch: base.stretch,
+            source_image: base.source_image,
+            generation: Generation {
+                id: generation,
+                owner: self.handler.owner,
+                project: self.project,
+                provider,
+                model: order.priced_as().to_owned(),
+                template: plan.generation.template,
+                instructions: with_notes(
+                    bardo_domain::shot_fix_instructions(&shot.span(), &base.file, run.seconds),
+                    &run.reference_notes(),
+                ),
+                prompt: run.request_prompt(),
+                output: file.clone(),
+                usage: TokenUsage::default(),
+                generated_at: SystemTime::now(),
+                job: Some(self.job),
+            },
+        };
+        let pushed = plan
+            .scene_mut(order.scene, SystemTime::now())
+            .map_err(unexpected)?
+            .add_clip(clip);
+        self.handler
+            .plans
+            .save_scene(&plan, order.scene)
+            .map_err(unexpected)?;
+        if let Some(pushed) = pushed {
+            crate::proxies::remove_media(self.handler.files.as_ref(), self.project, &pushed.file);
+        }
+        for name in run.frames() {
+            self.remove_frame(&name);
+        }
         self.record(order)
     }
 }
@@ -2074,9 +2201,41 @@ impl ClipJob<'_> {
         // over again, so what is sent is the scene as it is now.
         // A follow-on starts from the scene before as it is now: once it
         // ends on another frame, what was handed over is handed over again.
-        let start = match order.follows {
-            false => None,
-            true => match plan.follow_on_from(order.scene) {
+        // A shot fix (#645) starts from the scene's clip where the shot
+        // starts, the clip it was asked for, cut from the guide it was
+        // asked from.
+        if let Some(shot) = &order.shot
+            && !unanswered
+        {
+            let guide = scene
+                .motion_guide()
+                .map(bardo_domain::SceneGuide::fingerprint);
+            let clip = scene.clip().map(|clip| clip.generation.id.to_string());
+            let changed = match (
+                clip.as_deref() == Some(&shot.clip),
+                guide.as_deref() == Some(&shot.guide),
+            ) {
+                (false, _) => Some("the scene's clip changed since the shot fix was asked for"),
+                (true, false) => {
+                    Some("the scene's motion guide changed since the shot fix was asked for")
+                }
+                (true, true) => None,
+            };
+            if let Some(why) = changed {
+                let failure = ProviderFailure::new(ProviderFailureKind::NotAllowed, why);
+                return self.scene_failed(order, failure, cx);
+            }
+        }
+        let start = match (order.follows, &order.shot) {
+            (_, Some(shot)) => scene
+                .clip()
+                .filter(|clip| clip.generation.id.to_string() == shot.clip)
+                .map(|clip| FrameSource::Video {
+                    file: clip.file.clone(),
+                    at: std::time::Duration::from_millis(shot.from_ms),
+                }),
+            (false, None) => None,
+            (true, None) => match plan.follow_on_from(order.scene) {
                 Some(start) => Some(start),
                 None if !unanswered => {
                     let failure = ProviderFailure::new(
@@ -2088,12 +2247,12 @@ impl ClipJob<'_> {
                 None => None,
             },
         };
-        let stretch = self.stretch;
+        let stretch = order.stretch(self.stretch);
         let length = generator
             .models()
             .into_iter()
             .find(|model| model.id.model() == order.model)
-            .map(|model| model.durations.fit(scene.duration(), stretch));
+            .map(|model| model.durations.fit(order.covers(scene), stretch));
         let image = scene.image().map(|image| image.generation.id.to_string());
         if let Some(run) = self.run_of(order.scene)
             && run.sent_at.is_none()
@@ -2589,21 +2748,29 @@ impl ClipJob<'_> {
         // The scene's approved motion guide (#625), for a model that takes
         // reference videos.
         let exact_frames = start.is_some() || last.is_some();
-        let (guide, guide_left) =
-            match self.stage_guide(scene, &model, exact_frames, generator, key) {
-                Ok(staged) => staged,
-                Err(failure) => {
-                    read.iter().for_each(|name| self.remove_frame(name));
-                    return self.submit_failed(order, failure, cx).map(Err);
-                }
-            };
+        let (guide, guide_left) = match self.stage_guide(
+            scene,
+            &model,
+            exact_frames,
+            order.shot.as_ref(),
+            generator,
+            key,
+        ) {
+            Ok(staged) => staged,
+            Err(failure) => {
+                read.iter().for_each(|name| self.remove_frame(name));
+                return self.submit_failed(order, failure, cx).map(Err);
+            }
+        };
         if guide.is_some() && model.references.is_some_and(|limits| !limits.with_frames) {
             // A model that takes references only without frames opens on
             // the scene's picture given as the first one.
             opens_as_reference = true;
         }
         let prompt = order.prompt(scene);
-        let ClipLength { seconds, stretch } = model.durations.fit(scene.duration(), self.stretch);
+        let ClipLength { seconds, stretch } = model
+            .durations
+            .fit(order.covers(scene), order.stretch(self.stretch));
         let stretch_percent = stretch.map_or(0, StretchLimit::percent);
         let source_image = image.generation.id.to_string();
         let follows = start.map(FollowStart::from);
@@ -2790,6 +2957,7 @@ impl ClipJob<'_> {
         scene: &Scene,
         model: &ClipModel,
         exact_frames: bool,
+        shot: Option<&ShotOrder>,
         generator: &Arc<dyn ClipGenerator>,
         key: &mut ApiKey,
     ) -> Result<(Option<StagedGuide>, Option<String>), ProviderFailure> {
@@ -2807,10 +2975,16 @@ impl ClipJob<'_> {
         if exact_frames && model.references.is_some_and(|limits| !limits.with_frames) {
             return left(GuideLeftOut::ExactFrames);
         }
-        if !limits.takes(guide.length_ms) {
+        // A shot fix (#645) sends its shot only, cut out of the guide.
+        let length_ms = shot.map_or(guide.length_ms, |shot| shot.to_ms - shot.from_ms);
+        if !limits.takes(length_ms) {
             return left(GuideLeftOut::Length);
         }
-        let Ok(bytes) = self.handler.files.read(self.project, &guide.file) else {
+        let bytes = match shot {
+            None => self.handler.files.read(self.project, &guide.file).ok(),
+            Some(shot) => self.guide_shot(guide, shot),
+        };
+        let Some(bytes) = bytes else {
             return left(GuideLeftOut::Unreadable);
         };
         let video = bardo_domain::ClipVideo { bytes };
@@ -2825,6 +2999,106 @@ impl ClipJob<'_> {
             }),
             None,
         ))
+    }
+
+    /// `shot` of the scene's `guide` as an MP4 of its own (#645): the
+    /// guide's frames of the shot, cut out on this computer, for free.
+    /// `None` when the guide or its file will not read.
+    fn guide_shot(&self, guide: &bardo_domain::SceneGuide, shot: &ShotOrder) -> Option<Vec<u8>> {
+        let read = bardo_domain::MotionGuide::parse(&guide.guide).ok()?;
+        let shape = bardo_domain::FrameShape::ALL
+            .into_iter()
+            .find(|shape| shape.code() == guide.shape)?;
+        let folder = tempfile::Builder::new()
+            .prefix("bardo-guide-shot-")
+            .tempdir()
+            .ok()?;
+        let destination = folder.path().join("shot.mp4");
+        let media = self.handler.media.as_ref();
+        let encoder = media.encoders().ok()?.for_drawn_clips().ok()?;
+        let part = bardo_media::ffmpeg::VideoPart {
+            path: self.handler.files.path(self.project, &guide.file),
+            from: std::time::Duration::from_millis(shot.from_ms),
+            to: std::time::Duration::from_millis(shot.to_ms),
+        };
+        media
+            .join_video(
+                &[part],
+                shape.size(),
+                read.scene().fps,
+                encoder,
+                &destination,
+                &(),
+            )
+            .inspect_err(|error| tracing::debug!("the guide's shot will not cut: {error}"))
+            .ok()?;
+        std::fs::read(&destination).ok()
+    }
+
+    /// The scene's clip with `shot` replaced by the new clip `bytes`
+    /// (#645): its stretches before and after the shot and the new clip's
+    /// first stretch of the shot's length, joined at the clip's size and
+    /// frame rate into `file` of the project folder.
+    fn splice_shot(
+        &self,
+        base: &SceneClip,
+        shot: &ShotOrder,
+        bytes: &[u8],
+        file: &str,
+    ) -> Result<(), JobFailure> {
+        let files = &self.handler.files;
+        let media = self.handler.media.as_ref();
+        let failed = |error: String| JobFailure::new(JobFailureKind::Media, error);
+        let base_path = files.path(self.project, &base.file);
+        let info = media.probe(&base_path).map_err(|e| failed(e.to_string()))?;
+        let video = info
+            .video
+            .ok_or_else(|| failed("the scene's clip has no picture".to_owned()))?;
+        let (num, den) = video.frame_rate;
+        let fps = match den {
+            0 => 24,
+            den => u32::try_from((u64::from(num) + u64::from(den) / 2) / u64::from(den))
+                .unwrap_or(24)
+                .clamp(1, 120),
+        };
+        let folder = tempfile::Builder::new()
+            .prefix("bardo-shot-fix-")
+            .tempdir()
+            .map_err(|e| JobFailure::new(JobFailureKind::Files, e.to_string()))?;
+        let new = folder.path().join("shot.mp4");
+        std::fs::write(&new, bytes)
+            .map_err(|e| JobFailure::new(JobFailureKind::Files, e.to_string()))?;
+        let joined = folder.path().join("joined.mp4");
+        let from = std::time::Duration::from_millis(shot.from_ms);
+        let to = std::time::Duration::from_millis(shot.to_ms);
+        let part = |path: &Path, from, to| bardo_media::ffmpeg::VideoPart {
+            path: path.to_path_buf(),
+            from,
+            to,
+        };
+        let encoder = media
+            .encoders()
+            .and_then(|encoders| encoders.for_drawn_clips())
+            .map_err(|e| failed(e.to_string()))?;
+        media
+            .join_video(
+                &[
+                    part(&base_path, std::time::Duration::ZERO, from),
+                    part(&new, std::time::Duration::ZERO, to - from),
+                    part(&base_path, to, info.duration.max(to)),
+                ],
+                (video.width & !1, video.height & !1),
+                fps,
+                encoder,
+                &joined,
+                &(),
+            )
+            .map_err(|e| failed(format!("the shot could not be spliced into the clip: {e}")))?;
+        let spliced = std::fs::read(&joined)
+            .map_err(|e| JobFailure::new(JobFailureKind::Files, e.to_string()))?;
+        files
+            .write(self.project, file, &spliced)
+            .map_err(unexpected)
     }
 
     /// A follow-on's frame could not be read (#446): the scene fails, the
@@ -3575,6 +3849,7 @@ impl Bardo {
             draft: false,
             finish: Some(clip.generation.id.to_string()),
             priced_as: Some(call.model.to_string()),
+            shot: None,
         };
         let payload = ClipsPayload {
             project: plan.project.to_string(),
@@ -3692,6 +3967,85 @@ impl Bardo {
         editing.takes(video.width, video.height, info.duration)
     }
 
+    /// Starts a job that replaces shot `shot` of scene `index`'s motion
+    /// guide in the scene's clip (#645): a clip of the shot's length, from
+    /// the clip's frame where the shot starts, made by the scene's model
+    /// with the shot cut out of the guide, spliced in place of the shot.
+    /// The spliced clip waits for review beside the current one. Past the
+    /// provider's budget it needs `consent`.
+    pub fn fix_scene_shot(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        shot: usize,
+        consent: BudgetConsent,
+    ) -> Result<JobId, SceneError> {
+        let (plan, view) = self.clips_of(project)?;
+        let scene = plan.scene(index)?;
+        if !scene.product_checked() {
+            return Err(SceneError::ProductUnchecked);
+        }
+        if view.scenes[index].is_busy() || scene.pending_clip().is_some() {
+            return Err(SceneError::Busy);
+        }
+        let shots = self
+            .shot_fix_views(&plan, &view, index)
+            .map_err(|_| SceneError::ShotNotFixable)?;
+        let fix = shots
+            .into_iter()
+            .find(|view| view.fix.span.index == shot)
+            .filter(|view| view.fix.refused.is_none())
+            .ok_or(SceneError::ShotNotFixable)?
+            .fix;
+        let (Some(model), Some(clip), Some(guide)) = (
+            view.scenes[index].model.as_ref(),
+            scene.clip(),
+            scene.motion_guide(),
+        ) else {
+            return Err(SceneError::ShotNotFixable);
+        };
+        let call = shot_call(model, fix.span.length_ms());
+        self.require_key(call.provider)?;
+        self.check_video_budget(project, std::slice::from_ref(&call), consent)?
+            .map_err(SceneError::OverBudget)?;
+        let order = ClipOrder {
+            scene: index,
+            provider: model.id.provider().code().to_owned(),
+            model: model.id.model().to_owned(),
+            had: Some(
+                scene
+                    .clip()
+                    .into_iter()
+                    .chain(scene.pending_clip())
+                    .map(|clip| clip.generation.id.to_string())
+                    .collect(),
+            ),
+            motion: None,
+            edit: None,
+            follows: false,
+            ends_on_image: false,
+            draft: false,
+            finish: None,
+            priced_as: None,
+            shot: Some(ShotOrder {
+                clip: clip.generation.id.to_string(),
+                guide: guide.fingerprint(),
+                index: fix.span.index,
+                name: fix.span.name.clone(),
+                from_ms: fix.span.from_ms,
+                to_ms: fix.span.to_ms,
+            }),
+        };
+        let payload = ClipsPayload {
+            project: plan.project.to_string(),
+            plan: plan.id.to_string(),
+            scenes: vec![order],
+            stretch_percent: 0,
+        };
+        let job = Job::new(self.profile.id, JobKind::SceneClips, to_json(&payload));
+        Ok(self.jobs.enqueue(job)?)
+    }
+
     /// Starts a job that edits scene `index`'s clip as `instruction` says
     /// (#370), with the provider that edits clips. The edited clip waits
     /// for review beside the current one; the scene's image stays. Past
@@ -3741,6 +4095,7 @@ impl Bardo {
             draft: false,
             finish: None,
             priced_as: None,
+            shot: None,
         };
         let payload = ClipsPayload {
             project: plan.project.to_string(),
@@ -3834,6 +4189,7 @@ impl Bardo {
                 draft: tier.is_some(),
                 finish: None,
                 priced_as: tier.map(|tier| tier.model.model().to_owned()),
+                shot: None,
             });
         }
         self.check_video_budget(plan.project, &clip_calls(views, &scenes, full), consent)?
@@ -4065,6 +4421,17 @@ fn clip_calls(views: &[SceneClipView], scenes: &[usize], full: bool) -> Vec<Plan
             Some(call.with_video_seconds(view.seconds?))
         })
         .collect()
+}
+
+/// The paid call of a shot fix's clip (#645): `model` at its own
+/// resolution, as long as its shortest length that holds the shot.
+pub(crate) fn shot_call(model: &ClipModel, shot_ms: u64) -> PlannedCall {
+    let length = model
+        .durations
+        .fit(std::time::Duration::from_millis(shot_ms), None);
+    PlannedCall::new(model.id.provider(), CostPurpose::SceneClip, 1)
+        .with_model(model.id.model())
+        .with_video_seconds(length.seconds)
 }
 
 /// The finals the drafts among `scenes` will need once approved (#617):
@@ -8254,6 +8621,165 @@ mod tests {
             scene.approve_motion_guide();
         }
         h.db.save_scene(&plan, 0).unwrap();
+    }
+
+    /// Scene 0 animated and its clip used, the clips reading as 1280 ×
+    /// 720 at 24 fps, and an approved guide of two shots that splits the
+    /// clip at 2 s (#645). Returns the clip.
+    fn shot_fix_ready(h: &Harness, app: &Bardo, project: &VideoProject) -> SceneClip {
+        use bardo_media::ffmpeg::{MediaInfo, VideoStream};
+        done(
+            app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let plan = app.accept_scene_clip(project.id, 0).unwrap();
+        let clip = plan.scenes()[0].clip().unwrap().clone();
+        h.media.probes.lock().unwrap().insert(
+            String::from_utf8_lossy(crate::testing::CLIP).into_owned(),
+            MediaInfo {
+                duration: clip.recorded(),
+                video: Some(VideoStream {
+                    codec: "h264".into(),
+                    width: 1280,
+                    height: 720,
+                    frame_rate: (24, 1),
+                }),
+                audio: None,
+            },
+        );
+        *h.clips.video_references.lock().unwrap() = Some(bardo_domain::VideoReferenceLimits {
+            shortest_ms: 1000,
+            longest_ms: 600_000,
+        });
+        let rest = (clip.recorded().as_millis() as u32 - 2000) * 24 / 1000;
+        let shot = |name: &str, frames: u32| {
+            serde_json::json!({"name": name, "frames": frames,
+                "camera": [{"at": 0, "position": [0, 1.6, 6], "target": [0, 1, 0], "lens": 35}]})
+        };
+        let guide = serde_json::json!({
+            "format": "bardo.motion-guide/1",
+            "fps": 24,
+            "shots": [shot("Wide", 48), shot("Close on the chef", rest)],
+        })
+        .to_string();
+        h.files.write(project.id, "guide-0.mp4", b"guide").unwrap();
+        let mut plan = plan_of(app, project);
+        let scene = plan.scene_mut(0, std::time::SystemTime::now()).unwrap();
+        scene.set_motion_guide(bardo_domain::SceneGuide {
+            guide: bardo_domain::MotionGuide::parse(&guide).unwrap().to_json(),
+            renderer: "rust".into(),
+            device: "cpu".into(),
+            file: "guide-0.mp4".into(),
+            sheet: "guide-0-sheet.png".into(),
+            check: String::new(),
+            shape: "16:9".into(),
+            length_ms: scene.duration().as_millis() as u64,
+            approved: false,
+            job: None,
+        });
+        h.db.save_scene(&plan, 0).unwrap();
+        clip
+    }
+
+    #[test]
+    fn a_shot_of_the_guide_replaces_only_its_part_of_the_clip_and_waits_for_review() {
+        let (h, app, project) = chef_drawn(Some(bardo_domain::ClipReferenceLimits {
+            images: 3,
+            with_frames: true,
+        }));
+        let base = shot_fix_ready(&h, &app, &project);
+        // Not approved yet: no shot is fixed.
+        let view = app.scene_guide(project.id, 0).unwrap();
+        assert_eq!(view.shots.len(), 2);
+        assert_eq!(
+            view.shots[1].fix.refused,
+            Some(bardo_domain::ShotFixRefused::NotApproved)
+        );
+        assert!(matches!(
+            app.fix_scene_shot(project.id, 0, 1, BudgetConsent::Ask),
+            Err(SceneError::ShotNotFixable)
+        ));
+        app.approve_scene_guide(project.id, 0).unwrap();
+        let view = app.scene_guide(project.id, 0).unwrap();
+        assert_eq!(view.shots[1].fix.refused, None);
+        assert!(view.shots[1].estimate.is_some());
+        let guide = view.guide.unwrap();
+
+        let sent_before = h.clips.submissions().len();
+        done(
+            &app,
+            app.fix_scene_shot(project.id, 0, 1, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let sent = h.clips.submissions()[sent_before].clone();
+        // It starts on the clip's frame where the shot starts, with the
+        // shot cut out of the guide.
+        let frames = h.media.bridge_frames.lock().unwrap().clone();
+        let (from, at, _) = frames.last().unwrap();
+        assert!(from.ends_with(&base.file));
+        assert_eq!(*at, Some(std::time::Duration::from_secs(2)));
+        assert!(sent.prompt.starts_with(bardo_domain::GUIDE_PROMPT_LINE));
+        assert!(sent.prompt.contains(bardo_domain::SHOT_FIX_PROMPT));
+        assert!(sent.prompt.contains("Close on the chef"));
+        assert_eq!(
+            h.clips.staged_guides.lock().unwrap().last().unwrap().bytes,
+            b"joined 1",
+            "the guide's shot, cut on this computer"
+        );
+        let joins = h.media.joins.lock().unwrap().clone();
+        assert_eq!(joins.len(), 2, "the guide's shot, then the clip");
+        let (shot_part, _, fps) = &joins[0];
+        assert_eq!(*fps, 24);
+        assert_eq!(shot_part[0].from, std::time::Duration::from_secs(2));
+        let (spliced, size, _) = &joins[1];
+        assert_eq!(*size, (1280, 720));
+        assert_eq!(spliced.len(), 3, "before, the new shot, after");
+        assert_eq!(spliced[0].to, std::time::Duration::from_secs(2));
+        assert_eq!(spliced[1].from, std::time::Duration::ZERO);
+        assert_eq!(spliced[2].from, base.recorded().min(spliced[2].from));
+
+        // The spliced clip waits for review; the clip it fixes stays.
+        let plan = plan_of(&app, &project);
+        let scene = &plan.scenes()[0];
+        assert_eq!(scene.clip().unwrap().generation.id, base.generation.id);
+        let fixed = scene.pending_clip().unwrap();
+        assert_eq!(fixed.seconds, base.seconds);
+        assert_eq!(fixed.source_image, base.source_image);
+        let notes = &fixed.generation.instructions;
+        assert!(
+            notes.starts_with(&format!("Shot fix of shot 2 \"Close on the chef\" (2.00–")),
+            "{notes}"
+        );
+        assert!(notes.contains(&base.file));
+        assert!(
+            notes.contains(&format!(
+                "motion guide {} drawn by rust",
+                guide.fingerprint()
+            )),
+            "{notes}"
+        );
+        assert_eq!(h.files.read(project.id, &fixed.file).unwrap(), b"joined 3");
+    }
+
+    #[test]
+    fn a_shot_is_not_fixed_on_a_model_that_cannot_start_on_a_frame_beside_a_guide() {
+        let (h, app, project) = chef_drawn(Some(bardo_domain::ClipReferenceLimits {
+            images: 3,
+            with_frames: false,
+        }));
+        shot_fix_ready(&h, &app, &project);
+        app.approve_scene_guide(project.id, 0).unwrap();
+        let view = app.scene_guide(project.id, 0).unwrap();
+        assert_eq!(
+            view.shots[0].fix.refused,
+            Some(bardo_domain::ShotFixRefused::NoFrames)
+        );
+        assert!(view.shots[0].estimate.is_none());
+        assert!(matches!(
+            app.fix_scene_shot(project.id, 0, 0, BudgetConsent::Ask),
+            Err(SceneError::ShotNotFixable)
+        ));
     }
 
     #[test]

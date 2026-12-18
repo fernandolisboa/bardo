@@ -62,7 +62,10 @@ impl Ffmpeg {
         destination: &std::path::Path,
         monitor: &dyn Monitor,
     ) -> Result<(), MediaError> {
-        let parts: Vec<&VideoPart> = parts.iter().filter(|part| !part.length().is_zero()).collect();
+        let parts: Vec<&VideoPart> = parts
+            .iter()
+            .filter(|part| !part.length().is_zero())
+            .collect();
         if parts.is_empty() {
             return Err(MediaError::InvalidPlan("nothing to join"));
         }
@@ -118,11 +121,18 @@ mod tests {
             to: Duration::from_millis(to),
         };
         let graph = graph(
-            &[part("a.mp4", 0, 2000), part("b.mp4", 0, 3000), part("a.mp4", 5000, 8000)],
+            &[
+                part("a.mp4", 0, 2000),
+                part("b.mp4", 0, 3000),
+                part("a.mp4", 5000, 8000),
+            ],
             (1920, 1080),
             24,
         );
-        assert!(graph.starts_with("[0:v:0]trim=start=0.000000:end=2.000000,"), "{graph}");
+        assert!(
+            graph.starts_with("[0:v:0]trim=start=0.000000:end=2.000000,"),
+            "{graph}"
+        );
         assert!(graph.contains("[2:v:0]trim=start=5.000000:end=8.000000,"));
         assert!(graph.contains("fps=24,scale=1920:1080:force_original_aspect_ratio=increase"));
         assert!(graph.contains("[v0][v1][v2]concat=n=3:v=1:a=0"));

@@ -1114,7 +1114,9 @@ mod tests {
             ChatApplyError::OutOfDate
         );
         assert_eq!(
-            reply.option_with_guide(0, Some(image), None, None).unwrap_err(),
+            reply
+                .option_with_guide(0, Some(image), None, None)
+                .unwrap_err(),
             ChatApplyError::OutOfDate
         );
         // It survives being stored.

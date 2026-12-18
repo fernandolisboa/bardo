@@ -3081,10 +3081,7 @@ pub(crate) mod testing {
             if monitor.should_stop() {
                 return Err(MediaError::Cancelled);
             }
-            self.joins
-                .lock()
-                .unwrap()
-                .push((parts.to_vec(), size, fps));
+            self.joins.lock().unwrap().push((parts.to_vec(), size, fps));
             std::fs::write(destination, format!("joined {}", parts.len()))?;
             Ok(())
         }

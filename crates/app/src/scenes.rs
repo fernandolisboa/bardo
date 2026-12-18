@@ -144,6 +144,10 @@ pub enum SceneError {
     /// provider does not edit.
     #[error("the scene's clip cannot be edited")]
     ClipNotEditable,
+    /// The shot of the scene's motion guide cannot replace its part of the
+    /// scene's clip now (#645): see `ShotFixRefused`.
+    #[error("the shot cannot be fixed on its own")]
+    ShotNotFixable,
     /// The scene's clip is no draft with a final to make (#604): none, a
     /// final already, its model no longer offered, or a draft past the
     /// time its model finishes drafts in.
@@ -246,6 +250,7 @@ impl SceneError {
             SceneError::NothingToAnimate => Text::ScenesNothingToAnimate,
             SceneError::ClipModelNotOffered => Text::SceneClipModelNotOffered,
             SceneError::ClipNotEditable => Text::SceneClipNotEditable,
+            SceneError::ShotNotFixable => Text::MotionGuideShotNotFixable,
             SceneError::NoDraftFinal => Text::SceneNoDraftFinal,
             SceneError::Kind(SceneKindError::NoSuchScene(_)) => Text::SceneNotFound,
             SceneError::Kind(_) => Text::SceneKindNotAllowed,
