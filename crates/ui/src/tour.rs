@@ -123,17 +123,23 @@ fn reveal(tagged: &Tagged) -> bool {
     let Some(scroll) = &tagged.scroll else {
         return false;
     };
+    scroll_into_view(tagged.bounds, scroll)
+}
+
+/// Scrolls `scroll` so `bounds`, drawn inside it, shows; something taller
+/// than the view shows its start. Returns whether it moved.
+pub(crate) fn scroll_into_view(bounds: Bounds<Pixels>, scroll: &ScrollHandle) -> bool {
     let viewport = scroll.bounds();
     let delta = point(
         into_view(
-            tagged.bounds.left(),
-            tagged.bounds.right(),
+            bounds.left(),
+            bounds.right(),
             viewport.left(),
             viewport.right(),
         ),
         into_view(
-            tagged.bounds.top(),
-            tagged.bounds.bottom(),
+            bounds.top(),
+            bounds.bottom(),
             viewport.top(),
             viewport.bottom(),
         ),

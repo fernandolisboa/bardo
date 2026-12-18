@@ -4165,6 +4165,7 @@ pub enum Text {
     LooseAudienceNarrator,
     LooseAudienceNarratorFollow,
     LooseAudienceNarratorHint,
+    LooseAudienceNarratorSearch,
     LooseAudienceSave,
     LooseAudienceCancel,
     LooseAudienceSummary,
@@ -10402,6 +10403,7 @@ impl Text {
             Text::LooseAudienceNarrator => "loose_audience.narrator",
             Text::LooseAudienceNarratorFollow => "loose_audience.narrator_follow",
             Text::LooseAudienceNarratorHint => "loose_audience.narrator_hint",
+            Text::LooseAudienceNarratorSearch => "loose_audience.narrator_search",
             Text::LooseAudienceSave => "loose_audience.save",
             Text::LooseAudienceCancel => "loose_audience.cancel",
             Text::LooseAudienceSummary => "loose_audience.summary",
@@ -14151,6 +14153,7 @@ mod tests {
         texts.push(Text::LooseAudienceNarrator);
         texts.push(Text::LooseAudienceNarratorFollow);
         texts.push(Text::LooseAudienceNarratorHint);
+        texts.push(Text::LooseAudienceNarratorSearch);
         texts.push(Text::LooseAudienceSave);
         texts.push(Text::LooseAudienceCancel);
         texts.push(Text::LooseAudienceSummary);

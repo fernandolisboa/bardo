@@ -135,6 +135,16 @@ Bardo uses YouTube.
   deleted project, carries each moved loose ad's angle and audience, so
   the video stays an ad on another computer; there the audience shows
   read only on the product, which became the project's own.
+- **The audience form opens where you asked for it** (#696): New
+  audience… and Edit the audience open the form inside Propose angles,
+  under For, in place of the audience line and the run's buttons, and
+  bring it into view; while a new audience is described nothing of the
+  one picked before shows. The audience's Edit and Delete wait in its
+  line's ⋯ menu, a field's error takes its hint's place, the Country and
+  Narrator lists search in your language (Language and Settings from
+  need no search box), the chosen channel or audience shows as a
+  selection in every theme instead of a grey button, and the open
+  project's name captions its channels when audiences show too.
 - **A settings file carries each product's sheet** (#314): with its
   brief go the sheet's text, every claim with its source and where it
   stands, and the pages read. A product the file adds arrives with its

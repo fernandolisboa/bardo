@@ -55,7 +55,7 @@ pub use bars::{
 pub use bars::{title_on_screen, toolbar_cut_on_screen, toolbar_cut_reset};
 pub use families::{
     RowLook, Segment, action, action_icon, chip, chip_with, choice, chosen_mark, fact, facts,
-    facts_line, focus_ring, focus_ring_while, in_group, segmented, segmented_menu,
+    facts_line, focus_ring, focus_ring_while, in_group, segmented, segmented_menu, target_choice,
 };
 pub use fitting::{first_fitting, whole_or_none};
 pub use flow::{Flow, SEPARATOR, dotted, flow};
@@ -824,6 +824,33 @@ pub fn anchor_in(
         .relative()
         .child(element)
         .tour_anchor(anchor, Side::Below, scroll)
+}
+
+/// An invisible layer over its parent, which has to be `relative`, that
+/// scrolls the parent into `scroll`'s view the first frame it is drawn
+/// after `pending` was set, and clears it: what opens on a click (a form
+/// in place) shows itself, and the user's scrolling after that is left
+/// alone (#696).
+pub fn reveal_once(
+    pending: Rc<std::cell::Cell<bool>>,
+    scroll: Option<&ScrollHandle>,
+) -> impl IntoElement {
+    let scroll = scroll.cloned();
+    gpui_kit::canvas(
+        move |bounds, window, _| {
+            if pending.replace(false)
+                && let Some(scroll) = &scroll
+                && crate::tour::scroll_into_view(bounds, scroll)
+            {
+                window.refresh();
+            }
+        },
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
 }
 
 #[cfg(test)]

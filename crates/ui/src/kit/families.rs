@@ -359,6 +359,22 @@ pub fn choice(
     window: &mut Window,
     cx: &mut App,
 ) -> gpui_kit::Stateful<Div> {
+    choice_named(id, name, chosen, content, true, on_pick, window, cx)
+}
+
+/// [`choice`]; `tipped` says its name in a tooltip, which a choice that
+/// shows its name whole needs not.
+#[allow(clippy::too_many_arguments)]
+fn choice_named(
+    id: impl Into<gpui_kit::ElementId>,
+    name: impl Into<SharedString>,
+    chosen: bool,
+    content: impl IntoElement,
+    tipped: bool,
+    on_pick: impl Fn(&mut Window, &mut App) + 'static,
+    window: &mut Window,
+    cx: &mut App,
+) -> gpui_kit::Stateful<Div> {
     let id: gpui_kit::ElementId = id.into();
     let name: SharedString = name.into();
     let focus = window
@@ -398,7 +414,7 @@ pub fn choice(
         .aria_label(name.clone())
         .aria_selected(chosen)
         .cursor_pointer()
-        .tooltip(super::tip(name))
+        .when(tipped, |choice| choice.tooltip(super::tip(name)))
         .on_click(move |_, window, cx| on_pick(window, cx))
         .on_key_down(move |event: &gpui_kit::KeyDownEvent, window, cx| {
             if !event.keystroke.modifiers.modified()
@@ -411,6 +427,64 @@ pub fn choice(
         .child(content)
         .children(named)
         .child(focus_ring_while(focus, tokens().focus, true))
+}
+
+/// One of a few targets picked by name (a channel, an audience), as a
+/// [`choice`]: a small box the height of a control, outlined; the chosen
+/// one has the tint and the accent edge of a chosen row ([`RowLook`]),
+/// and under high contrast a check and the strong weight too (#696).
+/// `held` draws its name in the quieter ink and picks nothing, while a
+/// run holds the choice. Put each in [`in_group`] for the arrow keys.
+#[allow(clippy::too_many_arguments)]
+pub fn target_choice(
+    id: impl Into<gpui_kit::ElementId>,
+    name: impl Into<SharedString>,
+    chosen: bool,
+    held: bool,
+    on_pick: impl Fn(&mut Window, &mut App) + 'static,
+    window: &mut Window,
+    cx: &mut App,
+) -> gpui_kit::Stateful<Div> {
+    let name: SharedString = name.into();
+    let look = look(cx);
+    let t = look.tokens;
+    let row = RowLook::of(chosen, false, &t, look.theme.family());
+    let content = h_flex()
+        .min_h(t.control)
+        .px_3()
+        .items_center()
+        .rounded(t.radius)
+        .border(t.border_width)
+        .border_color(row.edge.unwrap_or(t.frame))
+        .text_body()
+        .text_color(if held { t.text2 } else { t.text })
+        // As a chosen row says it without color: a check, the strong
+        // weight.
+        .when(row.marked, |content| {
+            content.gap_1().font_semibold().child(chosen_mark(cx))
+        })
+        .map(|content| match row.ground {
+            Some(ground) => content.bg(ground),
+            None if held => content,
+            None => content.hover(|content| content.bg(t.hover)),
+        })
+        .child(name.clone());
+    // Its name shows whole: no tooltip to say it again.
+    choice_named(
+        id,
+        name,
+        chosen,
+        content,
+        false,
+        move |window, cx| {
+            if !held {
+                on_pick(window, cx);
+            }
+        },
+        window,
+        cx,
+    )
+    .rounded(t.radius)
 }
 
 /// An action as its icon alone (a plus when it has none), its label in

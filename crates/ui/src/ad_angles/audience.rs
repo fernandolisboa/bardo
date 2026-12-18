@@ -8,17 +8,21 @@ use bardo_app::bardo_domain::{
     AdAngleId, ChannelId, ContentLanguage, Country, LooseAudience, LooseAudienceFieldError,
     LooseAudienceId, PersonaId,
 };
+use std::cell::Cell;
+use std::rc::Rc;
+
 use bardo_app::{Bardo, Text};
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::SelectState;
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Entity, SharedString, Subscription, Window, div};
 
 use super::AnglesSection;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::parts::{More, MoreItem};
 use crate::shell::tr;
 
 /// One option of a select: a domain value and its translated name.
@@ -64,7 +68,17 @@ pub(super) struct AudienceForm {
     narrator: ChoiceSelect<Option<PersonaId>>,
     errors: Vec<LooseAudienceFieldError>,
     error: Option<Text>,
+    /// Set as the form opens: its first frame scrolls it into view.
+    reveal: Rc<Cell<bool>>,
     _subscriptions: Vec<Subscription>,
+}
+
+impl AudienceForm {
+    /// Whether it describes a new audience (else it edits the one on
+    /// show).
+    pub(super) fn is_new(&self) -> bool {
+        self.editing.is_none()
+    }
 }
 
 /// *Start a loose ad*: the angle approved, and the channel whose
@@ -74,15 +88,18 @@ pub(super) struct ApproveForm {
     copy_from: ChoiceSelect<Option<ChannelId>>,
 }
 
+/// A select of `choices`; `searchable` for a long list (countries,
+/// narrators), with a search box the caller names.
 fn select<T: Clone + PartialEq + 'static>(
     choices: Vec<Choice<T>>,
     selected: &T,
+    searchable: bool,
     window: &mut Window,
     cx: &mut Context<AnglesSection>,
 ) -> ChoiceSelect<T> {
     cx.new(|cx| {
         let mut select =
-            SelectState::new(SearchableVec::new(choices), None, window, cx).searchable(true);
+            SelectState::new(SearchableVec::new(choices), None, window, cx).searchable(searchable);
         select.set_selected_value(selected, window, cx);
         select
     })
@@ -160,9 +177,11 @@ impl AnglesSection {
         let who = cx.new(|cx| TextareaState::new(window, cx).auto_grow(3, 8));
         name.update(cx, |input, cx| input.set_value(draft.name, window, cx));
         who.update(cx, |input, cx| input.set_value(draft.who, window, cx));
-        let language = select(languages, &draft.language, window, cx);
-        let country = select(countries, &draft.country, window, cx);
-        let narrator = select(narrators, &draft.narrator, window, cx);
+        // A handful of languages needs no search box; countries and
+        // narrators do.
+        let language = select(languages, &draft.language, false, window, cx);
+        let country = select(countries, &draft.country, true, window, cx);
+        let narrator = select(narrators, &draft.narrator, true, window, cx);
         let subscriptions = vec![
             cx.subscribe(&name, |this, _, event: &InputEvent, cx| {
                 this.audience_typed(event, NAME_ERRORS, cx)
@@ -183,6 +202,7 @@ impl AnglesSection {
             narrator,
             errors: Vec::new(),
             error: None,
+            reveal: Rc::new(Cell::new(true)),
             _subscriptions: subscriptions,
         });
         cx.notify();
@@ -284,7 +304,8 @@ impl AnglesSection {
                 }),
         )
         .collect();
-        let copy_from = select(choices, &None, window, cx);
+        // Defaults and a few channels: no search box.
+        let copy_from = select(choices, &None, false, window, cx);
         self.audience_form = None;
         self.error = None;
         self.error_on = None;
@@ -314,7 +335,8 @@ impl AnglesSection {
         cx.notify();
     }
 
-    /// The audience on show: what it says in one line, and its actions.
+    /// The audience on show: what it says in one line, and its actions in
+    /// the item's ⋯ menu at the line's end.
     pub(super) fn render_audience_line(
         &self,
         audience: &LooseAudience,
@@ -335,45 +357,48 @@ impl AnglesSection {
         );
         let id = audience.id;
         let edited = audience.clone();
-        let line = h_flex().flex_wrap().gap_2().items_center().child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .text_caption()
-                .text_color(cx.theme().muted_foreground)
-                .child(SharedString::from(summary)),
-        );
+        // While a run holds the audience, its actions say why they wait.
+        let busy = held.then(|| tr(bardo, Text::LooseAudienceBusy));
+        let panel = cx.entity().downgrade();
+        let edit = (!read_only).then(|| {
+            let panel = panel.clone();
+            MoreItem::new(
+                tr(bardo, Text::LooseAudienceEdit),
+                None,
+                move |window, cx| {
+                    let _ = panel.update(cx, |this, cx| {
+                        this.open_audience_form(Some(&edited), window, cx)
+                    });
+                },
+            )
+            .disabled(busy.clone())
+        });
         // A carried audience is history for its video: it cannot change,
         // and goes once that video is gone (Delete says why otherwise).
-        let line = line
-            .when(!read_only, |line| {
-                line.child(
-                    kit::button(
-                        "edit-loose-audience",
-                        tr(bardo, Text::LooseAudienceEdit),
-                        kit::Rank::Quiet,
-                    )
-                    .disabled(held)
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| {
-                            this.open_audience_form(Some(&edited), window, cx)
-                        },
-                    )),
-                )
-            })
+        let delete = MoreItem::new(tr(bardo, Text::LooseAudienceDelete), None, move |_, cx| {
+            let _ = panel.update(cx, |this, cx| {
+                this.deleting = true;
+                this.audience_form = None;
+                cx.notify();
+            });
+        })
+        .separated()
+        .disabled(busy);
+        let line = h_flex()
+            .min_w_0()
+            .gap_2()
+            .items_center()
             .child(
-                kit::button(
-                    "delete-loose-audience",
-                    tr(bardo, Text::LooseAudienceDelete),
-                    kit::Rank::Quiet,
-                )
-                .disabled(held)
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.deleting = true;
-                    this.audience_form = None;
-                    cx.notify();
-                })),
-            );
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(kit::field_note(SharedString::from(summary), cx)),
+            )
+            .child(kit::more_menu(More {
+                id: "loose-audience-more".into(),
+                name: tr(bardo, Text::FormItemActions),
+                items: edit.into_iter().chain([delete]).collect(),
+            }));
         if !self.deleting {
             return line.into_any_element();
         }
@@ -415,20 +440,23 @@ impl AnglesSection {
         v_flex().gap_2().child(line).child(ask).into_any_element()
     }
 
-    /// The audience form, as a card over the angles.
+    /// The audience form, in *Propose angles* under **For**, where the
+    /// audience line and the run's buttons were: it scrolls into view as
+    /// it opens.
     pub(super) fn render_audience_form(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let form = self.audience_form.as_ref()?;
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
-        let error = |fields: &[LooseAudienceFieldError]| -> Option<AnyElement> {
-            let error = form.errors.iter().find(|e| fields.contains(e))?;
-            Some(
-                div()
-                    .text_caption()
-                    .text_color(theme.danger)
-                    .child(tr(bardo, Text::LooseAudienceFieldError(*error)))
-                    .into_any_element(),
-            )
+        let t = crate::appearance::look(cx).tokens;
+        let error = |fields: &[LooseAudienceFieldError]| {
+            form.errors
+                .iter()
+                .find(|e| fields.contains(e))
+                .map(|error| tr(bardo, Text::LooseAudienceFieldError(*error)))
+        };
+        // Under a field, its error, else its hint (the kit's rule).
+        let below = |fields: &[LooseAudienceFieldError], hint: Option<Text>| match error(fields) {
+            Some(error) => Some(kit::field_error(error, cx).into_any_element()),
+            None => hint.map(|hint| kit::field_note(tr(bardo, hint), cx).into_any_element()),
         };
         let heading = match form.editing {
             Some(_) => Text::LooseAudienceEditTitle,
@@ -438,10 +466,13 @@ impl AnglesSection {
             .error
             .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
         Some(
-            kit::card(cx)
+            v_flex()
                 .id("loose-audience-form")
-                .p_4()
+                .relative()
+                .pt_3()
                 .gap_3()
+                .border_t(t.border_width)
+                .border_color(t.border)
                 .child(
                     h_flex()
                         .gap_1()
@@ -458,22 +489,13 @@ impl AnglesSection {
                     tr(bardo, Text::LooseAudienceName),
                     None,
                     kit::input(&form.name).into_any_element(),
-                    error(NAME_ERRORS),
+                    below(NAME_ERRORS, None),
                 ))
                 .child(kit::field(
                     tr(bardo, Text::LooseAudienceWho),
                     None,
-                    v_flex()
-                        .gap_1()
-                        .child(kit::text_area(&form.who))
-                        .child(
-                            div()
-                                .text_caption()
-                                .text_color(theme.muted_foreground)
-                                .child(tr(bardo, Text::LooseAudienceWhoHint)),
-                        )
-                        .into_any_element(),
-                    error(WHO_ERRORS),
+                    kit::text_area(&form.who).into_any_element(),
+                    below(WHO_ERRORS, Some(Text::LooseAudienceWhoHint)),
                 ))
                 .child(kit::field(
                     tr(bardo, Text::LooseAudienceLanguage),
@@ -484,23 +506,18 @@ impl AnglesSection {
                 .child(kit::field(
                     tr(bardo, Text::LooseAudienceCountry),
                     None,
-                    kit::select(&form.country).into_any_element(),
+                    kit::select(&form.country)
+                        .search_placeholder(tr(bardo, Text::ChannelCountrySearch))
+                        .into_any_element(),
                     None,
                 ))
                 .child(kit::field(
                     tr(bardo, Text::LooseAudienceNarrator),
                     None,
-                    v_flex()
-                        .gap_1()
-                        .child(kit::select(&form.narrator))
-                        .child(
-                            div()
-                                .text_caption()
-                                .text_color(theme.muted_foreground)
-                                .child(tr(bardo, Text::LooseAudienceNarratorHint)),
-                        )
+                    kit::select(&form.narrator)
+                        .search_placeholder(tr(bardo, Text::LooseAudienceNarratorSearch))
                         .into_any_element(),
-                    None,
+                    below(&[], Some(Text::LooseAudienceNarratorHint)),
                 ))
                 .children(failed)
                 .child(
@@ -531,6 +548,10 @@ impl AnglesSection {
                             ),
                         ),
                 )
+                .child(kit::reveal_once(
+                    Rc::clone(&form.reveal),
+                    Some(&self.scroll),
+                ))
                 .into_any_element(),
         )
     }

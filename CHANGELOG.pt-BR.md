@@ -142,6 +142,17 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   o ângulo e o público de cada anúncio avulso movido, então o vídeo
   continua anúncio em outro computador; lá o público aparece só para
   leitura no produto, que virou do projeto.
+- **O formulário do público abre onde você pediu** (#696): Novo
+  público… e Editar o público abrem o formulário dentro de Propor
+  ângulos, sob Para, no lugar da linha do público e dos botões da
+  proposta, e trazem ele para a vista; enquanto um público novo é
+  descrito, nada do que estava escolhido antes aparece. Editar e Apagar
+  o público ficam no menu ⋯ da linha dele, o erro de um campo toma o
+  lugar da dica, as listas de País e Narrador buscam no seu idioma
+  (Idioma e Configurações de não precisam de caixa de busca), o canal ou
+  público escolhido aparece como seleção em todos os temas em vez de um
+  botão cinza, e o nome do projeto aberto aparece sobre os canais dele
+  quando os públicos também aparecem.
 - **O arquivo de configurações leva a ficha de cada produto** (#314):
   junto com o briefing vão o texto da ficha, cada afirmação com a fonte e
   a situação dela, e as páginas lidas. Um produto que o arquivo adiciona
