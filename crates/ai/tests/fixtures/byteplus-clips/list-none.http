@@ -1,0 +1,4 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+
+{"items":[{"id":"cgt-20261218120500-other","model":"dreamina-seedance-2-5-flash-261115","status":"queued","created_at":1797595500,"seed":42,"draft":false}],"total":1}

@@ -292,6 +292,26 @@ output_tokens = "6.40"
 [byteplus."dreamina-seedance-2-5-260628/1080p"]
 output_tokens = "7.00"
 
+# Scene clips straight from BytePlus ModelArk (#679), per second of clip
+# from ModelArk's token rates without a video in (checked on 2026-12-18):
+# a second is width × height × 24 frames / 1024 tokens, at US$ 7.00 per
+# million for Seedance 2.5 Flash, US$ 10.70 (480p) and 11.70 (1080p) for
+# Seedance 2.5, US$ 7.70 for Seedance 2.0 at 1080p. These match ModelArk's
+# own billing examples. ModelArk quotes nothing before a clip, so these
+# prices are what gets recorded. A Seedance 2.5 draft is billed as a 480p
+# clip, its final as a 1080p one.
+[byteplus."seedance-2-5-flash/720p"]
+video_seconds = "0.1512"
+
+[byteplus."seedance-2-5/1080p"]
+video_seconds = "0.5686"
+
+[byteplus."seedance-2-5/480p"]
+video_seconds = "0.1028"
+
+[byteplus."seedance-2-0/1080p"]
+video_seconds = "0.3742"
+
 # Kling bills each clip per second of video from prepaid resource packages,
 # by model and resolution, with sound off; these are its published list
 # prices (checked on 2026-10-20, 1 unit = US$ 0.14). Kling quotes nothing

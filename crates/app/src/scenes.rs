@@ -221,6 +221,7 @@ impl SceneError {
             SceneError::MissingKey(Provider::Claude) => Text::ScenesMissingClaudeKey,
             SceneError::MissingKey(Provider::Higgsfield) => Text::ScenesMissingHiggsfieldKey,
             SceneError::MissingKey(Provider::Kling) => Text::ScenesMissingKlingKey,
+            SceneError::MissingKey(Provider::BytePlus) => Text::ScenesMissingBytePlusKey,
             SceneError::MissingKey(Provider::HiggsfieldPlan) => Text::ScenesMissingHiggsfieldPlan,
             SceneError::MissingKey(Provider::OpenAi) => Text::PictureMissingOpenAiKey,
             SceneError::PictureModelNotOffered => Text::PictureModelNotOffered,

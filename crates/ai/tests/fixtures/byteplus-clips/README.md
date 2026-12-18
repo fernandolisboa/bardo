@@ -1,0 +1,26 @@
+# BytePlus clip fixtures
+
+Raw HTTP responses (status line, headers, body) that the scene clip tests
+replay instead of calling BytePlus ModelArk (#679):
+`POST /contents/generations/tasks`, `GET /contents/generations/tasks/{id}`,
+`GET /contents/generations/tasks` (the task list) and the clip's download.
+
+All are written from the documented shapes (docs.byteplus.com, read on
+2026-12-18: create, retrieve and list video generation tasks, Seedance 2.5
+draft mode, ModelArk error codes), because recording them needs a funded
+ModelArk account. Re-record them when clips misbehave with a real key
+(the real-key check on the regression pass):
+
+- `submit-submitted.http`, `submit-final.http` (a draft's final),
+  `status-queued.http`, `status-succeeded.http` (a 720p clip with its
+  tokens and seed), `status-failed-refused.http`
+  (`InputImageSensitiveContentDetected.PrivacyInformation`),
+  `status-expired.http`, `status-unknown.http` (404, `NotFound`).
+- `submit-declined.http` (400, a picture refused as a real person),
+  `submit-rejected.http` (401).
+- `list-one.http` (the submission's task among others, found by its
+  seed), `list-none.http`.
+
+Synthetic, for edge cases: `status-succeeded-no-video.http`, and
+`download-clip.http` (not a real video: just the `ftyp` box marker an MP4
+starts with).

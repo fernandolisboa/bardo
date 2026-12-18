@@ -67,6 +67,17 @@ Bardo uses YouTube.
   the frames counted among them. They are new choices; the models you
   picked stay as they were and still go without references, since their
   providers document none.
+- **Seedance clips straight from BytePlus ModelArk** (#679): the BytePlus
+  ModelArk key that performed takes use now makes scene clips too, with
+  **Seedance 2.5 Flash** (720p), **Seedance 2.5** (1080p, with 480p
+  drafts it finishes itself within 14 days) and **Seedance 2.0** (1080p).
+  They take the scene's references: ModelArk takes frames or references,
+  never both, so with references the scene's picture goes as the first of
+  them (up to 30 pictures on Seedance 2.5, 10 on Flash, 9 on 2.0), and a
+  clip that must start or end on an exact frame goes with its frames and
+  without references. Every picture goes inside the request, so nothing
+  is put in your bucket. They are new choices, listed after every other
+  provider's; the models you picked stay yours.
 
 ## 0.7.0
 

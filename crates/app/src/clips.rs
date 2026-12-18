@@ -5494,6 +5494,140 @@ mod tests {
         assert_eq!(record.job, Some(job.id()));
     }
 
+    /// ModelArk's API as documented: a task that succeeded on the first
+    /// check, and its clip (#679).
+    #[derive(Default, Clone)]
+    struct ModelArkApi {
+        sent: Arc<std::sync::Mutex<Vec<Sent>>>,
+    }
+
+    impl bardo_ai::http::Transport for ModelArkApi {
+        fn send(
+            &self,
+            request: &bardo_ai::http::HttpRequest,
+        ) -> Result<bardo_ai::http::HttpResponse, bardo_ai::http::TransportError> {
+            self.sent.lock().unwrap().push((
+                request.url.clone(),
+                request.header_value("authorization").map(str::to_owned),
+                request.body.clone().unwrap_or_default(),
+            ));
+            const TASKS: &str =
+                "https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks";
+            const VIDEO: &str = "https://ark-content.example/cgt-7001.mp4";
+            let body = if request.url == TASKS {
+                serde_json::json!({ "id": "cgt-7001" }).to_string()
+            } else if request.url == format!("{TASKS}/cgt-7001") {
+                serde_json::json!({
+                    "id": "cgt-7001",
+                    "status": "succeeded",
+                    "content": { "video_url": VIDEO },
+                })
+                .to_string()
+            } else if request.url == VIDEO {
+                String::from_utf8(CLIP.to_vec()).unwrap()
+            } else {
+                return Ok(bardo_ai::http::HttpResponse::new(404, "{}"));
+            };
+            Ok(bardo_ai::http::HttpResponse::new(200, body))
+        }
+    }
+
+    #[test]
+    fn a_scene_animated_with_seedance_goes_straight_to_byteplus_on_its_key() {
+        const API_KEY: &str = "0b6c2f6e-5a1d-4f3e-9d2a-7c8b9e0f1a2b";
+        let mut h = Harness::new();
+        let modelark = ModelArkApi::default();
+        h.more_clips.push(Arc::new(
+            bardo_ai::BytePlusClips::with_transport(modelark.clone())
+                .with_sleeper(Arc::new(|_| {})),
+        ));
+        let mut app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        let flash = ClipModelRef::new(Provider::BytePlus, "seedance-2-5-flash/720p").unwrap();
+        assert!(
+            app.clip_models().iter().any(|offered| offered.id == flash),
+            "BytePlus's models are offered"
+        );
+        assert_ne!(
+            app.clip_models()[0].id.provider(),
+            Provider::BytePlus,
+            "a provider with a key comes first, BytePlus last of all"
+        );
+        channel_uses(&app, &project, Some(flash.clone()));
+
+        let error = app
+            .generate_scene_clip(project.id, 0, BudgetConsent::Confirmed)
+            .unwrap_err();
+        assert!(matches!(error, SceneError::MissingKey(Provider::BytePlus)));
+        assert_eq!(error.message(), Text::ScenesMissingBytePlusKey);
+        app.save_byteplus_key(
+            API_KEY,
+            "AKLTNjA0ZTVkMmY0YmQ2",
+            "TVRWa1pUVTBNRGM9Pz8+/abc=",
+            "bardo-takes",
+            "ap-southeast-1",
+        )
+        .unwrap();
+
+        let view = app.scenes(project.id).unwrap().clips;
+        let seconds = view.scenes[0].seconds.unwrap();
+        let price = Money::from_micros(151_200 * u64::from(seconds));
+        assert_eq!(
+            view.scenes[0].price,
+            Some(price),
+            "Seedance 2.5 Flash 720p at $0.1512 a second"
+        );
+
+        let job = done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+
+        assert!(h.clips.submissions().is_empty(), "not the other provider");
+        let sent = modelark.sent.lock().unwrap().clone();
+        assert_eq!(sent.len(), 3, "submit, one status check, download");
+        let bearer = format!("Bearer {API_KEY}");
+        assert!(
+            sent[..2]
+                .iter()
+                .all(|(_, key, _)| key.as_deref() == Some(bearer.as_str())),
+            "only the ModelArk key"
+        );
+        assert_eq!(sent[2].1, None, "the download gets no key");
+        let body: serde_json::Value = serde_json::from_slice(&sent[0].2).unwrap();
+        assert_eq!(body["model"], "dreamina-seedance-2-5-flash-261115");
+        assert_eq!(body["content"][1]["role"], "first_frame");
+        assert!(
+            body["content"][1]["image_url"]["url"]
+                .as_str()
+                .unwrap()
+                .starts_with("data:image/"),
+            "the scene image, inline"
+        );
+        assert_eq!(body["duration"], seconds);
+        assert!(body["seed"].as_u64().is_some());
+
+        let plan = plan_of(&app, &project);
+        let clip = plan.scenes()[0].pending_clip().unwrap().clone();
+        assert_eq!(h.files.read(project.id, &clip.file).unwrap(), CLIP);
+        assert_eq!(clip.generation.provider, Provider::BytePlus);
+        assert_eq!(clip.generation.model, flash.model());
+        let record =
+            h.db.project_costs(project.id)
+                .unwrap()
+                .into_iter()
+                .find(|record| record.purpose == CostPurpose::SceneClip)
+                .unwrap();
+        assert_eq!(record.provider, Provider::BytePlus);
+        assert_eq!(
+            record.cost,
+            Cost::Estimated(price),
+            "ModelArk quotes nothing"
+        );
+        assert_eq!(record.job, Some(job.id()));
+    }
+
     #[test]
     fn the_channel_model_applies_unless_the_scene_picks_its_own() {
         let h = Harness::new();

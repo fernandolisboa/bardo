@@ -1,0 +1,4 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+
+{"id":"cgt-20261218120000-c1p0a","model":"dreamina-seedance-2-5-flash-261115","status":"failed","created_at":1797595200,"updated_at":1797595260,"error":{"code":"InputImageSensitiveContentDetected.PrivacyInformation","message":"The request failed because the input image may contain real person.Request ID: 021797595200abcd04"}}
