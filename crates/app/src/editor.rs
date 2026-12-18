@@ -2490,8 +2490,8 @@ pub(crate) mod testing {
     use bardo_media::ffmpeg::{
         ControlOutput, Encoders, FrameSink, FrameSize, FrameSource, FrameStream, GrayDepth,
         GraySink, GraySource, Loudness, LoudnessTarget, MediaError, MediaInfo, MemoryFrames,
-        Monitor, Output, RenderPlan, ThumbnailSpec, VideoEncoder, VideoFrame, VideoStream,
-        VoiceCut, Waveform,
+        Monitor, Output, RenderPlan, ThumbnailSpec, VideoEncoder, VideoFrame, VideoPart,
+        VideoStream, VoiceCut, Waveform,
     };
     use bardo_media::{MediaEngine, PcmStream};
     use bardo_storage::MemoryProjectFiles;
@@ -2599,6 +2599,8 @@ pub(crate) mod testing {
         pub(crate) composed: Arc<Mutex<Vec<ComposedCall>>>,
         /// Holds composed clips (they wait to be cancelled) while set.
         pub(crate) composed_hold: Arc<AtomicBool>,
+        /// The videos joined (#645): the stretches, the size and the rate.
+        pub(crate) joins: Mutex<Vec<(Vec<VideoPart>, (u32, u32), u32)>>,
         /// The motion guides encoded (#622); held by `composed_hold` too.
         pub(crate) guides: Arc<Mutex<Vec<GuideCall>>>,
         /// Composed clips fail to start while set.
@@ -3060,6 +3062,30 @@ pub(crate) mod testing {
                 .unwrap()
                 .push((source.to_path_buf(), at, lines));
             std::fs::write(destination, board_still_bytes(at))?;
+            Ok(())
+        }
+
+        fn join_video(
+            &self,
+            parts: &[VideoPart],
+            size: (u32, u32),
+            fps: u32,
+            encoder: VideoEncoder,
+            destination: &Path,
+            monitor: &dyn Monitor,
+        ) -> Result<(), MediaError> {
+            for part in parts {
+                self.check(&part.path)?;
+            }
+            self.broken(encoder)?;
+            if monitor.should_stop() {
+                return Err(MediaError::Cancelled);
+            }
+            self.joins
+                .lock()
+                .unwrap()
+                .push((parts.to_vec(), size, fps));
+            std::fs::write(destination, format!("joined {}", parts.len()))?;
             Ok(())
         }
 
