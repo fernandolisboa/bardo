@@ -102,6 +102,14 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   onde o plano começa e com esse plano do guia, e o emenda no clipe no
   lugar desse trecho. O clipe emendado espera sua revisão, e as notas
   dele registram o plano e o guia.
+- **O painel do guia de movimento em Clipes se lê de uma vez** (#686): a
+  folha de contato ocupa o formato da própria folha, sem faixas vazias
+  acima e abaixo; o estado do guia (esperando sua aprovação, ou aprovado)
+  é uma frase inteira que quebra de linha num painel estreito, onde antes
+  era cortada; e em **Planos** cada **Corrigir este plano** fica no fim
+  da sua linha, ao lado do plano quando os dois cabem e embaixo dele
+  quando não cabem, com o motivo de um plano não poder ser corrigido
+  logo abaixo desse plano.
 
 ## 0.7.0
 

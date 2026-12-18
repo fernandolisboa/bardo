@@ -367,3 +367,12 @@ fn a_sheets_pictures_keep_the_guides_shape() {
     assert_eq!(sheet_tile((320, 180)), (320, 180));
     assert_eq!(sheet_tile((4096, 16)), (640, 16));
 }
+
+#[test]
+fn a_sheets_size_follows_its_shots_in_rows_of_four() {
+    assert_eq!(sheet_size((1080, 1920), 1), (360, 640));
+    assert_eq!(sheet_size((1080, 1920), 3), (1080, 640));
+    assert_eq!(sheet_size((1080, 1920), 4), (1440, 640));
+    assert_eq!(sheet_size((1080, 1920), 5), (1440, 1280));
+    assert_eq!(sheet_size((1920, 1080), 9), (2560, 1080));
+}

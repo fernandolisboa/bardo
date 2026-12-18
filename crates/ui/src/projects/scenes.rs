@@ -3578,10 +3578,22 @@ impl ProjectsScreen {
                 Text::MotionGuideDrawnBy,
                 &[("renderer", renderer), ("device", &device)],
             );
+            // The sheet's place is held at the sheet's own shape: a
+            // picture as wide as its column and no size of its own takes
+            // the file's height, which leaves bands above and below.
+            // A guide whose size cannot be told (a shape no longer known)
+            // still shows its sheet, at the file's own size.
             let sheet = view.sheet.clone().map(|path| {
-                div()
-                    .w_full()
-                    .child(img(path).w_full().object_fit(ObjectFit::Contain))
+                let picture = img(path).object_fit(ObjectFit::Contain);
+                match view.sheet_size {
+                    Some((w, h)) => div()
+                        .w_full()
+                        .aspect_ratio(w as f32 / h.max(1) as f32)
+                        .rounded(look(cx).tokens.radius)
+                        .overflow_hidden()
+                        .child(picture.size_full()),
+                    None => div().w_full().child(picture.w_full()),
+                }
             });
             let check = (!saved.check.is_empty()).then(|| {
                 div()
@@ -3592,10 +3604,13 @@ impl ProjectsScreen {
                         &[("note", &saved.check)],
                     )))
             });
+            // A sentence, so a notice: it wraps in a narrow panel where a
+            // chip would cut what waiting means.
             let state = match saved.approved {
-                true => kit::chip(Tone::Success, tr(bardo, Text::MotionGuideApproved), cx),
-                false => kit::chip(Tone::Warning, tr(bardo, Text::MotionGuideWaiting), cx),
-            };
+                true => kit::notice(Tone::Success, tr(bardo, Text::MotionGuideApproved), cx),
+                false => kit::notice(Tone::Warning, tr(bardo, Text::MotionGuideWaiting), cx),
+            }
+            .text_caption();
             let file = view.file.clone();
             let play = kit::button(
                 ("scene-guide-play", index),
@@ -3634,18 +3649,12 @@ impl ProjectsScreen {
             v_flex()
                 .gap_1()
                 .children(sheet)
+                .child(state)
                 .child(
-                    h_flex()
-                        .gap_2()
-                        .flex_wrap()
-                        .items_center()
-                        .child(state)
-                        .child(
-                            div()
-                                .text_caption()
-                                .text_color(theme.muted_foreground)
-                                .child(SharedString::from(drawn_by)),
-                        ),
+                    div()
+                        .text_caption()
+                        .text_color(theme.muted_foreground)
+                        .child(SharedString::from(drawn_by)),
                 )
                 .children(check)
                 .child(
@@ -3705,7 +3714,19 @@ impl ProjectsScreen {
                         ("to", &seconds(span.to_ms)),
                     ],
                 );
-                let action: AnyElement = match shot.fix.refused {
+                // Why this shot alone cannot be fixed goes under its
+                // own line, where it reads as that shot's.
+                let reason = shot
+                    .fix
+                    .refused
+                    .filter(|_| shared.is_none())
+                    .map(|refused| {
+                        div()
+                            .text_caption()
+                            .text_color(theme.muted_foreground)
+                            .child(tr(bardo, shot_refusal_text(refused)))
+                    });
+                let action: Option<AnyElement> = match shot.fix.refused {
                     None if !making => {
                         let label = match &shot.estimate {
                             Some(estimate)
@@ -3736,22 +3757,26 @@ impl ProjectsScreen {
                             );
                         }))
                         .into_any_element()
+                        .into()
                     }
-                    None => div().into_any_element(),
-                    Some(_) if shared.is_some() => div().into_any_element(),
-                    Some(refused) => div()
-                        .w_full()
-                        .text_caption()
-                        .text_color(theme.muted_foreground)
-                        .child(tr(bardo, shot_refusal_text(refused)))
-                        .into_any_element(),
+                    _ => None,
                 };
+                // The action holds the row's end, beside the shot's line
+                // where both fit and under it where they do not, so the
+                // actions of a list fall in one column at any width and
+                // a shot's line is never squeezed into a few words a line.
                 h_flex()
-                    .gap_2()
+                    .w_full()
                     .flex_wrap()
+                    .gap_x_2()
                     .items_center()
-                    .child(div().text_caption().child(SharedString::from(line)))
-                    .child(action)
+                    .child(
+                        v_flex()
+                            .max_w_full()
+                            .child(div().text_caption().child(SharedString::from(line)))
+                            .children(reason),
+                    )
+                    .children(action.map(|action| div().flex_none().ml_auto().child(action)))
                     .into_any_element()
             })
             .collect();

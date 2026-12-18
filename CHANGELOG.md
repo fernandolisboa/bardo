@@ -97,6 +97,14 @@ Bardo uses YouTube.
   that shot of the guide, and joins it into the clip in place of that
   stretch. The joined clip waits for your review, and its notes name the
   shot and the guide.
+- **The motion guide's panel on Clips reads in one piece** (#686): the
+  contact sheet takes the sheet's own shape, with no empty bands above
+  and below it; the guide's state (waiting for your approval, or
+  approved) is a whole sentence that wraps in a narrow panel where it
+  used to be cut; and in **Shots** every **Fix this shot** stands at the
+  end of its row, beside the shot where both fit and under it where they
+  do not, with a shot's own reason for not being fixable under that
+  shot.
 
 ## 0.7.0
 
