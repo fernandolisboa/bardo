@@ -45,7 +45,7 @@ Quando a pasta de um projeto não é encontrada (foi movida ou renomeada, ou o d
 
 **Localizar…** pede a pasta. O Bardo só aceita a pasta cujo `bardo-project.json` nomeia este projeto; uma pasta de outro projeto, ou de outra cópia do Bardo, é recusada. Reconectar o disco também basta: o Bardo lê as pastas de novo em segundo plano a cada poucos segundos, e na hora quando você abre o seletor.
 
-O Bardo nunca espera muito por uma pasta: cada uma tem três segundos para responder, e uma que não responde (uma pasta de rede que parou de responder) conta como não encontrada até responder de novo. Uma tarefa que já rodava quando a pasta sumiu (um disco desconectado no meio dela) mantém cada retrato e imagem que não conseguiu ler, não marca nenhuma cena como falha e não paga nada: ela espera em Tarefas, marcada como aguardando a pasta, e continua sozinha quando a pasta volta.
+O Bardo nunca espera muito por uma pasta: cada uma tem três segundos para responder, e uma que não responde (uma pasta de rede que parou de responder) conta como não encontrada até responder de novo. Uma tarefa de cenas que já rodava quando a pasta sumiu (um disco desconectado no meio dela) mantém cada retrato e imagem que não conseguiu ler, não marca nenhuma cena como falha e não paga nada: ela espera em Tarefas, marcada como aguardando a pasta, e continua sozinha quando a pasta volta.
 
 <a id="new-folder"></a>
 ## Uma pasta perdida de vez

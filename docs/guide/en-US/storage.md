@@ -45,7 +45,7 @@ When a project's folder cannot be found (it was moved or renamed, or its drive i
 
 **Locate…** asks for the folder. Bardo accepts only the folder whose `bardo-project.json` names this project; a folder of another project, or of another copy of Bardo, is refused. Plugging the drive back in is enough too: Bardo reads the folders again in the background every few seconds, and at once when you open the switcher.
 
-Bardo never waits on a folder for long: each is given three seconds to answer, and one that does not (a network share that stopped responding) counts as not found until it answers again. A job that was already running when the folder went away (a drive unplugged mid-job) keeps every portrait and image it could not read, fails no scene and pays for nothing: it waits on Jobs, marked as waiting for the folder, and goes on by itself once the folder is back.
+Bardo never waits on a folder for long: each is given three seconds to answer, and one that does not (a network share that stopped responding) counts as not found until it answers again. A scene job that was already running when the folder went away (a drive unplugged mid-job) keeps every portrait and image it could not read, fails no scene and pays for nothing: it waits on Jobs, marked as waiting for the folder, and goes on by itself once the folder is back.
 
 <a id="new-folder"></a>
 ## A folder gone for good

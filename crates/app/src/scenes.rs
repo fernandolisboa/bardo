@@ -830,13 +830,21 @@ pub(crate) fn to_json(payload: &impl Serialize) -> String {
     serde_json::to_string(payload).expect("a scene payload serializes")
 }
 
-/// The failure of a job whose project folder went away while it ran
-/// (#348): it waits for the folder and goes on once it is back.
-pub(crate) fn folder_gone() -> JobFailure {
-    JobFailure::new(
-        JobFailureKind::FolderAway,
-        "the project's folder cannot be reached".to_owned(),
-    )
+/// Ends a run whose project folder went away while it ran (#348): the job
+/// goes back to the queue, where the folder gate holds it until the folder
+/// is back, without using up an attempt. Run outside the queue, it fails
+/// as `FolderAway`.
+pub(crate) fn wait_for_folder(cx: &mut Option<&mut JobContext>) -> Result<(), JobFailure> {
+    match cx.as_mut() {
+        Some(cx) => {
+            cx.defer(SystemTime::now());
+            Ok(())
+        }
+        None => Err(JobFailure::new(
+            JobFailureKind::FolderAway,
+            "the project's folder cannot be reached".to_owned(),
+        )),
+    }
 }
 
 pub(crate) fn unexpected(error: impl std::fmt::Display) -> JobFailure {
@@ -1926,7 +1934,7 @@ impl SceneHandler {
             // nothing is failed, let go or drawn, and the job waits for the
             // folder (#348).
             if !unreadable.is_empty() && !self.video_folder_reachable(project) {
-                return Err(folder_gone());
+                return wait_for_folder(&mut cx);
             }
             if !without.is_empty() {
                 let people = without.join(" and ");
@@ -2148,7 +2156,7 @@ impl SceneHandler {
                         Some(Err(NotAdded::Unreadable))
                             if !self.video_folder_reachable(project) =>
                         {
-                            return Err(folder_gone());
+                            return wait_for_folder(&mut cx);
                         }
                         Some(Err(why)) => {
                             failed.push(JobFailure::new(
@@ -5299,17 +5307,15 @@ pub(crate) mod tests {
             .regenerate_scene_image(project.id, 0, BudgetConsent::Ask)
             .unwrap();
         let deadline = std::time::Instant::now() + Duration::from_secs(10);
-        let job = loop {
-            let job = app.jobs().into_iter().find(|j| j.id() == id).unwrap();
-            if job.failure().is_some() {
-                break job;
-            }
+        while !app.unreachable_projects().contains(&owner) {
             assert!(std::time::Instant::now() < deadline, "the job never ran");
             std::thread::sleep(Duration::from_millis(5));
-        };
-        assert_eq!(job.failure().unwrap().kind, JobFailureKind::FolderAway);
-        assert_eq!(job.state(), JobState::Queued, "waits, to go on");
-        assert!(app.unreachable_projects().contains(&owner));
+        }
+        std::thread::sleep(Duration::from_millis(100));
+        let job = app.jobs().into_iter().find(|j| j.id() == id).unwrap();
+        assert_eq!(job.state(), JobState::Queued, "back in the queue");
+        assert_eq!(job.failure(), None, "no attempt used up");
+        assert_eq!(job.attempts(), 0);
         assert!(app.waits_for_folder(&job));
         assert_eq!(h.images.requests.lock().unwrap().len(), asked, "unpaid");
         let plan = app.scenes(project.id).unwrap().plan.unwrap();

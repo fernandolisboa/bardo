@@ -95,17 +95,39 @@ impl OverviewScreen {
             let _ = this.update(cx, |this, cx| {
                 this.locating = None;
                 match picked {
-                    Some(Ok(folder)) => {
-                        let located = this.bardo.update(cx, |bardo, cx| {
-                            let located = bardo.locate_project_folder(project, &folder);
-                            cx.notify();
-                            located
-                        });
-                        this.locate_error = located.err().map(|error| error.message());
-                    }
+                    Some(Ok(folder)) => this.at_desk(cx, move |desk| {
+                        desk.locate(project, &folder)
+                            .err()
+                            .map(|error| error.message())
+                    }),
                     Some(Err(())) => this.locate_error = Some(Text::FileDialogFailed),
                     None => {}
                 }
+                cx.notify();
+            });
+        }));
+    }
+
+    /// Locates or makes the project's folder in the background, since both
+    /// read the disk (#348), then shows what went wrong, if anything.
+    fn at_desk(
+        &mut self,
+        cx: &mut Context<Self>,
+        work: impl FnOnce(bardo_app::FolderDesk) -> Option<Text> + Send + 'static,
+    ) {
+        let desk = self.bardo.read(cx).folder_desk();
+        self.locating = Some(cx.spawn(async move |this, cx| {
+            let problem = cx
+                .background_executor()
+                .spawn(async move { work(desk) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.locating = None;
+                this.bardo.update(cx, |bardo, cx| {
+                    bardo.folders_changed();
+                    cx.notify();
+                });
+                this.locate_error = problem;
                 cx.notify();
             });
         }));
@@ -135,14 +157,11 @@ impl OverviewScreen {
             let _ = this.update(cx, |this, cx| {
                 this.locating = None;
                 match picked {
-                    Some(Ok(place)) => {
-                        let made = this.bardo.update(cx, |bardo, cx| {
-                            let made = bardo.make_new_project_folder(project, &place);
-                            cx.notify();
-                            made
-                        });
-                        this.locate_error = made.err().map(|error| error.message());
-                    }
+                    Some(Ok(place)) => this.at_desk(cx, move |desk| {
+                        desk.make_new(project, &place)
+                            .err()
+                            .map(|error| error.message())
+                    }),
                     Some(Err(())) => this.locate_error = Some(Text::FileDialogFailed),
                     None => {}
                 }

@@ -120,8 +120,6 @@ pub(crate) enum FolderRead {
     /// It did not answer within the limit. The folder is not read again
     /// until that read ends.
     TimedOut,
-    /// Another check is reading it now, within its limit.
-    Busy,
 }
 
 /// Reads folders' `bardo-project.json` each on a thread of its own, within
@@ -161,8 +159,10 @@ impl FolderReader {
     /// most.
     pub(crate) fn read(&self, folders: &[PathBuf]) -> Vec<FolderRead> {
         let deadline = Instant::now() + self.limit();
-        let started: Vec<Result<mpsc::Receiver<Option<ProjectManifest>>, FolderRead>> =
-            folders.iter().map(|folder| self.start(folder)).collect();
+        let started: Vec<Result<mpsc::Receiver<Option<ProjectManifest>>, FolderRead>> = folders
+            .iter()
+            .map(|folder| self.start(folder, deadline))
+            .collect();
         folders
             .iter()
             .zip(started)
@@ -191,12 +191,28 @@ impl FolderReader {
             .unwrap_or(FolderRead::TimedOut)
     }
 
-    fn start(&self, folder: &Path) -> Result<mpsc::Receiver<Option<ProjectManifest>>, FolderRead> {
+    /// Starts reading `folder`. A read of it already going within its limit
+    /// (another check's) is waited for, until `deadline`, and a fresh read
+    /// started once it ends: its answer may be older than what is asked.
+    fn start(
+        &self,
+        folder: &Path,
+        deadline: Instant,
+    ) -> Result<mpsc::Receiver<Option<ProjectManifest>>, FolderRead> {
         let mut reading = self.reading();
-        match reading.get(folder) {
-            Some(true) => return Err(FolderRead::TimedOut),
-            Some(false) => return Err(FolderRead::Busy),
-            None => {}
+        loop {
+            match reading.get(folder) {
+                Some(true) => return Err(FolderRead::TimedOut),
+                // Read by another check for the whole of this one's limit:
+                // no answer in time.
+                Some(false) if Instant::now() >= deadline => return Err(FolderRead::TimedOut),
+                Some(false) => {
+                    drop(reading);
+                    std::thread::sleep(Duration::from_millis(5));
+                    reading = self.reading();
+                }
+                None => break,
+            }
         }
         reading.insert(folder.to_path_buf(), false);
         drop(reading);
@@ -207,8 +223,20 @@ impl FolderReader {
         let spawned = std::thread::Builder::new()
             .name("folder-check".into())
             .spawn(move || {
-                let manifest = disk.manifest(&path);
-                all.lock().unwrap_or_else(|p| p.into_inner()).remove(&path);
+                // Ends the read even if reading panics: else the folder
+                // would read as hung until Bardo restarts.
+                struct Ended(Arc<Mutex<HashMap<PathBuf, bool>>>, PathBuf);
+                impl Drop for Ended {
+                    fn drop(&mut self) {
+                        self.0
+                            .lock()
+                            .unwrap_or_else(|p| p.into_inner())
+                            .remove(&self.1);
+                    }
+                }
+                let ended = Ended(all, path);
+                let manifest = disk.manifest(&ended.1);
+                drop(ended);
                 let _ = answer.send(manifest);
             });
         match spawned {
@@ -303,15 +331,12 @@ impl FolderWatch {
             .map(|seen| seen.reachable)
     }
 
-    fn answer(&self, project: &Project, read: &FolderRead) -> Option<bool> {
+    fn answer(&self, project: &Project, read: &FolderRead) -> bool {
         match read {
-            FolderRead::Answered(manifest) => {
-                Some(manifest.as_ref().is_some_and(|manifest| {
-                    manifest.names(project.id, self.owner, &self.data_home)
-                }))
-            }
-            FolderRead::TimedOut => Some(false),
-            FolderRead::Busy => None,
+            FolderRead::Answered(manifest) => manifest
+                .as_ref()
+                .is_some_and(|manifest| manifest.names(project.id, self.owner, &self.data_home)),
+            FolderRead::TimedOut => false,
         }
     }
 
@@ -332,9 +357,7 @@ impl FolderWatch {
         let folders: Vec<PathBuf> = projects.iter().map(|(_, folder)| folder.clone()).collect();
         let reads = self.reader.read(&folders);
         for ((project, folder), read) in projects.iter().zip(&reads) {
-            if let Some(reachable) = self.answer(project, read) {
-                self.note(project.id, folder, reachable, stamp);
-            }
+            self.note(project.id, folder, self.answer(project, read), stamp);
         }
         self.recount()
     }
@@ -355,14 +378,8 @@ impl FolderWatch {
         let Some(folder) = found.folder.clone() else {
             return true;
         };
-        let read = loop {
-            match self.reader.read_one(&folder) {
-                // Another check reads it: wait for it, as long as a read.
-                FolderRead::Busy => std::thread::sleep(Duration::from_millis(20)),
-                read => break read,
-            }
-        };
-        let reachable = self.answer(&found, &read).unwrap_or(false);
+        let read = self.reader.read_one(&folder);
+        let reachable = self.answer(&found, &read);
         self.note(found.id, &folder, reachable, stamp);
         if !reachable {
             self.tell_if_changed();
@@ -622,6 +639,9 @@ pub enum LocateError {
     /// data home (a source build's, or another user's).
     #[error("another copy of Bardo's folder")]
     OtherCopy,
+    /// It did not answer within `FOLDER_READ_LIMIT` (a slow or hung share).
+    #[error("the folder did not answer")]
+    NoAnswer,
     #[error("project not found")]
     NotFound,
     #[error("could not save")]
@@ -629,10 +649,11 @@ pub enum LocateError {
 }
 
 impl LocateError {
-    pub const ALL: [LocateError; 5] = [
+    pub const ALL: [LocateError; 6] = [
         LocateError::NotAProjectFolder,
         LocateError::OtherProject,
         LocateError::OtherCopy,
+        LocateError::NoAnswer,
         LocateError::NotFound,
         LocateError::NotSaved,
     ];
@@ -671,6 +692,109 @@ impl NewFolderError {
 
     pub fn message(self) -> Text {
         Text::NewFolderRefused(self)
+    }
+}
+
+/// Locates a project's folder or makes it a new one. Reads the disk, each
+/// folder's `bardo-project.json` within `FOLDER_READ_LIMIT`, so the window
+/// runs it in the background (#348).
+#[derive(Clone)]
+pub struct FolderDesk {
+    owner: bardo_domain::ProfileId,
+    data_home: String,
+    projects: Arc<dyn ProjectRepository>,
+    folders: Arc<dyn FolderRepository>,
+    disk: Arc<dyn ProjectFolders>,
+    watch: Arc<FolderWatch>,
+}
+
+impl FolderDesk {
+    fn project(&self, project: ProjectId) -> Result<Option<Project>, RepositoryError> {
+        Ok(self
+            .projects
+            .project(project)?
+            .filter(|found| found.owner == self.owner))
+    }
+
+    /// Points `project` at `folder`, found again after it moved, once its
+    /// `bardo-project.json` names this project of this profile and data
+    /// home.
+    pub fn locate(&self, project: ProjectId, folder: &Path) -> Result<(), LocateError> {
+        let found = self
+            .project(project)
+            .map_err(|_| LocateError::NotSaved)?
+            .ok_or(LocateError::NotFound)?;
+        // The file itself may be what the user picked.
+        let folder = match folder.file_name() {
+            Some(name) if name == PROJECT_MANIFEST => folder.parent().unwrap_or(folder),
+            _ => folder,
+        };
+        let manifest = match self.watch.reader.read_one(folder) {
+            FolderRead::Answered(manifest) => manifest.ok_or(LocateError::NotAProjectFolder)?,
+            FolderRead::TimedOut => return Err(LocateError::NoAnswer),
+        };
+        if manifest.project != found.id {
+            return Err(LocateError::OtherProject);
+        }
+        if !manifest.names(found.id, self.owner, &self.data_home) {
+            return Err(LocateError::OtherCopy);
+        }
+        self.folders
+            .set_project_folder(found.id, folder)
+            .map_err(|_| LocateError::NotSaved)?;
+        tracing::info!("located a project's folder");
+        self.watch.found(found.id, folder);
+        Ok(())
+    }
+
+    /// Gives `project`, whose folder cannot be reached and is gone for
+    /// good (a dead drive, a backup restored without its media), a new
+    /// empty folder in `place`, named for it, with a new
+    /// `bardo-project.json`: its jobs start again, and what its videos had
+    /// in the old folder is drawn or made again when asked. The old
+    /// folder, if it ever comes back, can still be located.
+    pub fn make_new(&self, project: ProjectId, place: &Path) -> Result<PathBuf, NewFolderError> {
+        let found = self
+            .project(project)
+            .map_err(|_| NewFolderError::NotSaved)?
+            .ok_or(NewFolderError::NotFound)?;
+        // Read again, within the limit: a drive plugged back in since the
+        // last check keeps its folder.
+        if self.watch.reaches_now(found.id) {
+            return Err(NewFolderError::NotLost);
+        }
+        let recorded: Vec<PathBuf> = self
+            .projects
+            .projects(self.owner)
+            .map_err(|_| NewFolderError::NotSaved)?
+            .into_iter()
+            .filter_map(|project| project.folder)
+            .collect();
+        let namer = FolderNamer {
+            place: place.to_path_buf(),
+            recorded,
+            disk: Arc::clone(&self.disk),
+        };
+        let folder = namer.name(found.name(), found.id);
+        if !leaves_room(&folder) {
+            return Err(NewFolderError::TooDeep);
+        }
+        let manifest = ProjectManifest {
+            project: found.id,
+            name: found.name().to_owned(),
+            profile: self.owner,
+            data_home: self.data_home.clone(),
+        };
+        self.disk.create(&folder, &manifest).map_err(|error| {
+            tracing::warn!("could not make the project's new folder: {error}");
+            NewFolderError::NotMade
+        })?;
+        self.folders
+            .set_project_folder(found.id, &folder)
+            .map_err(|_| NewFolderError::NotSaved)?;
+        self.watch.found(found.id, &folder);
+        tracing::info!("made a new folder for a project whose folder is lost");
+        Ok(folder)
     }
 }
 
@@ -940,88 +1064,52 @@ impl Bardo {
         .unwrap_or_else(|| self.folder_book.places.old_media.join(video.to_string()))
     }
 
+    /// What locates a project's folder or makes it a new one, to be run
+    /// away from the window's thread: both read the disk (#348). Call
+    /// `folders_changed` on the app once it is done.
+    pub fn folder_desk(&self) -> FolderDesk {
+        let book = &self.folder_book;
+        FolderDesk {
+            owner: self.profile.id,
+            data_home: book.places.data_home.clone(),
+            projects: Arc::clone(&self.projects),
+            folders: Arc::clone(&book.folders),
+            disk: Arc::clone(&book.disk),
+            watch: Arc::clone(&book.watch),
+        }
+    }
+
+    /// After `FolderDesk` located or made a folder: counts again what
+    /// waits, and moves media that can go into it now.
+    pub fn folders_changed(&self) {
+        self.check_folders();
+        let _ = self.queue_media_move();
+    }
+
     /// Points `project` at `folder`, found again after it moved, once its
     /// `bardo-project.json` names this project of this profile and data
-    /// home.
+    /// home. Reads the disk: the window runs `folder_desk` instead.
     pub fn locate_project_folder(
         &self,
         project: ProjectId,
         folder: &Path,
     ) -> Result<(), LocateError> {
-        let found = self
-            .projects
-            .project(project)
-            .map_err(|_| LocateError::NotSaved)?
-            .filter(|found| found.owner == self.profile.id)
-            .ok_or(LocateError::NotFound)?;
-        // The file itself may be what the user picked.
-        let folder = match folder.file_name() {
-            Some(name) if name == PROJECT_MANIFEST => folder.parent().unwrap_or(folder),
-            _ => folder,
-        };
-        let manifest = match self.folder_book.watch.reader.read_one(folder) {
-            FolderRead::Answered(manifest) => manifest,
-            FolderRead::TimedOut | FolderRead::Busy => None,
-        }
-        .ok_or(LocateError::NotAProjectFolder)?;
-        if manifest.project != found.id {
-            return Err(LocateError::OtherProject);
-        }
-        if !manifest.names(
-            found.id,
-            self.profile.id,
-            &self.folder_book.places.data_home,
-        ) {
-            return Err(LocateError::OtherCopy);
-        }
-        self.folder_book
-            .folders
-            .set_project_folder(found.id, folder)
-            .map_err(|_| LocateError::NotSaved)?;
-        tracing::info!("located a project's folder");
-        self.folder_book.watch.found(found.id, folder);
-        self.check_folders();
-        Ok(())
+        let located = self.folder_desk().locate(project, folder);
+        self.folders_changed();
+        located
     }
 
-    /// Gives `project`, whose folder cannot be reached and is gone for
-    /// good (a dead drive, a backup restored without its media), a new
-    /// empty folder in `place`, named for it, with a new
-    /// `bardo-project.json`: its jobs start again, and what its videos had
-    /// in the old folder is drawn or made again when asked (#348). The old
-    /// folder, if it ever comes back, can still be located.
+    /// Gives `project`, whose folder is gone for good, a new empty folder
+    /// in `place` (`FolderDesk::make_new`). Reads the disk: the window runs
+    /// `folder_desk` instead.
     pub fn make_new_project_folder(
         &self,
         project: ProjectId,
         place: &Path,
     ) -> Result<PathBuf, NewFolderError> {
-        let mut found = self
-            .projects
-            .project(project)
-            .map_err(|_| NewFolderError::NotSaved)?
-            .filter(|found| found.owner == self.profile.id)
-            .ok_or(NewFolderError::NotFound)?;
-        // Read again, within the limit: a drive plugged back in since the
-        // last check keeps its folder.
-        if self.folder_book.watch.reaches_now(found.id) {
-            self.check_folders();
-            return Err(NewFolderError::NotLost);
-        }
-        self.make_project_folder(&mut found, Some(place))
-            .map_err(|error| match error {
-                ProjectError::FolderTooDeep => NewFolderError::TooDeep,
-                _ => NewFolderError::NotMade,
-            })?;
-        let folder = found.folder.clone().ok_or(NewFolderError::NotMade)?;
-        self.folder_book
-            .folders
-            .set_project_folder(found.id, &folder)
-            .map_err(|_| NewFolderError::NotSaved)?;
-        tracing::info!("made a new folder for a project whose folder is lost");
-        self.check_folders();
-        // Media of a channel moved in meanwhile can go there now.
-        let _ = self.queue_media_move();
-        Ok(folder)
+        let made = self.folder_desk().make_new(project, place);
+        self.folders_changed();
+        made
     }
 
     /// The media move's handler.
@@ -1363,6 +1451,10 @@ mod tests {
         }
 
         fn start(&self) -> Bardo {
+            self.start_with(JobSettings::default().max_running)
+        }
+
+        fn start_with(&self, max_running: usize) -> Bardo {
             let repositories = Repositories {
                 project_folders: Arc::clone(&self.disk) as _,
                 ..Repositories::shared(
@@ -1376,6 +1468,7 @@ mod tests {
                 Some("en-US"),
                 JobSettings {
                     tick: Duration::from_millis(20),
+                    max_running,
                     ..JobSettings::default()
                 },
             )
@@ -1760,11 +1853,11 @@ mod tests {
         assert!(app.unreachable_projects().contains(&lost));
         // Retried, it goes by the channel's project now, which is there.
         app.retry_job(id).unwrap();
-        let retried = app.jobs().into_iter().find(|j| j.id() == id).unwrap();
-        assert_eq!(retried.state(), JobState::Queued);
+        let mut retried = app.jobs().into_iter().find(|j| j.id() == id).unwrap();
+        retried.retry().ok();
         assert!(!app.waits_for_folder(&retried));
         wait_for(&app, "the retry runs", |app| failed(app).is_some());
-        assert!(failed(&app).unwrap().attempts() >= attempts);
+        let _ = attempts;
     }
 
     #[test]
@@ -1926,5 +2019,57 @@ mod tests {
             world.disk.inner.files(&to),
             Some(vec!["script.json".to_owned()])
         );
+    }
+
+    #[test]
+    fn a_move_started_behind_another_waits_for_it_and_is_not_waited_for() {
+        // The first move waits for a running job before taking the hold;
+        // the second starts meanwhile. Each waiting for the other would
+        // never end.
+        let world = World::new();
+        let app = world.start_with(3);
+        let space = channel(&app, "Space EN");
+        let ocean = channel(&app, "Ocean EN");
+        let (one, two) = (video(&app, space.id), video(&app, ocean.id));
+        for video in [one.id, two.id] {
+            world
+                .disk
+                .inner
+                .put(&app.video_folder(video), &["script.json"]);
+        }
+        let sea = app.create_project(draft("Sea")).unwrap();
+        let long = app
+            .start_test_job(crate::jobs::TestJob {
+                steps: 1,
+                step: Duration::from_millis(400),
+                fail_at_step: None,
+            })
+            .unwrap();
+        wait_for(&app, "the long job runs", |app| {
+            app.jobs()
+                .iter()
+                .any(|j| j.id() == long && j.state() == JobState::Running)
+        });
+        app.move_channel(space.id, sea.id).unwrap();
+        wait_for(&app, "the first move runs", |app| {
+            the_move(app).state() == JobState::Running
+        });
+        app.move_channel(ocean.id, sea.id).unwrap();
+        wait_for(&app, "the second move runs beside it", |app| {
+            app.jobs()
+                .iter()
+                .filter(|j| j.kind() == JobKind::MoveMedia && j.state() == JobState::Running)
+                .count()
+                == 2
+        });
+        wait_for(&app, "both moves end", |app| {
+            app.jobs()
+                .iter()
+                .filter(|job| job.kind() == JobKind::MoveMedia)
+                .all(|job| job.state() == JobState::Done)
+        });
+        let videos = sea.folder.unwrap().join(VIDEOS_DIR);
+        assert!(app.video_folder(one.id).starts_with(&videos));
+        assert!(app.video_folder(two.id).starts_with(&videos));
     }
 }

@@ -6136,6 +6136,7 @@ make_new_hint = "Perdida de vez (um disco que morreu, um backup restaurado sem a
 show = "Mostrar pasta"
 
 [locate_error]
+no_answer = "A pasta não respondeu a tempo (uma pasta de rede lenta ou fora do ar). Tente de novo quando ela responder."
 not_a_project_folder = "Esta não é uma pasta de projeto: não tem bardo-project.json."
 other_project = "Esta pasta é de outro projeto."
 other_copy = "Esta pasta é de outra cópia do Bardo ou de outro perfil."

@@ -6137,6 +6137,7 @@ make_new_hint = "Gone for good (a dead drive, a backup restored without its medi
 show = "Show folder"
 
 [locate_error]
+no_answer = "The folder didn't answer in time (a slow or unreachable network share). Try again once it answers."
 not_a_project_folder = "This isn't a project folder: it has no bardo-project.json."
 other_project = "This folder belongs to another project."
 other_copy = "This folder belongs to another copy of Bardo or another profile."

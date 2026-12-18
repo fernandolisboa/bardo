@@ -6321,6 +6321,7 @@ impl Text {
                 crate::LocateError::NotAProjectFolder => "locate_error.not_a_project_folder",
                 crate::LocateError::OtherProject => "locate_error.other_project",
                 crate::LocateError::OtherCopy => "locate_error.other_copy",
+                crate::LocateError::NoAnswer => "locate_error.no_answer",
                 crate::LocateError::NotFound => "locate_error.not_found",
                 crate::LocateError::NotSaved => "locate_error.not_saved",
             },

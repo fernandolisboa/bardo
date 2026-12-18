@@ -260,8 +260,8 @@ pub use fit::{
 };
 pub use flow::flow_lines;
 pub use folders::{
-    BaseFolder, FOLDER_CHECK_EVERY, FOLDER_READ_LIMIT, FolderNamer, LocateError, MOVE_HOLD,
-    NewFolderError,
+    BaseFolder, FOLDER_CHECK_EVERY, FOLDER_READ_LIMIT, FolderDesk, FolderNamer, LocateError,
+    MOVE_HOLD, NewFolderError,
 };
 pub use found_scenes::FoundMedia;
 pub use google_plan::{

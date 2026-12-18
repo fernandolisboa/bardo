@@ -392,12 +392,9 @@ impl ProjectSwitcher {
             window,
             cx,
             move |this, folder, _, cx| {
-                let located = this.bardo.update(cx, |bardo, cx| {
-                    let located = bardo.locate_project_folder(id, &folder);
-                    cx.notify();
-                    located
+                this.at_desk(cx, move |desk| {
+                    desk.locate(id, &folder).err().map(|error| error.message())
                 });
-                this.problem = located.err().map(|error| error.message());
             },
         );
     }
@@ -418,7 +415,9 @@ impl ProjectSwitcher {
             (None, Some(form)) => (typed(&form.name, cx), form.place.clone(), form.id),
             (None, None) => return,
         };
-        if self.preview.asked.as_ref() == Some(&asked) {
+        // One name at a time: a share that hangs keeps one lookup waiting,
+        // not one per key typed. The next is asked once it answers.
+        if self.preview.asked.as_ref() == Some(&asked) || self.preview.reading.is_some() {
             return;
         }
         let namer = self.bardo.read(cx).folder_namer(asked.1.as_deref());
@@ -432,9 +431,11 @@ impl ProjectSwitcher {
             let _ = this.update(cx, |this, cx| {
                 if this.preview.asked.as_ref() == Some(&asked) {
                     this.preview.shown = Some(folder);
-                    this.preview.reading = None;
-                    cx.notify();
                 }
+                this.preview.reading = None;
+                // What was typed meanwhile.
+                this.want_folder_preview(cx);
+                cx.notify();
             });
         }));
     }
@@ -456,14 +457,36 @@ impl ProjectSwitcher {
             window,
             cx,
             move |this, place, _, cx| {
-                let made = this.bardo.update(cx, |bardo, cx| {
-                    let made = bardo.make_new_project_folder(id, &place);
-                    cx.notify();
-                    made
+                this.at_desk(cx, move |desk| {
+                    desk.make_new(id, &place).err().map(|error| error.message())
                 });
-                this.problem = made.err().map(|error| error.message());
             },
         );
+    }
+
+    /// Locates or makes a project's folder in the background, since both
+    /// read the disk (#348), then shows what went wrong, if anything.
+    fn at_desk(
+        &mut self,
+        cx: &mut Context<Self>,
+        work: impl FnOnce(bardo_app::FolderDesk) -> Option<Text> + Send + 'static,
+    ) {
+        let desk = self.bardo.read(cx).folder_desk();
+        self.picking = Some(cx.spawn(async move |this, cx| {
+            let problem = cx
+                .background_executor()
+                .spawn(async move { work(desk) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.picking = None;
+                this.bardo.update(cx, |bardo, cx| {
+                    bardo.folders_changed();
+                    cx.notify();
+                });
+                this.problem = problem;
+                cx.notify();
+            });
+        }));
     }
 
     fn pick_color(&mut self, color: ProjectColor, cx: &mut Context<Self>) {
