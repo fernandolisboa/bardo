@@ -174,6 +174,26 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   projeto, não a do antigo. Um canal movido enquanto a mídia está sendo
   movida ganha uma mudança própria, logo em seguida.
 
+### Quem faz o trabalho de IA
+
+- **O seu plano do ChatGPT pode pagar os textos da OpenAI** (#590): a
+  rota construída na 0.7.0 agora está ligada. Em Configurações › Chaves
+  de API, em **Planos com login**, o cartão **plano do ChatGPT** faz
+  login pelo **Entrar com o ChatGPT** da própria OpenAI, no seu
+  navegador, e **Rota da OpenAI** escolhe se os textos da OpenAI são
+  pagos pela sua chave da OpenAI (o padrão) ou pelo plano, com as mesmas
+  duas trocas da rota do Claude, as duas desligadas. A OpenAI agora abre
+  o uso do plano a projetos pessoais que rodam no computador, como o
+  Bardo. Imagens e pesquisa pela OpenAI continuam na chave. A página
+  *Usar o seu plano do ChatGPT* do guia e o tour das Configurações
+  explicam. A política de privacidade (versão 23) diz o que o login e
+  as conferências dele enviam à OpenAI; o Bardo pede que você a aceite
+  de novo antes de usar o YouTube.
+- **A lista de modelos do plano é lida como a OpenAI documenta**
+  (#590): a conferência do cartão fica com os modelos que a OpenAI lista
+  para exibição, então um plano de verdade não falha mais nela por uma
+  resposta no formato documentado.
+
 ## 0.7.0
 
 ### Quem faz o trabalho de IA

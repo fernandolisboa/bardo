@@ -196,6 +196,8 @@ struct Script {
     key: &'static str,
     scope: Option<String>,
     token_error: Option<(u16, &'static str)>,
+    /// What `GET /v1/models` answers.
+    models: Value,
 }
 
 impl Script {
@@ -211,6 +213,14 @@ impl Script {
             key: "signing",
             scope: Some(SCOPES.into()),
             token_error: None,
+            // The shape OpenAI's *Models and inference* page documents
+            // (read 2026-12-18): a `models` array whose entries carry a
+            // `slug`, a `display_name` and a `visibility`.
+            models: json!({"models": [
+                {"slug": "gpt-6.2-sol", "display_name": "GPT-6.2 Sol", "visibility": "list"},
+                {"slug": "gpt-6-internal", "display_name": "Internal", "visibility": "hide"},
+                {"slug": "gpt-6-luna", "display_name": "GPT-6 Luna", "visibility": "list"},
+            ]}),
         }
     }
 }
@@ -257,11 +267,7 @@ fn openai(script: Script) -> StandIn {
                 )
             }
             "/api/accounts/oauth/revoke" => (200, String::new()),
-            "/v1/models" => (
-                200,
-                json!({"object": "list", "data": [{"id": "gpt-6.2-sol"}, {"id": "gpt-6-luna"}]})
-                    .to_string(),
-            ),
+            "/v1/models" => (200, script.models.to_string()),
             "/v1/responses" => (
                 200,
                 [
@@ -626,6 +632,36 @@ fn bardos_own_check_reads_the_models_and_sends_no_request_to_a_model() {
         seen[0].authorization.as_deref(),
         Some("Bearer chatgpt-access-0001")
     );
+}
+
+#[test]
+fn the_model_list_keeps_the_listed_slugs_in_the_servers_order() {
+    // Only entries meant for display are kept, and their `slug` is what a
+    // request sends as `model`.
+    let standin = openai(Script::good());
+    let account = standin.plan().account("chatgpt-access-0001").unwrap();
+    assert_eq!(account.models, ["gpt-6.2-sol", "gpt-6-luna"]);
+}
+
+#[test]
+fn the_api_keys_model_list_shape_is_read_too() {
+    // The plain API's `data` of `id`s, in case the plan's answer is that.
+    let standin = openai(Script {
+        models: json!({"object": "list", "data": [{"id": "gpt-6.2-sol"}, {"id": "gpt-6-luna"}]}),
+        ..Script::good()
+    });
+    let account = standin.plan().account("chatgpt-access-0001").unwrap();
+    assert_eq!(account.models, ["gpt-6.2-sol", "gpt-6-luna"]);
+}
+
+#[test]
+fn a_model_list_with_neither_shape_is_unexpected() {
+    let standin = openai(Script {
+        models: json!({"object": "list"}),
+        ..Script::good()
+    });
+    let failure = standin.plan().account("chatgpt-access-0001").unwrap_err();
+    assert_eq!(failure.kind, SignInFailureKind::Unexpected);
 }
 
 #[test]

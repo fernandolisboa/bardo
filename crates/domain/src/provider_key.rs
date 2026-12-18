@@ -27,8 +27,8 @@ pub enum Provider {
     /// OpenAI's text written from the usage of the user's ChatGPT plan
     /// (Plus or Pro), through OpenAI's *Sign in with ChatGPT* (#571,
     /// ADR-0061). Bardo signs in to it (Settings › API keys); it has no
-    /// key, and its requests are paid by the plan's monthly price. Built
-    /// switched off: only a build that turns the route on offers it.
+    /// key, and its requests are paid by the plan's monthly price. Offered
+    /// only while the route is on (on since #590).
     ChatGptPlan,
     /// Narration and the user's voices.
     ElevenLabs,

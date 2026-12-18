@@ -1978,6 +1978,8 @@ impl SettingsScreen {
         };
         if first {
             field.anchor(TourAnchor::Control(Control::PlanCard))
+        } else if provider == Provider::ChatGptPlan {
+            field.anchor(TourAnchor::Control(Control::ChatGptPlanCard))
         } else {
             field
         }
@@ -2964,7 +2966,8 @@ impl SettingsScreen {
                     tr(bardo, Text::GuideMoreInGuide),
                     guide::refs::OPENAI_ROUTE,
                     true,
-                )),
+                ))
+                .anchor(TourAnchor::Control(Control::OpenAiRoute)),
             FormField::new(tr(bardo, Text::ClaudeSwitchesLabel), switches)
                 .failed(self.openai_switches_said.map(|said| tr(bardo, said)))
                 .hint(FieldHint::while_focused(

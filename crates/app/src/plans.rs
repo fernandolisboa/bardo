@@ -1,8 +1,8 @@
 //! Plans Bardo signs in to instead of saving a key (ADR-0028): the
 //! Higgsfield plan, whose credits pay for clips through Higgsfield's MCP
 //! server, and the ChatGPT plan (#571, ADR-0061), whose usage pays for
-//! OpenAI's text through *Sign in with ChatGPT*. The ChatGPT plan is built
-//! switched off ([`CHATGPT_PLAN_ROUTE_ON`]).
+//! OpenAI's text through *Sign in with ChatGPT*. The ChatGPT plan is behind
+//! [`CHATGPT_PLAN_ROUTE_ON`], on since #590.
 //!
 //! Signing in waits for the user, so like a network's sign-in it is not a
 //! job: each step is prepared here, run on a background thread and handed
@@ -28,14 +28,13 @@ use bardo_domain::{
 
 /// Whether this build offers the ChatGPT plan (#571, ADR-0061 decision 4).
 ///
-/// Off: the route is built and tested, but no adapter for it is made, so
-/// its card is drawn nowhere, `Provider::ChatGptPlan` is offered nowhere,
-/// no tour step or guide link points to it, and Bardo never opens or
-/// contacts OpenAI's sign-in. A constant in the code, not a setting or a
-/// value in any file a user can edit: turning it on is a change to this
-/// line (#590), once the source has an open-source licence or OpenAI has
-/// said none is needed.
-pub const CHATGPT_PLAN_ROUTE_ON: bool = false;
+/// On since #590. Off, the route is still built and tested, but no adapter
+/// for it is made, so its card is drawn nowhere, `Provider::ChatGptPlan` is
+/// offered nowhere, no tour step or guide link points to it, and Bardo
+/// never opens or contacts OpenAI's sign-in. A constant in the code, not a
+/// setting or a value in any file a user can edit: turning it off again is
+/// a change to this line, should OpenAI's terms stop covering Bardo.
+pub const CHATGPT_PLAN_ROUTE_ON: bool = true;
 
 use crate::connections::CONSENT_TIMEOUT;
 use crate::{Bardo, KeyState, Text};
@@ -2037,19 +2036,18 @@ mod chatgpt_tests {
     }
 
     #[test]
-    fn this_build_offers_no_chatgpt_plan() {
-        // The route is built switched off (#571); turning it on is #590.
-        const { assert!(!CHATGPT_PLAN_ROUTE_ON) };
+    fn this_build_offers_the_chatgpt_plan() {
+        // Built switched off (#571), turned on by #590.
+        const { assert!(CHATGPT_PLAN_ROUTE_ON) };
         let higgsfield: Arc<dyn PlanSignIn> = Arc::new(FakePlan::default());
-        let offered = crate::plan_sign_ins(Arc::clone(&higgsfield), CHATGPT_PLAN_ROUTE_ON);
-        assert!(offered.iter().all(|plan| plan.provider() != PLAN));
-        // The real wiring: no ChatGPT plan adapter is made at all, so no
-        // card is drawn and nothing can reach OpenAI's sign-in.
+        // The real wiring makes the ChatGPT plan's adapter, so its card is
+        // drawn and its sign-in can be started.
         let live = Providers::live();
-        assert!(live.plans.iter().all(|plan| plan.provider() != PLAN));
-        // The same switch on makes one.
-        let on = crate::plan_sign_ins(higgsfield, true);
-        assert!(on.iter().any(|plan| plan.provider() == PLAN));
+        assert!(live.plans.iter().any(|plan| plan.provider() == PLAN));
+        // The switch off still makes none, and nothing can reach OpenAI's
+        // sign-in.
+        let off = crate::plan_sign_ins(higgsfield, false);
+        assert!(off.iter().all(|plan| plan.provider() != PLAN));
     }
 
     #[test]
@@ -2060,7 +2058,7 @@ mod chatgpt_tests {
             ..Repositories::shared(Arc::clone(&h.db), Arc::new(MemorySecretStore::default()))
         };
         let providers = Providers {
-            plans: crate::plan_sign_ins(Arc::new(FakePlan::default()), CHATGPT_PLAN_ROUTE_ON),
+            plans: crate::plan_sign_ins(Arc::new(FakePlan::default()), false),
             consent: Arc::clone(&h.consent) as _,
             ..testing::providers()
         };
@@ -2307,8 +2305,8 @@ mod chatgpt_tests {
         plan: Arc<crate::openai_route::testing::FakeChatGpt>,
     }
 
-    /// Bardo with the ChatGPT plan's route on, as a build that offers it
-    /// would start (the shipped build does not: `CHATGPT_PLAN_ROUTE_ON`).
+    /// Bardo with the ChatGPT plan's route on, as the shipped build starts
+    /// (`CHATGPT_PLAN_ROUTE_ON`, on since #590), with stand-in writers.
     fn start_with_route(h: &Harness) -> (Bardo, OpenAiText) {
         use bardo_domain::TextProvider;
         let writers = bardo_ai::openai::MAIN_MODELS.map(|model| {
