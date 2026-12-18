@@ -44,6 +44,10 @@ The scene then shows the contact sheet, what drew it and what the check said. **
 
 An approved guide goes as the clip's first reference video, with one job in the prompt: the camera, the lens, the framing and the timing, never its grey look. The clip's notes name the guide's fingerprint and the renderer that drew it, or why it did not go (not approved, a model that takes no reference videos, a scene longer than the model takes, a clip that must start on an exact frame on Happy Wan). Handing it over is free; the clip costs what any clip of its model costs.
 
+To change a guide, open **Adjust with AI** on the scene's clip and ask for another camera move or timing: *start wider*, *hold the push-in longer*. With a guide, the chat offers **Change the motion guide**, even before the scene has a clip. Applying it has the text model write the guide again from the current one and your request, with the same check and one retry, and draws it with the renderer that drew the first, for the same price as making a guide. The changed guide replaces the old one and waits for your approval before any clip uses it.
+
+A guide of more than one shot lists its **Shots** under it, each with where it starts and ends. Once the guide is approved and the scene has a final clip made with it, **Fix this shot** makes a clip of only that shot's length: it starts on the clip's own frame where the shot begins and goes with that shot of the guide, and its first seconds replace that stretch of the clip, joined on your computer. The joined clip waits for your review as any [new clip](#review), and its notes name the shot and the guide. Its price is a clip of the shot's length. A shot that cannot be fixed on its own says why: the clip is a draft or plays slowed, the guide is not approved, the scene's video model cannot start on an exact frame beside a guide, or the shot is shorter or longer than the model takes.
+
 <a id="model"></a>
 ## Video model
 

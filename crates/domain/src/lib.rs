@@ -589,9 +589,10 @@ pub use scene_chat::{
 };
 pub use scene_guide::{
     GUIDE_CHECK_INSTRUCTIONS, GUIDE_CHECK_SCHEMA, GUIDE_PROMPT_LINE, GuideCheck, GuideLeftOut,
-    GuideNote, GuideShotBrief, SceneGuide, ShapeNotDrawn, VideoReferenceLimits, guide_check_task,
-    guide_fingerprint, guide_retry_task, guide_shape, json_object, prompt_with_guide,
-    renderer_draws,
+    GuideNote, GuideShotBrief, GuideShotSpan, SHOT_FIX_PROMPT, SceneGuide, ShapeNotDrawn, ShotFix,
+    ShotFixRefused, ShotModel, VideoReferenceLimits, guide_change_task, guide_check_task,
+    guide_fingerprint, guide_retry_task, guide_shape, guide_shot_spans, json_object,
+    prompt_with_guide, renderer_draws, shot_fix_instructions, shot_fix_prompt, shot_fixes,
 };
 pub use scene_kind::{
     ComposedClip, ComposedShot, FoundShot, KindChange, ProductPictures, SceneKind, SceneKindError,

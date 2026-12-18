@@ -1104,3 +1104,150 @@ fn an_edit_of_a_clip_that_no_longer_reads_as_editable_is_refused_before_it_is_pa
     ));
     assert!(h.clips.edits().is_empty());
 }
+
+/// A valid motion guide of two shots, the second with `lens`.
+fn two_shot_guide(lens: u32) -> String {
+    serde_json::json!({
+        "format": "bardo.motion-guide/1",
+        "fps": 24,
+        "shots": [
+            {"name": "Wide", "frames": 48,
+             "camera": [{"at": 0, "position": [0, 1.6, 6], "target": [0, 1, 0], "lens": 24}]},
+            {"name": "Close", "frames": 48,
+             "camera": [{"at": 0, "position": [0, 1.6, 2], "target": [0, 1, 0], "lens": lens}]},
+        ],
+    })
+    .to_string()
+}
+
+/// Scene 2 of a drawn project with an approved motion guide and no clip.
+fn guided_project(h: &Harness, app: &Bardo) -> VideoProject {
+    let (project, _) = h.drawn_project(app);
+    h.answer(two_shot_guide(50));
+    h.answer(serde_json::json!({"fits": true, "note": "", "guide": ""}).to_string());
+    let job = app
+        .make_scene_guide(
+            project.id,
+            2,
+            bardo_domain::GuideRendererId::Rust,
+            BudgetConsent::Ask,
+        )
+        .unwrap();
+    done(app, job);
+    app.approve_scene_guide(project.id, 2).unwrap();
+    project
+}
+
+fn guide_answer() -> String {
+    serde_json::json!({
+        "reply": "Vou usar uma lente mais longa no segundo plano.",
+        "kind": "proposal",
+        "options": [
+            {
+                "kind": "new_clip",
+                "instruction": "",
+                "prompt": "",
+                "motion": NEW_MOTION,
+            },
+            {
+                "kind": "change_guide",
+                "instruction": "Use an 85 mm lens in the close shot.",
+                "prompt": "ignored",
+                "motion": "ignored",
+            },
+        ],
+        "recommended": 1,
+    })
+    .to_string()
+}
+
+#[test]
+fn the_chat_changes_a_guide_before_any_clip_and_the_change_waits_for_approval() {
+    let h = Harness::new();
+    *h.clips.video_references.lock().unwrap() = Some(bardo_domain::VideoReferenceLimits {
+        shortest_ms: 0,
+        longest_ms: 600_000,
+    });
+    let app = h.start();
+    let project = guided_project(&h, &app);
+    let first = app.scene_guide(project.id, 2).unwrap().guide.unwrap();
+    let sent = h.clips.submissions().len();
+
+    // No clip yet: the chat takes requests about the clip for its guide.
+    let view = app.scene_chat(project.id, 2).unwrap();
+    assert_eq!(view.clip_availability, ChatAvailability::Open);
+    assert!(view.guide_estimate.is_some());
+    ask_clip(&h, &app, project.id, guide_answer());
+
+    let request = h.text.requests().last().unwrap().clone();
+    assert!(request.prompt.contains("`change_guide`"));
+    assert!(request.prompt.contains("no clip yet"));
+    assert!(
+        !request.prompt.contains("`new_clip` ("),
+        "no clip to make anew"
+    );
+    assert!(request.prompt.contains("- Close (2.0-4.0 s)"));
+    assert_eq!(request.images.len(), 2, "the image and the contact sheet");
+    assert_eq!(request.images[1].format, ImageFormat::Png);
+
+    let reply = last_reply(&app, project.id);
+    let proposal = reply.proposal().unwrap();
+    assert_eq!(proposal.options().len(), 1, "a new clip needs a clip");
+    let change = &proposal.options()[0];
+    assert_eq!(change.kind, ChatOptionKind::ChangeGuide);
+    assert!(change.prompt.is_empty() && change.motion.is_empty());
+    assert_eq!(proposal.guide(), Some(first.fingerprint().as_str()));
+
+    h.answer(two_shot_guide(85));
+    h.answer(serde_json::json!({"fits": true, "note": "", "guide": ""}).to_string());
+    let job = app
+        .apply_scene_chat_option(project.id, reply.id, 0, BudgetConsent::Ask)
+        .unwrap();
+    done(&app, job);
+    let asked = h.text.requests();
+    assert!(
+        asked[asked.len() - 2]
+            .prompt
+            .contains("<change>\nUse an 85 mm lens in the close shot.\n</change>")
+    );
+    let changed = app.scene_guide(project.id, 2).unwrap().guide.unwrap();
+    assert!(!changed.approved);
+    assert_ne!(changed.fingerprint(), first.fingerprint());
+    assert_eq!(applied(&app, project.id), Some(AppliedState::GuideReview));
+    assert!(
+        !app.scene_chat(project.id, 2).unwrap().lines[1].applies,
+        "proposed for the guide it replaced"
+    );
+    assert!(matches!(
+        app.apply_scene_chat_option(project.id, reply.id, 0, BudgetConsent::Ask),
+        Err(SceneChatError::Apply(ChatApplyError::OutOfDate))
+    ));
+
+    app.approve_scene_guide(project.id, 2).unwrap();
+    assert_eq!(applied(&app, project.id), Some(AppliedState::GuideApproved));
+    assert_eq!(h.clips.submissions().len(), sent, "no clip was paid for");
+}
+
+#[test]
+fn a_reply_about_a_clip_without_a_guide_offers_no_guide_change() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = animated_project(&h, &app);
+    assert!(
+        app.scene_chat(project.id, 2)
+            .unwrap()
+            .guide_estimate
+            .is_none()
+    );
+    ask_clip(&h, &app, project.id, guide_answer());
+    let request = h.text.requests().last().unwrap().clone();
+    assert!(!request.prompt.contains("`change_guide`"));
+    let kinds: Vec<_> = last_reply(&app, project.id)
+        .proposal()
+        .unwrap()
+        .options()
+        .iter()
+        .map(|option| option.kind)
+        .collect();
+    assert_eq!(kinds, [ChatOptionKind::NewClip]);
+}

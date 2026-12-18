@@ -270,6 +270,7 @@ impl BridgePayload {
             draft: false,
             finish: None,
             priced_as: None,
+            shot: None,
         }
     }
 }

@@ -20,9 +20,9 @@ use bardo_domain::{
     GeneratedText, GuideCheck, GuidePick, GuideRendererId, GuideShotBrief, ImageFormat, Job,
     JobFailure, JobFailureKind, JobId, JobKind, MOTION_GUIDE_PROMPT, MotionGuide, ProfileId,
     ProjectFiles, Provider, RepositoryError, SceneGuide, ScenePlan, ScenePlanId,
-    ScenePlanRepository, SecretStore, ShapeNotDrawn, TextEffort, TextFormat, TextGenerator,
-    TextImage, TextModel, TextRequest, VideoProjectId, guide_check_task, guide_retry_task,
-    guide_shape, json_object, renderer_draws,
+    ScenePlanRepository, SecretStore, ShapeNotDrawn, ShotFix, ShotModel, TextEffort, TextFormat,
+    TextGenerator, TextImage, TextModel, TextRequest, VideoProjectId, guide_check_task,
+    guide_retry_task, guide_shape, json_object, renderer_draws,
 };
 use bardo_media::motion_guide::GuideDevice;
 use serde::{Deserialize, Serialize};
@@ -80,6 +80,18 @@ pub struct SceneGuideView {
     /// Where the guide's MP4 and contact sheet are, to play and show them.
     pub file: Option<PathBuf>,
     pub sheet: Option<PathBuf>,
+    /// The guide's shots, each with whether it can replace its part of
+    /// the scene's clip on its own and what that costs (#645).
+    pub shots: Vec<ShotFixView>,
+}
+
+/// One shot of a scene's guide, fixed on its own (#645).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShotFixView {
+    pub fix: ShotFix,
+    /// What a clip of the shot costs: its model's shortest length that
+    /// holds it; `None` when it cannot be fixed or no rate covers it.
+    pub estimate: Option<SpendEstimate>,
 }
 
 /// Why a motion guide was not made, approved or removed.
@@ -130,7 +142,7 @@ impl From<RepositoryError> for SceneGuideError {
 
 /// The paid calls of a guide: the writing and the check. A retry of an
 /// invalid answer is one more, which the estimate leaves out.
-fn guide_calls() -> PlannedCall {
+pub(crate) fn guide_calls() -> PlannedCall {
     PlannedCall::new(Provider::Claude, CostPurpose::MotionGuide, 2)
 }
 
@@ -473,6 +485,7 @@ impl SceneGuideHandler {
             shape: payload.shape.clone(),
             length_ms: payload.length_ms,
             approved: false,
+            job: Some(cx.id().to_string()),
         };
         // The scenes were planned again since: the guide went with them.
         let plan = self
@@ -502,7 +515,7 @@ impl SceneGuideHandler {
 
 impl Bardo {
     /// The generator of `provider`'s clips.
-    fn clip_generator(&self, provider: Provider) -> Option<&Arc<dyn ClipGenerator>> {
+    pub(crate) fn clip_generator(&self, provider: Provider) -> Option<&Arc<dyn ClipGenerator>> {
         self.clips
             .iter()
             .find(|generator| generator.provider() == provider)
@@ -563,6 +576,46 @@ impl Bardo {
         })
     }
 
+    /// The shots of scene `index`'s guide (#645), each with whether it can
+    /// replace its part of the scene's clip and the price of its clip.
+    pub(crate) fn shot_fix_views(
+        &self,
+        plan: &ScenePlan,
+        clips: &crate::ClipsView,
+        index: usize,
+    ) -> Result<Vec<ShotFixView>, SceneGuideError> {
+        let scene = plan.scene(index).map_err(SceneError::from)?;
+        let Some(guide) = scene.motion_guide() else {
+            return Ok(Vec::new());
+        };
+        let model = clips.scenes.get(index).and_then(|view| view.model.clone());
+        let shot_model = ShotModel {
+            videos: model.as_ref().and_then(|model| {
+                self.clip_generator(model.id.provider())?
+                    .reference_videos(model.id.model())
+            }),
+            with_frames: model
+                .as_ref()
+                .is_some_and(|model| model.references.is_none_or(|limits| limits.with_frames)),
+        };
+        // A shot is fixed by the scene's own clip only: a composed or
+        // found scene has none of its own.
+        let clip = scene.clip().filter(|_| !scene.is_undrawn());
+        bardo_domain::shot_fixes(guide, clip, shot_model)
+            .into_iter()
+            .map(|fix| {
+                let estimate = match (&fix.refused, &model) {
+                    (None, Some(model)) => {
+                        let call = crate::clips::shot_call(model, fix.span.length_ms());
+                        Some(self.estimate(std::slice::from_ref(&call))?)
+                    }
+                    _ => None,
+                };
+                Ok(ShotFixView { fix, estimate })
+            })
+            .collect()
+    }
+
     fn scene_guide_jobs(&self, project: VideoProjectId, index: usize) -> Vec<Job> {
         let work = Work::SceneGuide {
             project: project.to_string(),
@@ -598,6 +651,7 @@ impl Bardo {
             sheet: guide.as_ref().map(|guide| path(&guide.sheet)),
             guide,
             job: self.scene_guide_jobs(project, index).pop(),
+            shots: self.shot_fix_views(&plan, &clips, index)?,
         })
     }
 
@@ -623,6 +677,7 @@ impl Bardo {
                     sheet: guide.as_ref().map(|guide| path(&guide.sheet)),
                     guide,
                     job: self.scene_guide_jobs(project, index).pop(),
+                    shots: self.shot_fix_views(&plan, &clips, index)?,
                 })
             })
             .collect()
@@ -637,6 +692,52 @@ impl Bardo {
         project: VideoProjectId,
         index: usize,
         renderer: GuideRendererId,
+        consent: BudgetConsent,
+    ) -> Result<JobId, SceneGuideError> {
+        self.queue_scene_guide(project, index, renderer, None, consent)
+    }
+
+    /// Starts writing scene `index`'s motion guide again with `change`
+    /// (the scene chat's *Change the motion guide*, #645): the whole guide
+    /// rewritten from the one the scene has, with the same check and one
+    /// retry, drawn again with the renderer that drew it and checked once
+    /// more. The new guide replaces the scene's once drawn and waits for
+    /// approval. Past the text provider's budget it needs `consent`.
+    pub fn change_scene_guide(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        change: &str,
+        consent: BudgetConsent,
+    ) -> Result<JobId, SceneGuideError> {
+        let plan = self.own_plan(project)?;
+        let guide = plan
+            .scene(index)
+            .map_err(SceneError::from)?
+            .motion_guide()
+            .cloned()
+            .ok_or(SceneGuideError::NoGuide)?;
+        let renderer = guide
+            .renderer()
+            .ok_or_else(|| SceneGuideError::NotOffered(GuideUnavailable::RenderersOff))?;
+        self.queue_scene_guide(
+            project,
+            index,
+            renderer,
+            Some((guide.guide.as_str(), change)),
+            consent,
+        )
+    }
+
+    /// Queues the job that writes, draws and checks scene `index`'s guide
+    /// with `renderer`: a new one, or the scene's guide (`changing`) with
+    /// a change.
+    fn queue_scene_guide(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        renderer: GuideRendererId,
+        changing: Option<(&str, &str)>,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneGuideError> {
         let plan = self.own_plan(project)?;
@@ -684,7 +785,12 @@ impl Bardo {
             renderer: renderer.code().to_owned(),
             shape: shape.code().to_owned(),
             length_ms,
-            task: brief.task(),
+            task: match changing {
+                None => brief.task(),
+                Some((guide, change)) => {
+                    bardo_domain::guide_change_task(&brief.task(), guide, change)
+                }
+            },
         };
         let job = Job::new(
             self.profile.id,
@@ -895,6 +1001,70 @@ mod tests {
         assert!(matches!(
             app.make_scene_guide(project.id, 0, GuideRendererId::Cpp, BudgetConsent::Ask),
             Err(SceneGuideError::RendererOff(GuideRendererId::Cpp))
+        ));
+    }
+
+    /// Draws an approved guide of `lens` for scene 0, as the user would.
+    fn approved_guide(h: &Harness, app: &Bardo, project: VideoProjectId, lens: u32) -> SceneGuide {
+        h.answer(guide(4, lens));
+        h.answer(serde_json::json!({"fits": true, "note": "", "guide": ""}).to_string());
+        let job = app
+            .make_scene_guide(project, 0, GuideRendererId::Rust, BudgetConsent::Ask)
+            .unwrap();
+        done(app, job);
+        app.approve_scene_guide(project, 0).unwrap();
+        app.scene_guide(project, 0).unwrap().guide.unwrap()
+    }
+
+    #[test]
+    fn a_changed_guide_is_written_from_the_scene_s_drawn_again_and_waits_for_approval() {
+        let (h, app, project) = drawn(true);
+        let first = approved_guide(&h, &app, project.id, 35);
+        assert!(first.approved);
+        assert!(first.job.is_some(), "the guide knows the job that wrote it");
+
+        let asked = h.text.requests.lock().unwrap().len();
+        // The first answer is invalid: retried once, as a new guide is.
+        h.answer("not a guide".into());
+        h.answer(guide(4, 85));
+        h.answer(serde_json::json!({"fits": true, "note": "", "guide": ""}).to_string());
+        let job = app
+            .change_scene_guide(project.id, 0, "Use a long lens, 85 mm.", BudgetConsent::Ask)
+            .unwrap();
+        done(&app, job);
+
+        let requests: Vec<TextRequest> = h.text.requests.lock().unwrap()[asked..].to_vec();
+        assert_eq!(requests.len(), 3, "write, retry, check");
+        assert!(
+            requests[0].prompt.contains(&first.guide),
+            "the guide as it was"
+        );
+        assert!(
+            requests[0]
+                .prompt
+                .contains("<change>\nUse a long lens, 85 mm.\n</change>")
+        );
+        assert!(requests[1].prompt.contains("The check said:"));
+        let changed = app.scene_guide(project.id, 0).unwrap().guide.unwrap();
+        assert!(!changed.approved, "a changed guide needs approval again");
+        assert_eq!(
+            changed.renderer, first.renderer,
+            "drawn by the same renderer"
+        );
+        assert_eq!(changed.job, Some(job.to_string()));
+        assert_ne!(changed.fingerprint(), first.fingerprint());
+        assert!(
+            !h.files.exists(project.id, &first.file),
+            "the old drawing went"
+        );
+    }
+
+    #[test]
+    fn a_scene_without_a_guide_has_none_to_change() {
+        let (_h, app, project) = drawn(true);
+        assert!(matches!(
+            app.change_scene_guide(project.id, 0, "slower", BudgetConsent::Ask),
+            Err(SceneGuideError::NoGuide)
         ));
     }
 }

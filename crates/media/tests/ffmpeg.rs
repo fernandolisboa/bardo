@@ -2558,3 +2558,71 @@ fn a_copy_s_frames_and_sound_are_read_through_a_pipe() {
     // Nothing was written next to the copy.
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
 }
+
+/// A shot of a clip replaced by another clip (#645): the stretches join in
+/// order at one size and frame rate, silent.
+#[test]
+fn stretches_of_videos_join_into_one_silent_clip() {
+    use bardo_media::ffmpeg::VideoPart;
+    let ffmpeg = ffmpeg();
+    let dir = scratch("join");
+    // Two test clips of different sizes and rates.
+    let make = |name: &str, size: &str, rate: u32, seconds: u32| {
+        let path = dir.join(name);
+        let status = std::process::Command::new(ffmpeg.ffmpeg_path())
+            .args([
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+            ])
+            .arg(format!(
+                "testsrc2=size={size}:rate={rate}:duration={seconds}"
+            ))
+            .args(["-f", "lavfi", "-i"])
+            .arg(format!("sine=duration={seconds}"))
+            .args(["-shortest", "-pix_fmt", "yuv420p", "-c:v", "mpeg4"])
+            .arg(&path)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        path
+    };
+    let base = make("base.mp4", "640x360", 24, 6);
+    let shot = make("shot.mp4", "648x360", 30, 4);
+    let joined = dir.join("joined.mp4");
+    let encoder = ffmpeg
+        .detect_encoders()
+        .for_drawn_clips()
+        .expect("an encoder for drawn clips");
+    let part = |path: &PathBuf, from: f64, to: f64| VideoPart {
+        path: path.clone(),
+        from: secs(from),
+        to: secs(to),
+    };
+    ffmpeg
+        .join_video(
+            &[
+                part(&base, 0.0, 2.0),
+                part(&shot, 0.0, 3.0),
+                part(&base, 5.0, 6.0),
+            ],
+            (640, 360),
+            24,
+            encoder,
+            &joined,
+            &Recorder::default(),
+        )
+        .unwrap();
+    let info = ffmpeg.probe(&joined).unwrap();
+    let video = info.video.unwrap();
+    assert_eq!((video.width, video.height), (640, 360));
+    assert!(info.audio.is_none(), "silent");
+    let length = info.duration.as_secs_f64();
+    assert!((length - 6.0).abs() < 0.1, "{length}");
+    assert!(!dir.join("joined.partial.mp4").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}

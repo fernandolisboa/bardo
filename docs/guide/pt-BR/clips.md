@@ -44,6 +44,10 @@ A cena então mostra a folha de contato, o que a desenhou e o que a conferência
 
 Um guia aprovado vai como o primeiro vídeo de referência do clipe, com uma função no prompt: a câmera, a lente, o enquadramento e o tempo, nunca a aparência cinza. As notas do clipe registram a impressão digital do guia e o renderizador que o desenhou, ou por que ele não foi (não aprovado, um modelo que não recebe vídeos de referência, uma cena mais longa do que o modelo aceita, um clipe que precisa começar num quadro exato no Happy Wan). Entregá-lo não custa nada; o clipe custa o que qualquer clipe do seu modelo custa.
 
+Para mudar um guia, abra **Ajustar com IA** no clipe da cena e peça outro movimento de câmera ou outro tempo: *começar mais aberto*, *segurar mais o avanço*. Com um guia, o chat oferece **Mudar o guia de movimento**, mesmo antes de a cena ter um clipe. Aplicar faz o modelo de texto escrever o guia de novo a partir do atual e do seu pedido, com a mesma conferência e uma nova tentativa, e o desenha com o renderizador que desenhou o primeiro, pelo mesmo preço de criar um guia. O guia mudado substitui o antigo e espera sua aprovação antes de ir com qualquer clipe.
+
+Um guia de mais de um plano lista seus **Planos** embaixo dele, cada um com onde começa e termina. Quando o guia está aprovado e a cena tem um clipe final feito com ele, **Corrigir este plano** faz um clipe só do tamanho desse plano: ele começa no próprio quadro do clipe onde o plano começa e vai com esse plano do guia, e os primeiros segundos dele substituem esse trecho do clipe, emendados no seu computador. O clipe emendado espera sua revisão como todo [novo clipe](#review), e as notas dele registram o plano e o guia. O preço é o de um clipe do tamanho do plano. Um plano que não pode ser corrigido sozinho diz por quê: o clipe é um rascunho ou toca em câmera lenta, o guia não está aprovado, o modelo de vídeo da cena não começa num quadro exato junto com um guia, ou o plano é mais curto ou mais longo do que o modelo aceita.
+
 <a id="model"></a>
 ## Modelo de vídeo
 

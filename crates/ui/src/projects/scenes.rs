@@ -13,16 +13,16 @@ use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
     AnimatedScenes, AspectRatio, BackdropDirection, CameraField, CastKind, CastMember, ChatTarget,
     ClipModel, ClipStep, DraftFinal, GuideRendererId, Job, JobState, Money, ProductImageId, Scene,
-    SceneClip, SceneImage, SceneKind, ScenesForm, ShotBackdrop, ShotColor, ShotLook, ShotPlacement,
-    TemplateKind, VideoProjectId,
+    SceneClip, SceneImage, SceneKind, ScenesForm, ShotBackdrop, ShotColor, ShotFixRefused,
+    ShotLook, ShotPlacement, TemplateKind, VideoProjectId,
 };
 use std::path::PathBuf;
 use std::rc::Rc;
 
 use bardo_app::{
     Bardo, BudgetConsent, Control, CostLine, GuideOffer, GuideUnavailable, SceneClipView,
-    SceneError, SceneGuideError, SceneState, ScenesView, Stage, Step, Text, TourAnchor,
-    scene_states, step_selection,
+    SceneError, SceneGuideError, SceneGuideView, SceneState, ScenesView, Stage, Step, Text,
+    TourAnchor, scene_states, step_selection,
 };
 use gpui_kit::component::button::Button;
 use gpui_kit::component::spinner::Spinner;
@@ -75,6 +75,9 @@ pub(super) enum SceneAction {
     AnimateFull(usize),
     /// The final of the scene's approved draft (#604).
     Finish(usize),
+    /// A new clip for one shot of the scene's guide, spliced into its clip
+    /// (#645): scene, then shot.
+    FixShot(usize, usize),
 }
 
 /// What a card for scenes with an out-of-date image says and does.
@@ -172,6 +175,7 @@ impl ProjectsScreen {
             SceneAction::Animate(index) => bardo.generate_scene_clip(id, index, consent),
             SceneAction::AnimateFull(index) => bardo.generate_scene_clip_full(id, index, consent),
             SceneAction::Finish(index) => bardo.finish_scene_draft(id, index, consent),
+            SceneAction::FixShot(index, shot) => bardo.fix_scene_shot(id, index, shot, consent),
         };
         self.scenes_error = match result {
             Ok(_) => None,
@@ -1505,7 +1509,8 @@ impl ProjectsScreen {
             self.render_scene_chat(
                 index,
                 ChatTarget::Clip,
-                scene.clip().is_some() && !scene.is_undrawn(),
+                // A guide alone opens it too: the chat changes it (#645).
+                (scene.clip().is_some() || scene.motion_guide().is_some()) && !scene.is_undrawn(),
                 open.is_some(),
                 cx,
             )
@@ -3427,9 +3432,10 @@ impl ProjectsScreen {
     /// *Remove*. Nothing for a scene that offers none and has none.
     fn render_scene_guide(&self, index: usize, cx: &mut Context<Self>) -> Option<AnyElement> {
         let view = self.scene_guides.get(index)?;
+        let making = view.job.as_ref().is_some_and(|job| job.state().is_active());
+        let shots = self.render_guide_shots(index, view, making, cx);
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
-        let making = view.job.as_ref().is_some_and(|job| job.state().is_active());
         let failed = view
             .job
             .as_ref()
@@ -3650,6 +3656,7 @@ impl ProjectsScreen {
                         .children(approve)
                         .children(remove),
                 )
+                .children(shots)
         });
         Some(
             v_flex()
@@ -3659,6 +3666,123 @@ impl ProjectsScreen {
                 .children(progress)
                 .children(failure)
                 .children(make)
+                .into_any_element(),
+        )
+    }
+
+    /// The shots of scene `index`'s guide (#645), each with *Fix this
+    /// shot* or why it cannot be fixed on its own. Nothing for a guide of
+    /// one shot.
+    fn render_guide_shots(
+        &self,
+        index: usize,
+        view: &SceneGuideView,
+        making: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        if view.shots.len() < 2 {
+            return None;
+        }
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let seconds = |ms: u64| format!("{:.1}", ms as f64 / 1000.0);
+        // A reason every shot shares (the guide waits for approval, the
+        // clip is a draft) is said once, under the title.
+        let first = view.shots[0].fix.refused;
+        let shared = first.filter(|_| view.shots.iter().all(|shot| shot.fix.refused == first));
+        let rows: Vec<AnyElement> = view
+            .shots
+            .iter()
+            .map(|shot| {
+                let span = &shot.fix.span;
+                let number = (span.index + 1).to_string();
+                let line = bardo.text_with(
+                    Text::MotionGuideShotLine,
+                    &[
+                        ("n", &number),
+                        ("name", &span.name),
+                        ("from", &seconds(span.from_ms)),
+                        ("to", &seconds(span.to_ms)),
+                    ],
+                );
+                let action: AnyElement = match shot.fix.refused {
+                    None if !making => {
+                        let label = match &shot.estimate {
+                            Some(estimate)
+                                if !estimate.total().is_zero() && !estimate.is_partial() =>
+                            {
+                                SharedString::from(bardo.text_with(
+                                    Text::MotionGuideFixShot,
+                                    &[("price", &bardo.money(estimate.total()))],
+                                ))
+                            }
+                            _ => tr(bardo, Text::MotionGuideFixShotUnpriced),
+                        };
+                        let shot_index = span.index;
+                        kit::button(
+                            ElementId::NamedInteger(
+                                format!("scene-guide-fix-shot-{shot_index}").into(),
+                                index as u64,
+                            ),
+                            label,
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.run_scene(
+                                SceneAction::FixShot(index, shot_index),
+                                BudgetConsent::Ask,
+                                window,
+                                cx,
+                            );
+                        }))
+                        .into_any_element()
+                    }
+                    None => div().into_any_element(),
+                    Some(_) if shared.is_some() => div().into_any_element(),
+                    Some(refused) => div()
+                        .w_full()
+                        .text_caption()
+                        .text_color(theme.muted_foreground)
+                        .child(tr(bardo, shot_refusal_text(refused)))
+                        .into_any_element(),
+                };
+                h_flex()
+                    .gap_2()
+                    .flex_wrap()
+                    .items_center()
+                    .child(div().text_caption().child(SharedString::from(line)))
+                    .child(action)
+                    .into_any_element()
+            })
+            .collect();
+        Some(
+            v_flex()
+                .gap_1()
+                .child(
+                    h_flex()
+                        .gap_1()
+                        .items_center()
+                        .child(
+                            div()
+                                .text_caption()
+                                .font_semibold()
+                                .child(tr(bardo, Text::MotionGuideShots)),
+                        )
+                        .child(guide::info(
+                            bardo,
+                            ("scene-guide-shots-info", index),
+                            tr(bardo, Text::MotionGuideShotsHint),
+                            guide::refs::CLIPS_MOTION_GUIDE,
+                        )),
+                )
+                .children(shared.map(|refused| {
+                    div()
+                        .w_full()
+                        .text_caption()
+                        .text_color(theme.muted_foreground)
+                        .child(tr(bardo, shot_refusal_text(refused)))
+                }))
+                .children(rows)
                 .into_any_element(),
         )
     }
@@ -4683,5 +4807,20 @@ impl MemberTexts {
                 save_hint: Text::PropSaveHint,
             },
         }
+    }
+}
+
+/// Why a shot of a guide cannot be fixed on its own (#645).
+fn shot_refusal_text(refused: ShotFixRefused) -> Text {
+    match refused {
+        ShotFixRefused::OneShot => Text::MotionGuideShotOneShot,
+        ShotFixRefused::NotApproved => Text::MotionGuideShotNotApproved,
+        ShotFixRefused::NoClip => Text::MotionGuideShotNoClip,
+        ShotFixRefused::Draft => Text::MotionGuideShotDraft,
+        ShotFixRefused::Stretched => Text::MotionGuideShotStretched,
+        ShotFixRefused::ModelTakesNone => Text::MotionGuideModelTakesNone,
+        ShotFixRefused::NoFrames => Text::MotionGuideShotNoFrames,
+        ShotFixRefused::Length => Text::MotionGuideShotLength,
+        ShotFixRefused::PastClip => Text::MotionGuideShotPastClip,
     }
 }

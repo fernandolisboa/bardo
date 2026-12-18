@@ -11,7 +11,7 @@ use bardo_domain::RgbFrame;
 use crate::ffmpeg::{
     ControlOutput, Encoders, Ffmpeg, FrameSink, FrameSize, FrameSource, FrameStream, GrayDepth,
     GraySink, GraySource, Loudness, LoudnessTarget, MediaError, MediaInfo, Monitor, Output,
-    ProxySettings, RenderPlan, ThumbnailSpec, VideoEncoder, VoiceCut, Waveform,
+    ProxySettings, RenderPlan, ThumbnailSpec, VideoEncoder, VideoPart, VoiceCut, Waveform,
 };
 
 /// The media work the editor and the render need: probing, proxies,
@@ -214,6 +214,19 @@ pub trait MediaEngine: Send + Sync {
         fps: u32,
         encoder: VideoEncoder,
     ) -> Result<Box<dyn FrameSink>, MediaError>;
+
+    /// Joins stretches of videos, in order, into one silent MP4 at
+    /// `destination` of `size` at `fps`, encoded by `encoder` (#645): a
+    /// scene's clip with one shot replaced, or one shot of a motion guide.
+    fn join_video(
+        &self,
+        parts: &[VideoPart],
+        size: (u32, u32),
+        fps: u32,
+        encoder: VideoEncoder,
+        destination: &Path,
+        monitor: &dyn Monitor,
+    ) -> Result<(), MediaError>;
 
     /// A Recording-mode control video: the stretch of `source` the voice
     /// covers, scaled, with the voice for its sound.
@@ -494,6 +507,19 @@ impl MediaEngine for BundledFfmpeg {
         encoder: VideoEncoder,
     ) -> Result<Box<dyn FrameSink>, MediaError> {
         self.ffmpeg()?.guide_writer(destination, size, fps, encoder)
+    }
+
+    fn join_video(
+        &self,
+        parts: &[VideoPart],
+        size: (u32, u32),
+        fps: u32,
+        encoder: VideoEncoder,
+        destination: &Path,
+        monitor: &dyn Monitor,
+    ) -> Result<(), MediaError> {
+        self.ffmpeg()?
+            .join_video(parts, size, fps, encoder, destination, monitor)
     }
 
     fn cut_recording(

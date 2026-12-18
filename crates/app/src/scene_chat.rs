@@ -121,6 +121,9 @@ pub enum SceneChatError {
     /// the image chat, then animated (#369).
     #[error("a scene of the product in use is not edited and animated in one go")]
     ProductScene,
+    /// *Change the motion guide* could not start (#645).
+    #[error(transparent)]
+    Guide(#[from] crate::SceneGuideError),
     /// The scene's clip cannot be edited now (#370): no provider that
     /// edits clips has a key saved, or the clip is too long or of another
     /// shape.
@@ -166,6 +169,7 @@ impl SceneChatError {
             SceneChatError::OverBudget(_) => Text::BudgetReachedTitle,
             SceneChatError::Template(error) => error.message(),
             SceneChatError::Repository(_) => Text::SceneChatNotSaved,
+            SceneChatError::Guide(error) => error.message(),
         }
     }
 
@@ -173,6 +177,7 @@ impl SceneChatError {
     pub fn over_budget(&self) -> Option<&SpendEstimate> {
         match self {
             SceneChatError::OverBudget(estimate)
+            | SceneChatError::Guide(crate::SceneGuideError::OverBudget(estimate))
             | SceneChatError::Scenes(SceneError::OverBudget(estimate)) => Some(estimate),
             _ => None,
         }
@@ -185,7 +190,8 @@ pub enum ChatAvailability {
     Open,
     /// It has no image yet.
     NoImage,
-    /// It has no clip yet: its clip takes no request (#369).
+    /// It has no clip yet, nor a motion guide: its clip takes no request
+    /// (#369, #645).
     NoClip,
     /// Bardo composes its picture (ADR-0040).
     Composed,
@@ -206,6 +212,11 @@ pub enum AppliedState {
     Animating,
     /// The new clip waits for review (#369).
     ClipReview,
+    /// *Change the motion guide*: the changed guide waits for approval
+    /// (#645).
+    GuideReview,
+    /// *Change the motion guide*: the user approved the changed guide.
+    GuideApproved,
     Used,
     Kept,
     /// *Edit the image, then a new clip*: the new image is used, and its
@@ -254,6 +265,10 @@ pub struct SceneChatView {
     /// What applying *Edit this clip* costs (#370): the clip's seconds at
     /// the editing model's rate; `None` when the clip cannot be edited.
     pub edit_clip_estimate: Option<SpendEstimate>,
+    /// What applying *Change the motion guide* costs (#645): writing and
+    /// checking it again (the drawing is free); `None` when the scene has
+    /// no guide.
+    pub guide_estimate: Option<SpendEstimate>,
     /// The template version the next reply is written with.
     pub template: u32,
 }
@@ -267,6 +282,7 @@ impl SceneChatView {
             ChatOptionKind::EditClip => self.edit_clip_estimate.as_ref(),
             ChatOptionKind::NewClip => self.clip_estimate.as_ref(),
             ChatOptionKind::EditImageThenClip => self.edit_then_clip_estimate.as_ref(),
+            ChatOptionKind::ChangeGuide => self.guide_estimate.as_ref(),
         }
     }
 
@@ -336,6 +352,11 @@ struct ChatPayload {
     /// Whether *Edit this clip* was offered with the request (#370).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     edit_clip: bool,
+    /// For a request about the clip of a scene with a motion guide
+    /// (#645): the guide's fingerprint, which *Change the motion guide*
+    /// is proposed for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    guide: Option<String>,
     template: String,
     template_number: u32,
     instructions: String,
@@ -394,7 +415,41 @@ fn scene_text(plan: &ScenePlan, index: usize, clip: Option<&str>) -> Result<Stri
             scene.motion_prompt().as_str()
         ));
     }
+    if let Some(guide) = scene.motion_guide() {
+        text.push_str(&guide_text(guide));
+    }
     Ok(text)
+}
+
+/// The scene's motion guide, as Claude reads it (#645): its shots and
+/// whether it is approved. Its contact sheet comes as the last picture.
+fn guide_text(guide: &bardo_domain::SceneGuide) -> String {
+    let shots: Vec<String> = bardo_domain::MotionGuide::parse(&guide.guide)
+        .map(|read| {
+            bardo_domain::guide_shot_spans(&read)
+                .into_iter()
+                .map(|span| {
+                    format!(
+                        "- {} ({:.1}-{:.1} s)",
+                        span.name,
+                        span.from_ms as f64 / 1000.0,
+                        span.to_ms as f64 / 1000.0
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    format!(
+        "\nIts motion guide ({}; a greybox clip that sets the camera, lens, framing and the \
+         timing of the shots for its clip; its contact sheet, the first frame of each shot, is \
+         the last attached picture), shots:\n{}",
+        if guide.approved {
+            "approved"
+        } else {
+            "waiting for the user's approval"
+        },
+        shots.join("\n")
+    )
 }
 
 /// The chat's last messages, oldest first, as Claude reads them.
@@ -433,6 +488,8 @@ struct OptionPrices {
     edit_then_clip: Option<String>,
     /// `None` when the clip cannot be edited (#370).
     edit_clip: Option<String>,
+    /// `None` when the scene has no motion guide (#645).
+    guide: Option<String>,
 }
 
 /// The options a request about `target` may be answered with, each with
@@ -443,8 +500,36 @@ fn options_text(
     prices: &OptionPrices,
     reference: bool,
     product: bool,
+    has_clip: bool,
 ) -> String {
-    match target {
+    // The scene's motion guide (#645): changed with any clip option, or
+    // alone while the scene has no clip.
+    let guide = prices.guide.as_ref().map(|price| {
+        format!(
+            "- `change_guide` (Change the motion guide, {price}): the text model writes the \
+             scene's motion guide again with the change in `instruction` (camera position, \
+             move or lens, framing, the shots and their timing), keeping the rest; Bardo draws \
+             it again on this computer, free, and it waits for the user's approval before any \
+             clip uses it. `instruction` is in English and says only what changes. Fits changes \
+             to the camera and to the timing of the shots. Leave `prompt` and `motion` empty."
+        )
+    });
+    if target == ChatTarget::Clip && !has_clip {
+        return match guide {
+            Some(guide) => format!(
+                "{guide}\n\
+                 The scene has no clip yet: offer only `change_guide`, or ask a question."
+            ),
+            None => "The scene has no clip yet: ask a question.".to_owned(),
+        };
+    }
+    let guide = guide.map_or_else(String::new, |guide| {
+        format!(
+            "\n{guide}\nRecommend `change_guide` for a change to the camera or the timing \
+             while the guide is the clip's plan."
+        )
+    });
+    let text = match target {
         ChatTarget::Image => format!(
             "- `edit_image` (Edit this image, {}): the image model changes the current image as \
              the instruction says and keeps the rest. Fits any change to what the picture shows: \
@@ -469,7 +554,12 @@ fn options_text(
                     "{new_clip}\n\
                      This scene shows the product in use: a change to how things look is made \
                      in the image chat, where the new image is checked against the product, \
-                     not here. Offer only `new_clip`, or ask a question that says so."
+                     not here. Offer only `new_clip`{}, or ask a question that says so.{guide}",
+                    if guide.is_empty() {
+                        ""
+                    } else {
+                        " or `change_guide`"
+                    }
                 );
             }
             let edit_clip = prices.edit_clip.as_ref().map(|price| {
@@ -506,6 +596,10 @@ fn options_text(
                 edit_clip.unwrap_or_default()
             )
         }
+    };
+    match target {
+        ChatTarget::Image => text,
+        ChatTarget::Clip => format!("{text}{guide}"),
     }
 }
 
@@ -619,14 +713,16 @@ struct AskedAbout<'a> {
     clip: Option<(GenerationId, &'a str)>,
     /// *Edit this clip* was offered (#370).
     edit_clip: bool,
+    /// What the request is about: a request about the clip of a scene
+    /// that has only its motion guide has no clip (#645).
+    target: ChatTarget,
+    /// The motion guide's fingerprint, when the scene had one (#645).
+    guide: Option<&'a str>,
 }
 
 impl AskedAbout<'_> {
     fn target(&self) -> ChatTarget {
-        match self.clip {
-            Some(_) => ChatTarget::Clip,
-            None => ChatTarget::Image,
-        }
+        self.target
     }
 }
 
@@ -658,6 +754,10 @@ fn reply_of(text: &str, asked: &AskedAbout) -> Result<(String, ChatReply), JobFa
                 if kind.target() != asked.target()
                     || (asked.product && kind == ChatOptionKind::EditImageThenClip)
                     || (kind == ChatOptionKind::EditClip && (asked.product || !asked.edit_clip))
+                    // A guide is changed only when the scene has one, and a
+                    // clip made or edited only when it has a clip.
+                    || (kind.changes_guide() && asked.guide.is_none())
+                    || (kind.makes_clip() && asked.clip.is_none())
                 {
                     continue;
                 }
@@ -670,18 +770,21 @@ fn reply_of(text: &str, asked: &AskedAbout) -> Result<(String, ChatReply), JobFa
                         let option = ChatOption {
                             kind,
                             instruction: cut(&option.instruction, MAX_OPTION_CHARS),
-                            // A clip edit sends its instruction only.
+                            // A clip edit and a guide change send their
+                            // instruction only.
                             prompt: match kind {
-                                ChatOptionKind::EditClip => String::new(),
+                                ChatOptionKind::EditClip | ChatOptionKind::ChangeGuide => {
+                                    String::new()
+                                }
                                 _ => cut(&option.prompt, MAX_OPTION_CHARS),
                             },
                             motion: match kind {
                                 ChatOptionKind::NewClip | ChatOptionKind::EditImageThenClip => {
                                     cut(&option.motion, MAX_OPTION_CHARS)
                                 }
-                                ChatOptionKind::EditImage | ChatOptionKind::EditClip => {
-                                    String::new()
-                                }
+                                ChatOptionKind::EditImage
+                                | ChatOptionKind::EditClip
+                                | ChatOptionKind::ChangeGuide => String::new(),
                             },
                         };
                         // One missing the text it sends is left out too,
@@ -700,8 +803,12 @@ fn reply_of(text: &str, asked: &AskedAbout) -> Result<(String, ChatReply), JobFa
             let proposal = Proposal::new(options, recommended, asked.image)
                 .map_err(|error| unusable(error.to_string()))?
                 .with_prompt(asked.prompt);
-            ChatReply::Proposal(match asked.clip {
+            let proposal = match asked.clip {
                 Some((clip, motion)) => proposal.for_clip(clip, motion),
+                None => proposal,
+            };
+            ChatReply::Proposal(match asked.guide {
+                Some(guide) => proposal.for_guide(guide),
                 None => proposal,
             })
         }
@@ -809,6 +916,19 @@ impl JobHandler for SceneChatHandler {
                         clip.recorded(),
                     ));
                 }
+                // The guide's contact sheet, last, as the scene text says
+                // (#645); one that will not read is left out.
+                if let Some(sheet) = payload.guide.as_ref().and_then(|_| {
+                    let guide = plan.scene(payload.scene).ok()?.motion_guide()?;
+                    let bytes = self.files.read(project, &guide.sheet).ok()?;
+                    Some(TextImage {
+                        bytes,
+                        format: ImageFormat::Png,
+                        label: None,
+                    })
+                }) {
+                    pictures.push(sheet);
+                }
                 match self.ask(&payload, project, pictures, cx)? {
                     Some(generated) => generated,
                     // Stopped before anything was sent.
@@ -827,6 +947,8 @@ impl JobHandler for SceneChatHandler {
             clip: asked_clip
                 .map(|clip| (clip, payload.motion_prompt.as_deref().unwrap_or_default())),
             edit_clip: payload.edit_clip,
+            target: ChatTarget::from_code(&payload.target).unwrap_or(ChatTarget::Image),
+            guide: payload.guide.as_deref(),
         };
         let (text, reply) = match reply_of(&generated.text, &asked) {
             Ok(reply) => reply,
@@ -1007,6 +1129,22 @@ impl Bardo {
         }
     }
 
+    /// What *Change the motion guide* costs for scene `index` (#645);
+    /// `None` when it has no guide.
+    fn chat_guide_estimate(
+        &self,
+        plan: &ScenePlan,
+        index: usize,
+    ) -> Result<Option<SpendEstimate>, SceneChatError> {
+        let has_guide = plan
+            .scene(index)
+            .is_ok_and(|scene| scene.motion_guide().is_some());
+        match has_guide {
+            true => Ok(Some(self.estimate(&[crate::scene_guides::guide_calls()])?)),
+            false => Ok(None),
+        }
+    }
+
     pub(crate) fn chat_availability(&self, plan: &ScenePlan, index: usize) -> ChatAvailability {
         let Ok(scene) = plan.scene(index) else {
             return ChatAvailability::NoImage;
@@ -1026,10 +1164,16 @@ impl Bardo {
     }
 
     /// Whether scene `index`'s clip takes requests: as its image does,
-    /// once it has a clip (#369).
+    /// once it has a clip (#369) or a motion guide to change (#645).
     fn clip_chat_availability(&self, plan: &ScenePlan, index: usize) -> ChatAvailability {
         match plan.scene(index) {
-            Ok(scene) if scene.clip().is_none() && !scene.is_undrawn() => ChatAvailability::NoClip,
+            Ok(scene)
+                if scene.clip().is_none()
+                    && scene.motion_guide().is_none()
+                    && !scene.is_undrawn() =>
+            {
+                ChatAvailability::NoClip
+            }
             _ => self.chat_availability(plan, index),
         }
     }
@@ -1079,11 +1223,16 @@ impl Bardo {
             ChatTarget::Image => None,
             ChatTarget::Clip => self.edit_clip_estimate(project, plan, index)?,
         };
+        let guide = match target {
+            ChatTarget::Image => None,
+            ChatTarget::Clip => self.chat_guide_estimate(plan, index)?,
+        };
         let prices = OptionPrices {
             edit: self.money(edit.total()),
             clip: clip.map(|estimate| self.money(estimate.total())),
             edit_then_clip: both.map(|estimate| self.money(estimate.total())),
             edit_clip: edit_clip.map(|estimate| self.money(estimate.total())),
+            guide: guide.map(|estimate| self.money(estimate.total())),
         };
         let clip_text = match target {
             ChatTarget::Image => None,
@@ -1094,12 +1243,15 @@ impl Bardo {
                     .model
                     .as_ref()
                     .map_or_else(|| "none offered".to_owned(), |model| model.name.to_string());
-                let made = scene.clip().map_or(0, |clip| clip.seconds);
-                Some(format!(
-                    "{made} s long; its next clip is made with {model}. The attached pictures \
-                     after the first are its first, middle and last frames, when they could be \
-                     taken."
-                ))
+                Some(match scene.clip() {
+                    Some(made) => format!(
+                        "{} s long; its next clip is made with {model}. The attached pictures \
+                         after the first are its first, middle and last frames, when they could \
+                         be taken.",
+                        made.seconds
+                    ),
+                    None => format!("none made yet; it will be made with {model}."),
+                })
             }
         };
         let style = &self.video_look(project)?;
@@ -1115,7 +1267,13 @@ impl Bardo {
         values.insert(TemplateVariable::SceneChatHistory, history_text(&chat));
         values.insert(
             TemplateVariable::ChatOptions,
-            options_text(target, &prices, reference, scene_shows_product),
+            options_text(
+                target,
+                &prices,
+                reference,
+                scene_shows_product,
+                plan.scene(index).is_ok_and(|scene| scene.clip().is_some()),
+            ),
         );
         values.insert(
             TemplateVariable::ReplyLanguage,
@@ -1143,6 +1301,12 @@ impl Bardo {
         let pending = scene.pending().is_some() || scene.pending_clip().is_some();
         let pending_job = scene.pending().and_then(|image| image.generation.job);
         let pending_clip_job = scene.pending_clip().and_then(|clip| clip.generation.job);
+        // The scene's motion guide, by its fingerprint and the job that
+        // wrote it (#645).
+        let guide = scene.motion_guide();
+        let fingerprint = guide.map(bardo_domain::SceneGuide::fingerprint);
+        let guide_job = guide.and_then(|guide| guide.job.clone());
+        let guide_approved = guide.is_some_and(|guide| guide.approved);
         // Where a job of an applied option stands: `review` when what it
         // made waits for review.
         let state_of =
@@ -1183,6 +1347,20 @@ impl Bardo {
                             AppliedState::Animating,
                             AppliedState::ClipReview,
                         ),
+                        (None, Some(ChatOptionKind::ChangeGuide)) => {
+                            let wrote = guide_job.as_deref() == Some(&applied.job.to_string());
+                            match state_of(
+                                applied.job,
+                                wrote,
+                                AppliedState::Working,
+                                AppliedState::GuideReview,
+                            ) {
+                                AppliedState::GuideReview if guide_approved => {
+                                    AppliedState::GuideApproved
+                                }
+                                state => state,
+                            }
+                        }
                         (None, Some(ChatOptionKind::NewClip | ChatOptionKind::EditClip)) => {
                             state_of(
                                 applied.job,
@@ -1203,10 +1381,13 @@ impl Bardo {
                 // review is not applied twice, and none is applied over a
                 // new image or clip waiting for review: it would be thrown
                 // away.
-                let applies = message
-                    .proposal()
-                    .is_some_and(|_| message.option_for(0, image, clip).is_ok())
-                    && !pending
+                let applies = message.proposal().is_some_and(|proposal| {
+                    (0..proposal.options().len()).any(|option| {
+                        message
+                            .option_with_guide(option, image, clip, fingerprint.as_deref())
+                            .is_ok()
+                    })
+                }) && !pending
                     && !matches!(
                         applied,
                         Some(
@@ -1240,6 +1421,7 @@ impl Bardo {
                 ChatAvailability::Open => self.edit_clip_estimate(&video, &plan, index)?,
                 _ => None,
             },
+            guide_estimate: self.chat_guide_estimate(&plan, index)?,
             template: template.number,
         })
     }
@@ -1277,9 +1459,19 @@ impl Bardo {
             return Err(SceneChatError::OverBudget(estimate));
         }
         let scene = plan.scene(index).map_err(SceneError::from)?;
-        let clip = match target {
-            ChatTarget::Image => None,
-            ChatTarget::Clip => Some(scene.clip().ok_or(SceneChatError::NoClip)?),
+        // A request about the clip of a scene that has only its motion
+        // guide is about the guide (#645).
+        let (clip, guide) = match target {
+            ChatTarget::Image => (None, None),
+            ChatTarget::Clip => {
+                let guide = scene
+                    .motion_guide()
+                    .map(bardo_domain::SceneGuide::fingerprint);
+                if scene.clip().is_none() && guide.is_none() {
+                    return Err(SceneChatError::NoClip);
+                }
+                (scene.clip(), guide)
+            }
         };
         let payload = ChatPayload {
             project: project.to_string(),
@@ -1294,8 +1486,8 @@ impl Bardo {
             target: target.code().to_owned(),
             clip: clip.map(|clip| clip.generation.id.to_string()),
             motion_prompt: clip.map(|_| scene.motion_prompt().as_str().to_owned()),
-            edit_clip: target == ChatTarget::Clip
-                && self.edit_clip_estimate(&video, &plan, index)?.is_some(),
+            edit_clip: clip.is_some() && self.edit_clip_estimate(&video, &plan, index)?.is_some(),
+            guide,
             template: template.id.to_string(),
             template_number: template.number,
             instructions: rendered.instructions,
@@ -1330,9 +1522,22 @@ impl Bardo {
         let scene = plan.scene(index).map_err(SceneError::from)?;
         let image = scene.image().map(|image| image.generation.id);
         let clip = scene.clip().map(|clip| clip.generation.id);
-        let chosen = reply.option_for(option, image, clip)?.clone();
+        let guide = scene
+            .motion_guide()
+            .map(bardo_domain::SceneGuide::fingerprint);
+        let chosen = reply
+            .option_with_guide(option, image, clip, guide.as_deref())?
+            .clone();
         self.chat_open(&plan, index, chosen.kind.target())?;
         let from = image.ok_or(SceneChatError::NoImage)?;
+        // A guide change draws no picture and makes no clip: what waits
+        // for review is not in its way (#645).
+        if chosen.kind.changes_guide() {
+            let job = self.change_scene_guide(project, index, &chosen.instruction, consent)?;
+            reply.apply(option, job);
+            self.scene_chats.save_chat_message(&reply)?;
+            return Ok(job);
+        }
         if scene.pending().is_some() {
             return Err(SceneChatError::Pending);
         }
@@ -1392,6 +1597,7 @@ impl Bardo {
                 }
                 self.edit_scene_image(&plan, index, edit(), BudgetConsent::Confirmed)?
             }
+            ChatOptionKind::ChangeGuide => unreachable!("a guide change returned above"),
         };
         reply.apply(option, job);
         if let Some(price) = agreed {

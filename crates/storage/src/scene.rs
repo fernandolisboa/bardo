@@ -2383,6 +2383,7 @@ mod tests {
             shape: "landscape".into(),
             length_ms: 4000,
             approved: false,
+            job: None,
         };
         let scene = plan.scene_mut(0, time(1_800_000_012)).unwrap();
         scene.set_motion_guide(guide.clone());
