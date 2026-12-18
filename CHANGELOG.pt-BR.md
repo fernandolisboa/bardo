@@ -91,6 +91,17 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   nos modelos que aceitam referências; as imagens das cenas continuam
   sendo desenhadas a partir do retrato. Um retrato ou uma descrição nova
   descarta a folha, e **Remover folha** volta ao retrato.
+- **Mudar um guia de movimento no chat e corrigir um plano só** (#645):
+  com um guia de movimento, **Ajustar com IA** em Clipes abre mesmo antes
+  de a cena ter um clipe e pode oferecer **Mudar o guia de movimento**: o
+  guia é escrito de novo a partir do atual e do seu pedido, conferido do
+  mesmo jeito, desenhado pelo renderizador que o desenhou, e espera sua
+  aprovação. Um guia de vários planos lista seus **Planos**; quando ele
+  está aprovado e a cena tem um clipe final, **Corrigir este plano** faz
+  um clipe só do tamanho desse plano, a partir do próprio quadro do clipe
+  onde o plano começa e com esse plano do guia, e o emenda no clipe no
+  lugar desse trecho. O clipe emendado espera sua revisão, e as notas
+  dele registram o plano e o guia.
 
 ## 0.7.0
 

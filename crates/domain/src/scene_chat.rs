@@ -359,6 +359,9 @@ pub enum Settled {
 }
 
 /// What a message is.
+// A reply is far larger than a request; a scene's chat holds a few dozen
+// messages at most, so boxing it would buy nothing.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ChatEntry {
     /// The user's request about the scene's image or clip.

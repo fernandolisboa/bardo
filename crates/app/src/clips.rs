@@ -8748,7 +8748,7 @@ mod tests {
         assert_eq!(fixed.source_image, base.source_image);
         let notes = &fixed.generation.instructions;
         assert!(
-            notes.starts_with(&format!("Shot fix of shot 2 \"Close on the chef\" (2.00–")),
+            notes.starts_with("Shot fix of shot 2 \"Close on the chef\" (2.00–"),
             "{notes}"
         );
         assert!(notes.contains(&base.file));

@@ -86,6 +86,17 @@ Bardo uses YouTube.
   that take references; the scene pictures keep being drawn from the
   portrait. A new portrait or description lets the sheet go, and
   **Remove sheet** goes back to the portrait.
+- **Change a motion guide in the chat, and fix one shot** (#645): with a
+  motion guide, **Adjust with AI** on Clips opens even before the scene
+  has a clip and may offer **Change the motion guide**: the guide is
+  written again from the current one and your request, checked the same
+  way, drawn with the renderer that drew it, and waits for your approval.
+  A guide of several shots lists its **Shots**; once it is approved and
+  the scene has a final clip, **Fix this shot** makes a clip of only that
+  shot's length, from the clip's own frame where the shot starts and with
+  that shot of the guide, and joins it into the clip in place of that
+  stretch. The joined clip waits for your review, and its notes name the
+  shot and the guide.
 
 ## 0.7.0
 

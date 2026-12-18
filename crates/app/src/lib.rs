@@ -363,7 +363,9 @@ pub use render::{
 pub use research::{NicheResearchView, NicheResult, NicheRow, ResearchError};
 pub use retention::{CutRetention, DropView, PostedRetention};
 pub use scene_chat::{AppliedState, ChatAvailability, ChatLine, SceneChatError, SceneChatView};
-pub use scene_guides::{GuideOffer, GuideUnavailable, SceneGuideError, SceneGuideView};
+pub use scene_guides::{
+    GuideOffer, GuideUnavailable, SceneGuideError, SceneGuideView, ShotFixView,
+};
 pub use scenes::{SceneError, ScenesView};
 pub use scheduler::{MissedPost, MissedPostError};
 pub use schedules::{ScheduleError, ScheduleResult, ScheduleUpdate};

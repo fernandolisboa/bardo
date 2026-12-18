@@ -2525,6 +2525,9 @@ pub(crate) mod testing {
         pub(crate) size: FrameSize,
     }
 
+    /// A video join (#645): the stretches, the size and the rate.
+    pub(crate) type Join = (Vec<VideoPart>, (u32, u32), u32);
+
     /// Writes every proxy into `files` (memory paths name the project and
     /// file), fails sources named in `failing`, and holds proxy building
     /// while `hold` is set. Previews are three frames from the playhead.
@@ -2600,7 +2603,7 @@ pub(crate) mod testing {
         /// Holds composed clips (they wait to be cancelled) while set.
         pub(crate) composed_hold: Arc<AtomicBool>,
         /// The videos joined (#645): the stretches, the size and the rate.
-        pub(crate) joins: Mutex<Vec<(Vec<VideoPart>, (u32, u32), u32)>>,
+        pub(crate) joins: Mutex<Vec<Join>>,
         /// The motion guides encoded (#622); held by `composed_hold` too.
         pub(crate) guides: Arc<Mutex<Vec<GuideCall>>>,
         /// Composed clips fail to start while set.
