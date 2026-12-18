@@ -111,6 +111,17 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   quando não cabem, com o motivo de um plano não poder ser corrigido
   logo abaixo desse plano.
 
+### Tarefas
+
+- **Uma tarefa que terminou não roda de novo** (#202): uma tarefa cujo
+  trabalho foi feito (um envio, uma geração paga) agora fica salva como
+  concluída mesmo quando o Bardo perdeu o controle dela por um momento,
+  por exemplo com o banco de dados ocupado ou o computador em suspensão,
+  ou quando você fechou o Bardo bem quando ela terminava. Antes, essa
+  tarefa rodava uma segunda vez, o que podia enviar ou pagar pela mesma
+  coisa duas vezes. Uma tarefa parada no meio continua de onde parou, e
+  uma tarefa que o agente em segundo plano assumiu fica com o agente.
+
 ## 0.7.0
 
 ### Quem faz o trabalho de IA

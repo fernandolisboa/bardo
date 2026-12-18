@@ -106,6 +106,17 @@ Bardo uses YouTube.
   do not, with a shot's own reason for not being fixable under that
   shot.
 
+### Jobs
+
+- **A job that finished is not run again** (#202): a job whose work was
+  done (an upload, a paid generation) is now saved as done even when
+  Bardo had briefly lost hold of it, for example while the database was
+  busy or the computer slept, or when you closed Bardo just as it
+  finished. Before, such a job ran a second time, which could upload or
+  pay for the same thing twice. A job that was stopped part way still
+  goes on from where it stopped, and a job the background agent took
+  over stays the agent's.
+
 ## 0.7.0
 
 ### Who does the AI work
