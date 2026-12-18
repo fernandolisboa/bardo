@@ -3801,7 +3801,6 @@ body = "Roteiro, narração, cenas, clipes, edição, render e publicação, nes
 title = "Vídeos avulsos"
 body = "Com Sem projeto aberto no seletor, Vídeos lista os vídeos sem projeto e sem canal. Novo vídeo avulso começa um a partir de uma ideia que você digita, com as configurações de um canal que você escolhe ou os padrões de um canal novo. Um vídeo avulso passa por todas as etapas e exporta arquivos, mas nunca é enviado nem agendado; Mover para um projeto dá a ele um canal cujas contas o publicam, e ele mantém as próprias configurações. Novo anúncio… ao lado lista os produtos globais prontos para um anúncio e abre o escolhido na aba Ângulos de anúncio; um anúncio avulso passa por todas as etapas de anúncio e continua anúncio quando é movido."
 
-
 [tour.script]
 name = "Tour do Roteiro"
 
@@ -6498,6 +6497,7 @@ new_ad = "Novo anúncio…"
 new_ad_title = "Novo anúncio"
 new_ad_hint = "Um anúncio avulso divulga um produto global para um público que você descreve. Escolha o produto: a aba Ângulos de anúncio dele abre no primeiro público, ou num público novo."
 new_ad_none = "Nenhum produto global está pronto para um anúncio. Um produto precisa de uma afirmação confirmada na ficha, e o produto de um projeto precisa virar global antes."
+new_ad_unreadable = "Não foi possível ler os produtos. Tente de novo."
 new_ad_pick = "Ângulos de anúncio de {product}"
 form_title = "Novo vídeo avulso"
 form_hint = "Digite a ideia. O vídeo recebe todas as configurações que um canal dá aos seus vídeos, copiadas do canal que você escolher, ou os padrões de um canal novo. Só narradores e itens do mundo globais podem aparecer nele."

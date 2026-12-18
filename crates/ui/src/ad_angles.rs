@@ -717,6 +717,11 @@ impl AnglesSection {
                     tr(bardo, Text::AdAnglesReadOnly),
                     cx,
                 ))
+                .children(
+                    self.error
+                        .filter(|_| !on_card)
+                        .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                )
                 .into_any_element();
         }
         kit::card(cx)
@@ -1075,6 +1080,9 @@ impl AnglesSection {
                 }))
                 .children(moved)
                 .into_any_element()
+        } else if view.read_only {
+            // A carried audience's angle is history: nothing to change.
+            div().into_any_element()
         } else if let Some(form) = approving {
             self.render_approve_form(form, cx)
         } else {

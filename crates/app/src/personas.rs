@@ -291,10 +291,15 @@ impl Bardo {
                 });
             }
         }
-        // Loose audiences (#692): No project › Product › Audience.
-        for (product, audience) in self.audiences_of_narrator(persona.id)? {
+        // Loose audiences (#692): No project › Product › Audience; an
+        // audience carried in a project package (#693) sits under the
+        // project that owns its product.
+        for (owner, product, audience) in self.audiences_of_narrator(persona.id)? {
             uses.push(LibraryUse {
-                project: self.text(Text::LooseSwitcherRow).into_owned(),
+                project: match owner {
+                    Some(project) => self.project_name(project),
+                    None => self.text(Text::LooseSwitcherRow).into_owned(),
+                },
                 channel: product,
                 video: Some(audience.name().to_owned()),
             });

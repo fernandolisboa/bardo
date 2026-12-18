@@ -35,6 +35,8 @@ pub(super) struct LooseForm {
 /// *New ad…*, while open: the global products ready for an ad, by name.
 pub(super) struct NewAdForm {
     products: Vec<(ProductId, SharedString)>,
+    /// The products could not be read: not the same as none ready.
+    unreadable: bool,
 }
 
 /// *Move to a project*, while open.
@@ -111,10 +113,9 @@ impl ProjectsScreen {
 
     /// Opens *New ad…*.
     pub(super) fn start_new_ad(&mut self, cx: &mut Context<Self>) {
-        let products = self
-            .bardo
-            .read(cx)
-            .new_ad_products()
+        let found = self.bardo.read(cx).new_ad_products();
+        let unreadable = found.is_err();
+        let products = found
             .unwrap_or_default()
             .into_iter()
             .map(|product| {
@@ -126,13 +127,18 @@ impl ProjectsScreen {
             .collect();
         self.loose_form = None;
         self.move_form = None;
-        self.new_ad = Some(NewAdForm { products });
+        self.new_ad = Some(NewAdForm {
+            products,
+            unreadable,
+        });
         cx.notify();
     }
 
     fn render_new_ad(&self, form: &NewAdForm, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let products: AnyElement = if form.products.is_empty() {
+        let products: AnyElement = if form.unreadable {
+            kit::notice(Tone::Danger, tr(bardo, Text::LooseNewAdUnreadable), cx).into_any_element()
+        } else if form.products.is_empty() {
             muted_line(cx, tr(bardo, Text::LooseNewAdNone)).into_any_element()
         } else {
             v_flex()

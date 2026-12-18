@@ -984,6 +984,19 @@ impl Bardo {
             .ok_or(AdAngleError::AngleNotFound)
     }
 
+    /// An angle the user may edit or discard: an audience's angle on a
+    /// project's own product (carried in a project package) is read only.
+    fn changeable_angle(&self, id: AdAngleId) -> Result<AdAngle, AdAngleError> {
+        let angle = self.own_angle(id)?;
+        if angle.audience().is_some() {
+            let product = self.angle_product(angle.product)?;
+            if product.owner_project.is_some() {
+                return Err(AdAngleError::ProductNotFound);
+            }
+        }
+        Ok(angle)
+    }
+
     /// The latest ad angle job for the product and target.
     fn latest_ad_angle_job(&self, product: ProductId, target: AngleTarget) -> Option<Job> {
         let of = (product.to_string(), target.key());
@@ -1588,7 +1601,7 @@ impl Bardo {
         id: AdAngleId,
         draft: &AdAngleDraft,
     ) -> Result<AdAngle, AdAngleError> {
-        let mut angle = self.own_angle(id)?;
+        let mut angle = self.changeable_angle(id)?;
         let sheet = self.products.sheet(angle.product)?;
         let claims: Vec<ClaimId> = draft
             .claims
@@ -1615,7 +1628,7 @@ impl Bardo {
     }
 
     pub fn discard_ad_angle(&self, id: AdAngleId) -> Result<(), AdAngleError> {
-        let mut angle = self.own_angle(id)?;
+        let mut angle = self.changeable_angle(id)?;
         angle.discard()?;
         self.ads.save_angles(std::slice::from_ref(&angle))?;
         Ok(())
@@ -1695,11 +1708,19 @@ impl Bardo {
         let Some(audience) = angle.audience() else {
             return Err(AdAngleError::AudienceNotFound);
         };
-        let AngleFor::Audience(audience) =
+        let AngleFor::Audience(mut audience) =
             self.angle_for(&product, AngleTarget::Audience(audience))?
         else {
             return Err(AdAngleError::AudienceNotFound);
         };
+        // A loose video takes global items only: a narrator a project
+        // owns (an audience carried in a package, its product later
+        // made global) is left to the video's settings.
+        if let Some(narrator) = audience.narrator
+            && self.ensure_global_narrator(narrator).is_err()
+        {
+            audience.narrator = None;
+        }
         let sheet = self.sheet_for_angles(&product)?;
         // The product's category, else the product itself: a video
         // always has a niche.
@@ -2497,6 +2518,9 @@ mod tests {
         );
         assert!(!archived);
         // With the project archived, the row says so.
+        if let Some(job) = app.media_move() {
+            crate::scenes::tests::wait_done(&app, job.id());
+        }
         app.archive_project(channel.project, false).unwrap();
         assert!(matches!(
             row(&app),
@@ -2562,8 +2586,15 @@ mod tests {
             )
             .unwrap();
         app.start_product_sheet(own.id).unwrap();
+        // On import a carried narrator becomes the project's own.
+        let bia = app
+            .create_persona_in(
+                Some(project.id),
+                crate::loose_audiences::tests::persona_draft("Bia"),
+            )
+            .unwrap();
         // What a project package carries for a moved loose ad.
-        let carried = LooseAudience::new(
+        let mut carried = LooseAudience::new(
             app.profile().id,
             own.id,
             &bardo_domain::LooseAudienceDraft {
@@ -2576,7 +2607,12 @@ mod tests {
             SystemTime::now(),
         )
         .unwrap();
+        carried.narrator = Some(bia.id);
         app.ads.save_audience(&carried).unwrap();
+        // Its use sits under the project, not under No project.
+        let uses = app.persona_usage(bia.id).unwrap();
+        assert_eq!(uses.len(), 1);
+        assert_eq!(uses[0].project, "Brand");
 
         let view = app.ad_angles(own.id, Some(carried.id.into())).unwrap();
         assert!(!view.audiences_offered);
@@ -2593,6 +2629,37 @@ mod tests {
         assert!(matches!(
             app.edit_audience(carried.id, &carried.draft()),
             Err(crate::LooseAudienceError::NotGlobal)
+        ));
+        // A suggested angle there (only a tampered package holds one)
+        // can be neither edited nor discarded.
+        let idea = bardo_domain::AdAngleIdea::new(
+            "Night study",
+            "Write by hand at night",
+            bardo_domain::AdFramework::ProblemSolution,
+            "Students",
+            "Still awake?",
+            &[],
+        )
+        .unwrap();
+        let suggested = AdAngle::suggested(
+            app.profile().id,
+            own.id,
+            AngleTarget::Audience(carried.id),
+            idea,
+            SystemTime::now(),
+            0,
+            None,
+        );
+        app.ads
+            .save_angles(std::slice::from_ref(&suggested))
+            .unwrap();
+        assert!(matches!(
+            app.discard_ad_angle(suggested.id),
+            Err(AdAngleError::ProductNotFound)
+        ));
+        assert!(matches!(
+            app.edit_ad_angle(suggested.id, &AdAngleDraft::of(suggested.idea())),
+            Err(AdAngleError::ProductNotFound)
         ));
         // A global product's audiences are not read only.
         let product = product(&app);

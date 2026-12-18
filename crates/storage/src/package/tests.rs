@@ -1645,3 +1645,34 @@ fn an_angle_whose_target_is_missing_goes_with_what_names_it() {
     assert_eq!(count(&db, "SELECT COUNT(*) FROM ad_angle"), 0);
     assert_eq!(count(&db, "SELECT COUNT(*) FROM ad_brief"), 0);
 }
+
+#[test]
+fn a_projects_own_product_travels_without_angles_for_a_channel_moved_away() {
+    use bardo_domain::{Product, ProductBrief, ProductDraft, ProductRepository};
+    let source = source();
+    let mut product = Product::new(
+        source.owner,
+        ProductBrief::validate(ProductDraft {
+            name: "Bakery mix".into(),
+            description: "A bread mix.".into(),
+            ..ProductDraft::default()
+        })
+        .unwrap(),
+    );
+    product.owner_project = Some(source.seeded.project);
+    ProductRepository::save(&*source.db, &product).unwrap();
+    // An angle written for a channel that has since moved to another
+    // project: the package cannot keep its channel, so the angle stays.
+    angle(
+        &source.db,
+        source.owner,
+        &product.id.to_string(),
+        Some(source.other.channel.id.to_string()),
+        None,
+        "Weekend loaf",
+    );
+    let (package, _) = source.export();
+    let records = records_of(&package, &source.folder("records.db"));
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM product"), 1);
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM ad_angle"), 0);
+}

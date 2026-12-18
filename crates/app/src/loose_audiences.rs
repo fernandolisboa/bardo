@@ -11,7 +11,8 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     AdRepository as _, AngleTarget, LooseAudience, LooseAudienceDraft, LooseAudienceFieldError,
-    LooseAudienceId, Persona, PersonaId, Product, ProductId, RepositoryError, ThemeStatus,
+    LooseAudienceId, Persona, PersonaId, Product, ProductId, ProjectId, RepositoryError,
+    ThemeStatus,
 };
 
 use crate::{Bardo, Text};
@@ -144,7 +145,7 @@ impl Bardo {
         Ok(audience)
     }
 
-    fn ensure_global_narrator(&self, id: PersonaId) -> Result<(), LooseAudienceError> {
+    pub(crate) fn ensure_global_narrator(&self, id: PersonaId) -> Result<(), LooseAudienceError> {
         self.personas
             .get(id)?
             .filter(|persona| persona.owner == self.profile.id && persona.is_global())
@@ -220,18 +221,18 @@ impl Bardo {
     pub(crate) fn audiences_of_narrator(
         &self,
         narrator: PersonaId,
-    ) -> Result<Vec<(String, LooseAudience)>, RepositoryError> {
+    ) -> Result<Vec<(Option<ProjectId>, String, LooseAudience)>, RepositoryError> {
         let mut found = Vec::new();
         for audience in self.ads.all_audiences(self.profile.id)? {
             if audience.narrator != Some(narrator) {
                 continue;
             }
-            let product = self
-                .products
-                .get(audience.product)?
+            let product = self.products.get(audience.product)?;
+            let project = product.as_ref().and_then(|product| product.owner_project);
+            let name = product
                 .map(|product| product.brief.name().to_owned())
                 .unwrap_or_default();
-            found.push((product, audience));
+            found.push((project, name, audience));
         }
         Ok(found)
     }
@@ -257,7 +258,7 @@ pub(crate) mod tests {
         }
     }
 
-    fn persona_draft(name: &str) -> PersonaDraft {
+    pub(crate) fn persona_draft(name: &str) -> PersonaDraft {
         PersonaDraft {
             name: name.into(),
             voice: Some(bardo_domain::VoiceRef::elevenlabs("voice01", "Voice").unwrap()),

@@ -3802,7 +3802,6 @@ body = "Script, narration, scenes, clips, edit, render and publish, in order. Th
 title = "Loose videos"
 body = "With No project open in the switcher, Videos lists the videos that have no project and no channel. New loose video starts one from an idea you type, with the settings of a channel you pick or a new channel's defaults. A loose video goes through every stage and exports files, but is never uploaded or scheduled; Move to a project gives it a channel whose accounts publish it, and it keeps its own settings. New ad… beside it lists the global products ready for an ad and opens the one you pick on its Ad angles tab; a loose ad goes through every ad stage and stays an ad when it moves."
 
-
 [tour.script]
 name = "Script tour"
 
@@ -6499,6 +6498,7 @@ new_ad = "New ad…"
 new_ad_title = "New ad"
 new_ad_hint = "A loose ad advertises a global product to an audience you describe. Pick the product: its Ad angles tab opens for its first audience, or for a new one."
 new_ad_none = "No global product is ready for an ad. A product needs a confirmed claim on its sheet, and a project's own product must be made global first."
+new_ad_unreadable = "Could not read the products. Try again."
 new_ad_pick = "Ad angles for {product}"
 form_title = "New loose video"
 form_hint = "Type the idea. The video takes every setting a channel gives its videos from the channel you pick, or a new channel's defaults. Only global narrators and world items can appear in it."

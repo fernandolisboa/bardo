@@ -343,22 +343,24 @@ impl AnglesSection {
                 .text_color(cx.theme().muted_foreground)
                 .child(SharedString::from(summary)),
         );
-        // A carried audience is history for its video: nothing to change.
-        if read_only {
-            return line.into_any_element();
-        }
+        // A carried audience is history for its video: it cannot change,
+        // and goes once that video is gone (Delete says why otherwise).
         let line = line
-            .child(
-                kit::button(
-                    "edit-loose-audience",
-                    tr(bardo, Text::LooseAudienceEdit),
-                    kit::Rank::Quiet,
+            .when(!read_only, |line| {
+                line.child(
+                    kit::button(
+                        "edit-loose-audience",
+                        tr(bardo, Text::LooseAudienceEdit),
+                        kit::Rank::Quiet,
+                    )
+                    .disabled(held)
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
+                            this.open_audience_form(Some(&edited), window, cx)
+                        },
+                    )),
                 )
-                .disabled(held)
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.open_audience_form(Some(&edited), window, cx)
-                })),
-            )
+            })
             .child(
                 kit::button(
                     "delete-loose-audience",
