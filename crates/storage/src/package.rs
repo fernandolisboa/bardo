@@ -409,7 +409,12 @@ fn write_records_file(db: &Database, project: ProjectId, to: &Path) -> Result<()
         if check != "ok" {
             return Err(PackageError::Damaged(check));
         }
-        conn.close().map_err(|(_, error)| database_error(error))
+        conn.close().map_err(|(_, error)| database_error(error))?;
+        // Written without a flush along the way: the finished file goes to
+        // the disk once, before a project's folder may take it in place of
+        // its records.
+        File::open(to)?.sync_all()?;
+        Ok(())
     })();
     drop(scratch);
     if result.is_err() {
@@ -423,7 +428,8 @@ fn write_records_file(db: &Database, project: ProjectId, to: &Path) -> Result<()
 /// Nothing is flushed to the disk statement by statement (each `DELETE`
 /// and copy would otherwise commit, journal and flush on its own, a few
 /// hundred flushes for one package): a run cut short leaves a file that is
-/// thrown away, and the finished one is checked whole before it is used.
+/// thrown away, and the finished records are checked whole and flushed
+/// once before they are used.
 fn scratch_connection(path: &Path) -> rusqlite::Result<Connection> {
     let conn = Connection::open(path)?;
     conn.pragma_update(None, "synchronous", "OFF")?;
