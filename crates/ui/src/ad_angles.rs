@@ -520,58 +520,81 @@ impl AnglesSection {
         }
     }
 
-    /// **For**: the open project's channels, then, for a global product,
-    /// its loose audiences under *No project* and *New audience…*.
+    /// **For**: the open project's channels under its name, then, for a
+    /// global product, its loose audiences under *No project* and *New
+    /// audience…*. The chosen one is drawn as a selection (#696); while a
+    /// new audience is being described none is. Under the picker, the
+    /// audience on show in one line, or the audience form in its place.
     fn render_for(
         &self,
         view: &AdAnglesView,
         running: bool,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         if view.channels.is_empty() && view.audiences.is_empty() && !view.audiences_offered {
             return None;
         }
+        let describing = self
+            .audience_form
+            .as_ref()
+            .is_some_and(|form| form.is_new());
+        let chosen = |target: AngleTarget| !describing && view.target == Some(target);
+        let offered = view.audiences_offered;
+        let count = view.channels.len() + view.audiences.len();
+        let this = cx.entity().downgrade();
+        let pick = move |target: AngleTarget| {
+            let this = this.clone();
+            move |_: &mut Window, cx: &mut App| {
+                let _ = this.update(cx, |this, cx| this.pick_target(target, cx));
+            }
+        };
+        // One choice per channel or audience, so a long list wraps; the
+        // arrow keys walk them all, channels and audiences alike.
+        let mut chips: Vec<AnyElement> = Vec::with_capacity(count);
+        for (ix, channel) in view.channels.iter().enumerate() {
+            let target = AngleTarget::Channel(channel.id);
+            let choice = kit::target_choice(
+                ("ad-angles-channel", ix),
+                SharedString::from(channel.details.name().to_owned()),
+                chosen(target),
+                running,
+                pick(target),
+                window,
+                cx,
+            );
+            chips.push(kit::in_group(choice, ix, count).into_any_element());
+        }
+        let mut audience_chips: Vec<AnyElement> = Vec::with_capacity(view.audiences.len());
+        for (ix, audience) in view.audiences.iter().enumerate() {
+            let target = AngleTarget::Audience(audience.id);
+            let choice = kit::target_choice(
+                ("ad-angles-audience", ix),
+                SharedString::from(audience.name().to_owned()),
+                chosen(target),
+                running,
+                pick(target),
+                window,
+                cx,
+            );
+            audience_chips
+                .push(kit::in_group(choice, view.channels.len() + ix, count).into_any_element());
+        }
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
-        // One button per channel or audience, so a long list wraps.
-        let channels = h_flex()
-            .flex_wrap()
-            .gap_1()
-            .children(view.channels.iter().enumerate().map(|(ix, channel)| {
-                let target = AngleTarget::Channel(channel.id);
-                kit::button(
-                    ("ad-angles-channel", ix),
-                    SharedString::from(channel.details.name().to_owned()),
-                    kit::Rank::Secondary,
-                )
-                .selected(view.target == Some(target))
-                .disabled(running)
-                .on_click(
-                    cx.listener(move |this, _: &ClickEvent, _, cx| this.pick_target(target, cx)),
-                )
-            }));
+        let caption = |text: SharedString| {
+            div()
+                .text_caption()
+                .text_color(theme.muted_foreground)
+                .child(text)
+        };
         // A project's own product lists only the audiences a package
         // carried, read only, and takes no new one (ADR-0064).
-        let offered = view.audiences_offered;
-        let audiences = (offered || !view.audiences.is_empty()).then(|| {
-            let buttons =
-                h_flex()
-                    .flex_wrap()
-                    .gap_1()
-                    .children(view.audiences.iter().enumerate().map(|(ix, audience)| {
-                        let target = AngleTarget::Audience(audience.id);
-                        kit::button(
-                            ("ad-angles-audience", ix),
-                            SharedString::from(audience.name().to_owned()),
-                            kit::Rank::Secondary,
-                        )
-                        .selected(view.target == Some(target))
-                        .disabled(running)
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, _, cx| this.pick_target(target, cx),
-                        ))
-                    }))
-                    .when(offered, |buttons| {
+        let audiences =
+            (offered || !view.audiences.is_empty()).then(|| {
+                let buttons = h_flex().flex_wrap().gap_1().children(audience_chips).when(
+                    offered,
+                    |buttons| {
                         buttons.child(
                             kit::button(
                                 "new-loose-audience",
@@ -585,26 +608,35 @@ impl AnglesSection {
                                 },
                             )),
                         )
-                    });
+                    },
+                );
+                v_flex()
+                    .gap_1()
+                    .child(caption(tr(
+                        bardo,
+                        if offered {
+                            Text::AdAnglesNoProject
+                        } else {
+                            Text::AdAnglesCarried
+                        },
+                    )))
+                    .child(buttons)
+            });
+        // The channels are named by their project when the audiences show
+        // under a caption of their own; alone, they need none.
+        let channels = (!view.channels.is_empty()).then(|| {
             v_flex()
                 .gap_1()
-                .child(
-                    div()
-                        .text_caption()
-                        .text_color(theme.muted_foreground)
-                        .child(tr(
-                            bardo,
-                            if offered {
-                                Text::AdAnglesNoProject
-                            } else {
-                                Text::AdAnglesCarried
-                            },
-                        )),
+                .children(
+                    view.project
+                        .clone()
+                        .filter(|_| audiences.is_some())
+                        .map(|name| caption(SharedString::from(name))),
                 )
-                .child(buttons)
+                .child(h_flex().flex_wrap().gap_1().children(chips))
         });
         let shown = match view.target {
-            Some(AngleTarget::Audience(id)) => {
+            Some(AngleTarget::Audience(id)) if self.audience_form.is_none() => {
                 view.audiences.iter().find(|audience| audience.id == id)
             }
             _ => None,
@@ -612,33 +644,42 @@ impl AnglesSection {
         let line = shown
             .cloned()
             .map(|audience| self.render_audience_line(&audience, running, view.read_only, cx));
+        let form = self.render_audience_form(cx);
         let bardo = self.bardo.read(cx);
         let picker = v_flex()
             .gap_2()
-            .when(!view.channels.is_empty(), |picker| picker.child(channels))
+            .children(channels)
             .children(audiences)
             .children(line);
         Some(
-            kit::field(
-                tr(bardo, Text::AdAnglesFor),
-                Some(guide::info(
-                    bardo,
-                    "ad-angles-channel-info",
-                    tr(bardo, Text::AdAnglesForHint),
-                    guide::refs::PRODUCTS_ANGLES,
-                )),
-                picker.into_any_element(),
-                None,
-            )
-            .into_any_element(),
+            v_flex()
+                .gap_3()
+                .child(kit::field(
+                    tr(bardo, Text::AdAnglesFor),
+                    Some(guide::info(
+                        bardo,
+                        "ad-angles-channel-info",
+                        tr(bardo, Text::AdAnglesForHint),
+                        guide::refs::PRODUCTS_ANGLES,
+                    )),
+                    picker.into_any_element(),
+                    None,
+                ))
+                .children(form)
+                .into_any_element(),
         )
     }
 
     /// The channel the angles are for, and the buttons that start a run.
-    fn render_propose(&self, view: &AdAnglesView, cx: &mut Context<Self>) -> AnyElement {
+    fn render_propose(
+        &self,
+        view: &AdAnglesView,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let running = self.running();
         let held = running || self.ask.is_some();
-        let picker = self.render_for(view, running, cx);
+        let picker = self.render_for(view, running, window, cx);
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let missing = view.missing.map(|missing| {
@@ -717,6 +758,21 @@ impl AnglesSection {
                     tr(bardo, Text::AdAnglesReadOnly),
                     cx,
                 ))
+                .children(
+                    self.error
+                        .filter(|_| !on_card)
+                        .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                )
+                .into_any_element();
+        }
+        // While the audience form is open, what speaks of the audience on
+        // show (its run, its cost) waits behind it (#696).
+        if self.audience_form.is_some() {
+            return kit::card(cx)
+                .p_4()
+                .gap_3()
+                .child(kit::section_heading(tr(bardo, Text::AdAnglesProposeTitle)))
+                .children(picker)
                 .children(
                     self.error
                         .filter(|_| !on_card)
@@ -1324,7 +1380,7 @@ impl AnglesSection {
 }
 
 impl Render for AnglesSection {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let header = self.render_header(cx);
         let column = v_flex().max_w(kit::scaled(720.)).gap_4().child(header);
         if self.product.is_none() {
@@ -1345,9 +1401,14 @@ impl Render for AnglesSection {
             ));
         };
         let scroll = Some(&self.scroll);
-        let propose = self.render_propose(&view, cx);
+        let propose = self.render_propose(&view, window, cx);
         let started = self.render_started(&view, cx);
-        let audience_form = self.render_audience_form(cx);
+        // A new audience being described has no angles yet: nothing of
+        // the audience picked before shows under the form (#696).
+        let describing = self
+            .audience_form
+            .as_ref()
+            .is_some_and(|form| form.is_new());
         // The tour shows the first angle still waiting for a review, so
         // its actions are the ones the step explains.
         let toured = view
@@ -1358,6 +1419,7 @@ impl Render for AnglesSection {
         let angles: Vec<AnyElement> = view
             .angles
             .iter()
+            .filter(|_| !describing)
             .enumerate()
             .map(|(ix, row)| self.render_angle(ix, ix == toured, row, &view, cx))
             .collect();
@@ -1373,9 +1435,9 @@ impl Render for AnglesSection {
             Some(AngleTarget::Audience(_)) => Text::AdAnglesEmptyAudience,
             _ => Text::AdAnglesEmpty,
         };
-        let empty =
-            (angles.is_empty() && view.missing.is_none()).then(|| muted(tr(bardo, empty_text)));
-        let discarded = (view.discarded > 0).then(|| {
+        let empty = (angles.is_empty() && view.missing.is_none() && !describing)
+            .then(|| muted(tr(bardo, empty_text)));
+        let discarded = (view.discarded > 0 && !describing).then(|| {
             muted(SharedString::from(bardo.text_with(
                 Text::AdAnglesDiscarded,
                 &[("n", &view.discarded.to_string())],
@@ -1388,7 +1450,6 @@ impl Render for AnglesSection {
                 propose,
                 scroll,
             ))
-            .children(audience_form)
             .children(started)
             .children(empty)
             .children(angles)

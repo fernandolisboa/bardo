@@ -228,6 +228,9 @@ pub struct AdAnglesView {
     pub product: ProductId,
     /// The channels an ad can be made for: the open project's.
     pub channels: Vec<Channel>,
+    /// The open project's name, which captions its channels; `None`
+    /// when no channel is listed.
+    pub project: Option<String>,
     /// The product's loose audiences, by name (a global product's only).
     pub audiences: Vec<LooseAudience>,
     /// Whether the product takes new loose audiences: a global one.
@@ -1339,6 +1342,13 @@ impl Bardo {
         let channels = self
             .channels()
             .map_err(|crate::AppError::Repository(error)| error)?;
+        let project = match channels.is_empty() {
+            true => None,
+            false => self
+                .open_project()
+                .map_err(|crate::AppError::Repository(error)| error)?
+                .map(|project| project.name().to_owned()),
+        };
         let audiences_offered = product.owner_project.is_none();
         // A project's own product has only the audiences a project package
         // carried for its moved loose ads: shown read only (ADR-0064).
@@ -1385,6 +1395,7 @@ impl Bardo {
             return Ok(AdAnglesView {
                 product: product.id,
                 channels,
+                project,
                 audiences,
                 audiences_offered,
                 read_only: false,
@@ -1463,6 +1474,7 @@ impl Bardo {
         Ok(AdAnglesView {
             product: product.id,
             channels,
+            project,
             audiences,
             audiences_offered,
             read_only: !audiences_offered && matches!(target, AngleTarget::Audience(_)),
@@ -2773,6 +2785,21 @@ mod tests {
         let view = app.ad_angles(product.id, None).unwrap();
         assert_eq!(view.channel, Some(channel.id));
         assert_eq!(view.missing, None);
+    }
+
+    #[test]
+    fn the_channels_are_named_by_their_project() {
+        let h = Harness::new();
+        let app = start(&h);
+        let product = product(&app);
+        let view = app.ad_angles(product.id, None).unwrap();
+        // No channel to group: nothing to name (#696).
+        assert_eq!(view.project, None);
+
+        channel(&app);
+        let open = app.open_project().unwrap().expect("the channel's project");
+        let view = app.ad_angles(product.id, None).unwrap();
+        assert_eq!(view.project.as_deref(), Some(open.name()));
     }
 
     #[test]
