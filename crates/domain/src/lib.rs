@@ -90,6 +90,7 @@ mod learned_style;
 mod licence;
 mod localization;
 mod loose;
+mod loose_audience;
 mod market;
 mod media;
 mod media_bank;
@@ -174,7 +175,7 @@ mod youtube_policy;
 
 pub use ad_angle::{
     AD_START_LENGTH, AdAngle, AdAngleFieldError, AdAngleId, AdAngleIdea, AdAngleNotSuggested,
-    AdAngleRecord, AdRanking, AdRepository, AdStart, rank_ad_angles,
+    AdAngleRecord, AdRanking, AdRepository, AdStart, LooseAdStart, rank_ad_angles,
 };
 pub use ad_brief::{
     AdBrief, AdBriefRecord, BriefClaim, BriefClaimError, BriefFieldError, BriefNotReady, BriefText,
@@ -385,6 +386,10 @@ pub use localization::{
     scene_sentences, sentence_times, sentence_words, source_gaps,
 };
 pub use loose::{LOOSE_VIDEOS_DIR, SettingDifference, VideoSettings, loose_video};
+pub use loose_audience::{
+    AngleTarget, LooseAudience, LooseAudienceDraft, LooseAudienceFieldError, LooseAudienceId,
+    LooseAudienceRecord,
+};
 pub use market::{
     ContentLanguage, Country, Market, UnsupportedContentLanguage, UnsupportedCountry,
 };

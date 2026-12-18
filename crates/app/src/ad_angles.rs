@@ -5,6 +5,12 @@
 //! starts an ad project: a video project that keeps its product, with its
 //! Brief stage open.
 //!
+//! A global product's angles may also be written for a loose audience the
+//! user describes (#692, ADR-0064): the same jobs, keyed by product and
+//! audience, paid with the app's keys and budgets whatever project is
+//! open, recorded under no channel and no video. Approving one starts a
+//! loose ad: a loose video with the product, its settings and its brief.
+//!
 //! Proposing and ranking call providers, so they run as jobs. A suggestion
 //! job proposes, saves the angles and then ranks them; a ranking job only
 //! ranks the angles that have no ranking (after an edit, say).
@@ -18,13 +24,13 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     AdAngle, AdAngleFieldError, AdAngleId, AdAngleIdea, AdAngleNotSuggested, AdBrief, AdFramework,
-    AdRanking, AdRepository, ApiKey, Channel, ChannelId, ChannelRepository, Claim, ClaimId,
-    CostPurpose, DecisionEngineId, Decisions, Job, JobFailure, JobFailureKind, JobId, JobKind,
-    Niche, Product, ProductId, ProductRepository, ProductSheet, ProfileId, Progress, Provider,
-    ProviderFailure, Question, Questions, Reason, RenderedPrompt, RepositoryError, SecretStore,
-    Stop, TemplateKind, TemplateValues, TemplateVariable, TemplateVersion, TextEffort, TextFormat,
-    TextGenerator, TextRequest, ThemeStatus, UiLanguage, VideoProject, VideoProjectId,
-    rank_ad_angles,
+    AdRanking, AdRepository, AngleTarget, ApiKey, Channel, ChannelId, ChannelRepository, Claim,
+    ClaimId, ContentLanguage, CostPurpose, Country, DecisionEngineId, Decisions, Job, JobFailure,
+    JobFailureKind, JobId, JobKind, LooseAudience, LooseAudienceId, Niche, Product, ProductId,
+    ProductRepository, ProductSheet, ProfileId, Progress, ProjectId, Provider, ProviderFailure,
+    Question, Questions, Reason, RenderedPrompt, RepositoryError, SecretStore, Stop, TemplateKind,
+    TemplateValues, TemplateVariable, TemplateVersion, TextEffort, TextFormat, TextGenerator,
+    TextRequest, ThemeStatus, UiLanguage, VideoProject, VideoProjectId, rank_ad_angles,
 };
 use serde::{Deserialize, Serialize};
 
@@ -46,6 +52,11 @@ const MAX_TITLES_TO_AVOID: usize = 40;
 const PROPOSED: &str = "proposed";
 /// What the prompt says where there is nothing to list.
 const NONE_YET: &str = "none yet";
+/// What a loose ad's request says in place of a channel's name: the
+/// default words of the template name a channel, and this tells the model
+/// there is none (ADR-0064).
+pub(crate) const NO_CHANNEL: &str =
+    "None: a loose ad, exported as files for the advertiser to post";
 
 /// What a product lacks before angles can be proposed for it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -59,14 +70,18 @@ pub enum AdAnglesMissing {
     Archived,
     /// There is no channel to make the ad for.
     Channel,
+    /// There is no channel, and no loose audience yet: the user describes
+    /// one (a global product only).
+    Audience,
 }
 
 impl AdAnglesMissing {
-    pub const ALL: [AdAnglesMissing; 4] = [
+    pub const ALL: [AdAnglesMissing; 5] = [
         AdAnglesMissing::Sheet,
         AdAnglesMissing::ConfirmedClaim,
         AdAnglesMissing::Archived,
         AdAnglesMissing::Channel,
+        AdAnglesMissing::Audience,
     ];
 }
 
@@ -79,6 +94,9 @@ pub enum AdAngleError {
     ProductNotFound,
     #[error("channel not found")]
     ChannelNotFound,
+    /// The loose audience is gone, or is another product's.
+    #[error("loose audience not found")]
+    AudienceNotFound,
     #[error("ad angle not found")]
     AngleNotFound,
     #[error(transparent)]
@@ -90,8 +108,8 @@ pub enum AdAngleError {
     /// The work would call this provider, and no key is saved for it.
     #[error("no {0} key saved")]
     MissingKey(Provider),
-    /// A suggestion or ranking job of the product and channel is at work.
-    #[error("ad angle work is already running for this product and channel")]
+    /// A suggestion or ranking job of the product and target is at work.
+    #[error("ad angle work is already running for this product and target")]
     Busy,
     #[error("no ad angle is waiting for a ranking")]
     NothingToRank,
@@ -116,6 +134,7 @@ impl AdAngleError {
             }
             AdAngleError::ProductNotFound => Text::ProductNotFound,
             AdAngleError::ChannelNotFound => Text::ChannelNotFound,
+            AdAngleError::AudienceNotFound => Text::LooseAudienceNotFound,
             AdAngleError::AngleNotFound | AdAngleError::NotSuggested(_) => Text::AdAngleNotFound,
             AdAngleError::NotReady(missing) => Text::AdAnglesMissing(*missing),
             AdAngleError::MissingKey(provider) => Text::AdAnglesMissingKey(*provider),
@@ -180,15 +199,39 @@ pub struct AdAngleRow {
     pub sensitive: bool,
     /// The ad project it started, once approved.
     pub project: Option<VideoProjectId>,
+    /// Where the video of an approved loose audience's angle is; `None`
+    /// for a channel's angle or one not approved.
+    pub video: Option<AngleVideo>,
 }
 
-/// A product's Angles tab for one channel.
+/// Where the video an approved loose audience's angle started is now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AngleVideo {
+    /// Among the loose videos: *Open the video* opens *No project* and it.
+    Loose(VideoProjectId),
+    /// Moved into a project: `place` reads `Project › Channel`.
+    Moved {
+        video: VideoProjectId,
+        project: ProjectId,
+        place: String,
+    },
+    /// Deleted, by itself or with what it moved into.
+    Deleted,
+}
+
+/// A product's Angles tab for one channel or loose audience.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AdAnglesView {
     pub product: ProductId,
-    /// The channels an ad can be made for.
+    /// The channels an ad can be made for: the open project's.
     pub channels: Vec<Channel>,
-    /// The channel shown, if there is any.
+    /// The product's loose audiences, by name (a global product's only).
+    pub audiences: Vec<LooseAudience>,
+    /// Whether the product takes new loose audiences: a global one.
+    pub audiences_offered: bool,
+    /// What the angles shown are written for, if there is anything.
+    pub target: Option<AngleTarget>,
+    /// The channel shown, when a channel is.
     pub channel: Option<ChannelId>,
     /// What stands in the way of proposing angles; `None` when nothing
     /// does.
@@ -201,7 +244,7 @@ pub struct AdAnglesView {
     pub discarded: usize,
     /// Suggested angles waiting for a ranking.
     pub unranked: usize,
-    /// The latest suggestion or ranking job for the product and channel.
+    /// The latest suggestion or ranking job for the product and target.
     pub job: Option<Job>,
     /// The template version the next suggestion uses.
     pub template: TemplateVersion,
@@ -240,11 +283,16 @@ fn suggestion_calls(
     ]
 }
 
-/// The job payload of both ad angle job kinds.
+/// The job payload of both ad angle job kinds. It names a channel or a
+/// loose audience, never both: a loose audience's job names no channel, so
+/// it runs on the app's keys and is filed under no project.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct AnglesPayload {
     product: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     channel: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    audience: String,
     /// The template version the prompt was rendered from; a ranking job
     /// has none.
     #[serde(default)]
@@ -261,7 +309,8 @@ struct AnglesPayload {
     /// first.
     #[serde(default)]
     claims: Vec<String>,
-    /// The channel and the product, as the decision engine reads them.
+    /// The channel or audience and the product, as the decision engine
+    /// reads them.
     state: String,
     /// The decision engine picked when the job started.
     #[serde(default)]
@@ -274,7 +323,7 @@ impl AnglesPayload {
             .map_err(|e| JobFailure::unexpected(format!("invalid ad angle payload: {e}")))
     }
 
-    /// The product and channel `job` works for, when it is an ad angle
+    /// The product and target `job` works for, when it is an ad angle
     /// job.
     fn of(job: &Job) -> Option<(String, String)> {
         if !matches!(
@@ -284,7 +333,35 @@ impl AnglesPayload {
             return None;
         }
         let payload = Self::parse(job.payload()).ok()?;
-        Some((payload.product, payload.channel))
+        let target = payload.target().ok()?.key();
+        Some((payload.product, target))
+    }
+
+    /// What the angles are written for.
+    fn target(&self) -> Result<AngleTarget, JobFailure> {
+        match (self.channel.is_empty(), self.audience.is_empty()) {
+            (false, true) => Ok(AngleTarget::Channel(id(&self.channel)?)),
+            (true, false) => Ok(AngleTarget::Audience(id(&self.audience)?)),
+            _ => Err(JobFailure::unexpected(
+                "an ad angle payload names one channel or one audience",
+            )),
+        }
+    }
+
+    /// A payload for `target`.
+    fn naming(product: ProductId, target: AngleTarget) -> Self {
+        Self {
+            product: product.to_string(),
+            channel: target.channel().map(|c| c.to_string()).unwrap_or_default(),
+            audience: target.audience().map(|a| a.to_string()).unwrap_or_default(),
+            template: String::new(),
+            template_number: 0,
+            instructions: String::new(),
+            prompt: String::new(),
+            claims: Vec::new(),
+            state: String::new(),
+            engine: String::new(),
+        }
     }
 }
 
@@ -427,9 +504,9 @@ impl Aspect {
     fn question(self, idea: &AdAngleIdea) -> Question {
         let (ask, levels) = match self {
             Aspect::AudienceFit => (
-                "How well does this ad angle speak to the people it names, among the viewers of \
-                 the channel described in the state: would they see themselves in it, and care \
-                 about what it says?",
+                "How well does this ad angle speak to the people it names, among the people \
+                 described in the state: would they see themselves in it, and care about what it \
+                 says?",
                 [
                     "Not for these people",
                     "Barely relevant to them",
@@ -508,20 +585,35 @@ pub(crate) struct AdAngleHandler {
 }
 
 impl AdAngleHandler {
-    /// Fails before anything is paid for when the product or the channel
-    /// the angles are for is gone: a job from before, run again, would
-    /// pay for angles that cannot be kept.
-    fn ensure_still_there(&self, product: ProductId, channel: ChannelId) -> Result<(), JobFailure> {
+    /// Fails before anything is paid for when the product, or the channel
+    /// or loose audience the angles are for, is gone: a job from before,
+    /// run again, would pay for angles that cannot be kept.
+    fn ensure_still_there(
+        &self,
+        product: ProductId,
+        target: AngleTarget,
+    ) -> Result<(), JobFailure> {
         self.products
             .get(product)
             .map_err(unexpected)?
             .filter(|product| product.owner == self.owner)
             .ok_or_else(|| JobFailure::unexpected("the product is gone"))?;
-        self.channels
-            .get(channel)
-            .map_err(unexpected)?
-            .filter(|channel| channel.owner == self.owner)
-            .ok_or_else(|| JobFailure::unexpected("the channel is gone"))?;
+        match target {
+            AngleTarget::Channel(channel) => {
+                self.channels
+                    .get(channel)
+                    .map_err(unexpected)?
+                    .filter(|channel| channel.owner == self.owner)
+                    .ok_or_else(|| JobFailure::unexpected("the channel is gone"))?;
+            }
+            AngleTarget::Audience(audience) => {
+                self.ads
+                    .audience(audience)
+                    .map_err(unexpected)?
+                    .filter(|audience| audience.owner == self.owner && audience.product == product)
+                    .ok_or_else(|| JobFailure::unexpected("the audience is gone"))?;
+            }
+        }
         Ok(())
     }
 
@@ -543,11 +635,16 @@ impl AdAngleHandler {
         &self,
         payload: &AnglesPayload,
         product: ProductId,
-        channel: ChannelId,
+        target: AngleTarget,
         job: JobId,
         stop: &Stop,
     ) -> Result<(), JobFailure> {
-        let existing = self.ads.angles(product, channel).map_err(unexpected)?;
+        // Recorded under the channel, or under none for a loose audience.
+        let channel = target.channel();
+        let existing = self
+            .ads
+            .angles(product, target.into())
+            .map_err(unexpected)?;
         if existing
             .iter()
             .any(|angle| angle.suggestion_job == Some(job))
@@ -574,13 +671,13 @@ impl AdAngleHandler {
         };
         let paid_call = PlannedCall::text(CostPurpose::AdAngles, &request);
         let generated = {
-            let _paying = self.costs.paying(job, &paid_call, Some(channel), None)?;
+            let _paying = self.costs.paying(job, &paid_call, channel, None)?;
             self.text
                 .generate_until(&key, &request, stop)
                 .map_err(|failure| {
                     // An answer that was lost or cut may still have been billed.
                     self.costs
-                        .record_failed(&failure, &paid_call, Some(job), Some(channel), None);
+                        .record_failed(&failure, &paid_call, Some(job), channel, None);
                     provider_failure("Claude", failure)
                 })
         }?;
@@ -593,7 +690,7 @@ impl AdAngleHandler {
                 job: Some(job),
                 reported: None,
             },
-            Some(channel),
+            channel,
             None,
         );
         let ideas = usable_angles(&generated.text, &numbered, &existing)?;
@@ -606,7 +703,7 @@ impl AdAngleHandler {
                 AdAngle::suggested(
                     self.owner,
                     product,
-                    channel,
+                    target,
                     idea,
                     now,
                     position as u32,
@@ -624,13 +721,14 @@ impl AdAngleHandler {
         &self,
         payload: &AnglesPayload,
         product: ProductId,
-        channel: ChannelId,
+        target: AngleTarget,
         cx: &JobContext,
         progress_from: u16,
     ) -> Result<(), JobFailure> {
+        let channel = target.channel();
         let pending: Vec<AdAngle> = self
             .ads
-            .angles(product, channel)
+            .angles(product, target.into())
             .map_err(unexpected)?
             .into_iter()
             .filter(waits_for_ranking)
@@ -660,9 +758,7 @@ impl AdAngleHandler {
             }
             let paid_call = PlannedCall::new(provider, CostPurpose::AdAngleRanking, 1);
             let decisions = {
-                let _paying = self
-                    .costs
-                    .paying(cx.id(), &paid_call, Some(channel), None)?;
+                let _paying = self.costs.paying(cx.id(), &paid_call, channel, None)?;
                 engine
                     .decide(&key, &payload.state, &questions)
                     .map_err(|failure| {
@@ -671,7 +767,7 @@ impl AdAngleHandler {
                             &failure,
                             &paid_call,
                             Some(cx.id()),
-                            Some(channel),
+                            channel,
                             None,
                         );
                         provider_failure("decision engine", failure)
@@ -686,7 +782,7 @@ impl AdAngleHandler {
                     job: Some(cx.id()),
                     reported: None,
                 },
-                Some(channel),
+                channel,
                 None,
             );
             let ranked_at = crate::publications::whole_millis(SystemTime::now());
@@ -722,13 +818,13 @@ impl JobHandler for AdAngleHandler {
     fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
         let payload = AnglesPayload::parse(payload)?;
         let product: ProductId = id(&payload.product)?;
-        let channel: ChannelId = id(&payload.channel)?;
-        self.ensure_still_there(product, channel)?;
+        let target = payload.target()?;
+        self.ensure_still_there(product, target)?;
         let mut progress_from = 0;
         if cx.kind() == JobKind::AdAngleSuggestion {
             progress_from = 500;
             if cx.checkpoint() != Some(PROPOSED) {
-                self.propose(&payload, product, channel, cx.id(), &cx.stop())?;
+                self.propose(&payload, product, target, cx.id(), &cx.stop())?;
                 cx.save_checkpoint(PROPOSED, Progress::from_permille(progress_from))
                     .map_err(unexpected)?;
             }
@@ -736,7 +832,7 @@ impl JobHandler for AdAngleHandler {
         if cx.should_stop() {
             return Ok(());
         }
-        self.rank(&payload, product, channel, cx, progress_from)
+        self.rank(&payload, product, target, cx, progress_from)
     }
 }
 
@@ -775,12 +871,12 @@ pub(crate) fn describe_product(product: &Product, sheet: &ProductSheet, kind: &s
     )
 }
 
-/// Who the product is for: the brief's own words, then the sheet's
-/// segments.
-fn describe_audience(product: &Product, sheet: &ProductSheet) -> String {
+/// Who the product is for: `who` (the brief's own words, or a loose
+/// audience's in their place), then the sheet's segments.
+fn describe_audience(who: &str, sheet: &ProductSheet) -> String {
     let mut lines = Vec::new();
-    if !product.brief.audience().trim().is_empty() {
-        lines.push(product.brief.audience().to_owned());
+    if !who.trim().is_empty() {
+        lines.push(who.trim().to_owned());
     }
     for segment in &sheet.text().segments {
         let mut line = format!("- {}", one_line(&segment.name));
@@ -813,6 +909,22 @@ fn describe_notes(product: &Product) -> String {
     .join("\n")
 }
 
+/// What the angles are written for, loaded: a channel, or a loose
+/// audience of the product.
+enum AngleFor {
+    Channel(Channel),
+    Audience(LooseAudience),
+}
+
+impl AngleFor {
+    fn target(&self) -> AngleTarget {
+        match self {
+            AngleFor::Channel(channel) => AngleTarget::Channel(channel.id),
+            AngleFor::Audience(audience) => AngleTarget::Audience(audience.id),
+        }
+    }
+}
+
 impl Bardo {
     fn angle_product(&self, id: ProductId) -> Result<Product, AdAngleError> {
         self.products
@@ -828,6 +940,39 @@ impl Bardo {
             .ok_or(AdAngleError::ChannelNotFound)
     }
 
+    /// `product`'s loose audience `id`.
+    fn angle_audience(
+        &self,
+        product: &Product,
+        id: LooseAudienceId,
+    ) -> Result<LooseAudience, AdAngleError> {
+        self.ads
+            .audience(id)?
+            .filter(|audience| audience.owner == self.profile.id && audience.product == product.id)
+            .ok_or(AdAngleError::AudienceNotFound)
+    }
+
+    /// What `target` names, for `product`: a channel that reaches it, or
+    /// one of its loose audiences while it is global.
+    fn angle_for(&self, product: &Product, target: AngleTarget) -> Result<AngleFor, AdAngleError> {
+        match target {
+            AngleTarget::Channel(id) => {
+                let channel = self.angle_channel(id)?;
+                if !crate::usable_in(product.owner_project, Some(channel.project)) {
+                    return Err(AdAngleError::ProductNotFound);
+                }
+                Ok(AngleFor::Channel(channel))
+            }
+            AngleTarget::Audience(id) => {
+                // A project's own product cannot reach a loose video.
+                if product.owner_project.is_some() {
+                    return Err(AdAngleError::ProductNotFound);
+                }
+                Ok(AngleFor::Audience(self.angle_audience(product, id)?))
+            }
+        }
+    }
+
     fn own_angle(&self, id: AdAngleId) -> Result<AdAngle, AdAngleError> {
         self.ads
             .angle(id)?
@@ -835,24 +980,24 @@ impl Bardo {
             .ok_or(AdAngleError::AngleNotFound)
     }
 
-    /// The latest ad angle job for the product and channel.
-    fn latest_ad_angle_job(&self, product: ProductId, channel: ChannelId) -> Option<Job> {
-        let of = (product.to_string(), channel.to_string());
+    /// The latest ad angle job for the product and target.
+    fn latest_ad_angle_job(&self, product: ProductId, target: AngleTarget) -> Option<Job> {
+        let of = (product.to_string(), target.key());
         self.jobs()
             .into_iter()
             .rev()
             .find(|job| AnglesPayload::of(job).as_ref() == Some(&of))
     }
 
-    fn ad_angles_work(product: ProductId, channel: ChannelId) -> Work {
+    pub(crate) fn ad_angles_work(product: ProductId, target: AngleTarget) -> Work {
         Work::AdAngles {
             product: product.to_string(),
-            channel: channel.to_string(),
+            target: target.key(),
         }
     }
 
     /// Whether a job proposes or ranks the product's angles, for any
-    /// channel, or one that was cancelled is still stopping.
+    /// channel or audience, or one that was cancelled is still stopping.
     pub(crate) fn ad_angles_busy(&self, product: ProductId) -> bool {
         let product = product.to_string();
         self.jobs().iter().any(|job| {
@@ -877,9 +1022,9 @@ impl Bardo {
         }
         let payload = AnglesPayload::parse(job.payload()).ok()?;
         let product: ProductId = id(&payload.product).ok()?;
-        let channel: ChannelId = id(&payload.channel).ok()?;
+        let target = payload.target().ok()?;
         let engine = DecisionEngineId::from_code_or_default(&payload.engine);
-        let angles = self.ads.angles(product, channel).ok()?;
+        let angles = self.ads.angles(product, target.into()).ok()?;
         let waiting = angles
             .iter()
             .filter(|angle| waits_for_ranking(angle))
@@ -900,10 +1045,30 @@ impl Bardo {
         (waiting > 0).then(|| vec![ranking_call(engine, waiting)])
     }
 
-    fn ensure_angle_key(&self, provider: Provider) -> Result<(), AdAngleError> {
-        match self.work_key_state(provider) {
+    /// The key `provider` is for the work: the open project's (a
+    /// channel's angles) or the app's (a loose audience's, whatever project
+    /// is open).
+    fn ensure_angle_key(&self, of: &AngleFor, provider: Provider) -> Result<(), AdAngleError> {
+        let state = match of {
+            AngleFor::Channel(_) => self.work_key_state(provider),
+            AngleFor::Audience(_) => self.key_state_for(None, provider),
+        };
+        match state {
             KeyState::NotSet => Err(AdAngleError::MissingKey(provider)),
             _ => Ok(()),
+        }
+    }
+
+    /// What `calls` would spend: for the open project (a channel's
+    /// angles), or for no project (a loose audience's).
+    fn angle_estimate(
+        &self,
+        of: Option<&AngleFor>,
+        calls: &[PlannedCall],
+    ) -> Result<SpendEstimate, RepositoryError> {
+        match of {
+            Some(AngleFor::Audience(_)) => self.estimate_for(None, calls),
+            _ => self.estimate(calls),
         }
     }
 
@@ -923,9 +1088,12 @@ impl Bardo {
         Ok(sheet)
     }
 
-    /// The channel's narrator as a template reads it.
-    fn channel_persona(&self, channel: &Channel) -> Result<String, RepositoryError> {
-        let persona = match channel.details.default_persona() {
+    /// A narrator as a template reads it; `NO_PERSONA` for none.
+    fn narrator_text(
+        &self,
+        persona: Option<bardo_domain::PersonaId>,
+    ) -> Result<String, RepositoryError> {
+        let persona = match persona {
             Some(id) => self
                 .personas
                 .get(id)?
@@ -938,6 +1106,40 @@ impl Bardo {
         ))
     }
 
+    /// What the template's channel variables and the product's audience
+    /// read for `of`: a channel's own, or a loose audience's in their
+    /// place (ADR-0064).
+    fn target_facts(
+        &self,
+        product: &Product,
+        sheet: &ProductSheet,
+        of: &AngleFor,
+    ) -> Result<TargetFacts, RepositoryError> {
+        Ok(match of {
+            AngleFor::Channel(channel) => {
+                let details = &channel.details;
+                TargetFacts {
+                    name: as_data(details.name()),
+                    niche: or_not_set(details.niche()),
+                    language: details.language(),
+                    country: details.country(),
+                    narrator: self.narrator_text(details.default_persona())?,
+                    who: product.brief.audience().to_owned(),
+                    described: None,
+                }
+            }
+            AngleFor::Audience(audience) => TargetFacts {
+                name: NO_CHANNEL.to_owned(),
+                niche: or_not_set(&sheet.text().category),
+                language: audience.language,
+                country: audience.country,
+                narrator: self.narrator_text(audience.narrator)?,
+                who: audience.who().to_owned(),
+                described: Some(audience.name().to_owned()),
+            },
+        })
+    }
+
     /// The facts the ad angles template is filled with, in English as
     /// providers read them best, and the claims in the order it numbers
     /// them: only those the sheet confirms.
@@ -945,12 +1147,12 @@ impl Bardo {
         &self,
         product: &Product,
         sheet: &ProductSheet,
-        channel: &Channel,
+        of: &AngleFor,
     ) -> Result<(TemplateValues, Vec<ClaimId>), AdAngleError> {
         let english = Catalog::load(UiLanguage::EnUs);
-        let details = &channel.details;
+        let facts = self.target_facts(product, sheet, of)?;
         let confirmed: Vec<&Claim> = sheet.confirmed().collect();
-        let mut earlier = self.ads.angles(product.id, channel.id)?;
+        let mut earlier = self.ads.angles(product.id, of.target())?;
         earlier.sort_by_key(|angle| std::cmp::Reverse(angle.suggested_at));
         let avoid: Vec<String> = earlier
             .iter()
@@ -960,27 +1162,19 @@ impl Bardo {
         // What the user typed, a page said or a model wrote goes in as
         // data: it cannot close the tag the template places it in.
         let values = TemplateValues::from([
-            (TemplateVariable::ChannelName, as_data(details.name())),
-            (
-                TemplateVariable::ChannelNiche,
-                as_data(&or_not_set(details.niche())),
-            ),
+            (TemplateVariable::ChannelName, facts.name),
+            (TemplateVariable::ChannelNiche, as_data(&facts.niche)),
             (
                 TemplateVariable::Language,
                 english
-                    .get(Text::ContentLanguageName(details.language()))
+                    .get(Text::ContentLanguageName(facts.language))
                     .into_owned(),
             ),
             (
                 TemplateVariable::Country,
-                english
-                    .get(Text::CountryName(details.country()))
-                    .into_owned(),
+                english.get(Text::CountryName(facts.country)).into_owned(),
             ),
-            (
-                TemplateVariable::Persona,
-                as_data(&self.channel_persona(channel)?),
-            ),
+            (TemplateVariable::Persona, as_data(&facts.narrator)),
             (
                 TemplateVariable::Product,
                 as_data(&describe_product(
@@ -991,7 +1185,7 @@ impl Bardo {
             ),
             (
                 TemplateVariable::ProductAudience,
-                as_data(&describe_audience(product, sheet)),
+                as_data(&describe_audience(&facts.who, sheet)),
             ),
             (
                 TemplateVariable::ProductClaims,
@@ -1015,7 +1209,7 @@ impl Bardo {
         Ok((values, confirmed.iter().map(|claim| claim.id).collect()))
     }
 
-    /// The current ad angles template filled for the product and channel,
+    /// The current ad angles template filled for the product and target,
     /// with the rules of every ad after its instructions, and the claims
     /// as it numbers them.
     fn render_angles(
@@ -1023,9 +1217,9 @@ impl Bardo {
         template: &TemplateVersion,
         product: &Product,
         sheet: &ProductSheet,
-        channel: &Channel,
+        of: &AngleFor,
     ) -> Result<(RenderedPrompt, Vec<ClaimId>), AdAngleError> {
-        let (values, numbered) = self.angle_values(product, sheet, channel)?;
+        let (values, numbered) = self.angle_values(product, sheet, of)?;
         let mut rendered = template.body.render(&values).map_err(|missing| {
             // Every variable of the kind has a value above.
             AdAngleError::Repository(RepositoryError(Box::new(missing)))
@@ -1034,51 +1228,117 @@ impl Bardo {
         Ok((rendered, numbered))
     }
 
-    /// The channel and the product as the decision engine reads them.
-    fn angle_state(&self, product: &Product, sheet: &ProductSheet, channel: &Channel) -> String {
-        let english = Catalog::load(UiLanguage::EnUs);
-        let details = &channel.details;
-        format!(
-            "Channel: {}. A faceless channel: narration over visuals, no on-camera host.\n\
-             Audience: {} speakers in {}.\n\
-             Channel niche: {}.\n\
-             The product advertised:\n{}\n\
-             Who the product is for:\n{}",
-            one_line(details.name()),
-            english.get(Text::ContentLanguageName(details.language())),
-            english.get(Text::CountryName(details.country())),
-            one_line(&or_not_set(details.niche())),
-            describe_product(
-                product,
-                sheet,
-                &english.get(Text::ProductKindName(product.brief.kind())),
-            ),
-            describe_audience(product, sheet),
-        )
+    /// The template a request for `of` is rendered from: the channel's
+    /// project's, or the global one (a loose video uses global templates).
+    fn angles_template(&self, of: &AngleFor) -> Result<TemplateVersion, AdAngleError> {
+        Ok(match of {
+            AngleFor::Channel(channel) => {
+                self.channel_template(TemplateKind::AdAngles, channel.id)?
+            }
+            AngleFor::Audience(_) => self.current_template_in(TemplateKind::AdAngles, None)?,
+        })
     }
 
-    /// A product's Angles tab. `channel` picks the channel shown; without
-    /// it, the first of `AdAnglesView::channels`.
+    /// The channel or audience and the product as the decision engine
+    /// reads them.
+    fn angle_state(
+        &self,
+        product: &Product,
+        sheet: &ProductSheet,
+        of: &AngleFor,
+    ) -> Result<String, RepositoryError> {
+        let english = Catalog::load(UiLanguage::EnUs);
+        let facts = self.target_facts(product, sheet, of)?;
+        let language = english.get(Text::ContentLanguageName(facts.language));
+        let country = english.get(Text::CountryName(facts.country));
+        let product_text = describe_product(
+            product,
+            sheet,
+            &english.get(Text::ProductKindName(product.brief.kind())),
+        );
+        let who = describe_audience(&facts.who, sheet);
+        Ok(match (of, facts.described) {
+            (AngleFor::Channel(channel), _) => format!(
+                "Channel: {}. A faceless channel: narration over visuals, no on-camera host.\n\
+                 Audience: {language} speakers in {country}.\n\
+                 Channel niche: {}.\n\
+                 The product advertised:\n{product_text}\n\
+                 Who the product is for:\n{who}",
+                one_line(channel.details.name()),
+                one_line(&facts.niche),
+            ),
+            (AngleFor::Audience(_), described) => format!(
+                "A loose ad: no channel. Narration over visuals, no on-camera host, exported as \
+                 files for the advertiser to post.\n\
+                 Audience: {}, {language} speakers in {country}.\n\
+                 Niche: {}.\n\
+                 The product advertised:\n{product_text}\n\
+                 Who the ad speaks to:\n{who}",
+                one_line(&described.unwrap_or_default()),
+                one_line(&facts.niche),
+            ),
+        })
+    }
+
+    /// Where the video an approved loose audience's angle started is now.
+    fn angle_video(&self, angle: &AdAngle) -> Result<AngleVideo, AdAngleError> {
+        let Some(video) = self.ads.angle_video(angle.id)? else {
+            return Ok(AngleVideo::Deleted);
+        };
+        let Some(found) = self.themes.project(video)? else {
+            return Ok(AngleVideo::Deleted);
+        };
+        let Some(channel) = found
+            .channel
+            .and_then(|id| self.channels.get(id).ok().flatten())
+        else {
+            return Ok(AngleVideo::Loose(video));
+        };
+        Ok(AngleVideo::Moved {
+            video,
+            project: channel.project,
+            place: format!(
+                "{} › {}",
+                self.project_name(channel.project),
+                channel.details.name()
+            ),
+        })
+    }
+
+    /// A product's Angles tab. `target` picks the channel or loose
+    /// audience shown; without it, the first channel of the open project,
+    /// else the product's first audience.
     pub fn ad_angles(
         &self,
         product: ProductId,
-        channel: Option<ChannelId>,
+        target: Option<AngleTarget>,
     ) -> Result<AdAnglesView, AdAngleError> {
         let product = self.angle_product(product)?;
         let channels = self
             .channels()
             .map_err(|crate::AppError::Repository(error)| error)?;
-        let channel = match channel {
-            Some(id) => Some(self.angle_channel(id)?),
-            None => channels.first().cloned(),
+        let audiences_offered = product.owner_project.is_none();
+        let audiences = if audiences_offered {
+            self.ads.audiences(product.id)?
+        } else {
+            Vec::new()
         };
-        let template = self.current_template_in(
-            TemplateKind::AdAngles,
-            channel
-                .as_ref()
-                .map(|channel| channel.project)
-                .or(product.owner_project),
-        )?;
+        let of = match target {
+            // A channel's angles show as they always did, even once the
+            // channel moved away from the product's project: only new work
+            // and approving are refused then.
+            Some(AngleTarget::Channel(id)) => Some(AngleFor::Channel(self.angle_channel(id)?)),
+            Some(target) => Some(self.angle_for(&product, target)?),
+            None => channels
+                .first()
+                .cloned()
+                .map(AngleFor::Channel)
+                .or_else(|| audiences.first().cloned().map(AngleFor::Audience)),
+        };
+        let template = match &of {
+            Some(of) => self.angles_template(of)?,
+            None => self.current_template_in(TemplateKind::AdAngles, product.owner_project)?,
+        };
         let engine = self.decision_engine();
         let sheet = match self.sheet_for_angles(&product) {
             Ok(sheet) => Ok(sheet),
@@ -1094,24 +1354,34 @@ impl Bardo {
             .iter()
             .flat_map(|sheet| sheet.confirmed().cloned())
             .collect();
-        let Some(channel) = channel else {
+        let Some(of) = of else {
+            let none = if audiences_offered {
+                AdAnglesMissing::Audience
+            } else {
+                AdAnglesMissing::Channel
+            };
             return Ok(AdAnglesView {
                 product: product.id,
                 channels,
+                audiences,
+                audiences_offered,
+                target: None,
                 channel: None,
-                missing: Some(sheet.err().unwrap_or(AdAnglesMissing::Channel)),
+                missing: Some(sheet.err().unwrap_or(none)),
                 claims,
                 angles: Vec::new(),
                 discarded: 0,
                 unranked: 0,
                 job: None,
                 template,
-                suggest_estimate: self.estimate(&suggestion_calls(None, engine, 0))?,
+                // With no project open, the app's budgets.
+                suggest_estimate: self.angle_estimate(None, &suggestion_calls(None, engine, 0))?,
                 rank_estimate: None,
             });
         };
+        let target = of.target();
 
-        let all = self.ads.angles(product.id, channel.id)?;
+        let all = self.ads.angles(product.id, target.into())?;
         let discarded = all
             .iter()
             .filter(|angle| angle.status() == ThemeStatus::Discarded)
@@ -1122,115 +1392,134 @@ impl Bardo {
             .filter(|angle| angle.status() != ThemeStatus::Discarded)
             .collect();
         rank_ad_angles(&mut shown);
-        let projects = self.themes.projects(channel.id)?;
-        let angles = shown
-            .into_iter()
-            .map(|angle| {
-                let leans_on: Vec<AngleClaim> = angle
-                    .idea()
-                    .claims()
-                    .iter()
-                    .map(|id| {
-                        let claim = claims.iter().find(|claim| claim.id == *id);
-                        AngleClaim {
-                            id: *id,
-                            text: claim.map(|claim| claim.text().to_owned()),
-                            sensitive: claim.is_some_and(Claim::sensitive),
-                        }
-                    })
-                    .collect();
-                AdAngleRow {
-                    sensitive: leans_on.iter().any(|claim| claim.sensitive),
-                    project: angle.theme().and_then(|theme| {
-                        projects
-                            .iter()
-                            .find(|project| project.theme == Some(theme))
-                            .map(|project| project.id)
-                    }),
-                    claims: leans_on,
-                    angle,
-                }
-            })
-            .collect();
+        let projects = match &of {
+            AngleFor::Channel(channel) => self.themes.projects(channel.id)?,
+            AngleFor::Audience(_) => Vec::new(),
+        };
+        let mut angles = Vec::with_capacity(shown.len());
+        for angle in shown {
+            let leans_on: Vec<AngleClaim> = angle
+                .idea()
+                .claims()
+                .iter()
+                .map(|id| {
+                    let claim = claims.iter().find(|claim| claim.id == *id);
+                    AngleClaim {
+                        id: *id,
+                        text: claim.map(|claim| claim.text().to_owned()),
+                        sensitive: claim.is_some_and(Claim::sensitive),
+                    }
+                })
+                .collect();
+            let approved = angle.status() == ThemeStatus::Approved;
+            let video = match &of {
+                AngleFor::Audience(_) if approved => Some(self.angle_video(&angle)?),
+                _ => None,
+            };
+            angles.push(AdAngleRow {
+                sensitive: leans_on.iter().any(|claim| claim.sensitive),
+                project: match (&video, angle.theme()) {
+                    (Some(AngleVideo::Loose(video)), _) => Some(*video),
+                    (Some(AngleVideo::Moved { video, .. }), _) => Some(*video),
+                    (_, Some(theme)) => projects
+                        .iter()
+                        .find(|project| project.theme == Some(theme))
+                        .map(|project| project.id),
+                    _ => None,
+                },
+                video,
+                claims: leans_on,
+                angle,
+            });
+        }
 
         let rendered = match &sheet {
-            Ok(sheet) => Some(self.render_angles(&template, &product, sheet, &channel)?.0),
+            Ok(sheet) => Some(self.render_angles(&template, &product, sheet, &of)?.0),
             Err(_) => None,
         };
         Ok(AdAnglesView {
             product: product.id,
             channels,
-            channel: Some(channel.id),
+            audiences,
+            audiences_offered,
+            target: Some(target),
+            channel: target.channel(),
             missing: sheet.err(),
             claims,
             angles,
             discarded,
             unranked,
-            job: self.latest_ad_angle_job(product.id, channel.id),
+            job: self.latest_ad_angle_job(product.id, target),
             template,
-            suggest_estimate: self.estimate(&suggestion_calls(
-                rendered.as_ref(),
-                engine,
-                unranked,
-            ))?,
+            suggest_estimate: self.angle_estimate(
+                Some(&of),
+                &suggestion_calls(rendered.as_ref(), engine, unranked),
+            )?,
             rank_estimate: match unranked {
                 0 => None,
-                n => Some(self.estimate(&[ranking_call(engine, n)])?),
+                n => Some(self.angle_estimate(Some(&of), &[ranking_call(engine, n)])?),
             },
         })
     }
 
-    /// Past a budget without `consent`, the estimate to ask about.
+    /// Past a budget without `consent`, the estimate to ask about: the
+    /// open project's budgets for a channel's angles, the app's for a
+    /// loose audience's.
     fn angle_budget(
         &self,
+        of: &AngleFor,
         calls: &[PlannedCall],
         consent: BudgetConsent,
     ) -> Result<(), AdAngleError> {
-        self.check_budget(calls, consent)?
-            .map_err(AdAngleError::OverBudget)
+        let checked = match of {
+            AngleFor::Channel(_) => self.check_budget(calls, consent)?,
+            AngleFor::Audience(_) => self.check_budget_for(None, calls, consent)?,
+        };
+        checked.map_err(AdAngleError::OverBudget)
     }
 
-    /// Starts a job in which Claude proposes ad angles for the product on
-    /// the channel, from the sheet's confirmed claims, and the decision
-    /// engine ranks them. Past Claude's or the engine's budget it needs
-    /// `consent`.
+    /// Starts a job in which Claude proposes ad angles for the product,
+    /// for a channel or a loose audience, from the sheet's confirmed
+    /// claims, and the decision engine ranks them. Past Claude's or the
+    /// engine's budget it needs `consent`.
     pub fn suggest_ad_angles(
         &self,
         product: ProductId,
-        channel: ChannelId,
+        target: impl Into<AngleTarget>,
         consent: BudgetConsent,
     ) -> Result<JobId, AdAngleError> {
         let product = self.angle_product(product)?;
-        let channel = self.angle_channel(channel)?;
-        if !crate::usable_in(product.owner_project, Some(channel.project)) {
-            return Err(AdAngleError::ProductNotFound);
-        }
+        let of = self.angle_for(&product, target.into())?;
+        let target = of.target();
         let sheet = self.sheet_for_angles(&product)?;
-        if self.work_busy(&Self::ad_angles_work(product.id, channel.id)) {
+        if self.work_busy(&Self::ad_angles_work(product.id, target)) {
             return Err(AdAngleError::Busy);
         }
         let engine = self.decision_engine();
-        self.ensure_angle_key(Provider::Claude)?;
-        self.ensure_angle_key(engine.provider())?;
-        let template = self.channel_template(TemplateKind::AdAngles, channel.id)?;
-        let (rendered, numbered) = self.render_angles(&template, &product, &sheet, &channel)?;
+        self.ensure_angle_key(&of, Provider::Claude)?;
+        self.ensure_angle_key(&of, engine.provider())?;
+        let template = self.angles_template(&of)?;
+        let (rendered, numbered) = self.render_angles(&template, &product, &sheet, &of)?;
         let waiting = self
             .ads
-            .angles(product.id, channel.id)?
+            .angles(product.id, target.into())?
             .iter()
             .filter(|angle| waits_for_ranking(angle))
             .count();
-        self.angle_budget(&suggestion_calls(Some(&rendered), engine, waiting), consent)?;
+        self.angle_budget(
+            &of,
+            &suggestion_calls(Some(&rendered), engine, waiting),
+            consent,
+        )?;
         let payload = AnglesPayload {
-            product: product.id.to_string(),
-            channel: channel.id.to_string(),
             template: template.id.to_string(),
             template_number: template.number,
             instructions: rendered.instructions,
             prompt: rendered.prompt,
             claims: numbered.iter().map(ToString::to_string).collect(),
-            state: self.angle_state(&product, &sheet, &channel),
+            state: self.angle_state(&product, &sheet, &of)?,
             engine: engine.code().to_owned(),
+            ..AnglesPayload::naming(product.id, target)
         };
         let job = Job::new(
             self.profile.id,
@@ -1246,20 +1535,18 @@ impl Bardo {
     pub fn rank_ad_angles(
         &self,
         product: ProductId,
-        channel: ChannelId,
+        target: impl Into<AngleTarget>,
         consent: BudgetConsent,
     ) -> Result<JobId, AdAngleError> {
         let product = self.angle_product(product)?;
-        let channel = self.angle_channel(channel)?;
-        if !crate::usable_in(product.owner_project, Some(channel.project)) {
-            return Err(AdAngleError::ProductNotFound);
-        }
-        if self.work_busy(&Self::ad_angles_work(product.id, channel.id)) {
+        let of = self.angle_for(&product, target.into())?;
+        let target = of.target();
+        if self.work_busy(&Self::ad_angles_work(product.id, target)) {
             return Err(AdAngleError::Busy);
         }
         let waiting = self
             .ads
-            .angles(product.id, channel.id)?
+            .angles(product.id, target.into())?
             .iter()
             .filter(|angle| waits_for_ranking(angle))
             .count();
@@ -1271,18 +1558,12 @@ impl Bardo {
             .sheet(product.id)?
             .ok_or(AdAngleError::NotReady(AdAnglesMissing::Sheet))?;
         let engine = self.decision_engine();
-        self.ensure_angle_key(engine.provider())?;
-        self.angle_budget(&[ranking_call(engine, waiting)], consent)?;
+        self.ensure_angle_key(&of, engine.provider())?;
+        self.angle_budget(&of, &[ranking_call(engine, waiting)], consent)?;
         let payload = AnglesPayload {
-            product: product.id.to_string(),
-            channel: channel.id.to_string(),
-            template: String::new(),
-            template_number: 0,
-            instructions: String::new(),
-            prompt: String::new(),
-            claims: Vec::new(),
-            state: self.angle_state(&product, &sheet, &channel),
+            state: self.angle_state(&product, &sheet, &of)?,
             engine: engine.code().to_owned(),
+            ..AnglesPayload::naming(product.id, target)
         };
         let job = Job::new(self.profile.id, JobKind::AdAngleRanking, to_json(&payload));
         Ok(self.jobs.enqueue(job)?)
@@ -1332,11 +1613,17 @@ impl Bardo {
     /// Approves a suggested angle and starts its ad project in the
     /// angle's channel: a theme with the angle's title and text, in the
     /// niche of the product's category, and a video project of that theme
-    /// that keeps the product, with its brief waiting to be confirmed.
+    /// that keeps the product, with its brief waiting to be confirmed. A
+    /// loose audience's angle starts a loose ad with a new channel's
+    /// settings ([`Bardo::approve_loose_ad_angle`] picks the channel to copy
+    /// from).
     pub fn approve_ad_angle(&self, id: AdAngleId) -> Result<VideoProject, AdAngleError> {
         let mut angle = self.own_angle(id)?;
+        let Some(channel) = angle.channel() else {
+            return self.approve_loose_ad_angle(id, None);
+        };
         let product = self.angle_product(angle.product)?;
-        let channel = self.angle_channel(angle.channel)?;
+        let channel = self.angle_channel(channel)?;
         // A channel moved to another project since the angle was proposed
         // no longer reaches its former project's own product.
         if !crate::usable_in(product.owner_project, Some(channel.project)) {
@@ -1358,6 +1645,74 @@ impl Bardo {
         tracing::info!("started an ad project from an approved angle");
         Ok(start.project)
     }
+
+    /// Approves a loose audience's suggested angle and starts its loose
+    /// ad (ADR-0064): a loose video with the angle's title, the product
+    /// and 30 seconds, its first stage the Brief; its settings copied from
+    /// the channel `copy_from` (its narrator only when global) or a new
+    /// channel's defaults, then given the audience's language, country and
+    /// narrator, the video's niche and the angle's text; and its brief,
+    /// all in one transaction.
+    pub fn approve_loose_ad_angle(
+        &self,
+        id: AdAngleId,
+        copy_from: Option<ChannelId>,
+    ) -> Result<VideoProject, AdAngleError> {
+        let mut angle = self.own_angle(id)?;
+        let product = self.angle_product(angle.product)?;
+        let Some(audience) = angle.audience() else {
+            return Err(AdAngleError::AudienceNotFound);
+        };
+        let AngleFor::Audience(audience) =
+            self.angle_for(&product, AngleTarget::Audience(audience))?
+        else {
+            return Err(AdAngleError::AudienceNotFound);
+        };
+        let sheet = self.sheet_for_angles(&product)?;
+        // The product's category, else the product itself: a video
+        // always has a niche.
+        let niche = Niche::new(&sheet.text().category)
+            .or_else(|_| {
+                Niche::new(
+                    &product
+                        .brief
+                        .name()
+                        .chars()
+                        .take(Niche::MAX_CHARS)
+                        .collect::<String>(),
+                )
+            })
+            .map_err(|_| AdAngleError::ProductNotFound)?;
+        let settings = self
+            .loose_settings(angle.idea().theme_idea(), copy_from)
+            .map_err(|error| match error {
+                crate::LooseError::Repository(error) => AdAngleError::Repository(error),
+                _ => AdAngleError::ChannelNotFound,
+            })?;
+        let now = crate::publications::whole_millis(SystemTime::now());
+        let start = angle.approve_loose(&audience, settings, niche, now)?;
+        let brief = AdBrief::start(start.video.id, &product, angle.id, &sheet, now);
+        self.ads
+            .start_loose_ad(&angle, &start, &brief, &self.loose_videos_folder())?;
+        tracing::info!("started a loose ad from an approved angle");
+        Ok(start.video)
+    }
+}
+
+/// What the template's channel variables and the product's audience read
+/// for a channel or a loose audience.
+struct TargetFacts {
+    /// What `{{channel_name}}` reads, already written as data.
+    name: String,
+    niche: String,
+    language: ContentLanguage,
+    country: Country,
+    narrator: String,
+    /// Who the ad speaks to: the product's *Who it is for*, or the
+    /// audience's own words in its place.
+    who: String,
+    /// A loose audience's name.
+    described: Option<String>,
 }
 
 /// What the tests of ads share: a product with a reviewed sheet, a
@@ -1472,10 +1827,15 @@ pub(crate) mod testing {
     ];
 
     /// Has angles proposed and ranked for the product on the channel.
-    pub(crate) fn suggest(h: &Harness, app: &Bardo, product: ProductId, channel: ChannelId) -> Job {
+    pub(crate) fn suggest(
+        h: &Harness,
+        app: &Bardo,
+        product: ProductId,
+        target: impl Into<AngleTarget>,
+    ) -> Job {
         h.answer(angles_answer(&TITLES, &[1, 3]));
         let job = app
-            .suggest_ad_angles(product, channel, BudgetConsent::Ask)
+            .suggest_ad_angles(product, target, BudgetConsent::Ask)
             .unwrap();
         done(app, job)
     }
@@ -1485,7 +1845,7 @@ pub(crate) mod testing {
         let product = product(app);
         let channel = channel(app);
         suggest(h, app, product.id, channel.id);
-        let view = app.ad_angles(product.id, Some(channel.id)).unwrap();
+        let view = app.ad_angles(product.id, Some(channel.id.into())).unwrap();
         let project = app.approve_ad_angle(view.angles[0].angle.id).unwrap();
         (product, channel, project)
     }
@@ -1526,7 +1886,7 @@ mod tests {
             .unwrap();
         app.move_channel(channel.id, other.id).unwrap();
 
-        let view = app.ad_angles(own.id, Some(channel.id)).unwrap();
+        let view = app.ad_angles(own.id, Some(channel.id.into())).unwrap();
         assert!(matches!(
             app.approve_ad_angle(view.angles[0].angle.id),
             Err(AdAngleError::ProductNotFound)
@@ -1563,7 +1923,7 @@ mod tests {
     }
 
     fn view(app: &Bardo, product: &Product, channel: &Channel) -> AdAnglesView {
-        app.ad_angles(product.id, Some(channel.id)).unwrap()
+        app.ad_angles(product.id, Some(channel.id.into())).unwrap()
     }
 
     #[test]
@@ -1873,13 +2233,17 @@ mod tests {
         };
         assert_eq!(refused(bare.id), AdAnglesMissing::Sheet);
         assert_eq!(
-            app.ad_angles(bare.id, Some(channel.id)).unwrap().missing,
+            app.ad_angles(bare.id, Some(channel.id.into()))
+                .unwrap()
+                .missing,
             Some(AdAnglesMissing::Sheet)
         );
         app.start_product_sheet(bare.id).unwrap();
         assert_eq!(refused(bare.id), AdAnglesMissing::ConfirmedClaim);
         assert_eq!(
-            app.ad_angles(bare.id, Some(channel.id)).unwrap().missing,
+            app.ad_angles(bare.id, Some(channel.id.into()))
+                .unwrap()
+                .missing,
             Some(AdAnglesMissing::ConfirmedClaim)
         );
 
@@ -1895,6 +2259,259 @@ mod tests {
 
     use bardo_domain::ProductDraft;
 
+    fn students_in_brazil(app: &Bardo, product: ProductId) -> LooseAudience {
+        app.create_audience(
+            product,
+            &bardo_domain::LooseAudienceDraft {
+                name: "Students in Brazil".into(),
+                who: "University students in Brazil who take notes by hand".into(),
+                language: ContentLanguage::Portuguese,
+                country: Country::Brazil,
+                narrator: None,
+            },
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn with_no_project_a_global_product_gets_angles_for_an_audience_and_a_loose_ad() {
+        let h = Harness::new();
+        let app = start(&h);
+        app.open_loose_videos().unwrap();
+        assert!(app.channels().unwrap().is_empty());
+        let product = product(&app);
+        let view = app.ad_angles(product.id, None).unwrap();
+        assert_eq!(view.missing, Some(AdAnglesMissing::Audience));
+
+        let audience = students_in_brazil(&app, product.id);
+        let view = app.ad_angles(product.id, None).unwrap();
+        assert_eq!(view.target, Some(AngleTarget::Audience(audience.id)));
+        assert_eq!(view.audiences, [audience.clone()]);
+        assert_eq!(view.missing, None);
+        let job = suggest(&h, &app, product.id, audience.id);
+        assert_eq!(job.state(), JobState::Done);
+        // Its payload names no channel: it runs on the app's keys, filed
+        // under no project.
+        let payload: serde_json::Value = serde_json::from_str(job.payload()).unwrap();
+        assert!(payload.get("channel").is_none());
+        assert_eq!(payload["audience"], audience.id.to_string());
+
+        // The request reads the audience and no channel.
+        let request = h.text.requests().remove(0);
+        assert!(request.prompt.contains(NO_CHANNEL), "{}", request.prompt);
+        assert!(request.instructions.contains("Portuguese"));
+        assert!(request.instructions.contains("Brazil"));
+        assert!(
+            request
+                .prompt
+                .contains("University students in Brazil who take notes by hand")
+        );
+        assert!(
+            !request.prompt.contains("Students who write by hand"),
+            "the audience's words replace the product's Who it is for"
+        );
+        assert!(request.instructions.ends_with(crate::ads::AD_RULES));
+        let (state, questions) = h.decisions.calls().remove(0);
+        assert!(state.starts_with("A loose ad: no channel."), "{state}");
+        assert!(state.contains("Students in Brazil, Portuguese speakers in Brazil"));
+        assert!(!state.contains("Channel:"));
+        let Question::Score { instructions, .. } = questions.iter().next().unwrap().1 else {
+            panic!("a score question");
+        };
+        assert!(instructions.contains("among the people described in the state"));
+
+        // Both calls are in Costs under no channel and no video.
+        for purpose in [CostPurpose::AdAngles, CostPurpose::AdAngleRanking] {
+            let records = h.db.recent_costs(app.profile().id, purpose, 10).unwrap();
+            assert_eq!(records.len(), 1, "{purpose:?}");
+            assert_eq!(records[0].channel, None);
+            assert_eq!(records[0].project, None);
+        }
+
+        // Approving makes a loose ad at its Brief stage, with its brief.
+        let view = app.ad_angles(product.id, Some(audience.id.into())).unwrap();
+        assert_eq!(view.angles.len(), 5);
+        let angle = view.angles[0].angle.id;
+        let video = app.approve_loose_ad_angle(angle, None).unwrap();
+        assert!(video.is_loose());
+        assert_eq!(video.theme, None);
+        assert_eq!(video.product, Some(product.id));
+        assert_eq!(video.length, Some(bardo_domain::VideoLength::Seconds30));
+        assert_eq!(video.title, view.angles[0].angle.idea().title());
+        assert!(app.loose_videos().unwrap().contains(&video));
+        let brief = app.ads.brief(video.id).unwrap().unwrap();
+        assert_eq!(brief.angle, angle);
+        assert_eq!(brief.claims().len(), 3, "every confirmed claim");
+        let settings = app.own_video_settings(video.id).unwrap().unwrap();
+        assert_eq!(settings.details.language(), ContentLanguage::Portuguese);
+        assert_eq!(settings.details.country(), Country::Brazil);
+        assert_eq!(settings.angle, view.angles[0].angle.idea().angle());
+        let all = crate::project_stages(
+            &app.script(video.id).unwrap(),
+            &app.narration(video.id).unwrap(),
+            &app.scenes(video.id).unwrap(),
+            &app.render_summary(video.id).unwrap(),
+            &app.export_summary(video.id).unwrap(),
+        );
+        assert_eq!(crate::opening_stage(&all), crate::Stage::Brief);
+
+        // Where the video went, on the audience's list.
+        let view = app.ad_angles(product.id, Some(audience.id.into())).unwrap();
+        let row = view
+            .angles
+            .iter()
+            .find(|row| row.angle.id == angle)
+            .unwrap();
+        assert_eq!(row.video, Some(AngleVideo::Loose(video.id)));
+        assert_eq!(row.project, Some(video.id));
+        // Approved once.
+        assert!(app.approve_loose_ad_angle(angle, None).is_err());
+    }
+
+    #[test]
+    fn a_loose_ad_takes_the_settings_of_the_channel_picked_and_the_audiences_narrator() {
+        let h = Harness::new();
+        let app = start(&h);
+        let channel = channel(&app);
+        let product = product(&app);
+        let ana = crate::loose_audiences::tests::narrator(&app, "Ana");
+        let audience = app
+            .create_audience(
+                product.id,
+                &bardo_domain::LooseAudienceDraft {
+                    narrator: Some(ana.id),
+                    ..students_in_brazil(&app, product.id).draft()
+                },
+            )
+            .err();
+        // The name is taken by the first: describe a second audience.
+        assert!(audience.is_some());
+        let audience = app
+            .create_audience(
+                product.id,
+                &bardo_domain::LooseAudienceDraft {
+                    name: "Students in Portugal".into(),
+                    who: "Students in Portugal".into(),
+                    language: ContentLanguage::Portuguese,
+                    country: Country::Portugal,
+                    narrator: Some(ana.id),
+                },
+            )
+            .unwrap();
+        // With a project open, the For picker lists its channels and the
+        // product's audiences.
+        let view = app.ad_angles(product.id, None).unwrap();
+        assert_eq!(view.target, Some(AngleTarget::Channel(channel.id)));
+        assert_eq!(view.audiences.len(), 2);
+        suggest(&h, &app, product.id, audience.id);
+        let view = app.ad_angles(product.id, Some(audience.id.into())).unwrap();
+        let video = app
+            .approve_loose_ad_angle(view.angles[0].angle.id, Some(channel.id))
+            .unwrap();
+        let settings = app.own_video_settings(video.id).unwrap().unwrap();
+        assert_eq!(settings.details.country(), Country::Portugal);
+        assert_eq!(settings.details.default_persona(), Some(ana.id));
+        assert_eq!(settings.details.format(), channel.details.format());
+        assert_eq!(settings.details.niche(), video.niche.label());
+        // The channel was copied from, never referenced.
+        assert_eq!(video.channel, None);
+        // The channel's own angles are other work.
+        assert!(
+            app.ads
+                .angles(product.id, channel.id.into())
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn an_audiences_angles_are_estimated_and_paid_for_no_project_with_a_project_open() {
+        let h = Harness::new();
+        let mut app = start(&h);
+        let channel = channel(&app);
+        app.save_project_key(
+            channel.project,
+            Provider::Claude,
+            "sk-ant-api03-project-own-key-0002",
+        )
+        .unwrap();
+        let product = product(&app);
+        let audience = students_in_brazil(&app, product.id);
+        let view = app.ad_angles(product.id, Some(audience.id.into())).unwrap();
+        assert!(
+            view.suggest_estimate
+                .providers
+                .iter()
+                .all(|line| line.paid_by == bardo_domain::KeyPayer::App),
+            "{:?}",
+            view.suggest_estimate
+        );
+        let view = app.ad_angles(product.id, Some(channel.id.into())).unwrap();
+        assert!(
+            view.suggest_estimate
+                .providers
+                .iter()
+                .any(|line| line.paid_by != bardo_domain::KeyPayer::App),
+            "a channel's angles are the open project's"
+        );
+        let job = suggest(&h, &app, product.id, audience.id);
+        assert_eq!(job.state(), JobState::Done);
+        let records =
+            h.db.recent_costs(app.profile().id, CostPurpose::AdAngles, 10)
+                .unwrap();
+        assert_eq!(records[0].paid_by, bardo_domain::KeyPayer::App);
+    }
+
+    #[test]
+    fn a_projects_own_product_gets_no_audience_angles() {
+        let h = Harness::new();
+        let app = start(&h);
+        let channel = channel(&app);
+        let own = app
+            .create_product_in(Some(channel.project), draft())
+            .unwrap();
+        let view = app.ad_angles(own.id, None).unwrap();
+        assert!(!view.audiences_offered);
+        assert!(view.audiences.is_empty());
+        let global = product(&app);
+        let audience = students_in_brazil(&app, global.id);
+        // Another product's audience is none of this one's.
+        assert!(matches!(
+            app.suggest_ad_angles(own.id, audience.id, BudgetConsent::Ask),
+            Err(AdAngleError::ProductNotFound)
+        ));
+        let other = product_named(&app, "Planner");
+        assert!(matches!(
+            app.ad_angles(other.id, Some(audience.id.into())),
+            Err(AdAngleError::AudienceNotFound)
+        ));
+    }
+
+    #[test]
+    fn an_audience_deleted_after_its_job_was_queued_is_never_paid_for() {
+        let h = Harness::new();
+        let app = start(&h);
+        let product = product(&app);
+        let audience = students_in_brazil(&app, product.id);
+        let handler = AdAngleHandler {
+            owner: app.profile().id,
+            ads: Arc::clone(&app.ads),
+            products: Arc::clone(&app.products),
+            channels: Arc::clone(&app.channels),
+            text: Arc::clone(&h.text) as _,
+            engines: app.decision_engines.clone(),
+            secrets: Arc::clone(&h.secrets) as _,
+            costs: app.cost_book.clone(),
+        };
+        app.delete_audience(audience.id).unwrap();
+        assert!(
+            handler
+                .ensure_still_there(product.id, AngleTarget::Audience(audience.id))
+                .is_err()
+        );
+        assert!(h.text.requests().is_empty());
+    }
+
     #[test]
     fn without_a_channel_the_tab_says_so() {
         let h = Harness::new();
@@ -1902,7 +2519,10 @@ mod tests {
         let product = product(&app);
         let view = app.ad_angles(product.id, None).unwrap();
         assert_eq!(view.channel, None);
-        assert_eq!(view.missing, Some(AdAnglesMissing::Channel));
+        // A global product may still speak to an audience the user
+        // describes (#692).
+        assert_eq!(view.missing, Some(AdAnglesMissing::Audience));
+        assert!(view.audiences_offered);
         assert_eq!(view.claims.len(), 3);
 
         let channel = channel(&app);
@@ -2472,7 +3092,7 @@ mod tests {
             Err(AdAngleError::ProductNotFound)
         ));
         assert!(matches!(
-            app.ad_angles(product.id, Some(ChannelId::new())),
+            app.ad_angles(product.id, Some(ChannelId::new().into())),
             Err(AdAngleError::ChannelNotFound)
         ));
         assert!(matches!(
@@ -2485,7 +3105,7 @@ mod tests {
         let foreign = AdAngle::suggested(
             stranger.id,
             product.id,
-            channel.id,
+            channel.id.into(),
             row.angle.idea().clone(),
             SystemTime::now(),
             0,
@@ -2555,7 +3175,13 @@ mod tests {
         };
         let payload = AnglesPayload::parse(job.payload()).unwrap();
         handler
-            .propose(&payload, product.id, channel.id, job.id(), &Stop::never())
+            .propose(
+                &payload,
+                product.id,
+                channel.id.into(),
+                job.id(),
+                &Stop::never(),
+            )
             .unwrap();
         assert_eq!(h.text.requests().len(), 1);
         assert_eq!(

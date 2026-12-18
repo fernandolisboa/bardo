@@ -1777,7 +1777,7 @@ mod tests {
                  ALTER TABLE scene DROP COLUMN kind;
                  DROP TABLE claims_check_statement; DROP TABLE claims_check;
                  DROP TABLE ad_brief_claim; DROP TABLE ad_brief;
-                 DROP TABLE ad_angle_claim; DROP TABLE ad_angle;
+                 DROP TABLE ad_angle_claim; DROP TABLE ad_angle; DROP TABLE loose_audience;
                  DROP INDEX video_project_product;
                  ALTER TABLE video_project DROP COLUMN product_id;
                  DROP TABLE product_claim; DROP TABLE product_sheet_source;

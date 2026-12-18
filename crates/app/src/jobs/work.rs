@@ -43,10 +43,11 @@ pub(crate) enum Work {
     /// The product's sheet: researched on the web, or written from the
     /// brief.
     Sheet(String),
-    /// The ad angles proposed and ranked for the product on the channel.
+    /// The ad angles proposed and ranked for the product, for a channel or
+    /// a loose audience (`target`, the one's id: they never match).
     AdAngles {
         product: String,
-        channel: String,
+        target: String,
     },
     /// A backdrop drawn for the project's product shots (#285).
     Backdrop(String),
@@ -102,6 +103,9 @@ struct WorksOn {
     /// The learned style a learning job is of.
     #[serde(default)]
     style: Option<String>,
+    /// The loose audience ad angles are written for (#692).
+    #[serde(default)]
+    audience: Option<String>,
 }
 
 impl Work {
@@ -165,7 +169,7 @@ impl Work {
             JobKind::ProductResearch => Self::Sheet(on.product?),
             JobKind::AdAngleSuggestion | JobKind::AdAngleRanking => Self::AdAngles {
                 product: on.product?,
-                channel: on.channel?,
+                target: on.channel.or(on.audience)?,
             },
             JobKind::ShotBackdrop => Self::Backdrop(on.project?),
             JobKind::ProductConcept => Self::Concept(on.product?),
@@ -302,7 +306,15 @@ mod tests {
                 work(kind, serde_json::json!({"product": "d", "channel": "c"})),
                 Some(Work::AdAngles {
                     product: "d".into(),
-                    channel: "c".into(),
+                    target: "c".into(),
+                })
+            );
+            // A loose audience's (#692).
+            assert_eq!(
+                work(kind, serde_json::json!({"product": "d", "audience": "a"})),
+                Some(Work::AdAngles {
+                    product: "d".into(),
+                    target: "a".into(),
                 })
             );
         }

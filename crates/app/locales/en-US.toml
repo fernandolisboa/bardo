@@ -5376,6 +5376,7 @@ sheet = "This product has no sheet yet. Fill it on the Sheet tab: an ad states o
 confirmed_claim = "The sheet has no confirmed claim, so an ad would have nothing to state. Confirm or add at least one claim on the Sheet tab."
 archived = "This product is archived, so it takes no new ads. Restore it to propose angles."
 channel = "There is no channel yet. Create one under Channels: an ad is made for a channel's audience."
+audience = "Describe who the ad speaks to with New audience…: there is no channel here, and a loose ad is exported as files for the advertiser to post."
 
 [ad_angles.error.missing_key]
 claude = "Save a {text_provider} key under Settings to have angles proposed."
@@ -5414,6 +5415,10 @@ running = "Proposing and ranking ad angles…"
 stopped = "The last run stopped before it finished."
 empty = "No angles for this channel yet."
 discarded = "Discarded angles, not shown: {n}."
+for = "For"
+for_hint = "An angle speaks to one channel's audience, or, under No project, to an audience you describe for a loose ad. Each keeps its own angles for this product."
+no_project = "No project"
+empty_audience = "No angles for this audience yet."
 
 [ad_angle]
 approved = "Approved"
@@ -5430,6 +5435,13 @@ approve_hint = "Approving starts an ad project in this channel, at its Brief sta
 edit_hint = "Saving a change drops the ranking until you rank the angle again. An angle leans on up to 8 confirmed claims."
 started = "Ad project started. Its Brief stage is waiting for you."
 open_project = "Open the project"
+approve_loose_title = "Start a loose ad"
+approve_loose_hint = "A loose ad has no project. It starts at its Brief stage with the settings you pick here, then takes this audience's language, country and narrator. It exports files and is never uploaded."
+approve_loose_confirm = "Start the loose ad"
+open_video = "Open the video"
+video_deleted = "Approved · video deleted"
+moved_to = "Moved to {place}"
+loose_started = "Loose ad started. Its Brief stage is waiting for you."
 
 [ad_angle.score]
 hook = "Hook"
@@ -7845,3 +7857,38 @@ body = "The reference engine as it is: 1920 × 1080 only. It reads Not on this c
 [tour.motion-guide-settings.default]
 title = "The default renderer"
 body = "It draws every guide unless you pick another. Ask each time is offered only with both on."
+
+[loose_audience.error]
+not_found = "This audience is no longer there."
+not_saved = "Could not save the audience. Try again."
+not_global = "A project's own product cannot make a loose ad. Make it global first."
+narrator_not_global = "Pick a narrator of the global library: a loose ad uses global items only."
+busy = "Angles are still being proposed or ranked for this audience. Wait for the run to end, or cancel it on Jobs."
+has_video = "An approved angle of this audience has a video, and that video's brief names it. Delete the video first to delete the audience."
+name_required = "Give the audience a name."
+name_too_long = "Keep the name to at most 60 characters."
+name_taken = "This product already has an audience with that name."
+who_required = "Say who they are."
+who_too_long = "Keep it to at most 500 characters."
+
+[loose_audience]
+new = "New audience…"
+new_title = "New audience"
+edit_title = "Edit the audience"
+edit = "Edit the audience"
+delete = "Delete the audience"
+delete_ask = "Delete this audience with all its angles? This cannot be undone."
+delete_confirm = "Delete it"
+form_hint = "Describe who a loose ad of this product speaks to. Proposals read this in place of a channel's audience; editing it changes only the next proposal."
+name = "Name"
+name_placeholder = "e.g. Students in Brazil"
+who = "Who they are"
+who_hint = "Starts as the product's Who it is for. Up to 500 characters."
+language = "Language"
+country = "Country"
+narrator = "Narrator"
+narrator_follow = "From the video's settings"
+narrator_hint = "A narrator of the global library, or the one the video's settings bring."
+save = "Save the audience"
+cancel = "Cancel"
+summary = "{language} speakers in {country}"

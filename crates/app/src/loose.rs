@@ -159,7 +159,23 @@ impl Bardo {
     /// channel's defaults.
     pub fn start_loose_video(&self, draft: LooseVideoDraft) -> Result<VideoProject, LooseError> {
         let idea = ThemeIdea::new(&draft.title, &draft.angle).map_err(LooseError::Invalid)?;
-        let source = match draft.copy_from {
+        let settings = self.loose_settings(&idea, draft.copy_from)?;
+        let video = loose_video(self.profile.id, &idea, &settings, SystemTime::now());
+        self.themes
+            .start_loose(&video, &settings, &self.loose_videos_folder())?;
+        tracing::info!("started a loose video");
+        Ok(video)
+    }
+
+    /// The settings a loose video of `idea` starts with: the channel
+    /// `copy_from`'s (its narrator only when global), or a new channel's
+    /// defaults with the first starting graphics no channel uses.
+    pub(crate) fn loose_settings(
+        &self,
+        idea: &ThemeIdea,
+        copy_from: Option<ChannelId>,
+    ) -> Result<VideoSettings, LooseError> {
+        let source = match copy_from {
             Some(id) => Some(
                 self.channels
                     .get(id)?
@@ -169,7 +185,7 @@ impl Bardo {
             ),
             None => None,
         };
-        let mut settings = VideoSettings::starting(&idea, source.as_ref(), |persona| {
+        let mut settings = VideoSettings::starting(idea, source.as_ref(), |persona| {
             // Only global items appear in a loose video.
             self.personas
                 .get(persona)
@@ -190,11 +206,7 @@ impl Bardo {
                 .details
                 .with_graphics(bardo_domain::starting_graphics(&taken));
         }
-        let video = loose_video(self.profile.id, &idea, &settings, SystemTime::now());
-        self.themes
-            .start_loose(&video, &settings, &self.loose_videos_folder())?;
-        tracing::info!("started a loose video");
-        Ok(video)
+        Ok(settings)
     }
 
     /// The channels a loose video can take its settings from or move

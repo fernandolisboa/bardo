@@ -291,6 +291,14 @@ impl Bardo {
                 });
             }
         }
+        // Loose audiences (#692): No project › Product › Audience.
+        for (product, audience) in self.audiences_of_narrator(persona.id)? {
+            uses.push(LibraryUse {
+                project: self.text(Text::LooseSwitcherRow).into_owned(),
+                channel: product,
+                video: Some(audience.name().to_owned()),
+            });
+        }
         Ok(uses)
     }
 

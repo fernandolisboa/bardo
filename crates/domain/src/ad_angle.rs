@@ -13,9 +13,10 @@
 use std::time::SystemTime;
 
 use crate::{
-    AdBrief, AdFramework, AdTexts, ChannelId, CheckedScript, ClaimId, ClaimsCheck, Confidence,
-    JobId, Niche, ProductId, ProductSheet, ProfileId, Reason, RepositoryError, Score, Theme,
-    ThemeFieldError, ThemeId, ThemeIdea, ThemeStatus, VideoLength, VideoProject, VideoProjectId,
+    AdBrief, AdFramework, AdTexts, AngleTarget, CheckedScript, ClaimId, ClaimsCheck, Confidence,
+    JobId, LooseAudience, LooseAudienceId, Niche, ProductId, ProductSheet, ProfileId, Reason,
+    RepositoryError, Score, Theme, ThemeFieldError, ThemeId, ThemeIdea, ThemeStatus, VideoLength,
+    VideoProject, VideoProjectId, VideoSettings,
 };
 
 uuid_id!(
@@ -224,13 +225,15 @@ impl AdRanking {
 #[error("a {0} ad angle cannot change")]
 pub struct AdAngleNotSuggested(pub ThemeStatus);
 
-/// One way an ad for a product could speak to a channel's audience.
+/// One way an ad for a product could speak to a channel's audience, or
+/// to a loose audience of the product (ADR-0064).
 #[derive(Debug, Clone, PartialEq)]
 pub struct AdAngle {
     pub id: AdAngleId,
     pub owner: ProfileId,
     pub product: ProductId,
-    pub channel: ChannelId,
+    /// What it is written for: a channel, or a loose audience.
+    pub target: AngleTarget,
     idea: AdAngleIdea,
     status: ThemeStatus,
     ranking: Option<AdRanking>,
@@ -239,7 +242,8 @@ pub struct AdAngle {
     pub position: u32,
     /// The job that proposed it, so a resumed job does not propose twice.
     pub suggestion_job: Option<JobId>,
-    /// The theme it became when approved.
+    /// The theme it became when approved; a loose audience's angle has
+    /// none: its video is the one whose brief names it.
     theme: Option<ThemeId>,
 }
 
@@ -249,7 +253,7 @@ pub struct AdAngleRecord {
     pub id: AdAngleId,
     pub owner: ProfileId,
     pub product: ProductId,
-    pub channel: ChannelId,
+    pub target: AngleTarget,
     pub idea: AdAngleIdea,
     pub status: ThemeStatus,
     pub ranking: Option<AdRanking>,
@@ -274,7 +278,7 @@ impl AdAngle {
     pub fn suggested(
         owner: ProfileId,
         product: ProductId,
-        channel: ChannelId,
+        target: AngleTarget,
         idea: AdAngleIdea,
         suggested_at: SystemTime,
         position: u32,
@@ -284,7 +288,7 @@ impl AdAngle {
             id: AdAngleId::new(),
             owner,
             product,
-            channel,
+            target,
             idea,
             status: ThemeStatus::Suggested,
             ranking: None,
@@ -300,7 +304,7 @@ impl AdAngle {
             id: record.id,
             owner: record.owner,
             product: record.product,
-            channel: record.channel,
+            target: record.target,
             idea: record.idea,
             status: record.status,
             ranking: record.ranking,
@@ -313,6 +317,16 @@ impl AdAngle {
 
     pub fn idea(&self) -> &AdAngleIdea {
         &self.idea
+    }
+
+    /// The channel it is written for; `None` for a loose audience's.
+    pub fn channel(&self) -> Option<crate::ChannelId> {
+        self.target.channel()
+    }
+
+    /// The loose audience it is written for; `None` for a channel's.
+    pub fn audience(&self) -> Option<LooseAudienceId> {
+        self.target.audience()
     }
 
     pub fn status(&self) -> ThemeStatus {
@@ -368,19 +382,23 @@ impl AdAngle {
         Ok(())
     }
 
-    /// Approves the angle and returns what it starts: a theme with the
-    /// angle's title and text in `niche` (the product's category), already
-    /// approved, and the ad project of that theme, which keeps the product
-    /// and starts at 30 seconds.
+    /// Approves a channel's angle and returns what it starts: a theme with
+    /// the angle's title and text in `niche` (the product's category),
+    /// already approved, and the ad project of that theme, which keeps the
+    /// product and starts at 30 seconds. A loose audience's angle starts a
+    /// loose ad instead ([`AdAngle::approve_loose`]) and is refused here.
     pub fn approve(
         &mut self,
         niche: Niche,
         now: SystemTime,
     ) -> Result<AdStart, AdAngleNotSuggested> {
         self.ensure_suggested()?;
+        let AngleTarget::Channel(channel) = self.target else {
+            return Err(AdAngleNotSuggested(self.status));
+        };
         let mut theme = Theme::suggested(
             self.owner,
-            self.channel,
+            channel,
             niche,
             self.idea.idea.clone(),
             now,
@@ -396,6 +414,44 @@ impl AdAngle {
         self.theme = Some(theme.id);
         Ok(AdStart { theme, project })
     }
+
+    /// Approves a loose audience's angle and returns the loose ad it
+    /// starts, with no theme: a loose video with the angle's title, in
+    /// `niche`, that keeps the product and starts at 30 seconds, and its
+    /// settings: `settings` (as *New loose video* starts them from the
+    /// channel the user picked, or a new channel's defaults) settled for
+    /// `audience`, with the angle's text as their angle. A channel's
+    /// angle is refused here.
+    pub fn approve_loose(
+        &mut self,
+        audience: &LooseAudience,
+        settings: VideoSettings,
+        niche: Niche,
+        now: SystemTime,
+    ) -> Result<LooseAdStart, AdAngleNotSuggested> {
+        self.ensure_suggested()?;
+        if self.target != AngleTarget::Audience(audience.id) {
+            return Err(AdAngleNotSuggested(self.status));
+        }
+        let mut video = VideoProject::loose(self.owner, self.idea.theme_idea(), niche.clone(), now);
+        video.product = Some(self.product);
+        video.length = Some(AD_START_LENGTH);
+        let mut settings = audience.settle(settings, &niche);
+        settings.angle = self.idea.angle().to_owned();
+        self.status = ThemeStatus::Approved;
+        self.theme = None;
+        Ok(LooseAdStart { video, settings })
+    }
+}
+
+/// What approving a loose audience's angle starts, saved together with
+/// its brief or not at all.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LooseAdStart {
+    /// The loose video, which keeps its product.
+    pub video: VideoProject,
+    /// What it holds in place of a channel's settings.
+    pub settings: VideoSettings,
 }
 
 /// How long an ad project runs until the user picks another length.
@@ -417,12 +473,41 @@ pub fn rank_ad_angles(angles: &mut [AdAngle]) {
 /// Persistence port for ad angles and the briefs of the ad projects they
 /// start. Shared with job worker threads.
 pub trait AdRepository: Send + Sync {
-    /// Every ad angle of the product for the channel, in any status.
+    /// Every ad angle of the product for the target, in any status.
     fn angles(
         &self,
         product: ProductId,
-        channel: ChannelId,
+        target: AngleTarget,
     ) -> Result<Vec<AdAngle>, RepositoryError>;
+
+    /// The video an approved angle started: the one whose brief names it.
+    fn angle_video(&self, angle: AdAngleId) -> Result<Option<VideoProjectId>, RepositoryError>;
+
+    /// Saves the approved loose audience's angle with the loose ad it
+    /// starts, its settings and its brief, all or none, the video's folder
+    /// under `folder`. Refused when the stored angle is no longer a
+    /// suggestion.
+    fn start_loose_ad(
+        &self,
+        angle: &AdAngle,
+        start: &LooseAdStart,
+        brief: &AdBrief,
+        folder: &std::path::Path,
+    ) -> Result<(), RepositoryError>;
+
+    /// The product's loose audiences, by name.
+    fn audiences(&self, product: ProductId) -> Result<Vec<LooseAudience>, RepositoryError>;
+
+    /// Every loose audience of the profile.
+    fn all_audiences(&self, owner: ProfileId) -> Result<Vec<LooseAudience>, RepositoryError>;
+
+    fn audience(&self, id: LooseAudienceId) -> Result<Option<LooseAudience>, RepositoryError>;
+
+    /// Inserts a new audience or updates one.
+    fn save_audience(&self, audience: &LooseAudience) -> Result<(), RepositoryError>;
+
+    /// Deletes an audience with all its angles.
+    fn delete_audience(&self, id: LooseAudienceId) -> Result<(), RepositoryError>;
 
     fn angle(&self, id: AdAngleId) -> Result<Option<AdAngle>, RepositoryError>;
 
@@ -505,9 +590,43 @@ impl<T: AdRepository + ?Sized> AdRepository for std::sync::Arc<T> {
     fn angles(
         &self,
         product: ProductId,
-        channel: ChannelId,
+        target: AngleTarget,
     ) -> Result<Vec<AdAngle>, RepositoryError> {
-        (**self).angles(product, channel)
+        (**self).angles(product, target)
+    }
+
+    fn angle_video(&self, angle: AdAngleId) -> Result<Option<VideoProjectId>, RepositoryError> {
+        (**self).angle_video(angle)
+    }
+
+    fn start_loose_ad(
+        &self,
+        angle: &AdAngle,
+        start: &LooseAdStart,
+        brief: &AdBrief,
+        folder: &std::path::Path,
+    ) -> Result<(), RepositoryError> {
+        (**self).start_loose_ad(angle, start, brief, folder)
+    }
+
+    fn audiences(&self, product: ProductId) -> Result<Vec<LooseAudience>, RepositoryError> {
+        (**self).audiences(product)
+    }
+
+    fn all_audiences(&self, owner: ProfileId) -> Result<Vec<LooseAudience>, RepositoryError> {
+        (**self).all_audiences(owner)
+    }
+
+    fn audience(&self, id: LooseAudienceId) -> Result<Option<LooseAudience>, RepositoryError> {
+        (**self).audience(id)
+    }
+
+    fn save_audience(&self, audience: &LooseAudience) -> Result<(), RepositoryError> {
+        (**self).save_audience(audience)
+    }
+
+    fn delete_audience(&self, id: LooseAudienceId) -> Result<(), RepositoryError> {
+        (**self).delete_audience(id)
     }
 
     fn angle(&self, id: AdAngleId) -> Result<Option<AdAngle>, RepositoryError> {
@@ -595,7 +714,7 @@ mod tests {
         AdAngle::suggested(
             ProfileId::new(),
             ProductId::new(),
-            ChannelId::new(),
+            AngleTarget::Channel(crate::ChannelId::new()),
             idea(title),
             at(1_000),
             0,
@@ -764,18 +883,101 @@ mod tests {
 
         assert_eq!(start.theme.status(), ThemeStatus::Approved);
         assert_eq!(start.theme.idea(), angle.idea().theme_idea());
-        assert_eq!(start.theme.channel, angle.channel);
+        assert_eq!(Some(start.theme.channel), angle.channel());
         assert_eq!(start.theme.niche, niche);
 
         let project = &start.project;
         assert_eq!(project.theme, Some(start.theme.id));
-        assert_eq!(project.channel, Some(angle.channel));
+        assert_eq!(project.channel, angle.channel());
         assert_eq!(project.owner, angle.owner);
         assert_eq!(project.niche, niche);
         assert_eq!(project.title, "A desk you can see");
         assert_eq!(project.product, Some(angle.product));
         assert_eq!(project.length, Some(VideoLength::Seconds30));
         assert_eq!(project.created_at, at(5_000));
+    }
+
+    #[test]
+    fn approving_an_audiences_angle_starts_a_loose_ad_with_no_theme() {
+        use crate::{ContentLanguage, Country, LooseAudienceDraft};
+        let product = ProductId::new();
+        let owner = ProfileId::new();
+        let audience = LooseAudience::new(
+            owner,
+            product,
+            &LooseAudienceDraft {
+                name: "Students in Brazil".into(),
+                who: "People who write by hand".into(),
+                language: ContentLanguage::Portuguese,
+                country: Country::Brazil,
+                narrator: None,
+            },
+            at(1),
+        )
+        .unwrap();
+        let mut angle = AdAngle::suggested(
+            owner,
+            product,
+            AngleTarget::Audience(audience.id),
+            idea("A desk you can see"),
+            at(1),
+            0,
+            None,
+        );
+        assert_eq!(angle.channel(), None);
+        assert_eq!(angle.audience(), Some(audience.id));
+        // Not through a theme.
+        assert!(
+            angle
+                .clone()
+                .approve(Niche::new("Lamps").unwrap(), at(2))
+                .is_err()
+        );
+        let settings = VideoSettings::starting(angle.idea().theme_idea(), None, |_| true);
+        let niche = Niche::new("Desk lamps").unwrap();
+        let start = angle
+            .approve_loose(&audience, settings, niche.clone(), at(5_000))
+            .unwrap();
+        assert_eq!(angle.status(), ThemeStatus::Approved);
+        assert_eq!(angle.theme(), None);
+        let video = &start.video;
+        assert!(video.is_loose());
+        assert_eq!(video.theme, None);
+        assert_eq!(video.owner, owner);
+        assert_eq!(video.title, "A desk you can see");
+        assert_eq!(video.niche, niche);
+        assert_eq!(video.product, Some(product));
+        assert_eq!(video.length, Some(VideoLength::Seconds30));
+        assert_eq!(start.settings.angle, angle.idea().angle());
+        assert_eq!(
+            start.settings.details.language(),
+            ContentLanguage::Portuguese
+        );
+        assert_eq!(start.settings.details.niche(), "Desk lamps");
+        // Once.
+        let settings = VideoSettings::starting(angle.idea().theme_idea(), None, |_| true);
+        assert!(
+            angle
+                .approve_loose(&audience, settings, niche, at(6))
+                .is_err()
+        );
+
+        // Another audience's angle is not this one's.
+        let mut other = AdAngle::suggested(
+            owner,
+            product,
+            AngleTarget::Audience(LooseAudienceId::new()),
+            idea("Other"),
+            at(1),
+            0,
+            None,
+        );
+        let settings = VideoSettings::starting(other.idea().theme_idea(), None, |_| true);
+        assert!(
+            other
+                .approve_loose(&audience, settings, Niche::new("x").unwrap(), at(2))
+                .is_err()
+        );
     }
 
     #[test]
@@ -855,7 +1057,7 @@ mod tests {
             AdAngle::suggested(
                 ProfileId::new(),
                 product,
-                ChannelId::new(),
+                AngleTarget::Channel(crate::ChannelId::new()),
                 idea,
                 at(1),
                 0,
