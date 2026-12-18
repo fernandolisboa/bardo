@@ -5,6 +5,7 @@
 - Parent issue: #332 (a sub-issue of the PRD, #4)
 - Builds on: channels, personas and network accounts (ADR-0005), templates, the scene plan with a cast and places (#246, #258, ADR-0035), visual styles (#259), products (#273), localized versions (ADR-0023), backups and the settings file (ADR-0010, ADR-0014), costs and budgets
 - Decision record: ADR-0047
+- Amended by: ADR-0064 (`docs/spec/loose-ads.md`): a loose video may also start from an approved ad angle, as a loose ad
 - Screens: `docs/design/projects.md`
 
 ## Goal

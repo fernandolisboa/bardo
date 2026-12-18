@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-25
 - Issue: #275
+- Amended by: ADR-0064 (points 1 and 7: an angle is written for a channel or for a loose audience of a global product, its work and costs are keyed by that target, and approving one for an audience starts a loose ad with no theme)
 - Builds on: themes and their ranking by the decision engine, the products library (#273), the product sheet and its claims (ADR-0037), versions in other languages (ADR-0023), paid calls sent once (ADR-0030), text jobs waiting for each other (ADR-0036)
 
 ## Context
