@@ -2915,10 +2915,13 @@ impl Bardo {
     /// first model is the default of channels that keep it, so it is one
     /// that can run (#251).
     pub fn clip_models(&self) -> Vec<ClipModel> {
-        let (keyed, rest): (Vec<_>, Vec<_>) = self
-            .clips
-            .iter()
-            .partition(|generator| self.work_key_state(generator.provider()) != KeyState::NotSet);
+        let (keyed, rest): (Vec<_>, Vec<_>) = self.clips.iter().partition(|generator| {
+            // A BytePlus key is saved for performed takes as much as
+            // for clips: it never puts its models first, so it never
+            // becomes the default of a channel without a model (#679).
+            generator.provider() != Provider::BytePlus
+                && self.work_key_state(generator.provider()) != KeyState::NotSet
+        });
         keyed
             .into_iter()
             .chain(rest)
@@ -5626,6 +5629,38 @@ mod tests {
             "ModelArk quotes nothing"
         );
         assert_eq!(record.job, Some(job.id()));
+    }
+
+    #[test]
+    fn a_byteplus_key_alone_never_makes_seedance_a_channels_default() {
+        let mut h = Harness::new();
+        h.more_clips.push(Arc::new(bardo_ai::BytePlusClips::new()));
+        let mut app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        channel_uses(&app, &project, None);
+        app.remove_provider_key(Provider::Higgsfield).unwrap();
+        app.remove_provider_key(Provider::Gemini).unwrap();
+        app.save_byteplus_key(
+            "0b6c2f6e-5a1d-4f3e-9d2a-7c8b9e0f1a2b",
+            "AKLTNjA0ZTVkMmY0YmQ2",
+            "TVRWa1pUVTBNRGM9Pz8+/abc=",
+            "bardo-takes",
+            "ap-southeast-1",
+        )
+        .unwrap();
+        let model = app
+            .channel_clip_model(&app.clip_models(), &project)
+            .unwrap()
+            .unwrap();
+        assert_ne!(
+            model.id.provider(),
+            Provider::BytePlus,
+            "saved for takes, the key does not pick the clips' model"
+        );
+        assert_eq!(
+            app.clip_models().last().map(|model| model.id.provider()),
+            Some(Provider::BytePlus)
+        );
     }
 
     #[test]

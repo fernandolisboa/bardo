@@ -383,7 +383,10 @@ fn a_lost_answer_is_said_so_and_found_again_by_its_seed() {
     assert_eq!(sent[0].method, Method::Get);
     assert_eq!(
         sent[0].url,
-        format!("{API_URL}/contents/generations/tasks?page_num=1&page_size=500")
+        format!(
+            "{API_URL}/contents/generations/tasks?page_num=1&page_size=500\
+             &filter.model=dreamina-seedance-2-5-flash-261115"
+        )
     );
     // A draft with that seed is another request.
     let adapter = clips(&["list-one"]);
@@ -396,6 +399,35 @@ fn a_lost_answer_is_said_so_and_found_again_by_its_seed() {
         adapter.find_submitted(&key(), &request(FLASH)).unwrap(),
         None
     );
+    // Another model's task with that seed is another request.
+    let adapter = clips(&["list-one"]);
+    assert_eq!(
+        adapter
+            .find_submitted(&key(), &request(SEEDANCE_2_0))
+            .unwrap(),
+        None
+    );
+}
+
+#[test]
+fn a_server_error_or_an_unreadable_answer_to_a_submission_may_have_started_it() {
+    for answer in [
+        bardo_ai::http::HttpResponse::new(502, "<html>Bad Gateway</html>"),
+        bardo_ai::http::HttpResponse::new(200, "<html>not json</html>"),
+    ] {
+        let lost = adapter_with(Scripted::new(vec![answer]))
+            .submit(&key(), &request(FLASH), "41-2-1")
+            .unwrap_err();
+        assert_eq!(lost.kind, ProviderFailureKind::AnswerLost);
+    }
+    // ModelArk busy started nothing.
+    let busy = adapter_with(Scripted::new(vec![bardo_ai::http::HttpResponse::new(
+        429,
+        r#"{"error":{"code":"ServerOverloaded","message":"busy"}}"#,
+    )]))
+    .submit(&key(), &request(FLASH), "41-2-1")
+    .unwrap_err();
+    assert_eq!(busy.kind, ProviderFailureKind::ProviderDown);
 }
 
 #[test]
@@ -460,10 +492,35 @@ fn the_clip_downloads_without_the_key() {
 
 #[test]
 fn image_names_follow_the_reference_lines_only() {
-    let prompt = "Motion.\n\nReferences:\nReference 1, scene: x.\nReference 2, Ana: y.";
+    let prompt = "Motion.\n\nReferences (in order):\nReference 1, scene: x.\nReference 2, Ana: y.";
     assert_eq!(
         with_image_names(prompt, 2),
-        "Motion.\n\nReferences:\nReference 1 (@Image1), scene: x.\nReference 2 (@Image2), Ana: y."
+        "Motion.\n\nReferences (in order):\nReference 1 (@Image1), scene: x.\nReference 2 (@Image2), Ana: y."
     );
     assert_eq!(with_image_names("Motion.", 0), "Motion.");
+}
+
+#[test]
+fn image_names_never_touch_the_motion_and_the_rules_always_fit() {
+    let block = "\n\nReferences (each defines only what is named; the pictures are given in \
+                 this order):\nReference 1, scene: x.\nReference 2, Ana: y.\n\nConsistency: same.";
+    let motion = format!("Pan.\nReference 1, not a picture.{}", "m".repeat(3000));
+    let named = with_image_names(&format!("{motion}{block}"), 2);
+    assert!(named.starts_with("Pan.\nReference 1, not a picture."));
+    assert!(named.contains("\nReference 2 (@Image2), Ana"));
+    assert!(
+        named.ends_with("Consistency: same."),
+        "the rules at the end stay"
+    );
+    assert!(named.chars().count() <= 2_500);
+}
+
+#[test]
+fn a_picture_past_modelarks_size_is_never_sent() {
+    let adapter = clips(&[]);
+    let mut big = with_references(SEEDANCE_2_5);
+    big.references[0].picture = Some(picture(&vec![1u8; 30_000_000], ImageFormat::Jpeg));
+    let refused = adapter.submit(&key(), &big, "41-2-1").unwrap_err();
+    assert_eq!(refused.kind, ProviderFailureKind::NotAllowed);
+    assert!(adapter.transport().sent().is_empty());
 }

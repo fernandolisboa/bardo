@@ -62,6 +62,9 @@ pub const MAX_CLIP_BYTES: u64 = 512 * 1024 * 1024;
 /// 2026-12-18).
 pub const DRAFT_LIFETIME: Duration = Duration::from_secs(14 * 24 * 60 * 60);
 
+/// The largest picture ModelArk takes.
+pub const MAX_IMAGE_BYTES: usize = 30_000_000;
+
 /// What a staged picture starts with: it travels with the submission, and
 /// what follows names the submission's staging.
 const INLINE: &str = "inline-";
@@ -194,14 +197,35 @@ fn data_uri(image: &ClipImage) -> String {
 /// ModelArk's prompts name them: "Reference 2, Ana:" becomes
 /// "Reference 2 (@Image2), Ana:". Every other prompt is left as it is.
 pub fn with_image_names(prompt: &str, count: usize) -> String {
-    let mut prompt = prompt.to_owned();
+    // Only the references block names pictures: a line of the motion
+    // that happens to read alike is left as it is.
+    let Some(start) = prompt.find(REFERENCES_BLOCK) else {
+        return prompt.to_owned();
+    };
+    let (motion, block) = prompt.split_at(start);
+    let mut block = block.to_owned();
     for n in (1..=count).rev() {
         let line = format!("\nReference {n}, ");
         let named = format!("\nReference {n} (@Image{n}), ");
-        prompt = prompt.replacen(&line, &named, 1);
+        block = block.replacen(&line, &named, 1);
     }
-    prompt
+    // The names lengthen the prompt: the motion gives way, as it does for
+    // the references themselves, so the rules at the end always fit.
+    let room = MAX_PROMPT_CHARS.saturating_sub(block.chars().count());
+    let motion = match motion.chars().count() > room {
+        true => {
+            let mut cut: String = motion.chars().take(room.saturating_sub(1)).collect();
+            cut.push('…');
+            cut
+        }
+        false => motion.to_owned(),
+    };
+    format!("{motion}{block}")
 }
+
+/// Where the clip's references block starts
+/// (`clip_prompt_with_references`).
+const REFERENCES_BLOCK: &str = "\n\nReferences (";
 
 /// Why a request goes nowhere, nothing sent.
 fn not_allowed(detail: impl Into<String>) -> ProviderFailure {
@@ -246,6 +270,16 @@ pub fn clip_body(request: &ClipRequest) -> Result<Value, ProviderFailure> {
         .take(MAX_PROMPT_CHARS)
         .collect();
     let mut content = vec![json!({ "type": "text", "text": prompt })];
+    let all = std::iter::once(&request.first_frame)
+        .chain(request.last.as_ref().map(|last| &last.frame))
+        .chain(references.iter().filter_map(|r| r.picture.as_ref()));
+    for image in all {
+        if image.bytes.len() >= MAX_IMAGE_BYTES {
+            return Err(not_allowed(
+                "a picture is too large for ModelArk (30 MB each)",
+            ));
+        }
+    }
     let picture = |image: &ClipImage, role: &str| json!({ "type": "image_url", "image_url": { "url": data_uri(image) }, "role": role });
     if references.is_empty() {
         content.push(picture(&request.first_frame, "first_frame"));
@@ -309,17 +343,26 @@ fn tasks_url() -> String {
 
 /// The account's latest tasks, for finding a submission whose answer was
 /// lost.
-pub fn list_request(key: &ApiKey) -> Result<HttpRequest, ProviderFailure> {
+pub fn list_request(key: &ApiKey, model: &str) -> Result<HttpRequest, ProviderFailure> {
     let credentials = credentials(key)?;
     Ok(bearer(
-        HttpRequest::get(format!("{}?page_num=1&page_size={LIST_PAGE}", tasks_url())),
+        HttpRequest::get(format!(
+            "{}?page_num=1&page_size={LIST_PAGE}&filter.model={model}",
+            tasks_url()
+        )),
         &credentials,
     ))
 }
 
 /// Reads a submission's answer: the task id.
 pub fn parse_submission(response: &HttpResponse) -> Result<ClipHandle, ProviderFailure> {
-    let body = json_body(response)?;
+    // ModelArk took it: an answer that cannot be read is a lost one.
+    let body = json_body(response).map_err(|failure| {
+        ProviderFailure::new(
+            ProviderFailureKind::AnswerLost,
+            format!("{}; the clip may have started", failure.detail),
+        )
+    })?;
     body["id"]
         .as_str()
         .filter(|id| is_task_id(id))
@@ -332,10 +375,11 @@ pub fn parse_submission(response: &HttpResponse) -> Result<ClipHandle, ProviderF
         })
 }
 
-/// Reads the task list: the task with `seed` (a draft when `draft`),
-/// the newest first; `None` when there is none.
+/// Reads the task list: the task of `model` with `seed` (a draft when
+/// `draft`), the newest first; `None` when there is none.
 pub fn parse_list(
     response: &HttpResponse,
+    model: &str,
     seed: u32,
     draft: bool,
 ) -> Result<Option<ClipHandle>, ProviderFailure> {
@@ -345,6 +389,7 @@ pub fn parse_list(
         .ok_or_else(|| unexpected("the task list has no items"))?;
     let mut found: Vec<(u64, &str)> = items
         .iter()
+        .filter(|item| item["model"].as_str().is_none_or(|named| named == model))
         .filter(|item| item["seed"].as_u64() == Some(u64::from(seed)))
         .filter(|item| item["draft"].as_bool().unwrap_or(false) == draft)
         .filter(|item| item["draft_task_id"].as_str().is_none_or(str::is_empty))
@@ -480,7 +525,17 @@ impl<T: Transport> BytePlusClips<T> {
             ProviderFailure::new(kind, error.0)
         })?;
         if !(200..=299).contains(&response.status) {
-            return Err(modelark_failure(&response));
+            let failure = modelark_failure(&response);
+            // A server error may come after the task was made (a gateway's
+            // 502 or 504): it is looked for, never sent again. ModelArk
+            // busy (429) started nothing.
+            if response.status >= 500 {
+                return Err(ProviderFailure::new(
+                    ProviderFailureKind::AnswerLost,
+                    format!("{}; the clip may have started", failure.detail),
+                ));
+            }
+            return Err(failure);
         }
         Ok(ClipSubmission {
             handle: parse_submission(&response)?,
@@ -536,14 +591,14 @@ impl<T: Transport> ClipGenerator for BytePlusClips<T> {
         key: &ApiKey,
         request: &ClipRequest,
     ) -> Result<Option<ClipHandle>, ProviderFailure> {
-        let (_, draft) = spec(&request.model).ok_or_else(|| {
+        let (spec, draft) = spec(&request.model).ok_or_else(|| {
             not_allowed(format!("{} is not a ModelArk video model", request.model))
         })?;
-        let response = self.send(&list_request(key)?)?;
+        let response = self.send(&list_request(key, spec.model)?)?;
         if !(200..=299).contains(&response.status) {
             return Err(modelark_failure(&response));
         }
-        parse_list(&response, seed_of(request), draft)
+        parse_list(&response, spec.model, seed_of(request), draft)
     }
 
     fn submit(

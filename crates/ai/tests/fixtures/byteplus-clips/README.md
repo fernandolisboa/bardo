@@ -19,7 +19,10 @@ ModelArk account. Re-record them when clips misbehave with a real key
 - `submit-declined.http` (400, a picture refused as a real person),
   `submit-rejected.http` (401).
 - `list-one.http` (the submission's task among others, found by its
-  seed), `list-none.http`.
+  model and seed), `list-none.http`.
+
+A server error or an unreadable answer to a submission is built inline in
+the tests: the clip may have started, so it is looked for, never resent.
 
 Synthetic, for edge cases: `status-succeeded-no-video.http`, and
 `download-clip.http` (not a real video: just the `ftyp` box marker an MP4

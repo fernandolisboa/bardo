@@ -920,9 +920,9 @@ impl Providers {
                 Arc::new(bardo_ai::KlingClips::new()),
                 Arc::new(bardo_ai::GoogleClips::new()),
                 Arc::clone(&higgsfield_plan) as _,
-                // Last: a BytePlus key saved for performed takes never
-                // makes its models the default of a channel without one
-                // (#679).
+                // Last, and never moved first by its key (`clip_models`):
+                // a BytePlus key saved for performed takes never makes its
+                // models a channel's default (#679).
                 Arc::new(bardo_ai::BytePlusClips::new()),
             ],
             takes: vec![
