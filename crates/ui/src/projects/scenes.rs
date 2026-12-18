@@ -1505,7 +1505,8 @@ impl ProjectsScreen {
             self.render_scene_chat(
                 index,
                 ChatTarget::Clip,
-                scene.clip().is_some() && !scene.is_undrawn(),
+                // A guide alone opens it too: the chat changes it (#645).
+                (scene.clip().is_some() || scene.motion_guide().is_some()) && !scene.is_undrawn(),
                 open.is_some(),
                 cx,
             )

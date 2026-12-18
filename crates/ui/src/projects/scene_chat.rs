@@ -1015,6 +1015,7 @@ impl ProjectsScreen {
                                 ChatOptionKind::EditImageThenClip => {
                                     Text::SceneChatOptionEditThenClip
                                 }
+                                ChatOptionKind::ChangeGuide => Text::SceneChatOptionChangeGuide,
                             };
                             let price = view
                                 .option_estimate(choice.kind)
@@ -1038,6 +1039,7 @@ impl ProjectsScreen {
                                     Some(Text::SceneChatTwoStepNote)
                                 }
                                 ChatOptionKind::EditClip => Some(Text::SceneChatEditClipNote),
+                                ChatOptionKind::ChangeGuide => Some(Text::SceneChatChangeGuideNote),
                                 _ => None,
                             };
                             let recommended = option == proposal.recommended();
@@ -1167,7 +1169,20 @@ fn applied_line(
     // or the two-step option's once its clip was made.
     let of_clip = matches!(kind, ChatOptionKind::NewClip | ChatOptionKind::EditClip)
         || applied.then.is_some();
+    // A guide change (#645) is reviewed by approving the guide.
+    let of_guide = kind.changes_guide();
     let (tone, text): (Tone, SharedString) = match state {
+        AppliedState::Working if of_guide => (Tone::Info, tr(bardo, Text::SceneChatGuideWorking)),
+        AppliedState::GuideReview => (Tone::Warning, tr(bardo, Text::SceneChatGuideReview)),
+        AppliedState::GuideApproved => (Tone::Success, tr(bardo, Text::SceneChatGuideApproved)),
+        AppliedState::Failed(Some(failure)) if of_guide => (
+            Tone::Danger,
+            failed_line(bardo, Text::SceneChatGuideFailed, failure),
+        ),
+        AppliedState::Failed(None) if of_guide => {
+            (Tone::Info, tr(bardo, Text::SceneChatGuideStopped))
+        }
+        AppliedState::Ended if of_guide => (Tone::Info, tr(bardo, Text::SceneChatGuideEnded)),
         AppliedState::Working => (Tone::Info, tr(bardo, Text::SceneChatWorking)),
         AppliedState::Review => (Tone::Warning, tr(bardo, Text::SceneChatReview)),
         AppliedState::Animating => (Tone::Info, tr(bardo, Text::SceneChatAnimating)),
