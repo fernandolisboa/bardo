@@ -118,8 +118,9 @@ Bardo uses YouTube.
   channel's settings to start from (or a new channel's defaults), then
   starts a 30-second loose ad under **No project** at its Brief stage,
   with the audience's language, country and narrator. The angle then
-  says where its video is: **Open the video**, **Moved to** a project, or
-  **Approved · video deleted**. Duplicating, bringing into a project,
+  says where its video is: **Open the video**, or **Approved · video
+  deleted**. For now a loose ad stays under **No project** (Move to a
+  project refuses it). Duplicating, bringing into a project,
   sharing or packaging a product leaves its audiences behind.
 - **A settings file carries each product's sheet** (#314): with its
   brief go the sheet's text, every claim with its source and where it

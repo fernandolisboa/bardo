@@ -274,7 +274,10 @@ impl AnglesSection {
 
     fn pick_target(&mut self, target: AngleTarget, cx: &mut Context<Self>) {
         self.deleting = false;
+        self.audience_form = None;
         if self.target == Some(target) {
+            // An edited audience reads again.
+            self.load(cx);
             cx.notify();
             return;
         }

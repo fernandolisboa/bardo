@@ -1275,6 +1275,70 @@ mod tests {
     }
 
     #[test]
+    fn rebuilding_ad_angles_for_loose_audiences_keeps_angles_claims_and_briefs() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+        for sql in &MIGRATIONS[..139] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 139).unwrap();
+        conn.execute_batch(
+            "INSERT INTO user_profile (id, ui_language) VALUES ('p', 'en-US');
+             INSERT INTO project (id, profile_id, name, color, created_at) VALUES ('pr', 'p', 'Ads', 'teal', 0);
+             INSERT INTO channel (id, profile_id, name, niche, aesthetic_notes, language, country, owner_project_id) VALUES ('c', 'p', 'Desk', '', '', 'en', 'US', 'pr');
+             INSERT INTO product (id, profile_id, name, kind, description, audience, facts, offer, link, call_to_action, ownership, must_say, never_say) VALUES ('pd', 'p', 'Lamp', 'physical', 'A lamp.', '', '', '', '', '', 'own', '', '');
+             INSERT INTO product_sheet (product_id, summary, category, looks, updated_at) VALUES ('pd', '', '', '', 0);
+             INSERT INTO product_claim (id, product_id, position, text, kind, source, source_url, source_title, state, flagged, created_at) VALUES ('cl', 'pd', 0, 'USB-C', 'feature', 'brief', '', '', 'confirmed', 0, 0);
+             INSERT INTO ad_angle (id, profile_id, product_id, channel_id, title, angle, framework, segment, hook, status, suggested_at, position) VALUES ('a', 'p', 'pd', 'c', 'Desk set', '', 'offer', '', 'Look.', 'approved', 0, 0);
+             INSERT INTO ad_angle_claim (angle_id, position, claim_id) VALUES ('a', 0, 'cl');
+             INSERT INTO video_project (id, profile_id, channel_id, niche, title, created_at) VALUES ('v', 'p', 'c', 'lamps', 'Desk set', 0);
+             INSERT INTO ad_brief (project_id, product_id, angle_id, offer, call_to_action, link, changed_at) VALUES ('v', 'pd', 'a', '', '', '', 0);",
+        )
+        .unwrap();
+
+        run(&mut conn).unwrap();
+
+        let (channel, audience): (Option<String>, Option<String>) = conn
+            .query_row("SELECT channel_id, audience_id FROM ad_angle", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })
+            .unwrap();
+        assert_eq!((channel.as_deref(), audience), (Some("c"), None));
+        let count = |table: &str| -> i64 {
+            conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+                row.get(0)
+            })
+            .unwrap()
+        };
+        assert_eq!((count("ad_angle_claim"), count("ad_brief")), (1, 1));
+        let indexes: Vec<String> = conn
+            .prepare("SELECT name FROM pragma_index_list('ad_angle') ORDER BY name")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        for index in [
+            "ad_angle_audience",
+            "ad_angle_product_channel",
+            "ad_angle_theme",
+        ] {
+            assert!(
+                indexes.iter().any(|name| name == index),
+                "{index}: {indexes:?}"
+            );
+        }
+        assert!(
+            conn.execute("UPDATE ad_angle SET channel_id = NULL WHERE id = 'a'", [])
+                .is_err(),
+            "an angle names exactly one target"
+        );
+        conn.execute("DELETE FROM channel WHERE id = 'c'", [])
+            .unwrap();
+        assert_eq!(count("ad_angle"), 0, "an angle still goes with its channel");
+    }
+
+    #[test]
     fn running_twice_is_a_no_op() {
         let mut conn = Connection::open_in_memory().unwrap();
         run(&mut conn).unwrap();

@@ -247,6 +247,7 @@ impl AnglesSection {
     /// Deletes the audience on show, once the user confirmed.
     fn delete_audience(&mut self, id: LooseAudienceId, cx: &mut Context<Self>) {
         self.deleting = false;
+        self.audience_form = None;
         match self.bardo.read(cx).delete_audience(id) {
             Ok(()) => {
                 self.target = None;

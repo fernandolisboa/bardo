@@ -664,16 +664,26 @@ impl Shell {
     ) {
         // A loose ad sits under *No project*, or in the project it moved
         // into: that opens first (#692).
+        // `None`: the switch failed (an archived project), and the video
+        // is not in the project open, so nothing opens.
         let switched = {
             let bardo = self.bardo.read(cx);
             match opens {
-                Opens::Here => false,
-                Opens::NoProject => !bardo.loose_open() && bardo.open_loose_videos().is_ok(),
+                Opens::Here => Some(false),
+                Opens::NoProject if bardo.loose_open() => Some(false),
+                Opens::NoProject => bardo.open_loose_videos().ok().map(|()| true),
                 Opens::Project(project) => {
                     let open = bardo.open_project().ok().flatten().map(|open| open.id);
-                    open != Some(project) && bardo.switch_project(project).is_ok()
+                    if open == Some(project) {
+                        Some(false)
+                    } else {
+                        bardo.switch_project(project).ok().map(|_| true)
+                    }
                 }
             }
+        };
+        let Some(switched) = switched else {
+            return;
         };
         if switched {
             self.project_switched(window, cx);

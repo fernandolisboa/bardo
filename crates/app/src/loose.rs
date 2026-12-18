@@ -52,6 +52,10 @@ pub enum LooseError {
     /// The loose video itself is archived; it moves once unarchived.
     #[error("the video is archived")]
     VideoArchived,
+    /// A loose ad (a loose video with a brief, #692) stays loose until a
+    /// project package can carry its brief's angle and audience (#693).
+    #[error("a loose ad does not move into a project yet")]
+    LooseAd,
     #[error(transparent)]
     Repository(#[from] RepositoryError),
 }
@@ -76,6 +80,7 @@ impl LooseError {
             LooseError::Busy => Text::LooseMoveBusy,
             LooseError::ProjectArchived => Text::LooseMoveArchived,
             LooseError::VideoArchived => Text::LooseMoveVideoArchived,
+            LooseError::LooseAd => Text::LooseMoveAd,
             LooseError::Repository(_) => Text::LooseNotSaved,
         }
     }
@@ -343,6 +348,11 @@ impl Bardo {
         let found = self.own_loose_video(video)?;
         if self.archived_videos().contains(&found.id) {
             return Err(LooseError::VideoArchived);
+        }
+        // Its brief names an audience's angle that a package or the
+        // Recycle Bin would not carry yet, and would then drop (#693).
+        if self.ads.brief(found.id)?.is_some() {
+            return Err(LooseError::LooseAd);
         }
         let channel = self
             .channels

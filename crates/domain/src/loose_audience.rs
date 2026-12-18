@@ -53,11 +53,19 @@ pub struct LooseAudienceDraft {
 impl LooseAudienceDraft {
     /// A new audience's form: the product's *Who it is for*, and the
     /// language and country a new channel starts with.
+    /// A product's *Who it is for* may be longer than an audience's
+    /// *Who they are*: it is cut to fit, so the first save goes through.
     pub fn starting(who: &str) -> Self {
         let defaults = ChannelDraft::default();
         Self {
             name: String::new(),
-            who: who.trim().to_owned(),
+            who: who
+                .trim()
+                .chars()
+                .take(LooseAudience::MAX_WHO_CHARS)
+                .collect::<String>()
+                .trim_end()
+                .to_owned(),
             language: defaults.language,
             country: defaults.country,
             narrator: None,
@@ -366,6 +374,10 @@ mod tests {
         assert_eq!(starting.country, defaults.country);
         assert_eq!(starting.narrator, None);
         assert!(starting.name.is_empty());
+        // A longer Who it is for is cut to fit.
+        let long = LooseAudienceDraft::starting(&"ab ".repeat(400));
+        assert!(long.who.chars().count() <= LooseAudience::MAX_WHO_CHARS);
+        assert!(!long.who.ends_with(' '));
     }
 
     #[test]

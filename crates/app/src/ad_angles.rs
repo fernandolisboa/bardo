@@ -1371,7 +1371,7 @@ impl Bardo {
                 unranked: 0,
                 job: None,
                 template,
-                // With no project open, the app's budgets.
+                // Nothing to propose for: the open project's estimate.
                 suggest_estimate: self.angle_estimate(None, &suggestion_calls(None, engine, 0))?,
                 rank_estimate: None,
             });
@@ -2419,6 +2419,11 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+        // It stays loose until a package can carry its brief's angle (#693).
+        assert!(matches!(
+            app.move_loose_video(video.id, channel.id),
+            Err(crate::LooseError::LooseAd)
+        ));
     }
 
     #[test]
