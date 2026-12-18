@@ -6,51 +6,7 @@ com o instalador, e as notas dela trazem a seção abaixo e a do
 [`CHANGELOG.md`](CHANGELOG.md), em inglês. Este registro começa na 0.7.0;
 as versões anteriores estão só no `CHANGELOG.md`.
 
-## 0.8.0
-
-### Pesquisa
-
-- **Pistas dos índices gratuitos do Firecrawl antes de cada passada da
-  pesquisa** (#672): salve uma chave do Firecrawl em Configurações ›
-  Chaves de API (o plano gratuito basta, e **Testar chave** é uma consulta
-  gratuita que não envia nada seu) e a pesquisa de um dossiê passa a
-  consultar o foco de cada passada em dois índices de fontes primárias:
-  artigos científicos e publicações do governo dos EUA. Cada índice dá à
-  passada até cinco pistas, citadas como material que ela pode abrir,
-  citar ou ignorar; só uma pista citada nas notas da passada conta entre
-  as páginas que a execução leu, e toda entrada continua esperando por
-  você. Configurações › Dossiê tem uma opção por índice, as duas ligadas
-  assim que a chave é salva. As consultas são gratuitas e nunca aparecem
-  em Custos, uma consulta que falha nunca derruba a execução, e cada
-  execução na aba Pesquisa diz o que cada passada consultou e quantas
-  pistas recebeu. Uma consulta envia ao Firecrawl uma linha: a sua
-  instrução ou a pergunta do dossiê, com o título e o ângulo do vídeo
-  (política de privacidade, versão 22). Sem uma chave do Firecrawl nada
-  muda.
-- **O que é uma pista** (#671): os índices são o Research Index de
-  artigos científicos do Firecrawl e o Government Index de leis,
-  regulamentos, decisões judiciais e publicações de órgãos do governo dos
-  EUA, consultados com a sua própria chave do Firecrawl. As consultas não
-  gastam créditos do Firecrawl em nenhum plano; só ficam os artigos que o
-  índice pontua como plausíveis e só páginas `https`, e um PDF fica como
-  pista sem o endereço.
-
-### Privacidade
-
-- **A política de privacidade está na versão 22**: agora ela diz o que
-  vai para o Firecrawl quando a pesquisa de um dossiê consulta os índices
-  dele numa passada. Depois de atualizar, aceite a política de novo em
-  Configurações › Sobre antes de o Bardo usar o YouTube; até lá, os envios
-  agendados para o YouTube que o próprio Bardo publica param e pedem o
-  aceite, e as métricas do YouTube não são lidas. Vídeos já agendados no
-  próprio YouTube saem como planejado.
-
-### Atualizando da 0.7.0
-
-O banco de dados se atualiza sozinho na primeira abertura; projetos,
-estilos, chaves e conexões continuam. A pesquisa funciona como antes até
-você salvar uma chave do Firecrawl. Aceite a política de privacidade de
-novo em Configurações › Sobre antes de o Bardo usar o YouTube.
+## 0.9.0
 
 ### Clipes
 
@@ -245,6 +201,70 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   (#590): a conferência do cartão fica com os modelos que a OpenAI lista
   para exibição, então um plano de verdade não falha mais nela por uma
   resposta no formato documentado.
+
+### Privacidade
+
+- **A política de privacidade está na versão 23**: agora ela diz o que o
+  login do plano do ChatGPT e as conferências dele enviam à OpenAI (#590).
+  Depois de atualizar, aceite a política de novo em Configurações › Sobre
+  antes de o Bardo usar o YouTube; até lá, os envios agendados para o
+  YouTube que o próprio Bardo publica param e pedem o aceite, e as
+  métricas do YouTube não são lidas. Vídeos já agendados no próprio
+  YouTube saem como planejado.
+
+### Atualizando da 0.8.0
+
+O banco de dados se atualiza sozinho na primeira abertura; projetos,
+estilos, chaves, produtos e conexões continuam. O texto da OpenAI segue
+na sua chave até você entrar com um plano do ChatGPT e escolhê-lo como
+rota. Aceite a política de privacidade de novo em Configurações › Sobre
+antes de o Bardo usar o YouTube.
+
+## 0.8.0
+
+### Pesquisa
+
+- **Pistas dos índices gratuitos do Firecrawl antes de cada passada da
+  pesquisa** (#672): salve uma chave do Firecrawl em Configurações ›
+  Chaves de API (o plano gratuito basta, e **Testar chave** é uma consulta
+  gratuita que não envia nada seu) e a pesquisa de um dossiê passa a
+  consultar o foco de cada passada em dois índices de fontes primárias:
+  artigos científicos e publicações do governo dos EUA. Cada índice dá à
+  passada até cinco pistas, citadas como material que ela pode abrir,
+  citar ou ignorar; só uma pista citada nas notas da passada conta entre
+  as páginas que a execução leu, e toda entrada continua esperando por
+  você. Configurações › Dossiê tem uma opção por índice, as duas ligadas
+  assim que a chave é salva. As consultas são gratuitas e nunca aparecem
+  em Custos, uma consulta que falha nunca derruba a execução, e cada
+  execução na aba Pesquisa diz o que cada passada consultou e quantas
+  pistas recebeu. Uma consulta envia ao Firecrawl uma linha: a sua
+  instrução ou a pergunta do dossiê, com o título e o ângulo do vídeo
+  (política de privacidade, versão 22). Sem uma chave do Firecrawl nada
+  muda.
+- **O que é uma pista** (#671): os índices são o Research Index de
+  artigos científicos do Firecrawl e o Government Index de leis,
+  regulamentos, decisões judiciais e publicações de órgãos do governo dos
+  EUA, consultados com a sua própria chave do Firecrawl. As consultas não
+  gastam créditos do Firecrawl em nenhum plano; só ficam os artigos que o
+  índice pontua como plausíveis e só páginas `https`, e um PDF fica como
+  pista sem o endereço.
+
+### Privacidade
+
+- **A política de privacidade está na versão 22**: agora ela diz o que
+  vai para o Firecrawl quando a pesquisa de um dossiê consulta os índices
+  dele numa passada. Depois de atualizar, aceite a política de novo em
+  Configurações › Sobre antes de o Bardo usar o YouTube; até lá, os envios
+  agendados para o YouTube que o próprio Bardo publica param e pedem o
+  aceite, e as métricas do YouTube não são lidas. Vídeos já agendados no
+  próprio YouTube saem como planejado.
+
+### Atualizando da 0.7.0
+
+O banco de dados se atualiza sozinho na primeira abertura; projetos,
+estilos, chaves e conexões continuam. A pesquisa funciona como antes até
+você salvar uma chave do Firecrawl. Aceite a política de privacidade de
+novo em Configurações › Sobre antes de o Bardo usar o YouTube.
 
 ## 0.7.0
 
