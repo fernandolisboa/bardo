@@ -3595,6 +3595,15 @@ impl ProjectsScreen {
                     None => div().w_full().child(picture.w_full()),
                 }
             });
+            let check = (!saved.check.is_empty()).then(|| {
+                div()
+                    .text_caption()
+                    .text_color(theme.muted_foreground)
+                    .child(SharedString::from(bardo.text_with(
+                        Text::MotionGuideCheckNote,
+                        &[("note", &saved.check)],
+                    )))
+            });
             // A sentence, so a notice: it wraps in a narrow panel where a
             // chip would cut what waiting means.
             let state = match saved.approved {
