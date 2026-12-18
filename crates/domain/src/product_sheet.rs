@@ -1102,7 +1102,17 @@ impl ProductSheet {
                 taken.claims_over += 1;
                 continue;
             }
-            self.claims.push(claim);
+            if *claim.source() == ClaimSource::Typed {
+                // After the typed claims already there, before the others.
+                let at = self
+                    .claims
+                    .iter()
+                    .rposition(|held| *held.source() == ClaimSource::Typed)
+                    .map_or(0, |last| last + 1);
+                self.claims.insert(at, claim);
+            } else {
+                self.claims.push(claim);
+            }
             taken.claims_added += 1;
         }
         self.take_sources(carried.sources);
@@ -2261,5 +2271,35 @@ mod tests {
         assert_eq!(taken.claims_over, 1);
         assert_eq!(taken.claims_added, 1);
         assert_eq!(sheet.claims().last().unwrap().text(), "Turned down");
+    }
+
+    #[test]
+    fn a_carried_typed_claim_goes_after_the_typed_ones_held() {
+        let mut sheet = ProductSheet::empty(ProductId::new(), at(0));
+        sheet.take_facts(&["Held fact".to_owned()], at(0));
+        sheet.take_written(
+            WrittenSheet {
+                claims: vec![written("A model's", WrittenSource::Brief)],
+                ..WrittenSheet::default()
+            },
+            &[],
+            "",
+            at(0),
+        );
+        let carried = Claim::carried(record(
+            "Typed there",
+            ClaimSource::Typed,
+            ClaimState::Confirmed,
+        ))
+        .unwrap();
+        sheet.take_carried(
+            CarriedSheet {
+                claims: vec![carried],
+                ..CarriedSheet::default()
+            },
+            at(1),
+        );
+        let texts: Vec<_> = sheet.claims().iter().map(Claim::text).collect();
+        assert_eq!(texts, ["Held fact", "Typed there", "A model's"]);
     }
 }

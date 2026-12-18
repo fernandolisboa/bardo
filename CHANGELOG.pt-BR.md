@@ -120,7 +120,8 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   somada à de lá do jeito que uma pesquisa soma, então nada do que existe
   muda e uma afirmação rejeitada lá continua rejeitada. Cada afirmação
   chega como saiu: confirmada continua confirmada, a que esperava continua
-  esperando. Um produto cuja ficha está sendo preenchida não é importado,
+  esperando. Um produto cuja ficha está sendo preenchida aqui não é
+  importado com a ficha do arquivo,
   e uma ficha que este Bardo não consegue ler é listada e fica de fora
   enquanto o briefing entra. Arquivos feitos antes continuam importando.
 

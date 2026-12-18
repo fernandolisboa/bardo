@@ -648,14 +648,37 @@ struct PageEntry {
     read_at_ms: u64,
 }
 
+/// The most claims a file's sheet may hold, rejected ones included, and
+/// the most pages: past them the sheet is not read.
+const MAX_CARRIED_CLAIMS: usize = 4 * ProductSheet::MAX_CLAIMS;
+const MAX_CARRIED_PAGES: usize = 4 * ProductSheet::MAX_SOURCES;
+
 fn millis(at: SystemTime) -> u64 {
     at.duration_since(SystemTime::UNIX_EPOCH)
         .map(|since| u64::try_from(since.as_millis()).unwrap_or(u64::MAX))
         .unwrap_or_default()
 }
 
-fn at_millis(millis: u64) -> SystemTime {
-    SystemTime::UNIX_EPOCH + Duration::from_millis(millis)
+/// The last millisecond of the year 9999: no time a sheet holds is later.
+const LAST_MILLIS: u64 = 253_402_300_799_999;
+
+/// The time `millis` after the epoch, or `None` past the year 9999 or
+/// what this system's clock can hold: a damaged or edited file never
+/// panics, on any system alike.
+fn at_millis(millis: u64) -> Option<SystemTime> {
+    if millis > LAST_MILLIS {
+        return None;
+    }
+    SystemTime::UNIX_EPOCH.checked_add(Duration::from_millis(millis))
+}
+
+/// An optional time as the file keeps it: `Some(None)` for none, `None`
+/// for one this system's clock cannot hold.
+fn optional_at(millis: Option<u64>) -> Option<Option<SystemTime>> {
+    match millis {
+        None => Some(None),
+        Some(millis) => at_millis(millis).map(Some),
+    }
 }
 
 impl SheetEntry {
@@ -730,6 +753,11 @@ impl SheetEntry {
     /// that cannot be one, text past the sheet's limits.
     fn read(value: &serde_json::Value) -> Option<CarriedSheet> {
         let entry: SheetEntry = serde_json::from_value(value.clone()).ok()?;
+        // Rejected claims take no place on a sheet, so only this bounds
+        // what a file can write.
+        if entry.claims.len() > MAX_CARRIED_CLAIMS || entry.pages.len() > MAX_CARRIED_PAGES {
+            return None;
+        }
         let restricted = match entry.restricted.as_deref() {
             None => None,
             Some(code) => Some(RestrictedCategory::from_code(code)?),
@@ -779,27 +807,30 @@ impl SheetEntry {
                     state: ClaimState::from_code(&claim.state)?,
                     flagged: claim.flagged,
                     sensitive_choice: claim.sensitive,
-                    confirmed_at: claim.confirmed_at_ms.map(at_millis),
-                    edited_at: claim.edited_at_ms.map(at_millis),
-                    created_at: at_millis(claim.created_at_ms),
+                    confirmed_at: optional_at(claim.confirmed_at_ms)?,
+                    edited_at: optional_at(claim.edited_at_ms)?,
+                    created_at: at_millis(claim.created_at_ms)?,
                 })
             })
             .collect::<Option<Vec<_>>>()?;
         let sources = entry
             .pages
             .into_iter()
-            .map(|page| SheetSource {
-                url: page.url,
-                title: page.title,
-                read_at: at_millis(page.read_at_ms),
+            .map(|page| {
+                Some(SheetSource {
+                    url: page.url,
+                    title: page.title,
+                    read_at: at_millis(page.read_at_ms)?,
+                })
             })
-            .collect();
+            .collect::<Option<Vec<_>>>()?;
+        let researched_at = optional_at(entry.researched_at_ms)?;
         Some(CarriedSheet {
             text,
             restricted_chosen: entry.restricted_chosen,
             claims,
             sources,
-            researched_at: entry.researched_at_ms.map(at_millis),
+            researched_at,
         })
     }
 }
@@ -1051,8 +1082,12 @@ fn seconds(at: SystemTime) -> u64 {
         .as_secs()
 }
 
+/// The time `seconds` after the epoch; the epoch itself past what this
+/// system's clock can hold, so a damaged file never panics.
 fn at_seconds(seconds: u64) -> SystemTime {
-    SystemTime::UNIX_EPOCH + Duration::from_secs(seconds)
+    SystemTime::UNIX_EPOCH
+        .checked_add(Duration::from_secs(seconds))
+        .unwrap_or(SystemTime::UNIX_EPOCH)
 }
 
 impl ChannelEntry {
@@ -1542,7 +1577,14 @@ impl Bardo {
             .enumerate()
         {
             if has(SettingsItem::Product(index)) {
-                let sheet = self.products.sheet(product.id).ok().flatten();
+                let sheet = self
+                    .products
+                    .sheet(product.id)
+                    .inspect_err(|error| {
+                        tracing::warn!(%error, "a product's sheet could not be read for the settings file");
+                    })
+                    .ok()
+                    .flatten();
                 contents
                     .products
                     .push(ProductEntry::of(product, sheet.as_ref()));
@@ -2403,6 +2445,14 @@ impl Bardo {
         {
             return Err(Text::SheetBusy);
         }
+        // The sheet here is read and the file's taken in before anything
+        // is written, so a sheet that cannot be read here changes nothing.
+        let now = crate::publications::whole_millis(SystemTime::now());
+        let id = existing.as_ref().map(|product| product.id);
+        let held = match (&sheet, id) {
+            (Some(_), Some(id)) => self.products.sheet(id).map_err(|_| failed)?,
+            _ => None,
+        };
         let product = match existing {
             Some(existing) => Product {
                 brief,
@@ -2414,16 +2464,14 @@ impl Bardo {
                 ..Product::new(self.profile.id, brief)
             },
         };
-        self.products.save(&product).map_err(|_| failed)?;
-        if let Some(carried) = sheet {
-            let now = crate::publications::whole_millis(SystemTime::now());
-            let mut held = self
-                .products
-                .sheet(product.id)
-                .map_err(|_| failed)?
-                .unwrap_or_else(|| ProductSheet::empty(product.id, now));
+        let sheet = sheet.map(|carried| {
+            let mut held = held.unwrap_or_else(|| ProductSheet::empty(product.id, now));
             held.take_carried(carried, now);
-            self.products.save_sheet(&held).map_err(|_| failed)?;
+            held
+        });
+        self.products.save(&product).map_err(|_| failed)?;
+        if let Some(sheet) = &sheet {
+            self.products.save_sheet(sheet).map_err(|_| failed)?;
         }
         self.take_brief_facts(&product);
         Ok(())
@@ -3470,6 +3518,10 @@ pub(crate) mod tests {
         assert!(other.product_images(here.id).unwrap().is_empty());
     }
 
+    fn ms(millis: u64) -> SystemTime {
+        at_millis(millis).unwrap()
+    }
+
     fn caderno() -> ProductDraft {
         ProductDraft {
             name: "Caderno".into(),
@@ -3490,9 +3542,9 @@ pub(crate) mod tests {
             state,
             flagged: true,
             sensitive_choice: Some(false),
-            confirmed_at: (state == ClaimState::Confirmed).then(|| at_millis(1_800_000_002_000)),
-            edited_at: Some(at_millis(1_800_000_003_000)),
-            created_at: at_millis(1_800_000_001_000),
+            confirmed_at: (state == ClaimState::Confirmed).then(|| ms(1_800_000_002_000)),
+            edited_at: Some(ms(1_800_000_003_000)),
+            created_at: ms(1_800_000_001_000),
         }
     }
 
@@ -3545,11 +3597,11 @@ pub(crate) mod tests {
             vec![SheetSource {
                 url: "https://review.example/caderno".into(),
                 title: "Uma resenha".into(),
-                read_at: at_millis(1_800_000_004_000),
+                read_at: ms(1_800_000_004_000),
             }],
             true,
-            Some(at_millis(1_800_000_004_000)),
-            at_millis(1_800_000_005_000),
+            Some(ms(1_800_000_004_000)),
+            ms(1_800_000_005_000),
         );
         bardo_domain::ProductRepository::save_sheet(&*h.db, &sheet).unwrap();
         sheet
@@ -3715,17 +3767,33 @@ pub(crate) mod tests {
                 {"name": "Ok", "kind": "service", "description": "x", "ownership": "mine",
                  "sheet": sheet("proof")},
                 {"name": "Antigo", "kind": "service", "description": "x", "ownership": "mine"},
+                // A time past what the clock holds, and more claims than a
+                // file's sheet may hold: neither is read, and nothing panics.
+                {"name": "Tempo", "kind": "service", "description": "x", "ownership": "mine",
+                 "sheet": {"claims": [{"text": "Dura", "kind": "proof", "source": "web",
+                                       "state": "found", "created_at_ms": u64::MAX}]}},
+                {"name": "Muitas", "kind": "service", "description": "x", "ownership": "mine",
+                 "sheet": {"claims": (0..=MAX_CARRIED_CLAIMS).map(|n| serde_json::json!({
+                     "text": format!("Afirmação {n}"), "kind": "proof", "source": "web",
+                     "state": "rejected"})).collect::<Vec<_>>()}},
             ],
         });
         let bytes = seal_cheaply(json.to_string().as_bytes(), &password());
         let h = Harness::new();
         let mut app = h.start();
         let file = open_bytes(&bytes, &password(), PathBuf::from("x")).unwrap();
-        assert_eq!(app.settings_not_read(&file), ["the sheet of Novo"]);
+        assert_eq!(
+            app.settings_not_read(&file),
+            [
+                "the sheet of Novo",
+                "the sheet of Tempo",
+                "the sheet of Muitas"
+            ]
+        );
         let choices = app.settings_to_import(&file);
         assert!(choices.iter().all(|choice| choice.problem.is_none()));
         let outcome = app.import_settings(&file, &items(&choices));
-        assert_eq!(outcome.brought.len(), 3);
+        assert_eq!(outcome.brought.len(), 5);
         let sheet_of = |name: &str| {
             let product = app
                 .products()
@@ -3737,6 +3805,10 @@ pub(crate) mod tests {
         };
         assert!(sheet_of("Novo").is_none());
         assert!(sheet_of("Antigo").is_none());
+        assert!(sheet_of("Tempo").is_none());
+        assert!(sheet_of("Muitas").is_none());
+        // The file is sealed under the user's password, so what it says the
+        // user typed and confirmed is taken as theirs.
         let ok = sheet_of("Ok").unwrap();
         assert_eq!(ok.text().summary, "Resumo");
         assert_eq!(ok.claims()[0].state(), ClaimState::Confirmed);

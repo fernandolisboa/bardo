@@ -62,10 +62,10 @@ Each slice adds its terms to `docs/CONTEXT.md` when it lands.
 
 ## Products and images
 
-- A product belongs to the user profile, like a persona. Its images and logo are kept in the database with it, like a persona's look, so every kind of backup carries them. The settings file carries the briefs and sheets, not the images. A sheet brought in from a settings file is added to the product's own the way a run adds (nothing held changes, a rejected claim stays rejected), and each claim keeps the state it left with: never more trusted (#314).
+- A product belongs to the user profile, like a persona. Its images and logo are kept in the database with it, like a persona's look, so every kind of backup carries them. The settings file carries the briefs and sheets, not the images. A sheet brought in from a settings file is added to the product's own the way a run adds (nothing held changes, a rejected claim stays rejected), and each claim keeps the state it left with: never more trusted (#314). A claim confirmed without the time it was confirmed waits, and a typed claim that waits is read as a model's reading of the brief. The file is sealed under the user's password, so what it says the user typed or confirmed is taken as theirs.
 - Images are PNG, JPEG or WebP, 600 to 6,000 px a side, at most 10 MB each; the user's file is never changed. The user marks each as a *photo* or a *screen* (a photo unless changed). A photo with transparency is taken as already cut out.
 - The logo is a PNG, used only on the end card.
-- **Facts the user stands behind**, one per line in the brief, are the only claims that start confirmed.
+- **Facts the user stands behind**, one per line in the brief, are the only claims that start confirmed, besides claims a settings file brings in as the user had confirmed them (#314).
 - **A product with no image** is allowed for every kind (a service often has none). Its ads have no product shot and no *product in use* scene: drawn scenes and an end card of text (with the logo, if any). A product of kind *idea* can get a concept image instead (see Concept products).
 - Whose it is: *mine* or *a client's*. It sets the default commercial disclosure and nothing else.
 - Deleting a product is refused while a project uses it; archiving hides it from the list.

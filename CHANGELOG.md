@@ -115,7 +115,7 @@ Bardo uses YouTube.
   there the way a research adds, so nothing held changes and a claim
   rejected there stays rejected. Each claim arrives as it left: confirmed
   stays confirmed, waiting still waits. A product whose sheet is being
-  filled is not imported, and a sheet this Bardo cannot read is listed
+  filled here is not imported with the file's sheet, and a sheet this Bardo cannot read is listed
   and left out while the brief comes in. Files made before still import.
 
 ### Jobs
