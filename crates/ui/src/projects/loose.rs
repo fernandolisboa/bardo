@@ -9,7 +9,9 @@
 //! `bardo_app` (`start_loose_video`, `loose_move_differences`,
 //! `move_loose_video`, `new_ad_products`).
 
-use bardo_app::bardo_domain::{ChannelId, ProductId, SettingDifference, VideoProjectId};
+use bardo_app::bardo_domain::{
+    ChannelId, ProductId, ProductKind, SettingDifference, VideoProjectId,
+};
 use bardo_app::{LooseVideoDraft, Text};
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::SearchableVec;
@@ -34,9 +36,18 @@ pub(super) struct LooseForm {
 
 /// *New ad…*, while open: the global products ready for an ad, by name.
 pub(super) struct NewAdForm {
-    products: Vec<(ProductId, SharedString)>,
+    products: Vec<Offered>,
     /// The products could not be read: not the same as none ready.
     unreadable: bool,
+}
+
+/// A product *New ad…* offers: its name, its kind and how many loose
+/// audiences it has.
+struct Offered {
+    id: ProductId,
+    name: SharedString,
+    kind: ProductKind,
+    audiences: usize,
 }
 
 /// *Move to a project*, while open.
@@ -118,11 +129,11 @@ impl ProjectsScreen {
         let products = found
             .unwrap_or_default()
             .into_iter()
-            .map(|product| {
-                (
-                    product.id,
-                    SharedString::from(product.brief.name().to_owned()),
-                )
+            .map(|offer| Offered {
+                id: offer.product.id,
+                name: SharedString::from(offer.product.brief.name().to_owned()),
+                kind: offer.product.brief.kind(),
+                audiences: offer.audiences,
             })
             .collect();
         self.loose_form = None;
@@ -134,59 +145,83 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    fn render_new_ad(&self, form: &NewAdForm, cx: &mut Context<Self>) -> AnyElement {
+    fn render_new_ad(
+        &self,
+        form: &NewAdForm,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let products: AnyElement = if form.unreadable {
-            kit::notice(Tone::Danger, tr(bardo, Text::LooseNewAdUnreadable), cx).into_any_element()
-        } else if form.products.is_empty() {
-            muted_line(cx, tr(bardo, Text::LooseNewAdNone)).into_any_element()
-        } else {
-            v_flex()
-                .gap_1()
-                .items_start()
-                .children(form.products.iter().enumerate().map(|(ix, (id, name))| {
-                    let id = *id;
-                    kit::button(
-                        ("loose-new-ad-product", ix),
-                        SharedString::from(
-                            bardo.text_with(Text::LooseNewAdPick, &[("product", name)]),
-                        ),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, _, cx| {
+        let title = tr(bardo, Text::LooseNewAdTitle);
+        let close = |label: Text, cx: &mut Context<Self>| {
+            kit::button(
+                "loose-new-ad-cancel",
+                tr(self.bardo.read(cx), label),
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.close_loose_forms(cx);
+            }))
+        };
+        if form.unreadable {
+            let notice = kit::notice(Tone::Danger, tr(bardo, Text::LooseNewAdUnreadable), cx);
+            let close = close(Text::LooseClose, cx);
+            return new_ad_card(title, vec![notice.into_any_element()], vec![close], cx);
+        }
+        // None ready: why is the card's one message, and the way to the
+        // products follows it (#698).
+        if form.products.is_empty() {
+            let reason = muted_line(cx, tr(bardo, Text::LooseNewAdNone)).into_any_element();
+            let open = kit::button(
+                "loose-new-ad-products",
+                tr(bardo, Text::LooseNewAdOpenProducts),
+                kit::Rank::Secondary,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.new_ad = None;
+                cx.emit(super::OpenProducts);
+                cx.notify();
+            }));
+            let close = close(Text::LooseClose, cx);
+            return new_ad_card(title, vec![reason], vec![close, open], cx);
+        }
+        let hint = muted_line(cx, tr(bardo, Text::LooseNewAdHint)).into_any_element();
+        let count = form.products.len();
+        let rows: Vec<AnyElement> = form
+            .products
+            .iter()
+            .enumerate()
+            .map(|(ix, offered)| {
+                let bardo = self.bardo.read(cx);
+                let kind = tr(bardo, Text::ProductKindName(offered.kind));
+                let picks = SharedString::from(match offered.audiences {
+                    0 => bardo.text(Text::LooseNewAdNoAudience).into_owned(),
+                    1 => bardo.text(Text::LooseNewAdAudiencesOne).into_owned(),
+                    n => bardo.text_with(Text::LooseNewAdAudiences, &[("n", &n.to_string())]),
+                });
+                let id = offered.id;
+                let screen = cx.entity().downgrade();
+                let row = kit::choice_row(
+                    ("loose-new-ad-product", ix),
+                    offered.name.clone(),
+                    Some(kind),
+                    Some(picks),
+                    move |_, cx| {
+                        let _ = screen.update(cx, |this, cx| {
                             this.new_ad = None;
                             cx.emit(super::NewAd(id));
                             cx.notify();
-                        },
-                    ))
-                }))
-                .into_any_element()
-        };
-        kit::card(cx)
-            .p_4()
-            .child(
-                v_flex()
-                    .gap_3()
-                    .child(kit::section_heading(tr(bardo, Text::LooseNewAdTitle)))
-                    .child(muted_line(cx, tr(bardo, Text::LooseNewAdHint)))
-                    .child(products)
-                    .child(
-                        h_flex().justify_end().child(
-                            kit::button(
-                                "loose-new-ad-cancel",
-                                tr(bardo, Text::LooseCancel),
-                                kit::Rank::Quiet,
-                            )
-                            .on_click(cx.listener(
-                                |this, _: &ClickEvent, _, cx| {
-                                    this.close_loose_forms(cx);
-                                },
-                            )),
-                        ),
-                    ),
-            )
-            .into_any_element()
+                        });
+                    },
+                    window,
+                    cx,
+                );
+                kit::in_group(row, ix, count).w_full().into_any_element()
+            })
+            .collect();
+        let list = v_flex().w_full().gap_1().children(rows).into_any_element();
+        let close = close(Text::LooseCancel, cx);
+        new_ad_card(title, vec![hint, list], vec![close], cx)
     }
 
     fn create_loose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -321,16 +356,27 @@ impl ProjectsScreen {
     }
 
     /// The open form, as a card over the stage.
-    pub(super) fn loose_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        if let Some(form) = &self.loose_form {
-            return Some(self.render_loose_form(form, cx));
-        }
-        if let Some(form) = &self.new_ad {
-            return Some(self.render_new_ad(form, cx));
-        }
-        self.move_form
-            .as_ref()
-            .map(|form| self.render_move_form(form, cx))
+    pub(super) fn loose_card(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let card = if let Some(form) = &self.loose_form {
+            self.render_loose_form(form, cx)
+        } else if let Some(form) = &self.new_ad {
+            self.render_new_ad(form, window, cx)
+        } else {
+            let form = self.move_form.as_ref()?;
+            self.render_move_form(form, cx)
+        };
+        // No wider than the content it sits over (#698).
+        Some(
+            div()
+                .w_full()
+                .max_w(kit::scaled(crate::layout::page_measure(cx)))
+                .child(card)
+                .into_any_element(),
+        )
     }
 
     fn render_loose_form(&self, form: &LooseForm, cx: &mut Context<Self>) -> AnyElement {
@@ -445,7 +491,10 @@ impl ProjectsScreen {
                 v_flex()
                     .gap_3()
                     .child(kit::section_heading(tr(bardo, Text::LooseMoveTitle)))
-                    .child(muted_line(cx, tr(bardo, Text::LooseMoveHint)))
+                    .child(muted_line(
+                        cx,
+                        move_hint(bardo, self.moves_an_ad(form.video)),
+                    ))
                     .child(pick)
                     .children(differences)
                     .children(error)
@@ -482,6 +531,48 @@ impl ProjectsScreen {
             )
             .into_any_element()
     }
+}
+
+impl ProjectsScreen {
+    /// Whether `video`, the one *Move to a project* is open for, is an ad.
+    fn moves_an_ad(&self, video: VideoProjectId) -> bool {
+        self.view
+            .as_ref()
+            .is_some_and(|view| view.project.id == video && view.project.is_ad())
+    }
+}
+
+/// What *Move to a project* says first: a loose ad stays an ad (#698).
+fn move_hint(bardo: &bardo_app::Bardo, ad: bool) -> SharedString {
+    if ad {
+        SharedString::from(format!(
+            "{} {}",
+            bardo.text(Text::LooseMoveHint),
+            bardo.text(Text::LooseMoveHintAd)
+        ))
+    } else {
+        tr(bardo, Text::LooseMoveHint)
+    }
+}
+
+/// *New ad*'s card: its heading, what it says and shows, and its buttons
+/// at its end, the quiet one first.
+fn new_ad_card(
+    title: SharedString,
+    body: Vec<AnyElement>,
+    buttons: Vec<gpui_kit::component::button::Button>,
+    cx: &gpui_kit::App,
+) -> AnyElement {
+    kit::card(cx)
+        .p_4()
+        .child(
+            v_flex()
+                .gap_3()
+                .child(kit::section_heading(title))
+                .children(body)
+                .child(h_flex().gap_2().justify_end().children(buttons)),
+        )
+        .into_any_element()
 }
 
 fn muted_line(cx: &gpui_kit::App, text: SharedString) -> gpui_kit::Div {

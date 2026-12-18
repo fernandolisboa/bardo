@@ -145,6 +145,17 @@ Bardo uses YouTube.
   need no search box), the chosen channel or audience shows as a
   selection in every theme instead of a grey button, and the open
   project's name captions its channels when audiences show too.
+- **New ad… lists products as rows, on the list only** (#698): New
+  ad… shows each ready product as a row with its kind and how many
+  audiences it has (or *No audience yet*), picked with a click or the
+  arrow keys and Enter, and a long name ends in "…". With no product
+  ready the card says why and offers **Open Products**. New loose video
+  and New ad… stay on the loose videos' list and no longer show over an
+  open video; in a narrow window New ad… is the first row of the ⋯ menu,
+  so the list's title keeps its room. The forms over the list or a video
+  are no wider than what is under them, the Ad mark shares the format's
+  line on Palco's cards, and Move to a project says a loose ad stays an
+  ad.
 - **A settings file carries each product's sheet** (#314): with its
   brief go the sheet's text, every claim with its source and where it
   stands, and the pages read. A product the file adds arrives with its

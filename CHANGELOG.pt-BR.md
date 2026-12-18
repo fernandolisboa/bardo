@@ -153,6 +153,18 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   público escolhido aparece como seleção em todos os temas em vez de um
   botão cinza, e o nome do projeto aberto aparece sobre os canais dele
   quando os públicos também aparecem.
+- **Novo anúncio… lista os produtos em linhas, só na lista** (#698):
+  Novo anúncio… mostra cada produto pronto numa linha com o tipo e
+  quantos públicos ele tem (ou *Nenhum público ainda*), escolhida com um
+  clique ou com as setas e Enter, e um nome longo termina em "…". Sem
+  produto pronto, o cartão diz por quê e oferece **Abrir Produtos**. Novo
+  vídeo avulso e Novo anúncio… ficam na lista de vídeos avulsos e não
+  aparecem mais sobre um vídeo aberto; numa janela estreita Novo
+  anúncio… é a primeira linha do menu ⋯, e o título da lista mantém o
+  espaço dele. Os formulários sobre a lista ou um vídeo não ficam mais
+  largos que o que está embaixo, a marca Anúncio divide a linha do
+  formato nos cartões do Palco, e Mover para um projeto avisa que um
+  anúncio avulso continua anúncio.
 - **O arquivo de configurações leva a ficha de cada produto** (#314):
   junto com o briefing vão o texto da ficha, cada afirmação com a fonte e
   a situação dela, e as páginas lidas. Um produto que o arquivo adiciona

@@ -159,10 +159,21 @@ fn video_card(tile: VideoTile, cx: &App) -> gpui_kit::Stateful<gpui_kit::Div> {
                         .font_semibold()
                         .child(tile.title),
                 )
-                .child(facts)
-                .when(!tile.chips.is_empty(), |said| {
-                    said.child(h_flex().gap_1().flex_wrap().children(tile.chips))
-                })
+                // The marks (Ad, Concept) share the facts' line, so the
+                // cards of a row keep their lines level (#698).
+                .child(
+                    h_flex()
+                        .w_full()
+                        .min_w_0()
+                        .gap_2()
+                        .items_center()
+                        .child(div().flex_1().min_w_0().child(facts))
+                        .children(
+                            tile.chips
+                                .into_iter()
+                                .map(|chip| div().flex_none().child(chip)),
+                        ),
+                )
                 .children(
                     tile.stages
                         .as_ref()

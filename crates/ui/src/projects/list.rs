@@ -76,6 +76,8 @@ impl ProjectsScreen {
         self.bardo
             .update(cx, |bardo, _| bardo.close_video_settings());
         self.list.shown = true;
+        // *Move to a project* is the open video's.
+        self.move_form = None;
         self.load_list(cx);
         cx.notify();
     }
@@ -83,6 +85,9 @@ impl ProjectsScreen {
     /// Leaves the list for the video open under it.
     pub fn leave_list(&mut self, cx: &mut Context<Self>) {
         if self.list.shown {
+            // *New loose video* and *New ad…* are the list's (#698).
+            self.loose_form = None;
+            self.new_ad = None;
             self.list.shown = false;
             self.list.reading = None;
             cx.notify();
@@ -245,8 +250,6 @@ impl ProjectsScreen {
     /// project open, *New loose video* and *New ad…*.
     fn list_header(&self, cx: &mut Context<Self>) -> Header {
         let archived_item = self.archived_item(cx);
-        let new_loose = self.new_loose_action(cx);
-        let new_ad = self.new_ad_action(cx);
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Videos, cx);
         if self.loose {
@@ -259,8 +262,7 @@ impl ProjectsScreen {
             name: tr(bardo, Text::VideoMoreActions),
             items: vec![archived_item],
         });
-        header.actions.extend(new_loose);
-        header.actions.extend(new_ad);
+        self.loose_actions(&mut header, cx);
         header
     }
 
@@ -275,7 +277,7 @@ impl ProjectsScreen {
         }
         let mut parts = ScreenParts::new(self.list_header(cx));
         parts.scroll = Some(self.list.scroll.clone());
-        if let Some(card) = self.loose_card(cx) {
+        if let Some(card) = self.loose_card(window, cx) {
             parts.notices.push(card);
         }
         let videos = self.list.videos.clone();

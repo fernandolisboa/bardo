@@ -180,6 +180,14 @@ impl AdAngleDraft {
     }
 }
 
+/// A product *New ad…* offers (ADR-0064), and how many loose audiences
+/// it has: picking it opens the first, or a new one when it has none.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NewAdProduct {
+    pub product: Product,
+    pub audiences: usize,
+}
+
 /// A claim an angle leans on, as the sheet states it now.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AngleClaim {
@@ -1684,8 +1692,9 @@ impl Bardo {
 
     /// The products *New ad…* offers on Videos with *No project* open
     /// (ADR-0064): the global ones that are not archived and have a
-    /// confirmed claim, by name.
-    pub fn new_ad_products(&self) -> Result<Vec<Product>, AdAngleError> {
+    /// confirmed claim, by name, each with how many loose audiences it
+    /// has (what picking it opens).
+    pub fn new_ad_products(&self) -> Result<Vec<NewAdProduct>, AdAngleError> {
         let mut found = Vec::new();
         for product in self
             .all_products()
@@ -1695,7 +1704,10 @@ impl Bardo {
                 continue;
             }
             match self.sheet_for_angles(&product) {
-                Ok(_) => found.push(product),
+                Ok(_) => {
+                    let audiences = self.ads.audiences(product.id)?.len();
+                    found.push(NewAdProduct { product, audiences });
+                }
                 Err(AdAngleError::NotReady(_)) => {}
                 Err(error) => return Err(error),
             }
@@ -2573,9 +2585,26 @@ mod tests {
             .new_ad_products()
             .unwrap()
             .into_iter()
-            .map(|product| product.id)
+            .map(|offer| offer.product.id)
             .collect();
         assert_eq!(offered, vec![ready.id]);
+    }
+
+    #[test]
+    fn new_ad_says_how_many_audiences_each_product_has() {
+        let h = Harness::new();
+        let app = start(&h);
+        let product = product(&app);
+        let audiences = |app: &Bardo| -> Vec<usize> {
+            app.new_ad_products()
+                .unwrap()
+                .into_iter()
+                .map(|offer| offer.audiences)
+                .collect()
+        };
+        assert_eq!(audiences(&app), vec![0]);
+        students_in_brazil(&app, product.id);
+        assert_eq!(audiences(&app), vec![1]);
     }
 
     #[test]

@@ -143,6 +143,12 @@ pub struct NewAd(pub bardo_app::bardo_domain::ProductId);
 
 impl EventEmitter<NewAd> for ProjectsScreen {}
 
+/// *Open Products*, on *New ad…* when no product is ready (#698): the
+/// global library's Products.
+pub struct OpenProducts;
+
+impl EventEmitter<OpenProducts> for ProjectsScreen {}
+
 impl EventEmitter<crate::performance::OpenRetention> for ProjectsScreen {}
 
 pub struct ProjectsScreen {
@@ -2261,14 +2267,46 @@ impl ProjectsScreen {
         })
     }
 
+    /// The loose videos' two actions, with no project open, in the
+    /// header over their list: *New loose video* and *New ad…*. In a
+    /// narrow window *New ad…* is the first row of the ⋯ menu, so the
+    /// title keeps its room and *New loose video* stays the one labelled
+    /// button (#698).
+    pub(super) fn loose_actions(&self, header: &mut Header, cx: &mut Context<Self>) {
+        let Some(new_loose) = self.new_loose_action(cx) else {
+            return;
+        };
+        header.actions.push(new_loose);
+        let Some(new_ad) = self.new_ad_action(cx) else {
+            return;
+        };
+        if layout::window_class(cx) != bardo_app::WindowClass::Narrow {
+            header.actions.push(new_ad);
+            return;
+        }
+        let screen = cx.entity().downgrade();
+        let item = MoreItem::new(new_ad.label.clone(), IconName::Plus, move |_, cx| {
+            let _ = screen.update(cx, |this, cx| this.start_new_ad(cx));
+        })
+        .anchor(new_ad.anchor);
+        match &mut header.more {
+            Some(more) => more.items.insert(0, item),
+            None => {
+                header.more = Some(More {
+                    id: "video-more".into(),
+                    name: tr(self.bardo.read(cx), Text::VideoMoreActions),
+                    items: vec![item],
+                })
+            }
+        }
+    }
+
     /// The header: Projects › channel, the project and its switcher, and
     /// the video's settings as its facts (#366, #399).
     fn header(&self, cx: &mut Context<Self>) -> Header {
         let screen = cx.entity().downgrade();
         let facts = self.summary_facts(cx);
         let archived_item = self.archived_item(cx);
-        let new_loose = self.new_loose_action(cx);
-        let new_ad = self.new_ad_action(cx);
         let open_settings: OnClick =
             Rc::new(cx.listener(|this, _: &ClickEvent, window, cx| this.open_settings(window, cx)));
         // The channel's picker gives the title room as the window narrows.
@@ -2297,12 +2335,11 @@ impl ProjectsScreen {
                 name: more_name,
                 items: vec![archived_item],
             });
-            if let Some(new) = new_loose {
+            if self.loose {
                 // No project is open: the loose videos (#341).
                 header.title = tr(bardo, Text::LooseTitle).into_any_element();
                 header.help.explain(tr(bardo, Text::LooseHint), None);
-                header.actions.push(new);
-                header.actions.extend(new_ad);
+                self.loose_actions(&mut header, cx);
                 return header;
             }
             header.trail = vec![
@@ -2522,8 +2559,8 @@ impl ProjectsScreen {
             name: more_name,
             items,
         });
-        header.actions.extend(new_loose);
-        header.actions.extend(new_ad);
+        // *New loose video* and *New ad…* are the list's: an open
+        // video's header keeps its own (#698).
         header
     }
 
@@ -4164,7 +4201,7 @@ impl Render for ProjectsScreen {
                 )),
                 None => {}
             }
-            if let Some(card) = self.loose_card(cx) {
+            if let Some(card) = self.loose_card(window, cx) {
                 parts.notices.insert(0, card);
             }
             return layout::screen(parts, cx);
@@ -4250,7 +4287,7 @@ impl Render for ProjectsScreen {
                 kit::card(cx).p_4().child(panel.clone()).into_any_element(),
             );
         }
-        if let Some(card) = self.loose_card(cx) {
+        if let Some(card) = self.loose_card(window, cx) {
             parts.notices.insert(0, card);
         }
         let popup = self.settings_popup(cx);

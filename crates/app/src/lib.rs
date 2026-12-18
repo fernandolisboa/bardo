@@ -170,7 +170,7 @@ use bardo_storage::{
 pub use about::{About, LGPL_URL};
 pub use ad_angles::{
     AD_ANGLES_PER_RUN, AdAngleDraft, AdAngleError, AdAngleRow, AdAnglesMissing, AdAnglesView,
-    AngleClaim, AngleVideo,
+    AngleClaim, AngleVideo, NewAdProduct,
 };
 pub use ad_briefs::{BriefClaimRow, BriefError, BriefStanding, BriefView};
 pub use ad_publishing::{AdPublishing, PostsCheckView};
