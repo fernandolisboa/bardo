@@ -373,8 +373,14 @@ fn write_records_file(db: &Database, project: ProjectId, to: &Path) -> Result<()
             copy_whole(db, &mut copy).map_err(|error| PackageError::Database(error.to_string()))?;
             copy.close().map_err(|(_, error)| database_error(error))?;
         }
-        let mut conn = Connection::open(to).map_err(database_error)?;
-        migrations::run(&mut conn).map_err(database_error)?;
+        // The empty schema comes as one copy of a database migrated in
+        // memory, once per process: migrating the file from nothing would
+        // commit (and flush to the disk) every migration in turn, which
+        // took seconds on a slow disk for every export.
+        let mut conn = scratch_connection(to).map_err(database_error)?;
+        let empty = Database::open_in_memory().map_err(database_error)?;
+        copy_whole(&empty, &mut conn).map_err(|error| PackageError::Database(error.to_string()))?;
+        drop(empty);
         sharing::drop_mirrors(&conn).map_err(database_error)?;
         // Rows come over in no particular order; references are settled
         // once all are in.
@@ -403,13 +409,33 @@ fn write_records_file(db: &Database, project: ProjectId, to: &Path) -> Result<()
         if check != "ok" {
             return Err(PackageError::Damaged(check));
         }
-        conn.close().map_err(|(_, error)| database_error(error))
+        conn.close().map_err(|(_, error)| database_error(error))?;
+        // Written without a flush along the way: the finished file goes to
+        // the disk once, before a project's folder may take it in place of
+        // its records. Opened to write: Windows flushes no file opened
+        // only to read ("Access is denied").
+        fs::OpenOptions::new().write(true).open(to)?.sync_all()?;
+        Ok(())
     })();
     drop(scratch);
     if result.is_err() {
         let _ = fs::remove_file(to);
     }
     result
+}
+
+/// Opens a database file that only this package's work writes: the
+/// records being written, or a package's records copied out to be read.
+/// Nothing is flushed to the disk statement by statement (each `DELETE`
+/// and copy would otherwise commit, journal and flush on its own, a few
+/// hundred flushes for one package): a run cut short leaves a file that is
+/// thrown away, and the finished records are checked whole and flushed
+/// once before they are used.
+fn scratch_connection(path: &Path) -> rusqlite::Result<Connection> {
+    let conn = Connection::open(path)?;
+    conn.pragma_update(None, "synchronous", "OFF")?;
+    conn.pragma_update(None, "journal_mode", "MEMORY")?;
+    Ok(conn)
 }
 
 /// Copies the project's rows from `src` into `main`.
@@ -820,7 +846,7 @@ fn untrusted(conn: &Connection, tables: &[Table]) -> Result<(), PackageError> {
 /// names that would clash changed, posts the profile has left out; then
 /// gives each id its new one.
 fn prepare(live: &Database, path: &Path, bringing: &Bringing<'_>) -> Result<Plan, PackageError> {
-    let mut conn = Connection::open(path).map_err(database_error)?;
+    let mut conn = scratch_connection(path).map_err(database_error)?;
     let schema: i64 = conn
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .map_err(database_error)?;

@@ -6,6 +6,16 @@ com o instalador, e as notas dela trazem a seção abaixo e a do
 [`CHANGELOG.md`](CHANGELOG.md), em inglês. Este registro começa na 0.7.0;
 as versões anteriores estão só no `CHANGELOG.md`.
 
+## Unreleased
+
+### Projetos
+
+- **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
+  um projeto, e trazer um pacote para dentro, não força mais a gravação no
+  disco algumas centenas de vezes no caminho, então os dois terminam antes,
+  principalmente num disco lento ou de rede. O pacote continua sendo
+  conferido inteiro antes de ser gravado.
+
 ## 0.9.0
 
 ### Clipes

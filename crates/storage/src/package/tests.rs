@@ -1676,3 +1676,42 @@ fn a_projects_own_product_travels_without_angles_for_a_channel_moved_away() {
     assert_eq!(one(&records, "SELECT COUNT(*) FROM product"), 1);
     assert_eq!(one(&records, "SELECT COUNT(*) FROM ad_angle"), 0);
 }
+
+fn schema(conn: &Connection) -> Vec<(String, String, Option<String>)> {
+    conn.prepare(
+        "SELECT type, name, sql FROM sqlite_master
+         WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name",
+    )
+    .unwrap()
+    .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+    .unwrap()
+    .collect::<rusqlite::Result<_>>()
+    .unwrap()
+}
+
+#[test]
+fn a_packages_records_hold_this_schema_as_migrations_make_it() {
+    let source = source();
+    let (package, _) = source.export();
+    let records = records_of(&package, &source.folder("records.db"));
+
+    let mut migrated = Connection::open_in_memory().unwrap();
+    migrations::run(&mut migrated).unwrap();
+    sharing::drop_mirrors(&migrated).unwrap();
+    assert_eq!(schema(&records), schema(&migrated));
+    assert_eq!(
+        one(&records, "PRAGMA user_version"),
+        i64::try_from(SCHEMA_VERSION).unwrap()
+    );
+}
+
+#[test]
+fn a_packages_scratch_records_are_never_flushed_statement_by_statement() {
+    let dir = tempfile::tempdir().unwrap();
+    let conn = scratch_connection(&dir.path().join("records.db")).unwrap();
+    assert_eq!(one(&conn, "PRAGMA synchronous"), 0);
+    let mode: String = conn
+        .query_row("PRAGMA journal_mode", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(mode, "memory");
+}

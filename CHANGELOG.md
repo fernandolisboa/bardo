@@ -7,6 +7,16 @@ counterpart. From 0.7.0 on, every entry is also written in Portuguese in
 [`CHANGELOG.pt-BR.md`](CHANGELOG.pt-BR.md), under the same version heading and
 with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
+## Unreleased
+
+### Projects
+
+- **Faster project export and import** (#702): writing a project's
+  package, and reading one in, no longer flushes the disk a few hundred
+  times along the way, so both finish sooner, most of all on a slow or
+  network drive. The package is still checked whole before it is
+  written.
+
 ## 0.9.0
 
 ### Clips
