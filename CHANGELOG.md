@@ -106,6 +106,18 @@ Bardo uses YouTube.
   do not, with a shot's own reason for not being fixable under that
   shot.
 
+### Products
+
+- **A settings file carries each product's sheet** (#314): with its
+  brief go the sheet's text, every claim with its source and where it
+  stands, and the pages read. A product the file adds arrives with its
+  sheet; for a product it replaces, the file's sheet is added to the one
+  there the way a research adds, so nothing held changes and a claim
+  rejected there stays rejected. Each claim arrives as it left: confirmed
+  stays confirmed, waiting still waits. A product whose sheet is being
+  filled here is not imported with the file's sheet, and a sheet this Bardo cannot read is listed
+  and left out while the brief comes in. Files made before still import.
+
 ### Jobs
 
 - **A job that finished is not run again** (#202): a job whose work was

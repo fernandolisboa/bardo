@@ -22,12 +22,14 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    Accent, ApiKey, AppCredentials, BankCode, BankKey, Budget, CaptionHighlight, ChannelDraft,
-    ChatPlacement, ClipFit, ClipModelRef, ConnectedIdentity, ConnectionStatus, DecisionEngineId,
-    Density, GuideRendererId, InterfaceSize, Meter, MetricsSyncOnStart, Money, MotionDefault,
-    Network, NetworkAccount, NetworkAccountDraft, NetworkConnection, Persona, Product,
-    ProductBrief, ProductDraft, ProductKind, ProductOwnership, ProductionMode, Provider, Rate,
-    Resolution, ScenesView, Score, SidebarMode, StartScreen, StretchLimit, StyleChoice,
+    Accent, Alternative, ApiKey, AppCredentials, AudienceSegment, BankCode, BankKey, Budget,
+    CaptionHighlight, CarriedSheet, ChannelDraft, ChatPlacement, Claim, ClaimId, ClaimKind,
+    ClaimRecord, ClaimSource, ClaimState, ClipFit, ClipModelRef, ConnectedIdentity,
+    ConnectionStatus, DecisionEngineId, Density, GuideRendererId, InterfaceSize, Meter,
+    MetricsSyncOnStart, Money, MotionDefault, Network, NetworkAccount, NetworkAccountDraft,
+    NetworkConnection, Objection, Persona, Product, ProductBrief, ProductDraft, ProductKind,
+    ProductOwnership, ProductSheet, ProductionMode, Provider, Rate, Resolution, RestrictedCategory,
+    ScenesView, Score, SheetSource, SheetText, SidebarMode, StartScreen, StretchLimit, StyleChoice,
     ThumbnailLook, TokenSet, Transition, UiLanguage, UiStyle, UiThemePreference, VideoFormat,
     VoiceFlag,
 };
@@ -554,10 +556,287 @@ struct ProductEntry {
     never_say: String,
     #[serde(default)]
     archived: bool,
+    /// The product's sheet (#314), read apart from the brief: one this
+    /// copy cannot read is listed and left out, and the brief still comes
+    /// in. Missing in files made before #314 and for a product without a
+    /// sheet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sheet: Option<serde_json::Value>,
+}
+
+/// A product's sheet as the file keeps it (#314). Times are milliseconds
+/// since the Unix epoch, as the database keeps them.
+#[derive(Serialize, Deserialize)]
+struct SheetEntry {
+    #[serde(default)]
+    summary: String,
+    #[serde(default)]
+    category: String,
+    /// A restricted category's code; missing for none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    restricted: Option<String>,
+    #[serde(default)]
+    restricted_chosen: bool,
+    #[serde(default)]
+    looks: String,
+    #[serde(default)]
+    segments: Vec<SegmentEntry>,
+    #[serde(default)]
+    objections: Vec<ObjectionEntry>,
+    #[serde(default)]
+    alternatives: Vec<AlternativeEntry>,
+    #[serde(default)]
+    claims: Vec<ClaimEntry>,
+    #[serde(default)]
+    pages: Vec<PageEntry>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    researched_at_ms: Option<u64>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct SegmentEntry {
+    name: String,
+    #[serde(default)]
+    wants: String,
+    #[serde(default)]
+    holds_back: String,
+}
+
+#[derive(Serialize, Deserialize)]
+struct ObjectionEntry {
+    objection: String,
+    #[serde(default)]
+    answer: String,
+}
+
+#[derive(Serialize, Deserialize)]
+struct AlternativeEntry {
+    name: String,
+    #[serde(default)]
+    differs: String,
+}
+
+#[derive(Serialize, Deserialize)]
+struct ClaimEntry {
+    text: String,
+    kind: String,
+    source: String,
+    #[serde(default)]
+    url: String,
+    #[serde(default)]
+    title: String,
+    state: String,
+    #[serde(default)]
+    flagged: bool,
+    /// The user's own word on whether it is sensitive, when they gave one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sensitive: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    confirmed_at_ms: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    edited_at_ms: Option<u64>,
+    #[serde(default)]
+    created_at_ms: u64,
+}
+
+#[derive(Serialize, Deserialize)]
+struct PageEntry {
+    url: String,
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    read_at_ms: u64,
+}
+
+/// The most claims a file's sheet may hold, rejected ones included, and
+/// the most pages: past them the sheet is not read.
+const MAX_CARRIED_CLAIMS: usize = 4 * ProductSheet::MAX_CLAIMS;
+const MAX_CARRIED_PAGES: usize = 4 * ProductSheet::MAX_SOURCES;
+
+fn millis(at: SystemTime) -> u64 {
+    at.duration_since(SystemTime::UNIX_EPOCH)
+        .map(|since| u64::try_from(since.as_millis()).unwrap_or(u64::MAX))
+        .unwrap_or_default()
+}
+
+/// The last millisecond of the year 9999: no time a sheet holds is later.
+const LAST_MILLIS: u64 = 253_402_300_799_999;
+
+/// The time `millis` after the epoch, or `None` past the year 9999 or
+/// what this system's clock can hold: a damaged or edited file never
+/// panics, on any system alike.
+fn at_millis(millis: u64) -> Option<SystemTime> {
+    if millis > LAST_MILLIS {
+        return None;
+    }
+    SystemTime::UNIX_EPOCH.checked_add(Duration::from_millis(millis))
+}
+
+/// An optional time as the file keeps it: `Some(None)` for none, `None`
+/// for one this system's clock cannot hold.
+fn optional_at(millis: Option<u64>) -> Option<Option<SystemTime>> {
+    match millis {
+        None => Some(None),
+        Some(millis) => at_millis(millis).map(Some),
+    }
+}
+
+impl SheetEntry {
+    fn of(sheet: &ProductSheet) -> Self {
+        let text = sheet.text();
+        Self {
+            summary: text.summary.clone(),
+            category: text.category.clone(),
+            restricted: text.restricted.map(|category| category.code().to_owned()),
+            restricted_chosen: sheet.restricted_chosen(),
+            looks: text.looks.clone(),
+            segments: text
+                .segments
+                .iter()
+                .map(|segment| SegmentEntry {
+                    name: segment.name.clone(),
+                    wants: segment.wants.clone(),
+                    holds_back: segment.holds_back.clone(),
+                })
+                .collect(),
+            objections: text
+                .objections
+                .iter()
+                .map(|objection| ObjectionEntry {
+                    objection: objection.objection.clone(),
+                    answer: objection.answer.clone(),
+                })
+                .collect(),
+            alternatives: text
+                .alternatives
+                .iter()
+                .map(|alternative| AlternativeEntry {
+                    name: alternative.name.clone(),
+                    differs: alternative.differs.clone(),
+                })
+                .collect(),
+            claims: sheet
+                .claims()
+                .iter()
+                .map(|claim| {
+                    let record = claim.record();
+                    ClaimEntry {
+                        text: record.text,
+                        kind: record.kind.code().to_owned(),
+                        source: record.source.code().to_owned(),
+                        url: record.source.url().unwrap_or_default().to_owned(),
+                        title: record.source.title().to_owned(),
+                        state: record.state.code().to_owned(),
+                        flagged: record.flagged,
+                        sensitive: record.sensitive_choice,
+                        confirmed_at_ms: record.confirmed_at.map(millis),
+                        edited_at_ms: record.edited_at.map(millis),
+                        created_at_ms: millis(record.created_at),
+                    }
+                })
+                .collect(),
+            pages: sheet
+                .sources()
+                .iter()
+                .map(|page| PageEntry {
+                    url: page.url.clone(),
+                    title: page.title.clone(),
+                    read_at_ms: millis(page.read_at),
+                })
+                .collect(),
+            researched_at_ms: sheet.researched_at.map(millis),
+        }
+    }
+
+    /// The sheet as this copy takes it in, or `None` when any part of it
+    /// is one this copy cannot read: a code it does not know, a claim
+    /// that cannot be one, text past the sheet's limits.
+    fn read(value: &serde_json::Value) -> Option<CarriedSheet> {
+        let entry: SheetEntry = serde_json::from_value(value.clone()).ok()?;
+        // Rejected claims take no place on a sheet, so only this bounds
+        // what a file can write.
+        if entry.claims.len() > MAX_CARRIED_CLAIMS || entry.pages.len() > MAX_CARRIED_PAGES {
+            return None;
+        }
+        let restricted = match entry.restricted.as_deref() {
+            None => None,
+            Some(code) => Some(RestrictedCategory::from_code(code)?),
+        };
+        let text = SheetText {
+            summary: entry.summary,
+            category: entry.category,
+            restricted,
+            segments: entry
+                .segments
+                .into_iter()
+                .map(|segment| AudienceSegment {
+                    name: segment.name,
+                    wants: segment.wants,
+                    holds_back: segment.holds_back,
+                })
+                .collect(),
+            objections: entry
+                .objections
+                .into_iter()
+                .map(|objection| Objection {
+                    objection: objection.objection,
+                    answer: objection.answer,
+                })
+                .collect(),
+            alternatives: entry
+                .alternatives
+                .into_iter()
+                .map(|alternative| Alternative {
+                    name: alternative.name,
+                    differs: alternative.differs,
+                })
+                .collect(),
+            looks: entry.looks,
+        }
+        .validate()
+        .ok()?;
+        let claims = entry
+            .claims
+            .into_iter()
+            .map(|claim| {
+                Claim::carried(ClaimRecord {
+                    id: ClaimId::new(),
+                    text: claim.text,
+                    kind: ClaimKind::from_code(&claim.kind)?,
+                    source: ClaimSource::from_parts(&claim.source, &claim.url, &claim.title)?,
+                    state: ClaimState::from_code(&claim.state)?,
+                    flagged: claim.flagged,
+                    sensitive_choice: claim.sensitive,
+                    confirmed_at: optional_at(claim.confirmed_at_ms)?,
+                    edited_at: optional_at(claim.edited_at_ms)?,
+                    created_at: at_millis(claim.created_at_ms)?,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let sources = entry
+            .pages
+            .into_iter()
+            .map(|page| {
+                Some(SheetSource {
+                    url: page.url,
+                    title: page.title,
+                    read_at: at_millis(page.read_at_ms)?,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let researched_at = optional_at(entry.researched_at_ms)?;
+        Some(CarriedSheet {
+            text,
+            restricted_chosen: entry.restricted_chosen,
+            claims,
+            sources,
+            researched_at,
+        })
+    }
 }
 
 impl ProductEntry {
-    fn of(product: &Product) -> Self {
+    fn of(product: &Product, sheet: Option<&ProductSheet>) -> Self {
         let brief = &product.brief;
         Self {
             name: brief.name().to_owned(),
@@ -572,7 +851,17 @@ impl ProductEntry {
             must_say: brief.must_say().to_owned(),
             never_say: brief.never_say().to_owned(),
             archived: product.archived,
+            sheet: sheet
+                .map(SheetEntry::of)
+                .and_then(|entry| serde_json::to_value(entry).ok()),
         }
+    }
+
+    /// Whether the file carries a sheet this copy cannot read.
+    fn sheet_unreadable(&self) -> bool {
+        self.sheet
+            .as_ref()
+            .is_some_and(|value| SheetEntry::read(value).is_none())
     }
 
     /// The brief, if this version reads it.
@@ -793,8 +1082,12 @@ fn seconds(at: SystemTime) -> u64 {
         .as_secs()
 }
 
+/// The time `seconds` after the epoch; the epoch itself past what this
+/// system's clock can hold, so a damaged file never panics.
 fn at_seconds(seconds: u64) -> SystemTime {
-    SystemTime::UNIX_EPOCH + Duration::from_secs(seconds)
+    SystemTime::UNIX_EPOCH
+        .checked_add(Duration::from_secs(seconds))
+        .unwrap_or(SystemTime::UNIX_EPOCH)
 }
 
 impl ChannelEntry {
@@ -1284,7 +1577,17 @@ impl Bardo {
             .enumerate()
         {
             if has(SettingsItem::Product(index)) {
-                contents.products.push(ProductEntry::of(product));
+                let sheet = self
+                    .products
+                    .sheet(product.id)
+                    .inspect_err(|error| {
+                        tracing::warn!(%error, "a product's sheet could not be read for the settings file");
+                    })
+                    .ok()
+                    .flatten();
+                contents
+                    .products
+                    .push(ProductEntry::of(product, sheet.as_ref()));
             }
         }
         let projects = self.projects().unwrap_or_default();
@@ -1588,7 +1891,18 @@ impl Bardo {
     /// The parts of the file this Bardo does not know, by their names in
     /// the file: a newer Bardo wrote them.
     pub fn settings_not_read(&self, file: &OpenedFile) -> Vec<String> {
-        file.contents.unknown.keys().cloned().collect()
+        let mut parts: Vec<String> = file.contents.unknown.keys().cloned().collect();
+        // A product's sheet this copy cannot read (#314): the brief comes
+        // in without it.
+        for entry in &file.contents.products {
+            if entry.brief().is_some() && entry.sheet_unreadable() {
+                parts.push(self.text_with(
+                    Text::SettingsFileSheetNotRead,
+                    &[("product", entry.name.as_str())],
+                ));
+            }
+        }
+        parts
     }
 
     /// Brings who does the AI work in (#570). A provider this copy cannot
@@ -2110,16 +2424,35 @@ impl Bardo {
     }
 
     /// A product of the same name here keeps its id, images, logo and
-    /// sheet; its brief and whether it is archived come from the file, and
-    /// the facts the file brought join the sheet as a saved brief's do.
+    /// sheet; its brief and whether it is archived come from the file, the
+    /// file's sheet is added to the one here the way a run adds (#314),
+    /// and the facts the file brought join the sheet as a saved brief's
+    /// do. Refused, with nothing changed, while a job fills the sheet of
+    /// the product here and the file carries one; a sheet this copy cannot
+    /// read is left out.
     fn bring_product(&self, entry: &ProductEntry) -> Result<(), Text> {
         let failed = Text::SettingsFileItemFailed;
         let brief = entry.brief().ok_or(Text::SettingsFileItemNotRead)?;
+        let sheet = entry.sheet.as_ref().and_then(SheetEntry::read);
         let existing = self
             .library_products(None)
             .map_err(|_| failed)?
             .into_iter()
             .find(|product| product.brief.same_name(brief.name()));
+        if sheet.is_some()
+            && let Some(existing) = &existing
+            && self.sheet_is_busy(existing.id)
+        {
+            return Err(Text::SheetBusy);
+        }
+        // The sheet here is read and the file's taken in before anything
+        // is written, so a sheet that cannot be read here changes nothing.
+        let now = crate::publications::whole_millis(SystemTime::now());
+        let id = existing.as_ref().map(|product| product.id);
+        let held = match (&sheet, id) {
+            (Some(_), Some(id)) => self.products.sheet(id).map_err(|_| failed)?,
+            _ => None,
+        };
         let product = match existing {
             Some(existing) => Product {
                 brief,
@@ -2131,7 +2464,15 @@ impl Bardo {
                 ..Product::new(self.profile.id, brief)
             },
         };
+        let sheet = sheet.map(|carried| {
+            let mut held = held.unwrap_or_else(|| ProductSheet::empty(product.id, now));
+            held.take_carried(carried, now);
+            held
+        });
         self.products.save(&product).map_err(|_| failed)?;
+        if let Some(sheet) = &sheet {
+            self.products.save_sheet(sheet).map_err(|_| failed)?;
+        }
         self.take_brief_facts(&product);
         Ok(())
     }
@@ -3175,6 +3516,303 @@ pub(crate) mod tests {
         assert!(brought.archived);
         assert!(other.product_logo(here.id).unwrap().is_some());
         assert!(other.product_images(here.id).unwrap().is_empty());
+    }
+
+    fn ms(millis: u64) -> SystemTime {
+        at_millis(millis).unwrap()
+    }
+
+    fn caderno() -> ProductDraft {
+        ProductDraft {
+            name: "Caderno".into(),
+            kind: ProductKind::Physical,
+            description: "Um caderno recarregável.".into(),
+            facts: "Folhas recarregáveis".into(),
+            ownership: ProductOwnership::Mine,
+            ..ProductDraft::default()
+        }
+    }
+
+    fn claim_record(text: &str, source: ClaimSource, state: ClaimState) -> ClaimRecord {
+        ClaimRecord {
+            id: ClaimId::new(),
+            text: text.to_owned(),
+            kind: ClaimKind::Proof,
+            source,
+            state,
+            flagged: true,
+            sensitive_choice: Some(false),
+            confirmed_at: (state == ClaimState::Confirmed).then(|| ms(1_800_000_002_000)),
+            edited_at: Some(ms(1_800_000_003_000)),
+            created_at: ms(1_800_000_001_000),
+        }
+    }
+
+    fn web() -> ClaimSource {
+        ClaimSource::Web {
+            url: "https://review.example/caderno".into(),
+            title: "Uma resenha".into(),
+        }
+    }
+
+    /// The source's sheet for `product`: text, a typed claim, a confirmed
+    /// and a waiting claim from the web, a rejected one and a page read.
+    fn save_full_sheet(h: &Harness, product: bardo_domain::ProductId) -> ProductSheet {
+        let restore = |record| Claim::restore(record).unwrap();
+        let sheet = ProductSheet::restore(
+            product,
+            SheetText {
+                summary: "Caderno de folhas soltas.".into(),
+                category: "Papelaria".into(),
+                restricted: Some(RestrictedCategory::Health),
+                segments: vec![AudienceSegment {
+                    name: "Estudantes".into(),
+                    wants: "Organizar".into(),
+                    holds_back: "Preço".into(),
+                }],
+                objections: vec![Objection {
+                    objection: "É caro".into(),
+                    answer: "Dura anos".into(),
+                }],
+                alternatives: vec![Alternative {
+                    name: "Fichário".into(),
+                    differs: "Mais leve".into(),
+                }],
+                looks: "Capa de couro".into(),
+            },
+            vec![
+                restore(claim_record(
+                    "Folhas recarregáveis",
+                    ClaimSource::Typed,
+                    ClaimState::Confirmed,
+                )),
+                restore(claim_record("Dura 5 anos", web(), ClaimState::Confirmed)),
+                restore(claim_record("Papel 90 g", web(), ClaimState::Found)),
+                restore(claim_record(
+                    "O melhor do Brasil",
+                    web(),
+                    ClaimState::Rejected,
+                )),
+            ],
+            vec![SheetSource {
+                url: "https://review.example/caderno".into(),
+                title: "Uma resenha".into(),
+                read_at: ms(1_800_000_004_000),
+            }],
+            true,
+            Some(ms(1_800_000_004_000)),
+            ms(1_800_000_005_000),
+        );
+        bardo_domain::ProductRepository::save_sheet(&*h.db, &sheet).unwrap();
+        sheet
+    }
+
+    #[test]
+    fn a_products_sheet_travels_with_its_brief_and_keeps_each_claims_state() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = Harness::new();
+        let app = source.start();
+        let product = app.create_product(caderno()).unwrap();
+        let sent = save_full_sheet(&source, product.id);
+        let path = export(&app, &[SettingsItem::Product(0)], dir.path());
+
+        let target = Harness::new();
+        let mut other = target.start();
+        let file = open(&other, &path);
+        assert!(other.settings_not_read(&file).is_empty());
+        let choices = other.settings_to_import(&file);
+        assert_eq!(choices[0].effect, Some(ItemEffect::Adds));
+        let outcome = other.import_settings(&file, &items(&choices));
+        assert_eq!(outcome.brought.len(), 1);
+
+        let brought = &other.products().unwrap()[0];
+        let sheet = bardo_domain::ProductRepository::sheet(&*target.db, brought.id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(sheet.text(), sent.text());
+        assert!(sheet.restricted_chosen());
+        assert_eq!(sheet.sources(), sent.sources());
+        assert_eq!(sheet.researched_at, sent.researched_at);
+        assert_eq!(sheet.claims().len(), sent.claims().len());
+        for (got, was) in sheet.claims().iter().zip(sent.claims()) {
+            assert_eq!(
+                ClaimRecord {
+                    id: was.id,
+                    ..got.record()
+                },
+                was.record()
+            );
+        }
+        // Under their own ids.
+        assert!(
+            sheet
+                .claims()
+                .iter()
+                .all(|claim| sent.claim(claim.id).is_none())
+        );
+    }
+
+    #[test]
+    fn a_sheet_from_the_file_is_added_to_the_one_here_as_a_run_adds() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = Harness::new();
+        let app = source.start();
+        let product = app.create_product(caderno()).unwrap();
+        save_full_sheet(&source, product.id);
+        let path = export(&app, &[SettingsItem::Product(0)], dir.path());
+
+        // Here the same product has a sheet of its own: its summary, and
+        // a claim the user rejected that the file holds confirmed.
+        let target = Harness::new();
+        let mut other = target.start();
+        let here = other
+            .create_product(ProductDraft {
+                name: "caderno".into(),
+                ..caderno()
+            })
+            .unwrap();
+        other
+            .save_sheet_text(
+                here.id,
+                SheetText {
+                    summary: "O daqui.".into(),
+                    ..SheetText::default()
+                },
+            )
+            .unwrap();
+        let held = other
+            .add_claim(here.id, "Dura 5 anos.", ClaimKind::Proof)
+            .unwrap();
+        let rejected = held
+            .claims()
+            .iter()
+            .find(|claim| claim.says("Dura 5 anos"))
+            .unwrap()
+            .id;
+        other.reject_claim(here.id, rejected).unwrap();
+
+        let file = open(&other, &path);
+        let choices = other.settings_to_import(&file);
+        assert_eq!(choices[0].effect, Some(ItemEffect::Replaces));
+        other.import_settings(&file, &items(&choices));
+
+        let sheet = bardo_domain::ProductRepository::sheet(&*target.db, here.id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(sheet.text().summary, "O daqui.");
+        assert_eq!(sheet.text().category, "Papelaria");
+        let states: Vec<_> = sheet
+            .claims()
+            .iter()
+            .map(|claim| (claim.text(), claim.state()))
+            .collect();
+        assert_eq!(
+            states,
+            [
+                ("Folhas recarregáveis", ClaimState::Confirmed),
+                ("Dura 5 anos.", ClaimState::Rejected),
+                ("Papel 90 g", ClaimState::Found),
+                ("O melhor do Brasil", ClaimState::Rejected),
+            ]
+        );
+        assert_eq!(sheet.sources().len(), 1);
+    }
+
+    #[test]
+    fn a_product_whose_sheet_is_being_filled_is_not_replaced() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = Harness::new();
+        let app = source.start();
+        let product = app
+            .create_product(ProductDraft {
+                description: "Outro texto.".into(),
+                ..caderno()
+            })
+            .unwrap();
+        save_full_sheet(&source, product.id);
+        let path = export(&app, &[SettingsItem::Product(0)], dir.path());
+
+        let target = Harness::new();
+        let mut other = target.start();
+        let here = other.create_product(caderno()).unwrap();
+        *target.text.delay.lock().unwrap() = Duration::from_millis(400);
+        target.answer("not a sheet".to_owned());
+        let job = other
+            .write_sheet_from_brief(here.id, crate::BudgetConsent::Ask)
+            .unwrap();
+        let file = open(&other, &path);
+        let outcome = other.import_settings(&file, &[SettingsItem::Product(0)]);
+        assert!(outcome.brought.is_empty());
+        assert_eq!(outcome.failed[0].1, Text::SheetBusy);
+        assert_eq!(
+            other.products().unwrap()[0].brief.description(),
+            "Um caderno recarregável."
+        );
+        crate::scenes::tests::wait_done(&other, job);
+    }
+
+    #[test]
+    fn a_sheet_this_copy_cannot_read_is_listed_and_the_brief_still_comes_in() {
+        let sheet = |kind: &str| {
+            serde_json::json!({
+                "summary": "Resumo",
+                "claims": [{"text": "Dura", "kind": kind, "source": "typed",
+                            "state": "confirmed", "confirmed_at_ms": 1}],
+            })
+        };
+        let json = serde_json::json!({
+            "products": [
+                {"name": "Novo", "kind": "service", "description": "x", "ownership": "mine",
+                 "sheet": sheet("rumor")},
+                {"name": "Ok", "kind": "service", "description": "x", "ownership": "mine",
+                 "sheet": sheet("proof")},
+                {"name": "Antigo", "kind": "service", "description": "x", "ownership": "mine"},
+                // A time past what the clock holds, and more claims than a
+                // file's sheet may hold: neither is read, and nothing panics.
+                {"name": "Tempo", "kind": "service", "description": "x", "ownership": "mine",
+                 "sheet": {"claims": [{"text": "Dura", "kind": "proof", "source": "web",
+                                       "state": "found", "created_at_ms": u64::MAX}]}},
+                {"name": "Muitas", "kind": "service", "description": "x", "ownership": "mine",
+                 "sheet": {"claims": (0..=MAX_CARRIED_CLAIMS).map(|n| serde_json::json!({
+                     "text": format!("Afirmação {n}"), "kind": "proof", "source": "web",
+                     "state": "rejected"})).collect::<Vec<_>>()}},
+            ],
+        });
+        let bytes = seal_cheaply(json.to_string().as_bytes(), &password());
+        let h = Harness::new();
+        let mut app = h.start();
+        let file = open_bytes(&bytes, &password(), PathBuf::from("x")).unwrap();
+        assert_eq!(
+            app.settings_not_read(&file),
+            [
+                "the sheet of Novo",
+                "the sheet of Tempo",
+                "the sheet of Muitas"
+            ]
+        );
+        let choices = app.settings_to_import(&file);
+        assert!(choices.iter().all(|choice| choice.problem.is_none()));
+        let outcome = app.import_settings(&file, &items(&choices));
+        assert_eq!(outcome.brought.len(), 5);
+        let sheet_of = |name: &str| {
+            let product = app
+                .products()
+                .unwrap()
+                .into_iter()
+                .find(|product| product.brief.name() == name)
+                .unwrap();
+            bardo_domain::ProductRepository::sheet(&*h.db, product.id).unwrap()
+        };
+        assert!(sheet_of("Novo").is_none());
+        assert!(sheet_of("Antigo").is_none());
+        assert!(sheet_of("Tempo").is_none());
+        assert!(sheet_of("Muitas").is_none());
+        // The file is sealed under the user's password, so what it says the
+        // user typed and confirmed is taken as theirs.
+        let ok = sheet_of("Ok").unwrap();
+        assert_eq!(ok.text().summary, "Resumo");
+        assert_eq!(ok.claims()[0].state(), ClaimState::Confirmed);
+        assert_eq!(*ok.claims()[0].source(), ClaimSource::Typed);
     }
 
     #[test]

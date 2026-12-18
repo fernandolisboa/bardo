@@ -506,9 +506,9 @@ pub use product::{
     ProductLogo, ProductOwnership, ProductPicture, ProductRepository, split_facts,
 };
 pub use product_sheet::{
-    Alternative, AudienceSegment, Claim, ClaimError, ClaimId, ClaimKind, ClaimRecord, ClaimSource,
-    ClaimState, Objection, ProductSheet, RestrictedCategory, SheetClaimError, SheetFieldError,
-    SheetSource, SheetTaken, SheetText, WrittenClaim, WrittenSheet, WrittenSource,
+    Alternative, AudienceSegment, CarriedSheet, Claim, ClaimError, ClaimId, ClaimKind, ClaimRecord,
+    ClaimSource, ClaimState, Objection, ProductSheet, RestrictedCategory, SheetClaimError,
+    SheetFieldError, SheetSource, SheetTaken, SheetText, WrittenClaim, WrittenSheet, WrittenSource,
 };
 pub use product_shot::{
     BackdropPaint, CardRecipe, ComposedPicture, DeviceOutline, SHADOW_BLUR, SHADOW_DROP,
