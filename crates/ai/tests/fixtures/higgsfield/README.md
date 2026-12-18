@@ -39,3 +39,9 @@ each model page names: `last_image_url` for Kling 3.0 Standard,
 `end_image_url` for Seedance 2.0 and MiniMax H3 (checked on 2026-11-28; the
 other models in the catalog take none). Its answers are the same as any
 submission's, so it reuses `estimate.http` and `submit-queued.http`.
+
+Kling O3 Image Reference (#619) takes its frames in `first_frame_url` and
+`last_frame_url` and the scene's references in `image_urls`, staged like the
+first frame (dash.higgsfield.ai's model page, read on 2026-12-17). Its
+answers are the same as any submission's, so it reuses `estimate.http` and
+`submit-queued.http`.

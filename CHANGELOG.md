@@ -59,6 +59,14 @@ Bardo uses YouTube.
   Overview's next step say the drafts' price and what their finals will
   add, and each scene's line gives its final's price beside the draft's,
   so a draft is never shown as the whole cost of a clip.
+- **References on the Higgsfield API and Kling direct** (#619): two new
+  clip models take the scene's references (the cast's portraits, the
+  product, the place, the objects) beside the scene's picture as the first
+  frame: **Kling O3 Reference** on the Higgsfield API and **Kling 3.0
+  Omni** (720p or 1080p) with a Kling key, each up to seven pictures with
+  the frames counted among them. They are new choices; the models you
+  picked stay as they were and still go without references, since their
+  providers document none.
 
 ## 0.7.0
 

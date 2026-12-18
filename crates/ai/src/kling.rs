@@ -1,5 +1,9 @@
 //! Video clips straight from Kling's own API, with a Kling API key: Kling
-//! 3.0, 2.6 and 2.5 Turbo at 720p or 1080p.
+//! 3.0, 3.0 Omni, 2.6 and 2.5 Turbo at 720p or 1080p.
+//!
+//! Kling 3.0 Omni (#619) goes to `POST /omni-video/kling-3.0-omni` and
+//! takes the scene's references beside its frames, each inline as a
+//! `refer_image` with the id the prompt names it by (`@image_1` …).
 //!
 //! The API works asynchronously: `POST /image-to-video/{model}` returns a
 //! task id at once; `GET /tasks?task_ids={id}` says how it is going and,
@@ -22,8 +26,8 @@ use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, ClipDurations, ClipGenerator, ClipHandle, ClipImage, ClipModel, ClipModelRef,
-    ClipRequest, ClipStatus, ClipSubmission, GeneratedClip, Provider, ProviderFailure,
-    ProviderFailureKind, StagedImage,
+    ClipReferenceLimits, ClipRequest, ClipStatus, ClipSubmission, GeneratedClip, Provider,
+    ProviderFailure, ProviderFailureKind, StagedImage,
 };
 use base64::Engine as _;
 use serde_json::{Map, Value, json};
@@ -63,7 +67,22 @@ struct Spec {
     /// Whether it takes a last frame: Kling 3.0 at any resolution, the
     /// older models at 1080p only (Kling's API reference).
     ends_on_frame: bool,
+    /// Where its submissions go: `image-to-video`, or `omni-video` for
+    /// the Omni model (#619).
+    route: &'static str,
+    /// How it takes reference pictures beside its frames, where Kling's
+    /// API reference documents them (#619).
+    references: Option<ClipReferenceLimits>,
 }
+
+/// Kling 3.0 Omni's reference pictures (#619), from Kling's API reference
+/// (Omni video, read on 2026-12-17): with no reference video, at most
+/// seven images and multi-image elements in all. The frames are counted
+/// among them, to stay within it whichever way Kling counts.
+const OMNI_REFERENCES: Option<ClipReferenceLimits> = Some(ClipReferenceLimits {
+    images: 7,
+    with_frames: true,
+});
 
 fn kling_3() -> ClipDurations {
     ClipDurations::Range { min: 3, max: 15 }
@@ -92,6 +111,8 @@ const CATALOG: &[Spec] = &[
         durations: kling_3,
         fixed: kling_3_settings,
         ends_on_frame: true,
+        route: "image-to-video",
+        references: None,
     },
     Spec {
         id: "kling-3.0/1080p",
@@ -99,6 +120,8 @@ const CATALOG: &[Spec] = &[
         durations: kling_3,
         fixed: kling_3_settings,
         ends_on_frame: true,
+        route: "image-to-video",
+        references: None,
     },
     Spec {
         id: "kling-2.6/720p",
@@ -106,6 +129,8 @@ const CATALOG: &[Spec] = &[
         durations: five_or_ten,
         fixed: kling_2_6_settings,
         ends_on_frame: false,
+        route: "image-to-video",
+        references: None,
     },
     Spec {
         id: "kling-2.6/1080p",
@@ -113,6 +138,8 @@ const CATALOG: &[Spec] = &[
         durations: five_or_ten,
         fixed: kling_2_6_settings,
         ends_on_frame: true,
+        route: "image-to-video",
+        references: None,
     },
     Spec {
         id: "kling-2.5-turbo/720p",
@@ -120,6 +147,8 @@ const CATALOG: &[Spec] = &[
         durations: five_or_ten,
         fixed: no_settings,
         ends_on_frame: false,
+        route: "image-to-video",
+        references: None,
     },
     Spec {
         id: "kling-2.5-turbo/1080p",
@@ -127,6 +156,28 @@ const CATALOG: &[Spec] = &[
         durations: five_or_ten,
         fixed: no_settings,
         ends_on_frame: true,
+        route: "image-to-video",
+        references: None,
+    },
+    // Kling 3.0 Omni (#619): the scene's references beside its first and
+    // last frames, at the price of Kling 3.0 (Bardo's rate table).
+    Spec {
+        id: "kling-3.0-omni/720p",
+        name: ["Kling", "3.0 Omni", "720p"],
+        durations: kling_3,
+        fixed: kling_3_settings,
+        ends_on_frame: true,
+        route: "omni-video",
+        references: OMNI_REFERENCES,
+    },
+    Spec {
+        id: "kling-3.0-omni/1080p",
+        name: ["Kling", "3.0 Omni", "1080p"],
+        durations: kling_3,
+        fixed: kling_3_settings,
+        ends_on_frame: true,
+        route: "omni-video",
+        references: OMNI_REFERENCES,
     },
 ];
 
@@ -135,7 +186,7 @@ pub fn models() -> Vec<ClipModel> {
     CATALOG
         .iter()
         .map(|spec| ClipModel {
-            references: None,
+            references: spec.references,
             id: ClipModelRef::new(Provider::Kling, spec.id).expect("catalog models are valid"),
             name: bardo_domain::ModelName::new(spec.name[0], spec.name[1], spec.name[2]),
             durations: (spec.durations)(),
@@ -167,7 +218,18 @@ fn task_body(request: &ClipRequest) -> Option<Value> {
     if request.last.is_some() && !spec.ends_on_frame {
         return None;
     }
-    let prompt: String = request.prompt.chars().take(MAX_PROMPT_CHARS).collect();
+    let references = &request.references;
+    if !references.is_empty() {
+        let limits = spec.references?;
+        let frames = 1 + usize::from(request.last.is_some());
+        if references.len() + frames > usize::from(limits.images) {
+            return None;
+        }
+    }
+    let prompt: String = with_reference_ids(&request.prompt, references.len())
+        .chars()
+        .take(MAX_PROMPT_CHARS)
+        .collect();
     let inline = |bytes: &[u8]| base64::engine::general_purpose::STANDARD.encode(bytes);
     let mut settings: Map<String, Value> = (spec.fixed)().as_object().cloned().unwrap_or_default();
     settings.insert("resolution".into(), json!(resolution));
@@ -179,10 +241,40 @@ fn task_body(request: &ClipRequest) -> Option<Value> {
     if let Some(last) = &request.last {
         contents.push(json!({ "type": "last_frame", "url": inline(&last.frame.bytes) }));
     }
+    for (number, reference) in references.iter().enumerate() {
+        // A picture that can no longer be read is never replaced by
+        // another: the request is not sent.
+        let picture = reference.picture.as_ref()?;
+        contents.push(json!({
+            "type": "refer_image",
+            "url": inline(&picture.bytes),
+            "id": reference_id(number + 1),
+        }));
+    }
     Some(json!({
         "contents": contents,
         "settings": settings,
     }))
+}
+
+/// The id the `n`th reference picture goes by: what the prompt names it
+/// with, as `@image_1` (Kling's API reference, Omni video).
+fn reference_id(n: usize) -> String {
+    format!("image_{n}")
+}
+
+/// The clip's prompt with each of its first `count` references named by
+/// its id: "Reference 2, Ana:" becomes "Reference 2 (@image_2), Ana:", so
+/// Kling ties each picture to its line (#619). Every other prompt is left
+/// as it is.
+pub fn with_reference_ids(prompt: &str, count: usize) -> String {
+    let mut prompt = prompt.to_owned();
+    for n in (1..=count).rev() {
+        let line = format!("\nReference {n}, ");
+        let named = format!("\nReference {n} (@{}), ", reference_id(n));
+        prompt = prompt.replacen(&line, &named, 1);
+    }
+    prompt
 }
 
 /// The custom task id of a submission: the same submission of the same
@@ -223,11 +315,11 @@ pub fn submit_request(
     request: &ClipRequest,
     submission: &str,
 ) -> Option<HttpRequest> {
-    let (_, model, _) = spec(&request.model)?;
+    let (spec, model, _) = spec(&request.model)?;
     let body = clip_body(request, submission)?;
     Some(auth(
         HttpRequest::post_json(
-            format!("{API_URL}/image-to-video/{model}"),
+            format!("{API_URL}/{}/{model}", spec.route),
             body.to_string(),
         ),
         key,
@@ -499,6 +591,16 @@ impl<T: Transport> ClipGenerator for KlingClips<T> {
         submission: &str,
     ) -> Result<ClipSubmission, ProviderFailure> {
         let not_offered = || match spec(&request.model) {
+            Some((spec, _, _)) if !request.references.is_empty() => ProviderFailure::new(
+                ProviderFailureKind::NotAllowed,
+                match spec.references {
+                    None => format!("{} takes no reference pictures", request.model),
+                    Some(_) if request.references.iter().any(|r| r.picture.is_none()) => {
+                        "a reference picture could not be read".to_owned()
+                    }
+                    Some(_) => format!("{} takes fewer reference pictures", request.model),
+                },
+            ),
             Some(_) => bardo_domain::no_last_frame(&request.model),
             None => ProviderFailure::new(
                 ProviderFailureKind::NotAllowed,

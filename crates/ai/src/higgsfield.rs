@@ -22,9 +22,9 @@ use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, ClipDurations, ClipGenerator, ClipHandle, ClipImage, ClipModel, ClipModelRef,
-    ClipRequest, ClipStatus, ClipSubmission, GeneratedClip, Money, Provider, ProviderFailure,
-    ProviderFailureKind, StagedFile, StagedImage, TakeDone, TakeGenerator, TakeInput, TakeMode,
-    TakeModel, TakeRequest, TakeStatus, TakeTier,
+    ClipReferenceLimits, ClipRequest, ClipStatus, ClipSubmission, GeneratedClip, Money, Provider,
+    ProviderFailure, ProviderFailureKind, StagedFile, StagedImage, TakeDone, TakeGenerator,
+    TakeInput, TakeMode, TakeModel, TakeRequest, TakeStatus, TakeTier,
 };
 use serde_json::{Map, Value, json};
 
@@ -57,7 +57,16 @@ struct Spec {
     /// The field that takes the frame the clip ends on, for a model that
     /// takes one (Higgsfield's model pages, checked on 2026-11-28).
     last_frame: Option<&'static str>,
+    /// The field that takes the first frame: `image_url` on the
+    /// image-to-video models.
+    first_frame: &'static str,
+    /// The field that takes reference pictures and how many, for a model
+    /// whose page documents them (#619).
+    references: Option<(&'static str, ClipReferenceLimits)>,
 }
+
+/// How a model of the catalog takes nothing beside its frames.
+const NO_REFERENCES: Option<(&'static str, ClipReferenceLimits)> = None;
 
 const CATALOG: &[Spec] = &[
     Spec {
@@ -66,6 +75,8 @@ const CATALOG: &[Spec] = &[
         durations: || ClipDurations::Range { min: 3, max: 15 },
         fixed: || json!({ "sound": "off" }),
         last_frame: Some("last_image_url"),
+        first_frame: "image_url",
+        references: NO_REFERENCES,
     },
     Spec {
         model: "kling-video/v2.6/pro/image-to-video",
@@ -73,6 +84,8 @@ const CATALOG: &[Spec] = &[
         durations: || ClipDurations::Choices(vec![5, 10]),
         fixed: || json!({ "sound": "off", "aspect_ratio": "16:9" }),
         last_frame: None,
+        first_frame: "image_url",
+        references: NO_REFERENCES,
     },
     Spec {
         model: "kling-video/v2.5-turbo/standard/image-to-video",
@@ -80,6 +93,8 @@ const CATALOG: &[Spec] = &[
         durations: || ClipDurations::Choices(vec![5, 10]),
         fixed: || json!({}),
         last_frame: None,
+        first_frame: "image_url",
+        references: NO_REFERENCES,
     },
     Spec {
         model: "bytedance/seedance-2.0/image-to-video",
@@ -87,6 +102,8 @@ const CATALOG: &[Spec] = &[
         durations: || ClipDurations::Range { min: 4, max: 15 },
         fixed: || json!({ "resolution": "1080p", "generate_audio": false }),
         last_frame: Some("end_image_url"),
+        first_frame: "image_url",
+        references: NO_REFERENCES,
     },
     Spec {
         model: "wan/v2.6/image-to-video",
@@ -94,6 +111,8 @@ const CATALOG: &[Spec] = &[
         durations: || ClipDurations::Choices(vec![5, 10, 15]),
         fixed: || json!({ "resolution": "1080p" }),
         last_frame: None,
+        first_frame: "image_url",
+        references: NO_REFERENCES,
     },
     Spec {
         model: "minimax/h3/image-to-video",
@@ -101,6 +120,8 @@ const CATALOG: &[Spec] = &[
         durations: || ClipDurations::Range { min: 5, max: 15 },
         fixed: || json!({}),
         last_frame: Some("end_image_url"),
+        first_frame: "image_url",
+        references: NO_REFERENCES,
     },
     Spec {
         model: "minimax/hailuo-2.3/standard/image-to-video",
@@ -108,6 +129,38 @@ const CATALOG: &[Spec] = &[
         durations: || ClipDurations::Choices(vec![6, 10]),
         fixed: || json!({}),
         last_frame: None,
+        first_frame: "image_url",
+        references: NO_REFERENCES,
+    },
+    // Kling O3 Image Reference (#619): a first frame, a last frame and
+    // reference pictures (`image_urls`) beside them, read on
+    // dash.higgsfield.ai's model page on 2026-12-17. The page documents no
+    // count, so the limit is Kling's own for its 3.0 Omni model (Kling's
+    // API reference, the same day): seven pictures with no reference
+    // video, the frames counted among them. The model's own reference
+    // ids (@image_1 …) follow `image_urls`; the prompt names the pictures
+    // in that order. Standard mode is 720p, without sound.
+    Spec {
+        model: "kling-video/o3/image-reference",
+        name: ["Kling", "O3", "Reference"],
+        durations: || ClipDurations::Range { min: 3, max: 15 },
+        fixed: || {
+            json!({
+                "mode": "std",
+                "sound": "off",
+                "shot_type": "customize",
+                "multi_shots": false,
+            })
+        },
+        last_frame: Some("last_frame_url"),
+        first_frame: "first_frame_url",
+        references: Some((
+            "image_urls",
+            ClipReferenceLimits {
+                images: 7,
+                with_frames: true,
+            },
+        )),
     },
 ];
 
@@ -116,7 +169,7 @@ pub fn models() -> Vec<ClipModel> {
     CATALOG
         .iter()
         .map(|spec| ClipModel {
-            references: None,
+            references: spec.references.map(|(_, limits)| limits),
             id: ClipModelRef::new(Provider::Higgsfield, spec.model)
                 .expect("catalog models are valid"),
             name: bardo_domain::ModelName::new(spec.name[0], spec.name[1], spec.name[2]),
@@ -311,7 +364,8 @@ pub fn clip_body(request: &ClipRequest) -> Result<Value, ProviderFailure> {
     let mut body: Map<String, Value> = fixed.as_object().cloned().unwrap_or_default();
     let prompt: String = request.prompt.chars().take(MAX_PROMPT_CHARS).collect();
     body.insert("prompt".into(), json!(prompt));
-    body.insert("image_url".into(), json!(request.image.0));
+    let first_frame = spec.map_or("image_url", |spec| spec.first_frame);
+    body.insert(first_frame.into(), json!(request.image.0));
     body.insert("duration".into(), json!(request.seconds));
     if let Some(last) = &request.last {
         let field = spec
@@ -319,11 +373,35 @@ pub fn clip_body(request: &ClipRequest) -> Result<Value, ProviderFailure> {
             .ok_or_else(|| bardo_domain::no_last_frame(&request.model))?;
         body.insert(field.into(), json!(last.image.0));
     }
+    if !request.references.is_empty() {
+        let (field, limits) = spec
+            .and_then(|spec| spec.references)
+            .ok_or_else(|| no_references(&request.model, "takes no reference pictures"))?;
+        let frames = 1 + usize::from(request.last.is_some());
+        if request.references.len() + frames > usize::from(limits.images) {
+            return Err(no_references(
+                &request.model,
+                "takes fewer reference pictures",
+            ));
+        }
+        let pictures: Vec<&str> = request
+            .references
+            .iter()
+            .map(|reference| reference.image.0.as_str())
+            .collect();
+        body.insert(field.into(), json!(pictures));
+    }
     // Models that take a frame shape get the first frame's.
     if body.contains_key("aspect_ratio") {
         body.insert("aspect_ratio".into(), json!(request.aspect.code()));
     }
     Ok(Value::Object(body))
+}
+
+/// Why a request with references goes nowhere: the model takes none, or
+/// fewer. Nothing was sent or priced.
+fn no_references(model: &str, why: &str) -> ProviderFailure {
+    ProviderFailure::new(ProviderFailureKind::NotAllowed, format!("{model} {why}"))
 }
 
 /// The request that starts the clip. `submission` is the idempotency key.
