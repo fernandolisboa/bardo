@@ -24,7 +24,7 @@ use bardo_domain::{
     TextGenerator, TextImage, TextModel, TextRequest, VideoProjectId, guide_check_task,
     guide_retry_task, guide_shape, json_object, renderer_draws,
 };
-use bardo_media::motion_guide::GuideDevice;
+use bardo_media::motion_guide::{GuideDevice, sheet_size};
 use serde::{Deserialize, Serialize};
 
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
@@ -80,9 +80,22 @@ pub struct SceneGuideView {
     /// Where the guide's MP4 and contact sheet are, to play and show them.
     pub file: Option<PathBuf>,
     pub sheet: Option<PathBuf>,
+    /// The contact sheet's width and height, known from the guide's shape
+    /// and shots: its place on screen is held at this shape, never at the
+    /// file's own height.
+    pub sheet_size: Option<(u32, u32)>,
     /// The guide's shots, each with whether it can replace its part of
     /// the scene's clip on its own and what that costs (#645).
     pub shots: Vec<ShotFixView>,
+}
+
+/// The size of a saved guide's contact sheet, from its shape and shots.
+fn sheet_size_of(guide: &SceneGuide) -> Option<(u32, u32)> {
+    let shape = FrameShape::ALL
+        .into_iter()
+        .find(|shape| shape.code() == guide.shape)?;
+    let shots = MotionGuide::parse(&guide.guide).ok()?.shot_starts().len();
+    Some(sheet_size(shape.size(), u32::try_from(shots).ok()?))
 }
 
 /// One shot of a scene's guide, fixed on its own (#645).
@@ -649,6 +662,7 @@ impl Bardo {
             offer: self.guide_offer(&video, &plan, &clips, index)?,
             file: guide.as_ref().map(|guide| path(&guide.file)),
             sheet: guide.as_ref().map(|guide| path(&guide.sheet)),
+            sheet_size: guide.as_ref().and_then(sheet_size_of),
             guide,
             job: self.scene_guide_jobs(project, index).pop(),
             shots: self.shot_fix_views(&plan, &clips, index)?,
@@ -675,6 +689,7 @@ impl Bardo {
                     offer: self.guide_offer(&video, &plan, &clips, index)?,
                     file: guide.as_ref().map(|guide| path(&guide.file)),
                     sheet: guide.as_ref().map(|guide| path(&guide.sheet)),
+                    sheet_size: guide.as_ref().and_then(sheet_size_of),
                     guide,
                     job: self.scene_guide_jobs(project, index).pop(),
                     shots: self.shot_fix_views(&plan, &clips, index)?,
@@ -950,6 +965,11 @@ mod tests {
         assert!(saved.guide.contains("50"), "the check's fix was drawn");
         assert!(h.files.exists(project.id, &saved.file));
         assert!(h.files.exists(project.id, &saved.sheet));
+        // The view says the sheet's size, so its place is held at the
+        // sheet's shape: the PNG's own width and height.
+        let png = h.files.read(project.id, &saved.sheet).unwrap();
+        let side = |at: usize| u32::from_be_bytes(png[at..at + 4].try_into().unwrap());
+        assert_eq!(view.sheet_size, Some((side(16), side(20))));
         assert!(
             !h.files.exists(project.id, &format!("guide-{job}-1.mp4")),
             "the first drawing went"

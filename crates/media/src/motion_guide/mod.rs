@@ -450,6 +450,16 @@ pub fn sheet_tile(size: (u32, u32)) -> (u32, u32) {
     (side(w), side(h))
 }
 
+/// The size of the whole contact sheet of a guide `size` with `shots`
+/// shots: [`sheet_tile`]s in rows of [`SHEET_COLUMNS`]. What shows a
+/// sheet reserves its place by this before the file is read.
+pub fn sheet_size(size: (u32, u32), shots: u32) -> (u32, u32) {
+    let (tw, th) = sheet_tile(size);
+    let columns = shots.clamp(1, SHEET_COLUMNS);
+    let rows = shots.max(1).div_ceil(columns);
+    (tw * columns, th * rows)
+}
+
 /// One picture of a sheet's progress: `done` of `total` pictures before
 /// it.
 struct Tile<'a> {
@@ -484,8 +494,7 @@ pub fn contact_sheet(
     let starts = guide.shot_starts();
     let shots = starts.len() as u32;
     let columns = shots.clamp(1, SHEET_COLUMNS);
-    let rows = shots.div_ceil(columns);
-    let (width, height) = (tw * columns, th * rows);
+    let (width, height) = sheet_size(size, shots);
     let mut rgb = vec![0; width as usize * height as usize * 3];
     let mut tiles = Vec::with_capacity(starts.len());
     for (k, start) in starts.into_iter().enumerate() {
