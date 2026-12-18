@@ -3581,26 +3581,19 @@ impl ProjectsScreen {
             // The sheet's place is held at the sheet's own shape: a
             // picture as wide as its column and no size of its own takes
             // the file's height, which leaves bands above and below.
-            let sheet = view
-                .sheet
-                .clone()
-                .zip(view.sheet_size)
-                .map(|(path, (w, h))| {
-                    div()
+            // A guide whose size cannot be told (a shape no longer known)
+            // still shows its sheet, at the file's own size.
+            let sheet = view.sheet.clone().map(|path| {
+                let picture = img(path).object_fit(ObjectFit::Contain);
+                match view.sheet_size {
+                    Some((w, h)) => div()
                         .w_full()
                         .aspect_ratio(w as f32 / h.max(1) as f32)
                         .rounded(look(cx).tokens.radius)
                         .overflow_hidden()
-                        .child(img(path).size_full().object_fit(ObjectFit::Contain))
-                });
-            let check = (!saved.check.is_empty()).then(|| {
-                div()
-                    .text_caption()
-                    .text_color(theme.muted_foreground)
-                    .child(SharedString::from(bardo.text_with(
-                        Text::MotionGuideCheckNote,
-                        &[("note", &saved.check)],
-                    )))
+                        .child(picture.size_full()),
+                    None => div().w_full().child(picture.w_full()),
+                }
             });
             // A sentence, so a notice: it wraps in a narrow panel where a
             // chip would cut what waiting means.
