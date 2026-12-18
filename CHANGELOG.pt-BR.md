@@ -124,10 +124,24 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   padrões de um canal novo) e começa um anúncio avulso de 30 segundos em
   **Sem projeto**, na etapa Briefing, com o idioma, o país e o narrador
   do público. Depois o ângulo diz onde está o vídeo: **Abrir o vídeo**
-  ou **Aprovado · vídeo apagado**. Por enquanto um anúncio avulso fica
-  em **Sem projeto** (Mover para um projeto recusa ele). Duplicar,
-  trazer para um projeto, compartilhar ou empacotar um produto deixa os
-  públicos dele para trás.
+  ou **Aprovado · vídeo apagado**. Duplicar, trazer para um projeto ou
+  compartilhar um produto deixa os públicos dele para trás.
+- **Anúncios avulsos até os arquivos, e para dentro de um projeto**
+  (#693): com **Sem projeto** aberto, Vídeos tem **Novo anúncio…** ao
+  lado de Novo vídeo avulso: ele lista os produtos globais prontos para
+  um anúncio e abre o escolhido na aba Ângulos de anúncio, no primeiro
+  público ou em Novo público…. Um anúncio avulso passa por todas as
+  etapas de anúncio, do roteiro do anúncio e da verificação das
+  afirmações até o cartão final, e exporta uma pasta para cada rede com
+  o lembrete de divulgação de cada uma, depois da revisão do anúncio,
+  além das exportações para posicionamentos. **Mover para um projeto**
+  agora aceita um anúncio avulso e mantém ele como anúncio, com briefing,
+  afirmações e ângulo; o ângulo fica no público como **Movido para
+  Projeto › Canal**, e avisa enquanto esse projeto está arquivado. Um
+  pacote de projeto, e o que o Bardo guarda de um projeto excluído, leva
+  o ângulo e o público de cada anúncio avulso movido, então o vídeo
+  continua anúncio em outro computador; lá o público aparece só para
+  leitura no produto, que virou do projeto.
 - **O arquivo de configurações leva a ficha de cada produto** (#314):
   junto com o briefing vão o texto da ficha, cada afirmação com a fonte e
   a situação dela, e as páginas lidas. Um produto que o arquivo adiciona

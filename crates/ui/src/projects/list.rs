@@ -242,10 +242,11 @@ impl ProjectsScreen {
 
     /// The header over the list: the screen's title, what the list is in
     /// its help, *Show archived* behind the *more* menu and, with no
-    /// project open, *New loose video*.
+    /// project open, *New loose video* and *New ad…*.
     fn list_header(&self, cx: &mut Context<Self>) -> Header {
         let archived_item = self.archived_item(cx);
         let new_loose = self.new_loose_action(cx);
+        let new_ad = self.new_ad_action(cx);
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Videos, cx);
         if self.loose {
@@ -259,6 +260,7 @@ impl ProjectsScreen {
             items: vec![archived_item],
         });
         header.actions.extend(new_loose);
+        header.actions.extend(new_ad);
         header
     }
 

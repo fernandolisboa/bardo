@@ -319,6 +319,7 @@ impl AnglesSection {
         &self,
         audience: &LooseAudience,
         held: bool,
+        read_only: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
@@ -334,29 +335,32 @@ impl AnglesSection {
         );
         let id = audience.id;
         let edited = audience.clone();
-        let line = h_flex()
-            .flex_wrap()
-            .gap_2()
-            .items_center()
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .text_caption()
-                    .text_color(cx.theme().muted_foreground)
-                    .child(SharedString::from(summary)),
-            )
-            .child(
-                kit::button(
-                    "edit-loose-audience",
-                    tr(bardo, Text::LooseAudienceEdit),
-                    kit::Rank::Quiet,
+        let line = h_flex().flex_wrap().gap_2().items_center().child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .text_caption()
+                .text_color(cx.theme().muted_foreground)
+                .child(SharedString::from(summary)),
+        );
+        // A carried audience is history for its video: it cannot change,
+        // and goes once that video is gone (Delete says why otherwise).
+        let line = line
+            .when(!read_only, |line| {
+                line.child(
+                    kit::button(
+                        "edit-loose-audience",
+                        tr(bardo, Text::LooseAudienceEdit),
+                        kit::Rank::Quiet,
+                    )
+                    .disabled(held)
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
+                            this.open_audience_form(Some(&edited), window, cx)
+                        },
+                    )),
                 )
-                .disabled(held)
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.open_audience_form(Some(&edited), window, cx)
-                })),
-            )
+            })
             .child(
                 kit::button(
                     "delete-loose-audience",

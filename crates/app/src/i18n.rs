@@ -155,7 +155,6 @@ pub enum Text {
     LooseMoveBusy,
     LooseMoveArchived,
     LooseMoveVideoArchived,
-    LooseMoveAd,
     DeleteVideoNoIdeaHint,
     ChannelNeedsProject,
     LooseSwitcherRow,
@@ -165,6 +164,12 @@ pub enum Text {
     LooseTitle,
     LooseHint,
     LooseNew,
+    LooseNewAd,
+    LooseNewAdTitle,
+    LooseNewAdHint,
+    LooseNewAdNone,
+    LooseNewAdUnreadable,
+    LooseNewAdPick,
     LooseFormTitle,
     LooseFormHint,
     LooseIdeaTitle,
@@ -4140,6 +4145,8 @@ pub enum Text {
     AdAnglesFor,
     AdAnglesForHint,
     AdAnglesNoProject,
+    AdAnglesCarried,
+    AdAnglesReadOnly,
     AdAnglesEmptyAudience,
     LooseAudienceNew,
     LooseAudienceNewTitle,
@@ -4167,6 +4174,7 @@ pub enum Text {
     AdAngleOpenVideo,
     AdAngleVideoDeleted,
     AdAngleMovedTo,
+    AdAngleMovedToArchived,
     AdAngleLooseStarted,
     LooseAudienceFieldError(LooseAudienceFieldError),
     /// Marks an ad project in the list of projects.
@@ -6112,7 +6120,6 @@ impl Text {
             Text::LooseMoveBusy => "loose.move_busy",
             Text::LooseMoveArchived => "loose.move_archived",
             Text::LooseMoveVideoArchived => "loose.move_video_archived",
-            Text::LooseMoveAd => "loose.move_ad",
             Text::ChannelNeedsProject => "channel.error.needs_project",
             Text::LooseSwitcherRow => "loose.switcher_row",
             Text::LooseCountNone => "loose.count_none",
@@ -6121,6 +6128,12 @@ impl Text {
             Text::LooseTitle => "loose.title",
             Text::LooseHint => "loose.hint",
             Text::LooseNew => "loose.new",
+            Text::LooseNewAd => "loose.new_ad",
+            Text::LooseNewAdTitle => "loose.new_ad_title",
+            Text::LooseNewAdHint => "loose.new_ad_hint",
+            Text::LooseNewAdNone => "loose.new_ad_none",
+            Text::LooseNewAdUnreadable => "loose.new_ad_unreadable",
+            Text::LooseNewAdPick => "loose.new_ad_pick",
             Text::LooseFormTitle => "loose.form_title",
             Text::LooseFormHint => "loose.form_hint",
             Text::LooseIdeaTitle => "loose.idea_title",
@@ -10369,6 +10382,8 @@ impl Text {
             Text::AdAnglesFor => "ad_angles.for",
             Text::AdAnglesForHint => "ad_angles.for_hint",
             Text::AdAnglesNoProject => "ad_angles.no_project",
+            Text::AdAnglesCarried => "ad_angles.carried",
+            Text::AdAnglesReadOnly => "ad_angles.read_only",
             Text::AdAnglesEmptyAudience => "ad_angles.empty_audience",
             Text::LooseAudienceNew => "loose_audience.new",
             Text::LooseAudienceNewTitle => "loose_audience.new_title",
@@ -10396,6 +10411,7 @@ impl Text {
             Text::AdAngleOpenVideo => "ad_angle.open_video",
             Text::AdAngleVideoDeleted => "ad_angle.video_deleted",
             Text::AdAngleMovedTo => "ad_angle.moved_to",
+            Text::AdAngleMovedToArchived => "ad_angle.moved_to_archived",
             Text::AdAngleLooseStarted => "ad_angle.loose_started",
             Text::LooseAudienceFieldError(error) => match error {
                 LooseAudienceFieldError::NameRequired => "loose_audience.error.name_required",
@@ -11270,7 +11286,6 @@ mod tests {
             Text::LooseMoveBusy,
             Text::LooseMoveArchived,
             Text::LooseMoveVideoArchived,
-            Text::LooseMoveAd,
             Text::DeleteVideoNoIdeaHint,
             Text::ChannelNeedsProject,
             Text::LooseSwitcherRow,
@@ -11280,6 +11295,12 @@ mod tests {
             Text::LooseTitle,
             Text::LooseHint,
             Text::LooseNew,
+            Text::LooseNewAd,
+            Text::LooseNewAdTitle,
+            Text::LooseNewAdHint,
+            Text::LooseNewAdNone,
+            Text::LooseNewAdUnreadable,
+            Text::LooseNewAdPick,
             Text::LooseFormTitle,
             Text::LooseFormHint,
             Text::LooseIdeaTitle,
@@ -14110,6 +14131,8 @@ mod tests {
         texts.push(Text::AdAnglesFor);
         texts.push(Text::AdAnglesForHint);
         texts.push(Text::AdAnglesNoProject);
+        texts.push(Text::AdAnglesCarried);
+        texts.push(Text::AdAnglesReadOnly);
         texts.push(Text::AdAnglesEmptyAudience);
         texts.push(Text::LooseAudienceNew);
         texts.push(Text::LooseAudienceNewTitle);
@@ -14137,6 +14160,7 @@ mod tests {
         texts.push(Text::AdAngleOpenVideo);
         texts.push(Text::AdAngleVideoDeleted);
         texts.push(Text::AdAngleMovedTo);
+        texts.push(Text::AdAngleMovedToArchived);
         texts.push(Text::AdAngleLooseStarted);
         texts.extend(LooseAudienceFieldError::ALL.map(Text::LooseAudienceFieldError));
         texts.push(Text::AdAnglesTitle);

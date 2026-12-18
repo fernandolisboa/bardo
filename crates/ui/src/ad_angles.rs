@@ -200,6 +200,22 @@ impl AnglesSection {
         cx.notify();
     }
 
+    /// Shows `product`'s angles for its first audience, or opens the new
+    /// audience form when it has none (*New ad…* on Videos, ADR-0064).
+    pub fn show_new_ad(&mut self, product: ProductId, window: &mut Window, cx: &mut Context<Self>) {
+        self.show(Some(product), cx);
+        let first = self
+            .view
+            .as_ref()
+            .filter(|view| view.audiences_offered)
+            .map(|view| view.audiences.first().map(|audience| audience.id));
+        match first {
+            Some(Some(audience)) => self.pick_target(AngleTarget::Audience(audience), cx),
+            Some(None) => self.open_audience_form(None, window, cx),
+            None => {}
+        }
+    }
+
     fn typed(&mut self, event: &InputEvent, cx: &mut Context<Self>) {
         if matches!(event, InputEvent::Change)
             && let Some(editing) = self.editing.as_mut()
@@ -512,7 +528,7 @@ impl AnglesSection {
         running: bool,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        if view.channels.is_empty() && !view.audiences_offered {
+        if view.channels.is_empty() && view.audiences.is_empty() && !view.audiences_offered {
             return None;
         }
         let bardo = self.bardo.read(cx);
@@ -534,7 +550,10 @@ impl AnglesSection {
                     cx.listener(move |this, _: &ClickEvent, _, cx| this.pick_target(target, cx)),
                 )
             }));
-        let audiences = view.audiences_offered.then(|| {
+        // A project's own product lists only the audiences a package
+        // carried, read only, and takes no new one (ADR-0064).
+        let offered = view.audiences_offered;
+        let audiences = (offered || !view.audiences.is_empty()).then(|| {
             let buttons =
                 h_flex()
                     .flex_wrap()
@@ -552,26 +571,35 @@ impl AnglesSection {
                             move |this, _: &ClickEvent, _, cx| this.pick_target(target, cx),
                         ))
                     }))
-                    .child(
-                        kit::button(
-                            "new-loose-audience",
-                            tr(bardo, Text::LooseAudienceNew),
-                            kit::Rank::Quiet,
+                    .when(offered, |buttons| {
+                        buttons.child(
+                            kit::button(
+                                "new-loose-audience",
+                                tr(bardo, Text::LooseAudienceNew),
+                                kit::Rank::Quiet,
+                            )
+                            .disabled(running || self.audience_form.is_some())
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| {
+                                    this.open_audience_form(None, window, cx)
+                                },
+                            )),
                         )
-                        .disabled(running || self.audience_form.is_some())
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| {
-                                this.open_audience_form(None, window, cx)
-                            },
-                        )),
-                    );
+                    });
             v_flex()
                 .gap_1()
                 .child(
                     div()
                         .text_caption()
                         .text_color(theme.muted_foreground)
-                        .child(tr(bardo, Text::AdAnglesNoProject)),
+                        .child(tr(
+                            bardo,
+                            if offered {
+                                Text::AdAnglesNoProject
+                            } else {
+                                Text::AdAnglesCarried
+                            },
+                        )),
                 )
                 .child(buttons)
         });
@@ -583,7 +611,7 @@ impl AnglesSection {
         };
         let line = shown
             .cloned()
-            .map(|audience| self.render_audience_line(&audience, running, cx));
+            .map(|audience| self.render_audience_line(&audience, running, view.read_only, cx));
         let bardo = self.bardo.read(cx);
         let picker = v_flex()
             .gap_2()
@@ -678,6 +706,24 @@ impl AnglesSection {
                 }),
             )
         });
+        if view.read_only {
+            return kit::card(cx)
+                .p_4()
+                .gap_3()
+                .child(kit::section_heading(tr(bardo, Text::AdAnglesProposeTitle)))
+                .children(picker)
+                .child(kit::notice(
+                    Tone::Info,
+                    tr(bardo, Text::AdAnglesReadOnly),
+                    cx,
+                ))
+                .children(
+                    self.error
+                        .filter(|_| !on_card)
+                        .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                )
+                .into_any_element();
+        }
         kit::card(cx)
             .p_4()
             .gap_3()
@@ -990,14 +1036,22 @@ impl AnglesSection {
             .as_ref()
             .filter(|form| form.angle == angle.id);
         let actions: AnyElement = if approved {
+            let archived = matches!(row.video, Some(AngleVideo::Moved { archived: true, .. }));
             let moved = match &row.video {
-                Some(AngleVideo::Moved { place, .. }) => Some(
+                Some(AngleVideo::Moved {
+                    place, archived, ..
+                }) => Some(
                     div()
                         .text_caption()
                         .text_color(theme.muted_foreground)
-                        .child(SharedString::from(
-                            bardo.text_with(Text::AdAngleMovedTo, &[("place", place)]),
-                        )),
+                        .child(SharedString::from(bardo.text_with(
+                            if *archived {
+                                Text::AdAngleMovedToArchived
+                            } else {
+                                Text::AdAngleMovedTo
+                            },
+                            &[("place", place)],
+                        ))),
                 ),
                 _ => None,
             };
@@ -1015,6 +1069,8 @@ impl AnglesSection {
                         tr(bardo, label),
                         kit::Rank::Secondary,
                     )
+                    // An archived project opens from *Archived projects*.
+                    .disabled(archived)
                     .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
                         cx.emit(OpenProject {
                             video: open.video,
@@ -1024,6 +1080,9 @@ impl AnglesSection {
                 }))
                 .children(moved)
                 .into_any_element()
+        } else if view.read_only {
+            // A carried audience's angle is history: nothing to change.
+            div().into_any_element()
         } else if let Some(form) = approving {
             self.render_approve_form(form, cx)
         } else {

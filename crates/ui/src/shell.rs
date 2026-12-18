@@ -43,7 +43,7 @@ use crate::performance::{OpenRetention, PerformanceScreen};
 use crate::personas::PersonasScreen;
 use crate::products::ProductsScreen;
 use crate::project_switcher::{ProjectSwitched, ProjectSwitcher};
-use crate::projects::{OpenEditor, ProjectsScreen};
+use crate::projects::{NewAd, OpenEditor, ProjectsScreen};
 use crate::research::ResearchScreen;
 use crate::settings::SettingsScreen;
 use crate::styles::StylesScreen;
@@ -359,6 +359,14 @@ impl Shell {
                     this.open_retention(event, window, cx);
                 },
             ),
+            // *New ad…* on Videos with no project open (ADR-0064).
+            cx.subscribe_in(&projects, window, |this, _, event: &NewAd, window, cx| {
+                this.library_tab = LibraryTab::Products;
+                this.pick(Destination::Library, window, cx);
+                this.global_products.update(cx, |products, cx| {
+                    products.show_ad_angles(event.0, window, cx)
+                });
+            }),
             // An ad angle's project, asked for on Products.
             cx.subscribe_in(
                 &products,

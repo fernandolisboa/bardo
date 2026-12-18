@@ -1197,7 +1197,9 @@ mod tests {
     use super::*;
     use crate::BudgetConsent;
     use crate::ad_angles::testing::TYPESAFE_KEY;
-    use crate::ad_scenes::ad_tests::{A_SCREEN_AND_A_PHOTO, answer, narrated_ad, plan_with};
+    use crate::ad_scenes::ad_tests::{
+        A_SCREEN_AND_A_PHOTO, answer, narrated_ad, narrated_loose_ad, plan_with,
+    };
     use crate::export::tests::add_account;
     use crate::scenes::tests::{Harness, done, wait_done};
 
@@ -1362,6 +1364,132 @@ mod tests {
     fn size_of(h: &Harness, project: &VideoProject, file: &str) -> (u32, u32) {
         let bytes = h.files.read(project.id, file).unwrap();
         image_dimensions(&bytes).unwrap()
+    }
+
+    /// A loose ad (ADR-0064) goes through every ad stage: its script and
+    /// claims check, a plan with a product shot, a product in use and the
+    /// end card, the product check, the render, its post texts and their
+    /// check, an export for every network with the reminders and the ad
+    /// review, and the placement exports. It never uploads.
+    #[test]
+    fn a_loose_ad_goes_from_its_brief_to_files_for_every_network_and_placement() {
+        let h = Harness::new();
+        let exports: Arc<NotedExports> = Arc::default();
+        let mut app = h.start_with_exports(Arc::clone(&exports) as _);
+        app.save_provider_key(bardo_domain::Provider::TypeSafe, TYPESAFE_KEY)
+            .unwrap();
+        let (_, project, _) = narrated_loose_ad(&h, &app, &A_SCREEN_AND_A_PHOTO);
+        assert_eq!(
+            app.script(project.id).unwrap().template.body.kind(),
+            bardo_domain::TemplateKind::AdScript
+        );
+        // The script was checked against the brief's claims.
+        assert!(!h.text.check_requests().is_empty());
+        let plan = plan_with(
+            &h,
+            &app,
+            &project,
+            answer([
+                ("drawn", -1),
+                ("product_shot", 1),
+                ("product_in_use", 0),
+                ("end_card", 0),
+            ]),
+        );
+        assert_eq!(plan.scenes().len(), 4);
+        done(
+            &app,
+            app.generate_scene_images(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        // The product in use is checked by eye before the render.
+        app.check_product_picture(project.id, 2).unwrap();
+        app.open_editor(project.id).unwrap();
+        crate::render::tests::render_all(&app, project.id);
+        // A post for every network, and the texts for an ad manager.
+        let posts: Vec<_> = Network::ALL
+            .iter()
+            .map(|network| {
+                serde_json::json!({
+                    "network": network.code(),
+                    "title": "The notebook that refills",
+                    "description": "This one refills. Get yours at example.com/notebook.",
+                    "tags": ["notebook"]
+                })
+            })
+            .collect();
+        h.answer(
+            serde_json::json!({
+                "posts": posts,
+                "ad": {
+                    "primary_text": "Tired of buying notebooks? This one refills.",
+                    "headline": "The notebook that refills"
+                }
+            })
+            .to_string(),
+        );
+        // A sensitive claim used: an item to acknowledge.
+        h.text
+            .check_with(&[(2, "This one refills", 1), (6, "Lasts 3 school years", 3)]);
+        done(
+            &app,
+            app.generate_metadata(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+
+        // Files for every network, each with its reminder; no upload.
+        let view = app.export_view(project.id).unwrap();
+        let networks: Vec<Network> = view.targets.iter().map(|target| target.network).collect();
+        assert_eq!(
+            networks,
+            Network::ALL.to_vec(),
+            "one file target per network"
+        );
+        assert!(view.targets.iter().all(|target| target.file_only));
+        let ad = view.ad.clone().unwrap();
+        let refused = app.start_export(&view, &networks);
+        assert!(
+            matches!(refused, Err(crate::ExportError::NotAcknowledged)),
+            "{refused:?} {:?}",
+            ad.items
+        );
+        done(
+            &app,
+            app.start_ad_export(&view, &networks, &ad.keys()).unwrap(),
+        );
+        for network in networks {
+            let text = String::from_utf8(
+                exports
+                    .inner
+                    .read(&view.package, network, bardo_domain::METADATA_FILE)
+                    .unwrap(),
+            )
+            .unwrap();
+            assert!(text.contains("Commercial disclosure"), "{network}: {text}");
+            assert!(
+                text.contains("Before posting this ad, keep in mind:"),
+                "{network}"
+            );
+        }
+        assert!(app.upload_review(project.id, Network::YouTube).is_err());
+
+        // The placement exports, every shape.
+        let review = review(&app, &project);
+        let all = FrameShape::for_ads(review.cut);
+        done(
+            &app,
+            app.start_placement_export(&review, &all, &review.publishing.keys())
+                .unwrap(),
+        );
+        for shape in all {
+            assert!(
+                exports
+                    .inner
+                    .read_ad(&review.package, shape, AD_FILE)
+                    .is_some(),
+                "{shape}"
+            );
+        }
     }
 
     #[test]

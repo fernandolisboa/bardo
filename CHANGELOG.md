@@ -119,9 +119,22 @@ Bardo uses YouTube.
   starts a 30-second loose ad under **No project** at its Brief stage,
   with the audience's language, country and narrator. The angle then
   says where its video is: **Open the video**, or **Approved · video
-  deleted**. For now a loose ad stays under **No project** (Move to a
-  project refuses it). Duplicating, bringing into a project,
-  sharing or packaging a product leaves its audiences behind.
+  deleted**. Duplicating, bringing into a project or sharing a product
+  leaves its audiences behind.
+- **Loose ads all the way to their files, and into a project** (#693):
+  with **No project** open, Videos has **New ad…** beside New loose
+  video: it lists the global products ready for an ad and opens the one
+  you pick on its Ad angles tab, on its first audience or on New
+  audience…. A loose ad goes through every ad stage, from the ad script
+  and its claims check to the end card, and exports a folder for every
+  network with each network's disclosure reminder, after the ad review,
+  plus the placement exports. **Move to a project** now takes a loose ad
+  and keeps it an ad, with its brief, claims and angle; the angle stays
+  on its audience as **Moved to Project › Channel**, and says so while
+  that project is archived. A project package, and what Bardo keeps of a
+  deleted project, carries each moved loose ad's angle and audience, so
+  the video stays an ad on another computer; there the audience shows
+  read only on the product, which became the project's own.
 - **A settings file carries each product's sheet** (#314): with its
   brief go the sheet's text, every claim with its source and where it
   stands, and the pages read. A product the file adds arrives with its

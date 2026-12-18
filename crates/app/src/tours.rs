@@ -477,6 +477,7 @@ pub enum Control {
     SearchField,
     /// Videos, with *No project* open: *New loose video*.
     LooseNew,
+    LooseNewAd,
     /// Videos: the way from the open video to the list of videos.
     VideoList,
     /// Themes: *Write my own idea*.
@@ -922,7 +923,7 @@ pub const PROJECTS: Tour = {
     const HEADER: WhenMissing = WhenMissing::LightPart(TourAnchor::Header);
     Tour {
         id: TourId::Projects,
-        version: 10,
+        version: 11,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "switcher", control(Control::ProjectSwitcher))
