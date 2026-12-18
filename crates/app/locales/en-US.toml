@@ -5404,8 +5404,6 @@ hint = "Claude proposes angles from the claims you confirmed on the sheet, and t
 save_first = "Save the product to propose ad angles for it."
 brief_unsaved = "The brief has changes you have not saved. Angles are proposed from the saved one."
 propose_title = "Propose angles"
-channel = "For the channel"
-channel_hint = "An angle speaks to one channel's audience, in its language and style. Each channel keeps its own angles for this product."
 suggest = "Propose ad angles"
 suggest_hint = "Claude proposes {n} angles with version {version} of the Ad angles template, from the confirmed claims only. The decision engine then ranks them by hook, audience fit and clarity."
 rank = "Rank angles"
@@ -5576,11 +5574,11 @@ name = "Products tour, part 3: ad angles"
 
 [tour.products-angles.angles]
 title = "Propose ad angles"
-body = "Pick the channel the ad is for. Claude proposes five angles from the claims you confirmed, and the decision engine ranks them. The cost shows before the run starts."
+body = "Pick who the ad is for: a channel, or, for a global product, an audience you describe for a loose ad. Claude proposes five angles from the claims you confirmed, and the decision engine ranks them. The cost shows before the run starts."
 
 [tour.products-angles.review]
 title = "Approve, edit or discard"
-body = "Approving an angle starts an ad project in that channel, at its Brief stage. Editing it drops its ranking until you rank it again, and a discarded angle leaves the list."
+body = "Approving an angle starts an ad project in that channel, or a loose ad for an audience, at its Brief stage. Editing it drops its ranking until you rank it again, and a discarded angle leaves the list."
 
 [tour.products-angles.ranking]
 title = "What an angle says"
@@ -7891,4 +7889,4 @@ narrator_follow = "From the video's settings"
 narrator_hint = "A narrator of the global library, or the one the video's settings bring."
 save = "Save the audience"
 cancel = "Cancel"
-summary = "{language} speakers in {country}"
+summary = "{language} · {country}"

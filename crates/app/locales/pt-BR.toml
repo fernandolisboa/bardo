@@ -5403,8 +5403,6 @@ hint = "O Claude propõe ângulos a partir das afirmações que você confirmou 
 save_first = "Salve o produto para propor ângulos de anúncio para ele."
 brief_unsaved = "O briefing tem mudanças que você não salvou. Os ângulos são propostos a partir do que está salvo."
 propose_title = "Propor ângulos"
-channel = "Para o canal"
-channel_hint = "Um ângulo fala com o público de um canal, no idioma e no estilo dele. Cada canal guarda os próprios ângulos deste produto."
 suggest = "Propor ângulos de anúncio"
 suggest_hint = "O Claude propõe {n} ângulos com a versão {version} do template Ângulos de anúncio, só a partir das afirmações confirmadas. Depois o motor de decisão ranqueia por gancho, encaixe com o público e clareza."
 rank = "Ranquear ângulos"
@@ -5575,11 +5573,11 @@ name = "Tour de Produtos, parte 3: ângulos de anúncio"
 
 [tour.products-angles.angles]
 title = "Proponha ângulos de anúncio"
-body = "Escolha o canal do anúncio. O Claude propõe cinco ângulos a partir das afirmações que você confirmou, e o motor de decisão ranqueia. O custo aparece antes de a execução começar."
+body = "Escolha para quem é o anúncio: um canal ou, num produto global, um público que você descreve para um anúncio avulso. O Claude propõe cinco ângulos a partir das afirmações que você confirmou, e o motor de decisão ranqueia. O custo aparece antes de a execução começar."
 
 [tour.products-angles.review]
 title = "Aprove, edite ou descarte"
-body = "Aprovar um ângulo começa um projeto de anúncio naquele canal, na etapa Briefing. Editar tira o ranqueamento até você ranquear de novo, e um ângulo descartado sai da lista."
+body = "Aprovar um ângulo começa um projeto de anúncio naquele canal, ou um anúncio avulso para um público, na etapa Briefing. Editar tira o ranqueamento até você ranquear de novo, e um ângulo descartado sai da lista."
 
 [tour.products-angles.ranking]
 title = "O que um ângulo diz"
@@ -7890,4 +7888,4 @@ narrator_follow = "Das configurações do vídeo"
 narrator_hint = "Um narrador da biblioteca global, ou o que vier das configurações do vídeo."
 save = "Salvar o público"
 cancel = "Cancelar"
-summary = "Falantes de {language} em {country}"
+summary = "{language} · {country}"

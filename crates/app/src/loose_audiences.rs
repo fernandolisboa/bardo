@@ -192,7 +192,7 @@ impl Bardo {
         if self.work_busy(&Self::ad_angles_work(audience.product, target)) {
             return Ok(Some(LooseAudienceError::Busy));
         }
-        for angle in self.ads.angles(audience.product, target.into())? {
+        for angle in self.ads.angles(audience.product, target)? {
             if angle.status() == ThemeStatus::Approved && self.ads.angle_video(angle.id)?.is_some()
             {
                 return Ok(Some(LooseAudienceError::HasVideo));
@@ -288,7 +288,10 @@ pub(crate) mod tests {
         let audience = app
             .create_audience(product.id, &draft("Estudantes"))
             .unwrap();
-        assert_eq!(app.ads.audiences(product.id).unwrap(), [audience.clone()]);
+        assert_eq!(
+            app.ads.audiences(product.id).unwrap(),
+            std::slice::from_ref(&audience)
+        );
 
         let error = app
             .create_audience(product.id, &draft("  ESTUDANTES "))
@@ -418,7 +421,7 @@ pub(crate) mod tests {
         let audience = app.create_audience(product.id, &draft("Students")).unwrap();
         suggest(&h, &app, product.id, audience.id);
         let target = AngleTarget::Audience(audience.id);
-        let angles = app.ads.angles(product.id, target.into()).unwrap();
+        let angles = app.ads.angles(product.id, target).unwrap();
         assert_eq!(angles.len(), 5);
 
         // An approved angle whose video is there holds the audience.
@@ -433,12 +436,7 @@ pub(crate) mod tests {
             .run()
             .unwrap();
         app.delete_audience(audience.id).unwrap();
-        assert!(
-            app.ads
-                .angles(product.id, target.into())
-                .unwrap()
-                .is_empty()
-        );
+        assert!(app.ads.angles(product.id, target).unwrap().is_empty());
         assert_eq!(app.ads.audience(audience.id).unwrap(), None);
     }
 }

@@ -463,7 +463,7 @@ fn ad(
         let mut angle = AdAngle::suggested(
             profile,
             product.id,
-            channel.id,
+            channel.id.into(),
             idea,
             earlier,
             position as u32,

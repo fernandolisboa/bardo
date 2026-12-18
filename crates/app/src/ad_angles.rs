@@ -641,10 +641,7 @@ impl AdAngleHandler {
     ) -> Result<(), JobFailure> {
         // Recorded under the channel, or under none for a loose audience.
         let channel = target.channel();
-        let existing = self
-            .ads
-            .angles(product, target.into())
-            .map_err(unexpected)?;
+        let existing = self.ads.angles(product, target).map_err(unexpected)?;
         if existing
             .iter()
             .any(|angle| angle.suggestion_job == Some(job))
@@ -728,7 +725,7 @@ impl AdAngleHandler {
         let channel = target.channel();
         let pending: Vec<AdAngle> = self
             .ads
-            .angles(product, target.into())
+            .angles(product, target)
             .map_err(unexpected)?
             .into_iter()
             .filter(waits_for_ranking)
@@ -1024,7 +1021,7 @@ impl Bardo {
         let product: ProductId = id(&payload.product).ok()?;
         let target = payload.target().ok()?;
         let engine = DecisionEngineId::from_code_or_default(&payload.engine);
-        let angles = self.ads.angles(product, target.into()).ok()?;
+        let angles = self.ads.angles(product, target).ok()?;
         let waiting = angles
             .iter()
             .filter(|angle| waits_for_ranking(angle))
@@ -1381,7 +1378,7 @@ impl Bardo {
         };
         let target = of.target();
 
-        let all = self.ads.angles(product.id, target.into())?;
+        let all = self.ads.angles(product.id, target)?;
         let discarded = all
             .iter()
             .filter(|angle| angle.status() == ThemeStatus::Discarded)
@@ -1502,7 +1499,7 @@ impl Bardo {
         let (rendered, numbered) = self.render_angles(&template, &product, &sheet, &of)?;
         let waiting = self
             .ads
-            .angles(product.id, target.into())?
+            .angles(product.id, target)?
             .iter()
             .filter(|angle| waits_for_ranking(angle))
             .count();
@@ -1546,7 +1543,7 @@ impl Bardo {
         }
         let waiting = self
             .ads
-            .angles(product.id, target.into())?
+            .angles(product.id, target)?
             .iter()
             .filter(|angle| waits_for_ranking(angle))
             .count();
@@ -2286,7 +2283,7 @@ mod tests {
         let audience = students_in_brazil(&app, product.id);
         let view = app.ad_angles(product.id, None).unwrap();
         assert_eq!(view.target, Some(AngleTarget::Audience(audience.id)));
-        assert_eq!(view.audiences, [audience.clone()]);
+        assert_eq!(view.audiences, std::slice::from_ref(&audience));
         assert_eq!(view.missing, None);
         let job = suggest(&h, &app, product.id, audience.id);
         assert_eq!(job.state(), JobState::Done);

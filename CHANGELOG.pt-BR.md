@@ -113,6 +113,20 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
 
 ### Produtos
 
+- **Anúncios para um público que você descreve, sem canal** (#692): a
+  aba Ângulos de um produto global agora pergunta **Para** quem: os
+  canais do projeto aberto ou, em **Sem projeto**, públicos que você
+  descreve com **Novo público…** (um nome, quem são, um idioma, um país
+  e, se quiser, um narrador global). Os ângulos para um público leem o
+  que ele diz no lugar do público de um canal e rodam com as chaves e o
+  orçamento do próprio Bardo, sem projeto, mesmo com um projeto aberto.
+  Aprovar um deles pergunta de qual canal vêm as configurações (ou os
+  padrões de um canal novo) e começa um anúncio avulso de 30 segundos em
+  **Sem projeto**, na etapa Briefing, com o idioma, o país e o narrador
+  do público. Depois o ângulo diz onde está o vídeo: **Abrir o vídeo**,
+  **Movido para** um projeto ou **Aprovado · vídeo apagado**. Duplicar,
+  trazer para um projeto, compartilhar ou empacotar um produto deixa os
+  públicos dele para trás.
 - **O arquivo de configurações leva a ficha de cada produto** (#314):
   junto com o briefing vão o texto da ficha, cada afirmação com a fonte e
   a situação dela, e as páginas lidas. Um produto que o arquivo adiciona

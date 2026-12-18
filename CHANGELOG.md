@@ -108,6 +108,19 @@ Bardo uses YouTube.
 
 ### Products
 
+- **Ads for an audience you describe, without a channel** (#692): a
+  global product's Ad angles tab now asks **For** whom: the open
+  project's channels, or, under **No project**, audiences you describe
+  with **New audience…** (a name, who they are, a language, a country
+  and, if you want, a global narrator). Angles for an audience read it in
+  place of a channel's audience and run on Bardo's own keys and budget,
+  under no project, even with a project open. Approving one asks which
+  channel's settings to start from (or a new channel's defaults), then
+  starts a 30-second loose ad under **No project** at its Brief stage,
+  with the audience's language, country and narrator. The angle then
+  says where its video is: **Open the video**, **Moved to** a project, or
+  **Approved · video deleted**. Duplicating, bringing into a project,
+  sharing or packaging a product leaves its audiences behind.
 - **A settings file carries each product's sheet** (#314): with its
   brief go the sheet's text, every claim with its source and where it
   stands, and the pages read. A product the file adds arrives with its

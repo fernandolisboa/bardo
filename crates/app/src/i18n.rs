@@ -4102,8 +4102,6 @@ pub enum Text {
     AdAnglesSaveFirst,
     AdAnglesBriefUnsaved,
     AdAnglesProposeTitle,
-    AdAnglesChannel,
-    AdAnglesChannelHint,
     SuggestAdAngles,
     SuggestAdAnglesHint,
     RankAdAngles,
@@ -10410,8 +10408,6 @@ impl Text {
             Text::AdAnglesSaveFirst => "ad_angles.save_first",
             Text::AdAnglesBriefUnsaved => "ad_angles.brief_unsaved",
             Text::AdAnglesProposeTitle => "ad_angles.propose_title",
-            Text::AdAnglesChannel => "ad_angles.channel",
-            Text::AdAnglesChannelHint => "ad_angles.channel_hint",
             Text::SuggestAdAngles => "ad_angles.suggest",
             Text::SuggestAdAnglesHint => "ad_angles.suggest_hint",
             Text::RankAdAngles => "ad_angles.rank",
@@ -14146,8 +14142,6 @@ mod tests {
         texts.push(Text::AdAnglesSaveFirst);
         texts.push(Text::AdAnglesBriefUnsaved);
         texts.push(Text::AdAnglesProposeTitle);
-        texts.push(Text::AdAnglesChannel);
-        texts.push(Text::AdAnglesChannelHint);
         texts.push(Text::SuggestAdAngles);
         texts.push(Text::SuggestAdAnglesHint);
         texts.push(Text::RankAdAngles);

@@ -296,7 +296,10 @@ impl ProductsScreen {
         );
         // An angle's ad project opens on the Projects screen.
         subscriptions.push(cx.subscribe(&angles, |_, _, event: &OpenProject, cx| {
-            cx.emit(OpenProject(event.0))
+            cx.emit(OpenProject {
+                video: event.video,
+                opens: event.opens,
+            })
         }));
 
         let mut screen = Self {

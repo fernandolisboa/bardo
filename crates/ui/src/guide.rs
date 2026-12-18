@@ -287,6 +287,7 @@ pub mod refs {
     pub const PRODUCTS_CLAIMS: GuideRef = at("products", "claims");
     pub const PRODUCTS_ANGLES: GuideRef = at("products", "angles");
     pub const PRODUCTS_ANGLE_REVIEW: GuideRef = at("products", "angle-review");
+    pub const PRODUCTS_LOOSE_AUDIENCES: GuideRef = at("products", "loose-audiences");
     pub const PERSONAS_LIBRARY: GuideRef = at("personas", "library");
     pub const PERSONAS_VOICE: GuideRef = at("personas", "voice");
     pub const PERSONAS_PRESETS: GuideRef = at("personas", "presets");
@@ -386,7 +387,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 203] = [
+    pub const ALL: [GuideRef; 204] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -508,6 +509,7 @@ pub mod refs {
         PRODUCTS_CLAIMS,
         PRODUCTS_ANGLES,
         PRODUCTS_ANGLE_REVIEW,
+        PRODUCTS_LOOSE_AUDIENCES,
         PERSONAS_LIBRARY,
         PERSONAS_VOICE,
         PERSONAS_PRESETS,
