@@ -210,6 +210,11 @@ video_seconds = "0.042"
 [higgsfield."minimax/h3/"]
 video_seconds = "0.13"
 
+# Kling O3 Image Reference (#619) in standard mode with sound off, from its
+# model page (checked on 2026-12-17).
+[higgsfield."kling-video/o3/"]
+video_seconds = "0.0683"
+
 # The Higgsfield plan (ADR-0028) spends the plan's credits, not dollars:
 # each price is the model's credits per second of a 9:16 clip (from
 # Higgsfield's own estimate, checked on 2026-11-20) at US$ 0.049 a credit,
@@ -295,6 +300,16 @@ output_tokens = "7.00"
 video_seconds = "0.084"
 
 [kling."kling-3.0/1080p"]
+video_seconds = "0.112"
+
+# Kling 3.0 Omni (#619) is billed at Kling 3.0's units without a reference
+# video (0.6 a second at 720p, 0.8 at 1080p); Kling's pricing page could not
+# be read on 2026-12-17, so these are an estimate until a real clip's bill
+# confirms them.
+[kling."kling-3.0-omni/720p"]
+video_seconds = "0.084"
+
+[kling."kling-3.0-omni/1080p"]
 video_seconds = "0.112"
 
 [kling."kling-2.6/720p"]

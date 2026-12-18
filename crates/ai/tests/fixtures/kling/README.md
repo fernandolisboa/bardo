@@ -42,3 +42,9 @@ A clip that ends on a given frame (#362) adds `{"type": "last_frame"}` to
 `contents`, as the API reference shows for Kling 3.0 (any resolution) and
 for 2.6 and 2.5 Turbo (1080p only). Its answers are the same as any
 submission's, so it reuses `submit-submitted.http`.
+
+Kling 3.0 Omni (#619) submits to `POST /omni-video/kling-3.0-omni` with
+`refer_image` items in `contents` beside its frames (kling.ai/document-api:
+Omni video, read on 2026-12-17). The API reference shows the same task
+answer as image to video, so its tests reuse `submit-submitted.http`;
+re-record with a real key (a real-key check on the regression pass).

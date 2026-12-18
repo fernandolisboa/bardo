@@ -7,8 +7,9 @@ use bardo_ai::HiggsfieldClips;
 use bardo_ai::higgsfield::{API_URL, DEFAULT_MODEL};
 use bardo_ai::http::Method;
 use bardo_domain::{
-    ApiKey, AspectRatio, ClipDurations, ClipGenerator, ClipHandle, ClipImage, ClipRequest,
-    ClipStatus, ImageFormat, LastFrame, Money, Provider, ProviderFailureKind, StagedImage,
+    ApiKey, AspectRatio, ClipDurations, ClipGenerator, ClipHandle, ClipImage, ClipReference,
+    ClipReferenceJob, ClipReferenceLimits, ClipRequest, ClipStatus, ImageFormat, LastFrame, Money,
+    Provider, ProviderFailureKind, StagedImage,
 };
 use common::{Scripted, fixture, recording_sleeper};
 
@@ -434,6 +435,7 @@ fn kling_3_seedance_2_and_minimax_h3_end_on_a_given_frame() {
             DEFAULT_MODEL,
             "bytedance/seedance-2.0/image-to-video",
             "minimax/h3/image-to-video",
+            O3,
         ]
     );
 }
@@ -501,4 +503,106 @@ fn a_last_frame_to_a_model_that_takes_none_is_not_sent() {
         adapter.transport().sent().is_empty(),
         "not even an estimate"
     );
+}
+
+const O3: &str = "kling-video/o3/image-reference";
+
+/// `n` people of the cast, each staged at its own address.
+fn people(n: u8) -> Vec<ClipReference> {
+    (1..=n)
+        .map(|i| ClipReference {
+            job: ClipReferenceJob::Person,
+            name: format!("person {i}"),
+            image: StagedImage(format!("https://cdn.higgsfield.example/input/ref-{i}.jpg")),
+            picture: Some(ClipImage {
+                bytes: vec![0xFF, 0xD8, i],
+                format: ImageFormat::Jpeg,
+            }),
+        })
+        .collect()
+}
+
+#[test]
+fn only_kling_o3_takes_reference_pictures_beside_its_frames() {
+    for model in clips(&[]).models() {
+        let expected = (model.id.model() == O3).then_some(ClipReferenceLimits {
+            images: 7,
+            with_frames: true,
+        });
+        assert_eq!(model.references, expected, "{}", model.id.model());
+    }
+    let o3 = clips(&[])
+        .models()
+        .into_iter()
+        .find(|model| model.id.model() == O3)
+        .unwrap();
+    assert_eq!(o3.name, "Kling O3 Reference");
+    assert_eq!(o3.durations, ClipDurations::Range { min: 3, max: 15 });
+}
+
+#[test]
+fn o3_gets_its_frames_and_references_in_its_own_fields_and_is_quoted_with_them() {
+    let adapter = clips(&["estimate", "submit-queued"]);
+    let request = ClipRequest {
+        references: people(2),
+        ..bridge(O3)
+    };
+    adapter.submit(&key(), &request, SUBMISSION).unwrap();
+    let sent = adapter.transport().sent();
+    let body = &sent[1].body;
+    assert_eq!(sent[1].url, format!("{API_URL}/{O3}"));
+    assert_eq!(body["first_frame_url"], PUBLIC_URL);
+    assert!(body.get("image_url").is_none());
+    assert_eq!(body["last_frame_url"], LAST_URL);
+    assert_eq!(
+        body["image_urls"],
+        serde_json::json!([
+            "https://cdn.higgsfield.example/input/ref-1.jpg",
+            "https://cdn.higgsfield.example/input/ref-2.jpg",
+        ])
+    );
+    assert_eq!(body["mode"], "std");
+    assert_eq!(body["sound"], "off", "the narration is the soundtrack");
+    assert_eq!(body["multi_shots"], false, "a scene is one shot");
+    assert_eq!(
+        sent[0].body, *body,
+        "the estimate prices the references too"
+    );
+}
+
+#[test]
+fn o3_without_references_sends_no_reference_field() {
+    let adapter = clips(&["estimate", "submit-queued"]);
+    adapter.submit(&key(), &request(O3), SUBMISSION).unwrap();
+    assert!(
+        adapter.transport().sent()[1]
+            .body
+            .get("image_urls")
+            .is_none()
+    );
+}
+
+#[test]
+fn references_a_model_cannot_take_are_never_priced_or_sent() {
+    let adapter = clips(&[]);
+    let to_kling_3 = ClipRequest {
+        references: people(1),
+        ..request(DEFAULT_MODEL)
+    };
+    let failure = adapter.submit(&key(), &to_kling_3, SUBMISSION).unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
+    assert!(
+        failure.detail.contains("takes no reference pictures"),
+        "{failure:?}"
+    );
+    let too_many = ClipRequest {
+        references: people(6),
+        ..bridge(O3)
+    };
+    let failure = adapter.submit(&key(), &too_many, SUBMISSION).unwrap_err();
+    assert!(
+        failure.detail.contains("takes fewer reference pictures"),
+        "{failure:?}"
+    );
+    assert!(adapter.transport().sent().is_empty());
 }

@@ -136,6 +136,13 @@ pub struct ClipReference {
     pub job: ClipReferenceJob,
     pub name: String,
     pub image: StagedImage,
+    /// The picture itself, for a provider that takes it inline with the
+    /// submission (Kling, #619) and stages nothing ahead: the very bytes
+    /// [`Self::image`] was staged from, so a submission sent again is the
+    /// same request. `None` when it can no longer be read: a provider that
+    /// takes pictures inline then refuses the request rather than send
+    /// another one.
+    pub picture: Option<crate::ClipImage>,
 }
 
 /// Why a reference of the scene is not sent with its clip.

@@ -63,6 +63,14 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   quanto as finais vão acrescentar, e a linha de cada cena mostra o preço
   da final ao lado do rascunho, então um rascunho nunca aparece como o
   custo inteiro de um clipe.
+- **Referências na API da Higgsfield e no Kling direto** (#619): dois
+  modelos de clipe novos levam as referências da cena (os retratos do
+  elenco, o produto, o lugar, os objetos) ao lado da imagem da cena como
+  primeiro quadro: o **Kling O3 Reference** na API da Higgsfield e o
+  **Kling 3.0 Omni** (720p ou 1080p) com uma chave do Kling, cada um com
+  até sete imagens, os quadros contados entre elas. São escolhas novas; os
+  modelos que você escolheu continuam como estavam e seguem sem
+  referências, porque os provedores deles não documentam nenhuma.
 
 ## 0.7.0
 

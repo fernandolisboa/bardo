@@ -900,6 +900,7 @@ fn with_references(model: &str, staged: &[&str]) -> ClipRequest {
                 job: ClipReferenceJob::Person,
                 name: format!("person {n}"),
                 image: StagedImage((*id).into()),
+                picture: None,
             })
             .collect(),
         ..request(model)

@@ -2162,6 +2162,9 @@ impl ClipJob<'_> {
                     job: reference.job(),
                     name: reference.name.clone(),
                     image: StagedImage(reference.staged.clone()),
+                    // The very picture it was staged from, for a provider
+                    // that takes it inline (#619).
+                    picture: self.reference_picture(&reference.file),
                 })
                 .collect(),
             model: order.asked_of().to_owned(),
@@ -2707,29 +2710,13 @@ impl ClipJob<'_> {
             .collect();
         let mut staged = Vec::new();
         for reference in choice.sent {
-            let files = self.handler.files.as_ref();
-            let picture = crate::scenes::small_copy(
-                files,
-                self.handler.media.as_ref(),
-                self.project,
-                &reference.file,
-            )
-            .map(|bytes| (bytes, ImageFormat::Jpeg))
-            .or_else(|| {
-                // No small copy could be made: the file goes as it is only
-                // within the size a reference may have.
-                let format = crate::scenes::saved_format(&reference.file)?;
-                let bytes = files.read(self.project, &reference.file).ok()?;
-                (bytes.len() <= crate::scenes::REFERENCE_BYTES).then_some((bytes, format))
-            });
-            let Some((bytes, format)) = picture else {
+            let Some(picture) = self.reference_picture(&reference.file) else {
                 left_out.push((
                     reference.name,
                     bardo_domain::ReferenceLeftOut::Unreadable.to_string(),
                 ));
                 continue;
             };
-            let picture = ClipImage { bytes, format };
             let handed = self.call(generator, key, |key| generator.stage_image(key, &picture))?;
             staged.push(StagedReference {
                 job: reference.job.code().to_owned(),
@@ -2740,6 +2727,25 @@ impl ClipJob<'_> {
         }
         let opens_as_reference = choice.opening_as_reference && !staged.is_empty();
         Ok((staged, left_out, opens_as_reference))
+    }
+
+    /// The picture a reference goes as: its small copy (kept in the
+    /// project folder, so reading it again gives the same bytes), or the
+    /// file as it is within the size a reference may have. `None` when
+    /// neither can be read.
+    fn reference_picture(&self, file: &str) -> Option<ClipImage> {
+        let files = self.handler.files.as_ref();
+        crate::scenes::small_copy(files, self.handler.media.as_ref(), self.project, file)
+            .map(|bytes| ClipImage {
+                bytes,
+                format: ImageFormat::Jpeg,
+            })
+            .or_else(|| {
+                let format = crate::scenes::saved_format(file)?;
+                let bytes = files.read(self.project, file).ok()?;
+                (bytes.len() <= crate::scenes::REFERENCE_BYTES)
+                    .then_some(ClipImage { bytes, format })
+            })
     }
 
     /// Hands the scene's approved motion guide over (#625), when the model
@@ -7888,6 +7894,11 @@ mod tests {
         assert_eq!(
             sent.references[0].image,
             StagedImage("https://fake/image-2".into())
+        );
+        assert_eq!(
+            sent.references[0].picture.as_ref().unwrap().bytes,
+            staged[1].bytes,
+            "the very picture staged goes with the request, for a provider that takes it inline"
         );
         assert!(sent.prompt.starts_with(&plan.scenes()[0].clip_prompt()));
         assert!(

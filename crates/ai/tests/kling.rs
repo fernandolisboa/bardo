@@ -5,10 +5,11 @@ mod common;
 
 use bardo_ai::KlingClips;
 use bardo_ai::http::Method;
-use bardo_ai::kling::{API_URL, DEFAULT_MODEL, external_task_id};
+use bardo_ai::kling::{API_URL, DEFAULT_MODEL, external_task_id, with_reference_ids};
 use bardo_domain::{
-    ApiKey, AspectRatio, ClipDurations, ClipGenerator, ClipHandle, ClipImage, ClipRequest,
-    ClipStatus, ImageFormat, LastFrame, Provider, ProviderFailureKind, StagedImage,
+    ApiKey, AspectRatio, ClipDurations, ClipGenerator, ClipHandle, ClipImage, ClipReference,
+    ClipReferenceJob, ClipReferenceLimits, ClipRequest, ClipStatus, ImageFormat, LastFrame,
+    Provider, ProviderFailureKind, StagedImage,
 };
 use base64::Engine as _;
 use common::{Scripted, fixture, recording_sleeper};
@@ -66,7 +67,7 @@ fn the_catalog_starts_with_the_default_and_says_which_lengths_each_takes() {
         .find(|model| model.id.model() == "kling-2.6/1080p")
         .unwrap();
     assert_eq!(kling_26.durations, ClipDurations::Choices(vec![5, 10]));
-    assert_eq!(models.len(), 6);
+    assert_eq!(models.len(), 8);
     assert!(
         models
             .iter()
@@ -448,6 +449,8 @@ fn kling_3_and_the_older_models_at_1080p_end_on_a_given_frame() {
             ("kling-2.6/1080p".to_owned(), true),
             ("kling-2.5-turbo/720p".to_owned(), false),
             ("kling-2.5-turbo/1080p".to_owned(), true),
+            ("kling-3.0-omni/720p".to_owned(), true),
+            ("kling-3.0-omni/1080p".to_owned(), true),
         ],
         "Kling takes a last frame on 2.6 and 2.5 Turbo at 1080p only"
     );
@@ -518,4 +521,194 @@ fn kling_2_6_at_1080p_ends_on_a_frame_with_its_sound_off() {
         sent[0].body["settings"]["audio"], "off",
         "Kling 2.6 makes no sound with a last frame"
     );
+}
+
+const OMNI: &str = "kling-3.0-omni/720p";
+
+/// `n` people of the cast, each an inline picture of its own.
+fn people(n: u8) -> Vec<ClipReference> {
+    (1..=n)
+        .map(|i| ClipReference {
+            job: ClipReferenceJob::Person,
+            name: format!("person {i}"),
+            image: StagedImage("inline".into()),
+            picture: Some(ClipImage {
+                bytes: vec![0xFF, 0xD8, i],
+                format: ImageFormat::Jpeg,
+            }),
+        })
+        .collect()
+}
+
+/// `request` of `model` with the clip prompt naming `references`, as the
+/// clip job writes it.
+fn with_references(model: &str, references: Vec<ClipReference>) -> ClipRequest {
+    let named: Vec<(ClipReferenceJob, &str)> = references
+        .iter()
+        .map(|reference| (reference.job, reference.name.as_str()))
+        .collect();
+    let prompt = bardo_domain::clip_prompt_with_references(
+        "Slow push in on the launch pad, steam rising.",
+        &named,
+        false,
+    );
+    ClipRequest {
+        prompt,
+        references,
+        ..request(model)
+    }
+}
+
+#[test]
+fn only_kling_3_omni_takes_reference_pictures_beside_its_frames() {
+    let references: Vec<(String, Option<ClipReferenceLimits>)> = clips(&[])
+        .models()
+        .into_iter()
+        .map(|model| (model.id.model().to_owned(), model.references))
+        .collect();
+    for (model, limits) in &references {
+        let expected = model
+            .starts_with("kling-3.0-omni/")
+            .then_some(ClipReferenceLimits {
+                images: 7,
+                with_frames: true,
+            });
+        assert_eq!(*limits, expected, "{model}");
+    }
+    let omni = clips(&[])
+        .models()
+        .into_iter()
+        .find(|model| model.id.model() == OMNI)
+        .unwrap();
+    assert_eq!(omni.name, "Kling 3.0 Omni 720p");
+    assert_eq!(omni.durations, ClipDurations::Range { min: 3, max: 15 });
+}
+
+#[test]
+fn omni_sends_the_references_inline_after_the_frames_each_with_its_id() {
+    let adapter = clips(&["submit-submitted"]);
+    let request = ClipRequest {
+        last: bridge(OMNI).last,
+        ..with_references(OMNI, people(2))
+    };
+    adapter.submit(&key(), &request, SUBMISSION).unwrap();
+    let sent = adapter.transport().sent();
+    assert_eq!(sent[0].url, format!("{API_URL}/omni-video/kling-3.0-omni"));
+    let contents = sent[0].body["contents"].as_array().unwrap();
+    let types: Vec<&str> = contents
+        .iter()
+        .map(|content| content["type"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        types,
+        [
+            "prompt",
+            "first_frame",
+            "last_frame",
+            "refer_image",
+            "refer_image"
+        ]
+    );
+    let inline = |bytes: &[u8]| base64::engine::general_purpose::STANDARD.encode(bytes);
+    assert_eq!(contents[3]["url"], inline(&[0xFF, 0xD8, 1]));
+    assert_eq!(contents[3]["id"], "image_1");
+    assert_eq!(contents[4]["url"], inline(&[0xFF, 0xD8, 2]));
+    assert_eq!(contents[4]["id"], "image_2");
+    let prompt = contents[0]["text"].as_str().unwrap();
+    assert!(
+        prompt.contains("\nReference 1 (@image_1), person 1: who"),
+        "{prompt}"
+    );
+    assert!(
+        prompt.contains("\nReference 2 (@image_2), person 2: who"),
+        "{prompt}"
+    );
+    let settings = &sent[0].body["settings"];
+    assert_eq!(settings["resolution"], "720p");
+    assert_eq!(settings["audio"], "off");
+    assert_eq!(settings["multi_shot"], false);
+}
+
+#[test]
+fn omni_without_references_is_a_first_frame_clip_on_its_route() {
+    let adapter = clips(&["submit-submitted"]);
+    adapter.submit(&key(), &request(OMNI), SUBMISSION).unwrap();
+    let sent = adapter.transport().sent();
+    assert_eq!(sent[0].url, format!("{API_URL}/omni-video/kling-3.0-omni"));
+    assert_eq!(sent[0].body["contents"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn the_reference_pictures_are_part_of_the_custom_task_id() {
+    let one = external_task_id(&with_references(OMNI, people(1)), SUBMISSION).unwrap();
+    assert_eq!(
+        one,
+        external_task_id(&with_references(OMNI, people(1)), SUBMISSION).unwrap(),
+        "the same request sent again finds its task"
+    );
+    let mut other = people(1);
+    other[0].picture.as_mut().unwrap().bytes.push(9);
+    assert_ne!(
+        one,
+        external_task_id(&with_references(OMNI, other), SUBMISSION).unwrap()
+    );
+}
+
+#[test]
+fn references_kling_cannot_take_are_never_sent() {
+    let adapter = clips(&[]);
+    let failure = adapter
+        .submit(
+            &key(),
+            &with_references(DEFAULT_MODEL, people(1)),
+            SUBMISSION,
+        )
+        .unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
+    assert!(
+        failure.detail.contains("takes no reference pictures"),
+        "{failure:?}"
+    );
+    // Seven pictures at most, the frames among them.
+    let too_many = ClipRequest {
+        last: bridge(OMNI).last,
+        ..with_references(OMNI, people(6))
+    };
+    let failure = adapter.submit(&key(), &too_many, SUBMISSION).unwrap_err();
+    assert!(
+        failure.detail.contains("takes fewer reference pictures"),
+        "{failure:?}"
+    );
+    assert!(adapter.transport().sent().is_empty());
+    let adapter = clips(&["submit-submitted"]);
+    adapter
+        .submit(&key(), &with_references(OMNI, people(6)), SUBMISSION)
+        .unwrap();
+}
+
+#[test]
+fn reference_ids_name_only_the_reference_lines() {
+    let prompt =
+        "Walk in.\n\nReferences (…):\nReference 1, Ana: who.\nReference 12, the cup: this.";
+    assert_eq!(
+        with_reference_ids(prompt, 1),
+        "Walk in.\n\nReferences (…):\nReference 1 (@image_1), Ana: who.\nReference 12, the cup: this."
+    );
+    assert_eq!(
+        with_reference_ids("Reference 1, at the start", 1),
+        "Reference 1, at the start"
+    );
+}
+
+#[test]
+fn a_reference_that_can_no_longer_be_read_is_never_replaced() {
+    let adapter = clips(&[]);
+    let mut references = people(2);
+    references[1].picture = None;
+    let failure = adapter
+        .submit(&key(), &with_references(OMNI, references), SUBMISSION)
+        .unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
+    assert!(failure.detail.contains("could not be read"), "{failure:?}");
+    assert!(adapter.transport().sent().is_empty());
 }
