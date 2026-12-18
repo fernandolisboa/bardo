@@ -43,4 +43,11 @@ Enquanto a mídia muda, nenhuma outra tarefa começa e o [agente em segundo plan
 
 Quando a pasta de um projeto não é encontrada (foi movida ou renomeada, ou o disco dela não está conectado), o seletor e a Visão geral marcam o projeto com **Pasta não encontrada**. Até você localizá-la, nenhuma tarefa dele começa, aqui ou no agente em segundo plano: elas esperam em [Tarefas](jobs.md), marcadas como aguardando a pasta. Nada é tomado como perdido enquanto isso, então nenhum retrato ou imagem é desenhado de novo. Um post agendado desse projeto também espera, e aparece como [perdido](missed-posts.md) se o horário passar.
 
-**Localizar…** pede a pasta. O Bardo só aceita a pasta cujo `bardo-project.json` nomeia este projeto; uma pasta de outro projeto, ou de outra cópia do Bardo, é recusada. Reconectar o disco também basta: o Bardo vê a pasta de novo quando você abre o seletor.
+**Localizar…** pede a pasta. O Bardo só aceita a pasta cujo `bardo-project.json` nomeia este projeto; uma pasta de outro projeto, ou de outra cópia do Bardo, é recusada. Reconectar o disco também basta: o Bardo lê as pastas de novo em segundo plano a cada poucos segundos, e na hora quando você abre o seletor.
+
+O Bardo nunca espera muito por uma pasta: cada uma tem três segundos para responder, e uma que não responde (uma pasta de rede que parou de responder) conta como não encontrada até responder de novo. Uma tarefa que já rodava quando a pasta sumiu (um disco desconectado no meio dela) mantém cada retrato e imagem que não conseguiu ler, não marca nenhuma cena como falha e não paga nada: ela espera em Tarefas, marcada como aguardando a pasta, e continua sozinha quando a pasta volta.
+
+<a id="new-folder"></a>
+## Uma pasta perdida de vez
+
+Quando a pasta não vai voltar (um disco que morreu, um backup restaurado num computador novo sem a mídia), **Criar uma pasta nova aqui…** pergunta onde e dá ao projeto uma pasta nova, vazia, com o nome do projeto e um `bardo-project.json` novo. As tarefas dele voltam a rodar; o que os vídeos guardavam na pasta antiga (imagens, clipes, narração, renderizações) fica faltando, e é feito de novo quando você pedir. Nada mais muda: o projeto mantém os canais, vídeos e registros. Se a pasta antiga voltar um dia, **Localizar…** ainda aceita ela.

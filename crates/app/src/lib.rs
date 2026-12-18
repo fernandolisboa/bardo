@@ -259,7 +259,10 @@ pub use fit::{
     fit_toolbar_lines, form_columns, form_rows, stage_names_fit, strip_least, title_floor,
 };
 pub use flow::flow_lines;
-pub use folders::{BaseFolder, LocateError, MOVE_HOLD};
+pub use folders::{
+    BaseFolder, FOLDER_CHECK_EVERY, FOLDER_READ_LIMIT, FolderNamer, LocateError, MOVE_HOLD,
+    NewFolderError,
+};
 pub use found_scenes::FoundMedia;
 pub use google_plan::{
     GOOGLE_MODELS, GooglePlanCheck, GooglePlanChecked, GooglePlanNotSaved, GooglePlanOutcome,
@@ -1255,6 +1258,19 @@ impl Bardo {
                 (profile, true)
             }
         };
+        // Read before any handler: a scene job asks it whether a folder is
+        // there before letting a file go (#348).
+        let folder_book = folders::FolderBook::new(
+            profile.id,
+            Arc::clone(&folders),
+            project_folders,
+            places.clone(),
+            Arc::clone(&projects),
+            Arc::clone(&channels),
+            removals,
+            trash,
+            packages,
+        );
         let claude_card = claude_plan::ClaudePlanCard::new(providers.claude_code.as_ref());
         let google_card = google_plan::GooglePlanCard::new(providers.antigravity.as_ref());
         claude_route.set_first(profile.claude_route);
@@ -1568,6 +1584,7 @@ impl Bardo {
             composer: Arc::clone(&composer),
             ads: Arc::clone(&ads),
             end_cards: Arc::clone(&end_cards),
+            folders: Arc::clone(&folder_book.watch),
         };
         let plan_book = plans::PlanBook::load(
             profile.id,
@@ -1801,17 +1818,6 @@ impl Bardo {
             tick: job_settings.tick,
             restart_needed: Arc::clone(&restart_needed),
         };
-        let folder_book = folders::FolderBook::new(
-            profile.id,
-            folders,
-            project_folders,
-            places,
-            Arc::clone(&projects),
-            Arc::clone(&channels),
-            removals,
-            trash,
-            packages,
-        );
         let move_media_handler = Self::move_media_handler(
             profile.id,
             &folder_book,
@@ -1935,6 +1941,7 @@ impl Bardo {
             redactor,
             Some(Arc::clone(&folder_book.watch) as _),
         )?;
+        folder_book.watch.on_change(Box::new(jobs.waker()));
         Ok(Self {
             profiles,
             channels,

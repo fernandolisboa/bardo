@@ -485,6 +485,7 @@ declined = "O provedor recusou este pedido pelas regras de segurança dele. Mude
 media = "O ffmpeg não conseguiu ler ou gravar um arquivo de mídia. Confira o arquivo indicado e tente de novo."
 missed = "O horário do post agendado passou sem ele, então nada foi postado. Escolha o que fazer na etapa Publicação do projeto."
 files = "Um arquivo não pôde ser lido ou gravado. Confira se a pasta existe e se há espaço no disco, e tente de novo."
+folder_away = "A pasta do projeto sumiu enquanto isto rodava (um disco desconectado, uma pasta de rede fora do ar). Nada foi perdido nem desenhado de novo: continua sozinho quando a pasta voltar."
 cut_short = "O Bardo fechou antes de terminar. Comece de novo."
 restored = "Isto estava em andamento quando o backup foi feito, então o Bardo não retomou depois da restauração. Confira na rede: se o post não estiver lá, tente de novo."
 checksum = "O instalador não confere com o checksum publicado na versão, então o Bardo não o guardou. Tente de novo; se acontecer outra vez, relate o problema."
@@ -6107,7 +6108,7 @@ body = "Temas ainda sem ranking, temas ranqueados para aprovar ou descartar e te
 
 [tour.overview.project]
 title = "O projeto"
-body = "Os canais do projeto, o que o trabalho dele gastou neste mês e os narradores padrão dos canais."
+body = "Os canais do projeto, o que o trabalho dele gastou neste mês e os narradores padrão dos canais. Quando a pasta do projeto não é encontrada, a Visão geral avisa primeiro, com Localizar… e, para uma pasta perdida de vez, Criar uma pasta nova aqui…."
 
 [tour.library]
 name = "Tour da biblioteca global"
@@ -6129,12 +6130,22 @@ not_found = "Pasta não encontrada"
 not_found_hint = "O Bardo não encontra a pasta deste projeto em {folder}. As tarefas dele aguardam até você localizá-la: nada é desenhado de novo enquanto isso."
 locate = "Localizar…"
 locate_prompt = "Localize a pasta do projeto"
+make_new = "Criar uma pasta nova aqui…"
+make_new_prompt = "Escolha onde fica a pasta nova do projeto"
+make_new_hint = "Perdida de vez (um disco que morreu, um backup restaurado sem a mídia)? Criar uma pasta nova aqui… dá ao projeto uma pasta nova, vazia: as tarefas dele voltam a rodar, e o que os vídeos guardavam na pasta antiga é feito de novo quando você pedir. Se a pasta antiga voltar um dia, Localizar… ainda aceita ela."
 show = "Mostrar pasta"
 
 [locate_error]
 not_a_project_folder = "Esta não é uma pasta de projeto: não tem bardo-project.json."
 other_project = "Esta pasta é de outro projeto."
 other_copy = "Esta pasta é de outra cópia do Bardo ou de outro perfil."
+not_found = "Este projeto não existe mais."
+not_saved = "Não deu para salvar a pasta. Tente de novo."
+
+[new_folder_error]
+not_lost = "A pasta deste projeto está aí: não há o que substituir."
+too_deep = "Esse lugar é fundo demais: os arquivos dentro passariam do limite de caminho do Windows. Escolha um mais curto."
+not_made = "Não deu para criar a pasta aí. Confira se o disco está conectado e se você pode gravar nele."
 not_found = "Este projeto não existe mais."
 not_saved = "Não deu para salvar a pasta. Tente de novo."
 

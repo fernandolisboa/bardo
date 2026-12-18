@@ -150,6 +150,30 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   coisa duas vezes. Uma tarefa parada no meio continua de onde parou, e
   uma tarefa que o agente em segundo plano assumiu fica com o agente.
 
+### Projetos
+
+- **Uma pasta nova para um projeto cuja pasta se perdeu de vez** (#348):
+  quando a pasta de um projeto não é encontrada, o seletor e a Visão
+  geral agora oferecem **Criar uma pasta nova aqui…** ao lado de
+  **Localizar…**. Ele pergunta onde e dá ao projeto uma pasta nova,
+  vazia: as tarefas dele voltam a rodar, e o que os vídeos guardavam na
+  pasta antiga é feito de novo quando você pedir. Se a pasta antiga
+  voltar depois, **Localizar…** ainda aceita ela.
+- **Um disco desconectado durante uma tarefa não perde nada** (#348):
+  uma tarefa de cenas que encontra um retrato faltando porque a pasta do
+  projeto sumiu enquanto ela rodava agora mantém o retrato, não marca
+  nenhuma cena como falha e não paga nada. A tarefa espera em Tarefas e
+  continua sozinha quando a pasta volta.
+- **Uma pasta de rede lenta nunca trava o Bardo** (#348): as pastas dos
+  projetos são lidas em segundo plano, cada uma com no máximo três
+  segundos, e uma pasta que não responde conta como não encontrada.
+  Abrir o seletor ou digitar o nome de um projeto novo não lê mais o
+  disco na thread da janela.
+- **As tarefas acompanham um canal movido** (#348): uma tarefa repetida
+  depois que o canal dela foi para outro projeto espera a pasta desse
+  projeto, não a do antigo. Um canal movido enquanto a mídia está sendo
+  movida ganha uma mudança própria, logo em seguida.
+
 ## 0.7.0
 
 ### Quem faz o trabalho de IA
