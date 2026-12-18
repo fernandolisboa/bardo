@@ -61,6 +61,8 @@ pub(super) enum SceneAction {
     Redraw(usize),
     /// Draw a cast member's portrait again.
     RedrawPortrait(usize),
+    /// Draw a person's three-view sheet from their portrait (#680).
+    DrawSheet(usize),
     /// Draw again every scene drawn in another style than the video's.
     RedrawRestyled,
     /// Draw again every scene that shows a person as an older portrait of
@@ -163,6 +165,7 @@ impl ProjectsScreen {
             SceneAction::DrawBackdrop => bardo.draw_shot_backdrop(id, consent),
             SceneAction::Redraw(index) => bardo.regenerate_scene_image(id, index, consent),
             SceneAction::RedrawPortrait(member) => bardo.redraw_cast_portrait(id, member, consent),
+            SceneAction::DrawSheet(member) => bardo.draw_cast_sheet(id, member, consent),
             SceneAction::RedrawRestyled => bardo.redraw_restyled_scenes(id, consent),
             SceneAction::RedrawOldPortraits => bardo.redraw_scenes_with_old_portraits(id, consent),
             SceneAction::AnimateMissing => bardo.generate_missing_clips(id, consent),
@@ -2860,6 +2863,10 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let theme = cx.theme();
+        let sheet_estimate = self
+            .scenes
+            .as_ref()
+            .and_then(|view| view.sheet_estimate.as_ref());
         let rows = members
             .into_iter()
             .zip(editors)
@@ -3061,6 +3068,100 @@ impl ProjectsScreen {
                             },
                         )
                 });
+                // The three-view sheet (#680): drawn from the portrait when
+                // asked, with its price beside the button.
+                let sheet = cast.takes_sheet().then(|| {
+                    let drawn = cast.sheet();
+                    let label = h_flex()
+                        .gap_1()
+                        .items_center()
+                        .child(field_label(tr(bardo, Text::CastSheet)))
+                        .child(guide::info(
+                            bardo,
+                            ("cast-sheet-info", member),
+                            tr(bardo, Text::CastSheetHint),
+                            guide::refs::SCENES_SHEET,
+                        ));
+                    let picture = drawn.map(|image| {
+                        div()
+                            .w(kit::scaled_px(149.))
+                            .max_w_full()
+                            .h(kit::scaled_px(84.))
+                            .flex_none()
+                            .rounded(t.radius)
+                            .overflow_hidden()
+                            .bg(t.sunken)
+                            .child(
+                                img(bardo.scene_image_path(image))
+                                    .size_full()
+                                    .object_fit(ObjectFit::Contain),
+                            )
+                    });
+                    let buttons = (open.is_none() && !busy).then(|| {
+                        h_flex()
+                            .gap_2()
+                            .flex_wrap()
+                            .items_center()
+                            .child(
+                                self.paid(
+                                    kit::button(
+                                        ("draw-cast-sheet", member),
+                                        tr(
+                                            bardo,
+                                            if drawn.is_some() {
+                                                Text::CastSheetRedraw
+                                            } else {
+                                                Text::CastSheetDraw
+                                            },
+                                        ),
+                                        kit::Rank::Secondary,
+                                    ),
+                                    cx,
+                                )
+                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                    this.run_scene(
+                                        SceneAction::DrawSheet(member),
+                                        BudgetConsent::Ask,
+                                        window,
+                                        cx,
+                                    );
+                                }))
+                                .tip_if(
+                                    gpui_kit::ElementId::from(("draw-cast-sheet", member)),
+                                    self.held(cx),
+                                ),
+                            )
+                            .when(drawn.is_some(), |row| {
+                                row.child(
+                                    kit::button(
+                                        ("remove-cast-sheet", member),
+                                        tr(bardo, Text::CastSheetRemove),
+                                        kit::Rank::Quiet,
+                                    )
+                                    .on_click(cx.listener(
+                                        move |this, _: &ClickEvent, window, cx| {
+                                            this.scene_action(window, cx, |bardo, id| {
+                                                bardo.remove_cast_sheet(id, member)
+                                            });
+                                        },
+                                    )),
+                                )
+                            })
+                    });
+                    // Its price before paying, on a line of its own: the
+                    // inspector's column is too narrow to hold it beside
+                    // the button.
+                    let price = buttons.as_ref().and(sheet_estimate).and_then(|estimate| {
+                        estimate_note(bardo, estimate, Text::EstimateSheet, cx)
+                    });
+                    v_flex()
+                        .gap_1()
+                        .min_w_0()
+                        .child(label)
+                        .children(picture)
+                        .children(buttons)
+                        .children(price)
+                });
                 h_flex()
                     .gap_2()
                     .items_start()
@@ -3075,6 +3176,7 @@ impl ProjectsScreen {
                             .children(failure)
                             .children(later)
                             .children(actions)
+                            .children(sheet)
                             .children(save),
                     )
                     .into_any_element()
@@ -4487,6 +4589,7 @@ fn clip_references(
     let job_text = |job: Job| match job {
         Job::Opening => Text::ClipReferenceJobOpening,
         Job::Person => Text::ClipReferenceJobPerson,
+        Job::PersonSheet => Text::ClipReferenceJobPersonSheet,
         Job::Product => Text::ClipReferenceJobProduct,
         Job::Place => Text::ClipReferenceJobPlace,
         Job::Object => Text::ClipReferenceJobObject,

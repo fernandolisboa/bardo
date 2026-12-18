@@ -188,6 +188,15 @@ O Bardo não desenha uma cena sem o retrato de cada pessoa dela que volta no ví
 
 **Salvar em Mundo** e **Salvar na biblioteca global**, embaixo de uma pessoa que volta, a guardam como [personagem](world.md#save) com o retrato, para outros vídeos escolherem. Uma pessoa que é personagem mostra **Do mundo**.
 
+<a id="sheet"></a>
+## Folha de três vistas
+
+Um retrato mostra a pessoa só de frente, então um modelo de vídeo que a vira precisa adivinhar o resto. **Desenhar folha**, em **Folha de três vistas** de uma pessoa que tem retrato, a desenha mais uma vez a partir desse retrato: o corpo inteiro de frente, o corpo inteiro de costas e um detalhe do rosto, lado a lado numa só imagem larga. É uma imagem do seu modelo de imagem, cobrada como uma imagem de cena: o preço aparece ao lado do botão, acima de um orçamento o Bardo pergunta antes, e nenhum outro job desenha uma.
+
+A folha não muda nada nas imagens das cenas, que continuam sendo desenhadas com o retrato. Ela vai com os [clipes](clips.md#references) das cenas desenhadas com esse retrato, no lugar do retrato, e só para os modelos de vídeo cujos provedores documentam imagens de referência; todos os outros modelos recebem o que sempre receberam. Uma pessoa com folha a mostra ali, embaixo dos botões do retrato. **Desenhar folha de novo** faz uma nova no lugar, e **Remover folha** a dispensa sem custo, e os próximos clipes voltam a ir com o retrato.
+
+A folha pertence ao retrato de que foi desenhada: quando o retrato é desenhado de novo ou a aparência é editada, a folha sai junto, e uma nova só é desenhada quando você pede. Uma pessoa desenhada sem retrato não tem folha, nem um objeto que volta, cuja imagem já o mostra sozinho. Uma versão do vídeo em outro idioma começa sem folhas.
+
 <a id="props"></a>
 ## Objetos que voltam
 

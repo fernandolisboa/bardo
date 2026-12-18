@@ -83,6 +83,14 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   imagem vai dentro do pedido, então nada é posto no seu bucket. São
   escolhas novas, listadas depois das de todos os outros provedores; os
   modelos que você escolheu continuam seus.
+- **Folhas de três vistas** (#680): uma pessoa do elenco com retrato pode
+  ganhar uma **folha de três vistas** (frente, costas e um close do
+  rosto), desenhada a partir do retrato e só quando você aperta
+  **Desenhar folha** na pessoa, em Cenas, com o preço mostrado antes. A
+  pessoa passa a ir com o clipe da cena como a folha no lugar do retrato,
+  nos modelos que aceitam referências; as imagens das cenas continuam
+  sendo desenhadas a partir do retrato. Um retrato ou uma descrição nova
+  descarta a folha, e **Remover folha** volta ao retrato.
 
 ## 0.7.0
 

@@ -230,6 +230,7 @@ pub mod refs {
     pub const SCENES_REDRAW: GuideRef = at("scenes", "redraw");
     pub const SCENES_CHAT: GuideRef = at("scenes", "chat");
     pub const SCENES_CAST: GuideRef = at("scenes", "cast");
+    pub const SCENES_SHEET: GuideRef = at("scenes", "sheet");
     pub const SCENES_PROPS: GuideRef = at("scenes", "props");
     pub const SCENES_SAME_PLACE: GuideRef = at("scenes", "same-place");
     pub const SCENES_STYLE: GuideRef = at("scenes", "style");
@@ -389,7 +390,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 200] = [
+    pub const ALL: [GuideRef; 201] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -484,6 +485,7 @@ pub mod refs {
         SCENES_PRODUCT_CHECK,
         CLIPS_PRODUCT_CHECK,
         SCENES_CAST,
+        SCENES_SHEET,
         SCENES_PROPS,
         SCENES_SAME_PLACE,
         SCENES_STYLE,

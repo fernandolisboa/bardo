@@ -250,6 +250,22 @@ pub struct CastMember {
     /// A person, or a recurring object whose "portrait" is a picture of it
     /// alone (#361).
     kind: CastKind,
+    /// The three-view sheet drawn from a portrait (#680), kept with the
+    /// portrait it was drawn from: it counts only while that is still the
+    /// member's portrait.
+    sheet: Option<CastSheet>,
+}
+
+/// A person's three-view sheet (#680): the front, the back and a close
+/// view of the face in one picture, drawn from their portrait when the
+/// user asks, and sent with a scene's clip in the portrait's place to the
+/// video models that document reference pictures. The scene pictures keep
+/// being drawn from the portrait.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CastSheet {
+    pub image: SceneImage,
+    /// The portrait it was drawn from, by its generation.
+    pub of: GenerationId,
 }
 
 /// Every stored field of a cast member, for adapters that rebuild one.
@@ -273,6 +289,7 @@ impl CastMember {
             described_only: false,
             character: None,
             kind: CastKind::Person,
+            sheet: None,
         }
     }
 
@@ -297,6 +314,13 @@ impl CastMember {
     /// The member as the world's `character`, as an adapter rebuilds it.
     pub fn with_character(mut self, character: Option<WorldItemId>) -> Self {
         self.character = character;
+        self
+    }
+
+    /// The member with the three-view sheet it holds, as an adapter
+    /// rebuilds it.
+    pub fn with_sheet(mut self, sheet: Option<CastSheet>) -> Self {
+        self.sheet = sheet;
         self
     }
 
@@ -330,6 +354,7 @@ impl CastMember {
             described_only: false,
             character: draft.character,
             kind: draft.kind,
+            sheet: None,
         })
     }
 
@@ -358,6 +383,78 @@ impl CastMember {
 
     pub fn failure(&self) -> Option<JobFailureKind> {
         self.failure
+    }
+
+    /// The three-view sheet of the portrait the member has now (#680).
+    /// `None` without one, and for a sheet of a portrait that was drawn
+    /// again or let go since, and for a person the user draws from the
+    /// description alone: that sheet shows who they no longer are.
+    pub fn sheet(&self) -> Option<&SceneImage> {
+        let portrait = self.portrait.as_ref().filter(|_| !self.described_only)?;
+        self.sheet
+            .as_ref()
+            .filter(|sheet| sheet.of == portrait.generation.id)
+            .map(|sheet| &sheet.image)
+    }
+
+    /// The sheet as stored, whether or not it is still the portrait's.
+    pub fn stored_sheet(&self) -> Option<&CastSheet> {
+        self.sheet.as_ref()
+    }
+
+    /// Whether a three-view sheet can be drawn of this member (#680): a
+    /// person with a portrait to draw it from. An object's picture is
+    /// already the object alone, and a person drawn from the description
+    /// alone has no fixed look to hold.
+    pub fn takes_sheet(&self) -> bool {
+        self.kind == CastKind::Person && !self.described_only && self.portrait.is_some()
+    }
+
+    /// Takes a newly drawn sheet of `portrait` (its generation) in place
+    /// of the one held. Returns the replaced one, whose file can go.
+    pub fn set_sheet(&mut self, image: SceneImage, portrait: GenerationId) -> Option<SceneImage> {
+        self.sheet
+            .replace(CastSheet {
+                image,
+                of: portrait,
+            })
+            .map(|sheet| sheet.image)
+    }
+
+    /// Lets go of the sheet. Returns it, whose file can go.
+    pub fn remove_sheet(&mut self) -> Option<SceneImage> {
+        self.sheet.take().map(|sheet| sheet.image)
+    }
+
+    /// Lets go of a sheet that is no longer the portrait's (the portrait
+    /// was drawn again, or went). Returns it, whose file can go.
+    pub fn shed_sheet(&mut self) -> Option<SceneImage> {
+        let current = self
+            .portrait
+            .as_ref()
+            .map(|portrait| portrait.generation.id);
+        match &self.sheet {
+            Some(sheet) if Some(sheet.of) != current => self.remove_sheet(),
+            _ => None,
+        }
+    }
+
+    /// What the image model draws the three-view sheet from, with the
+    /// portrait as its one reference image (#680). The portrait already
+    /// holds the video's look, so the sheet takes the look from it.
+    pub fn sheet_prompt(&self) -> String {
+        format!(
+            "A three-view reference sheet of one character of a video, {name}: {description}\n\n\
+             The reference image is this person's portrait. Draw the same person three times, \
+             side by side on one plain, evenly lit background, never overlapping: on the left \
+             the whole body seen from the front, standing straight with the arms at the sides; \
+             in the middle the whole body seen from the back; on the right a close view of the \
+             face and shoulders, facing the camera with a neutral expression. In all three \
+             views the same face, skin tone, age, hair, build and clothes as in the reference, \
+             in the reference's medium, line, texture and palette. {SHEET_RULE}",
+            name = self.name,
+            description = self.description.as_str(),
+        )
     }
 
     /// Replaces the description with the user's. The portrait no longer
@@ -451,6 +548,11 @@ impl CastMember {
         }
     }
 }
+
+/// What a three-view sheet's prompt ends with, and what tells a sheet's
+/// prompt from any other.
+const SHEET_RULE: &str = "One person shown three times, never three different people. No other \
+    people, no text, labels, arrows, logos or watermarks.";
 
 /// What a portrait drawn in a catalog style or a learned look ends with.
 const PORTRAIT_IN_A_STYLE: &str = "In this portrait the style decides only the medium, the line, \
@@ -3472,14 +3574,24 @@ impl ScenePlan {
         })
     }
 
-    /// Every image and clip file of every scene, and every portrait.
+    /// Every image and clip file of every scene, every portrait and
+    /// every three-view sheet.
     pub fn files(&self) -> impl Iterator<Item = &str> {
-        self.scenes.iter().flat_map(Scene::files).chain(
-            self.cast
-                .iter()
-                .filter_map(|member| member.portrait.as_ref())
-                .map(|portrait| portrait.file.as_str()),
-        )
+        self.scenes
+            .iter()
+            .flat_map(Scene::files)
+            .chain(
+                self.cast
+                    .iter()
+                    .filter_map(|member| member.portrait.as_ref())
+                    .map(|portrait| portrait.file.as_str()),
+            )
+            .chain(
+                self.cast
+                    .iter()
+                    .filter_map(|member| member.sheet.as_ref())
+                    .map(|sheet| sheet.image.file.as_str()),
+            )
     }
 }
 
@@ -3665,6 +3777,91 @@ mod tests {
     }
 
     const STORY: &str = "Hi there. Who are you?\nI am \"the probe.\" It ends";
+
+    #[test]
+    fn a_three_view_sheet_counts_only_for_the_portrait_it_was_drawn_from() {
+        let n = narration(STORY, 0);
+        let mut plan = ScenePlan::from_drafts(
+            generation(&n, Provider::Claude, "{}"),
+            &n,
+            vec![
+                member("the chef", "A man, brown skin."),
+                CastDraft {
+                    kind: CastKind::Object,
+                    ..member("the cup", "A red cup.")
+                },
+            ],
+            vec![cast_draft(0, "The chef cooks.", vec![0, 1])],
+            SystemTime::UNIX_EPOCH,
+        )
+        .unwrap();
+        let chef = plan.cast_mut(0, SystemTime::UNIX_EPOCH).unwrap();
+        // No portrait to draw it from yet.
+        assert!(!chef.takes_sheet());
+        let portrait = image(&n, "chef-1.png");
+        chef.set_portrait(portrait.clone());
+        assert!(chef.takes_sheet());
+        assert_eq!(chef.sheet(), None);
+        assert_eq!(
+            chef.set_sheet(image(&n, "sheet-1.png"), portrait.generation.id),
+            None
+        );
+        assert_eq!(chef.sheet().unwrap().file, "sheet-1.png");
+        // Drawn again, the new sheet replaces the old one, whose file goes.
+        let replaced = chef
+            .set_sheet(image(&n, "sheet-2.png"), portrait.generation.id)
+            .unwrap();
+        assert_eq!(replaced.file, "sheet-1.png");
+        assert_eq!(chef.shed_sheet(), None, "it is the portrait's");
+        // Drawn from the description alone, the person has no fixed look.
+        chef.set_described_only(true);
+        assert_eq!(chef.sheet(), None);
+        assert!(!chef.takes_sheet());
+        chef.set_described_only(false);
+        assert_eq!(chef.sheet().unwrap().file, "sheet-2.png");
+        // A new portrait: the sheet shows who the person no longer is.
+        chef.set_portrait(image(&n, "chef-2.png"));
+        assert_eq!(chef.sheet(), None);
+        assert_eq!(
+            plan.files().collect::<Vec<_>>(),
+            ["chef-2.png", "sheet-2.png"],
+            "its file is the plan's until it is shed"
+        );
+        let chef = plan.cast_mut(0, SystemTime::UNIX_EPOCH).unwrap();
+        assert_eq!(chef.shed_sheet().unwrap().file, "sheet-2.png");
+        assert_eq!(chef.stored_sheet(), None);
+        // An object's picture is already the object alone.
+        let cup = plan.cast_mut(1, SystemTime::UNIX_EPOCH).unwrap();
+        cup.set_portrait(image(&n, "cup.png"));
+        assert!(!cup.takes_sheet());
+    }
+
+    #[test]
+    fn a_sheet_is_asked_for_as_one_person_three_times_from_the_portrait() {
+        let n = narration(STORY, 0);
+        let plan = ScenePlan::from_drafts(
+            generation(&n, Provider::Claude, "{}"),
+            &n,
+            vec![member("the chef", "A man, brown skin.")],
+            vec![cast_draft(0, "The chef cooks.", vec![0])],
+            SystemTime::UNIX_EPOCH,
+        )
+        .unwrap();
+        let prompt = plan.cast()[0].sheet_prompt();
+        assert!(prompt.starts_with(
+            "A three-view reference sheet of one character of a video, the chef: A man, brown \
+             skin."
+        ));
+        for part in [
+            "seen from the front",
+            "seen from the back",
+            "a close view of the face",
+            "The reference image is this person's portrait",
+            "never three different people",
+        ] {
+            assert!(prompt.contains(part), "{part}: {prompt}");
+        }
+    }
 
     #[test]
     fn sentences_end_at_marks_and_line_breaks() {

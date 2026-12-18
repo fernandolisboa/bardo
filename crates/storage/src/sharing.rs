@@ -480,13 +480,16 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// video was opened last (#397), and a composed scene's marks (#473),
 /// and the tracks meter (#569), and the interface size (#408), and the text and research providers
 /// (#570), and the OpenAI route (#572), and the picture model's columns (#573), and the transcription provider and the
-/// music tracks' structure and hearing (#574), and the Google AI plan (#577) and the Google route (#578), and the clip drafts (#604), the video analysis provider (#588) and the scene camera and clip references (#605), and the motion guide renderers (#624), and the scene motion guide (#625), and the index leads' switches (#672); the rate and media tables' rebuilds
+/// music tracks' structure and hearing (#574), and the Google AI plan (#577) and the Google route (#578), and the clip drafts (#604), the video analysis provider (#588) and the scene camera and clip references (#605), and the motion guide renderers (#624), and the scene motion guide (#625), and the index leads' switches (#672), and the cast's three-view sheets (#680); the rate and media tables' rebuilds
 /// stay, as an older database's rows all fit them.
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "ALTER TABLE user_profile DROP COLUMN index_government_on;
+        "ALTER TABLE scene_cast DROP COLUMN sheet_portrait_generation_id;
+         ALTER TABLE scene_cast DROP COLUMN sheet_generation_id;
+         ALTER TABLE scene_cast DROP COLUMN sheet_file;
+         ALTER TABLE user_profile DROP COLUMN index_government_on;
          ALTER TABLE user_profile DROP COLUMN index_papers_on;
          ALTER TABLE scene DROP COLUMN motion_guide;
          ALTER TABLE user_profile DROP COLUMN guide_default;

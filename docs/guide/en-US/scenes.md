@@ -188,6 +188,15 @@ Bardo does not draw a scene without the portrait of everyone in it who comes bac
 
 **Save to World** and **Save to global library**, under a person who comes back, keep them as a [character](world.md#save) with the portrait, for other videos to pick. A person who is a character reads **From the world**.
 
+<a id="sheet"></a>
+## Three-view sheet
+
+A portrait shows a person from the front only, so a video model that turns them around has to guess the rest. **Draw sheet**, under **Three-view sheet** on a person who has a portrait, draws them once more from that portrait: the whole body from the front, the whole body from the back and a close view of the face, side by side in one wide picture. It is one picture of your picture model, billed like a scene image: its price shows beside the button, past a budget Bardo asks first, and no other job ever draws one.
+
+The sheet changes nothing in the scene images, which keep being drawn with the portrait. It goes with the [clips](clips.md#references) of the scenes drawn with that portrait, in the portrait's place, and only to the video models whose providers document reference pictures; every other model gets what it always got. A person with a sheet shows it there, under the portrait's buttons. **Draw sheet again** makes a new one in its place, and **Remove sheet** lets it go for free, so the next clips go with the portrait again.
+
+A sheet belongs to the portrait it was drawn from: when the portrait is drawn again or the look is edited, the sheet goes with it, and a new one is drawn only when you ask. A person drawn without a portrait has no sheet, and neither has an object that comes back, whose picture already shows it alone. A language version of the video starts without sheets.
+
 <a id="props"></a>
 ## Objects that come back
 

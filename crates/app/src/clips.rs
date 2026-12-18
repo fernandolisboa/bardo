@@ -2694,6 +2694,28 @@ impl ClipJob<'_> {
             // request is the one it always got.
             return Ok((Vec::new(), Vec::new(), false));
         }
+        // A person whose portrait has a three-view sheet goes as the sheet
+        // (#680): the picture the scene was drawn with stays the
+        // portrait, and the sheet stands for it only here, towards a
+        // model that documents reference pictures. The portrait is kept
+        // beside it, for a sheet that will not read.
+        let mut portraits: std::collections::HashMap<String, String> =
+            std::collections::HashMap::new();
+        for reference in &mut candidates {
+            if reference.job != ClipReferenceJob::Person {
+                continue;
+            }
+            let sheet = plan.cast().iter().find_map(|cast| {
+                (cast.portrait()?.file == reference.file)
+                    .then(|| cast.sheet())
+                    .flatten()
+            });
+            if let Some(sheet) = sheet {
+                let portrait = std::mem::replace(&mut reference.file, sheet.file.clone());
+                portraits.insert(sheet.file.clone(), portrait);
+                reference.job = ClipReferenceJob::PersonSheet;
+            }
+        }
         let choice = bardo_domain::choose_clip_references(
             model.references,
             candidates
@@ -2709,8 +2731,18 @@ impl ClipJob<'_> {
             .map(|(reference, why)| (reference.name, why.to_string()))
             .collect();
         let mut staged = Vec::new();
-        for reference in choice.sent {
-            let Some(picture) = self.reference_picture(&reference.file) else {
+        for mut reference in choice.sent {
+            let mut picture = self.reference_picture(&reference.file);
+            // A sheet that will not read: the person goes as the portrait
+            // the scene was drawn with.
+            if picture.is_none()
+                && let Some(portrait) = portraits.get(&reference.file)
+            {
+                reference.file = portrait.clone();
+                reference.job = ClipReferenceJob::Person;
+                picture = self.reference_picture(&reference.file);
+            }
+            let Some(picture) = picture else {
                 left_out.push((
                     reference.name,
                     bardo_domain::ReferenceLeftOut::Unreadable.to_string(),
@@ -8033,6 +8065,108 @@ mod tests {
             .generation
             .instructions
             .clone()
+    }
+
+    #[test]
+    fn a_person_with_a_three_view_sheet_goes_as_the_sheet_where_references_are_taken() {
+        let (h, app, project) = chef_drawn(Some(bardo_domain::ClipReferenceLimits {
+            images: 3,
+            with_frames: true,
+        }));
+        done(
+            &app,
+            app.draw_cast_sheet(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let plan = plan_of(&app, &project);
+        let sheet = plan.cast()[0].sheet().unwrap().clone();
+        // The scene's picture was drawn with the portrait, and stays so.
+        let drawn = plan.scenes()[0].image_references().to_vec();
+        assert_eq!(drawn[0].job, ClipReferenceJob::Person);
+        assert_eq!(drawn[0].file, plan.cast()[0].portrait().unwrap().file);
+        // The fake draws every picture alike: tell the sheet apart.
+        h.files
+            .write(project.id, &sheet.file, b"three views")
+            .unwrap();
+
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let sent = &h.clips.submissions()[0];
+        assert_eq!(sent.references.len(), 1);
+        assert_eq!(sent.references[0].job, ClipReferenceJob::PersonSheet);
+        assert_eq!(sent.references[0].name, "the chef");
+        let staged = h.clips.staged.lock().unwrap().clone();
+        assert_eq!(staged.len(), 2, "the scene's picture, then the sheet");
+        assert_eq!(staged[1].bytes, b"three views");
+        assert!(
+            sent.prompt
+                .contains("Reference 1, the chef: who this person is, drawn three times"),
+            "{}",
+            sent.prompt
+        );
+        assert!(
+            clip_instructions(&app, &project)
+                .contains("references: 1 the chef (person on a three-view sheet)"),
+            "{}",
+            clip_instructions(&app, &project)
+        );
+    }
+
+    #[test]
+    fn a_sheet_never_goes_to_a_model_that_documents_no_references() {
+        let (h, app, project) = chef_drawn(None);
+        done(
+            &app,
+            app.draw_cast_sheet(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let sent = &h.clips.submissions()[0];
+        assert!(sent.references.is_empty());
+        assert_eq!(
+            h.clips.staged.lock().unwrap().len(),
+            1,
+            "the scene's picture alone"
+        );
+        let plan = plan_of(&app, &project);
+        assert_eq!(sent.prompt, plan.scenes()[0].clip_prompt());
+    }
+
+    #[test]
+    fn a_sheet_that_will_not_read_gives_way_to_the_portrait() {
+        let (h, app, project) = chef_drawn(Some(bardo_domain::ClipReferenceLimits {
+            images: 3,
+            with_frames: true,
+        }));
+        done(
+            &app,
+            app.draw_cast_sheet(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let plan = plan_of(&app, &project);
+        let sheet = plan.cast()[0].sheet().unwrap().clone();
+        let portrait = plan.cast()[0].portrait().unwrap().clone();
+        h.files.remove(project.id, &sheet.file).unwrap();
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let sent = &h.clips.submissions()[0];
+        assert_eq!(sent.references.len(), 1);
+        assert_eq!(sent.references[0].job, ClipReferenceJob::Person);
+        let staged = h.clips.staged.lock().unwrap().clone();
+        assert_eq!(
+            staged[1].bytes,
+            h.files.read(project.id, &portrait.file).unwrap()
+        );
     }
 
     #[test]

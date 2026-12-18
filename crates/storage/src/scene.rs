@@ -575,7 +575,8 @@ fn cast(conn: &Connection, plan: &str) -> Result<Vec<CastMember>, RepositoryErro
     let mut statement = conn
         .prepare(
             "SELECT name, generated_description, description, portrait_file,
-                 portrait_generation_id, failure, described_only, character_id, kind
+                 portrait_generation_id, failure, described_only, character_id, kind,
+                 sheet_file, sheet_generation_id, sheet_portrait_generation_id
              FROM scene_cast WHERE plan_id = ?1 ORDER BY position",
         )
         .map_err(boxed)?;
@@ -590,6 +591,7 @@ fn cast(conn: &Connection, plan: &str) -> Result<Vec<CastMember>, RepositoryErro
         bool,
         Option<String>,
         String,
+        (Option<String>, Option<String>, Option<String>),
     )> = statement
         .query_map([plan], |row| {
             Ok((
@@ -602,6 +604,7 @@ fn cast(conn: &Connection, plan: &str) -> Result<Vec<CastMember>, RepositoryErro
                 row.get(6)?,
                 row.get(7)?,
                 row.get(8)?,
+                (row.get(9)?, row.get(10)?, row.get(11)?),
             ))
         })
         .map_err(boxed)?
@@ -619,9 +622,23 @@ fn cast(conn: &Connection, plan: &str) -> Result<Vec<CastMember>, RepositoryErro
                 described_only,
                 character,
                 kind,
+                (sheet_file, sheet_generation, sheet_of),
             )| {
                 // The column's check allows no other value.
                 let kind = bardo_domain::CastKind::from_code(&kind).unwrap_or_default();
+                // A sheet whose portrait does not read is no sheet: it is
+                // never sent for a portrait it may not be of.
+                let sheet = sheet_of
+                    .and_then(|of| uuid::Uuid::parse_str(&of).ok())
+                    .map(bardo_domain::GenerationId::from)
+                    .map(|of| {
+                        Ok::<_, RepositoryError>(
+                            image(conn, (sheet_file, sheet_generation))?
+                                .map(|image| bardo_domain::CastSheet { image, of }),
+                        )
+                    })
+                    .transpose()?
+                    .flatten();
                 Ok(CastMember::restore(CastRecord {
                     name,
                     generated_description: prompt(&generated)?,
@@ -631,6 +648,7 @@ fn cast(conn: &Connection, plan: &str) -> Result<Vec<CastMember>, RepositoryErro
                 })
                 .with_described_only(described_only)
                 .with_kind(kind)
+                .with_sheet(sheet)
                 // A value that does not read is no link: the member stays
                 // the video's own.
                 .with_character(
@@ -654,13 +672,17 @@ fn write_cast_member(
     if let Some(portrait) = member.portrait() {
         insert_generation(tx, &portrait.generation)?;
     }
+    let sheet = member.stored_sheet();
+    if let Some(sheet) = sheet {
+        insert_generation(tx, &sheet.image.generation)?;
+    }
     tx.execute(
         "INSERT INTO scene_cast (plan_id, position, name, generated_description, description,
              portrait_file, portrait_generation_id, failure, described_only, character_id,
-             kind)
+             kind, sheet_file, sheet_generation_id, sheet_portrait_generation_id)
          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9,
              -- A character deleted meanwhile is no link.
-             (SELECT id FROM character WHERE id = ?10), ?11
+             (SELECT id FROM character WHERE id = ?10), ?11, ?12, ?13, ?14
          WHERE 1
          ON CONFLICT (plan_id, position) DO UPDATE SET
              description = excluded.description,
@@ -669,7 +691,10 @@ fn write_cast_member(
              failure = excluded.failure,
              described_only = excluded.described_only,
              character_id = excluded.character_id,
-             kind = excluded.kind",
+             kind = excluded.kind,
+             sheet_file = excluded.sheet_file,
+             sheet_generation_id = excluded.sheet_generation_id,
+             sheet_portrait_generation_id = excluded.sheet_portrait_generation_id",
         params![
             plan,
             position(index)?,
@@ -684,6 +709,9 @@ fn write_cast_member(
             member.is_described_only(),
             member.character().map(|id| id.to_string()),
             member.kind().code(),
+            sheet.map(|sheet| sheet.image.file.as_str()),
+            sheet.map(|sheet| sheet.image.generation.id.to_string()),
+            sheet.map(|sheet| sheet.of.to_string()),
         ],
     )
     .map_err(boxed)?;
@@ -1699,6 +1727,24 @@ mod tests {
         let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
         assert!(stored.cast()[0].is_described_only());
         assert_eq!(stored, plan);
+        // A three-view sheet (#680) is kept with the portrait it is of,
+        // by itself and with the whole plan, and goes when it is removed.
+        let engineer = plan.cast_mut(0, time(1_800_000_042)).unwrap();
+        engineer.set_described_only(false);
+        let portrait = image(&s, "cast-2.png");
+        engineer.set_portrait(portrait.clone());
+        engineer.set_sheet(image(&s, "sheet-1.png"), portrait.generation.id);
+        s.db.save_cast_member(&plan, 0).unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert_eq!(stored.cast()[0].sheet().unwrap().file, "sheet-1.png");
+        assert_eq!(stored, plan);
+        s.db.save_scene_plan(&plan).unwrap();
+        assert_eq!(s.db.scene_plan(s.project.id).unwrap().as_ref(), Some(&plan));
+        let engineer = plan.cast_mut(0, time(1_800_000_042)).unwrap();
+        engineer.remove_sheet();
+        s.db.save_cast_member(&plan, 0).unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert_eq!(stored.cast()[0].stored_sheet(), None);
         // A recurring object (#361) is kept as one.
         let object = plan.cast()[0]
             .clone()
