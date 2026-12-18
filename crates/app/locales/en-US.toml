@@ -1374,6 +1374,7 @@ reference_job_person = "person"
 reference_job_product = "product"
 reference_job_place = "place"
 reference_job_object = "object"
+reference_job_person_sheet = "person, three-view sheet"
 reference_why_not_taken = "the model takes no reference pictures"
 reference_why_exact_frames = "the clip starts or ends on an exact frame, which this model takes only without references"
 reference_why_over_limit = "past the model's limit"
@@ -1931,6 +1932,7 @@ unpriced = "{line}, plus calls without a rate"
 asks = "{line} · asks first"
 unknown = "Estimated cost unknown: no rate covers this model; add one on the Costs screen"
 redraw = "Drawing one scene again"
+sheet = "Drawing a three-view sheet"
 project_spent = "This video so far: {amount}"
 provider_own_key = "{provider} (this project's key)"
 
@@ -2467,6 +2469,11 @@ described_only = "No portrait"
 described_only_hint = "Drawn from the description alone, as you chose: no portrait is drawn or sent for this person, so their face may change from scene to scene."
 draw_without = "Draw without a portrait"
 use_portrait = "Use a portrait"
+sheet = "Three-view sheet"
+sheet_hint = "The front, the back and a close view of the face in one picture, drawn from the portrait. It goes with this person's clips in the portrait's place, only to video models that take reference pictures; the scene images keep being drawn with the portrait. It is drawn only when you ask, and goes when the portrait changes."
+sheet_draw = "Draw sheet"
+sheet_redraw = "Draw sheet again"
+sheet_remove = "Remove sheet"
 
 [scenes.props]
 title = "Objects in this scene"
@@ -3870,7 +3877,7 @@ body = "Each scene in order, with its time, its image and where it stands: to dr
 
 [tour.scenes.scene]
 title = "A scene"
-body = "The scene you picked: the narration it covers, its image and its image prompt, the place it happens in, and the people and objects that come back in the video with their reference portraits and pictures, so places, people and things look the same in every scene. A scene is not drawn without the portrait or picture of everything in it that comes back, except what you chose to draw without one, and one drawn with an older reference is marked. Edit the prompt to change what the next drawing shows. In an ad, Scene kind says what the scene is: drawn, or a product shot that Bardo composes for free from one of the product's own images. A product shot's layout, position and backdrop change for free too; only drawing a backdrop is paid, after its estimate, and a new one waits for you to keep or discard it. A scene of the product in use is drawn with the product's photo and waits for you to check it against the real product, draw it again, or use the real image instead. The end card, the ad's last scene, is composed for free too: type its headline and second line, show the brief's offer or not, and pick its look and where its text and logo sit."
+body = "The scene you picked: the narration it covers, its image and its image prompt, the place it happens in, and the people and objects that come back in the video with their reference portraits and pictures, so places, people and things look the same in every scene. A scene is not drawn without the portrait or picture of everything in it that comes back, except what you chose to draw without one, and one drawn with an older reference is marked. Draw sheet, under a person with a portrait, draws their front, back and face in one picture for the video models that take reference pictures, after showing its price. Edit the prompt to change what the next drawing shows. In an ad, Scene kind says what the scene is: drawn, or a product shot that Bardo composes for free from one of the product's own images. A product shot's layout, position and backdrop change for free too; only drawing a backdrop is paid, after its estimate, and a new one waits for you to keep or discard it. A scene of the product in use is drawn with the product's photo and waits for you to check it against the real product, draw it again, or use the real image instead. The end card, the ad's last scene, is composed for free too: type its headline and second line, show the brief's offer or not, and pick its look and where its text and logo sit."
 
 [tour.scenes.redraw]
 title = "Draw again or adjust with AI"

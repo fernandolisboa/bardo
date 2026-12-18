@@ -354,6 +354,9 @@ pub struct ScenesView {
     /// What its composed scenes' forms read (#473): each scene's words,
     /// the value check's flags and the entries a value may name.
     pub composed: crate::ComposedScenesView,
+    /// What drawing one person's three-view sheet would cost (#680): one
+    /// picture. `None` without a plan.
+    pub sheet_estimate: Option<SpendEstimate>,
 }
 
 /// Claude's call that plans the scenes of a narration of `size`. What the
@@ -704,6 +707,10 @@ struct ImagesPayload {
     /// before any scene (#246).
     #[serde(default)]
     portraits: Vec<usize>,
+    /// Cast members whose three-view sheet the user asked for (#680),
+    /// each drawn from the member's portrait after the portraits.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    sheets: Vec<usize>,
     /// The video's visual style when the job was started, by its code
     /// (#259); jobs from before styles took the look from the notes.
     /// `learned` for a learned look (#387), whose line is `learned`.
@@ -860,6 +867,11 @@ fn image_file(generation: GenerationId, extension: &str) -> String {
 /// A cast member's portrait's file name in the project folder.
 fn portrait_file(generation: GenerationId, extension: &str) -> String {
     format!("cast-{generation}.{extension}")
+}
+
+/// A cast member's three-view sheet's file name in the project folder.
+fn sheet_file(generation: GenerationId, extension: &str) -> String {
+    format!("sheet-{generation}.{extension}")
 }
 
 /// The format of an image file Bardo saved, from its extension.
@@ -1571,7 +1583,10 @@ impl SceneHandler {
         let style = &payload.look();
         // Portraits drawn on the way to a scene are counted as they come.
         // Composed clips are counted as they are tried.
-        let mut total = payload.portraits.len() + payload.shots.len() + payload.scenes.len();
+        let mut total = payload.portraits.len()
+            + payload.sheets.len()
+            + payload.shots.len()
+            + payload.scenes.len();
         let mut failed: Vec<JobFailure> = Vec::new();
         // The scenes left undrawn for lack of a portrait, by scene number,
         // under the people whose portrait is missing.
@@ -1712,6 +1727,39 @@ impl SceneHandler {
                     )?),
                 };
                 self.draw_portrait(key, project, plan_id, (member, style), job, &mut failed)?;
+            }
+            step(&mut cx, &mut done, total)?;
+        }
+        // The three-view sheets asked for (#680), each from the portrait
+        // its member has by now.
+        for &member in &payload.sheets {
+            let Some(plan) = self.saved_plan(project, plan_id)? else {
+                return Ok(());
+            };
+            let Ok(cast) = plan.cast_member(member) else {
+                continue;
+            };
+            // Drawn by an earlier run of this job, or no longer asked for:
+            // the person has no portrait to draw it from any more.
+            let drawn = !cast.takes_sheet()
+                || cast
+                    .sheet()
+                    .is_some_and(|sheet| sheet.generation.job == Some(job));
+            if !drawn {
+                if cx.as_ref().is_some_and(|cx| cx.should_stop()) {
+                    return Ok(());
+                }
+                self.on_narration(&plan)?;
+                let key = match &key {
+                    Some(key) => key,
+                    None => key.insert(self.pictures.pen(
+                        &*self.secrets,
+                        self.owner,
+                        raw,
+                        Some(project),
+                    )?),
+                };
+                self.draw_sheet(key, project, plan_id, member, job, &mut failed)?;
             }
             step(&mut cx, &mut done, total)?;
         }
@@ -1868,12 +1916,22 @@ impl SceneHandler {
                             .cast_mut(member, now)
                             .ok()
                             .filter(|cast| cast.portrait_in(style).is_some())
-                            .and_then(|cast| cast.drop_portrait(JobFailureKind::Files));
-                        if let Some(gone) = gone {
+                            .and_then(|cast| {
+                                // Its three-view sheet goes with it (#680).
+                                let gone = cast.drop_portrait(JobFailureKind::Files)?;
+                                Some((gone, cast.shed_sheet()))
+                            });
+                        if let Some((gone, sheet)) = gone {
                             self.plans
                                 .save_cast_member(&plan, member)
                                 .map_err(unexpected)?;
-                            crate::proxies::remove_media(self.files.as_ref(), project, &gone.file);
+                            for gone in std::iter::once(gone).chain(sheet) {
+                                crate::proxies::remove_media(
+                                    self.files.as_ref(),
+                                    project,
+                                    &gone.file,
+                                );
+                            }
                         }
                     }
                 }
@@ -2391,6 +2449,165 @@ impl SceneHandler {
         Ok(file)
     }
 
+    /// Draws cast member `member`'s three-view sheet from their portrait
+    /// (#680) and puts it in place of the one they had. A failure about
+    /// the sheet (the model declined it, the portrait will not read) goes
+    /// in `failed` and the job goes on; any other failure stops the job.
+    /// The portrait and the scenes are never touched.
+    fn draw_sheet(
+        &self,
+        key: &crate::pictures::Pen,
+        project: VideoProjectId,
+        plan_id: ScenePlanId,
+        member: usize,
+        job: JobId,
+        failed: &mut Vec<JobFailure>,
+    ) -> Result<(), JobFailure> {
+        let Some(plan) = self.saved_plan(project, plan_id)? else {
+            return Ok(());
+        };
+        let Ok(cast) = plan.cast_member(member) else {
+            return Ok(());
+        };
+        let Some(portrait) = cast.portrait().filter(|_| cast.takes_sheet()).cloned() else {
+            return Ok(());
+        };
+        let name = cast.name.clone();
+        let prompt = cast.sheet_prompt();
+        // As a portrait: no sheet of a real person of the dossier (#435).
+        if let Err(failure) = crate::dossiers::refuse_real_person(
+            self.dossiers.as_ref(),
+            project,
+            &prompt,
+            &format!("three-view sheet of {name}"),
+        ) {
+            if failure.kind != JobFailureKind::RealPerson {
+                return Err(failure);
+            }
+            failed.push(failure);
+            return Ok(());
+        }
+        let mut references = References::default();
+        if references
+            .try_add(
+                self.files.as_ref(),
+                self.media.as_ref(),
+                project,
+                &portrait.file,
+            )
+            .is_err()
+        {
+            // Nothing is paid for a sheet of a portrait that cannot go
+            // with the request: it would show somebody else.
+            failed.push(JobFailure::new(
+                JobFailureKind::Files,
+                format!("three-view sheet of {name}: the portrait could not be read"),
+            ));
+            return Ok(());
+        }
+        let request = ImageRequest {
+            model: key.model.model().to_owned(),
+            prompt: prompt.clone(),
+            // Three figures side by side: a wide picture, whatever the
+            // video's frame.
+            shape: ImageShape::Frame(AspectRatio::Landscape),
+            references: references.images,
+        };
+        let generated = {
+            let _paying =
+                self.costs
+                    .paying_for_project(job, &images_call(&key.model, 1), project)?;
+            self.pictures.draw(key, &request)
+        };
+        match generated {
+            Ok(image) => {
+                self.costs.record_for_project(
+                    PaidCall {
+                        provider: key.provider(),
+                        model: &image.model,
+                        purpose: CostPurpose::SceneImage,
+                        usage: image.usage,
+                        job: Some(job),
+                        reported: None,
+                    },
+                    project,
+                );
+                let generation = GenerationId::new();
+                let file = sheet_file(generation, image.format.extension());
+                self.files
+                    .write(project, &file, &image.bytes)
+                    .map_err(unexpected)?;
+                let sheet = SceneImage {
+                    file: file.clone(),
+                    generation: Generation {
+                        id: generation,
+                        owner: self.owner,
+                        project,
+                        provider: key.provider(),
+                        model: image.model,
+                        template: plan.generation.template,
+                        instructions: String::new(),
+                        prompt,
+                        output: file.clone(),
+                        usage: image.usage.tokens(),
+                        generated_at: SystemTime::now(),
+                        job: Some(job),
+                    },
+                };
+                // Read again: a portrait drawn again or let go meanwhile
+                // is not the one this sheet shows.
+                let Some(mut plan) = self.saved_plan(project, plan_id)? else {
+                    crate::proxies::remove_media(self.files.as_ref(), project, &file);
+                    return Ok(());
+                };
+                let still = plan.cast_member(member).is_ok_and(|cast| {
+                    cast.takes_sheet()
+                        && cast
+                            .portrait()
+                            .is_some_and(|now| now.generation.id == portrait.generation.id)
+                });
+                if !still {
+                    crate::proxies::remove_media(self.files.as_ref(), project, &file);
+                    return Ok(());
+                }
+                let replaced = plan
+                    .cast_mut(member, SystemTime::now())
+                    .map_err(unexpected)?
+                    .set_sheet(sheet, portrait.generation.id);
+                self.plans
+                    .save_cast_member(&plan, member)
+                    .map_err(unexpected)?;
+                if let Some(replaced) = replaced {
+                    crate::proxies::remove_media(self.files.as_ref(), project, &replaced.file);
+                }
+                Ok(())
+            }
+            Err(failure) => {
+                // An answer that was lost may still have been billed.
+                self.costs.record_failed_for_project(
+                    &failure,
+                    &images_call(&key.model, 1),
+                    Some(job),
+                    project,
+                );
+                let kind = JobFailureKind::from(failure.kind);
+                let failure = JobFailure::new(
+                    kind,
+                    format!(
+                        "{}, three-view sheet of {name}: {}",
+                        key.name(),
+                        failure.detail
+                    ),
+                );
+                if !is_about_the_scene(kind) {
+                    return Err(failure);
+                }
+                failed.push(failure);
+                Ok(())
+            }
+        }
+    }
+
     /// Draws cast member `member`'s portrait in `style` and puts it in
     /// place of the current one. A failure about the portrait is recorded
     /// on the member and in `failed`, and the scenes that show the member
@@ -2540,13 +2757,20 @@ impl SceneHandler {
                     crate::proxies::remove_media(self.files.as_ref(), project, &file);
                     return Ok(());
                 }
-                let replaced = plan
+                let cast = plan
                     .cast_mut(member, SystemTime::now())
-                    .map_err(unexpected)?
-                    .set_portrait(portrait.clone());
+                    .map_err(unexpected)?;
+                let replaced = cast.set_portrait(portrait.clone());
+                // A three-view sheet shows the portrait it was drawn from
+                // (#680): it goes with it, and is drawn again only when
+                // asked for.
+                let sheet = cast.shed_sheet();
                 self.plans
                     .save_cast_member(&plan, member)
                     .map_err(unexpected)?;
+                if let Some(sheet) = sheet {
+                    crate::proxies::remove_media(self.files.as_ref(), project, &sheet.file);
+                }
                 // A picked character keeps it for the next video of this
                 // look (#337); one that cannot be kept only costs a draw
                 // later.
@@ -2841,6 +3065,10 @@ impl Bardo {
         let found = self.found_media_of(&project)?;
         let real_facts = !project.is_ad() && self.real_facts(project.id)?;
         let composed = self.composed_scenes_view(&project, plan.as_ref())?;
+        let sheet_estimate = match &plan {
+            Some(_) => Some(self.estimate(&[images_call(picture, 1)])?),
+            None => None,
+        };
         Ok(ScenesView {
             clips,
             version,
@@ -2881,6 +3109,7 @@ impl Bardo {
             found,
             real_facts,
             composed,
+            sheet_estimate,
         })
     }
 
@@ -3299,7 +3528,21 @@ impl Bardo {
         let world = self.world_book.look_for(project, style).map_or(0, |look| {
             self.world_book.missing_pictures(&plan, &scenes, &look)
         });
-        let images = portraits.len() + first + world + scenes.len();
+        // The three-view sheets it has not drawn of people who still
+        // have a portrait to draw them from (#680).
+        let sheets = payload
+            .sheets
+            .iter()
+            .filter(|&&member| {
+                plan.cast_member(member).is_ok_and(|cast| {
+                    cast.takes_sheet()
+                        && !cast
+                            .sheet()
+                            .is_some_and(|sheet| sheet.generation.job == Some(job.id()))
+                })
+            })
+            .count();
+        let images = portraits.len() + sheets + first + world + scenes.len();
         let picture = self.estimate_picture_model(Some(project));
         (images > 0).then(|| (project, vec![images_call(&picture, images)]))
     }
@@ -3345,6 +3588,7 @@ impl Bardo {
             scenes: Vec::new(),
             aspect: self.video_format(project)?.aspect().code().to_owned(),
             portraits: Vec::new(),
+            sheets: Vec::new(),
             style: self.video_style(project)?.code().to_owned(),
             learned: None,
             shots,
@@ -3369,7 +3613,7 @@ impl Bardo {
         shots: Vec<usize>,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
-        self.draw_scenes_with(plan, scenes, portraits, shots, None, consent)
+        self.draw_scenes_with(plan, scenes, portraits, Vec::new(), shots, None, consent)
     }
 
     /// Starts a job that edits scene `index`'s current image as `edit`
@@ -3387,16 +3631,19 @@ impl Bardo {
             vec![index],
             Vec::new(),
             Vec::new(),
+            Vec::new(),
             Some(edit),
             consent,
         )
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn draw_scenes_with(
         &self,
         plan: &ScenePlan,
         scenes: Vec<usize>,
         portraits: Vec<usize>,
+        sheets: Vec<usize>,
         shots: Vec<usize>,
         edit: Option<ImageEdit>,
         consent: BudgetConsent,
@@ -3409,7 +3656,7 @@ impl Bardo {
             .into_iter()
             .filter(|&index| !plan.scene(index).is_ok_and(|scene| scene.is_undrawn()))
             .collect();
-        if scenes.is_empty() && portraits.is_empty() {
+        if scenes.is_empty() && portraits.is_empty() && sheets.is_empty() {
             if shots.is_empty() && self.scenes_to_compose(&project, plan)?.is_empty() {
                 return Err(SceneError::NothingToGenerate);
             }
@@ -3435,7 +3682,10 @@ impl Bardo {
         let world = self.world_book.missing_pictures(plan, &scenes, &look);
         self.scenes_budget(
             plan.project,
-            images_call(&picture, portraits.len() + first + world + scenes.len()),
+            images_call(
+                &picture,
+                portraits.len() + sheets.len() + first + world + scenes.len(),
+            ),
             consent,
         )?;
         let had = scenes
@@ -3458,6 +3708,7 @@ impl Bardo {
             scenes,
             aspect: self.video_format(&project)?.aspect().code().to_owned(),
             portraits,
+            sheets,
             style: look_code(style).to_owned(),
             learned: style.learned().map(|look| look.line().to_owned()),
             // The product's photo goes with its in-use scenes (#279), and
@@ -3578,6 +3829,55 @@ impl Bardo {
         self.draw_scenes(&plan, Vec::new(), vec![member], Vec::new(), consent)
     }
 
+    /// Starts a job that draws cast member `member`'s three-view sheet
+    /// from their portrait (#680): the front, the back and a close view
+    /// of the face in one picture, which goes with the clips of the
+    /// scenes drawn with that portrait in the portrait's place, to video
+    /// models that document reference pictures. Drawn only when asked
+    /// for: no other job draws one. Past the picture model's budget it
+    /// needs `consent`.
+    pub fn draw_cast_sheet(
+        &self,
+        project: VideoProjectId,
+        member: usize,
+        consent: BudgetConsent,
+    ) -> Result<JobId, SceneError> {
+        let plan = self.own_plan(project)?;
+        // A sheet is drawn from the portrait: without one (an object, a
+        // person drawn from the description alone, a portrait not drawn
+        // yet) there is nothing to draw it from.
+        if !plan.cast_member(member)?.takes_sheet() {
+            return Err(SceneError::NothingToGenerate);
+        }
+        self.draw_scenes_with(
+            &plan,
+            Vec::new(),
+            Vec::new(),
+            vec![member],
+            Vec::new(),
+            None,
+            consent,
+        )
+    }
+
+    /// Lets go of cast member `member`'s three-view sheet (#680): the
+    /// next clips of their scenes go with the portrait again. Free.
+    pub fn remove_cast_sheet(
+        &self,
+        project: VideoProjectId,
+        member: usize,
+    ) -> Result<ScenePlan, SceneError> {
+        let mut plan = self.own_plan(project)?;
+        // A job drawing the sheet would put it back.
+        self.scenes_idle(plan.project)?;
+        let removed = plan.cast_mut(member, SystemTime::now())?.remove_sheet();
+        if let Some(removed) = removed {
+            self.scene_plans.save_cast_member(&plan, member)?;
+            crate::proxies::remove_media(self.files.as_ref(), plan.project, &removed.file);
+        }
+        Ok(plan)
+    }
+
     /// Replaces cast member `member`'s description with the user's. Its
     /// portrait no longer shows it, so it goes; the next scene drawn with
     /// the member draws a new one first.
@@ -3598,10 +3898,12 @@ impl Bardo {
         if changed {
             cast.unlink();
         }
+        // The portrait's three-view sheet goes with it (#680).
+        let sheet = cast.shed_sheet();
         if changed {
             self.scene_plans.save_cast_member(&plan, member)?;
         }
-        if let Some(dropped) = dropped {
+        for dropped in dropped.into_iter().chain(sheet) {
             crate::proxies::remove_media(self.files.as_ref(), plan.project, &dropped.file);
         }
         Ok(plan)
@@ -5082,6 +5384,237 @@ pub(crate) mod tests {
         assert_eq!(app.scenes(project.id).unwrap().old_portraits, [2]);
         app.reject_scene_image(project.id, 0).unwrap();
         assert_eq!(app.scenes(project.id).unwrap().old_portraits, [0, 2]);
+    }
+
+    #[test]
+    fn a_three_view_sheet_is_drawn_only_when_asked_from_the_portrait_and_priced_first() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = cast_project(&h, &app);
+        // No portrait yet: nothing to draw a sheet from.
+        assert!(matches!(
+            app.draw_cast_sheet(project.id, 0, BudgetConsent::Ask),
+            Err(SceneError::NothingToGenerate)
+        ));
+        assert!(matches!(
+            app.draw_cast_sheet(project.id, 4, BudgetConsent::Ask),
+            Err(SceneError::CastMemberNotFound(_))
+        ));
+        done(
+            &app,
+            app.generate_scene_images(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        // Drawing the scenes draws no sheet: it is drawn only when asked.
+        let view = app.scenes(project.id).unwrap();
+        let before = view.plan.clone().unwrap();
+        assert_eq!(before.cast()[0].sheet(), None);
+        assert_eq!(h.images.requests.lock().unwrap().len(), 4);
+        // Its price shows before it is paid: one picture.
+        let one = app
+            .estimate(&[images_call(&crate::pictures::default_picture(), 1)])
+            .unwrap()
+            .total();
+        assert_eq!(view.sheet_estimate.unwrap().total(), one);
+        let paid = || {
+            use bardo_domain::CostRepository as _;
+            h.db.project_costs(project.id)
+                .unwrap()
+                .iter()
+                .filter(|record| record.purpose == CostPurpose::SceneImage)
+                .count()
+        };
+        let spent = paid();
+
+        done(
+            &app,
+            app.draw_cast_sheet(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let requests = h.images.requests.lock().unwrap().clone();
+        assert_eq!(requests.len(), 5, "one paid picture");
+        let request = requests.last().unwrap();
+        assert_eq!(request.shape, ImageShape::Frame(AspectRatio::Landscape));
+        assert!(request.prompt.starts_with(
+            "A three-view reference sheet of one character of a video, the chef: A man in his \
+             fifties"
+        ));
+        let portrait = before.cast()[0].portrait().unwrap();
+        assert_eq!(request.references.len(), 1, "the portrait alone");
+        assert_eq!(
+            request.references[0].bytes,
+            h.files.read(project.id, &portrait.file).unwrap()
+        );
+        let view = app.scenes(project.id).unwrap();
+        let plan = view.plan.clone().unwrap();
+        let sheet = plan.cast()[0].sheet().unwrap().clone();
+        assert!(sheet.file.starts_with("sheet-"));
+        assert!(h.files.exists(project.id, &sheet.file));
+        assert_eq!(sheet.generation.prompt, request.prompt);
+        assert!(plan.files().any(|file| file == sheet.file));
+        assert_eq!(paid(), spent + 1, "recorded in Costs");
+        // The portrait and the scenes drawn with it are untouched.
+        assert_eq!(plan.cast()[0].portrait(), Some(portrait));
+        assert!(view.old_portraits.is_empty());
+        assert_eq!(plan.scenes(), before.scenes());
+
+        // Drawn again, the new sheet takes its place and the old file goes.
+        done(
+            &app,
+            app.draw_cast_sheet(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let plan = app.scenes(project.id).unwrap().plan.unwrap();
+        let again = plan.cast()[0].sheet().unwrap().clone();
+        assert_ne!(again.file, sheet.file);
+        assert!(!h.files.exists(project.id, &sheet.file));
+
+        // Removed for free: the file goes and nothing is asked of anyone.
+        let plan = app.remove_cast_sheet(project.id, 0).unwrap();
+        assert_eq!(plan.cast()[0].stored_sheet(), None);
+        assert!(!h.files.exists(project.id, &again.file));
+        assert_eq!(h.images.requests.lock().unwrap().len(), 6);
+    }
+
+    #[test]
+    fn a_sheet_past_the_videos_cap_is_asked_about_before_anything_is_drawn() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = cast_project(&h, &app);
+        done(
+            &app,
+            app.generate_scene_images(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        app.set_spend_cap(project.id, "0.01").unwrap();
+        let asked = h.images.requests.lock().unwrap().len();
+        let Err(SceneError::OverBudget(estimate)) =
+            app.draw_cast_sheet(project.id, 0, BudgetConsent::Ask)
+        else {
+            panic!("the sheet is asked about");
+        };
+        let one = app
+            .estimate(&[images_call(&crate::pictures::default_picture(), 1)])
+            .unwrap()
+            .total();
+        assert_eq!(estimate.total(), one);
+        assert_eq!(h.images.requests.lock().unwrap().len(), asked);
+        done(
+            &app,
+            app.draw_cast_sheet(project.id, 0, BudgetConsent::Confirmed)
+                .unwrap(),
+        );
+        let plan = app.scenes(project.id).unwrap().plan.unwrap();
+        assert!(plan.cast()[0].sheet().is_some());
+    }
+
+    #[test]
+    fn a_sheet_goes_with_the_portrait_it_was_drawn_from() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = cast_project(&h, &app);
+        done(
+            &app,
+            app.generate_scene_images(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let sheet_of = |app: &Bardo| {
+            app.scenes(project.id).unwrap().plan.unwrap().cast()[0]
+                .sheet()
+                .cloned()
+        };
+        done(
+            &app,
+            app.draw_cast_sheet(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let first = sheet_of(&app).unwrap();
+
+        // The portrait is drawn again: the sheet showed the old one.
+        done(
+            &app,
+            app.redraw_cast_portrait(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        assert_eq!(sheet_of(&app), None);
+        assert!(!h.files.exists(project.id, &first.file));
+        let asked = h.images.requests.lock().unwrap().len();
+
+        // Asked for again, it is drawn from the new portrait; a new
+        // description then drops the portrait and the sheet with it.
+        done(
+            &app,
+            app.draw_cast_sheet(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        assert_eq!(h.images.requests.lock().unwrap().len(), asked + 1);
+        let second = sheet_of(&app).unwrap();
+        let plan = app
+            .edit_cast_description(project.id, 0, "A woman in her thirties, red hair")
+            .unwrap();
+        assert_eq!(plan.cast()[0].stored_sheet(), None);
+        assert!(!h.files.exists(project.id, &second.file));
+        assert!(matches!(
+            app.draw_cast_sheet(project.id, 0, BudgetConsent::Ask),
+            Err(SceneError::NothingToGenerate)
+        ));
+    }
+
+    #[test]
+    fn no_sheet_is_drawn_of_a_person_drawn_from_the_description_alone() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = cast_project(&h, &app);
+        done(
+            &app,
+            app.generate_scene_images(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        done(
+            &app,
+            app.draw_cast_sheet(project.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let plan = app.set_cast_described_only(project.id, 0, true).unwrap();
+        assert_eq!(
+            plan.cast()[0].sheet(),
+            None,
+            "not sent while they have no fixed look"
+        );
+        assert!(matches!(
+            app.draw_cast_sheet(project.id, 0, BudgetConsent::Ask),
+            Err(SceneError::NothingToGenerate)
+        ));
+    }
+
+    #[test]
+    fn a_declined_sheet_fails_its_job_and_leaves_the_portrait_and_the_scenes() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = cast_project(&h, &app);
+        done(
+            &app,
+            app.generate_scene_images(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let before = app.scenes(project.id).unwrap().plan.unwrap();
+        h.images.decline("three-view");
+        let id = app
+            .draw_cast_sheet(project.id, 0, BudgetConsent::Ask)
+            .unwrap();
+        let job = wait_done(&app, id);
+        assert_eq!(job.state(), JobState::Failed);
+        assert!(
+            job.failure()
+                .unwrap()
+                .detail
+                .contains("three-view sheet of the chef"),
+            "{:?}",
+            job.failure()
+        );
+        let plan = app.scenes(project.id).unwrap().plan.unwrap();
+        assert_eq!(plan.cast(), before.cast());
+        assert_eq!(plan.scenes(), before.scenes());
     }
 
     #[test]

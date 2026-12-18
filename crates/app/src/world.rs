@@ -325,10 +325,15 @@ impl WorldBook {
                 job,
             },
         };
-        let replaced = plan
+        let cast = plan
             .cast_mut(member, SystemTime::now())
-            .map_err(unexpected)?
-            .set_portrait(portrait);
+            .map_err(unexpected)?;
+        let replaced = cast.set_portrait(portrait);
+        // A three-view sheet of the portrait it replaces goes with it
+        // (#680).
+        if let Some(sheet) = cast.shed_sheet() {
+            crate::proxies::remove_media(files, plan.project, &sheet.file);
+        }
         Ok(Some(replaced))
     }
 
@@ -1267,8 +1272,10 @@ impl Bardo {
                 };
                 cast.name = character.name().to_owned();
                 let (_, dropped) = cast.edit_description(appearance.clone());
+                // The portrait's three-view sheet goes with it (#680).
+                let sheet = cast.shed_sheet();
                 self.scene_plans.save_cast_member(&plan, member)?;
-                if let Some(dropped) = dropped {
+                for dropped in dropped.into_iter().chain(sheet) {
                     crate::proxies::remove_media(self.files.as_ref(), used.video, &dropped.file);
                 }
             }

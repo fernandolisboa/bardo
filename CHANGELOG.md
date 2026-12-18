@@ -78,6 +78,14 @@ Bardo uses YouTube.
   without references. Every picture goes inside the request, so nothing
   is put in your bucket. They are new choices, listed after every other
   provider's; the models you picked stay yours.
+- **Three-view sheets** (#680): a person of the cast with a portrait can
+  have a **three-view sheet** drawn (front, back and a close view of the
+  face), from the portrait and only when you press **Draw sheet** on the
+  person in Scenes, with its price shown first. The person then goes with
+  a scene's clip as the sheet in place of the portrait, on the models
+  that take references; the scene pictures keep being drawn from the
+  portrait. A new portrait or description lets the sheet go, and
+  **Remove sheet** goes back to the portrait.
 
 ## 0.7.0
 

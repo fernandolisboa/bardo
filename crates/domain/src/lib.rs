@@ -572,7 +572,7 @@ pub use runner::{
     UnknownRunnerRole, running_since,
 };
 pub use scene::{
-    CameraField, CastDraft, CastKind, CastMember, CastRecord, ClipDraftOf, ComposeError,
+    CameraField, CastDraft, CastKind, CastMember, CastRecord, CastSheet, ClipDraftOf, ComposeError,
     ComposedMarks, MAX_CAMERA_CHARS, MAX_CAST, MAX_CAST_NAME_CHARS, MAX_PLACES, MAX_PROPS,
     MAX_SCENE_OBJECTS, MAX_SCENE_PROPS, MAX_SENTENCE_WORDS, NEIGHBOUR_LOOK_LEAD, NoPendingClip,
     NoPendingImage, NoScenes, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot, OtherText,

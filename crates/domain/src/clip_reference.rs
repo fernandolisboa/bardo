@@ -24,6 +24,9 @@ pub enum ClipReferenceJob {
     Opening,
     /// A person of the cast: who they are, not their pose.
     Person,
+    /// A person of the cast on their three-view sheet (#680): the front,
+    /// the back and a close view of the face in one picture.
+    PersonSheet,
     /// The product in use: its exact look, never changed.
     Product,
     /// The place the scene happens in.
@@ -33,9 +36,10 @@ pub enum ClipReferenceJob {
 }
 
 impl ClipReferenceJob {
-    pub const ALL: [ClipReferenceJob; 5] = [
+    pub const ALL: [ClipReferenceJob; 6] = [
         ClipReferenceJob::Opening,
         ClipReferenceJob::Person,
+        ClipReferenceJob::PersonSheet,
         ClipReferenceJob::Product,
         ClipReferenceJob::Place,
         ClipReferenceJob::Object,
@@ -46,6 +50,7 @@ impl ClipReferenceJob {
         match self {
             ClipReferenceJob::Opening => "opening",
             ClipReferenceJob::Person => "person",
+            ClipReferenceJob::PersonSheet => "person_sheet",
             ClipReferenceJob::Product => "product",
             ClipReferenceJob::Place => "place",
             ClipReferenceJob::Object => "object",
@@ -61,7 +66,7 @@ impl ClipReferenceJob {
     fn rank(self) -> u8 {
         match self {
             ClipReferenceJob::Opening => 0,
-            ClipReferenceJob::Person => 1,
+            ClipReferenceJob::Person | ClipReferenceJob::PersonSheet => 1,
             ClipReferenceJob::Product => 2,
             ClipReferenceJob::Place => 3,
             ClipReferenceJob::Object => 4,
@@ -78,6 +83,11 @@ impl ClipReferenceJob {
             ClipReferenceJob::Person => {
                 "who this person is: face, hair, build and clothes. Not their pose, not the \
                  background"
+            }
+            ClipReferenceJob::PersonSheet => {
+                "who this person is, drawn three times on one sheet (front, back and a close \
+                 view of the face): face, hair, build and clothes. One person, never three. Not \
+                 their pose, not the sheet's layout or background"
             }
             ClipReferenceJob::Product => {
                 "the product's exact look: shape, label, colors and text. Never change it"
@@ -99,6 +109,7 @@ impl ClipReferenceJob {
         match self {
             ClipReferenceJob::Opening => "the opening frame",
             ClipReferenceJob::Person => "person",
+            ClipReferenceJob::PersonSheet => "person on a three-view sheet",
             ClipReferenceJob::Product => "product",
             ClipReferenceJob::Place => "place",
             ClipReferenceJob::Object => "object",
@@ -573,6 +584,37 @@ mod tests {
         );
         assert_eq!(choice.sent.len(), MAX_PROMPT_REFERENCES);
         assert_eq!(choice.left_out.len(), 40 - MAX_PROMPT_REFERENCES);
+    }
+
+    #[test]
+    fn a_three_view_sheet_ranks_as_its_person_and_says_it_is_one_person() {
+        // A sheet stands where the person's portrait stood: before the
+        // place and the objects, in the order given among the people.
+        let choice = choose_clip_references(
+            Some(SEEDANCE),
+            vec![
+                (ClipReferenceJob::Place, "kitchen"),
+                (ClipReferenceJob::Person, "Rui"),
+                (ClipReferenceJob::PersonSheet, "Ana"),
+            ],
+            false,
+            false,
+        );
+        assert_eq!(choice.sent, ["Rui", "Ana", "kitchen"]);
+        let prompt = clip_prompt_with_references(
+            "Slow push in.",
+            &[(ClipReferenceJob::PersonSheet, "Ana")],
+            false,
+        );
+        assert!(prompt.contains("Reference 1, Ana: who this person is, drawn three times"));
+        assert!(prompt.contains("One person, never three"));
+        // The notes name it, and read back as the sheet.
+        let notes = reference_notes(&[(ClipReferenceJob::PersonSheet, "Ana")], false, &[]);
+        assert_eq!(notes, "references: 1 Ana (person on a three-view sheet)");
+        assert_eq!(
+            reference_notes_in(&notes).sent,
+            [(ClipReferenceJob::PersonSheet, "Ana".to_owned())]
+        );
     }
 
     #[test]
