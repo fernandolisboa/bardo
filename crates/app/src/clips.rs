@@ -8248,6 +8248,7 @@ mod tests {
             shape: "landscape".into(),
             length_ms: scene.duration().as_millis() as u64,
             approved: false,
+            job: None,
         });
         if approved {
             scene.approve_motion_guide();

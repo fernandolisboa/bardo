@@ -69,15 +69,19 @@ pub enum ChatOptionKind {
     /// An image edit, reviewed first; once the new image is used, a new
     /// clip from it (#369).
     EditImageThenClip,
+    /// The scene's motion guide written again with the change, drawn again
+    /// with the same renderer and left waiting for approval (#645).
+    ChangeGuide,
 }
 
 impl ChatOptionKind {
     /// Every option, in the order the chat lists the ways of a target.
-    pub const ALL: [ChatOptionKind; 4] = [
+    pub const ALL: [ChatOptionKind; 5] = [
         ChatOptionKind::EditImage,
         ChatOptionKind::EditClip,
         ChatOptionKind::NewClip,
         ChatOptionKind::EditImageThenClip,
+        ChatOptionKind::ChangeGuide,
     ];
 
     /// Stable name stored with the reply.
@@ -87,6 +91,7 @@ impl ChatOptionKind {
             ChatOptionKind::EditClip => "edit_clip",
             ChatOptionKind::NewClip => "new_clip",
             ChatOptionKind::EditImageThenClip => "edit_image_then_clip",
+            ChatOptionKind::ChangeGuide => "change_guide",
         }
     }
 
@@ -100,7 +105,8 @@ impl ChatOptionKind {
             ChatOptionKind::EditImage => ChatTarget::Image,
             ChatOptionKind::EditClip
             | ChatOptionKind::NewClip
-            | ChatOptionKind::EditImageThenClip => ChatTarget::Clip,
+            | ChatOptionKind::EditImageThenClip
+            | ChatOptionKind::ChangeGuide => ChatTarget::Clip,
         }
     }
 
@@ -114,7 +120,12 @@ impl ChatOptionKind {
 
     /// Whether it ends in a new clip.
     pub fn makes_clip(self) -> bool {
-        self.target() == ChatTarget::Clip
+        self.target() == ChatTarget::Clip && self != ChatOptionKind::ChangeGuide
+    }
+
+    /// Whether it changes the scene's motion guide (#645).
+    pub fn changes_guide(self) -> bool {
+        self == ChatOptionKind::ChangeGuide
     }
 }
 
@@ -145,7 +156,7 @@ impl ChatOption {
             ChatOptionKind::EditImage | ChatOptionKind::EditImageThenClip => {
                 filled(&self.instruction) && filled(&self.prompt)
             }
-            ChatOptionKind::EditClip => filled(&self.instruction),
+            ChatOptionKind::EditClip | ChatOptionKind::ChangeGuide => filled(&self.instruction),
             ChatOptionKind::NewClip => filled(&self.motion),
         }
     }
@@ -172,6 +183,10 @@ pub struct Proposal {
     /// The scene's motion prompt the options' motion prompts were
     /// rewritten from; `None` when not known.
     from_motion: Option<String>,
+    /// For a request made while the scene had a motion guide (#645): the
+    /// guide's fingerprint. Once the scene has another guide (or none),
+    /// *Change the motion guide* no longer applies.
+    guide: Option<String>,
 }
 
 /// Why a proposal cannot be made.
@@ -219,6 +234,7 @@ impl Proposal {
             from_prompt: None,
             clip: None,
             from_motion: None,
+            guide: None,
         })
     }
 
@@ -230,6 +246,18 @@ impl Proposal {
         self.clip = Some(clip);
         self.from_motion = Some(motion.into());
         self
+    }
+
+    /// The proposal, made while the scene's motion guide had fingerprint
+    /// `guide` (#645).
+    pub fn for_guide(mut self, guide: impl Into<String>) -> Self {
+        self.guide = Some(guide.into());
+        self
+    }
+
+    /// The fingerprint of the motion guide it was proposed for.
+    pub fn guide(&self) -> Option<&str> {
+        self.guide.as_deref()
     }
 
     /// The clip it was proposed for, for a request about the clip.
@@ -495,6 +523,24 @@ impl SceneChatMessage {
         Ok(chosen)
     }
 
+    /// `option_for`, for a scene whose motion guide now has fingerprint
+    /// `guide` (#645): *Change the motion guide* applies only to the guide
+    /// it was proposed for.
+    pub fn option_with_guide(
+        &self,
+        option: usize,
+        image: Option<GenerationId>,
+        clip: Option<GenerationId>,
+        guide: Option<&str>,
+    ) -> Result<&ChatOption, ChatApplyError> {
+        let chosen = self.option_for(option, image, clip)?;
+        let proposed = self.proposal().and_then(Proposal::guide);
+        if chosen.kind.changes_guide() && (proposed.is_none() || proposed != guide) {
+            return Err(ChatApplyError::OutOfDate);
+        }
+        Ok(chosen)
+    }
+
     /// Notes that the user applied `option` of this reply in `job`. A
     /// reply that is not a proposal is left as it is.
     pub fn apply(&mut self, option: usize, job: JobId) {
@@ -603,6 +649,9 @@ impl SceneChatMessage {
                     value["clip"] = json!(clip.to_string());
                     value["from_motion"] = json!(proposal.from_motion);
                 }
+                if let Some(guide) = &proposal.guide {
+                    value["guide"] = json!(guide);
+                }
                 value
             }
         };
@@ -651,6 +700,9 @@ impl SceneChatMessage {
                     let clip = uuid::Uuid::parse_str(clip).ok()?;
                     proposal = proposal.for_clip(clip.into(), "");
                     proposal.from_motion = value["from_motion"].as_str().map(str::to_owned);
+                }
+                if let Some(guide) = value["guide"].as_str() {
+                    proposal = proposal.for_guide(guide);
                 }
                 ChatReply::Proposal(proposal)
             }
@@ -1024,5 +1076,57 @@ mod tests {
         let mut new = clip_reply(image, clip);
         new.apply(0, job);
         assert_eq!(new.settle(job, ChatOutcome::Used), Some(Settled::Ended));
+    }
+
+    #[test]
+    fn a_guide_change_applies_to_the_guide_it_was_proposed_for_only() {
+        let image = GenerationId::new();
+        let change = ChatOption {
+            kind: ChatOptionKind::ChangeGuide,
+            instruction: "Make the push in slower and hold the last shot longer.".to_owned(),
+            prompt: String::new(),
+            motion: String::new(),
+        };
+        assert!(change.is_complete());
+        assert!(!ChatOptionKind::ChangeGuide.makes_clip());
+        assert_eq!(ChatOptionKind::ChangeGuide.target(), ChatTarget::Clip);
+        let proposal = Proposal::new(vec![change], 0, image)
+            .unwrap()
+            .for_guide("0123456789abcdef");
+        let reply = SceneChatMessage::reply(
+            ScenePlanId::new(),
+            0,
+            "Vou deixar o movimento mais lento.",
+            ChatReply::Proposal(proposal),
+            JobId::new(),
+            SystemTime::UNIX_EPOCH,
+        );
+        // No clip yet: the guide comes before the clip is paid for.
+        assert!(
+            reply
+                .option_with_guide(0, Some(image), None, Some("0123456789abcdef"))
+                .is_ok()
+        );
+        assert_eq!(
+            reply
+                .option_with_guide(0, Some(image), None, Some("fedcba9876543210"))
+                .unwrap_err(),
+            ChatApplyError::OutOfDate
+        );
+        assert_eq!(
+            reply.option_with_guide(0, Some(image), None, None).unwrap_err(),
+            ChatApplyError::OutOfDate
+        );
+        // It survives being stored.
+        let stored = SceneChatMessage::entry_from_json(&reply.reply_json().unwrap()).unwrap();
+        let ChatEntry::Reply {
+            reply: ChatReply::Proposal(read),
+            ..
+        } = stored
+        else {
+            panic!("a proposal");
+        };
+        assert_eq!(read.guide(), Some("0123456789abcdef"));
+        assert_eq!(read.options()[0].kind, ChatOptionKind::ChangeGuide);
     }
 }
