@@ -4,7 +4,6 @@
 - Date: 2026-11-26
 - Issue: #332
 - Spec: `docs/spec/projects.md`
-- Amended by: ADR-0064 (point 2: a loose video may also start from an approved ad angle of a global product, as a loose ad)
 - Amends: ADR-0005 (personas, templates and products may belong to a project as well as to the profile), ADR-0010 (media is backed up and restored per project folder, not from one `projects` folder), ADR-0014 (the base folder follows the data home, as project folders did), ADR-0023 (a localized version is offered only for the project's own channels)
 - Builds on: the cast and places of a scene plan (#246, #258, ADR-0035), products (#273)
 
