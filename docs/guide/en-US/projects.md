@@ -143,7 +143,14 @@ A loose video has no project and no channel: a quick try at an idea before it ea
 
 A loose video goes through every stage, from the script to the render, and exports a folder per network on Publish. With no account behind it, each network is listed as **File**, with that network's built-in preset; it is never uploaded or scheduled, and its post cannot be linked. Its folder is in **Global\Loose videos** in the base folder ([A project's folder](storage.md#project-folder)).
 
+<a id="loose-ads"></a>
+## Loose ads
+
+**New ad…** ([show me](bardo:show/videos#loose-new-ad)), beside **New loose video**, lists the global products ready for an ad: not archived, with a confirmed claim on their sheet. Picking one opens its **Ad angles** tab in the Global library, on its first [loose audience](products.md#loose-audiences), or on **New audience…** when it has none. Approving an angle there starts a loose ad at its [Brief](brief.md) stage; the list marks it **Ad**.
+
+A loose ad goes through every stage of an ad made in a channel: the ad script and its claims check, the scene plan with product shots and the product in use, the product check, the end card and the render. On Publish it exports a folder for every network, each with that network's reminder of the commercial disclosure, after you acknowledge the ad review, and the placement exports render every shape. It is never uploaded or scheduled, and it gets no version in another language.
+
 <a id="move-to-a-project"></a>
 ## Move to a project
 
-**Move to a project…**, in a loose video's **⋯** menu, picks a channel among the active projects' channels, listed as **Project › Channel**. When the video's language or country differ from the channel's, Bardo says so before you move it: the video keeps its own. **Move the video** gives it the channel. It takes the channel's network accounts, so it can be uploaded and scheduled like any other video, keeps the settings it had as its own, and its folder moves into the project's folder in a job ([Jobs](jobs.md)). A loose video does not move while one of its jobs is queued or running, nor into an archived project.
+**Move to a project…**, in a loose video's **⋯** menu, picks a channel among the active projects' channels, listed as **Project › Channel**. When the video's language or country differ from the channel's, Bardo says so before you move it: the video keeps its own. **Move the video** gives it the channel. It takes the channel's network accounts, so it can be uploaded and scheduled like any other video, keeps the settings it had as its own, and its folder moves into the project's folder in a job ([Jobs](jobs.md)). A loose video does not move while one of its jobs is queued or running, nor into an archived project. A loose ad stays an ad: it keeps its product, its brief with its claims, and its angle, and its brief is not opened again. The angle stays with its audience on the product's **Ad angles** tab, marked **Moved to Project › Channel**, and is not among the channel's own angles.

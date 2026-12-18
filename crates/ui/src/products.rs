@@ -723,6 +723,21 @@ impl ProductsScreen {
         self.edit(id, window, cx);
     }
 
+    /// Shows a global product on its *Ad angles* tab, picked in *New ad…*
+    /// on Videos (ADR-0064): its first audience, or the new audience form
+    /// when it has none.
+    pub fn show_ad_angles(&mut self, id: ProductId, window: &mut Window, cx: &mut Context<Self>) {
+        self.show(id, window, cx);
+        if self.editing != Some(id) {
+            return;
+        }
+        self.tab = Tab::Angles;
+        self.angles_pending = false;
+        self.angles
+            .update(cx, |angles, cx| angles.show_new_ad(id, window, cx));
+        cx.notify();
+    }
+
     /// With no project open, saves the new product the form holds in the
     /// global library instead, so nothing typed is lost, and asks for it
     /// on the Global library's tab (#411).

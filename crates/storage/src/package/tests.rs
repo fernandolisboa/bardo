@@ -1458,3 +1458,190 @@ fn a_global_products_loose_audiences_stay_out_of_a_package() {
     assert_eq!(one(&records, "SELECT COUNT(*) FROM product"), 1);
     assert_eq!(one(&records, "SELECT COUNT(*) FROM loose_audience"), 0);
 }
+
+/// An ad angle row for `product`, written for `channel` or for `audience`.
+fn angle(
+    db: &Database,
+    owner: ProfileId,
+    product: &str,
+    channel: Option<String>,
+    audience: Option<&str>,
+    title: &str,
+) -> String {
+    let id = Uuid::new_v4().to_string();
+    sql(
+        db,
+        "INSERT INTO ad_angle (id, profile_id, product_id, channel_id, title, angle, framework,
+                               segment, hook, status, suggested_at, position, audience_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, 'angle', 'pas', 'everyone', 'hook', 'approved', 0, 0, ?6)",
+        &[
+            &id,
+            &owner.to_string(),
+            &product,
+            &channel,
+            &title,
+            &audience,
+        ],
+    );
+    sql(
+        db,
+        "INSERT INTO ad_angle_claim (angle_id, position, claim_id) VALUES (?1, 0, 'claim-1')",
+        &[&id],
+    );
+    id
+}
+
+fn audience(
+    db: &Database,
+    owner: ProfileId,
+    product: &str,
+    name: &str,
+    narrator: Option<&str>,
+) -> String {
+    let id = Uuid::new_v4().to_string();
+    sql(
+        db,
+        "INSERT INTO loose_audience (id, profile_id, product_id, name, who, language, country,
+                                     narrator_id, created_at)
+         VALUES (?1, ?2, ?3, ?4, 'Students', 'pt', 'BR', ?5, 0)",
+        &[&id, &owner.to_string(), &product, &name, &narrator],
+    );
+    id
+}
+
+/// The seeded video as a loose ad moved into the project: a global
+/// product, a brief naming an audience's angle; beside it that audience's
+/// other angle and another audience with its own.
+fn moved_loose_ad(source: &Source) -> (String, String) {
+    let owner = source.owner;
+    let product = {
+        use bardo_domain::{Product, ProductBrief, ProductDraft, ProductRepository};
+        let product = Product::new(
+            owner,
+            ProductBrief::validate(ProductDraft {
+                name: "Lumen lamp".into(),
+                description: "A desk lamp.".into(),
+                ..ProductDraft::default()
+            })
+            .unwrap(),
+        );
+        ProductRepository::save(&*source.db, &product).unwrap();
+        product.id.to_string()
+    };
+    let narrator = persona(&source.db, owner, "Bia", None);
+    let students = audience(&source.db, owner, &product, "Students", Some(&narrator));
+    let angle_id = angle(
+        &source.db,
+        owner,
+        &product,
+        None,
+        Some(&students),
+        "Night study",
+    );
+    angle(
+        &source.db,
+        owner,
+        &product,
+        None,
+        Some(&students),
+        "Exam week",
+    );
+    let others = audience(&source.db, owner, &product, "Teachers", None);
+    angle(&source.db, owner, &product, None, Some(&others), "Grading");
+    let video = source.seeded.video.to_string();
+    sql(
+        &source.db,
+        "UPDATE video_project SET product_id = ?1 WHERE id = ?2",
+        &[&product, &video],
+    );
+    sql(
+        &source.db,
+        "INSERT INTO ad_brief (project_id, product_id, angle_id, offer, call_to_action, link,
+                               confirmed_at, changed_at)
+         VALUES (?1, ?2, ?3, '', 'Buy', '', 1, 1)",
+        &[&video, &product, &angle_id],
+    );
+    (students, angle_id)
+}
+
+#[test]
+fn a_moved_loose_ad_travels_with_its_briefs_angle_and_audience_only() {
+    let source = source();
+    moved_loose_ad(&source);
+    let (package, _) = source.export();
+    let records = records_of(&package, &source.folder("records.db"));
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM ad_brief"), 1);
+    assert_eq!(
+        one(
+            &records,
+            "SELECT COUNT(*) FROM ad_angle WHERE title = 'Night study' AND channel_id IS NULL
+             AND audience_id IS NOT NULL"
+        ),
+        1
+    );
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM ad_angle"), 1);
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM ad_angle_claim"), 1);
+    assert_eq!(
+        one(
+            &records,
+            "SELECT COUNT(*) FROM loose_audience WHERE name = 'Students'"
+        ),
+        1
+    );
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM loose_audience"), 1);
+    // The audience's narrator comes with it.
+    assert_eq!(
+        one(&records, "SELECT COUNT(*) FROM persona WHERE name = 'Bia'"),
+        1
+    );
+
+    let (db, imported) = import_into_clean(&source, package);
+    let imported = imported.unwrap();
+    let project = imported.project.to_string();
+    let brief: i64 = db
+        .conn()
+        .query_row(
+            "SELECT COUNT(*) FROM ad_brief b
+             JOIN video_project v ON v.id = b.project_id
+             JOIN ad_angle a ON a.id = b.angle_id
+             JOIN loose_audience l ON l.id = a.audience_id
+             JOIN product p ON p.id = l.product_id
+             WHERE v.folder_project_id = ?1 AND p.owner_project_id = ?1",
+            [&project],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(brief, 1, "the video stays an ad with its brief");
+}
+
+#[test]
+fn the_recycle_bins_records_keep_a_moved_loose_ads_brief() {
+    let source = source();
+    moved_loose_ad(&source);
+    let folder = source.folder("bin");
+    fs::create_dir_all(&folder).unwrap();
+    LocalPackages::new(Arc::clone(&source.db))
+        .write_records(source.seeded.project, &folder)
+        .unwrap();
+    let records = Connection::open(folder.join(PROJECT_RECORDS)).unwrap();
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM ad_brief"), 1);
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM loose_audience"), 1);
+}
+
+#[test]
+fn an_angle_whose_target_is_missing_goes_with_what_names_it() {
+    let source = source();
+    let (students, _) = moved_loose_ad(&source);
+    // A tampered package: the audience is gone, the angle and the brief
+    // stay. Clearing the angle's audience would leave it with no target.
+    let (package, _) = source.export();
+    let tampered = tampered(
+        &source,
+        &package,
+        &format!("PRAGMA foreign_keys = OFF; DELETE FROM loose_audience WHERE id = '{students}';"),
+    );
+    let (db, imported) = import_into_clean(&source, tampered);
+    imported.unwrap();
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM ad_angle"), 0);
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM ad_brief"), 0);
+}

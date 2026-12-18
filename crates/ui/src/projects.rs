@@ -137,6 +137,12 @@ pub struct OpenEditor(pub VideoProjectId);
 
 impl EventEmitter<OpenEditor> for ProjectsScreen {}
 
+/// Asks the window to show a global product's *Ad angles* tab, picked in
+/// *New ad…* (ADR-0064).
+pub struct NewAd(pub bardo_app::bardo_domain::ProductId);
+
+impl EventEmitter<NewAd> for ProjectsScreen {}
+
 impl EventEmitter<crate::performance::OpenRetention> for ProjectsScreen {}
 
 pub struct ProjectsScreen {
@@ -174,6 +180,8 @@ pub struct ProjectsScreen {
     list: list::VideoList,
     /// *Move to a project*, while open.
     move_form: Option<loose::MoveForm>,
+    /// *New ad…*, while open: the products it offers.
+    new_ad: Option<loose::NewAdForm>,
     projects: Vec<VideoProject>,
     /// The listed projects that are concepts (#280), read as they load.
     concepts: std::collections::HashSet<VideoProjectId>,
@@ -717,6 +725,7 @@ impl ProjectsScreen {
             loose_form: None,
             list: list::VideoList::new(),
             move_form: None,
+            new_ad: None,
             projects: Vec::new(),
             concepts: Default::default(),
             archived: Default::default(),
@@ -888,6 +897,7 @@ impl ProjectsScreen {
             self.loose = loose;
             self.loose_form = None;
             self.move_form = None;
+            self.new_ad = None;
             self.project = None;
             self.show_archived = false;
             self.list_another_project();
@@ -2234,6 +2244,23 @@ impl ProjectsScreen {
         })
     }
 
+    /// *New ad…*, beside *New loose video* with no project open
+    /// (ADR-0064).
+    fn new_ad_action(&self, cx: &mut Context<Self>) -> Option<Action> {
+        self.loose.then(|| {
+            Action::on(
+                "loose-new-ad",
+                tr(self.bardo.read(cx), Text::LooseNewAd),
+                kit::Rank::Secondary,
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.start_new_ad(cx);
+                }),
+            )
+            .icon(IconName::Plus)
+            .anchor(TourAnchor::Control(Control::LooseNewAd))
+        })
+    }
+
     /// The header: Projects › channel, the project and its switcher, and
     /// the video's settings as its facts (#366, #399).
     fn header(&self, cx: &mut Context<Self>) -> Header {
@@ -2241,6 +2268,7 @@ impl ProjectsScreen {
         let facts = self.summary_facts(cx);
         let archived_item = self.archived_item(cx);
         let new_loose = self.new_loose_action(cx);
+        let new_ad = self.new_ad_action(cx);
         let open_settings: OnClick =
             Rc::new(cx.listener(|this, _: &ClickEvent, window, cx| this.open_settings(window, cx)));
         // The channel's picker gives the title room as the window narrows.
@@ -2274,6 +2302,7 @@ impl ProjectsScreen {
                 header.title = tr(bardo, Text::LooseTitle).into_any_element();
                 header.help.explain(tr(bardo, Text::LooseHint), None);
                 header.actions.push(new);
+                header.actions.extend(new_ad);
                 return header;
             }
             header.trail = vec![
@@ -2494,6 +2523,7 @@ impl ProjectsScreen {
             items,
         });
         header.actions.extend(new_loose);
+        header.actions.extend(new_ad);
         header
     }
 

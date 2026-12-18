@@ -3800,7 +3800,8 @@ body = "Script, narration, scenes, clips, edit, render and publish, in order. Th
 
 [tour.projects.loose]
 title = "Loose videos"
-body = "With No project open in the switcher, Videos lists the videos that have no project and no channel. New loose video starts one from an idea you type, with the settings of a channel you pick or a new channel's defaults. A loose video goes through every stage and exports files, but is never uploaded or scheduled; Move to a project gives it a channel whose accounts publish it, and it keeps its own settings."
+body = "With No project open in the switcher, Videos lists the videos that have no project and no channel. New loose video starts one from an idea you type, with the settings of a channel you pick or a new channel's defaults. A loose video goes through every stage and exports files, but is never uploaded or scheduled; Move to a project gives it a channel whose accounts publish it, and it keeps its own settings. New ad… beside it lists the global products ready for an ad and opens the one you pick on its Ad angles tab; a loose ad goes through every ad stage and stays an ad when it moves."
+
 
 [tour.script]
 name = "Script tour"
@@ -4554,6 +4555,7 @@ needs_project = "No project is open, and this place shows the open project's wor
 needs_video = "No video is open. Open one on Videos first."
 
 [pointer]
+loose_new_ad = "New ad…"
 new_product = "New product"
 style_render_line = "Render line"
 style_menu = "A style's actions"
@@ -4585,6 +4587,7 @@ appearance_language = "Interface language"
 appearance_button = "Appearance button"
 
 [pointer_body]
+loose_new_ad = "With No project open: lists the global products ready for an ad, not archived and with a confirmed claim, and opens the one you pick on its Ad angles tab, for an audience you describe."
 new_product = "Opens an empty brief for a new product: in the open project, on its Products entry, or in the global library on its Products tab."
 style_render_line = "What a learned style sets for the render of the videos that use it. It stays empty until the style has been learned from its reference videos."
 style_menu = "The ⋯ button beside a learned style's name: Delete, which first shows where the style is used; Bring into the project for a global style; Export to another project, Make global, Unlink and Save to file; and, to bring a style in, Import from another project and Open item file."
@@ -5416,6 +5419,8 @@ discarded = "Discarded angles, not shown: {n}."
 for = "For"
 for_hint = "An angle speaks to one channel's audience, or, under No project, to an audience you describe for a loose ad. Each keeps its own angles for this product."
 no_project = "No project"
+carried = "Carried with a loose ad moved into this project"
+read_only = "This audience came with a loose ad moved into this project. Its angles stay as the video's history: nothing is proposed, ranked or approved here, and the audience is not edited."
 empty_audience = "No angles for this audience yet."
 
 [ad_angle]
@@ -5439,6 +5444,7 @@ approve_loose_confirm = "Start the loose ad"
 open_video = "Open the video"
 video_deleted = "Approved · video deleted"
 moved_to = "Moved to {place}"
+moved_to_archived = "Moved to {place}, now archived. Open it from Archived projects in the switcher."
 loose_started = "Loose ad started. Its Brief stage is waiting for you."
 
 [ad_angle.score]
@@ -6482,7 +6488,6 @@ not_found = "That loose video is no longer there."
 move_busy = "A job of this video is queued or running. Let it finish, or cancel it on Jobs, then move the video."
 move_archived = "That project is archived. Unarchive it first."
 move_video_archived = "This video is archived. Unarchive it first."
-move_ad = "A loose ad stays under No project for now, and exports its files from there."
 switcher_row = "No project"
 count_none = "No loose video"
 count_one = "1 loose video"
@@ -6490,6 +6495,11 @@ count_many = "{n} loose videos"
 title = "Loose videos"
 hint = "Videos with no project and no channel, for a quick try. They export files; to publish one, move it to a project."
 new = "New loose video"
+new_ad = "New ad…"
+new_ad_title = "New ad"
+new_ad_hint = "A loose ad advertises a global product to an audience you describe. Pick the product: its Ad angles tab opens for its first audience, or for a new one."
+new_ad_none = "No global product is ready for an ad. A product needs a confirmed claim on its sheet, and a project's own product must be made global first."
+new_ad_pick = "Ad angles for {product}"
 form_title = "New loose video"
 form_hint = "Type the idea. The video takes every setting a channel gives its videos from the channel you pick, or a new channel's defaults. Only global narrators and world items can appear in it."
 idea_title = "Title"

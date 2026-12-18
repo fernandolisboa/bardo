@@ -122,6 +122,9 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Settings(SettingsTab::Keys),
         Control::ClaudeRoute,
     ),
+    // *New ad…* beside *New loose video* (ADR-0064): the Videos tour
+    // holds its seven steps, and its loose videos step names it.
+    (GuidePlace::Screen(Destination::Videos), Control::LooseNewAd),
     // Who does the AI work (#570), named by pointers on its own too.
     (
         GuidePlace::Settings(SettingsTab::Keys),
@@ -456,7 +459,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 248] = [
+    pub const ALL: [Control; 249] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -643,6 +646,7 @@ impl Control {
         Control::OpenProject,
         Control::SearchField,
         Control::LooseNew,
+        Control::LooseNewAd,
         Control::VideoList,
         Control::OwnIdea,
         Control::OverviewVideos,
@@ -898,6 +902,7 @@ impl Control {
             Control::OpenProject => "open-project",
             Control::SearchField => "search-field",
             Control::LooseNew => "loose-new",
+            Control::LooseNewAd => "loose-new-ad",
             Control::VideoList => "video-list",
             Control::OwnIdea => "own-idea",
             Control::OverviewVideos => "overview-videos",

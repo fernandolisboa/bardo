@@ -175,6 +175,8 @@ impl Bardo {
         draft: &LooseAudienceDraft,
     ) -> Result<LooseAudience, LooseAudienceError> {
         let mut audience = self.own_audience(id)?;
+        // A project's own product keeps a carried audience as history.
+        self.audience_product(audience.product)?;
         let checked = audience.edit(draft).map(|()| audience.clone());
         let audience = self.check_audience(audience.product, draft, Some(id), checked)?;
         self.ads.save_audience(&audience)?;

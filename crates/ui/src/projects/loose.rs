@@ -3,11 +3,13 @@
 //! video* types an idea (title and angle) and picks the channel whose
 //! settings it starts with, or a new channel's defaults; *Move to a
 //! project…* picks an active project's channel, says first where the video
-//! differs from the channel's audience, then moves it. The rules live in
+//! differs from the channel's audience, then moves it; a loose ad moves
+//! as an ad (ADR-0064). *New ad…* lists the global products ready for an
+//! ad and shows the one picked on its *Ad angles* tab. The rules live in
 //! `bardo_app` (`start_loose_video`, `loose_move_differences`,
-//! `move_loose_video`).
+//! `move_loose_video`, `new_ad_products`).
 
-use bardo_app::bardo_domain::{ChannelId, SettingDifference, VideoProjectId};
+use bardo_app::bardo_domain::{ChannelId, ProductId, SettingDifference, VideoProjectId};
 use bardo_app::{LooseVideoDraft, Text};
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::SearchableVec;
@@ -28,6 +30,11 @@ pub(super) struct LooseForm {
     copy_from: ChoiceSelect<Option<ChannelId>>,
     error: Option<Text>,
     _subscriptions: Vec<Subscription>,
+}
+
+/// *New ad…*, while open: the global products ready for an ad, by name.
+pub(super) struct NewAdForm {
+    products: Vec<(ProductId, SharedString)>,
 }
 
 /// *Move to a project*, while open.
@@ -91,6 +98,7 @@ impl ProjectsScreen {
         }
         title.update(cx, |title, cx| title.focus(window, cx));
         self.move_form = None;
+        self.new_ad = None;
         self.loose_form = Some(LooseForm {
             title,
             angle,
@@ -99,6 +107,79 @@ impl ProjectsScreen {
             _subscriptions: subscriptions,
         });
         cx.notify();
+    }
+
+    /// Opens *New ad…*.
+    pub(super) fn start_new_ad(&mut self, cx: &mut Context<Self>) {
+        let products = self
+            .bardo
+            .read(cx)
+            .new_ad_products()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|product| {
+                (
+                    product.id,
+                    SharedString::from(product.brief.name().to_owned()),
+                )
+            })
+            .collect();
+        self.loose_form = None;
+        self.move_form = None;
+        self.new_ad = Some(NewAdForm { products });
+        cx.notify();
+    }
+
+    fn render_new_ad(&self, form: &NewAdForm, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let products: AnyElement = if form.products.is_empty() {
+            muted_line(cx, tr(bardo, Text::LooseNewAdNone)).into_any_element()
+        } else {
+            v_flex()
+                .gap_1()
+                .children(form.products.iter().enumerate().map(|(ix, (id, name))| {
+                    let id = *id;
+                    kit::button(
+                        ("loose-new-ad-product", ix),
+                        SharedString::from(
+                            bardo.text_with(Text::LooseNewAdPick, &[("product", name)]),
+                        ),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
+                            this.new_ad = None;
+                            cx.emit(super::NewAd(id));
+                            cx.notify();
+                        },
+                    ))
+                }))
+                .into_any_element()
+        };
+        kit::card(cx)
+            .p_4()
+            .child(
+                v_flex()
+                    .gap_3()
+                    .child(kit::section_heading(tr(bardo, Text::LooseNewAdTitle)))
+                    .child(muted_line(cx, tr(bardo, Text::LooseNewAdHint)))
+                    .child(products)
+                    .child(
+                        h_flex().justify_end().child(
+                            kit::button(
+                                "loose-new-ad-cancel",
+                                tr(bardo, Text::LooseCancel),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
+                                    this.close_loose_forms(cx);
+                                },
+                            )),
+                        ),
+                    ),
+            )
+            .into_any_element()
     }
 
     fn create_loose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -161,6 +242,7 @@ impl ProjectsScreen {
             },
         );
         self.loose_form = None;
+        self.new_ad = None;
         self.move_form = Some(MoveForm {
             video,
             channel,
@@ -227,6 +309,7 @@ impl ProjectsScreen {
     fn close_loose_forms(&mut self, cx: &mut Context<Self>) {
         self.loose_form = None;
         self.move_form = None;
+        self.new_ad = None;
         cx.notify();
     }
 
@@ -234,6 +317,9 @@ impl ProjectsScreen {
     pub(super) fn loose_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         if let Some(form) = &self.loose_form {
             return Some(self.render_loose_form(form, cx));
+        }
+        if let Some(form) = &self.new_ad {
+            return Some(self.render_new_ad(form, cx));
         }
         self.move_form
             .as_ref()

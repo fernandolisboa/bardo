@@ -1003,6 +1003,60 @@ pub(crate) mod ad_tests {
         (product, project, images)
     }
 
+    /// A loose ad (ADR-0064) whose product has `images`: an audience in
+    /// the United States, an angle proposed for it and approved with a new
+    /// channel's settings, its brief confirmed, its script written and its
+    /// narration read.
+    pub(crate) fn narrated_loose_ad(
+        h: &Harness,
+        app: &Bardo,
+        images: &[((u32, u32), ProductImageKind)],
+    ) -> (Product, VideoProject, Vec<ProductImage>) {
+        let product = crate::ad_angles::testing::product(app);
+        let audience = app
+            .create_audience(
+                product.id,
+                &bardo_domain::LooseAudienceDraft {
+                    name: "Students".into(),
+                    who: "Students in the United States who take notes by hand".into(),
+                    language: bardo_domain::ContentLanguage::English,
+                    country: bardo_domain::Country::UnitedStates,
+                    narrator: None,
+                },
+            )
+            .unwrap();
+        crate::ad_angles::testing::suggest(h, app, product.id, audience.id);
+        let view = app.ad_angles(product.id, Some(audience.id.into())).unwrap();
+        let project = app
+            .approve_loose_ad_angle(view.angles[0].angle.id, None)
+            .unwrap();
+        assert!(project.is_loose());
+        let images = images
+            .iter()
+            .map(|(size, kind)| add_image(app, &product, *size, *kind))
+            .collect();
+        let persona = app
+            .personas()
+            .unwrap()
+            .into_iter()
+            .find(|persona| persona.details.name() == "Documentary Narrator (en-US)")
+            .unwrap();
+        app.set_project_persona(project.id, Some(persona.id))
+            .unwrap();
+        app.confirm_brief(project.id).unwrap();
+        h.answer(AD.to_owned());
+        done(
+            app,
+            app.generate_script(project.id, BudgetConsent::Ask).unwrap(),
+        );
+        done(
+            app,
+            app.generate_narration(project.id, crate::PicturesConsent::Ask, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        (product, project, images)
+    }
+
     /// A plan's answer of one scene a sentence, each of `kinds`: a kind
     /// and the position of the product image it shows (-1 for none).
     pub(crate) fn answer(kinds: [(&str, i64); 4]) -> String {

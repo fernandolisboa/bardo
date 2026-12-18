@@ -319,6 +319,7 @@ impl AnglesSection {
         &self,
         audience: &LooseAudience,
         held: bool,
+        read_only: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
@@ -334,18 +335,19 @@ impl AnglesSection {
         );
         let id = audience.id;
         let edited = audience.clone();
-        let line = h_flex()
-            .flex_wrap()
-            .gap_2()
-            .items_center()
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .text_caption()
-                    .text_color(cx.theme().muted_foreground)
-                    .child(SharedString::from(summary)),
-            )
+        let line = h_flex().flex_wrap().gap_2().items_center().child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .text_caption()
+                .text_color(cx.theme().muted_foreground)
+                .child(SharedString::from(summary)),
+        );
+        // A carried audience is history for its video: nothing to change.
+        if read_only {
+            return line.into_any_element();
+        }
+        let line = line
             .child(
                 kit::button(
                     "edit-loose-audience",

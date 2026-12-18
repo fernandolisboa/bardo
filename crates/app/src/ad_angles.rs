@@ -214,6 +214,9 @@ pub enum AngleVideo {
         video: VideoProjectId,
         project: ProjectId,
         place: String,
+        /// The project is archived: *Open the video* is off, and the row
+        /// points to *Archived projects*.
+        archived: bool,
     },
     /// Deleted, by itself or with what it moved into.
     Deleted,
@@ -229,6 +232,10 @@ pub struct AdAnglesView {
     pub audiences: Vec<LooseAudience>,
     /// Whether the product takes new loose audiences: a global one.
     pub audiences_offered: bool,
+    /// A carried audience of a project's own product: its angles are
+    /// history for the video they started, with nothing to propose, rank,
+    /// edit or approve, and the audience is not edited.
+    pub read_only: bool,
     /// What the angles shown are written for, if there is anything.
     pub target: Option<AngleTarget>,
     /// The channel shown, when a channel is.
@@ -1291,8 +1298,13 @@ impl Bardo {
         else {
             return Ok(AngleVideo::Loose(video));
         };
+        let archived = self
+            .projects
+            .project(channel.project)?
+            .is_some_and(|project| !project.is_active());
         Ok(AngleVideo::Moved {
             video,
+            archived,
             project: channel.project,
             place: format!(
                 "{} › {}",
@@ -1315,17 +1327,17 @@ impl Bardo {
             .channels()
             .map_err(|crate::AppError::Repository(error)| error)?;
         let audiences_offered = product.owner_project.is_none();
-        let audiences = if audiences_offered {
-            self.ads.audiences(product.id)?
-        } else {
-            Vec::new()
-        };
+        // A project's own product has only the audiences a project package
+        // carried for its moved loose ads: shown read only (ADR-0064).
+        let audiences = self.ads.audiences(product.id)?;
         let of = match target {
             // A channel's angles show as they always did, even once the
             // channel moved away from the product's project: only new work
             // and approving are refused then.
             Some(AngleTarget::Channel(id)) => Some(AngleFor::Channel(self.angle_channel(id)?)),
-            Some(target) => Some(self.angle_for(&product, target)?),
+            Some(AngleTarget::Audience(id)) => {
+                Some(AngleFor::Audience(self.angle_audience(&product, id)?))
+            }
             None => channels
                 .first()
                 .cloned()
@@ -1362,6 +1374,7 @@ impl Bardo {
                 channels,
                 audiences,
                 audiences_offered,
+                read_only: false,
                 target: None,
                 channel: None,
                 missing: Some(sheet.err().unwrap_or(none)),
@@ -1439,6 +1452,7 @@ impl Bardo {
             channels,
             audiences,
             audiences_offered,
+            read_only: !audiences_offered && matches!(target, AngleTarget::Audience(_)),
             target: Some(target),
             channel: target.channel(),
             missing: sheet.err(),
@@ -1641,6 +1655,27 @@ impl Bardo {
         self.ads.start_ad_project(&angle, &start, &brief)?;
         tracing::info!("started an ad project from an approved angle");
         Ok(start.project)
+    }
+
+    /// The products *New ad…* offers on Videos with *No project* open
+    /// (ADR-0064): the global ones that are not archived and have a
+    /// confirmed claim, by name.
+    pub fn new_ad_products(&self) -> Result<Vec<Product>, AdAngleError> {
+        let mut found = Vec::new();
+        for product in self
+            .all_products()
+            .map_err(|crate::AppError::Repository(error)| error)?
+        {
+            if product.owner_project.is_some() {
+                continue;
+            }
+            match self.sheet_for_angles(&product) {
+                Ok(_) => found.push(product),
+                Err(AdAngleError::NotReady(_)) => {}
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(found)
     }
 
     /// Approves a loose audience's suggested angle and starts its loose
@@ -2419,11 +2454,151 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
-        // It stays loose until a package can carry its brief's angle (#693).
+        // Moved into a project, it stays an ad with its brief, its claims
+        // and its angle; the angle stays with its audience, marked moved.
+        let brief = app.ads.brief(video.id).unwrap().unwrap();
+        app.move_loose_video(video.id, channel.id).unwrap();
+        let moved = app.themes.project(video.id).unwrap().unwrap();
+        assert_eq!(moved.channel, Some(channel.id));
+        assert_eq!(moved.product, Some(product.id));
+        assert_eq!(moved.theme, None);
+        assert_eq!(app.ads.brief(video.id).unwrap(), Some(brief));
+        assert!(
+            app.ads
+                .angles(product.id, channel.id.into())
+                .unwrap()
+                .is_empty(),
+            "not among the channel's angles"
+        );
+        let row = |app: &Bardo| {
+            app.ad_angles(product.id, Some(audience.id.into()))
+                .unwrap()
+                .angles
+                .into_iter()
+                .find(|row| row.angle.status() == ThemeStatus::Approved)
+                .unwrap()
+                .video
+                .unwrap()
+        };
+        let AngleVideo::Moved {
+            video: moved_video,
+            project,
+            place,
+            archived,
+        } = row(&app)
+        else {
+            panic!("moved");
+        };
+        assert_eq!(moved_video, video.id);
+        assert_eq!(project, channel.project);
+        assert!(
+            place.ends_with(&format!("› {}", channel.details.name())),
+            "{place}"
+        );
+        assert!(!archived);
+        // With the project archived, the row says so.
+        app.archive_project(channel.project, false).unwrap();
         assert!(matches!(
-            app.move_loose_video(video.id, channel.id),
-            Err(crate::LooseError::LooseAd)
+            row(&app),
+            AngleVideo::Moved { archived: true, .. }
         ));
+    }
+
+    #[test]
+    fn new_ad_offers_the_global_products_ready_for_an_ad() {
+        let h = Harness::new();
+        let app = start(&h);
+        let ready = product(&app);
+        // No confirmed claim on its sheet.
+        app.create_product(ProductDraft {
+            name: "Bare pen".into(),
+            ..testing::draft()
+        })
+        .unwrap();
+        let archived = testing::product_named(&app, "Old notebook");
+        app.set_product_archived(archived.id, true).unwrap();
+        let project = app
+            .create_project(bardo_domain::ProjectDraft {
+                name: "Brand".into(),
+                color: bardo_domain::ProjectColor::Teal,
+            })
+            .unwrap();
+        let own = app
+            .create_product_in(
+                Some(project.id),
+                ProductDraft {
+                    name: "Brand pen".into(),
+                    ..testing::draft()
+                },
+            )
+            .unwrap();
+        app.start_product_sheet(own.id).unwrap();
+        let offered: Vec<_> = app
+            .new_ad_products()
+            .unwrap()
+            .into_iter()
+            .map(|product| product.id)
+            .collect();
+        assert_eq!(offered, vec![ready.id]);
+    }
+
+    #[test]
+    fn a_carried_audience_of_a_projects_own_product_is_read_only() {
+        let h = Harness::new();
+        let app = start(&h);
+        let project = app
+            .create_project(bardo_domain::ProjectDraft {
+                name: "Brand".into(),
+                color: bardo_domain::ProjectColor::Teal,
+            })
+            .unwrap();
+        let own = app
+            .create_product_in(
+                Some(project.id),
+                ProductDraft {
+                    name: "Brand pen".into(),
+                    ..testing::draft()
+                },
+            )
+            .unwrap();
+        app.start_product_sheet(own.id).unwrap();
+        // What a project package carries for a moved loose ad.
+        let carried = LooseAudience::new(
+            app.profile().id,
+            own.id,
+            &bardo_domain::LooseAudienceDraft {
+                name: "Students in Brazil".into(),
+                who: "Students".into(),
+                language: ContentLanguage::Portuguese,
+                country: Country::Brazil,
+                narrator: None,
+            },
+            SystemTime::now(),
+        )
+        .unwrap();
+        app.ads.save_audience(&carried).unwrap();
+
+        let view = app.ad_angles(own.id, Some(carried.id.into())).unwrap();
+        assert!(!view.audiences_offered);
+        assert!(view.read_only);
+        assert_eq!(
+            view.audiences.iter().map(|a| a.id).collect::<Vec<_>>(),
+            vec![carried.id]
+        );
+        assert_eq!(view.target, Some(AngleTarget::Audience(carried.id)));
+        assert!(matches!(
+            app.suggest_ad_angles(own.id, carried.id, BudgetConsent::Ask),
+            Err(AdAngleError::ProductNotFound)
+        ));
+        assert!(matches!(
+            app.edit_audience(carried.id, &carried.draft()),
+            Err(crate::LooseAudienceError::NotGlobal)
+        ));
+        // A global product's audiences are not read only.
+        let product = product(&app);
+        let audience = students_in_brazil(&app, product.id);
+        let view = app.ad_angles(product.id, Some(audience.id.into())).unwrap();
+        assert!(!view.read_only);
     }
 
     #[test]

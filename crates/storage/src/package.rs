@@ -329,7 +329,11 @@ fn settle_references(conn: &Connection, tables: &[Table]) -> rusqlite::Result<()
                 // An item of a project that is not here is not made global:
                 // it goes.
                 let owner = key.from == ["owner_project_id"];
-                if !owner && key.from.iter().all(|from| table.nullable.contains(from)) {
+                // An ad angle is written for one target: with it gone, the
+                // angle goes rather than be left with none (ADR-0064).
+                let target = table.name == "ad_angle"
+                    && (key.from == ["channel_id"] || key.from == ["audience_id"]);
+                if !owner && !target && key.from.iter().all(|from| table.nullable.contains(from)) {
                     let cleared = key
                         .from
                         .iter()
@@ -447,6 +451,33 @@ fn select(conn: &Connection, tables: &[Table], project: ProjectId) -> rusqlite::
         }
         if came == 0 {
             break;
+        }
+    }
+    // A loose ad moved into the project (ADR-0064): its brief brings the
+    // angle it names, with its claims, and that angle's audience, which
+    // the walk reaches from no channel. The audience's other angles and
+    // the product's other audiences stay out.
+    if by_name.contains_key("loose_audience") {
+        for (table, filter) in [
+            ("ad_angle", "id IN (SELECT angle_id FROM main.ad_brief)"),
+            (
+                "ad_angle_claim",
+                "angle_id IN (SELECT angle_id FROM main.ad_brief)",
+            ),
+            (
+                "loose_audience",
+                "id IN (SELECT audience_id FROM main.ad_angle)",
+            ),
+        ] {
+            let columns = by_name[table].column_list();
+            conn.execute(
+                &format!(
+                    "INSERT OR IGNORE INTO main.{t} ({columns})
+                     SELECT {columns} FROM src.{t} WHERE {filter}",
+                    t = quoted(table)
+                ),
+                [],
+            )?;
         }
     }
     // The library items it uses that it does not own, and their parts.
