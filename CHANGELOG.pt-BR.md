@@ -71,6 +71,18 @@ novo em Configurações › Sobre antes de o Bardo usar o YouTube.
   até sete imagens, os quadros contados entre elas. São escolhas novas; os
   modelos que você escolheu continuam como estavam e seguem sem
   referências, porque os provedores deles não documentam nenhuma.
+- **Clipes do Seedance direto do BytePlus ModelArk** (#679): a chave do
+  BytePlus ModelArk que as tomadas interpretadas usam agora faz clipes de
+  cena também, com o **Seedance 2.5 Flash** (720p), o **Seedance 2.5**
+  (1080p, com rascunhos em 480p que ele mesmo finaliza em até 14 dias) e
+  o **Seedance 2.0** (1080p). Eles levam as referências da cena: o
+  ModelArk aceita quadros ou referências, nunca os dois, então com
+  referências a imagem da cena vai como a primeira delas (até 30 imagens
+  no Seedance 2.5, 10 no Flash, 9 no 2.0), e um clipe que precisa começar
+  ou terminar num quadro exato vai com os quadros e sem referências. Toda
+  imagem vai dentro do pedido, então nada é posto no seu bucket. São
+  escolhas novas, listadas depois das de todos os outros provedores; os
+  modelos que você escolheu continuam seus.
 
 ## 0.7.0
 

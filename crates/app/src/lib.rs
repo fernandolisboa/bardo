@@ -817,8 +817,9 @@ pub struct Providers {
     /// The video's music, one adapter per provider the music step offers
     /// (#574): ElevenLabs Music (the default) first, then Lyria.
     pub music: Vec<Arc<dyn MusicGenerator>>,
-    /// Scene clips, one adapter per video provider (Higgsfield, then Google
-    /// through the Gemini API).
+    /// Scene clips, one adapter per video provider (Higgsfield, Kling,
+    /// Google through the Gemini API, the Higgsfield plan, then BytePlus
+    /// ModelArk).
     pub clips: Vec<Arc<dyn ClipGenerator>>,
     /// Performed takes, one adapter per provider with take models
     /// (Higgsfield, BytePlus ModelArk).
@@ -919,6 +920,10 @@ impl Providers {
                 Arc::new(bardo_ai::KlingClips::new()),
                 Arc::new(bardo_ai::GoogleClips::new()),
                 Arc::clone(&higgsfield_plan) as _,
+                // Last, and never moved first by its key (`clip_models`):
+                // a BytePlus key saved for performed takes never makes its
+                // models a channel's default (#679).
+                Arc::new(bardo_ai::BytePlusClips::new()),
             ],
             takes: vec![
                 Arc::new(bardo_ai::HiggsfieldTakes::new()),

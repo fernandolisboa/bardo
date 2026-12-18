@@ -1,0 +1,4 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+
+{"items":[{"id":"cgt-20261218120500-other","model":"dreamina-seedance-2-5-flash-261115","status":"queued","created_at":1797595500,"seed":42,"draft":false},{"id":"cgt-20261218120000-c1p0a","model":"dreamina-seedance-2-5-flash-261115","status":"queued","created_at":1797595200,"seed":511894238,"draft":false},{"id":"cgt-20261217080000-old01","model":"dreamina-seedance-2-5-260628","status":"succeeded","created_at":1797494400,"seed":7,"draft":true}],"total":3}

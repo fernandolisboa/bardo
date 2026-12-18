@@ -164,7 +164,7 @@ pub fn take_body(request: &TakeRequest) -> Value {
     body
 }
 
-fn credentials(key: &ApiKey) -> Result<BytePlusCredentials<'_>, ProviderFailure> {
+pub(crate) fn credentials(key: &ApiKey) -> Result<BytePlusCredentials<'_>, ProviderFailure> {
     BytePlusCredentials::of(key).ok_or_else(|| {
         ProviderFailure::new(
             ProviderFailureKind::Rejected,
@@ -173,7 +173,7 @@ fn credentials(key: &ApiKey) -> Result<BytePlusCredentials<'_>, ProviderFailure>
     })
 }
 
-fn bearer(request: HttpRequest, credentials: &BytePlusCredentials<'_>) -> HttpRequest {
+pub(crate) fn bearer(request: HttpRequest, credentials: &BytePlusCredentials<'_>) -> HttpRequest {
     request.header("authorization", format!("Bearer {}", credentials.api_key))
 }
 
@@ -226,7 +226,7 @@ pub fn list_request(credentials: &BytePlusCredentials<'_>, model: &str) -> HttpR
     )
 }
 
-fn unexpected(detail: impl Into<String>) -> ProviderFailure {
+pub(crate) fn unexpected(detail: impl Into<String>) -> ProviderFailure {
     ProviderFailure::new(ProviderFailureKind::Unexpected, detail)
 }
 
@@ -241,13 +241,13 @@ fn cut(text: &str) -> String {
 }
 
 /// ModelArk's error code and message, as `code: message`.
-fn error_text(error: &Value) -> Option<(String, String)> {
+pub(crate) fn error_text(error: &Value) -> Option<(String, String)> {
     let code = error["code"].as_str().unwrap_or_default().trim().to_owned();
     let message = cut(error["message"].as_str().unwrap_or_default());
     (!code.is_empty() || !message.is_empty()).then_some((code, message))
 }
 
-fn joined(code: &str, message: &str) -> String {
+pub(crate) fn joined(code: &str, message: &str) -> String {
     match (code.is_empty(), message.is_empty()) {
         (false, false) => format!("{code}: {message}"),
         (false, true) => code.to_owned(),
@@ -257,7 +257,7 @@ fn joined(code: &str, message: &str) -> String {
 
 /// Whether ModelArk's error code is a content refusal (its sensitive
 /// content, copyright and real-person checks).
-fn refused(code: &str) -> bool {
+pub(crate) fn refused(code: &str) -> bool {
     code.contains("SensitiveContentDetected")
 }
 
@@ -292,7 +292,7 @@ pub fn modelark_failure(response: &HttpResponse) -> ProviderFailure {
     ProviderFailure::new(kind, detail(&format!("HTTP {}", response.status)))
 }
 
-fn json_body(response: &HttpResponse) -> Result<Value, ProviderFailure> {
+pub(crate) fn json_body(response: &HttpResponse) -> Result<Value, ProviderFailure> {
     serde_json::from_str(&response.body)
         .map_err(|error| unexpected(format!("unreadable response: {error}")))
 }
@@ -307,7 +307,7 @@ pub fn parse_submission(response: &HttpResponse) -> Result<ClipHandle, ProviderF
         .ok_or_else(|| unexpected("the submission answer has no task id"))
 }
 
-fn is_task_id(id: &str) -> bool {
+pub(crate) fn is_task_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 128
         && id
@@ -584,7 +584,7 @@ fn extension(mime: &str) -> &'static str {
 }
 
 /// Whether `bytes` look like an MP4 file (an `ftyp` box first).
-fn is_mp4(bytes: &[u8]) -> bool {
+pub(crate) fn is_mp4(bytes: &[u8]) -> bool {
     bytes.get(4..8) == Some(b"ftyp")
 }
 
