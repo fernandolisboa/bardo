@@ -20,7 +20,7 @@ use gpui_kit::component::button::{
     Button, ButtonCustomVariant, ButtonRounded, ButtonVariants as _,
 };
 use gpui_kit::component::{
-    Disableable as _, Icon, IconName, Selectable as _, Sizable as _, StyledExt as _, h_flex,
+    Disableable as _, Icon, IconName, Selectable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, Div, FocusHandle, Hsla, SharedString, Window, div};
@@ -485,6 +485,73 @@ pub fn target_choice(
         cx,
     )
     .rounded(t.radius)
+}
+
+/// One row of a short list of things to pick (a product), as a
+/// [`choice`] the width of what holds it: its `title` on one line that
+/// ends in "…" when it does not fit, `detail` under it in the quieter
+/// ink, and at its end `end`, what picking it does, in the quieter ink
+/// too (#698). Hovered it takes the hover ground; picked with a click,
+/// Enter or Space. Put each in [`in_group`] for the arrow keys.
+#[allow(clippy::too_many_arguments)]
+pub fn choice_row(
+    id: impl Into<gpui_kit::ElementId>,
+    title: impl Into<SharedString>,
+    detail: Option<SharedString>,
+    end: Option<SharedString>,
+    on_pick: impl Fn(&mut Window, &mut App) + 'static,
+    window: &mut Window,
+    cx: &mut App,
+) -> gpui_kit::Stateful<Div> {
+    let title: SharedString = title.into();
+    let t = look(cx).tokens;
+    let content = h_flex()
+        .w_full()
+        .min_h(t.control)
+        .px_3()
+        .py_1()
+        .gap_3()
+        .items_center()
+        .rounded(t.radius)
+        .border(t.border_width)
+        .border_color(t.frame)
+        .hover(|content| content.bg(t.hover))
+        .child(
+            v_flex()
+                .flex_1()
+                .min_w_0()
+                .child(
+                    div()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_body()
+                        .text_color(t.text)
+                        .child(title.clone()),
+                )
+                .children(detail.map(|detail| {
+                    div()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_caption()
+                        .text_color(t.text2)
+                        .child(detail)
+                })),
+        )
+        .children(end.map(|end| {
+            div()
+                .flex_none()
+                .text_caption()
+                .text_color(t.text2)
+                .child(end)
+        }));
+    // The title may end in "…": the tooltip says it whole.
+    choice_named(id, title, false, content, true, on_pick, window, cx)
+        .w_full()
+        .rounded(t.radius)
 }
 
 /// An action as its icon alone (a plus when it has none), its label in

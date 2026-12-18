@@ -456,6 +456,9 @@ pub struct MoreItem {
     /// Why it cannot run now, as a second line of the row; `None` while
     /// it can.
     pub disabled: Option<SharedString>,
+    /// What a tour or a pointer lights it as: the menu's button, since a
+    /// closed menu's rows are not on screen (#698).
+    pub anchor: Option<TourAnchor>,
     pub on_click: OnKey,
 }
 
@@ -471,8 +474,14 @@ impl MoreItem {
             checked: false,
             separated: false,
             disabled: None,
+            anchor: None,
             on_click: Rc::new(on_click),
         }
+    }
+
+    pub fn anchor(mut self, anchor: Option<TourAnchor>) -> Self {
+        self.anchor = anchor;
+        self
     }
 
     pub fn disabled(mut self, reason: Option<SharedString>) -> Self {

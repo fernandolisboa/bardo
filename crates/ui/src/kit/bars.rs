@@ -302,31 +302,39 @@ fn facts_behind(facts: &[Fact], on_facts: Option<OnClick>, facts_more: &FactsMor
 
 /// A header's *more* menu: "⋯", named for screen readers and its
 /// tooltip, over the actions that wait in it.
-pub fn more_menu(more: More) -> impl IntoElement {
+pub fn more_menu(more: More) -> AnyElement {
     let More { id, name, items } = more;
-    super::icon_button(id, IconName::Ellipsis, name, super::Rank::Quiet).with_button(|button| {
-        use gpui_kit::component::menu::DropdownMenu as _;
-        button.dropdown_menu(move |menu, _, _| {
-            items.iter().fold(menu, |menu, item| {
-                let on_click = Rc::clone(&item.on_click);
-                let mut row = match item.disabled.clone() {
-                    // A row that cannot run says why on a line of its own.
-                    Some(reason) => super::menu_item_held(item.label.clone(), reason),
-                    None => super::menu_item(item.label.clone()),
-                }
-                .checked(item.checked);
-                if let Some(icon) = item.icon.clone() {
-                    row = row.icon(icon);
-                }
-                let menu = if item.separated {
-                    menu.separator()
-                } else {
-                    menu
-                };
-                menu.item(row.on_click(move |_, window, cx| on_click(window, cx)))
+    // A pointer to a row lights the button that opens the menu (#698).
+    let anchors: Vec<TourAnchor> = items.iter().filter_map(|item| item.anchor).collect();
+    let mut menu = super::icon_button(id, IconName::Ellipsis, name, super::Rank::Quiet)
+        .with_button(|button| {
+            use gpui_kit::component::menu::DropdownMenu as _;
+            button.dropdown_menu(move |menu, _, _| {
+                items.iter().fold(menu, |menu, item| {
+                    let on_click = Rc::clone(&item.on_click);
+                    let mut row = match item.disabled.clone() {
+                        // A row that cannot run says why on a line of its own.
+                        Some(reason) => super::menu_item_held(item.label.clone(), reason),
+                        None => super::menu_item(item.label.clone()),
+                    }
+                    .checked(item.checked);
+                    if let Some(icon) = item.icon.clone() {
+                        row = row.icon(icon);
+                    }
+                    let menu = if item.separated {
+                        menu.separator()
+                    } else {
+                        menu
+                    };
+                    menu.item(row.on_click(move |_, window, cx| on_click(window, cx)))
+                })
             })
         })
-    })
+        .into_any_element();
+    for anchor in anchors {
+        menu = super::anchor(anchor, menu).into_any_element();
+    }
+    menu
 }
 
 /// The tabs of a place, as data: their names, the one on screen and what

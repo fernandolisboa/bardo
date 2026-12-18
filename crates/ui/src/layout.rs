@@ -499,6 +499,18 @@ pub fn video_table(table: crate::parts::VideoTable, window: &mut Window, cx: &Ap
     }
 }
 
+/// The width of a page's content column in the style on screen, in px
+/// at 100% interface size: what a card set over the content (a form in
+/// the notices' slot) keeps to, so it is no wider than what it sits over
+/// (#698).
+pub fn page_measure(cx: &App) -> f32 {
+    match current(cx) {
+        UiStyle::Bancada => bancada::page_measure(cx),
+        UiStyle::Palco => palco::page_measure(cx),
+        UiStyle::Caderno => caderno::page_measure(cx),
+    }
+}
+
 /// How many columns the fields of a record's form take beside its list
 /// in the style on screen (#402): what a panel that draws a form of its
 /// own inside a record asks ([`crate::kit::form`]).

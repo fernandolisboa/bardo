@@ -105,6 +105,11 @@ fn navigation_card(nav: Navigation, fit: Fit, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
+/// The width of the page's content column, in px at 100% (#698).
+pub(super) fn page_measure(cx: &App) -> f32 {
+    fit(cx).measure()
+}
+
 /// How many columns the fields of a record's form take beside its list:
 /// two when the width allows, one below.
 pub(super) fn form_columns(cx: &App) -> usize {

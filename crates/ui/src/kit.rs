@@ -54,8 +54,9 @@ pub use bars::{
 #[cfg(feature = "showcase")]
 pub use bars::{title_on_screen, toolbar_cut_on_screen, toolbar_cut_reset};
 pub use families::{
-    RowLook, Segment, action, action_icon, chip, chip_with, choice, chosen_mark, fact, facts,
-    facts_line, focus_ring, focus_ring_while, in_group, segmented, segmented_menu, target_choice,
+    RowLook, Segment, action, action_icon, chip, chip_with, choice, choice_row, chosen_mark, fact,
+    facts, facts_line, focus_ring, focus_ring_while, in_group, segmented, segmented_menu,
+    target_choice,
 };
 pub use fitting::{first_fitting, whole_or_none};
 pub use flow::{Flow, SEPARATOR, dotted, flow};

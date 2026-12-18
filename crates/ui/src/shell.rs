@@ -43,7 +43,7 @@ use crate::performance::{OpenRetention, PerformanceScreen};
 use crate::personas::PersonasScreen;
 use crate::products::ProductsScreen;
 use crate::project_switcher::{ProjectSwitched, ProjectSwitcher};
-use crate::projects::{NewAd, OpenEditor, ProjectsScreen};
+use crate::projects::{NewAd, OpenEditor, OpenProducts, ProjectsScreen};
 use crate::research::ResearchScreen;
 use crate::settings::SettingsScreen;
 use crate::styles::StylesScreen;
@@ -367,6 +367,15 @@ impl Shell {
                     products.show_ad_angles(event.0, window, cx)
                 });
             }),
+            // *Open Products*, on *New ad…* with none ready (#698).
+            cx.subscribe_in(
+                &projects,
+                window,
+                |this, _, _: &OpenProducts, window, cx| {
+                    this.library_tab = LibraryTab::Products;
+                    this.pick(Destination::Library, window, cx);
+                },
+            ),
             // An ad angle's project, asked for on Products.
             cx.subscribe_in(
                 &products,
