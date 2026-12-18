@@ -7,47 +7,7 @@ counterpart. From 0.7.0 on, every entry is also written in Portuguese in
 [`CHANGELOG.pt-BR.md`](CHANGELOG.pt-BR.md), under the same version heading and
 with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
-## 0.8.0
-
-### Research
-
-- **Leads from Firecrawl's free indexes before each research pass**
-  (#672): save a Firecrawl key in Settings › API keys (the free plan is
-  enough, and **Test key** is one free lookup that sends nothing of
-  yours) and a dossier's research looks each pass's focus up in two
-  indexes of primary sources first: research papers and US government
-  publications. Each index gives a pass up to five leads, quoted as
-  material the pass may open, cite or ignore; only a lead the pass's
-  notes cite counts among the pages the run read, and every entry still
-  waits for you. Settings › Dossier has a switch per index, both on once
-  the key is saved. The lookups are free and never appear in Costs, a
-  lookup that fails never fails the run, and each run on the Research tab
-  says what every pass looked up and how many leads it got. A lookup
-  sends Firecrawl one line: your instruction or the dossier's question,
-  with the video's title and angle (privacy policy, version 22). Without
-  a Firecrawl key nothing changes.
-- **What a lead is** (#671): the indexes are Firecrawl's Research Index
-  of papers and its Government Index of US statutes, regulations, court
-  opinions and agencies' publications, reached with your own Firecrawl
-  key. The lookups use no Firecrawl credits on any plan; only papers the
-  index scores as plausible, and only `https` pages, are kept, and a PDF
-  is kept as a lead without its address.
-
-### Privacy
-
-- **The privacy policy is at version 22**: it now says what goes to
-  Firecrawl when a dossier's research looks a pass up in its indexes. After
-  updating, accept it again in Settings › About before Bardo uses YouTube;
-  until then, scheduled YouTube uploads that Bardo publishes itself stop
-  and ask for it, and YouTube metrics are not read. Videos already
-  scheduled on YouTube itself publish as planned.
-
-### Upgrading from 0.7.0
-
-The database updates itself on the first start; projects, styles, keys and
-connections carry over. Research works as before until you save a
-Firecrawl key. Accept the privacy policy again in Settings › About before
-Bardo uses YouTube.
+## 0.9.0
 
 ### Clips
 
@@ -228,6 +188,64 @@ Bardo uses YouTube.
 - **The plan's model list is read as OpenAI documents it** (#590): the
   card's check keeps the models OpenAI lists for display, so a real plan
   no longer fails it for an answer in the documented shape.
+
+### Privacy
+
+- **The privacy policy is at version 23**: it now says what the ChatGPT
+  plan's sign-in and its checks send OpenAI (#590). After updating,
+  accept it again in Settings › About before Bardo uses YouTube; until
+  then, scheduled YouTube uploads that Bardo publishes itself stop and ask
+  for it, and YouTube metrics are not read. Videos already scheduled on
+  YouTube itself publish as planned.
+
+### Upgrading from 0.8.0
+
+The database updates itself on the first start; projects, styles, keys,
+products and connections carry over. OpenAI's text stays on your key
+until you sign in to a ChatGPT plan and pick it as the route. Accept the
+privacy policy again in Settings › About before Bardo uses YouTube.
+
+## 0.8.0
+
+### Research
+
+- **Leads from Firecrawl's free indexes before each research pass**
+  (#672): save a Firecrawl key in Settings › API keys (the free plan is
+  enough, and **Test key** is one free lookup that sends nothing of
+  yours) and a dossier's research looks each pass's focus up in two
+  indexes of primary sources first: research papers and US government
+  publications. Each index gives a pass up to five leads, quoted as
+  material the pass may open, cite or ignore; only a lead the pass's
+  notes cite counts among the pages the run read, and every entry still
+  waits for you. Settings › Dossier has a switch per index, both on once
+  the key is saved. The lookups are free and never appear in Costs, a
+  lookup that fails never fails the run, and each run on the Research tab
+  says what every pass looked up and how many leads it got. A lookup
+  sends Firecrawl one line: your instruction or the dossier's question,
+  with the video's title and angle (privacy policy, version 22). Without
+  a Firecrawl key nothing changes.
+- **What a lead is** (#671): the indexes are Firecrawl's Research Index
+  of papers and its Government Index of US statutes, regulations, court
+  opinions and agencies' publications, reached with your own Firecrawl
+  key. The lookups use no Firecrawl credits on any plan; only papers the
+  index scores as plausible, and only `https` pages, are kept, and a PDF
+  is kept as a lead without its address.
+
+### Privacy
+
+- **The privacy policy is at version 22**: it now says what goes to
+  Firecrawl when a dossier's research looks a pass up in its indexes. After
+  updating, accept it again in Settings › About before Bardo uses YouTube;
+  until then, scheduled YouTube uploads that Bardo publishes itself stop
+  and ask for it, and YouTube metrics are not read. Videos already
+  scheduled on YouTube itself publish as planned.
+
+### Upgrading from 0.7.0
+
+The database updates itself on the first start; projects, styles, keys and
+connections carry over. Research works as before until you save a
+Firecrawl key. Accept the privacy policy again in Settings › About before
+Bardo uses YouTube.
 
 ## 0.7.0
 
