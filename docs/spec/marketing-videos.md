@@ -3,6 +3,7 @@
 - Status: Proposed. Defaults chosen on 2026-11-25; each slice may revisit its own before it starts.
 - Date: 2026-11-25
 - Parent issue: #272 (a sub-issue of the PRD, #4)
+- Amended by: ADR-0064 (`docs/spec/loose-ads.md`): a global product can also be advertised with no channel, by angles written for a loose audience the user describes and approved into a loose ad
 - Builds on: themes and ranking, templates, the scene plan with a cast (#246), the storyboard plan (#258), visual styles (#259), production modes and the whole-video estimate (#248), thumbnails (ADR-0021), uploads and exports (ADR-0008), costs and budgets
 - Starts after: #258 and #259, which change the script, the scene plan and how images are drawn
 

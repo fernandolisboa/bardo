@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-27
 - Issue: #342
+- Amended by: ADR-0064 (point 2: the angle a brief names, its claims and its loose audience are carried, chosen by the brief rather than by the schema walk; a carried product's other audiences stay out)
 - Spec: `docs/spec/projects.md` (Export, import and opening a folder)
 - Builds on: ADR-0047 (item 4, the door to a database per project), ADR-0010 (backup and restore), ADR-0038 (sharing library items)
 
