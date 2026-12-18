@@ -416,19 +416,24 @@ impl SceneHandler {
         if scene.is_end_card() {
             return self.compose_end_card(project, plan_id, index, aspect, product);
         }
-        if !scene.needs_shot(aspect) {
-            return Ok(());
-        }
         let Some(wanted) = scene.product_image() else {
             return Ok(());
         };
         let look = scene.look();
+        // The product's images as they are now: a picture set in another
+        // layout than its image calls for is made again (#320). Images
+        // that cannot be read leave only the pictures that are missing
+        // anyway, and composing says why.
+        let images = ad_product_images(self.products.as_ref(), product).unwrap_or_default();
+        if !scene.needs_shot(aspect, &images) {
+            return Ok(());
+        }
         // An image that cannot be read is this scene's failure, not the
         // job's: the other scenes are still made.
         let composed =
             self.compose_product_shot(project, index, wanted, look, product, aspect.into());
-        let picture = match composed {
-            Ok(picture) => picture,
+        let (picture, layout) = match composed {
+            Ok(composed) => composed,
             Err(failure) => {
                 if let Some(mut plan) = self.saved_plan(project, plan_id)? {
                     plan.scene_mut(index, SystemTime::now())
@@ -452,7 +457,7 @@ impl SceneHandler {
         let still_wanted = plan.scene(index).is_ok_and(|scene| {
             scene.product_image() == Some(wanted)
                 && scene.look() == look
-                && scene.needs_shot(aspect)
+                && scene.needs_shot(aspect, &images)
         });
         if !still_wanted {
             crate::proxies::remove_media(self.files.as_ref(), project, &file);
@@ -467,6 +472,7 @@ impl SceneHandler {
                 card: None,
                 aspect,
                 look: Some(look),
+                layout: Some(layout),
                 tones: picture.tones,
             });
         self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -478,7 +484,8 @@ impl SceneHandler {
 
     /// The picture of a product shot, scene `index`, of `product`'s image
     /// `wanted` in `look`, composed in `shape`: a cut's own shape, or one
-    /// of an export for ads (#283). Free, on the computer.
+    /// of an export for ads (#283), with the layout its image was set
+    /// in. Free, on the computer.
     pub(crate) fn compose_product_shot(
         &self,
         project: VideoProjectId,
@@ -487,7 +494,7 @@ impl SceneHandler {
         look: bardo_domain::ShotLook,
         product: ProductId,
         shape: bardo_domain::FrameShape,
-    ) -> Result<bardo_domain::ComposedPicture, JobFailure> {
+    ) -> Result<(bardo_domain::ComposedPicture, ProductLayout), JobFailure> {
         ad_product_images(self.products.as_ref(), product)
             .map_err(|error| {
                 JobFailure::new(
@@ -516,14 +523,16 @@ impl SceneHandler {
                 let backdrop = self.backdrop_bytes(project, look.backdrop).map_err(|why| {
                     JobFailure::new(JobFailureKind::Files, format!("scene {}: {why}", index + 1))
                 })?;
+                let layout = look.layout_for(image.kind, image.cut_out());
                 let recipe = ShotRecipe {
                     shape,
-                    layout: look.layout_for(image.kind, image.cut_out()),
+                    layout,
                     placement: look.placement,
                     backdrop: backdrop_paint(look.backdrop, backdrop.as_deref()),
                 };
                 self.composer
                     .compose(image.picture.bytes(), &recipe)
+                    .map(|picture| (picture, layout))
                     .map_err(|error| {
                         JobFailure::new(
                             JobFailureKind::Files,
@@ -570,8 +579,9 @@ impl SceneHandler {
         let Some(plan) = self.saved_plan(project, plan_id)? else {
             return Ok(Vec::new());
         };
+        let images = ad_product_images(self.products.as_ref(), product).unwrap_or_default();
         let mut failed = Vec::new();
-        for index in plan.missing_shots(aspect) {
+        for index in plan.missing_shots(aspect, &images) {
             match self.compose_shot(project, plan_id, index, aspect, product) {
                 Ok(()) => {}
                 Err(failure) if failure.kind == JobFailureKind::Files => failed.push(failure),
@@ -1943,6 +1953,187 @@ pub(crate) mod ad_tests {
             .iter()
             .filter(|record| record.purpose == CostPurpose::ShotBackdrop)
             .count()
+    }
+
+    #[test]
+    fn a_re_marked_image_has_its_pictures_composed_again_in_the_new_layout_for_free() {
+        use bardo_domain::ProductLayout;
+        let h = Harness::new();
+        let app = start(&h);
+        let (product, project, images) = narrated_ad(&h, &app, &A_SCREEN_AND_A_PHOTO);
+        let before = plan_with(&h, &app, &project, usual());
+        // The product shot shows the photo as a card; the end card shows
+        // the screen in a device.
+        let layout =
+            |plan: &ScenePlan, scene: usize| plan.scene(scene).unwrap().shot().unwrap().layout;
+        assert_eq!(layout(&before, 1), Some(ProductLayout::Card));
+        assert_eq!(layout(&before, 3), Some(ProductLayout::Device));
+        let drawn = drawings(&h);
+        let paid = image_costs(&h, &project);
+        let as_a_card = picture_of(&h, &project, before.scene(1).unwrap());
+        assert_eq!(
+            app.scenes(project.id).unwrap().missing_shots,
+            Vec::<usize>::new()
+        );
+
+        // The photo is marked a screen, the screen a photo: both pictures
+        // are out of date, and still shown meanwhile.
+        app.set_product_image_kind(product.id, images[1].id, ProductImageKind::Screen)
+            .unwrap();
+        app.set_product_image_kind(product.id, images[0].id, ProductImageKind::Photo)
+            .unwrap();
+        let view = app.scenes(project.id).unwrap();
+        assert_eq!(view.missing_shots, [1, 3]);
+        assert_eq!(
+            crate::scene_states(&view, crate::Stage::Scenes)[1],
+            crate::SceneState::ToDraw
+        );
+        assert!(view.plan.as_ref().unwrap().scenes()[1].picture().is_some());
+        assert!(app.end_card(project.id).unwrap().unwrap().out_of_date);
+        assert!(app.render_review(project.id).is_ok());
+
+        // Composed again: in the layout each image calls for now, with
+        // nothing drawn and nothing paid.
+        done(&app, app.compose_missing_shots(project.id).unwrap());
+        let after = plan(&app, &project);
+        assert_eq!(layout(&after, 1), Some(ProductLayout::Device));
+        assert_eq!(layout(&after, 3), Some(ProductLayout::Card));
+        assert_ne!(picture_of(&h, &project, after.scene(1).unwrap()), as_a_card);
+        assert_eq!(
+            app.scenes(project.id).unwrap().missing_shots,
+            Vec::<usize>::new()
+        );
+        assert!(!app.end_card(project.id).unwrap().unwrap().out_of_date);
+        assert_eq!(drawings(&h), drawn);
+        assert_eq!(image_costs(&h, &project), paid);
+
+        // Marked back: out of date once more.
+        app.set_product_image_kind(product.id, images[1].id, ProductImageKind::Photo)
+            .unwrap();
+        assert_eq!(app.scenes(project.id).unwrap().missing_shots, [1]);
+    }
+
+    #[test]
+    fn a_photo_saved_with_alpha_and_no_see_through_pixel_is_offered_only_the_card() {
+        use bardo_domain::{ProductLayout, ShotLook};
+        let h = Harness::new();
+        let app = start(&h);
+        let (product, project, _) = narrated_ad(&h, &app, &[]);
+        // RGBA, every pixel opaque: the file declares transparency and
+        // has none.
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("opaque.png");
+        image::RgbaImage::from_pixel(900, 900, image::Rgba([30, 90, 200, 255]))
+            .save(&path)
+            .unwrap();
+        let opaque = app.import_product_image(product.id, &path, true).unwrap();
+        assert!(opaque.picture.declares_transparency());
+        assert_eq!(opaque.picture.see_through_decided(), Some(false));
+        assert!(!opaque.cut_out());
+        // Kept so, and read back so.
+        let stored = app.product_images(product.id).unwrap();
+        assert_eq!(stored, std::slice::from_ref(&opaque));
+
+        let kinds = app.scene_kinds(project.id).unwrap();
+        let shown = kinds.image(opaque.id).unwrap();
+        assert!(!shown.cut_out);
+        assert_eq!(shown.layouts, [ProductLayout::Card]);
+        assert_eq!(
+            kinds.layout(opaque.id, &ShotLook::default()),
+            Some(ProductLayout::Card)
+        );
+
+        // One pixel see-through is a cut-out.
+        let path = dir.path().join("cut.png");
+        image::RgbaImage::from_fn(900, 900, |x, y| match (x, y) {
+            (0, 0) => image::Rgba([0, 0, 0, 0]),
+            _ => image::Rgba([30, 90, 200, 255]),
+        })
+        .save(&path)
+        .unwrap();
+        let cut = app.import_product_image(product.id, &path, true).unwrap();
+        assert_eq!(cut.picture.see_through_decided(), Some(true));
+        assert_eq!(
+            app.scene_kinds(project.id)
+                .unwrap()
+                .image(cut.id)
+                .unwrap()
+                .layouts,
+            [ProductLayout::Cutout, ProductLayout::Card]
+        );
+    }
+
+    #[test]
+    fn a_picture_kept_before_its_pixels_were_looked_at_is_looked_at_once() {
+        use bardo_domain::ProductLayout;
+        let h = Harness::new();
+        let app = start(&h);
+        let (product, project, _) = narrated_ad(&h, &app, &[]);
+        // RGBA with every pixel opaque, kept as a version before this one
+        // kept it: nobody looked at its pixels.
+        let mut bytes = Vec::new();
+        image::RgbaImage::from_pixel(900, 900, image::Rgba([30, 90, 200, 255]))
+            .write_to(
+                &mut std::io::Cursor::new(&mut bytes),
+                image::ImageFormat::Png,
+            )
+            .unwrap();
+        let opaque = ProductImage::new(
+            product.id,
+            bardo_domain::ProductPicture::image(bytes).unwrap(),
+            ProductImageKind::Photo,
+            std::time::SystemTime::UNIX_EPOCH,
+        );
+        assert_eq!(opaque.picture.see_through_decided(), None);
+        assert!(bardo_domain::ProductRepository::add_image(h.db.as_ref(), &opaque).unwrap());
+        let plan_before = plan_with(
+            &h,
+            &app,
+            &project,
+            answer([
+                ("drawn", -1),
+                ("product_shot", 0),
+                ("drawn", -1),
+                ("drawn", -1),
+            ]),
+        );
+        // It went by what the file declares: offered as a cut-out, and
+        // its picture recorded so.
+        assert!(app.product_images(product.id).unwrap()[0].cut_out());
+        assert_eq!(
+            plan_before.scene(1).unwrap().shot().unwrap().layout,
+            Some(ProductLayout::Cutout)
+        );
+
+        app.look_at_undecided_pictures()();
+        let stored = app.product_images(product.id).unwrap();
+        assert_eq!(stored[0].id, opaque.id);
+        assert!(!stored[0].cut_out());
+        assert_eq!(
+            app.scene_kinds(project.id)
+                .unwrap()
+                .image(opaque.id)
+                .unwrap()
+                .layouts,
+            [ProductLayout::Card]
+        );
+        // The picture recorded as a cut-out is composed again, as a card.
+        assert_eq!(app.scenes(project.id).unwrap().missing_shots, [1]);
+        done(&app, app.compose_missing_shots(project.id).unwrap());
+        assert_eq!(
+            plan(&app, &project)
+                .scene(1)
+                .unwrap()
+                .shot()
+                .unwrap()
+                .layout,
+            Some(ProductLayout::Card)
+        );
+        // Nothing is left to look at.
+        assert_eq!(
+            bardo_domain::ProductRepository::undecided_pictures(h.db.as_ref()).unwrap(),
+            []
+        );
     }
 
     #[test]

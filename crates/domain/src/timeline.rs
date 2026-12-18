@@ -2375,6 +2375,7 @@ pub(crate) mod tests {
                 card: None,
                 aspect: AspectRatio::Vertical,
                 look: Some(crate::ShotLook::default()),
+                layout: Some(crate::ProductLayout::Card),
                 tones: Vec::new(),
             });
         let cut = Timeline::rough_cut(&plan, &narration, AspectRatio::Vertical);

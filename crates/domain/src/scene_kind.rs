@@ -8,8 +8,8 @@
 use std::time::Duration;
 
 use crate::{
-    AspectRatio, MediaAssetId, ProductImage, ProductImageId, ProductImageKind, ShotColor, ShotLook,
-    StretchLimit, frame_time, min_length,
+    AspectRatio, MediaAssetId, ProductImage, ProductImageId, ProductImageKind, ProductLayout,
+    ShotColor, ShotLook, StretchLimit, frame_time, min_length,
 };
 
 /// What one scene of an ad is.
@@ -148,6 +148,12 @@ pub struct ComposedShot {
     /// The look it was composed in (#285); `None` for a picture made
     /// before looks, which is composed again.
     pub look: Option<ShotLook>,
+    /// The layout its image was set in (#320): a look names none until
+    /// the user picks one, so it follows the image's kind and whether it
+    /// is cut out, and both may change after the picture was made. `None`
+    /// for a picture that shows no image, and for one made before layouts
+    /// were recorded, which is composed again.
+    pub layout: Option<ProductLayout>,
     /// Tones of the product's image, for the user to build a backdrop
     /// from.
     pub tones: Vec<ShotColor>,

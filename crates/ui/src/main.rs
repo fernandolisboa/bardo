@@ -221,6 +221,9 @@ fn main() -> anyhow::Result<()> {
     // Public post numbers catch up in the background when the profile's
     // setting says they are due.
     bardo.sync_metrics_on_start();
+    // Product pictures kept before their see-through pixels were decided
+    // as they came in are read once, off the UI thread (#320).
+    std::thread::spawn(bardo.look_at_undecided_pictures());
     // With the Claude plan first, its Claude Code is checked off the UI
     // thread, so the first text job knows at once whether it answers.
     if let Some(check) = bardo.claude_plan_check_at_start() {

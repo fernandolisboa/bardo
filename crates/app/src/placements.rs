@@ -975,6 +975,7 @@ impl PlacementHandler {
                         product,
                         shape,
                     )?
+                    .0
                     .png
             };
             self.files()

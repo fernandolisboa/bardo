@@ -77,6 +77,10 @@ impl ShotComposer for ProductShots {
         })
     }
 
+    fn see_through(&self, image: &[u8]) -> Result<bool, ShotError> {
+        Ok(read(image)?.pixels().any(|pixel| pixel[3] != u8::MAX))
+    }
+
     fn compose_card(&self, recipe: &CardRecipe<'_>) -> Result<ComposedPicture, ShotError> {
         let (width, height) = (recipe.layout.width, recipe.layout.height);
         let product = match (recipe.product, recipe.layout.product) {
@@ -896,6 +900,25 @@ mod tests {
                 Err(ShotError::Unreadable(_))
             ));
         }
+    }
+
+    #[test]
+    fn a_picture_is_see_through_when_any_pixel_is_whatever_the_file_declares() {
+        // RGBA, every pixel opaque.
+        let opaque_rgba = RgbaImage::from_pixel(64, 64, Rgba([9, 9, 9, 255]));
+        assert_eq!(ProductShots.see_through(&png_rgba(&opaque_rgba)), Ok(false));
+        // One pixel that lets a little through is enough.
+        let mut one = opaque_rgba.clone();
+        one.put_pixel(63, 63, Rgba([9, 9, 9, 254]));
+        assert_eq!(ProductShots.see_through(&png_rgba(&one)), Ok(true));
+        assert_eq!(
+            ProductShots.see_through(&png_rgba(&cut_out(90, 120))),
+            Ok(true)
+        );
+        assert!(matches!(
+            ProductShots.see_through(b"\x89PNG\r\n\x1a\ncut short"),
+            Err(ShotError::Unreadable(_))
+        ));
     }
 
     /// `source` with a see-through frame around a solid middle.

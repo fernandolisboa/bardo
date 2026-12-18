@@ -1020,6 +1020,8 @@ pub struct Bardo {
     /// Ask Bardo's saved questions (#421).
     help: Arc<dyn bardo_domain::HelpRepository>,
     products: Arc<dyn ProductRepository>,
+    /// Reads a product picture's pixels as it comes in (#320).
+    composer: Arc<dyn bardo_domain::ShotComposer>,
     ads: Arc<dyn AdRepository>,
     end_cards: Arc<dyn bardo_domain::EndCardRepository>,
     ad_exports: Arc<dyn bardo_domain::AdExportRepository>,
@@ -1547,6 +1549,7 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
+        let composer: Arc<dyn bardo_domain::ShotComposer> = Arc::new(bardo_media::ProductShots);
         let scene_handler = SceneHandler {
             owner: profile.id,
             media_pool: Arc::clone(&media_pool),
@@ -1562,7 +1565,7 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
             products: Arc::clone(&products),
-            composer: Arc::new(bardo_media::ProductShots),
+            composer: Arc::clone(&composer),
             ads: Arc::clone(&ads),
             end_cards: Arc::clone(&end_cards),
         };
@@ -1700,6 +1703,7 @@ impl Bardo {
         let concept_handler = crate::product_concepts::ProductConceptHandler {
             owner: profile.id,
             products: Arc::clone(&products),
+            composer: Arc::clone(&composer),
             text: Arc::clone(&providers.text),
             pictures: pictures.clone(),
             media: Arc::clone(&providers.media),
@@ -1946,6 +1950,7 @@ impl Bardo {
             provider_files,
             help: Arc::clone(&help),
             products,
+            composer,
             ads,
             end_cards,
             ad_exports,

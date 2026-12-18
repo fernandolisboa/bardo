@@ -105,6 +105,15 @@ impl From<&CardDesign> for CardDraft {
     }
 }
 
+/// An end card's picture as composed: the PNG file's bytes, the tones of
+/// the product's image, and the layout that image was set in, if the
+/// card shows one.
+pub(crate) type CardPicture = (
+    Vec<u8>,
+    Vec<bardo_domain::ShotColor>,
+    Option<bardo_domain::ProductLayout>,
+);
+
 impl SceneHandler {
     /// Composes the end card of `plan_id`, scene `index`, in `aspect`:
     /// the backdrop, the product's image when the scene shows one and the
@@ -139,7 +148,10 @@ impl SceneHandler {
         let Ok(scene) = plan.scene(index) else {
             return Ok(());
         };
-        if !scene.is_end_card() || !scene.needs_shot(aspect) {
+        // The product's images as they are now (#320), as for a product
+        // shot.
+        let images = ad_product_images(self.products.as_ref(), product).unwrap_or_default();
+        if !scene.is_end_card() || !scene.needs_shot(aspect, &images) {
             return Ok(());
         }
         let wanted = scene.product_image();
@@ -153,7 +165,7 @@ impl SceneHandler {
             product,
             aspect.into(),
         );
-        let (png, tones) = match composed {
+        let (png, tones, layout) = match composed {
             Ok(composed) => composed,
             Err(failure) => {
                 if let Some(mut plan) = self.saved_plan(project, plan_id)? {
@@ -178,7 +190,7 @@ impl SceneHandler {
                 && scene.product_image() == wanted
                 && scene.look() == look
                 && scene.card() == Some(card.as_str())
-                && scene.needs_shot(aspect)
+                && scene.needs_shot(aspect, &images)
         });
         if !still_wanted {
             crate::proxies::remove_media(self.files.as_ref(), project, &file);
@@ -193,6 +205,7 @@ impl SceneHandler {
                 card: Some(card),
                 aspect,
                 look: Some(look),
+                layout,
                 tones,
             });
         self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -205,7 +218,8 @@ impl SceneHandler {
     /// The picture of the end card, scene `index`, from `inputs`, with
     /// `product`'s image `wanted` when it shows one, in `look`, composed
     /// in `shape` with its text drawn: a cut's own shape, or one of an
-    /// export for ads (#283). Free, on the computer.
+    /// export for ads (#283), with the layout its image was set in.
+    /// Free, on the computer.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn compose_card_picture(
         &self,
@@ -216,7 +230,7 @@ impl SceneHandler {
         look: bardo_domain::ShotLook,
         product: ProductId,
         shape: bardo_domain::FrameShape,
-    ) -> Result<(Vec<u8>, Vec<bardo_domain::ShotColor>), JobFailure> {
+    ) -> Result<CardPicture, JobFailure> {
         let failure = |why: String| {
             JobFailure::new(JobFailureKind::Files, format!("scene {}: {why}", index + 1))
         };
@@ -245,16 +259,17 @@ impl SceneHandler {
             image.is_some(),
             inputs.logo.is_some(),
         );
+        let set_in = image
+            .as_ref()
+            .map(|image| look.layout_for(image.kind, image.cut_out()));
         let recipe = CardRecipe {
             shape,
             layout,
             backdrop: backdrop_paint(look.backdrop, backdrop.as_deref()),
-            product: image.as_ref().map(|image| {
-                (
-                    image.picture.bytes(),
-                    look.layout_for(image.kind, image.cut_out()),
-                )
-            }),
+            product: image
+                .as_ref()
+                .zip(set_in)
+                .map(|(image, set_in)| (image.picture.bytes(), set_in)),
             logo: inputs.logo.as_ref().map(|logo| logo.picture.bytes()),
         };
         let picture = self
@@ -268,7 +283,7 @@ impl SceneHandler {
                 &inputs.design.text(inputs.brief.text()),
             )
             .map_err(failure)?;
-        Ok((png, picture.tones))
+        Ok((png, picture.tones, set_in))
     }
 
     /// The card picture `picture` with `text` drawn in `layout`'s text
@@ -315,7 +330,17 @@ impl Bardo {
         plan: &bardo_domain::ScenePlan,
         aspect: AspectRatio,
     ) -> Result<Vec<usize>, RepositoryError> {
-        let mut missing = plan.missing_shots(aspect);
+        // The product's images are read only when a picture could be out
+        // of date with them (#320): one that shows an image.
+        let shows_image = plan
+            .scenes()
+            .iter()
+            .any(|scene| scene.shot().is_some_and(|shot| shot.image.is_some()));
+        let images = match (shows_image, project.product) {
+            (true, Some(product)) => ad_product_images(self.products.as_ref(), product)?,
+            _ => Vec::new(),
+        };
+        let mut missing = plan.missing_shots(aspect, &images);
         let Some(index) = plan.end_card() else {
             return Ok(missing);
         };
@@ -360,11 +385,10 @@ impl Bardo {
         let aspect = self.video_format(&project)?.aspect();
         let plan = self.scene_plans.scene_plan(project.id)?;
         let scene = plan.as_ref().and_then(|plan| plan.end_card());
-        let card = inputs.fingerprint();
         let out_of_date = match (plan.as_ref(), scene) {
-            (Some(plan), Some(index)) => plan
-                .scene(index)
-                .is_ok_and(|scene| scene.card() != Some(card.as_str()) || scene.needs_shot(aspect)),
+            (Some(plan), Some(index)) => {
+                self.missing_shots(&project, plan, aspect)?.contains(&index)
+            }
             _ => false,
         };
         Ok(Some(EndCardView {
