@@ -164,6 +164,21 @@ Bardo uses YouTube.
   the old one's. A channel moved while media is being moved gets its own
   move, queued right behind.
 
+### Who does the AI work
+
+- **Your ChatGPT plan can pay for OpenAI's text** (#590): the route
+  built in 0.7.0 is now on. In Settings › API keys, under **Plans you
+  sign in to**, the **ChatGPT plan** card signs in with OpenAI's own
+  **Sign in with ChatGPT** in your browser, and **OpenAI route** picks
+  whether OpenAI's text is paid by your OpenAI key (the default) or by
+  your plan, with the same two switches as the Claude route, both off.
+  OpenAI now opens plan usage to personal projects that run locally, as
+  Bardo does. Pictures and research by OpenAI stay on the key. The guide
+  page *Use your ChatGPT plan* and the Settings tour cover it.
+- **The plan's model list is read as OpenAI documents it** (#590): the
+  card's check keeps the models OpenAI lists for display, so a real plan
+  no longer fails it for an answer in the documented shape.
+
 ## 0.7.0
 
 ### Who does the AI work

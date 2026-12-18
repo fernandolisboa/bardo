@@ -516,11 +516,23 @@ impl<T: Transport> PlanSignIn for ChatGptPlan<T> {
         }
         let body: Value = serde_json::from_str(&response.body)
             .map_err(|error| unexpected(format!("unreadable model list: {error}")))?;
-        let models = body["data"]
-            .as_array()
-            .ok_or_else(|| unexpected("the model list has no data"))?
+        // OpenAI's *Models and inference* page: a `models` array whose
+        // entries meant for display have `visibility: "list"`, and whose
+        // `slug` is sent as `model`. The plain API's `data` of `id`s is
+        // read too.
+        let (entries, name) = match (body["models"].as_array(), body["data"].as_array()) {
+            (Some(models), _) => (models, "slug"),
+            (None, Some(data)) => (data, "id"),
+            (None, None) => return Err(unexpected("the model list has no models")),
+        };
+        let models = entries
             .iter()
-            .filter_map(|model| model["id"].as_str())
+            .filter(|model| {
+                model["visibility"]
+                    .as_str()
+                    .is_none_or(|seen| seen == "list")
+            })
+            .filter_map(|model| model[name].as_str())
             .filter(|id| {
                 !id.is_empty() && id.len() <= 128 && id.chars().all(|c| c.is_ascii_graphic())
             })

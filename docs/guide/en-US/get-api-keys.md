@@ -137,7 +137,7 @@ You need this key only for video clips or performed clips straight from Kling. K
 <a id="openai"></a>
 ## OpenAI
 
-You need this key only if OpenAI writes Bardo's text or researches on the web. Bardo's OpenAI key is the API's, paid from API credits: a ChatGPT subscription does not pay for it.
+You need this key only if OpenAI writes Bardo's text or researches on the web. Bardo's OpenAI key is the API's, paid from API credits: a ChatGPT subscription does not pay for it. Your ChatGPT plan can pay for Bardo's text instead, through its own sign-in under **Plans you sign in to** in [Settings › API keys](bardo:go/settings/keys).
 
 1. Open the [OpenAI platform](https://platform.openai.com/) and sign in, or create an account. OpenAI may ask you to verify a phone number.
 2. Add credits: open [Settings › Billing](https://platform.openai.com/settings/organization/billing/overview) for the organization that will own the key and add a balance. The API does not answer without one; you can set a monthly limit on the same pages.

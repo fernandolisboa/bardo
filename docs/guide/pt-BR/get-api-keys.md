@@ -137,7 +137,7 @@ Você só precisa desta chave para clipes de vídeo ou clipes interpretados dire
 <a id="openai"></a>
 ## OpenAI
 
-Você só precisa desta chave se a OpenAI escrever o texto do Bardo ou pesquisar na web. A chave da OpenAI do Bardo é a da API, paga com créditos da API: uma assinatura do ChatGPT não paga por ela.
+Você só precisa desta chave se a OpenAI escrever o texto do Bardo ou pesquisar na web. A chave da OpenAI do Bardo é a da API, paga com créditos da API: uma assinatura do ChatGPT não paga por ela. O seu plano do ChatGPT pode pagar os textos do Bardo no lugar dela, pelo login dele em **Planos com login**, em [Configurações › Chaves de API](bardo:go/settings/keys).
 
 1. Abra a [plataforma da OpenAI](https://platform.openai.com/) e entre, ou crie uma conta. A OpenAI pode pedir para confirmar um número de telefone.
 2. Adicione créditos: abra [Settings › Billing](https://platform.openai.com/settings/organization/billing/overview) da organização que vai ser dona da chave e adicione saldo. A API não responde sem saldo; nas mesmas páginas dá para pôr um limite mensal.

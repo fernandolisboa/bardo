@@ -78,7 +78,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// index switched on, each pass of a dossier research is preceded by a
 /// lookup of its focus in Firecrawl's free indexes, and what that sends
 /// (#672).
-pub const PRIVACY_POLICY_VERSION: u32 = 22;
+/// Version 23: the policy says what the ChatGPT plan's sign-in and checks
+/// send OpenAI, and that with the plan as the OpenAI route OpenAI's text
+/// goes under the plan instead of the key (#590).
+pub const PRIVACY_POLICY_VERSION: u32 = 23;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

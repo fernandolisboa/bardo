@@ -554,20 +554,21 @@ mod tests {
     }
 
     #[test]
-    fn the_route_ships_switched_off() {
-        const { assert!(!crate::plans::CHATGPT_PLAN_ROUTE_ON) };
-        // Switched off, no ChatGPT route is set: OpenAI writes on the key
-        // whatever the handle was told.
+    fn the_route_ships_switched_on() {
+        const { assert!(crate::plans::CHATGPT_PLAN_ROUTE_ON) };
+        // The shipped build makes the ChatGPT plan's writer (#590).
+        assert!(
+            crate::text_choice::OtherProviders::live()
+                .chatgpt_plan
+                .is_some()
+        );
+        // A handle given no ChatGPT route (a build with it off) still
+        // writes on the key whatever it was told.
         let route = ClaudeRouteHandle::default();
         route.set_openai_first(ClaudeRoute::Plan);
         assert!(!route.chatgpt_offered());
         assert_eq!(route.openai_first(), ClaudeRoute::ApiKey);
         assert_eq!(route.openai_now(), ClaudeRoute::ApiKey);
-        assert!(
-            crate::text_choice::OtherProviders::live()
-                .chatgpt_plan
-                .is_none()
-        );
     }
 
     #[test]
