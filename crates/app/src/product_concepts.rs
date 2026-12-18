@@ -852,7 +852,7 @@ mod tests {
         .unwrap();
         let channel = crate::ad_angles::testing::channel(&app);
         crate::ad_angles::testing::suggest(&h, &app, product.id, channel.id);
-        let view = app.ad_angles(product.id, Some(channel.id)).unwrap();
+        let view = app.ad_angles(product.id, Some(channel.id.into())).unwrap();
         let concept = app.approve_ad_angle(view.angles[0].angle.id).unwrap();
         assert!(app.is_concept_project(&concept));
         // It stays one once the product is no longer an idea.

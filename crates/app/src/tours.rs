@@ -1367,7 +1367,7 @@ pub const PRODUCT_ANGLES: Tour = {
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::ProductAngles,
-        version: 1,
+        version: 2,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             // Shown for a saved product; else the form, which says to

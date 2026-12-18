@@ -233,11 +233,14 @@ fn tables(conn: &Connection, schema: &str) -> rusqlite::Result<Vec<Table>> {
     Ok(tables)
 }
 
-/// The tables a channel's work reaches by owning keys: a global item's
+/// The tables a channel's work reaches by owning keys, and a global
+/// product's loose audiences with what hangs from them: a global item's
 /// parts never pull rows from them (an ad angle of a global product is
-/// another project's).
+/// another project's, and so is an audience a loose ad speaks to,
+/// ADR-0064).
 fn work_tables(tables: &[Table]) -> HashSet<String> {
-    let mut work: HashSet<String> = HashSet::from(["channel".to_owned()]);
+    let mut work: HashSet<String> =
+        HashSet::from(["channel".to_owned(), "loose_audience".to_owned()]);
     loop {
         let before = work.len();
         for table in tables {

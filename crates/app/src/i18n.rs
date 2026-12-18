@@ -13,7 +13,9 @@ use bardo_domain::ProjectColor;
 use bardo_domain::SceneKind;
 use bardo_domain::VideoLength;
 use bardo_domain::{Accent, Density, InterfaceSize, ModeChoice, SidebarMode, StartScreen};
-use bardo_domain::{AdAngleFieldError, AdFramework, BriefFieldError, BriefNotReady};
+use bardo_domain::{
+    AdAngleFieldError, AdFramework, BriefFieldError, BriefNotReady, LooseAudienceFieldError,
+};
 use bardo_domain::{
     AnalysisPart, ApiKeyError, AppCredentialsFieldError, AspectRatio, BackdropDirection,
     CaptionHighlight, CaptionStyle, CaptureProblem, ChannelFieldError, ChatPlacement,
@@ -153,6 +155,7 @@ pub enum Text {
     LooseMoveBusy,
     LooseMoveArchived,
     LooseMoveVideoArchived,
+    LooseMoveAd,
     DeleteVideoNoIdeaHint,
     ChannelNeedsProject,
     LooseSwitcherRow,
@@ -4100,8 +4103,6 @@ pub enum Text {
     AdAnglesSaveFirst,
     AdAnglesBriefUnsaved,
     AdAnglesProposeTitle,
-    AdAnglesChannel,
-    AdAnglesChannelHint,
     SuggestAdAngles,
     SuggestAdAnglesHint,
     RankAdAngles,
@@ -4129,6 +4130,45 @@ pub enum Text {
     AdAngleEditHint,
     AdAngleStarted,
     AdAngleOpenProject,
+    /// Placeholders in some: `{language}`, `{country}`, `{place}`.
+    LooseAudienceNotFound,
+    LooseAudienceNotSaved,
+    LooseAudienceNotGlobal,
+    LooseAudienceNarratorNotGlobal,
+    LooseAudienceBusy,
+    LooseAudienceHasVideo,
+    AdAnglesFor,
+    AdAnglesForHint,
+    AdAnglesNoProject,
+    AdAnglesEmptyAudience,
+    LooseAudienceNew,
+    LooseAudienceNewTitle,
+    LooseAudienceEditTitle,
+    LooseAudienceEdit,
+    LooseAudienceDelete,
+    LooseAudienceDeleteAsk,
+    LooseAudienceDeleteConfirm,
+    LooseAudienceFormHint,
+    LooseAudienceName,
+    LooseAudienceNamePlaceholder,
+    LooseAudienceWho,
+    LooseAudienceWhoHint,
+    LooseAudienceLanguage,
+    LooseAudienceCountry,
+    LooseAudienceNarrator,
+    LooseAudienceNarratorFollow,
+    LooseAudienceNarratorHint,
+    LooseAudienceSave,
+    LooseAudienceCancel,
+    LooseAudienceSummary,
+    ApproveLooseTitle,
+    ApproveLooseHint,
+    ApproveLooseConfirm,
+    AdAngleOpenVideo,
+    AdAngleVideoDeleted,
+    AdAngleMovedTo,
+    AdAngleLooseStarted,
+    LooseAudienceFieldError(LooseAudienceFieldError),
     /// Marks an ad project in the list of projects.
     ProjectAd,
     ProjectAdFor,
@@ -6072,6 +6112,7 @@ impl Text {
             Text::LooseMoveBusy => "loose.move_busy",
             Text::LooseMoveArchived => "loose.move_archived",
             Text::LooseMoveVideoArchived => "loose.move_video_archived",
+            Text::LooseMoveAd => "loose.move_ad",
             Text::ChannelNeedsProject => "channel.error.needs_project",
             Text::LooseSwitcherRow => "loose.switcher_row",
             Text::LooseCountNone => "loose.count_none",
@@ -10289,6 +10330,7 @@ impl Text {
                 AdAnglesMissing::ConfirmedClaim => "ad_angles.missing.confirmed_claim",
                 AdAnglesMissing::Archived => "ad_angles.missing.archived",
                 AdAnglesMissing::Channel => "ad_angles.missing.channel",
+                AdAnglesMissing::Audience => "ad_angles.missing.audience",
             },
             Text::AdAnglesMissingKey(provider) => {
                 return format!("ad_angles.error.missing_key.{}", provider.code()).into();
@@ -10318,14 +10360,56 @@ impl Text {
                 BriefFieldError::LinkTooLong => "brief.error.link_too_long",
             },
             Text::ProductTabAngles => "product.tab.angles",
+            Text::LooseAudienceNotFound => "loose_audience.error.not_found",
+            Text::LooseAudienceNotSaved => "loose_audience.error.not_saved",
+            Text::LooseAudienceNotGlobal => "loose_audience.error.not_global",
+            Text::LooseAudienceNarratorNotGlobal => "loose_audience.error.narrator_not_global",
+            Text::LooseAudienceBusy => "loose_audience.error.busy",
+            Text::LooseAudienceHasVideo => "loose_audience.error.has_video",
+            Text::AdAnglesFor => "ad_angles.for",
+            Text::AdAnglesForHint => "ad_angles.for_hint",
+            Text::AdAnglesNoProject => "ad_angles.no_project",
+            Text::AdAnglesEmptyAudience => "ad_angles.empty_audience",
+            Text::LooseAudienceNew => "loose_audience.new",
+            Text::LooseAudienceNewTitle => "loose_audience.new_title",
+            Text::LooseAudienceEditTitle => "loose_audience.edit_title",
+            Text::LooseAudienceEdit => "loose_audience.edit",
+            Text::LooseAudienceDelete => "loose_audience.delete",
+            Text::LooseAudienceDeleteAsk => "loose_audience.delete_ask",
+            Text::LooseAudienceDeleteConfirm => "loose_audience.delete_confirm",
+            Text::LooseAudienceFormHint => "loose_audience.form_hint",
+            Text::LooseAudienceName => "loose_audience.name",
+            Text::LooseAudienceNamePlaceholder => "loose_audience.name_placeholder",
+            Text::LooseAudienceWho => "loose_audience.who",
+            Text::LooseAudienceWhoHint => "loose_audience.who_hint",
+            Text::LooseAudienceLanguage => "loose_audience.language",
+            Text::LooseAudienceCountry => "loose_audience.country",
+            Text::LooseAudienceNarrator => "loose_audience.narrator",
+            Text::LooseAudienceNarratorFollow => "loose_audience.narrator_follow",
+            Text::LooseAudienceNarratorHint => "loose_audience.narrator_hint",
+            Text::LooseAudienceSave => "loose_audience.save",
+            Text::LooseAudienceCancel => "loose_audience.cancel",
+            Text::LooseAudienceSummary => "loose_audience.summary",
+            Text::ApproveLooseTitle => "ad_angle.approve_loose_title",
+            Text::ApproveLooseHint => "ad_angle.approve_loose_hint",
+            Text::ApproveLooseConfirm => "ad_angle.approve_loose_confirm",
+            Text::AdAngleOpenVideo => "ad_angle.open_video",
+            Text::AdAngleVideoDeleted => "ad_angle.video_deleted",
+            Text::AdAngleMovedTo => "ad_angle.moved_to",
+            Text::AdAngleLooseStarted => "ad_angle.loose_started",
+            Text::LooseAudienceFieldError(error) => match error {
+                LooseAudienceFieldError::NameRequired => "loose_audience.error.name_required",
+                LooseAudienceFieldError::NameTooLong => "loose_audience.error.name_too_long",
+                LooseAudienceFieldError::NameTaken => "loose_audience.error.name_taken",
+                LooseAudienceFieldError::WhoRequired => "loose_audience.error.who_required",
+                LooseAudienceFieldError::WhoTooLong => "loose_audience.error.who_too_long",
+            },
             Text::AdAnglesTitle => "ad_angles.title",
             Text::AdAnglesInfo => "ad_angles.info",
             Text::AdAnglesHint => "ad_angles.hint",
             Text::AdAnglesSaveFirst => "ad_angles.save_first",
             Text::AdAnglesBriefUnsaved => "ad_angles.brief_unsaved",
             Text::AdAnglesProposeTitle => "ad_angles.propose_title",
-            Text::AdAnglesChannel => "ad_angles.channel",
-            Text::AdAnglesChannelHint => "ad_angles.channel_hint",
             Text::SuggestAdAngles => "ad_angles.suggest",
             Text::SuggestAdAnglesHint => "ad_angles.suggest_hint",
             Text::RankAdAngles => "ad_angles.rank",
@@ -11186,6 +11270,7 @@ mod tests {
             Text::LooseMoveBusy,
             Text::LooseMoveArchived,
             Text::LooseMoveVideoArchived,
+            Text::LooseMoveAd,
             Text::DeleteVideoNoIdeaHint,
             Text::ChannelNeedsProject,
             Text::LooseSwitcherRow,
@@ -14016,14 +14101,50 @@ mod tests {
         texts.extend(BriefNotReady::ALL.map(Text::BriefNotReady));
         texts.extend(BriefFieldError::ALL.map(Text::BriefFieldError));
         texts.push(Text::ProductTabAngles);
+        texts.push(Text::LooseAudienceNotFound);
+        texts.push(Text::LooseAudienceNotSaved);
+        texts.push(Text::LooseAudienceNotGlobal);
+        texts.push(Text::LooseAudienceNarratorNotGlobal);
+        texts.push(Text::LooseAudienceBusy);
+        texts.push(Text::LooseAudienceHasVideo);
+        texts.push(Text::AdAnglesFor);
+        texts.push(Text::AdAnglesForHint);
+        texts.push(Text::AdAnglesNoProject);
+        texts.push(Text::AdAnglesEmptyAudience);
+        texts.push(Text::LooseAudienceNew);
+        texts.push(Text::LooseAudienceNewTitle);
+        texts.push(Text::LooseAudienceEditTitle);
+        texts.push(Text::LooseAudienceEdit);
+        texts.push(Text::LooseAudienceDelete);
+        texts.push(Text::LooseAudienceDeleteAsk);
+        texts.push(Text::LooseAudienceDeleteConfirm);
+        texts.push(Text::LooseAudienceFormHint);
+        texts.push(Text::LooseAudienceName);
+        texts.push(Text::LooseAudienceNamePlaceholder);
+        texts.push(Text::LooseAudienceWho);
+        texts.push(Text::LooseAudienceWhoHint);
+        texts.push(Text::LooseAudienceLanguage);
+        texts.push(Text::LooseAudienceCountry);
+        texts.push(Text::LooseAudienceNarrator);
+        texts.push(Text::LooseAudienceNarratorFollow);
+        texts.push(Text::LooseAudienceNarratorHint);
+        texts.push(Text::LooseAudienceSave);
+        texts.push(Text::LooseAudienceCancel);
+        texts.push(Text::LooseAudienceSummary);
+        texts.push(Text::ApproveLooseTitle);
+        texts.push(Text::ApproveLooseHint);
+        texts.push(Text::ApproveLooseConfirm);
+        texts.push(Text::AdAngleOpenVideo);
+        texts.push(Text::AdAngleVideoDeleted);
+        texts.push(Text::AdAngleMovedTo);
+        texts.push(Text::AdAngleLooseStarted);
+        texts.extend(LooseAudienceFieldError::ALL.map(Text::LooseAudienceFieldError));
         texts.push(Text::AdAnglesTitle);
         texts.push(Text::AdAnglesInfo);
         texts.push(Text::AdAnglesHint);
         texts.push(Text::AdAnglesSaveFirst);
         texts.push(Text::AdAnglesBriefUnsaved);
         texts.push(Text::AdAnglesProposeTitle);
-        texts.push(Text::AdAnglesChannel);
-        texts.push(Text::AdAnglesChannelHint);
         texts.push(Text::SuggestAdAngles);
         texts.push(Text::SuggestAdAnglesHint);
         texts.push(Text::RankAdAngles);

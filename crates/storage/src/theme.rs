@@ -390,6 +390,43 @@ pub(crate) fn insert_project(
     Ok(())
 }
 
+/// Saves a loose video and its settings inside `tx`, its folder under
+/// `folder`. A loose ad keeps its product (#692).
+pub(crate) fn insert_loose(
+    tx: &Transaction<'_>,
+    project: &VideoProject,
+    settings: &VideoSettings,
+    folder: &std::path::Path,
+) -> Result<(), RepositoryError> {
+    tx.execute(
+        "INSERT INTO video_project (id, profile_id, channel_id, niche, theme_id, title,
+                                    created_at, persona_id, video_format, production_mode,
+                                    spend_cap_micros, video_length, visual_style,
+                                    spend_cap_kind, product_id, folder_name, loose_folder)
+         VALUES (?1, ?2, NULL, ?3, NULL, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14,
+                 ?15)",
+        params![
+            project.id.to_string(),
+            project.owner.to_string(),
+            project.niche.label(),
+            project.title,
+            to_unix_millis(project.created_at),
+            project.persona.map(|id| id.to_string()),
+            project.format.map(VideoFormat::code),
+            project.production.map(ProductionMode::code),
+            project.spend_cap.own().map(micros).transpose()?,
+            project.length.map(VideoLength::code),
+            project.style.map(StyleChoice::code),
+            project.spend_cap.code(),
+            project.product.map(|id| id.to_string()),
+            bardo_domain::video_folder_name(&project.title, project.id),
+            crate::folders::path_text(folder),
+        ],
+    )
+    .map_err(boxed)?;
+    crate::channel::save_video_settings(tx, &project.id.to_string(), settings)
+}
+
 /// The theme an approved ad angle became holds an ad project's title and
 /// angle; it is no idea of the channel's own.
 const NOT_AN_AD: &str = "NOT EXISTS (SELECT 1 FROM ad_angle WHERE ad_angle.theme_id = theme.id)";
@@ -448,32 +485,7 @@ impl ThemeRepository for Database {
     ) -> Result<(), RepositoryError> {
         let mut conn = self.conn();
         let tx = conn.transaction().map_err(boxed)?;
-        tx.execute(
-            "INSERT INTO video_project (id, profile_id, channel_id, niche, theme_id, title,
-                                        created_at, persona_id, video_format, production_mode,
-                                        spend_cap_micros, video_length, visual_style,
-                                        spend_cap_kind, product_id, folder_name, loose_folder)
-             VALUES (?1, ?2, NULL, ?3, NULL, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, NULL, ?13,
-                     ?14)",
-            params![
-                project.id.to_string(),
-                project.owner.to_string(),
-                project.niche.label(),
-                project.title,
-                to_unix_millis(project.created_at),
-                project.persona.map(|id| id.to_string()),
-                project.format.map(VideoFormat::code),
-                project.production.map(ProductionMode::code),
-                project.spend_cap.own().map(micros).transpose()?,
-                project.length.map(VideoLength::code),
-                project.style.map(StyleChoice::code),
-                project.spend_cap.code(),
-                bardo_domain::video_folder_name(&project.title, project.id),
-                crate::folders::path_text(folder),
-            ],
-        )
-        .map_err(boxed)?;
-        crate::channel::save_video_settings(&tx, &project.id.to_string(), settings)?;
+        insert_loose(&tx, project, settings, folder)?;
         tx.commit().map_err(boxed)
     }
 

@@ -1413,3 +1413,48 @@ fn a_package_does_not_hold_the_projects_miniatures() {
         "{names:?}"
     );
 }
+
+#[test]
+fn a_global_products_loose_audiences_stay_out_of_a_package() {
+    use bardo_domain::{
+        AdRepository as _, ContentLanguage, Country, LooseAudience, LooseAudienceDraft, Product,
+        ProductBrief, ProductDraft, ProductRepository,
+    };
+    let source = source();
+    let product = Product::new(
+        source.owner,
+        ProductBrief::validate(ProductDraft {
+            name: "Lumen lamp".into(),
+            description: "A desk lamp.".into(),
+            ..ProductDraft::default()
+        })
+        .unwrap(),
+    );
+    ProductRepository::save(&*source.db, &product).unwrap();
+    sql(
+        &source.db,
+        "UPDATE video_project SET product_id = ?1 WHERE id = ?2",
+        &[&product.id.to_string(), &source.seeded.video.to_string()],
+    );
+    // An audience a loose ad of the product speaks to: none of this
+    // project's.
+    let audience = LooseAudience::new(
+        source.owner,
+        product.id,
+        &LooseAudienceDraft {
+            name: "Students".into(),
+            who: "Students who write by hand".into(),
+            language: ContentLanguage::Portuguese,
+            country: Country::Brazil,
+            narrator: None,
+        },
+        time(3),
+    )
+    .unwrap();
+    source.db.save_audience(&audience).unwrap();
+
+    let (package, _) = source.export();
+    let records = records_of(&package, &source.folder("records.db"));
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM product"), 1);
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM loose_audience"), 0);
+}

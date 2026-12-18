@@ -5375,6 +5375,7 @@ sheet = "Este produto ainda não tem ficha. Preencha na aba Ficha: um anúncio d
 confirmed_claim = "A ficha não tem nenhuma afirmação confirmada, então um anúncio não teria o que dizer. Confirme ou adicione pelo menos uma afirmação na aba Ficha."
 archived = "Este produto está arquivado, então não recebe anúncios novos. Restaure o produto para propor ângulos."
 channel = "Ainda não há nenhum canal. Crie um em Canais: um anúncio é feito para o público de um canal."
+audience = "Descreva com quem o anúncio fala em Novo público…: não há canal aqui, e um anúncio avulso é exportado em arquivos para o anunciante publicar."
 
 [ad_angles.error.missing_key]
 claude = "Salve uma chave do {text_provider} em Configurações para receber ângulos."
@@ -5402,8 +5403,6 @@ hint = "O Claude propõe ângulos a partir das afirmações que você confirmou 
 save_first = "Salve o produto para propor ângulos de anúncio para ele."
 brief_unsaved = "O briefing tem mudanças que você não salvou. Os ângulos são propostos a partir do que está salvo."
 propose_title = "Propor ângulos"
-channel = "Para o canal"
-channel_hint = "Um ângulo fala com o público de um canal, no idioma e no estilo dele. Cada canal guarda os próprios ângulos deste produto."
 suggest = "Propor ângulos de anúncio"
 suggest_hint = "O Claude propõe {n} ângulos com a versão {version} do template Ângulos de anúncio, só a partir das afirmações confirmadas. Depois o motor de decisão ranqueia por gancho, encaixe com o público e clareza."
 rank = "Ranquear ângulos"
@@ -5413,6 +5412,10 @@ running = "Propondo e ranqueando ângulos de anúncio…"
 stopped = "A última execução parou antes de terminar."
 empty = "Ainda não há ângulos para este canal."
 discarded = "Ângulos descartados, que não aparecem: {n}."
+for = "Para"
+for_hint = "Um ângulo fala com o público de um canal ou, em Sem projeto, com um público que você descreve para um anúncio avulso. Cada um guarda os próprios ângulos deste produto."
+no_project = "Sem projeto"
+empty_audience = "Ainda não há ângulos para este público."
 
 [ad_angle]
 approved = "Aprovado"
@@ -5429,6 +5432,13 @@ approve_hint = "Aprovar começa um projeto de anúncio neste canal, na etapa Bri
 edit_hint = "Salvar uma mudança tira o ranqueamento até você ranquear o ângulo de novo. Um ângulo usa até 8 afirmações confirmadas."
 started = "Projeto de anúncio iniciado. A etapa Briefing está esperando você."
 open_project = "Abrir o projeto"
+approve_loose_title = "Começar um anúncio avulso"
+approve_loose_hint = "Um anúncio avulso não tem projeto. Ele começa na etapa Briefing com as configurações escolhidas aqui e depois recebe o idioma, o país e o narrador deste público. Ele exporta arquivos e nunca é enviado às redes."
+approve_loose_confirm = "Começar o anúncio avulso"
+open_video = "Abrir o vídeo"
+video_deleted = "Aprovado · vídeo apagado"
+moved_to = "Movido para {place}"
+loose_started = "Anúncio avulso iniciado. A etapa Briefing está esperando você."
 
 [ad_angle.score]
 hook = "Gancho"
@@ -5563,11 +5573,11 @@ name = "Tour de Produtos, parte 3: ângulos de anúncio"
 
 [tour.products-angles.angles]
 title = "Proponha ângulos de anúncio"
-body = "Escolha o canal do anúncio. O Claude propõe cinco ângulos a partir das afirmações que você confirmou, e o motor de decisão ranqueia. O custo aparece antes de a execução começar."
+body = "Escolha para quem é o anúncio: um canal ou, num produto global, um público que você descreve para um anúncio avulso. O Claude propõe cinco ângulos a partir das afirmações que você confirmou, e o motor de decisão ranqueia. O custo aparece antes de a execução começar."
 
 [tour.products-angles.review]
 title = "Aprove, edite ou descarte"
-body = "Aprovar um ângulo começa um projeto de anúncio naquele canal, na etapa Briefing. Editar tira o ranqueamento até você ranquear de novo, e um ângulo descartado sai da lista."
+body = "Aprovar um ângulo começa um projeto de anúncio naquele canal, ou um anúncio avulso para um público, na etapa Briefing. Editar tira o ranqueamento até você ranquear de novo, e um ângulo descartado sai da lista."
 
 [tour.products-angles.ranking]
 title = "O que um ângulo diz"
@@ -6471,6 +6481,7 @@ not_found = "Esse vídeo avulso não existe mais."
 move_busy = "Um trabalho deste vídeo está na fila ou rodando. Deixe terminar, ou cancele em Trabalhos, e depois mova o vídeo."
 move_archived = "Esse projeto está arquivado. Desarquive-o primeiro."
 move_video_archived = "Este vídeo está arquivado. Desarquive-o antes."
+move_ad = "Por enquanto um anúncio avulso fica em Sem projeto e exporta os arquivos de lá."
 switcher_row = "Sem projeto"
 count_none = "Nenhum vídeo avulso"
 count_one = "1 vídeo avulso"
@@ -7844,3 +7855,38 @@ body = "O motor de referência como ele é: só 1920 × 1080. Quando esta cópia
 [tour.motion-guide-settings.default]
 title = "O renderizador padrão"
 body = "Ele desenha todo guia, a menos que você escolha outro. Perguntar toda vez só aparece com os dois ligados."
+
+[loose_audience.error]
+not_found = "Este público não existe mais."
+not_saved = "Não foi possível salvar o público. Tente de novo."
+not_global = "O produto próprio de um projeto não faz anúncio avulso. Torne-o global primeiro."
+narrator_not_global = "Escolha um narrador da biblioteca global: um anúncio avulso usa só itens globais."
+busy = "Ainda há ângulos sendo propostos ou ranqueados para este público. Espere a execução terminar ou cancele em Tarefas."
+has_video = "Um ângulo aprovado deste público tem um vídeo, e o briefing desse vídeo cita o ângulo. Apague o vídeo primeiro para apagar o público."
+name_required = "Dê um nome ao público."
+name_too_long = "Use no máximo 60 caracteres no nome."
+name_taken = "Este produto já tem um público com esse nome."
+who_required = "Diga quem são."
+who_too_long = "Use no máximo 500 caracteres."
+
+[loose_audience]
+new = "Novo público…"
+new_title = "Novo público"
+edit_title = "Editar o público"
+edit = "Editar o público"
+delete = "Apagar o público"
+delete_ask = "Apagar este público com todos os ângulos dele? Não dá para desfazer."
+delete_confirm = "Apagar"
+form_hint = "Descreva com quem um anúncio avulso deste produto fala. As propostas leem isto no lugar do público de um canal; editar muda só a próxima proposta."
+name = "Nome"
+name_placeholder = "ex.: Estudantes no Brasil"
+who = "Quem são"
+who_hint = "Começa com o Para quem é do produto. Até 500 caracteres."
+language = "Idioma"
+country = "País"
+narrator = "Narrador"
+narrator_follow = "Das configurações do vídeo"
+narrator_hint = "Um narrador da biblioteca global, ou o que vier das configurações do vídeo."
+save = "Salvar o público"
+cancel = "Cancelar"
+summary = "{language} · {country}"

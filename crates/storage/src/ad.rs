@@ -6,21 +6,26 @@
 
 use bardo_domain::{
     AdAngle, AdAngleId, AdAngleIdea, AdAngleRecord, AdBrief, AdBriefRecord, AdFramework, AdRanking,
-    AdRepository, AdStart, BriefClaim, BriefText, ChannelId, CheckedScript, CheckedStatement,
-    ClaimId, ClaimKind, ClaimSeen, ClaimsCheck, Confidence, JobId, ProductId, ProfileId, Reason,
-    RepositoryError, Score, ThemeId, ThemeStatus, VideoProjectId,
+    AdRepository, AdStart, AngleTarget, BriefClaim, BriefText, ChannelId, CheckedScript,
+    CheckedStatement, ClaimId, ClaimKind, ClaimSeen, ClaimsCheck, Confidence, JobId, LooseAdStart,
+    LooseAudience, LooseAudienceDraft, LooseAudienceId, LooseAudienceRecord, PersonaId, ProductId,
+    ProfileId, Reason, RepositoryError, Score, ThemeId, ThemeStatus, VideoProjectId,
 };
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use uuid::Uuid;
 
-use crate::theme::insert_project;
+use crate::theme::{insert_loose, insert_project};
 use crate::{Database, boxed, from_unix_millis, to_unix_millis};
 
 const SELECT_ANGLE: &str = "SELECT id, profile_id, product_id, channel_id, title, angle, framework,
         segment, hook, status, suggested_at, position, suggestion_job,
         fit_score, fit_confidence, hook_score, hook_confidence,
-        clarity_score, clarity_confidence, ranked_by, ranked_at, theme_id
+        clarity_score, clarity_confidence, ranked_by, ranked_at, theme_id, audience_id
     FROM ad_angle";
+
+const SELECT_AUDIENCE: &str = "SELECT id, profile_id, product_id, name, who, language, country,
+        narrator_id, created_at
+    FROM loose_audience";
 
 const SELECT_BRIEF: &str = "SELECT project_id, product_id, angle_id, offer, call_to_action, link,
         confirmed_at, changed_at, script_kept_at, concept
@@ -47,7 +52,7 @@ struct AngleRow {
     id: String,
     profile_id: String,
     product_id: String,
-    channel_id: String,
+    channel_id: Option<String>,
     title: String,
     angle: String,
     framework: String,
@@ -63,6 +68,7 @@ struct AngleRow {
     ranked_by: Option<String>,
     ranked_at: Option<i64>,
     theme_id: Option<String>,
+    audience_id: Option<String>,
 }
 
 impl AngleRow {
@@ -87,6 +93,7 @@ impl AngleRow {
             ranked_by: row.get(19)?,
             ranked_at: row.get(20)?,
             theme_id: row.get(21)?,
+            audience_id: row.get(22)?,
         })
     }
 
@@ -124,7 +131,13 @@ impl AngleRow {
             id: AdAngleId::from(uuid(&self.id)?),
             owner: ProfileId::from(uuid(&self.profile_id)?),
             product: ProductId::from(uuid(&self.product_id)?),
-            channel: ChannelId::from(uuid(&self.channel_id)?),
+            target: match (self.channel_id, self.audience_id) {
+                (Some(channel), None) => AngleTarget::Channel(ChannelId::from(uuid(&channel)?)),
+                (None, Some(audience)) => {
+                    AngleTarget::Audience(LooseAudienceId::from(uuid(&audience)?))
+                }
+                _ => return Err(invalid("an angle needs one target")),
+            },
             idea,
             status: self.status.parse().map_err(boxed)?,
             ranking,
@@ -197,9 +210,9 @@ fn upsert_angle(tx: &Transaction<'_>, angle: &AdAngle) -> Result<(), RepositoryE
         "INSERT INTO ad_angle (id, profile_id, product_id, channel_id, title, angle, framework,
              segment, hook, status, suggested_at, position, suggestion_job,
              fit_score, fit_confidence, hook_score, hook_confidence,
-             clarity_score, clarity_confidence, ranked_by, ranked_at, theme_id)
+             clarity_score, clarity_confidence, ranked_by, ranked_at, theme_id, audience_id)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18,
-             ?19, ?20, ?21, ?22)
+             ?19, ?20, ?21, ?22, ?23)
          ON CONFLICT (id) DO UPDATE SET
              title = excluded.title,
              angle = excluded.angle,
@@ -220,7 +233,7 @@ fn upsert_angle(tx: &Transaction<'_>, angle: &AdAngle) -> Result<(), RepositoryE
             id,
             angle.owner.to_string(),
             angle.product.to_string(),
-            angle.channel.to_string(),
+            angle.channel().map(|channel| channel.to_string()),
             idea.title(),
             idea.angle(),
             idea.framework().code(),
@@ -239,6 +252,7 @@ fn upsert_angle(tx: &Transaction<'_>, angle: &AdAngle) -> Result<(), RepositoryE
             ranking.map(|ranking| ranking.model.as_str()),
             ranking.map(|ranking| to_unix_millis(ranking.ranked_at)),
             angle.theme().map(|theme| theme.to_string()),
+            angle.audience().map(|audience| audience.to_string()),
         ],
     )
     .map_err(boxed)?;
@@ -252,6 +266,99 @@ fn upsert_angle(tx: &Transaction<'_>, angle: &AdAngle) -> Result<(), RepositoryE
         .map_err(boxed)?;
     }
     Ok(())
+}
+
+/// An angle starts one video: a second approval, from another window or
+/// beside a job, finds it taken.
+fn ensure_suggestion(tx: &Transaction<'_>, angle: &AdAngle) -> Result<(), RepositoryError> {
+    let status: Option<String> = tx
+        .query_row(
+            "SELECT status FROM ad_angle WHERE id = ?1",
+            [angle.id.to_string()],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(boxed)?;
+    if status.as_deref() != Some(ThemeStatus::Suggested.code()) {
+        return Err(boxed(std::io::Error::other(
+            "the ad angle is no longer a suggestion",
+        )));
+    }
+    Ok(())
+}
+
+/// Loose audiences read by `sql`, rebuilt through domain validation.
+fn read_audiences(
+    conn: &Connection,
+    sql: &str,
+    params: impl rusqlite::Params,
+) -> Result<Vec<LooseAudience>, RepositoryError> {
+    type Raw = (
+        String,
+        String,
+        String,
+        String,
+        String,
+        String,
+        String,
+        Option<String>,
+        i64,
+    );
+    let rows: Vec<Raw> = conn
+        .prepare_cached(sql)
+        .and_then(|mut statement| {
+            statement
+                .query_map(params, |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        row.get(2)?,
+                        row.get(3)?,
+                        row.get(4)?,
+                        row.get(5)?,
+                        row.get(6)?,
+                        row.get(7)?,
+                        row.get(8)?,
+                    ))
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()
+        })
+        .map_err(boxed)?;
+    rows.into_iter()
+        .map(
+            |(id, owner, product, name, who, language, country, narrator, created_at)| {
+                let draft = LooseAudienceDraft {
+                    name,
+                    who,
+                    language: language.parse().map_err(boxed)?,
+                    country: country.parse().map_err(boxed)?,
+                    narrator: narrator
+                        .as_deref()
+                        .map(uuid)
+                        .transpose()?
+                        .map(PersonaId::from),
+                };
+                // Through the domain's checks, so a row edited outside the
+                // app cannot load an invalid audience.
+                let owner = ProfileId::from(uuid(&owner)?);
+                let product = ProductId::from(uuid(&product)?);
+                let checked =
+                    LooseAudience::new(owner, product, &draft, from_unix_millis(created_at))
+                        .map_err(|errors| invalid(format!("{errors:?}")))?;
+                Ok(LooseAudience::restore(LooseAudienceRecord {
+                    id: LooseAudienceId::from(uuid(&id)?),
+                    owner,
+                    product,
+                    name: checked.name().to_owned(),
+                    who: checked.who().to_owned(),
+                    language: draft.language,
+                    country: draft.country,
+                    narrator: draft.narrator,
+                    created_at: checked.created_at,
+                }))
+            },
+        )
+        .collect()
 }
 
 /// A brief row as stored.
@@ -449,16 +556,111 @@ impl AdRepository for Database {
     fn angles(
         &self,
         product: ProductId,
-        channel: ChannelId,
+        target: AngleTarget,
     ) -> Result<Vec<AdAngle>, RepositoryError> {
+        let column = match target {
+            AngleTarget::Channel(_) => "channel_id",
+            AngleTarget::Audience(_) => "audience_id",
+        };
         read_angles(
             &self.conn(),
             &format!(
-                "{SELECT_ANGLE} WHERE product_id = ?1 AND channel_id = ?2
+                "{SELECT_ANGLE} WHERE product_id = ?1 AND {column} = ?2
                  ORDER BY suggested_at, position"
             ),
-            [product.to_string(), channel.to_string()],
+            [product.to_string(), target.key()],
         )
+    }
+
+    fn angle_video(&self, angle: AdAngleId) -> Result<Option<VideoProjectId>, RepositoryError> {
+        let id: Option<String> = self
+            .conn()
+            .query_row(
+                "SELECT project_id FROM ad_brief WHERE angle_id = ?1",
+                [angle.to_string()],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(boxed)?;
+        id.as_deref()
+            .map(|id| uuid(id).map(VideoProjectId::from))
+            .transpose()
+    }
+
+    fn start_loose_ad(
+        &self,
+        angle: &AdAngle,
+        start: &LooseAdStart,
+        brief: &AdBrief,
+        folder: &std::path::Path,
+    ) -> Result<(), RepositoryError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        ensure_suggestion(&tx, angle)?;
+        insert_loose(&tx, &start.video, &start.settings, folder)?;
+        upsert_angle(&tx, angle)?;
+        write_brief(&tx, brief)?;
+        tx.commit().map_err(boxed)
+    }
+
+    fn audiences(&self, product: ProductId) -> Result<Vec<LooseAudience>, RepositoryError> {
+        read_audiences(
+            &self.conn(),
+            &format!("{SELECT_AUDIENCE} WHERE product_id = ?1 ORDER BY name COLLATE NOCASE, id"),
+            [product.to_string()],
+        )
+    }
+
+    fn all_audiences(&self, owner: ProfileId) -> Result<Vec<LooseAudience>, RepositoryError> {
+        read_audiences(
+            &self.conn(),
+            &format!("{SELECT_AUDIENCE} WHERE profile_id = ?1 ORDER BY name COLLATE NOCASE, id"),
+            [owner.to_string()],
+        )
+    }
+
+    fn audience(&self, id: LooseAudienceId) -> Result<Option<LooseAudience>, RepositoryError> {
+        Ok(read_audiences(
+            &self.conn(),
+            &format!("{SELECT_AUDIENCE} WHERE id = ?1"),
+            [id.to_string()],
+        )?
+        .pop())
+    }
+
+    fn save_audience(&self, audience: &LooseAudience) -> Result<(), RepositoryError> {
+        self.conn()
+            .execute(
+                "INSERT INTO loose_audience (id, profile_id, product_id, name, who, language,
+                     country, narrator_id, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                 ON CONFLICT (id) DO UPDATE SET
+                     name = excluded.name,
+                     who = excluded.who,
+                     language = excluded.language,
+                     country = excluded.country,
+                     narrator_id = excluded.narrator_id",
+                params![
+                    audience.id.to_string(),
+                    audience.owner.to_string(),
+                    audience.product.to_string(),
+                    audience.name(),
+                    audience.who(),
+                    audience.language.code(),
+                    audience.country.code(),
+                    audience.narrator.map(|id| id.to_string()),
+                    to_unix_millis(audience.created_at),
+                ],
+            )
+            .map_err(boxed)?;
+        Ok(())
+    }
+
+    fn delete_audience(&self, id: LooseAudienceId) -> Result<(), RepositoryError> {
+        self.conn()
+            .execute("DELETE FROM loose_audience WHERE id = ?1", [id.to_string()])
+            .map_err(boxed)?;
+        Ok(())
     }
 
     fn angle(&self, id: AdAngleId) -> Result<Option<AdAngle>, RepositoryError> {
@@ -529,21 +731,7 @@ impl AdRepository for Database {
     ) -> Result<(), RepositoryError> {
         let mut conn = self.conn();
         let tx = conn.transaction().map_err(boxed)?;
-        // An angle starts one project: a second approval, from another
-        // window or beside a job, finds it taken.
-        let status: Option<String> = tx
-            .query_row(
-                "SELECT status FROM ad_angle WHERE id = ?1",
-                [angle.id.to_string()],
-                |row| row.get(0),
-            )
-            .optional()
-            .map_err(boxed)?;
-        if status.as_deref() != Some(ThemeStatus::Suggested.code()) {
-            return Err(boxed(std::io::Error::other(
-                "the ad angle is no longer a suggestion",
-            )));
-        }
+        ensure_suggestion(&tx, angle)?;
         // The theme first: the angle and the project both name it.
         insert_project(&tx, &start.theme, &start.project)?;
         upsert_angle(&tx, angle)?;
@@ -796,7 +984,7 @@ mod tests {
         AdAngle::suggested(
             s.product.owner,
             s.product.id,
-            s.channel.id,
+            AngleTarget::Channel(s.channel.id),
             idea,
             time(1_800_000_000),
             position,
@@ -828,7 +1016,9 @@ mod tests {
             .collect();
         s.db.save_angles(&angles).unwrap();
 
-        let stored = s.db.angles(s.product.id, s.channel.id).unwrap();
+        let stored =
+            s.db.angles(s.product.id, AngleTarget::Channel(s.channel.id))
+                .unwrap();
         assert_eq!(stored, angles);
         for (stored, framework) in stored.iter().zip(AdFramework::ALL) {
             assert_eq!(stored.idea().framework(), framework);
@@ -876,14 +1066,19 @@ mod tests {
         let s = setup();
         s.db.save_angles(&[angle(&s, "One", AdFramework::Offer, 0)])
             .unwrap();
-        assert_eq!(s.db.angles(s.product.id, s.channel.id).unwrap().len(), 1);
+        assert_eq!(
+            s.db.angles(s.product.id, AngleTarget::Channel(s.channel.id))
+                .unwrap()
+                .len(),
+            1
+        );
         assert!(
-            s.db.angles(ProductId::new(), s.channel.id)
+            s.db.angles(ProductId::new(), AngleTarget::Channel(s.channel.id))
                 .unwrap()
                 .is_empty()
         );
         assert!(
-            s.db.angles(s.product.id, ChannelId::new())
+            s.db.angles(s.product.id, AngleTarget::Channel(ChannelId::new()))
                 .unwrap()
                 .is_empty()
         );
@@ -1093,6 +1288,169 @@ mod tests {
             )
             .unwrap();
         assert_eq!(left, 0);
+    }
+
+    fn audience(s: &Setup, name: &str) -> LooseAudience {
+        let audience = LooseAudience::new(
+            s.product.owner,
+            s.product.id,
+            &LooseAudienceDraft {
+                name: name.into(),
+                who: "Students who write by hand, açaí 🚀".into(),
+                language: bardo_domain::ContentLanguage::Portuguese,
+                country: bardo_domain::Country::Brazil,
+                narrator: None,
+            },
+            time(1_800_000_000),
+        )
+        .unwrap();
+        s.db.save_audience(&audience).unwrap();
+        audience
+    }
+
+    fn audience_angle(s: &Setup, audience: &LooseAudience, title: &str) -> AdAngle {
+        let mut angle = angle(s, title, AdFramework::Offer, 0);
+        angle.target = AngleTarget::Audience(audience.id);
+        angle
+    }
+
+    #[test]
+    fn an_audience_round_trips_and_is_listed_by_name_per_product() {
+        let s = setup();
+        let second = audience(&s, "students in the US");
+        let mut first = audience(&s, "Estudantes no Brasil");
+        assert_eq!(s.db.audience(first.id).unwrap(), Some(first.clone()));
+        assert_eq!(
+            s.db.audiences(s.product.id).unwrap(),
+            [first.clone(), second.clone()]
+        );
+        assert_eq!(s.db.all_audiences(s.product.owner).unwrap().len(), 2);
+        assert!(s.db.audiences(ProductId::new()).unwrap().is_empty());
+
+        let mut draft = first.draft();
+        draft.who = "Night owls".into();
+        first.edit(&draft).unwrap();
+        s.db.save_audience(&first).unwrap();
+        assert_eq!(
+            s.db.audience(first.id).unwrap().unwrap().who(),
+            "Night owls"
+        );
+
+        // One name per product, whatever the case.
+        let twin = LooseAudience::new(
+            s.product.owner,
+            s.product.id,
+            &LooseAudienceDraft {
+                name: "STUDENTS IN THE US".into(),
+                ..second.draft()
+            },
+            time(1),
+        )
+        .unwrap();
+        assert!(s.db.save_audience(&twin).is_err());
+    }
+
+    #[test]
+    fn angles_of_an_audience_are_apart_from_the_channels_and_go_with_it() {
+        let s = setup();
+        let students = audience(&s, "Students");
+        s.db.save_angles(&[
+            angle(&s, "For the channel", AdFramework::Offer, 0),
+            audience_angle(&s, &students, "For the students"),
+        ])
+        .unwrap();
+        let theirs =
+            s.db.angles(s.product.id, AngleTarget::Audience(students.id))
+                .unwrap();
+        assert_eq!(theirs.len(), 1);
+        assert_eq!(theirs[0].idea().title(), "For the students");
+        assert_eq!(theirs[0].audience(), Some(students.id));
+        assert_eq!(theirs[0].channel(), None);
+        let channels =
+            s.db.angles(s.product.id, AngleTarget::Channel(s.channel.id))
+                .unwrap();
+        assert_eq!(channels.len(), 1);
+        assert_eq!(channels[0].idea().title(), "For the channel");
+
+        s.db.delete_audience(students.id).unwrap();
+        assert!(
+            s.db.angles(s.product.id, AngleTarget::Audience(students.id))
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            s.db.angles(s.product.id, AngleTarget::Channel(s.channel.id))
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(s.db.audience(students.id).unwrap(), None);
+    }
+
+    #[test]
+    fn an_angle_has_one_target_in_the_table_too() {
+        let s = setup();
+        s.db.save_angles(&[angle(&s, "One", AdFramework::Offer, 0)])
+            .unwrap();
+        let students = audience(&s, "Students");
+        let both = s.db.conn().execute(
+            "UPDATE ad_angle SET audience_id = ?1",
+            [students.id.to_string()],
+        );
+        assert!(both.is_err());
+        let none =
+            s.db.conn()
+                .execute("UPDATE ad_angle SET channel_id = NULL", []);
+        assert!(none.is_err());
+    }
+
+    #[test]
+    fn approving_an_audiences_angle_saves_the_loose_ad_its_settings_and_brief() {
+        let s = setup();
+        let students = audience(&s, "Students");
+        let mut angle = audience_angle(&s, &students, "A desk you can see");
+        s.db.save_angles(std::slice::from_ref(&angle)).unwrap();
+        let settings =
+            bardo_domain::VideoSettings::starting(angle.idea().theme_idea(), None, |_| true);
+        let start = angle
+            .approve_loose(
+                &students,
+                settings,
+                Niche::new("Desk lamps").unwrap(),
+                time(1_800_000_200),
+            )
+            .unwrap();
+        let brief = AdBrief::start(
+            start.video.id,
+            &s.product,
+            angle.id,
+            &s.sheet,
+            time(1_800_000_200),
+        );
+        let folder = std::path::Path::new("C:/Bardo/Global/Loose videos");
+        s.db.start_loose_ad(&angle, &start, &brief, folder).unwrap();
+
+        let stored = s.db.angle(angle.id).unwrap().unwrap();
+        assert_eq!(stored.status(), ThemeStatus::Approved);
+        assert_eq!(stored.theme(), None);
+        let video = s.db.project(start.video.id).unwrap().unwrap();
+        assert_eq!(video, start.video);
+        assert_eq!(
+            video.product,
+            Some(s.product.id),
+            "a loose ad keeps its product"
+        );
+        assert_eq!(video.channel, None);
+        assert_eq!(
+            s.db.video_settings(video.id).unwrap(),
+            Some(start.settings.clone())
+        );
+        assert_eq!(s.db.brief(video.id).unwrap(), Some(brief.clone()));
+        assert_eq!(s.db.angle_video(angle.id).unwrap(), Some(video.id));
+        assert_eq!(s.db.angle_video(AdAngleId::new()).unwrap(), None);
+
+        // Once only.
+        assert!(s.db.start_loose_ad(&angle, &start, &brief, folder).is_err());
     }
 
     #[test]

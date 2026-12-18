@@ -21,7 +21,7 @@ use gpui_kit::{
 };
 
 use crate::accounts::AccountsScreen;
-use crate::ad_angles::OpenProject;
+use crate::ad_angles::{OpenProject, Opens};
 use crate::appearance::look;
 use crate::appearance_choices;
 use crate::appearance_panel::{AppearanceButton, OpenAppearanceSettings};
@@ -364,14 +364,14 @@ impl Shell {
                 &products,
                 window,
                 |this, _, event: &OpenProject, window, cx| {
-                    this.show_ad_video(event.0, window, cx);
+                    this.show_ad_video(event.video, event.opens, window, cx);
                 },
             ),
             cx.subscribe_in(
                 &global_products,
                 window,
                 |this, _, event: &OpenProject, window, cx| {
-                    this.show_ad_video(event.0, window, cx);
+                    this.show_ad_video(event.video, event.opens, window, cx);
                 },
             ),
             // Created in the global library from a project entry with no
@@ -658,9 +658,36 @@ impl Shell {
     fn show_ad_video(
         &mut self,
         video: VideoProjectId,
+        opens: Opens,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // A loose ad sits under *No project*, or in the project it moved
+        // into: that opens first (#692).
+        // `None`: the switch failed (an archived project), and the video
+        // is not in the project open, so nothing opens.
+        let switched = {
+            let bardo = self.bardo.read(cx);
+            match opens {
+                Opens::Here => Some(false),
+                Opens::NoProject if bardo.loose_open() => Some(false),
+                Opens::NoProject => bardo.open_loose_videos().ok().map(|()| true),
+                Opens::Project(project) => {
+                    let open = bardo.open_project().ok().flatten().map(|open| open.id);
+                    if open == Some(project) {
+                        Some(false)
+                    } else {
+                        bardo.switch_project(project).ok().map(|_| true)
+                    }
+                }
+            }
+        };
+        let Some(switched) = switched else {
+            return;
+        };
+        if switched {
+            self.project_switched(window, cx);
+        }
         self.pick(Destination::Videos, window, cx);
         self.projects
             .update(cx, |projects, cx| projects.show_project(video, window, cx));

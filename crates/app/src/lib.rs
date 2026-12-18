@@ -60,6 +60,7 @@ mod localization;
 pub mod logging;
 mod look_framing;
 mod loose;
+mod loose_audiences;
 mod media_import;
 mod media_pool;
 mod media_review;
@@ -169,7 +170,7 @@ use bardo_storage::{
 pub use about::{About, LGPL_URL};
 pub use ad_angles::{
     AD_ANGLES_PER_RUN, AdAngleDraft, AdAngleError, AdAngleRow, AdAnglesMissing, AdAnglesView,
-    AngleClaim,
+    AngleClaim, AngleVideo,
 };
 pub use ad_briefs::{BriefClaimRow, BriefError, BriefStanding, BriefView};
 pub use ad_publishing::{AdPublishing, PostsCheckView};
@@ -294,6 +295,7 @@ pub use localization::{
     VersionsView,
 };
 pub use loose::{LooseError, LooseVideoDraft};
+pub use loose_audiences::LooseAudienceError;
 pub use media_import::{MediaImport, MediaImportError};
 pub use media_pool::{
     BankSetting, BankSettingError, BankTest, CandidatePreview, Download, MediaPool, MediaPoolError,

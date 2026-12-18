@@ -719,7 +719,7 @@ mod tests {
         let app = start(&h);
         let (product, channel, project) = ad_project(&h, &app);
         // A second video of the same product.
-        let angles = app.ad_angles(product.id, Some(channel.id)).unwrap();
+        let angles = app.ad_angles(product.id, Some(channel.id.into())).unwrap();
         let other = app
             .approve_ad_angle(
                 angles
