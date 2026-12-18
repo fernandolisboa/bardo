@@ -2578,6 +2578,8 @@ mod tests {
     struct RenewFails {
         db: Arc<Database>,
         failing: AtomicBool,
+        /// How many saves of a done job fail yet.
+        end_failures: AtomicU32,
     }
 
     impl RenewFails {
@@ -2585,6 +2587,7 @@ mod tests {
             Arc::new(Self {
                 db: Arc::clone(db),
                 failing: AtomicBool::new(false),
+                end_failures: AtomicU32::new(0),
             })
         }
 
@@ -2598,6 +2601,16 @@ mod tests {
             JobRepository::list(&*self.db, owner)
         }
         fn save(&self, job: &Job) -> Result<(), RepositoryError> {
+            if job.state() == JobState::Done
+                && self
+                    .end_failures
+                    .try_update(Ordering::SeqCst, Ordering::SeqCst, |left| {
+                        left.checked_sub(1)
+                    })
+                    .is_ok()
+            {
+                return Err(RepositoryError("database is locked".into()));
+            }
             JobRepository::save(&*self.db, job)
         }
         fn job(&self, id: JobId) -> Result<Option<Job>, RepositoryError> {
@@ -2722,6 +2735,29 @@ mod tests {
         (q, repository, id)
     }
 
+    /// The other runner takes the job's lease once it ran out.
+    fn other_takes(other: &Database, id: JobId) {
+        let deadline = Instant::now() + PATIENCE;
+        loop {
+            let now = SystemTime::now();
+            if JobRepository::lease(other, id, now, now + Duration::from_secs(60)).unwrap() {
+                return;
+            }
+            assert!(Instant::now() < deadline, "the lease never ran out");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// Waits until the job's handler returned.
+    fn returned(q: &JobQueue, id: JobId) {
+        let probe = q.probe();
+        let deadline = Instant::now() + PATIENCE;
+        while probe.runs(id) {
+            assert!(Instant::now() < deadline, "the run never returned");
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    }
+
     fn stored_until(db: &Database, owner: ProfileId, id: JobId, state: JobState) {
         let deadline = Instant::now() + PATIENCE;
         while stored(db, owner, id).state() != state {
@@ -2754,20 +2790,9 @@ mod tests {
 
         // The other runner takes the expired lease before the run ends.
         let other = second_runner(&db);
-        let deadline = Instant::now() + PATIENCE;
-        loop {
-            let now = SystemTime::now();
-            if JobRepository::lease(&*other, id, now, now + Duration::from_secs(60)).unwrap() {
-                break;
-            }
-            assert!(Instant::now() < deadline, "the lease never ran out");
-            std::thread::sleep(Duration::from_millis(5));
-        }
+        other_takes(&other, id);
         held.let_go();
-        let probe = q.probe();
-        while probe.runs(id) {
-            std::thread::sleep(Duration::from_millis(2));
-        }
+        returned(&q, id);
         std::thread::sleep(Duration::from_millis(100));
         assert_eq!(
             stored(&db, owner, id).state(),
@@ -2782,27 +2807,87 @@ mod tests {
         let (db, owner) = memory_db();
         let held = HeldRun::new();
         // It asks before it returns, and stops as told.
-        let (q, _repository, id) = lease_given_up(&db, owner, &held, |cx| {
-            assert!(cx.should_stop());
+        let told = Arc::new(AtomicBool::new(false));
+        let asked = Arc::clone(&told);
+        let (q, _repository, id) = lease_given_up(&db, owner, &held, move |cx| {
+            asked.store(cx.should_stop(), Ordering::SeqCst);
         });
 
         held.let_go();
         wait_for(|| q.jobs(), id, |j| j.state() == JobState::Done);
+        assert!(told.load(Ordering::SeqCst), "the run was told to stop");
         assert_eq!(held.runs(), 2, "the stopped run went again");
     }
 
     #[test]
-    fn a_run_whose_save_was_refused_after_its_lease_was_given_up_is_not_saved() {
+    fn a_run_that_goes_on_past_a_refused_closing_note_is_saved_as_done() {
         let (db, owner) = memory_db();
         let held = HeldRun::new();
-        let (q, _repository, id) = lease_given_up(&db, owner, &held, |cx| {
-            let refused = cx.save_checkpoint("late", Progress::from_permille(900));
-            assert!(refused.is_err(), "the run lost the job");
+        // Its last note is refused, which it only logs, as handlers do with
+        // a note kept for the screen once the work is in.
+        let refused = Arc::new(AtomicBool::new(false));
+        let noted = Arc::clone(&refused);
+        let (q, _repository, id) = lease_given_up(&db, owner, &held, move |cx| {
+            let note = cx.save_checkpoint("taken in", Progress::from_permille(1000));
+            noted.store(note.is_err(), Ordering::SeqCst);
         });
 
         held.let_go();
+        stored_until(&db, owner, id, JobState::Done);
         wait_for(|| q.jobs(), id, |j| j.state() == JobState::Done);
-        assert_eq!(held.runs(), 2, "the stopped run went again");
+        assert!(refused.load(Ordering::SeqCst), "the run lost the job");
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(held.runs(), 1);
+    }
+
+    #[test]
+    fn a_run_that_ends_after_its_lease_was_given_up_keeps_a_cancel_from_another_window() {
+        let (db, owner) = memory_db();
+        let held = HeldRun::new();
+        let (q, _repository, id) = lease_given_up(&db, owner, &held, |_| {});
+
+        // Another window cancels the job while nobody holds its lease.
+        let other = second_runner(&db);
+        let deadline = Instant::now() + PATIENCE;
+        loop {
+            let mut job = stored(&other, owner, id);
+            job.cancel().unwrap();
+            if JobRepository::save(&*other, &job).is_ok() {
+                break;
+            }
+            assert!(Instant::now() < deadline, "the lease never ran out");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        held.let_go();
+        returned(&q, id);
+        std::thread::sleep(Duration::from_millis(100));
+        assert_eq!(stored(&db, owner, id).state(), JobState::Cancelled);
+        assert_eq!(held.runs(), 1);
+    }
+
+    #[test]
+    fn an_unsaved_end_is_saved_once_another_runner_queued_the_job_and_let_go() {
+        let (db, owner) = memory_db();
+        let held = HeldRun::new();
+        let (q, repository, id) = lease_given_up(&db, owner, &held, |_| {});
+
+        // The other runner finds the lease run out, queues the job again
+        // and lets go, as it does with a job whose runner looks gone.
+        let other = second_runner(&db);
+        other_takes(&other, id);
+        let mut job = stored(&other, owner, id);
+        job.interrupt().unwrap();
+        JobRepository::save(&*other, &job).unwrap();
+        JobRepository::release(&*other, id).unwrap();
+
+        // The run ends, and its first save fails (the database is busy).
+        repository.end_failures.store(1, Ordering::SeqCst);
+        held.let_go();
+        stored_until(&db, owner, id, JobState::Done);
+        wait_for(|| q.jobs(), id, |j| j.state() == JobState::Done);
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(held.runs(), 1, "the finished run does not go again");
+        assert_eq!(repository.end_failures.load(Ordering::SeqCst), 0);
     }
 
     #[test]
@@ -2850,10 +2935,12 @@ mod tests {
             closing_wait: PATIENCE,
             ..settings()
         };
+        let told = Arc::new(AtomicBool::new(false));
+        let asked = Arc::clone(&told);
         let first = queue(
             &db,
             owner,
-            held.handlers(|cx| assert!(cx.should_stop())),
+            held.handlers(move |cx| asked.store(cx.should_stop(), Ordering::SeqCst)),
             patient,
         );
         let id = enqueue(&first, owner);
@@ -2869,6 +2956,7 @@ mod tests {
         };
         drop(first);
         letter.join().unwrap();
+        assert!(told.load(Ordering::SeqCst), "the run was told to stop");
         assert_eq!(
             stored(&db, owner, id).state(),
             JobState::Running,

@@ -35,11 +35,12 @@ use bardo_domain::{
 ///
 /// A handler returns `Ok` when it stops early as well as when it is done.
 /// The queue tells the two apart by whether the run learned it should stop
-/// (from `should_stop`, `stopping`, `cancelled`, `stop`, a `sleep` that
-/// woke early or a refused save): a run that returns `Ok` without having
-/// learned it is saved as done even when its lease was given up meanwhile
-/// or the app is closing (#202). A handler must not stop early on a stop
-/// it learned some other way.
+/// (from `should_stop`, `stopping`, `cancelled`, `stop` or a `sleep` that
+/// woke early): a run that returns `Ok` without having learned it is saved
+/// as done even when its lease was given up meanwhile or the app is
+/// closing (#202). A handler must not return `Ok` early on a stop it
+/// learned some other way: one that stops on a refused save returns the
+/// error.
 pub trait JobHandler: Send + Sync {
     fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure>;
 
@@ -229,9 +230,11 @@ struct StopSignal {
     /// Another runner took the job, whatever else stopped this run.
     lost: AtomicBool,
     /// The handler learned it was told to stop: a check of the context
-    /// answered so, a wait woke early, or a save was refused. A run that
-    /// returns `Ok` without ever learning it ran to its end, since a
-    /// handler stops only when it learns it should (#202).
+    /// answered so, or a wait woke early. A run that returns `Ok` without
+    /// ever learning it ran to its end, since a handler stops only when it
+    /// learns it should (#202). A refused save does not count: a handler
+    /// that stops on one returns its error, and one that goes on past it
+    /// (a closing note it only logs) runs to its end.
     seen: AtomicBool,
     changed: Condvar,
 }
@@ -618,23 +621,11 @@ impl Shared {
         apply: impl FnOnce(&mut Job) -> Result<(), InvalidJobTransition>,
     ) -> Result<(), RepositoryError> {
         let mut state = self.state();
-        // A refused save tells the handler to stop, as `should_stop` does.
-        let refused = |state: &State| {
-            if let Some(stop) = state.workers.get(&id) {
-                stop.see();
-            }
-            SaveNotKept
-        };
         if state.closed || state.lost.contains(&id) || (not_while_closing && state.closing) {
-            return Err(refused(&state).into());
+            return Err(SaveNotKept.into());
         }
-        let Some(job) = state.job_mut(id) else {
-            return Err(refused(&state).into());
-        };
-        if apply(job).is_err() {
-            return Err(refused(&state).into());
-        }
-        let job = state.job_mut(id).expect("the job was just changed");
+        let job = state.job_mut(id).ok_or(SaveNotKept)?;
+        apply(job).map_err(|_| SaveNotKept)?;
         // The copy here has it even when storage refuses: this run's next
         // save writes it, or its end while the job still runs.
         let saved = self.repository.save(job);
@@ -651,9 +642,11 @@ impl Shared {
         // stops only once it learns it should: one that returns `Ok`
         // without ever learning it ran to its end (#202).
         let ran_to_end = result.is_ok() && stop.is_some_and(|stop| !stop.seen());
-        if state.lost.remove(&id) && !ran_to_end {
-            // Another runner has the job, or may take it: its copy is read
-            // on the next tick, and this stopped run's end is not saved
+        let lost = state.lost.remove(&id);
+        if lost && !(ran_to_end && self.end_still_ours(id)) {
+            // Another runner has the job, or may take it, or it was
+            // changed meanwhile (cancelled from another window): its copy
+            // is read on the next tick, and this run's end is not saved
             // over it.
             self.changed();
             self.wake.notify_all();
@@ -712,12 +705,27 @@ impl Shared {
         self.wake.notify_all();
     }
 
+    /// Whether a run that ended here may still save its end over what
+    /// storage holds: the job still waits to end there (running, or queued
+    /// again by a runner that found its lease run out). One cancelled,
+    /// done or failed meanwhile, from another window or by another
+    /// runner's run, keeps that. Unreadable storage leaves the save to
+    /// try, and storage refuses it while another runner holds the job.
+    fn end_still_ours(&self, id: JobId) -> bool {
+        match self.repository.job(id) {
+            Ok(Some(stored)) => matches!(stored.state(), JobState::Running | JobState::Queued),
+            Ok(None) => false,
+            Err(_) => true,
+        }
+    }
+
     /// Saves again the ends storage refused (`State::unsaved`), and gives up
     /// each one's lease once saved.
     fn save_unsaved(&self, state: &mut State) {
         let unsaved: Vec<JobId> = state.unsaved.iter().copied().collect();
         for id in unsaved {
             let saved = match state.jobs.iter().find(|job| job.id() == id) {
+                Some(_) if !self.end_still_ours(id) => true,
                 Some(job) => match self.repository.save(job) {
                     Ok(()) => true,
                     Err(error) if error.is_held_elsewhere() => true,
@@ -1339,9 +1347,11 @@ fn tick(shared: &Arc<Shared>, state: &mut MutexGuard<'_, State>) {
         }
     };
     for id in lost {
-        if state.unsaved.remove(&id) {
-            // Its end was never saved and another runner has it now: that
-            // runner's copy wins, as with any lost lease.
+        if state.unsaved.contains(&id) {
+            // Its end was never saved and its lease is gone. Saving it again
+            // below is refused while another runner holds the job, whose
+            // copy then wins; a runner that only queued it again and let
+            // go does not keep this finished run from being saved (#202).
             tracing::warn!(job = %id, "lost the lease on a job whose end was not saved");
             continue;
         }
