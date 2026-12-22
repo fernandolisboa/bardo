@@ -1,0 +1,411 @@
+//! A highlight's piece (#708) cut from long videos of every kind a user
+//! brings, against the source it came from: the picture and the sound of
+//! the piece are where the source has them, to a frame. Needs the pinned
+//! ffmpeg, as `tests/ffmpeg.rs` does.
+//!
+//! The samples flash white and beep together at moments nobody would
+//! guess (every 7.3 s, 0.4 s long), so where a flash and a beep come out
+//! says where they were taken from. The flash is a patch in the middle, too
+//! small for the encoders to put a keyframe there.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::Duration;
+
+use bardo_domain::Finish;
+use bardo_media::ffmpeg::{
+    AudioClip, AudioTrack, ClipSource, Ffmpeg, FrameSize, Framing, PieceCut, ProxySettings,
+    RenderPlan, VideoClip, VideoEncoder,
+};
+
+/// A frame of the slowest sample, and what times rounded to the
+/// millisecond add.
+const FRAME: f64 = 1.0 / 30.0 + 0.002;
+const EVERY: f64 = 7.3;
+const LASTS: f64 = 0.4;
+
+fn ffmpeg() -> Ffmpeg {
+    Ffmpeg::locate().expect("ffmpeg not found: run `cargo xtask fetch-ffmpeg`")
+}
+
+fn secs(seconds: f64) -> Duration {
+    Duration::from_secs_f64(seconds)
+}
+
+fn scratch(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("bardo-piece-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// A minute and a half that flashes and beeps, encoded with `picture`'s
+/// options after `filters`, its sound starting at `heard_from`.
+fn sample(
+    ffmpeg: &Ffmpeg,
+    path: &Path,
+    filters: &str,
+    picture: &[&str],
+    heard_from: f64,
+    extra: &[&str],
+) {
+    let on = format!("lt(mod(t,{EVERY}),{LASTS})");
+    let output = Command::new(ffmpeg.ffmpeg_path())
+        .args(["-v", "error", "-y", "-nostdin", "-f", "lavfi", "-i"])
+        .arg(format!(
+            "color=c=0x202020:s=320x192:r=30:d=90,\
+             drawbox=x=iw/2-40:y=ih/2-40:w=80:h=80:color=white:t=fill:enable='{on}'{filters}"
+        ))
+        // ffmpeg counts an input from its first moment: put back where it is.
+        .args(["-itsoffset", &heard_from.to_string(), "-f", "lavfi", "-i"])
+        .arg(format!(
+            "aevalsrc='if({on},0.5*sin(2*PI*880*t),0)':s=48000:d=90,atrim=start={heard_from}"
+        ))
+        .args(["-map", "0:v", "-map", "1:a", "-fps_mode", "vfr"])
+        .args(picture)
+        .args(extra)
+        .arg(path)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+/// The plan that plays `length` of the piece from `from`, in its own time,
+/// picture and sound alike.
+fn plan(picture: &Path, sound: &Path, from: Duration, length: f64) -> RenderPlan {
+    RenderPlan {
+        video: vec![VideoClip {
+            source: ClipSource::Piece(picture.to_owned()),
+            start: from,
+            duration: secs(length),
+            framing: Framing::Fit,
+            transition: None,
+            motion: None,
+            slowed: None,
+            offset: Duration::ZERO,
+            finish: Finish::None,
+        }],
+        audio: vec![AudioTrack {
+            clips: vec![AudioClip {
+                source: sound.to_owned(),
+                start: from,
+                duration: secs(length),
+                at: Duration::ZERO,
+                gain_db: 0.0,
+                fade_in: Duration::ZERO,
+                fade_out: Duration::ZERO,
+                skipped: Duration::ZERO,
+            }],
+            gain_db: 0.0,
+            duck: None,
+        }],
+        captions: None,
+        skipped: Duration::ZERO,
+        credits: Vec::new(),
+    }
+}
+
+/// When the picture of `plan` turns white, and when its sound starts, each
+/// time.
+fn seen_and_heard(ffmpeg: &Ffmpeg, plan: &RenderPlan) -> (Vec<f64>, Vec<f64>) {
+    let rises = |levels: Vec<(f64, bool)>| {
+        let mut before = true;
+        let mut rises = Vec::new();
+        for (at, on) in levels {
+            if on && !before {
+                rises.push(at);
+            }
+            before = on;
+        }
+        rises
+    };
+    let size = FrameSize::new(64, 36);
+    let frames = ffmpeg
+        .preview(plan, Duration::ZERO, size, (30, 1))
+        .unwrap()
+        .enumerate()
+        .map(|(index, frame)| {
+            let bgra = frame.bgra;
+            // The middle, inside whatever bars there are.
+            let middle = (size.width * (size.height / 2) + size.width / 2) as usize * 4;
+            (index as f64 / 30.0, bgra[middle] > 128)
+        })
+        .collect();
+    let sound = ffmpeg.preview_audio(plan, Duration::ZERO).unwrap();
+    let mut samples = Vec::new();
+    while let Some(chunk) = sound.next_chunk() {
+        samples.extend(chunk);
+    }
+    // 5 ms at a time, stereo at 48 kHz.
+    let levels = samples
+        .chunks(480)
+        .enumerate()
+        .map(|(index, chunk)| {
+            (
+                index as f64 * 0.005,
+                chunk.iter().any(|sample| sample.abs() > 0.1),
+            )
+        })
+        .collect();
+    (rises(frames), rises(levels))
+}
+
+/// The flashes of a sample between two moments, the first whole one on.
+fn flashes(from: f64, to: f64) -> Vec<f64> {
+    (0..)
+        .map(|n| f64::from(n) * EVERY)
+        .skip_while(|at| *at < from + 0.1)
+        .take_while(|at| *at < to - 0.1)
+        .collect()
+}
+
+struct Cut {
+    piece: PieceCut,
+    picture: PathBuf,
+    sound: PathBuf,
+}
+
+fn cut(ffmpeg: &Ffmpeg, dir: &Path, source: &Path, from: f64, length: f64) -> Cut {
+    let picture = dir.join("piece.mp4");
+    let sound = dir.join("piece.flac");
+    let piece = ffmpeg
+        .cut_piece(
+            source,
+            (secs(from), secs(length)),
+            VideoEncoder::OpenH264,
+            &picture,
+            &sound,
+            &(),
+        )
+        .unwrap();
+    let heard = ffmpeg.probe(&sound).unwrap();
+    assert!(heard.video.is_none());
+    assert!(
+        (heard.duration.as_secs_f64() - piece.length.as_secs_f64()).abs() < 0.001,
+        "{heard:?} {piece:?}"
+    );
+    assert!(ffmpeg.probe(&picture).unwrap().audio.is_none());
+    // What was made on the way is gone.
+    let left = std::fs::read_dir(dir).unwrap().count();
+    assert_eq!(left, 3, "the source and the two files of the piece");
+    Cut {
+        piece,
+        picture,
+        sound,
+    }
+}
+
+/// Plays what the source has between `from` and `to`, taken from the
+/// piece, and checks every flash and every beep against the source's.
+fn lines_up(ffmpeg: &Ffmpeg, cut: &Cut, from: f64, to: f64, heard_from: f64) {
+    let start = secs(from) - cut.piece.start;
+    let check = |picture: &Path| {
+        let (seen, heard) =
+            seen_and_heard(ffmpeg, &plan(picture, &cut.sound, start, to - from));
+        let shown = flashes(from, to);
+        assert_eq!(seen.len(), shown.len(), "{seen:?} {shown:?}");
+        for (seen, at) in seen.iter().zip(&shown) {
+            assert!((from + seen - at).abs() <= FRAME, "{seen} of {at}");
+        }
+        let sounded: Vec<f64> = shown.into_iter().filter(|at| *at >= heard_from).collect();
+        assert_eq!(heard.len(), sounded.len(), "{heard:?} {sounded:?}");
+        for (heard, at) in heard.iter().zip(&sounded) {
+            assert!((from + heard - at).abs() <= FRAME, "{heard} of {at}");
+        }
+    };
+    check(&cut.picture);
+    // The preview's smaller copy keeps the same time.
+    let proxy = cut.picture.with_file_name("proxy.mkv");
+    ffmpeg
+        .build_proxy(&cut.picture, &proxy, ProxySettings::DEFAULT, &())
+        .unwrap();
+    check(&proxy);
+}
+
+const H264: [&str; 4] = ["-c:v", "libopenh264", "-b:v", "500k"];
+
+#[test]
+fn a_piece_of_h264_starts_at_the_late_keyframe_before_it() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("h264");
+    let source = dir.join("talk.mp4");
+    // A keyframe every 20 s.
+    sample(&ffmpeg, &source, "", &H264, 0.0, &["-g", "600", "-c:a", "aac"]);
+    let cut = cut(&ffmpeg, &dir, &source, 33.3, 40.0);
+    assert!(cut.piece.copied);
+    assert_eq!(cut.piece.start, secs(20.0));
+    assert!(cut.piece.length >= secs(53.2), "{:?}", cut.piece);
+    lines_up(&ffmpeg, &cut, 38.123, 71.0, 0.0);
+    // The seconds before what was asked are there too.
+    lines_up(&ffmpeg, &cut, 20.0, 31.0, 0.0);
+}
+
+#[test]
+fn a_piece_of_hevc_with_reordered_pictures_lines_up() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("hevc");
+    let source = dir.join("talk.mp4");
+    let options = [
+        "-c:v",
+        "libkvazaar",
+        "-kvazaar-params",
+        "preset=ultrafast,period=256,gop=8",
+    ];
+    sample(&ffmpeg, &source, "", &options, 0.0, &["-c:a", "aac"]);
+    let cut = cut(&ffmpeg, &dir, &source, 33.3, 40.0);
+    assert!(cut.piece.copied);
+    lines_up(&ffmpeg, &cut, 38.123, 71.0, 0.0);
+}
+
+#[test]
+fn a_piece_of_vp9_lines_up() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("vp9");
+    let source = dir.join("talk.webm");
+    let options = [
+        "-c:v",
+        "libvpx-vp9",
+        "-deadline",
+        "realtime",
+        "-cpu-used",
+        "8",
+        "-b:v",
+        "500k",
+        "-g",
+        "300",
+    ];
+    sample(&ffmpeg, &source, "", &options, 0.0, &["-c:a", "libopus"]);
+    let cut = cut(&ffmpeg, &dir, &source, 33.3, 40.0);
+    assert!(cut.piece.copied);
+    lines_up(&ffmpeg, &cut, 38.123, 71.0, 0.0);
+}
+
+#[test]
+fn a_variable_frame_rate_keeps_its_times() {
+    let ffmpeg = ffmpeg();
+    for (name, extra) in [
+        ("vfr.mkv", &["-g", "90", "-c:a", "aac"][..]),
+        ("vfr.mp4", &["-g", "90", "-c:a", "aac"][..]),
+    ] {
+        let dir = scratch(name);
+        let source = dir.join(name);
+        // Two pictures of three for a while, then one of twelve, then all;
+        // those of a change are always there.
+        let uneven = format!(
+            ",select='lt(mod(t+0.02,{EVERY}),0.05)+if(lt(mod(t,9),3),mod(n,3),\
+             if(lt(mod(t,9),6),not(mod(n,12)),1))'"
+        );
+        sample(&ffmpeg, &source, &uneven, &H264, 0.0, extra);
+        let cut = cut(&ffmpeg, &dir, &source, 33.3, 40.0);
+        assert!(cut.piece.copied);
+        lines_up(&ffmpeg, &cut, 38.123, 71.0, 0.0);
+    }
+}
+
+#[test]
+fn a_sound_that_starts_late_is_silent_until_then() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("late");
+    let source = dir.join("talk.mp4");
+    sample(&ffmpeg, &source, "", &H264, 11.9, &["-g", "150", "-c:a", "aac"]);
+    let cut = cut(&ffmpeg, &dir, &source, 0.0, 40.0);
+    assert_eq!(cut.piece.start, Duration::ZERO);
+    lines_up(&ffmpeg, &cut, 1.0, 38.0, 11.9);
+}
+
+#[test]
+fn a_file_whose_clock_starts_late_is_counted_from_its_start() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("ts");
+    let source = dir.join("talk.ts");
+    sample(
+        &ffmpeg,
+        &source,
+        "",
+        &H264,
+        0.0,
+        &["-g", "150", "-c:a", "aac", "-output_ts_offset", "1234.5"],
+    );
+    let cut = cut(&ffmpeg, &dir, &source, 33.3, 40.0);
+    lines_up(&ffmpeg, &cut, 38.123, 71.0, 0.0);
+}
+
+#[test]
+fn a_format_a_piece_cannot_hold_is_encoded_once_from_where_it_was_asked() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("mpeg2");
+    let source = dir.join("talk.mkv");
+    let options = ["-c:v", "mpeg2video", "-q:v", "4", "-bf", "2"];
+    sample(&ffmpeg, &source, "", &options, 0.0, &["-c:a", "aac"]);
+    let cut = cut(&ffmpeg, &dir, &source, 33.3, 40.0);
+    assert!(!cut.piece.copied);
+    assert_eq!(cut.piece.start, secs(33.3));
+    assert!((cut.piece.length.as_secs_f64() - 40.0).abs() < 0.05);
+    let info = ffmpeg.probe(&cut.picture).unwrap().video.unwrap();
+    assert_eq!((info.codec.as_str(), info.width, info.height), ("h264", 320, 192));
+    lines_up(&ffmpeg, &cut, 38.123, 71.0, 0.0);
+}
+
+#[test]
+fn a_keyframe_too_far_back_is_not_worth_copying_from() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("far");
+    let source = dir.join("talk.mp4");
+    sample(&ffmpeg, &source, "", &H264, 0.0, &["-g", "9000", "-c:a", "aac"]);
+    let cut = cut(&ffmpeg, &dir, &source, 65.0, 20.0);
+    assert!(!cut.piece.copied);
+    assert_eq!(cut.piece.start, secs(65.0));
+    lines_up(&ffmpeg, &cut, 65.0, 84.0, 0.0);
+}
+
+#[test]
+fn a_video_with_no_sound_has_a_silent_voice() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("silent");
+    let source = dir.join("talk.mp4");
+    sample(&ffmpeg, &source, "", &H264, 0.0, &["-g", "150", "-an"]);
+    let cut = cut(&ffmpeg, &dir, &source, 33.3, 20.0);
+    let (seen, heard) = seen_and_heard(
+        &ffmpeg,
+        &plan(&cut.picture, &cut.sound, Duration::ZERO, 15.0),
+    );
+    assert!(!seen.is_empty());
+    assert!(heard.is_empty());
+}
+
+#[test]
+fn a_cut_that_is_stopped_or_fails_leaves_nothing() {
+    struct Stop;
+    impl bardo_media::ffmpeg::Monitor for Stop {
+        fn should_stop(&self) -> bool {
+            true
+        }
+    }
+    let ffmpeg = ffmpeg();
+    let dir = scratch("stopped");
+    let source = dir.join("talk.mp4");
+    sample(&ffmpeg, &source, "", &H264, 0.0, &["-c:a", "aac"]);
+    let picture = dir.join("piece.mp4");
+    let sound = dir.join("piece.flac");
+    let stretch = (secs(10.0), secs(30.0));
+    let encoder = VideoEncoder::OpenH264;
+    assert!(
+        ffmpeg
+            .cut_piece(&source, stretch, encoder, &picture, &sound, &Stop)
+            .is_err()
+    );
+    // A folder where the sound goes: the picture is not left alone.
+    std::fs::create_dir(&sound).unwrap();
+    std::fs::write(sound.join("kept"), b"").unwrap();
+    assert!(
+        ffmpeg
+            .cut_piece(&source, stretch, encoder, &picture, &sound, &())
+            .is_err()
+    );
+    std::fs::remove_dir_all(&sound).unwrap();
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+}

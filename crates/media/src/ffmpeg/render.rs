@@ -245,6 +245,11 @@ fn xfade_name(kind: TransitionKind) -> &'static str {
 pub enum ClipSource {
     /// A video file.
     Video(PathBuf),
+    /// A stretch of a highlight's piece (#708): a video file read by its
+    /// own clock. What is on screen at each moment is what the file has
+    /// there, however unevenly its pictures come, so the picture stays
+    /// with a sound cut apart from it.
+    Piece(PathBuf),
     /// An image file, shown for the clip's whole length.
     Still(PathBuf),
     /// Black, where the timeline has nothing to show.
@@ -539,6 +544,9 @@ struct Input<'a> {
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum InputSource<'a> {
     File(&'a Path),
+    /// A video read by its own clock: from the keyframe before the start,
+    /// what comes before it having times below zero.
+    Clocked(&'a Path),
     /// An image repeated at the rate given.
     Still(&'a Path, (u32, u32)),
     /// A black picture at the rate given.
@@ -639,7 +647,7 @@ fn video_graph<'a>(
         // A source with less picture before its start than the transition
         // needs holds its first frame for the rest.
         let (start, held) = match clip.source {
-            ClipSource::Video(_) => (
+            ClipSource::Video(_) | ClipSource::Piece(_) => (
                 clip.start.saturating_sub(before),
                 frame_count(before.saturating_sub(clip.start), fps),
             ),
@@ -657,7 +665,7 @@ fn video_graph<'a>(
         // The finish (#445): the conform as the clip is read, the grade
         // once it is framed. Black has nothing to finish.
         let (conform, grade) = match clip.source {
-            ClipSource::Video(_) => (
+            ClipSource::Video(_) | ClipSource::Piece(_) => (
                 finish::conform_video(clip.finish),
                 finish::grade(clip.finish, width.min(height)),
             ),
@@ -694,11 +702,12 @@ fn video_graph<'a>(
         inputs.push(Input {
             source: match &clip.source {
                 ClipSource::Video(path) => InputSource::File(path),
+                ClipSource::Piece(path) => InputSource::Clocked(path),
                 ClipSource::Still(path) => InputSource::Still(path, fps),
                 ClipSource::Black => InputSource::Black(fps),
             },
             start: match clip.source {
-                ClipSource::Video(_) => clip.offset + in_source(start),
+                ClipSource::Video(_) | ClipSource::Piece(_) => clip.offset + in_source(start),
                 ClipSource::Still(_) | ClipSource::Black => in_source(start),
             },
             // A slowed clip reads a little past its end: the last frame it
@@ -719,7 +728,12 @@ fn video_graph<'a>(
         // the motion would stutter. `framerate` keeps its input's time
         // base where `fps` counts in frames, and a transition refuses two
         // streams that count time differently: `settb` makes it the same.
+        // A piece's pictures keep their times: the one on screen when the
+        // clip starts may have come before it, and `fps` starts with it.
         let timing = match slowed {
+            _ if matches!(clip.source, ClipSource::Piece(_)) => {
+                format!("fps={numerator}/{denominator}:start_time=0")
+            }
             Some(slowed) => format!(
                 "setpts=(PTS-STARTPTS)*{}/{},framerate=fps={numerator}/{denominator},\
                  settb={denominator}/{numerator}",
@@ -928,6 +942,13 @@ fn push_inputs(command: &mut std::process::Command, inputs: &[Input<'_>]) {
             InputSource::File(path) => {
                 command
                     .args(["-ss", &seconds(input.start), "-t", &length, "-i"])
+                    .arg(path_arg(path));
+            }
+            // With no length: `-t` would count from the keyframe. The graph
+            // takes the frames it needs, and the reading ends with it.
+            InputSource::Clocked(path) => {
+                command
+                    .args(["-noaccurate_seek", "-ss", &seconds(input.start), "-i"])
                     .arg(path_arg(path));
             }
             InputSource::Still(path, (numerator, denominator)) => {
