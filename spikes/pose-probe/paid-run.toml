@@ -1,0 +1,12 @@
+# One paid run of `pose-probe draw`. While the spike ran, a workflow job
+# drew a run when a push changed this file, once per `run` number.
+#
+# The spike is over: that job is gone and this last run draws nothing. Runs
+# 1 to 5 are in docs/spikes/pose-sheets.md, their ledgers beside it.
+run = 6
+# What to draw; see `Stage` in src/draw.rs.
+stages = []
+# The most this run may spend, in US dollars at Google's list prices.
+budget_usd = 0.01
+# What earlier runs spent. The spike's total may not pass US$ 10.
+spent_before_usd = 5.42

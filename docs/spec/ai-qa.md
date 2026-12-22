@@ -1,6 +1,6 @@
 # AI QA spec: the regression pass on Windows CI, judged from its evidence
 
-- Status: Accepted on 2026-12-16. Defaults chosen on 2026-12-12, revised on 2026-12-16 (computer use beside the driver, the golden video, Bardo's own videos kept); each ticket may revisit its own details before it starts. Reviewed on 2026-12-22 against what `main` had by then: the gaps it found, Highlights and the manual regression are in.
+- Status: Accepted on 2026-12-16. Defaults chosen on 2026-12-12, revised on 2026-12-16 (computer use beside the driver, the golden video, Bardo's own videos kept); each ticket may revisit its own details before it starts. Reviewed on 2026-12-22 against what `main` had by then: the gaps it found, Highlights and the manual regression are in. The same day a full review of the app (#726) was put before the journeys and the pass.
 - Date: 2026-12-12
 - Replaces: the manual regression pass #226 (sessions #227 to #240) and the classification on #166, once its own pass has run
 - Builds on: the Windows end-to-end workflow (`.github/workflows/windows-e2e.yml`, `e2e/README.md`), the `bardo-e2e` harness, the showcase walk and `check-shots`, the recorded fixtures of `crates/ai`, `crates/publish` and `crates/banks`, the HTTP `Transport` seam (`bardo_ai::http`), GPUI's AccessKit tree
@@ -17,7 +17,7 @@ This plan turns the pass into work agents do on Windows CI runners. A scripted r
 ## Constraints
 
 - **Windows CI only.** Every automated run is on a GitHub Actions Windows runner (`windows-latest`). Nothing runs on a person's own computer.
-- **The pass waits for the feature work.** The pass itself runs once the open feature issues are done, so it tests the app as it will ship; tooling and journeys may be built before that.
+- **The pass waits for the feature work and for the full review of the app (#726).** The pass itself runs once the open feature issues, and those the review files, are done, so it tests the app as it will ship; tooling may be built before that.
 - **Evidence over code.** Reviewers judge what the user sees (screenshots, short videos, the state Bardo shows), not source, unit tests or end-to-end assertions.
 - **Keep only what matters.** Evidence of a passing check lives only until its review is done; evidence of a failure is kept with its bug.
 - **Modest spend.** Providers are answered from recordings. Real calls happen once per missing or doubtful recording, in a run a person approves, with a published estimate.
@@ -297,7 +297,7 @@ Every check whose harness run finished goes to **two reviewers** who work apart:
 - It answers **pass**, **fail** or **can't tell**, with one line saying what in the picture decides it (*"the help button's menu lists four items; the check asks for five"*).
 - Two passes close the check. A fail from either opens a third review; two fails file a bug with the pack. *Can't tell* sends the check back to its journey: the evidence was not enough.
 - A reviewer's verdict that differs from the harness verdict is recorded. Many such checks mean a weak journey or a weak reviewer; both are looked at.
-- Reviewers are Claude sessions run by the pass coordinator, reading the packs through the GitHub API. They need no API key and add no API spend. Their brief and the coordinator's are in the repository (`docs/qa/reviewer.md`, `docs/qa/coordinator.md`), so a pass can be run again from the repository alone.
+- Reviewers are Claude sessions run by the pass coordinator, reading the packs through the GitHub API. They need no API key and add no API spend. They run on Claude Opus 5.6: Anthropic reports it ahead of Fable 5.2 on reading technical drawings (BenchCAD 2.1, 91.4% against 83.5%) and stronger at front-end work than the Opus before it, at half Fable's price. No published figure compares the two on judging an interface, so the calibration below decides: if it misses the bar, Fable 5.2 takes the same planted set. Their brief and the coordinator's are in the repository (`docs/qa/reviewer.md`, `docs/qa/coordinator.md`), so a pass can be run again from the repository alone.
 
 **Calibration first.** Before the pass counts, a `qa-plant` build plants known defects (a label cut in pt-BR, a button that draws in the wrong rank, a missing menu item, a wrong total, a theme colour off, a tour ring off its control, a dock that covers the title bar): about 30 of them. Reviewers must catch at least 90% of them with no more than 5% false failures on an unplanted run before their verdicts close checks. The planted set stays as a test of the reviewers for later passes.
 
@@ -351,11 +351,19 @@ The audit counted the providers Bardo called on 2026-12-12. Work that adds a pro
 
 ## When it runs
 
+The order, from 2026-12-22:
+
+1. **The build queue ends**: Highlights, run ahead, the video styles and the rest.
+2. **The full review of the app (#726)**, on Claude Opus 5.6: how every place looks and handles, and how the work flows from the idea to the published post. Its findings become issues.
+3. **Those issues are built.** Screens and steps may change, some of them a lot.
+4. **The checks are read again** against what was built: each audit row, slices' file and manual item whose screen or step changed is corrected, retired or added to. A slice of the review does it for what it changes, by the rule of *Checks that come with a slice*; one sweep before the journeys takes the rest, #726's list as its start. The capture rows and their estimate are read again too, since the review may change a prompt, a model or a default.
+5. **The journeys, the capture run, calibration and the pass**, then the manual regression (#226).
+
 | Phase | When |
 | --- | --- |
 | Spike (driver and tree), replay transport, catalog, runner | May start now: they touch `crates/e2e`, the network seam and the workflows, not the screens the feature slices change, and they spend nothing |
-| Journeys | After the redesign's last slice (#409), so they are written against the screens that ship; journeys for places no open issue touches may start earlier |
-| Capture run | With the pass, when only test issues are left: it is the first real-key spend, and it should record the providers as the shipped app calls them |
+| Journeys | After step 4, so they are written once, against the screens that ship |
+| Capture run | With the pass, when only test issues are left and the accounts are funded: it is the first real-key spend, and it should record the providers as the shipped app calls them |
 | Calibration and the pass | When only test issues are left in the queue |
 
 ## Not in this plan
@@ -375,6 +383,7 @@ The audit counted the providers Bardo called on 2026-12-12. Work that adds a pro
 - The golden video was made from its brief, judged, and kept with Bardo's own videos for 90 days.
 - Every line of `e2e/qa/slices/` is built or dropped, every check in it has a verdict, and the three gaps that need their own tooling (sound in files, moved clocks, folders with accents) ran.
 - The golden highlights were made and judged.
+- The full review (#726) is closed, its issues are built, and the checks were read again after them, before the first journey.
 - What is left to a person is `e2e/qa/manual.toml` and nothing else; #226 shows the same list.
 - When this holds, two kinds of issue are open: this plan's (#527 and its tickets, closing) and the manual regression (#226).
 
