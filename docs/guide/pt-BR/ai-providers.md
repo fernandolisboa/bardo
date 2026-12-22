@@ -15,7 +15,7 @@ Essas escolhas ficam em [Configurações › Chaves de API](bardo:go/settings/ke
 
 **Texto** ([mostrar](bardo:show/settings/keys#text-provider)) escolhe quem escreve toda tarefa de texto:
 
-- **Claude**, o padrão, pela [rota do Claude](claude-plan.md#route): a sua chave do Claude ou o seu plano Claude.
+- **Claude**, o padrão, pela [rota do Claude](claude-plan.md#route): a sua chave do Claude ou o seu plano Claude. O modelo dele, o Claude Opus 5.6, só atende contas que deixam a Anthropic guardar os pedidos por 30 dias, então a chave de uma organização com retenção zero de dados é recusada.
 - **OpenAI**, os modelos GPT, pela [rota da OpenAI](chatgpt-plan.md#route): pagos em dólares pela sua [chave da OpenAI](get-api-keys.md#openai) ou pelo seu plano do ChatGPT.
 - **Gemini**, os modelos Gemini do Google, pela [rota do Google](google-plan.md#route): pagos em dólares pela sua [chave do Gemini](get-api-keys.md#gemini), a mesma que desenha as imagens das cenas, ou pelo seu plano Google AI.
 
@@ -52,7 +52,7 @@ Escolher quem escreve nunca muda quem pesquisa, e vice-versa. Uma passada do dos
 **Modelo de imagem** ([mostrar](bardo:show/settings/keys#picture-model)) escolhe o modelo que desenha todas as imagens: imagens das cenas e retratos do elenco, imagens do mundo, fundos de miniatura, fundos e conceitos de produto e os visuais dos narradores.
 
 - O **Nano Banana 3**, do Google, é o padrão, pago pela sua [chave do Gemini](get-api-keys.md#gemini).
-- O **Nano Banana Pro**, também do Google, é o que mais pensa antes de desenhar e o mais caro; ele é pago pela mesma chave. O Google está aposentando o Nano Banana 2, então quem o tinha escolhido desenha com o Nano Banana 3.
+- O **Nano Banana Pro**, também do Google, é o que mais pensa antes de desenhar e o mais caro; ele é pago pela mesma chave. O Google marcou o Nano Banana 2 como obsoleto e indica o Nano Banana 3 no lugar, então quem o tinha escolhido desenha com o Nano Banana 3.
 - Os modelos **GPT Image** da OpenAI, em qualidade padrão ou fina, são pagos pela sua [chave da OpenAI](get-api-keys.md#openai).
 
 O menu mostra quanto custa uma imagem de cena com cada modelo. Um modelo cujo provedor não tem chave salva aparece na lista e não pode ser escolhido: ele diz qual chave salvar. Um [canal](channels.md#defaults) pode escolher o seu próprio modelo, com que os vídeos dele desenham no lugar deste.

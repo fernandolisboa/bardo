@@ -345,7 +345,7 @@ fn waits_until_the_file_is_read_then_asks_for_the_excerpt_in_the_schema() {
     // A started second is read in full.
     assert_eq!(video["videoMetadata"]["startOffset"], "30s");
     assert_eq!(video["videoMetadata"]["endOffset"], "92s");
-    // Without it Helium refuses the offsets.
+    // The only mode that takes offsets, said rather than left to a default.
     assert_eq!(video["mediaProcessing"], "STATIC");
     assert_eq!(call.body["cacheControl"]["mode"], "OFF");
     let config = &call.body["generationConfig"];

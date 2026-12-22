@@ -127,11 +127,13 @@ pub const FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
 pub const ITEM_END: &str = "item_end";
 
 /// `schema` with the items of its lists closed by one short required
-/// property where they would end in free text. Anthropic documents, for
+/// property, unless they already end in one. Anthropic documents, for
 /// models later than Claude 5.5, that a list may stop after its first item
 /// when the last property of each item is long free text, and asks for a
 /// short required property after it: without one, a cast or a set of
-/// themes could come back with a single entry and look whole.
+/// themes could come back with a single entry and look whole. An object or
+/// a list in the last place may itself end in free text, and an optional
+/// property may be skipped, so neither closes an item.
 pub(crate) fn closed_schema(mut schema: Value) -> Value {
     fn close(schema: &mut Value) {
         let Some(node) = schema.as_object_mut() else {
@@ -152,14 +154,18 @@ pub(crate) fn closed_schema(mut schema: Value) -> Value {
         let Some(Value::Object(properties)) = item.get("properties") else {
             return;
         };
-        let ends_in_text = properties.values().next_back().is_some_and(|last| {
-            let text = match &last["type"] {
-                Value::Array(kinds) => kinds.contains(&json!("string")),
-                kind => kind == "string",
-            };
-            text && last.get("enum").is_none()
+        let closed = properties.iter().next_back().is_some_and(|(name, last)| {
+            let required = item["required"]
+                .as_array()
+                .is_some_and(|required| required.contains(&json!(name)));
+            let short = last.get("enum").is_some()
+                || matches!(
+                    last["type"].as_str(),
+                    Some("boolean" | "integer" | "number")
+                );
+            required && short
         });
-        if !ends_in_text {
+        if closed {
             return;
         }
         item["properties"][ITEM_END] = json!({ "type": "boolean" });
@@ -913,5 +919,36 @@ mod tests {
             },
         });
         assert_eq!(closed_schema(schema.clone()), schema);
+    }
+
+    #[test]
+    fn an_object_a_list_or_an_optional_property_does_not_close_an_item() {
+        let item = |last: Value, required: Value| {
+            let schema = json!({
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": { "text": { "type": "string" }, "last": last },
+                    "required": required,
+                },
+            });
+            closed_schema(schema)["items"]["required"].clone()
+        };
+        let camera = json!({
+            "type": "object",
+            "properties": { "learns": { "type": "string" } },
+            "required": ["learns"],
+        });
+        let tags = json!({ "type": "array", "items": { "type": "string" } });
+        for last in [camera, tags] {
+            assert_eq!(
+                item(last, json!(["text", "last"])),
+                json!(["text", "last", ITEM_END])
+            );
+        }
+        assert_eq!(
+            item(json!({ "type": "boolean" }), json!(["text"])),
+            json!(["text", ITEM_END])
+        );
     }
 }

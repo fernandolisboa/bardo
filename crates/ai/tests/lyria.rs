@@ -162,6 +162,7 @@ fn work_that_ended_without_a_track_says_why() {
 fn each_refusal_reads_as_its_reason() {
     let cases = [
         ("declined-prompt", ProviderFailureKind::Declined),
+        ("blocked-prompt", ProviderFailureKind::Declined),
         ("region", ProviderFailureKind::NotAllowed),
         ("rejected", ProviderFailureKind::Rejected),
         ("permission", ProviderFailureKind::NotAllowed),

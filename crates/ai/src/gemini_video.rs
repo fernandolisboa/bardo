@@ -192,8 +192,9 @@ pub fn analysis_request(
                 {
                     "fileData": file_data(&request.source)?,
                     // One frame a second, all of them read, so the tokens
-                    // follow the excerpt's length. Helium picks by itself
-                    // otherwise, and takes no offsets when it does.
+                    // follow the excerpt's length. Only this mode takes
+                    // offsets, and Helium's own default is another, so it
+                    // is said rather than left to Google's fallback.
                     "mediaProcessing": "STATIC",
                     "videoMetadata": {
                         "startOffset": format!("{}s", excerpt.start.as_secs()),

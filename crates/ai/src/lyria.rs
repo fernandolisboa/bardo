@@ -115,11 +115,21 @@ fn is_mp3(bytes: &[u8]) -> bool {
     bytes.starts_with(b"ID3") || (bytes.len() >= 2 && bytes[0] == 0xFF && bytes[1] & 0xE0 == 0xE0)
 }
 
-/// A refused composition: a prompt Google's policies block is declined,
-/// so the queue does not send it again; the rest as any Google refusal.
+/// Whether an error's code says Google blocked the work.
+fn is_blocked(error: &Value) -> bool {
+    error["code"]
+        .as_str()
+        .is_some_and(|code| BLOCKED_CODES.contains(&code))
+}
+
+/// A refused composition: a prompt Google's policies block, by its code or
+/// its words, is declined, so the queue does not send it again; the rest as
+/// any Google refusal.
 pub fn music_failure(response: &HttpResponse) -> ProviderFailure {
     let failure = google_failure(response);
-    if response.status == 400 && is_safety(&failure.detail) {
+    let body: Value = serde_json::from_str(&response.body).unwrap_or(Value::Null);
+    let blocked = is_blocked(&body.get(0).unwrap_or(&body)["error"]);
+    if response.status == 400 && (blocked || is_safety(&failure.detail)) {
         return ProviderFailure::new(
             ProviderFailureKind::Declined,
             format!("Lyria declined the music prompt: {}", failure.detail),
@@ -144,9 +154,7 @@ fn ended(body: &Value) -> ProviderFailure {
         .as_str()
         .map(str::trim)
         .filter(|text| !text.is_empty());
-    let blocked = error["code"]
-        .as_str()
-        .is_some_and(|code| BLOCKED_CODES.contains(&code));
+    let blocked = is_blocked(error);
     match body["status"].as_str() {
         Some("failed") => {
             let kind = match message {

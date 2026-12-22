@@ -15,7 +15,7 @@ These choices are in [Settings › API keys](bardo:go/settings/keys), under **Wh
 
 **Text** ([show me](bardo:show/settings/keys#text-provider)) picks who writes every text task:
 
-- **Claude**, the default, by the [Claude route](claude-plan.md#route): your Claude key, or your Claude plan.
+- **Claude**, the default, by the [Claude route](claude-plan.md#route): your Claude key, or your Claude plan. Its model, Claude Opus 5.6, is only for accounts that let Anthropic keep requests for 30 days, so the key of an organization with zero data retention is refused.
 - **OpenAI**, the GPT models, by the [OpenAI route](chatgpt-plan.md#route): paid in dollars from your [OpenAI key](get-api-keys.md#openai), or your ChatGPT plan.
 - **Gemini**, Google's Gemini models, by the [Google route](google-plan.md#route): paid in dollars from your [Gemini key](get-api-keys.md#gemini), the same key that draws your scene images, or your Google AI plan.
 
@@ -52,7 +52,7 @@ Choosing who writes never changes who researches, and the other way round. A dos
 **Picture model** ([show me](bardo:show/settings/keys#picture-model)) picks the model that draws every picture: scene images and the cast's portraits, world pictures, thumbnails' backgrounds, product backdrops and concepts, and narrators' looks.
 
 - **Nano Banana 3**, Google's, is the default, paid from your [Gemini key](get-api-keys.md#gemini).
-- **Nano Banana Pro**, also Google's, thinks the most before it draws and costs the most; it is paid from the same key. Google is retiring Nano Banana 2, so a choice of it draws with Nano Banana 3.
+- **Nano Banana Pro**, also Google's, thinks the most before it draws and costs the most; it is paid from the same key. Google has deprecated Nano Banana 2 and names Nano Banana 3 in its place, so a choice of it draws with Nano Banana 3.
 - OpenAI's **GPT Image** models, at standard or fine quality, are paid from your [OpenAI key](get-api-keys.md#openai).
 
 The menu shows what one scene picture costs with each model. A model whose provider's key is not saved is listed and can't be picked: it says which key to save. A [channel](channels.md#defaults) can pick its own model, which its videos draw with instead of this one.

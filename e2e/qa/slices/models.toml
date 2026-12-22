@@ -51,7 +51,7 @@ evidence = ["file", "state"]
 
 [[check]]
 id = "Q729.06"
-text = "Capture run, ElevenLabs: a 30-second track by Music v2.5, a minute of a capture heard by Scribe v3 and spoken by Voice Changer v2. The track is instrumental and as long as asked, the words come with times in order, and the changed voice stays on the performer's lips."
+text = "Capture run, ElevenLabs: a 30-second track by Music v2.5, a minute of a capture heard by Scribe v3 and spoken by Voice Changer v2. The track is instrumental and as long as asked, the words come with times in order, a performance whose script has numbers in digits still follows its script, and the changed voice stays on the performer's lips."
 place = "Music, Captures"
 route = "capture"
 ticket = 540
@@ -61,6 +61,14 @@ evidence = ["file", "state"]
 id = "Q729.07"
 text = "Capture run, Google: a one-minute excerpt of a file and of a YouTube address analysed by Gemini Helium from its start to its end and no further, about 100 tokens a second counted, no cache write billed."
 place = "Styles"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[check]]
+id = "Q729.08"
+text = "Capture run, Google: one instrumental track by Lyria 4 for a one-minute narration. Keep the text it writes beside the audio: the track is instrumental to the ear, arrives without the May have vocals mark, and is about as long as asked."
+place = "Music"
 route = "capture"
 ticket = 540
 evidence = ["file", "state"]
@@ -77,8 +85,8 @@ estimate_usd = [0.2, 0.3]
 
 [[capture]]
 account = "google"
-what = "Two one-minute excerpts analysed by Gemini Helium"
-estimate_usd = [0.1, 0.2]
+what = "Two one-minute excerpts analysed by Gemini Helium and one track by Lyria 4"
+estimate_usd = [0.2, 0.3]
 
 [[line]]
 id = "Q732"

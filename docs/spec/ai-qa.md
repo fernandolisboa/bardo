@@ -249,7 +249,7 @@ What came later adds to it:
 | OpenAI and Google as providers | *Providers added after the audit*, below | US$ 4–7 |
 | References, drafts and finals, shot fixes, motion guides, OpenAI's video analysis | `since-the-audit.toml` | US$ 5.30–9.30 |
 | Highlights, with the golden highlights | `highlights.toml` | US$ 3.50–6.70 |
-| The current models of each provider (#729), Eleven v4 narration (#732) | `models.toml` | US$ 1.40–2.40 |
+| The current models of each provider (#729), Eleven v4 narration (#732) | `models.toml` | US$ 1.50–2.50 |
 | Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |
 | **One capture run, everything in** | | **About US$ 37–66** |
 
