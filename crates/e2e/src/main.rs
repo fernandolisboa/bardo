@@ -25,10 +25,13 @@ use bardo_domain::{
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
+mod manual;
 mod media;
 mod motion_guide;
 #[cfg(test)]
 mod qa_after_audit;
+#[cfg(test)]
+mod qa_plan;
 mod seed;
 mod sheets;
 mod shots;
@@ -40,7 +43,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
-                     | motion-guide-cpp>";
+                     | motion-guide-cpp | manual>";
 
 /// How long a job may take before the command gives up on it.
 const JOB_PATIENCE: Duration = Duration::from_secs(300);
@@ -68,6 +71,11 @@ fn main() -> anyhow::Result<()> {
     if let ("sheets", [folder, out]) = (command.as_str(), &args[1..]) {
         let out = sheets::sheets(Path::new(folder), Path::new(out))?;
         println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
+    // Prints the manual regression from the repository: no Bardo opens.
+    if let ("manual", []) = (command.as_str(), &args[1..]) {
+        print!("{}", manual::Manual::read(Path::new("."))?.markdown());
         return Ok(());
     }
     // Runs the installed C++ motion-guide engine only: no Bardo opens.

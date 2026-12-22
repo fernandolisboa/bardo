@@ -1,0 +1,147 @@
+# Work merged between the audit (2026-12-12) and 2026-12-22 that left no
+# check behind, and what the capture run pays for the calls added in that
+# time. The checks its slices did file are in
+# docs/qa/regression-audit-2026-12-22.csv. Guarded by `qa_plan` in
+# crates/e2e.
+
+[[line]]
+id = "N01"
+title = "The two visual reviews (#635, #657)"
+built = true
+issues = [636, 637, 638, 639, 640, 641, 642, 643, 644, 658, 659, 660, 661, 662, 686, 696, 698]
+why = "Seventeen issues of precise faults, fixed and never written as checks: they are the most likely to come back."
+
+[[line]]
+id = "N02"
+title = "Jobs and folders that come back"
+built = true
+issues = [202, 348]
+why = "Fixed with tests only."
+
+[[line]]
+id = "N03"
+title = "Products and drafts"
+built = true
+issues = [314, 320, 617, 633, 223]
+why = "Fixed with tests only."
+
+[[check]]
+id = "N01.01"
+text = "At 1000 × 700 and 640 × 600, in every style and with the widest words (pt-BR, terminal themes): no row runs past its card on Costs, Accounts, Videos, Products, Research and Jobs, and no main action is cut on Clips and Scenes."
+place = "Costs, Accounts, Videos, Products, Research, Jobs, Clips, Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "N01.02"
+text = "Names and amounts break only between words; a number stays with its unit; money has the language's decimal mark and one typeface everywhere."
+place = "Render, Publish, Overview, Costs, Accounts"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "N01.03"
+text = "In a video's header the title is the last to give way, and the current stage always shows its name in the strip."
+place = "Every stage of a video"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "N01.04"
+text = "The figures of Render, Publish and Performance stand in a grid of at least two columns down to 640 px, and none repeats its number in its caption."
+place = "Render, Publish, Performance"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "N01.05"
+text = "Templates lists its kinds as a list with one that reads as picked; the hints of *Who does the AI work* take two lines at most; the three style cards stand in one row."
+place = "Templates, Settings › API keys, Appearance"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "N01.06"
+text = "A motion guide's sheet fills its place with no empty band; the audience form opens in view; *New ad…* and the loose ad's stages read well with *No project* open."
+place = "Clips, Products › Ad angles, Videos"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "N02.01"
+text = "A job whose work ends while the database cannot be reached, or while Bardo is closing, is saved and not run again."
+place = "Jobs"
+route = "journey"
+ticket = 535
+evidence = ["state"]
+
+[[check]]
+id = "N02.02"
+text = "A project whose folder is gone offers *Locate…* and *Make a new folder here*; after the second its jobs run, and what the old folder held is named as missing, not silently absent."
+place = "Overview"
+route = "journey"
+ticket = 538
+evidence = ["screen", "state"]
+
+[[check]]
+id = "N03.01"
+text = "A settings file with products carries their sheets: on a profile that has the product, what was confirmed there stays confirmed and the rest is added."
+place = "Settings › Backup"
+route = "journey"
+ticket = 538
+evidence = ["screen", "state"]
+
+[[check]]
+id = "N03.02"
+text = "Marking a product's image as a screen, or cutting it out, sends the shots made with it back to be composed; a picture with real transparency gets no card behind it."
+place = "Products, Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "N03.03"
+text = "With drafts first on, the whole video's estimate counts a draft and a final per scene; editing a draft clip is refused with the reason until its final is made."
+place = "Clips, Overview"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "N03.04"
+text = "A BytePlus take whose control video is outside the model's limits is refused before any file leaves the computer, naming the limit."
+place = "Capture"
+route = "journey"
+ticket = 539
+evidence = ["screen", "state"]
+
+[[capture]]
+account = "openai"
+what = "A style learned from a 3-minute file by OpenAI, and one stopped half-way"
+estimate_usd = [2.0, 3.0]
+
+[[capture]]
+account = "kling"
+what = "Two 5 s clips with a reference on Kling 3.0 Omni, 720p and 1080p"
+estimate_usd = [0.8, 1.2]
+
+[[capture]]
+account = "higgsfield"
+what = "A clip with references on Kling O3, a 480p draft with its final, and one shot fixed on a guide"
+estimate_usd = [2.0, 4.0]
+
+[[capture]]
+account = "google"
+what = "Two three-view sheets, and a motion guide checked by eye"
+estimate_usd = [0.2, 0.5]
+
+[[capture]]
+account = "anthropic"
+what = "A motion guide written and changed, angles for an audience"
+estimate_usd = [0.3, 0.6]

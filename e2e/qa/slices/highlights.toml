@@ -1,0 +1,770 @@
+# Highlights (*Cortes*, #704): the checks of its fourteen slices, written
+# from docs/spec/highlights.md before they were built. The pull request of
+# a slice sets `built = true` on its line, corrects its checks to what it
+# built and adds what is missing. Guarded by `qa_plan` in crates/e2e.
+#
+# Source for journeys: a made video of 12 minutes, two voices taking turns,
+# with its reading as a written cassette. Source for the capture run: the
+# interview of e2e/qa/golden-highlights.toml (ticket 13), in the public
+# domain, 10 to 15 minutes, two people on camera.
+
+[[line]]
+id = "Q705"
+title = "Source videos and their credit"
+issues = [705]
+built = false
+calls = ["oEmbed: YouTube, TikTok, X, Vimeo"]
+
+[[line]]
+id = "Q706"
+title = "Reading a source"
+issues = [706]
+built = false
+calls = ["Speech to text with speakers and sounds: ElevenLabs, Google"]
+
+[[line]]
+id = "Q707"
+title = "Finding, ranking and reviewing highlights"
+issues = [707]
+built = false
+calls = ["Highlights proposed: Claude, OpenAI, Gemini", "Highlights ranked: decision engine"]
+
+[[line]]
+id = "Q708"
+title = "The cut of a highlight"
+issues = [708]
+built = false
+
+[[line]]
+id = "Q709"
+title = "A highlight as a video"
+issues = [709]
+built = false
+calls = ["Posts of a highlight: Claude, OpenAI, Gemini"]
+
+[[line]]
+id = "Q710"
+title = "Following who speaks"
+issues = [710]
+built = false
+
+[[line]]
+id = "Q711"
+title = "Making a batch"
+issues = [711]
+built = false
+
+[[line]]
+id = "Q712"
+title = "Posting a batch"
+issues = [712]
+built = false
+
+[[line]]
+id = "Q713"
+title = "Text and rhythm"
+issues = [713]
+built = false
+
+[[line]]
+id = "Q714"
+title = "Sound"
+issues = [714]
+built = false
+calls = ["A cleaned voice in parts", "A changed voice for one speaker"]
+
+[[line]]
+id = "Q715"
+title = "The channel's own part"
+issues = [715]
+built = false
+calls = ["An opening and a closing written: Claude, OpenAI, Gemini"]
+
+[[line]]
+id = "Q716"
+title = "Moments seen, not said"
+issues = [716]
+built = false
+calls = ["Moments of a file: Gemini, OpenAI where offered", "Moments of a YouTube address: Gemini"]
+
+[[line]]
+id = "Q717"
+title = "More frames"
+issues = [717]
+built = false
+
+[[line]]
+id = "Q718"
+title = "Other languages"
+issues = [718]
+built = false
+calls = ["Captions translated: Claude, OpenAI, Gemini", "Dubbing"]
+
+# --- 705 --------------------------------------------------------------
+
+[[check]]
+id = "Q705.01"
+text = "Highlights opens from the navigation, with a project open and with No project; New source video… and a file dropped on the place both open the form, whose channel choice is absent under No project."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q705.02"
+text = "A file of several gigabytes is added within two seconds; the project folder does not grow and the file is untouched. One under a minute, one with no sound and one ffmpeg cannot read are refused with the reason; one over 4 hours asks for a range."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state", "file"]
+
+[[check]]
+id = "Q705.03"
+text = "The form says in one line who answers for the right to use the video. Nothing to tick, no question about the owner, no warning, there or later."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q705.04"
+text = "A pasted YouTube, TikTok, X and Vimeo link each fill author, title and address, marked *from the link*. A private video, another site, a look-alike address and no connection leave the fields to type and stop nothing."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q705.05"
+text = "Only the pasted link's own network was asked, once, for its oEmbed answer; no thumbnail, page or video was fetched, and nothing at all before a link was pasted."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["file"]
+
+[[check]]
+id = "Q705.06"
+text = "A name typed by the user survives a link pasted afterwards, the file's tags and a later reading; each field shows where it came from."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q705.07"
+text = "The file is moved: the source reads File not found; Locate… takes it back, and another file only after saying the reading may no longer match. Removing the source leaves the file where it is."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q705.08"
+text = "The project's package holds the source without its file and without any path of this computer; opened on another profile, it asks to be located."
+place = "Highlights"
+route = "journey"
+ticket = 538
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q705.09"
+text = "Real links of the four networks still answer with the author and the title."
+place = "Highlights"
+route = "capture"
+ticket = 540
+evidence = ["screen", "file"]
+
+# --- 706 --------------------------------------------------------------
+
+[[check]]
+id = "Q706.01"
+text = "The estimate stands before anything is sent, follows the range picked, and matches what Costs records for the source; what was sent is small mono sound, never picture."
+place = "Highlights › Transcript"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q706.02"
+text = "The Transcript shows words by speaker, laughter and applause, and shot changes; a click plays from that word; search finds a word at the end of the source and plays from it."
+place = "Highlights › Transcript"
+route = "journey"
+ticket = 535
+evidence = ["screen", "video"]
+
+[[check]]
+id = "Q706.03"
+text = "Two speakers are named and two are merged; the change shows everywhere and survives a restart."
+place = "Highlights › Transcript"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q706.04"
+text = "A 2-hour source with its second part's answer lost: only that part is sent again. Reading the same range again sends nothing; a longer range sends only what is new."
+place = "Highlights › Transcript"
+route = "journey"
+ticket = 535
+evidence = ["state", "file"]
+
+[[check]]
+id = "Q706.05"
+text = "With Google's transcription, or a provider that gives no speakers, the reading works and only what needs speakers is absent, with the reason."
+place = "Highlights › Transcript"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q706.06"
+text = "A performance capture and a heard narration still send what they sent before."
+place = "Capture"
+route = "journey"
+ticket = 539
+evidence = ["file"]
+
+[[check]]
+id = "Q706.07"
+text = "A real interview read by each provider: the words are right enough to follow, the two people are told apart, and word times stay within 0.2 s at the end of the file."
+place = "Highlights › Transcript"
+route = "live-judgment"
+ticket = 540
+evidence = ["screen", "file"]
+
+# --- 707 --------------------------------------------------------------
+
+[[check]]
+id = "Q707.01"
+text = "Find highlights… asks how many, the length and what to look for, and shows the estimate. The suggestions come back as rows with miniature, title, length, score and reason."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q707.02"
+text = "Every suggestion starts and ends on a whole word at a pause, within the length asked. An answer with sentences that do not exist, wrong lengths and overlaps leaves none of those on screen."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q707.03"
+text = "A suggestion plays; its ends move by a word and by a sentence, and the player follows; title and opening line are edited; it is kept, another discarded."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["video", "state"]
+
+[[check]]
+id = "Q707.04"
+text = "Finding again leaves the kept, marked, made and discarded ones as they were and proposes none of them."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q707.05"
+text = "With no key at all and no reading, a highlight is marked from two points in the player, for free."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q707.06"
+text = "Without the decision engine's key the suggestions stand in the source's order with no score; under No project the channel question is left out."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q707.07"
+text = "A source whose speaker reads out orders to an assistant gives ordinary suggestions, and Bardo does nothing else."
+place = "Highlights"
+route = "live-judgment"
+ticket = 540
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q707.08"
+text = "On a real interview, by each text provider: each suggestion can be followed by a newcomer, ends after its point, fits its title, and does not turn what was said into its opposite."
+place = "Highlights"
+route = "live-judgment"
+ticket = 540
+evidence = ["video", "file"]
+
+# --- 708 --------------------------------------------------------------
+
+[[check]]
+id = "Q708.01"
+text = "In the editor a stretch is split, trimmed, removed and reordered, then all is undone and done again: picture and sound move together, and on a source with a clap at every second they stay within one frame."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["video", "file"]
+
+[[check]]
+id = "Q708.02"
+text = "The same alignment in the rendered file, from H.264, HEVC and VP9 sources, one with a variable frame rate and one whose sound starts late; no click where two stretches meet."
+place = "Render"
+route = "journey"
+ticket = 536
+evidence = ["file"]
+
+[[check]]
+id = "Q708.03"
+text = "The ends grow into the spare seconds with the source's file gone."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q708.04"
+text = "Music goes under the voice, captions light the word being said, and an imported picture placed between two stretches makes the voice wait."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["video", "file"]
+
+[[check]]
+id = "Q708.05"
+text = "A narrated video, an ad and a performed one, cut before this slice, open, edit and render the same picture and sound as before."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["file", "state"]
+
+# --- 709 --------------------------------------------------------------
+
+[[check]]
+id = "Q709.01"
+text = "One kept highlight becomes a video marked *highlight* with the stages Highlight, Edit, Render and Publish; the Overview, the next step and Ask Bardo speak of those and of no script or scene."
+place = "Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q709.02"
+text = "It renders in 9:16 with sound, captions and the credit on screen for five seconds, clear of the captions."
+place = "Render"
+route = "journey"
+ticket = 536
+evidence = ["file", "video"]
+
+[[check]]
+id = "Q709.03"
+text = "The posts of every network carry author, title and address where they fit; TikTok and Kick rest on the credit on screen with no closing card and no refusal. A found picture in another video keeps its own rules."
+place = "Publish"
+route = "journey"
+ticket = 537
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q709.04"
+text = "The author is corrected on the source: the made videos that hold its credit change and read out of date; one with a credit of its own does not."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q709.05"
+text = "Every place of the credit switched off: the video renders and publishes with no warning."
+place = "Highlight"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q709.06"
+text = "The source and its file are deleted: the video still opens, edits, renders, exports, and goes whole into a package and a backup."
+place = "Videos"
+route = "journey"
+ticket = 538
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q709.07"
+text = "Under No project the video is loose: it exports, offers no upload, and Move to a project… brings it in with its credit."
+place = "Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q709.08"
+text = "The posts written for a real highlight say what it says, in the post's language, with no claim the speaker did not make."
+place = "Publish"
+route = "live-judgment"
+ticket = 540
+evidence = ["screen", "file"]
+
+# --- 710 --------------------------------------------------------------
+
+[[check]]
+id = "Q710.01"
+text = "With two people taking turns, the vertical window holds the one who speaks, shot by shot; with one who walks, it glides after them without jumping."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["video", "file"]
+
+[[check]]
+id = "Q710.02"
+text = "The user picks the other face, places the window by hand and goes back to the centre, per shot; each is undone."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q710.03"
+text = "A shot with no face, a drawing, and a computer with no models: the window is centred and nothing fails."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q710.04"
+text = "The rendered file shows the window the preview showed; the whole picture over a blur of itself fills the frame with no bar."
+place = "Render"
+route = "journey"
+ticket = 536
+evidence = ["file", "screen"]
+
+[[check]]
+id = "Q710.05"
+text = "On the real interview the speaker's whole face is in the frame for at least 95% of the time."
+place = "Render"
+route = "live-judgment"
+ticket = 540
+evidence = ["file", "video"]
+
+# --- 711 --------------------------------------------------------------
+
+[[check]]
+id = "Q711.01"
+text = "Make N highlights… shows the options, how far to go, one estimate with every paid step and the disk space, checked against the budgets; one confirmation starts all."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q711.02"
+text = "Ten highlights, one of which fails: nine end rendered with their posts, the tenth says why and can be tried again alone. Nothing was uploaded."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q711.03"
+text = "Bardo is ended by force in the middle: after reopening the ten end, and no paid request was sent twice."
+place = "Jobs"
+route = "journey"
+ticket = 535
+evidence = ["state", "file"]
+
+[[check]]
+id = "Q711.04"
+text = "The disk fills, and the month's budget is reached, half-way: those already made stay, the others wait with the reason."
+place = "Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q711.05"
+text = "A highlight a quality gate blocks stops at *ready to edit* and says which gate."
+place = "Highlights"
+route = "journey"
+ticket = 536
+evidence = ["screen"]
+
+[[check]]
+id = "Q711.06"
+text = "The results play one after the other; *to watch* goes when one is played to its end, or cleared."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["video", "state"]
+
+[[check]]
+id = "Q711.07"
+text = "The channel remembers its options; a named set is saved, used on another source and carried by the settings file."
+place = "Highlights"
+route = "journey"
+ticket = 538
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q711.08"
+text = "The place, an opened source, the options and the results in Bancada, Palco and Caderno, in all ten themes, both languages, at 640 × 600 and at 125%: nothing is cut or overlaps; the tour and the guide page match."
+place = "Highlights"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q711.09"
+text = "The golden highlights: from the real interview, three highlights made up to *rendered with posts written*. Each could be posted as it is: moment, start, end, framing, captions, sound, credit and text."
+place = "Highlights"
+route = "live-judgment"
+ticket = 540
+evidence = ["video", "file"]
+
+# --- 712 --------------------------------------------------------------
+
+[[check]]
+id = "Q712.01"
+text = "Schedule… lays ten highlights over two accounts at three a day from the day picked, best first; one is moved, one changes account, one is removed."
+place = "Highlights"
+route = "journey"
+ticket = 537
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q712.02"
+text = "One review shows of each post what the review of a single one shows; nothing is sent before its confirmation."
+place = "Highlights"
+route = "journey"
+ticket = 537
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q712.03"
+text = "A blocked post is named and left out; the others go. Those nobody watched are named and go."
+place = "Highlights"
+route = "journey"
+ticket = 537
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q712.04"
+text = "YouTube's uploads a day, Instagram's window and TikTok's five pending drafts are shown before confirming and kept; TikTok's are sent as drafts, never with a time."
+place = "Highlights"
+route = "journey"
+ticket = 537
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q712.05"
+text = "Bardo closed, the agent on, the clock moved over three days: every post goes once at its local time, over a clock change too."
+place = "Publish"
+route = "journey"
+ticket = 537
+evidence = ["state", "file"]
+
+[[check]]
+id = "Q712.06"
+text = "Under No project Schedule… is not offered, and the place says why."
+place = "Highlights"
+route = "journey"
+ticket = 537
+evidence = ["screen"]
+
+[[check]]
+id = "Q712.07"
+text = "On real networks: a batch over two accounts and several days goes out once each, at the times of the calendar, with its credit."
+place = "Highlights"
+route = "real-account"
+ticket = 537
+evidence = ["screen"]
+
+# --- 713 --------------------------------------------------------------
+
+[[check]]
+id = "Q713.01"
+text = "Opening line, progress bar, channel mark and end card go on and off on a made highlight, in preview and in the file, and the rest of the cut stays."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q713.02"
+text = "Long pauses shortened and filler words removed, in English and in Portuguese: the words left are whole, picture and sound together, no click; the list is edited and one *tipo* that means something is put back."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["file", "state"]
+
+[[check]]
+id = "Q713.03"
+text = "Opening on the strongest line plays it first and then the start; switched off, the cut is as before."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["video", "state"]
+
+[[check]]
+id = "Q713.04"
+text = "A word of the user's list is bleeped in the sound, masked in the captions and in every post, also in its plural and with a capital."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["file", "screen"]
+
+# --- 714 --------------------------------------------------------------
+
+[[check]]
+id = "Q714.01"
+text = "One soundtrack serves the batch, goes under the voice, and is charged once."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["file", "state"]
+
+[[check]]
+id = "Q714.02"
+text = "The voice is cleaned, then changed, then put back: no cut and no caption moves, and going back is free. With one speaker chosen the other's sound is the same, sample by sample."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["file", "state"]
+
+[[check]]
+id = "Q714.03"
+text = "A changed voice turns the disclosure of synthetic content on in the review, with the reason; it can be turned off. No control changes pitch or speed."
+place = "Publish"
+route = "journey"
+ticket = 537
+evidence = ["screen"]
+
+[[check]]
+id = "Q714.04"
+text = "Really cleaned and really changed: the words are the same when transcribed, parts join with no jump, and lips still match."
+place = "Highlight"
+route = "live-judgment"
+ticket = 540
+evidence = ["file", "video"]
+
+# --- 715 --------------------------------------------------------------
+
+[[check]]
+id = "Q715.01"
+text = "An opening is written and shown before it is voiced; edited, it is voiced as edited. The user may tick to go straight on."
+place = "Highlight"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q715.02"
+text = "The opening and the closing move whole in the editor, have captions of their own, and the highlight's sound waits for them."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["video", "file"]
+
+[[check]]
+id = "Q715.03"
+text = "A real opening adds a context, a question or a view, says nothing false about the speaker and does not repeat the first sentence."
+place = "Highlight"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+# --- 716 --------------------------------------------------------------
+
+[[check]]
+id = "Q716.01"
+text = "Moments seen in a file join the suggestions with their times and are ranked with them; the copy sent is gone from the provider afterwards. A source with no sound is accepted now."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q716.02"
+text = "From a YouTube link with no file: moments are suggested and Bardo fetched no video; making one asks for the file, shows the first against it and takes a difference in seconds."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q716.03"
+text = "On a real match or demonstration without speech, at least two of three moments show what their reason says."
+place = "Highlights"
+route = "live-judgment"
+ticket = 540
+evidence = ["video"]
+
+# --- 717 --------------------------------------------------------------
+
+[[check]]
+id = "Q717.01"
+text = "Two people stacked, screen and camera, and closer on strong lines: each is what the preview shows, holds the right faces, and keeps captions and credit clear."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q717.02"
+text = "Switching between the frames and back to following keeps the cut and the windows placed by hand."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["state"]
+
+# --- 718 --------------------------------------------------------------
+
+[[check]]
+id = "Q718.01"
+text = "Captions in another language stand in place of the original or under it, in time with it, and can be corrected."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q718.02"
+text = "A dubbed highlight shows its price first (it is the dearest option), keeps picture and cut, turns the disclosure on, and goes back to the original for free."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q718.03"
+text = "One real minute dubbed into Portuguese says what was said, keeps two people apart, and stays with the picture."
+place = "Highlight"
+route = "live-judgment"
+ticket = 540
+evidence = ["file", "video"]
+
+[[capture]]
+account = "elevenlabs"
+what = "The interview read with speakers and sounds; a minute cleaned, changed and dubbed; an opening voiced; one soundtrack"
+estimate_usd = [2.5, 3.5]
+
+[[capture]]
+account = "anthropic"
+what = "Highlights proposed once, their posts, an opening, captions translated"
+estimate_usd = [0.3, 0.6]
+
+[[capture]]
+account = "openai"
+what = "The same requests by OpenAI, and the moments of the file where OpenAI is offered"
+estimate_usd = [0.3, 1.5]
+
+[[capture]]
+account = "google"
+what = "The same requests by Gemini, the interview transcribed, moments of the file and of a YouTube address"
+estimate_usd = [0.3, 1.0]
+
+[[capture]]
+account = "typesafe"
+what = "The highlights ranked"
+estimate_usd = [0.1, 0.1]
