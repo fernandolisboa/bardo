@@ -203,7 +203,7 @@ pub use claude_plan::{
     ClaudeRouteError, PlanLimitLine,
 };
 pub use claude_route::ClaudePlanStartCheck;
-pub use clips::{ClipsSent, ClipsView, FollowOnView, SceneClipView};
+pub use clips::{ClipsAsked, ClipsSent, ClipsView, FollowOnView, PaidClips, SceneClipView};
 pub use command_palette::{
     COMMAND_GUIDE_HITS, COMMAND_PROJECTS_AT_REST, COMMAND_VIDEOS_AT_REST, CommandGround,
     CommandGroup, CommandList, CommandRow, CommandSection, CommandTarget, ScreenCommand,

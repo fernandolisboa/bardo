@@ -1,5 +1,5 @@
 //! Starting Blender with or without the sandbox: bubblewrap on Linux, an
-//! AppContainer with no capabilities on Windows. Both give what the program
+//! AppContainer on Windows (`wall.py`). Both give what the program
 //! printed.
 
 use std::path::Path;
@@ -21,15 +21,18 @@ pub fn open(exe: &Path, words: &[String]) -> Result<String> {
     Ok(log)
 }
 
-/// The folders of a room a script may write. Never the room itself: what the
-/// probe writes there afterwards, outside the wall, could otherwise be turned
-/// into a link to any file of the user's.
+#[cfg(not(windows))]
 const OPEN: [&str; 2] = ["out", "tmp"];
 
 /// Blender's folder, the system's libraries and `room` to read, only the
-/// `OPEN` folders to write, no network, an environment of its own.
+/// `OPEN` folders of the room to write (its results and its scratch), no
+/// network, an environment of its own. Never the room itself: what the probe
+/// writes there afterwards, outside the wall, could otherwise be turned into a
+/// link to any file of the user's.
+///
+/// `apart` is for Windows: here the display is not in the sandbox at all.
 #[cfg(not(windows))]
-pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
+pub fn closed(exe: &Path, words: &[String], room: &Path, _apart: bool) -> Result<String> {
     let home = exe.parent().context("Blender's folder")?;
     let mut command = Command::new("timeout");
     command.arg(LIMIT.as_secs().to_string()).arg("bwrap");
@@ -87,94 +90,58 @@ pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
     Ok(log)
 }
 
+/// Through `wall.py`, run by the Python that comes with Blender. Blender's log
+/// is kept to its first megabyte; the clock ends `wall.py`, and Blender with it.
 #[cfg(windows)]
-pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
-    use rappct::acl::{AccessMask, ResourcePath, grant_to_package};
-    use rappct::launch::{JobLimits, launch_in_container_with_io};
-    use rappct::{AppContainerProfile, LaunchOptions, SecurityCapabilitiesBuilder, StdioConfig};
-    use std::ffi::OsString;
+pub fn closed(exe: &Path, words: &[String], room: &Path, apart: bool) -> Result<String> {
     use std::io::Read;
+    use std::process::Stdio;
+    use std::time::{Duration, Instant};
 
-    /// FILE_GENERIC_READ | FILE_GENERIC_EXECUTE.
-    const READ: AccessMask = AccessMask(0x0012_00A9);
+    const LOG_LIMIT: u64 = 1024 * 1024;
+    const MEMORY_GB: &str = "12";
 
-    let profile = AppContainerProfile::ensure(
-        "Bardo.BlenderProbe",
-        "Bardo Blender probe",
-        Some("Spike #483"),
-    )?;
-    let sid = &profile.sid;
     let home = exe.parent().context("Blender's folder")?;
-    // Programs installed in Program Files can already be read by every
-    // AppContainer; an unpacked zip has to be opened to this one.
-    grant_to_package(ResourcePath::Directory(home.to_path_buf()), sid, READ)?;
-    grant_to_package(ResourcePath::Directory(room.to_path_buf()), sid, READ)?;
-    for folder in OPEN {
-        grant_to_package(
-            ResourcePath::Directory(room.join(folder)),
-            sid,
-            AccessMask::GENERIC_ALL,
-        )?;
+    let mut keeper = Command::new(python(home)?)
+        .args(["-I", "-c", include_str!("../wall.py")])
+        .arg(room)
+        .arg(if apart { "1" } else { "0" })
+        .arg(MEMORY_GB)
+        .arg(exe)
+        .args(words)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .context("starting wall.py")?;
+    let mut said = keeper.stdout.take().context("wall.py's answer")?;
+    let mut printed = keeper.stderr.take().context("Blender's log")?;
+    let reader = std::thread::spawn(move || {
+        let mut log = Vec::new();
+        printed.by_ref().take(LOG_LIMIT).read_to_end(&mut log)?;
+        std::io::copy(&mut printed, &mut std::io::sink())?;
+        std::io::Result::Ok(log)
+    });
+    let began = Instant::now();
+    while keeper.try_wait()?.is_none() {
+        if began.elapsed() > LIMIT {
+            keeper.kill()?;
+        }
+        std::thread::sleep(Duration::from_millis(20));
     }
-    // No capability at all: no network, no loopback, no user library.
-    let wall = SecurityCapabilitiesBuilder::new(sid).build()?;
-    // Blender's own environment, not this program's.
-    let mut env: Vec<(OsString, OsString)> = [
-        "SystemRoot",
-        "SystemDrive",
-        "windir",
-        "ComSpec",
-        "PATH",
-        "NUMBER_OF_PROCESSORS",
-        "PROCESSOR_ARCHITECTURE",
-        "ProgramData",
-    ]
-    .iter()
-    .filter_map(|name| Some((OsString::from(name), std::env::var_os(name)?)))
-    .collect();
-    for name in [
-        "TEMP",
-        "TMP",
-        "USERPROFILE",
-        "APPDATA",
-        "LOCALAPPDATA",
-        "BLENDER_USER_RESOURCES",
-    ] {
-        env.push((name.into(), room.join("tmp").into_os_string()));
-    }
-    let quoted = |word: &str| format!("\"{}\"", word.trim_end_matches('\\'));
-    let line: Vec<String> = std::iter::once(quoted(&exe.to_string_lossy()))
-        .chain(words.iter().map(|word| quoted(word)))
-        .collect();
-    let options = LaunchOptions {
-        exe: exe.to_path_buf(),
-        cmdline: Some(line.join(" ")),
-        cwd: Some(room.join("tmp")),
-        env: Some(env),
-        stdio: StdioConfig::Pipe,
-        suspended: false,
-        join_job: Some(JobLimits {
-            memory_bytes: None,
-            cpu_rate_percent: None,
-            kill_on_job_close: true,
-        }),
-        startup_timeout: None,
-    };
-    let mut child = launch_in_container_with_io(&wall, &options)?;
-    let (stdout, stderr) = (child.stdout.take(), child.stderr.take());
-    let read = |pipe: Option<std::fs::File>| {
-        std::thread::spawn(move || {
-            let mut bytes = Vec::new();
-            if let Some(mut pipe) = pipe {
-                let _ = pipe.read_to_end(&mut bytes);
-            }
-            String::from_utf8_lossy(&bytes).into_owned()
-        })
-    };
-    let (out, err) = (read(stdout), read(stderr));
-    let code = child.wait(Some(LIMIT))?;
-    let mut log = out.join().unwrap_or_default();
-    log.push_str(&err.join().unwrap_or_default());
-    log.push_str(&format!("\nexit code {code}\n"));
+    let bytes = reader.join().ok().context("reading the log")??;
+    let mut log = String::from_utf8_lossy(&bytes).into_owned();
+    let mut answer = String::new();
+    said.read_to_string(&mut answer)?;
+    log.push_str(&format!("\nwall.py: {}\n", answer.trim()));
     Ok(log)
+}
+
+/// The Python that comes with Blender, in the folder named by its version.
+#[cfg(windows)]
+fn python(home: &Path) -> Result<std::path::PathBuf> {
+    std::fs::read_dir(home)?
+        .filter_map(|entry| Some(entry.ok()?.path().join("python/bin/python.exe")))
+        .find(|path| path.is_file())
+        .context("Blender's own Python")
 }

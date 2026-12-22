@@ -278,11 +278,11 @@ A writing under way travels with a backup only, and comes back *Stopped*. Deleti
 
 ## Shared with 3D scenes
 
-#733 specifies 3D scenes drawn by the user's Blender. What follows is designed here once, and that spec takes it as it is or says why not:
+3D scenes (`docs/spec/3d-scenes.md`, ADR-0067) are drawn by the user's Blender. What follows is designed here once, and that spec takes it as it is and says what its maker sets:
 
 | Piece | One design | What each maker sets |
 | --- | --- | --- |
-| **The writing** | write, read, take frames, check them, at most two corrections, a last verdict; the first version used, later ones reviewed; *cannot*; back to the former kind when it does not come out right, the attempt kept as its code and frames, its clip made only if the user uses it; the two failures of a maker; *Stopped* and *Go on* | whether the clip of an accepted code is made at once (a page's is) or waits for the user (one that takes minutes or hours); its contract; what *read* means (a page is parsed; a script cannot be, so it is only measured) |
+| **The writing** | write, read, take frames, check them, at most two corrections, a last verdict; the first version used, later ones reviewed; *cannot*; back to the former kind when it does not come out right, the attempt kept as its code and frames, its clip made only if the user uses it; the two failures of a maker; *Stopped* and *Go on* | whether the clip of an accepted code is made at once (a page's is) or waits for the user (one that takes minutes or hours); its contract; what *read* means (a page is parsed and rewritten; a script is measured and its imports and names checked, which holds nothing by itself) |
 | **The frame check** | one request and one answer: subject, words with times, scene code, frames with their times, findings of the free checks; *right*, or what is wrong and a corrected code with whatever its maker asks beside it | how many frames and how large (six of 1,024 pixels for a page, three small ones in the Blender spike); its own first question |
 | **The writing record** | the call written down before it is sent, the state after each answer, taken up where it stopped | nothing |
 | **The stored scene code** | the code, its format and contract, who wrote it, corrections, findings, the note; kept by a newer format untouched; travels as above | what else it needs (Blender's version, assets with their basis, samples) |

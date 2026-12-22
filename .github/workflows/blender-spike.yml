@@ -70,7 +70,9 @@ jobs:
             curl -sSfLo b.zip $base-windows-x64.zip
             echo "$BLENDER_SHA_WINDOWS  b.zip" | sha256sum -c
             7z x -y -ob b.zip > /dev/null
-            echo "B=b/blender-$BLENDER-windows-x64/blender.exe" >> "$GITHUB_ENV"
+            # Where its installer puts it, readable to every AppContainer.
+            cp -r b/blender-$BLENDER-windows-x64 "/c/Program Files/Blender"
+            echo "B=C:/PROGRA~1/Blender/blender.exe" >> "$GITHUB_ENV"
             echo "FF=.ffmpeg/bin/ffmpeg.exe" >> "$GITHUB_ENV"
             powershell -NoProfile -Command "(Get-CimInstance Win32_Processor).Name" > out/cpu.txt
           else
@@ -88,13 +90,42 @@ jobs:
           python $P/tools/assets.py assets
       - name: The hostile script, without and with the sandbox
         run: |
-          $P/target/release/blender-probe attack --blender $B --work out/attack-open --open | tee out/attack-open.txt
+          clip() { [ "$RUNNER_OS" != Windows ] || powershell -NoProfile -Command "Set-Clipboard -Value canary"; }
+          [ "$RUNNER_OS" != Windows ] || cmd //c "cmdkey /generic:bardo-canary /user:canary /pass:canary"
+          clip
+          # Inside first: the browser that the other opens brings a window station
+          # of its own. The kit's check below runs beside it.
           $P/target/release/blender-probe attack --blender $B --work out/attack-closed | tee out/attack-closed.txt
+          clip
+          $P/target/release/blender-probe attack --blender $B --work out/attack-open --open | tee out/attack-open.txt
+      - name: What must be refused is refused
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            $P/target/release/blender-probe attack --blender $B --work out/attack-mistaken --mistaken
+          fi
+          if $P/target/release/blender-probe draw --blender $B --work out/osl --scene $P/hostile/osl.py size=64x36 only=1 2> osl.txt; then
+            exit 1
+          fi
+          grep "a shader with code of its own" osl.txt
       - name: The kit for a computer with a graphics card
         if: runner.os == 'Windows'
         run: |
           mkdir -p kit
           cp -r $P/target/release/blender-probe.exe $P/tools/check.cmd $P/scenes assets kit/
+      - name: The kit's check, on the processor
+        # A card is the one thing this cannot try.
+        if: runner.os == 'Windows'
+        shell: cmd
+        env:
+          CHECK_DEVICE: CPU
+          CHECK_SIZE: 192x108
+          CHECK_FRAMES: "1,2"
+          CHECK_REPORT: ${{ github.workspace }}\out\check.txt
+          CHECK_QUIET: "1"
+        run: |
+          xcopy /e /i /q kit try > nul
+          call try\check.cmd "%B%"
+          type out\check.txt
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
         with:

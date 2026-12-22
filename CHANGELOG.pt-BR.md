@@ -19,6 +19,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
   cancelar, Tarefas diz quantos clipes foram enviados e o que ainda será
   cobrado. As pontes funcionam do mesmo jeito, e **Parar de esperar**
   numa tomada também.
+- **Um clipe já pago é buscado, não comprado de novo** (#297): quando uma
+  tarefa cancelada, ou que não conseguiu baixar o clipe, deixou um clipe
+  pago para trás e a cena ainda pede esse mesmo clipe, Animar avisa e
+  oferece buscá-lo sem custo novo. Um clipe novo, com o preço no botão,
+  continua a um clique. Com a imagem, o prompt de movimento, o modelo, a
+  duração ou as referências mudados, Animar faz um clipe novo como antes.
 
 ### Cortes
 

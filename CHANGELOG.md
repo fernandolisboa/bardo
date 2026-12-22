@@ -19,6 +19,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   up without paying again. Before cancelling, Jobs says how many clips
   were sent and what will still be billed. Bridges work the same way,
   and so does **Stop waiting** on a performed take.
+- **A clip already paid for is fetched, not bought again** (#297): when a
+  cancelled job, or one that could not download its clip, left a paid
+  clip behind and the scene still asks for that same clip, Animate says
+  so and offers to fetch it at no new cost. A new clip, with its price
+  on the button, stays one click away. With the image, motion prompt,
+  model, length or references changed, Animate makes a new clip as
+  before.
 
 ### Highlights
 

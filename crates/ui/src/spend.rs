@@ -165,6 +165,19 @@ pub(crate) fn budget_question(
     confirm: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     cancel: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> AnyElement {
+    budget_question_about(id, None, bardo, estimate, cx, confirm, cancel)
+}
+
+/// `budget_question` with a line, `about`, on which choice it follows.
+pub(crate) fn budget_question_about(
+    id: impl Into<SharedString>,
+    about: Option<SharedString>,
+    bardo: &Bardo,
+    estimate: &SpendEstimate,
+    cx: &App,
+    confirm: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    cancel: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> AnyElement {
     let id: SharedString = id.into();
     let theme = cx.theme();
     let lines = estimate
@@ -190,6 +203,7 @@ pub(crate) fn budget_question(
         .children(lines)
         .children(cap)
         .children(unknown)
+        .children(about.map(|about| div().text_body().child(about)))
         .child(div().text_body().child(tr(bardo, Text::BudgetQuestion)))
         .child(
             kit::buttons()
