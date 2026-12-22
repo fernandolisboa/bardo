@@ -28,6 +28,8 @@ pub enum Destination {
     Themes,
     /// The project's videos and their stages.
     Videos,
+    /// The long videos highlights are taken from (#705).
+    Highlights,
     /// The project's world: the characters its videos pick, with their
     /// reference pictures.
     World,
@@ -59,6 +61,7 @@ pub enum NavEntry {
     /// Research and Themes.
     Ideas,
     Videos,
+    Highlights,
     World,
     Styles,
     Narrators,
@@ -77,6 +80,7 @@ impl NavEntry {
             NavEntry::Overview => &[Destination::Overview],
             NavEntry::Ideas => &[Destination::Research, Destination::Themes],
             NavEntry::Videos => &[Destination::Videos],
+            NavEntry::Highlights => &[Destination::Highlights],
             NavEntry::World => &[Destination::World],
             NavEntry::Styles => &[Destination::Styles],
             NavEntry::Narrators => &[Destination::Narrators],
@@ -149,11 +153,12 @@ impl LibraryTab {
 }
 
 impl Destination {
-    pub const ALL: [Destination; 17] = [
+    pub const ALL: [Destination; 18] = [
         Destination::Overview,
         Destination::Research,
         Destination::Themes,
         Destination::Videos,
+        Destination::Highlights,
         Destination::World,
         Destination::Styles,
         Destination::Narrators,
@@ -177,6 +182,7 @@ impl Destination {
                 NavEntry::Overview,
                 NavEntry::Ideas,
                 NavEntry::Videos,
+                NavEntry::Highlights,
                 NavEntry::World,
                 NavEntry::Styles,
                 NavEntry::Narrators,
@@ -224,6 +230,7 @@ impl Destination {
             Destination::Research => "research",
             Destination::Themes => "themes",
             Destination::Videos => "videos",
+            Destination::Highlights => "highlights",
             Destination::World => "world",
             Destination::Styles => "styles",
             Destination::Narrators => "narrators",

@@ -20,6 +20,7 @@ mod dossier_media;
 mod editor;
 mod guide;
 mod guide_screen;
+mod highlights;
 mod icons;
 mod jobs;
 mod kit;

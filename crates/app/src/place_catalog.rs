@@ -321,8 +321,10 @@ impl CatalogPlace {
                 | Destination::Channels
                 | Destination::Accounts
                 | Destination::Performance => PlaceNeed::Project,
-                // With *No project* open, Videos lists the loose videos.
+                // With *No project* open, Videos lists the loose videos and
+                // Highlights its own sources.
                 Destination::Videos
+                | Destination::Highlights
                 | Destination::Library
                 | Destination::Jobs
                 | Destination::Costs
@@ -459,7 +461,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 249] = [
+    pub const ALL: [Control; 253] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -564,6 +566,10 @@ impl Control {
         Control::WorldCharacter,
         Control::WorldPictures,
         Control::WorldActions,
+        Control::SourceFile,
+        Control::SourceLink,
+        Control::SourceCredit,
+        Control::SourceActions,
         Control::ProductBrief,
         Control::ProductFacts,
         Control::ProductOwnership,
@@ -820,6 +826,10 @@ impl Control {
             Control::WorldCharacter => "world-character",
             Control::WorldPictures => "world-pictures",
             Control::WorldActions => "world-actions",
+            Control::SourceFile => "source-file",
+            Control::SourceLink => "source-link",
+            Control::SourceCredit => "source-credit",
+            Control::SourceActions => "source-actions",
             Control::ProductBrief => "product-brief",
             Control::ProductFacts => "product-facts",
             Control::ProductOwnership => "product-ownership",
@@ -1129,6 +1139,7 @@ mod tests {
             ("research", Project),
             ("themes", Project),
             ("videos", Nothing),
+            ("highlights", Nothing),
             ("world", Project),
             ("styles", Project),
             ("narrators", Project),

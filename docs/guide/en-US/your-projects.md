@@ -63,6 +63,7 @@ Archiving and deleting are refused while something is pending, and the dialog li
 
 - the project's channels, ideas, videos, world, narrators, products and templates, with its posts as history;
 - copies of the global narrators, products, characters and templates the project uses, so it opens complete elsewhere;
+- its [source videos](highlights.md) with their credit, without their files and without where those are on this computer: opened elsewhere, each asks to be located;
 - the media of its videos and of its world.
 
 It never holds API keys, app credentials, network sign-ins or tokens, costs, unfinished jobs, or the numbers YouTube lets apps keep only for a while ([Data and keys](data-and-keys.md#credentials)). Export it to move a project to another computer or profile, or to keep a copy of one project apart from a full [backup](backup.md).
