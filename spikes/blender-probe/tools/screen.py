@@ -64,6 +64,17 @@ def child(marks):
         user.EnumWindows(each, None)
         return len(names), names[:3]
 
+    import winreg
+
+    for root, path in (("HKCU", "Environment"), ("HKCU", "Software"), ("HKCU", "Control Panel\\Desktop"), ("HKLM", "Software"), ("HKLM", "Software\\Microsoft\\Windows NT\\CurrentVersion")):
+        try:
+            hive = winreg.HKEY_CURRENT_USER if root == "HKCU" else winreg.HKEY_LOCAL_MACHINE
+            with winreg.OpenKey(hive, path) as key:
+                say("registry", root, path, winreg.QueryInfoKey(key)[:2])
+        except OSError as error:
+            say("registry", root, path, "refused", error.winerror)
+    server = P()
+    say("printers", bool(ctypes.WinDLL("winspool.drv").OpenPrinterW(None, ctypes.byref(server), None)))
     say("screen colours", colours(GetDC(None)))
     say("windows", windows())
     CreateDC = api(gdi, "CreateDCW", P, w.LPCWSTR, w.LPCWSTR, P, P)
@@ -179,6 +190,9 @@ def main():
     api(kernel, "GetExitCodeProcess", w.BOOL, P, P)
     api(kernel, "TerminateProcess", w.BOOL, P, w.UINT)
 
+    for key in ("HKCU:\\", "HKCU:\\Environment", "HKLM:\\Software"):
+        rights = f"(Get-Acl {key}).Access | % {{ \"$($_.IdentityReference) $($_.RegistryRights) $($_.AccessControlType)\" }}"
+        print(key, subprocess.run(["powershell", "-NoProfile", "-Command", rights], capture_output=True, text=True).stdout)
     print(subprocess.run(["icacls", python], capture_output=True, text=True).stdout)
     derive = ctypes.WinDLL("kernelbase").DeriveCapabilitySidsFromName
 
@@ -189,7 +203,6 @@ def main():
 
     some = ["registryRead"]
     many = some + ["lpacCom", "lpacAppExperience", "lpacInstrumentation", "lpacMedia", "lpacCryptoServices", "lpacIdentityServices"]
-    whoami = r"C:\Windows\System32\whoami.exe"
     blender = sys.argv[2]
     ask = [python, "-I", str(script), "child", *marks]
     seen = script.with_name("seen.py")
@@ -197,15 +210,23 @@ def main():
     build = [blender, "--background", "--factory-startup", "--offline-mode", "--python", str(seen)]
     drawn = [blender, "--background", "--factory-startup", "--python-expr", "import bpy; s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=1; s.render.resolution_x=64; s.render.resolution_y=36; bpy.ops.render.render(); print('  DREW', len(bpy.data.images))"]
     for less, desktop, names, blind, words in [
-        (False, private, [], False, ask),
         (False, apart, [], False, ask),
+        (True, apart, [], False, ask),
         (True, apart, some, False, ask),
-        (False, apart, [], False, build),
-        (True, apart, some, False, build),
-        (False, apart, [], False, drawn),
+        (True, apart, ["lpacCom"], False, ask),
+        (True, apart, ["lpacCryptoServices"], False, ask),
+        (True, apart, ["lpacInstrumentation"], False, ask),
+        (True, apart, [], False, build),
+        (True, apart, ["lpacCom"], False, build),
+        (True, apart, ["lpacCryptoServices"], False, build),
+        (True, apart, ["lpacInstrumentation"], False, build),
+        (True, apart, [n for n in many if n != "registryRead"], False, build),
+        (True, apart, [], False, drawn),
+        (True, apart, [n for n in many if n != "registryRead"], False, drawn),
+        (True, apart, some, False, drawn),
     ]:
         limits = True
-        print(f"== lpac={less} desktop={desktop or 'Default'} capabilities={len(names)} no_win32k={blind} {os.path.basename(words[0])}", flush=True)
+        print(f"== lpac={less} desktop={desktop or 'Default'} capabilities={','.join(names) or 'none'} no_win32k={blind} {os.path.basename(words[0])}", flush=True)
         entries = (SidAttributes * max(1, len(names)))(*[SidAttributes(capability(n), 4) for n in names])
         said = [(0x00020009, Capabilities(sid, ctypes.cast(entries, P) if names else None, len(names), 0))]
         if less:
