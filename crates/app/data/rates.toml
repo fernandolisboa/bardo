@@ -290,22 +290,23 @@ video_seconds = "0.08"
 [higgsfield-plan."seedance_2_0_mini/720p"]
 video_seconds = "0.049"
 
-# Seedance 2.6 and 2.6 Flash (#730), from the server's estimate on
-# 2026-12-22 (10 seconds, 9:16, no sound): 70 and 160 credits at 720p and
-# 1080p, Flash 15 and 30. These are launch prices: Higgsfield's own guide
-# lists 80, 180, 30 and 60 "excluding promotional discounts", with no end
-# date for the discount, so read them again when it ends.
+# Seedance 2.6 and 2.6 Flash (#730), at Higgsfield's list price, from its
+# own guide to the model (read on 2026-12-22): 8 and 18 credits a second at
+# 720p and 1080p, Flash 3 and 6, "excluding promotional discounts". That
+# day the server's estimate was lower (7 and 16, Flash 1.5 and 3): a launch
+# discount with no end date, left out so that no budget runs over when it
+# ends.
 [higgsfield-plan."seedance_2_6/720p"]
-video_seconds = "0.343"
+video_seconds = "0.392"
 
 [higgsfield-plan."seedance_2_6/1080p"]
-video_seconds = "0.784"
+video_seconds = "0.882"
 
 [higgsfield-plan."seedance_2_6_flash/720p"]
-video_seconds = "0.0735"
+video_seconds = "0.147"
 
 [higgsfield-plan."seedance_2_6_flash/1080p"]
-video_seconds = "0.147"
+video_seconds = "0.294"
 
 [higgsfield-plan."happy_wan/1080p"]
 video_seconds = "0.196"

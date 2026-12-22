@@ -2312,17 +2312,13 @@ pub(crate) mod tests {
             (Provider::BytePlus, "seedance-2-6-flash/1080p", "0.2041"),
             (Provider::BytePlus, "seedance-2-6/720p", "0.2527"),
             (Provider::BytePlus, "seedance-2-6/1080p", "0.6221"),
-            (Provider::HiggsfieldPlan, "seedance_2_6/720p", "0.343"),
-            (Provider::HiggsfieldPlan, "seedance_2_6/1080p", "0.784"),
-            (
-                Provider::HiggsfieldPlan,
-                "seedance_2_6_flash/720p",
-                "0.0735",
-            ),
+            (Provider::HiggsfieldPlan, "seedance_2_6/720p", "0.392"),
+            (Provider::HiggsfieldPlan, "seedance_2_6/1080p", "0.882"),
+            (Provider::HiggsfieldPlan, "seedance_2_6_flash/720p", "0.147"),
             (
                 Provider::HiggsfieldPlan,
                 "seedance_2_6_flash/1080p",
-                "0.147",
+                "0.294",
             ),
         ] {
             assert_eq!(
