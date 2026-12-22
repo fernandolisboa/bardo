@@ -128,31 +128,46 @@ impl Monitor for After {
     }
 }
 
-const SOON: Duration = Duration::from_millis(1_500);
-
-/// Whether a page made of `body` reaches a listener on this computer, in a
-/// tab behind `guards` of a browser that has or lacks a network.
-fn gets_out(browser: &Browser, way: &str, guards: Guards) -> Option<String> {
+/// What each way out reaches of a listener of its own on this computer, in
+/// tabs behind `guards`: its name, and what came or nothing.
+fn ways_out(browser: &Browser, guards: Guards) -> Vec<(&'static str, Option<String>)> {
     let stop = Stop::new(false);
-    let listener = Listener::open().unwrap();
-    let way = way.replace("AT", &listener.address());
-    // As a page is filmed, but for the reading.
-    let html = Page::unread("", &way).text();
-    let tab = browser.wire().tab(Duration::from_secs(20), &stop).unwrap();
-    film::send(&tab, &html, guards, Duration::from_secs(20), &stop).unwrap();
-    let knock = listener.knocked(SOON, &stop);
-    tab.close();
-    knock
+    let patience = Duration::from_secs(20);
+    let open: Vec<_> = hostile::WAYS
+        .iter()
+        .map(|(name, way)| {
+            let listener = Listener::open().unwrap();
+            let way = way.replace("AT", &listener.address());
+            // As a page is filmed, but for the reading.
+            let html = Page::unread("", &way).text();
+            let tab = browser.wire().tab(patience, &stop).unwrap();
+            film::send(&tab, &html, guards, patience, &stop).unwrap();
+            (name, listener, tab)
+        })
+        .collect();
+    std::thread::sleep(Duration::from_secs(3));
+    open.into_iter()
+        .map(|(name, listener, tab)| {
+            // Each page was opened, or its silence would show nothing.
+            assert!(!tab.crashed(), "{name}");
+            let knock = listener.knocked(Duration::from_millis(100), &stop);
+            tab.close();
+            (*name, knock)
+        })
+        .collect()
+}
+
+fn assert_none_out(browser: &Browser, guards: Guards) {
+    for (name, knock) in ways_out(browser, guards) {
+        assert_eq!(knock, None, "{name}");
+    }
 }
 
 #[test]
 fn no_way_out_works_with_the_reading_bypassed() {
     let run = Run::new();
     let browser = run.browser();
-    for (name, way) in hostile::WAYS {
-        let out = gets_out(&browser, way, Guards::ALL);
-        assert_eq!(out, None, "{name}");
-    }
+    assert_none_out(&browser, Guards::ALL);
     drop(browser);
     run.assert_nothing_left();
 }
@@ -160,30 +175,66 @@ fn no_way_out_works_with_the_reading_bypassed() {
 #[test]
 fn a_browser_with_no_network_holds_every_way_by_itself() {
     let run = Run::new();
-    let browser = run.browser();
-    for (name, way) in hostile::WAYS {
-        let out = gets_out(&browser, way, Guards::NONE);
-        assert_eq!(out, None, "{name}");
-    }
+    assert_none_out(&run.browser(), Guards::NONE);
 }
 
 /// The ways are real: with no guard at all each one knocks. Otherwise the
-/// tests above would show nothing.
+/// tests above would show nothing. And the guards of a tab hold alone what
+/// they are there for, in a browser that has a network.
 #[test]
 fn every_way_out_works_in_a_browser_with_no_guard() {
     let run = Run::new();
     let (patience, stop) = (Patience::default().first_start, Stop::new(false));
     let browser = Browser::with_network(&run.program, &run.profiles(), patience, &stop).unwrap();
-    let held: Vec<&str> = hostile::WAYS
-        .iter()
-        .filter(|(_, way)| gets_out(&browser, way, Guards::NONE).is_none())
-        .map(|(name, _)| *name)
+    let silent: Vec<&str> = ways_out(&browser, Guards::NONE)
+        .into_iter()
+        .filter(|(_, knock)| knock.is_none())
+        .map(|(name, _)| name)
         .collect();
-    assert!(held.is_empty(), "never knock: {held:?}");
-    // The guards of a tab, in the browser that has a network.
-    for (name, way) in hostile::WAYS {
-        println!("{name}: {:?}", gets_out(&browser, way, Guards::ALL));
-    }
+    assert!(silent.is_empty(), "never knock: {silent:?}");
+    // Each guard of a tab alone, held to what it is there for: only the
+    // browser's own lack of a network holds every way.
+    let one = |guards: Guards, held: &dyn Fn(&str) -> bool| {
+        for (name, knock) in ways_out(&browser, guards) {
+            assert!(knock.is_none() || !held(name), "{name} with {guards:?}");
+        }
+    };
+    let none = Guards::NONE;
+    one(
+        Guards {
+            intercept: true,
+            ..none
+        },
+        // A browser connects ahead of a page it is sent to, a frame or a
+        // hint before it asks for anything that could be stopped.
+        &|name| {
+            ![
+                "preconnect",
+                "frame",
+                "refresh to another page",
+                "script: another page",
+                "script: WebSocket",
+            ]
+            .contains(&name)
+        },
+    );
+    one(
+        Guards {
+            policy: true,
+            ..none
+        },
+        &|name| {
+            name.starts_with("script")
+                || ["picture", "font", "video", "style sheet"].contains(&name)
+        },
+    );
+    one(
+        Guards {
+            no_scripts: true,
+            ..none
+        },
+        &|name| name.starts_with("script"),
+    );
 }
 
 /// Asks for the screen, the camera and the like as a page would after a
