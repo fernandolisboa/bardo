@@ -98,7 +98,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **An open menu is never covered, and one question fits every paid step**
   (#748): the ⋯ button's tooltip was drawn over the first row of its own
   menu; it now stays away while the menu is open, and so do the ones of
-  the video switcher and of the menus of tabs and views. Past a budget or
+  the video switcher, of the menus of tabs and views and of where a
+  scene's chat shows. Past a budget or
   a video's cap, or without a known price, Bardo asks **Continue anyway?**
   in place of *Generate anyway?*, since what waits may be a reading, a
   check or a post.

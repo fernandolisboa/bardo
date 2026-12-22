@@ -345,13 +345,7 @@ impl IconButton {
         self,
         build: impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static,
     ) -> MenuButton {
-        MenuButton {
-            button: self.button,
-            id: self.id,
-            name: self.name,
-            anchor: Anchor::TopLeft,
-            build: Box::new(build),
-        }
+        menu_button(self.button, self.id, self.name, build)
     }
 
     /// The button changed by `change`.
@@ -374,7 +368,26 @@ impl RenderOnce for IconButton {
 /// What makes a menu's rows when it opens.
 type BuildMenu = Box<dyn Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu>;
 
-/// What [`IconButton::opening`] builds: the button, its menu and the box
+/// `button` as the trigger of the menu `build` makes, with a tooltip
+/// saying `tip`: for a button that shows its own label. `id` is the
+/// button's. One that shows an icon alone goes through
+/// [`IconButton::opening`].
+pub fn menu_button(
+    button: Button,
+    id: impl Into<ElementId>,
+    tip: impl Into<SharedString>,
+    build: impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static,
+) -> MenuButton {
+    MenuButton {
+        button,
+        id: id.into(),
+        tip: tip.into(),
+        anchor: Anchor::TopLeft,
+        build: Box::new(build),
+    }
+}
+
+/// What [`menu_button`] builds: the button, its menu and the box
 /// that shows its tooltip while the menu is closed. A tooltip is drawn
 /// over everything, so over an open menu it would cover its first rows
 /// (#748).
@@ -382,7 +395,7 @@ type BuildMenu = Box<dyn Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> 
 pub struct MenuButton {
     button: Button,
     id: ElementId,
-    name: SharedString,
+    tip: SharedString,
     anchor: Anchor,
     build: BuildMenu,
 }
@@ -413,7 +426,7 @@ impl RenderOnce for MenuButton {
             .id((self.id, "tip"))
             .flex_none()
             .child(menu)
-            .when(!is_open, |boxed| boxed.tooltip(tip(self.name)))
+            .when(!is_open, |boxed| boxed.tooltip(tip(self.tip)))
     }
 }
 

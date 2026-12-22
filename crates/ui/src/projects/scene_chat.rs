@@ -25,7 +25,6 @@ use bardo_app::{
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::input::TextareaState;
-use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -932,27 +931,29 @@ impl ProjectsScreen {
             .into_iter()
             .map(|placement| (placement, tr(bardo, Text::ChatPlacementName(placement))))
             .collect();
-        kit::button(
-            ("scene-chat-placement", index),
-            tr(bardo, Text::ChatPlacementName(self.chat_shown(cx))),
-            kit::Rank::Quiet,
+        let id = ("scene-chat-placement", index);
+        let shown = tr(bardo, Text::ChatPlacementName(self.chat_shown(cx)));
+        let button = kit::button(id, shown, kit::Rank::Quiet);
+        kit::menu_button(
+            button,
+            id,
+            tr(bardo, Text::SceneChatPlacement),
+            move |menu, _, _| {
+                names.iter().fold(menu, |menu, (placement, name)| {
+                    let placement = *placement;
+                    let screen = screen.clone();
+                    menu.item(
+                        kit::menu_item(name.clone())
+                            .checked(placement == chosen)
+                            .on_click(move |_, _, cx| {
+                                let _ = screen.update(cx, |this, cx| {
+                                    this.place_scene_chat(placement, cx);
+                                });
+                            }),
+                    )
+                })
+            },
         )
-        .dropdown_menu(move |menu, _, _| {
-            names.iter().fold(menu, |menu, (placement, name)| {
-                let placement = *placement;
-                let screen = screen.clone();
-                menu.item(
-                    kit::menu_item(name.clone())
-                        .checked(placement == chosen)
-                        .on_click(move |_, _, cx| {
-                            let _ = screen.update(cx, |this, cx| {
-                                this.place_scene_chat(placement, cx);
-                            });
-                        }),
-                )
-            })
-        })
-        .tip(tr(bardo, Text::SceneChatPlacement))
         .into_any_element()
     }
 

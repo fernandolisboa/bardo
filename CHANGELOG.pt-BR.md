@@ -101,7 +101,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Um menu aberto nunca fica coberto, e uma pergunta serve para todo
   passo pago** (#748): a dica do botão ⋯ aparecia por cima da primeira
   linha do próprio menu; agora ela some enquanto o menu está aberto, e o
-  mesmo vale para a troca de vídeo e os menus de abas e de visualização.
+  mesmo vale para a troca de vídeo, os menus de abas e de visualização e
+  o de onde o chat de uma cena aparece.
   Acima de um orçamento ou do teto de um vídeo, ou sem preço conhecido, o
   Bardo pergunta **Continuar mesmo assim?** em vez de *Gerar mesmo
   assim?*, porque o que espera pode ser uma leitura, uma checagem ou um
