@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><style>
+body{margin:0;width:1920px;height:1080px;background:linear-gradient(var(--ground),var(--ground2))}
+svg{position:absolute;inset:0}
+.pis{animation:d1 1.1s ease-in-out both,u1 1.1s ease-in-out forwards,d2 .5s cubic-bezier(.2,.8,.3,1) forwards;animation-delay:var(--w2),var(--w7),var(--w13)}
+@keyframes d1{from{transform:translateY(0)}to{transform:translateY(180px)}}
+@keyframes u1{from{transform:translateY(180px)}to{transform:translateY(0)}}
+@keyframes d2{from{transform:translateY(0)}to{transform:translateY(180px)}}
+.gas{transform-origin:0 140px;animation:g1 1.1s ease-in-out both,g2 1.1s ease-in-out forwards,g3 .5s cubic-bezier(.2,.8,.3,1) forwards;animation-delay:var(--w2),var(--w7),var(--w13)}
+@keyframes g1{from{transform:scaleY(.2);fill:#5eb8ff}to{transform:scaleY(1);fill:#5eb8ff}}
+@keyframes g2{from{transform:scaleY(1);fill:#5eb8ff}to{transform:scaleY(.2);fill:#ffb15e}}
+@keyframes g3{from{transform:scaleY(.2);fill:#ffd05e}to{transform:scaleY(1);fill:#ff6a3d}}
+.valve{animation:v 1.1s ease-in-out both;animation-delay:var(--w2)}
+@keyframes v{0%,100%{transform:none}20%,80%{transform:translateY(26px)}}
+.spark{animation:s .5s both;animation-delay:var(--w12)}
+@keyframes s{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+.l{font-family:Poppins;font-weight:700;font-size:56px;fill:var(--ink);animation:in .4s both}
+@keyframes in{from{opacity:0;transform:translateX(-24px)}}
+</style></head><body><svg viewBox="0 0 1920 1080" width="1920" height="1080">
+<rect class="gas" x="420" y="140" width="320" height="225" fill="#5eb8ff"/>
+<path d="M400 120V640M760 120V640" stroke="var(--muted)" stroke-width="28"/><path d="M386 126H470M560 126H774" stroke="var(--muted)" stroke-width="28"/>
+<g class="valve"><path d="M515 60V130" stroke="var(--ink)" stroke-width="12"/><path d="M465 130H565L545 112H485Z" fill="var(--ink)"/></g>
+<path d="M660 60V150" stroke="var(--ink)" stroke-width="18"/>
+<path class="spark" d="M660 150l-24 30 20 0-14 34 44-44-22 0 14-20z" fill="#ffe066"/>
+<g class="pis"><rect x="418" y="185" width="324" height="130" rx="12" fill="var(--ink)"/><path d="M418 215H742M418 240H742" stroke="var(--muted)" stroke-width="8"/><path d="M580 270V620" stroke="var(--muted)" stroke-width="40" stroke-linecap="round"/><circle cx="580" cy="265" r="22" fill="var(--ground)"/></g>
+<text class="l" x="960" y="220" style="animation-delay:var(--w2)">1. Puxa o ar</text>
+<text class="l" x="960" y="340" style="animation-delay:var(--w7)">2. Comprime</text>
+<text class="l" x="960" y="460" style="animation-delay:var(--w11);fill:var(--accent)">3. Explode e empurra</text>
+</svg></body></html>

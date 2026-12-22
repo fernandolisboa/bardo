@@ -1,0 +1,322 @@
+[
+ {
+  "id": "01-tides",
+  "shape": "vertical",
+  "language": "pt-BR",
+  "seconds": 5,
+  "graphics": "night",
+  "colours": {
+   "ground": "#0e1424",
+   "ground2": "#1b2640",
+   "ink": "#f4f1ea",
+   "accent": "#f2b134",
+   "muted": "#9aa3b5"
+  },
+  "narration": "A Lua puxa o oceano e cria duas marés ao mesmo tempo: uma de cada lado da Terra.",
+  "brief": "The Earth with its ocean stretched into two bulges, the Moon to one side."
+ },
+ {
+  "id": "02-iceberg",
+  "shape": "landscape",
+  "language": "en-US",
+  "seconds": 5,
+  "graphics": "slate",
+  "colours": {
+   "ground": "#1e2733",
+   "ground2": "#2b3747",
+   "ink": "#eef2f6",
+   "accent": "#5eb8ff",
+   "muted": "#9aa8b8"
+  },
+  "narration": "The price you see is the tip. Below the water sit fees, insurance and interest.",
+  "brief": "An iceberg: the price above the waterline, three hidden costs below it."
+ },
+ {
+  "id": "03-decision",
+  "shape": "landscape",
+  "language": "en-US",
+  "seconds": 5,
+  "graphics": "paper",
+  "colours": {
+   "ground": "#f6f3ec",
+   "ground2": "#f6f3ec",
+   "ink": "#161616",
+   "accent": "#c82f2f",
+   "muted": "#5c5a55"
+  },
+  "narration": "Is it urgent? Do it now. If not, is it important? Schedule it, or let it go.",
+  "brief": "A decision tree that grows with the questions."
+ },
+ {
+  "id": "04-coffee",
+  "shape": "vertical",
+  "language": "en-US",
+  "seconds": 5,
+  "graphics": "sand",
+  "colours": {
+   "ground": "#efe6d6",
+   "ground2": "#efe6d6",
+   "ink": "#1f2a2e",
+   "accent": "#0f6e75",
+   "muted": "#5f6666"
+  },
+  "narration": "Of a four dollar coffee, the beans cost thirty cents. Rent and wages take most of it.",
+  "brief": "A cup filled in layers, each layer a share of the price."
+ },
+ {
+  "id": "05-scam-chat",
+  "shape": "vertical",
+  "language": "pt-BR",
+  "seconds": 5,
+  "graphics": "dusk",
+  "colours": {
+   "ground": "#2a142e",
+   "ground2": "#451f45",
+   "ink": "#fbeee8",
+   "accent": "#ff7a5c",
+   "muted": "#c4a7bf"
+  },
+  "narration": "Primeiro ele manda um oi. Depois diz que trocou de número. Aí pede um Pix.",
+  "brief": "A phone chat whose messages arrive one by one, the last one marked as the scam."
+ },
+ {
+  "id": "06-streak",
+  "shape": "vertical",
+  "language": "en-US",
+  "seconds": 5,
+  "graphics": "forest",
+  "colours": {
+   "ground": "#10261c",
+   "ground2": "#10261c",
+   "ink": "#f3efdf",
+   "accent": "#f0a23b",
+   "muted": "#9db3a4"
+  },
+  "narration": "She wrote one page a day. By June, the missed days were the rare ones.",
+  "brief": "A calendar grid filling day by day, denser each month."
+ },
+ {
+  "id": "07-silk-road",
+  "shape": "landscape",
+  "language": "en-US",
+  "seconds": 5,
+  "graphics": "sand",
+  "colours": {
+   "ground": "#efe6d6",
+   "ground2": "#efe6d6",
+   "ink": "#1f2a2e",
+   "accent": "#0f6e75",
+   "muted": "#5f6666"
+  },
+  "narration": "Silk left Xi'an by camel, crossed the desert to Samarkand, and reached Rome a year later.",
+  "brief": "A drawn map with the route travelling from east to west."
+ },
+ {
+  "id": "08-interest",
+  "shape": "landscape",
+  "language": "pt-BR",
+  "seconds": 5,
+  "graphics": "night",
+  "colours": {
+   "ground": "#0e1424",
+   "ground2": "#1b2640",
+   "ink": "#f4f1ea",
+   "accent": "#f2b134",
+   "muted": "#9aa3b5"
+  },
+  "narration": "No começo os dois parecem iguais. Depois de vinte anos, os juros compostos disparam.",
+  "brief": "Two lines on one chart, straight and curved, parting after year twenty."
+ },
+ {
+  "id": "09-earth-layers",
+  "shape": "vertical",
+  "language": "pt-BR",
+  "seconds": 5,
+  "graphics": "dusk",
+  "colours": {
+   "ground": "#2a142e",
+   "ground2": "#451f45",
+   "ink": "#fbeee8",
+   "accent": "#ff7a5c",
+   "muted": "#c4a7bf"
+  },
+  "narration": "Debaixo da crosta vem o manto, depois o núcleo líquido e, no centro, ferro sólido.",
+  "brief": "A cut through the Earth, its layers named from the outside in."
+ },
+ {
+  "id": "10-ocean-depth",
+  "shape": "vertical",
+  "language": "en-US",
+  "seconds": 5,
+  "graphics": "night",
+  "colours": {
+   "ground": "#0e1424",
+   "ground2": "#1b2640",
+   "ink": "#f4f1ea",
+   "accent": "#f2b134",
+   "muted": "#9aa3b5"
+  },
+  "narration": "Sunlight fades at two hundred meters. The Titanic lies at almost four thousand.",
+  "brief": "A dive: the frame sinks past depth marks to a wreck on the bottom."
+ },
+ {
+  "id": "11-terminal",
+  "shape": "landscape",
+  "language": "en-US",
+  "seconds": 5,
+  "graphics": "terminal",
+  "colours": {
+   "ground": "#121413",
+   "ground2": "#121413",
+   "ink": "#e8f0ea",
+   "accent": "#3ddc84",
+   "muted": "#8c9991"
+  },
+  "narration": "One wrong command erased the server. The backup had failed for six months.",
+  "brief": "A terminal in which a command is typed and its result appears."
+ },
+ {
+  "id": "12-venn",
+  "shape": "landscape",
+  "language": "en-US",
+  "seconds": 5,
+  "graphics": "signal",
+  "colours": {
+   "ground": "#0a0a0a",
+   "ground2": "#0a0a0a",
+   "ink": "#ffffff",
+   "accent": "#ffd600",
+   "muted": "#9e9e9e"
+  },
+  "narration": "Good work sits where what you love, what you do well and what pays overlap.",
+  "brief": "Three circles sliding together, their common part lit."
+ },
+ {
+  "id": "13-cosmic-year",
+  "shape": "landscape",
+  "language": "pt-BR",
+  "seconds": 5,
+  "graphics": "night",
+  "colours": {
+   "ground": "#0e1424",
+   "ground2": "#1b2640",
+   "ink": "#f4f1ea",
+   "accent": "#f2b134",
+   "muted": "#9aa3b5"
+  },
+  "narration": "Se a história do universo coubesse em um ano, nós chegaríamos no último minuto de dezembro.",
+  "brief": "A year as a strip of twelve months, zooming into its last sliver."
+ },
+ {
+  "id": "14-password",
+  "shape": "vertical",
+  "language": "en-US",
+  "seconds": 5,
+  "graphics": "terminal",
+  "colours": {
+   "ground": "#121413",
+   "ground2": "#121413",
+   "ink": "#e8f0ea",
+   "accent": "#3ddc84",
+   "muted": "#8c9991"
+  },
+  "narration": "Six letters fall in seconds. Twelve letters would take three centuries.",
+  "brief": "Two padlocks: one springs open, the other holds while a counter runs."
+ },
+ {
+  "id": "15-piston",
+  "shape": "landscape",
+  "language": "pt-BR",
+  "seconds": 5,
+  "graphics": "slate",
+  "colours": {
+   "ground": "#1e2733",
+   "ground2": "#2b3747",
+   "ink": "#eef2f6",
+   "accent": "#5eb8ff",
+   "muted": "#9aa8b8"
+  },
+  "narration": "O pistão desce e puxa o ar, sobe e comprime, e a faísca empurra tudo para baixo.",
+  "brief": "An engine cylinder through three strokes, valve, spark and crank moving together."
+ },
+ {
+  "id": "16-family-tree",
+  "shape": "landscape",
+  "language": "en-US",
+  "seconds": 5,
+  "graphics": "paper",
+  "colours": {
+   "ground": "#f6f3ec",
+   "ground2": "#f6f3ec",
+   "ink": "#161616",
+   "accent": "#c82f2f",
+   "muted": "#5c5a55"
+  },
+  "narration": "Philip married his own niece, and their son Charles was the last of the line.",
+  "brief": "A family tree in which an uncle and his niece join into one branch."
+ },
+ {
+  "id": "17-newspaper",
+  "shape": "vertical",
+  "language": "pt-BR",
+  "seconds": 5,
+  "graphics": "paper",
+  "colours": {
+   "ground": "#f6f3ec",
+   "ground2": "#f6f3ec",
+   "ink": "#161616",
+   "accent": "#c82f2f",
+   "muted": "#5c5a55"
+  },
+  "narration": "O jornal deu a notícia na página doze, em uma nota de três linhas.",
+  "brief": "A newspaper page; the tiny note is found, marked and enlarged."
+ },
+ {
+  "id": "18-sickle-cell",
+  "shape": "vertical",
+  "language": "en-US",
+  "seconds": 5,
+  "graphics": "forest",
+  "colours": {
+   "ground": "#10261c",
+   "ground2": "#10261c",
+   "ink": "#f3efdf",
+   "accent": "#f0a23b",
+   "muted": "#9db3a4"
+  },
+  "narration": "One letter changes in three billion, and the blood cell bends like a sickle.",
+  "brief": "A row of DNA letters, one swapped; below, a round cell bending into a sickle."
+ },
+ {
+  "id": "19-chess-fork",
+  "shape": "landscape",
+  "language": "pt-BR",
+  "seconds": 5,
+  "graphics": "sand",
+  "colours": {
+   "ground": "#efe6d6",
+   "ground2": "#efe6d6",
+   "ink": "#1f2a2e",
+   "accent": "#0f6e75",
+   "muted": "#5f6666"
+  },
+  "narration": "O cavalo pula e ataca o rei e a dama ao mesmo tempo. A dama vai cair.",
+  "brief": "A corner of a chessboard; the knight jumps and its two attacks light up."
+ },
+ {
+  "id": "20-noise",
+  "shape": "landscape",
+  "language": "en-US",
+  "seconds": 5,
+  "graphics": "signal",
+  "colours": {
+   "ground": "#0a0a0a",
+   "ground2": "#0a0a0a",
+   "ink": "#ffffff",
+   "accent": "#ffd600",
+   "muted": "#9e9e9e"
+  },
+  "narration": "The headphones hear the noise, play its mirror image, and the two cancel out.",
+  "brief": "A wave, its mirror image, and the flat line they add up to."
+ }
+]

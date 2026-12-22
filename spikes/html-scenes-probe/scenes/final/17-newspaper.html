@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><style>
+body{margin:0;width:1080px;height:1920px;background:#d8d2c4;position:relative;overflow:hidden}
+.pg{position:absolute;left:90px;top:190px;width:800px;height:1120px;background:#fbf8f0;box-shadow:0 20px 60px #0004;transform-origin:640px 760px;animation:drop .6s cubic-bezier(.2,.8,.2,1) both,zoom 1s cubic-bezier(.5,0,.2,1) forwards;animation-delay:0s,var(--w8)}
+@keyframes drop{from{opacity:0;transform:translateY(-200px) rotate(-8deg)}to{transform:rotate(-2deg)}}
+@keyframes zoom{from{transform:rotate(-2deg)}to{transform:rotate(0) translate(-220px,-120px) scale(2)}}
+.h{position:absolute;left:40px;right:40px;top:30px;border-bottom:6px double var(--ink);font:400 76px/1.3 Anton;color:var(--ink)}
+.no{position:absolute;right:40px;top:50px;font:700 40px Poppins;color:var(--accent);animation:f .3s both;animation-delay:var(--w6)}
+@keyframes f{from{opacity:0}}
+.b{position:absolute;background:repeating-linear-gradient(var(--muted) 0 8px,transparent 8px 22px);opacity:.45}
+.im{position:absolute;background:#bdb6a6}
+.note{position:absolute;left:560px;top:720px;width:200px;font:600 22px/1.3 Barlow;color:var(--ink);padding:6px}
+.mk{position:absolute;left:556px;top:716px;width:208px;height:100px;background:#ffd600;mix-blend-mode:multiply;transform-origin:left;animation:mk .5s ease-out both;animation-delay:var(--w10)}
+@keyframes mk{from{transform:scaleX(0)}}
+</style></head><body><div class="pg"><div class="h">O DIÁRIO</div><div class="no">p. 12</div>
+<div class="im" style="left:40px;top:180px;width:480px;height:300px"></div>
+<div class="b" style="left:560px;top:180px;width:200px;height:500px"></div>
+<div class="b" style="left:40px;top:510px;width:225px;height:560px"></div><div class="b" style="left:295px;top:510px;width:225px;height:560px"></div>
+<div class="mk"></div><div class="note">Fábrica fecha e deixa 400 sem trabalho na cidade.</div>
+<div class="b" style="left:560px;top:850px;width:200px;height:220px"></div></div></body></html>
