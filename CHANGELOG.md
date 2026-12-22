@@ -107,6 +107,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   **Speed**, so both are off in the narrator form. **Multilingual v2** stays the
   default. Words in square brackets are read, never acted out, and the
   captions show the script as you wrote it.
+- **Seedance 2.6 and 2.6 Flash for scene clips** (#730): both at 720p and
+  1080p, for clips of 4 to 30 seconds, straight from BytePlus ModelArk
+  and on the Higgsfield plan. They take the scene's references, and on
+  the plan its motion guide too. **2.6 Flash** makes 1080p for about a
+  third of what Seedance 2.5 costs on ModelArk, and 720p for two thirds
+  of 2.5 Flash. Neither makes drafts: Seedance 2.5 stays for those, and
+  every model you already chose stays as it is. Higgsfield's API does
+  not offer them yet.
 
 ### Appearance
 

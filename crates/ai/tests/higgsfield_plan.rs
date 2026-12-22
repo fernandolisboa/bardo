@@ -91,7 +91,7 @@ fn the_catalog_starts_with_kling_3_standard_and_names_the_plan() {
         models[0].durations,
         ClipDurations::Range { min: 3, max: 15 }
     );
-    assert_eq!(models.len(), 9);
+    assert_eq!(models.len(), 13);
     assert!(
         models
             .iter()
@@ -659,6 +659,10 @@ fn every_plan_model_but_kling_2_6_ends_on_a_given_frame() {
             ("kling2_6".to_owned(), false),
             ("seedance_2_0/1080p".to_owned(), true),
             ("seedance_2_5/1080p".to_owned(), true),
+            ("seedance_2_6/720p".to_owned(), true),
+            ("seedance_2_6/1080p".to_owned(), true),
+            ("seedance_2_6_flash/720p".to_owned(), true),
+            ("seedance_2_6_flash/1080p".to_owned(), true),
             ("seedance_2_0_mini/720p".to_owned(), true),
             ("happy_wan/1080p".to_owned(), true),
             ("wan2_7/1080p".to_owned(), true),
@@ -922,6 +926,10 @@ fn only_the_models_that_document_references_take_them_within_their_limits() {
         })
     };
     assert_eq!(of("seedance_2_5/1080p"), with_frames(30));
+    assert_eq!(of("seedance_2_6/720p"), with_frames(30));
+    assert_eq!(of("seedance_2_6/1080p"), with_frames(30));
+    assert_eq!(of("seedance_2_6_flash/720p"), with_frames(10));
+    assert_eq!(of("seedance_2_6_flash/1080p"), with_frames(10));
     assert_eq!(of("seedance_2_0/1080p"), with_frames(9));
     assert_eq!(of("seedance_2_0_mini/720p"), with_frames(9));
     assert_eq!(
@@ -982,6 +990,50 @@ fn references_follow_the_first_frame_as_image_references() {
         calls[1].1["requests"][0]["params"]["medias"][1]["value"],
         REF_A
     );
+}
+
+#[test]
+fn seedance_2_6_goes_with_its_frames_references_and_guide_at_its_resolution() {
+    let every = [
+        ("seedance_2_6/720p", "seedance_2_6", "720p"),
+        ("seedance_2_6/1080p", "seedance_2_6", "1080p"),
+        ("seedance_2_6_flash/720p", "seedance_2_6_flash", "720p"),
+        ("seedance_2_6_flash/1080p", "seedance_2_6_flash", "1080p"),
+    ];
+    for (id, model, resolution) in every {
+        let adapter = plan(&["submitted"]);
+        let request = ClipRequest {
+            last: bridge(id).last,
+            guide: Some(StagedVideo(GUIDE.into())),
+            seconds: 30,
+            ..with_references(id, &[REF_A])
+        };
+        adapter.submit(&key(), &request, "1").unwrap();
+        let params = tool_calls(&adapter)[0].1["requests"][0]["params"].clone();
+        assert_eq!(params["model"], model);
+        assert_eq!(params["mode"], "omni_reference", "{id}");
+        assert_eq!(params["resolution"], resolution, "{id}");
+        assert_eq!(params["duration"], 30, "{id}");
+        assert_eq!(params["generate_audio"], false, "{id}");
+        assert_eq!(params["use_unlim"], false, "{id}: credits only");
+        assert!(params.get("draft").is_none(), "{id}: no draft mode");
+        let roles: Vec<&str> = params["medias"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|media| media["role"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            roles,
+            [
+                "start_image",
+                "end_image",
+                "image_references",
+                "video_references"
+            ],
+            "{id}"
+        );
+    }
 }
 
 #[test]
@@ -1061,6 +1113,10 @@ fn the_seedance_and_happy_wan_models_take_a_motion_guide_as_a_reference_video() 
     let adapter = plan(&[]);
     for model in [
         "seedance_2_5/1080p",
+        "seedance_2_6/720p",
+        "seedance_2_6/1080p",
+        "seedance_2_6_flash/720p",
+        "seedance_2_6_flash/1080p",
         "seedance_2_0/1080p",
         "seedance_2_0_mini/720p",
         "happy_wan/1080p",

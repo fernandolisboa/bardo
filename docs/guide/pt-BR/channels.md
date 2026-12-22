@@ -96,7 +96,7 @@ Modelos que aceitam qualquer duração dentro de uma faixa não mudam: os clipes
 <a id="clip-drafts"></a>
 ## Rascunho primeiro
 
-**Clipes das cenas** escolhe como os clipes das cenas do canal são pagos. Com **Primeiro um rascunho em 480p**, uma cena cujo modelo de vídeo tem rascunho (Seedance 2.0 e 2.5 no plano da Higgsfield) recebe primeiro um rascunho barato em 480p, cerca de um quarto do preço em 1080p, e o final só depois que você aprova o rascunho. O final mantém esse rascunho: o Seedance 2.5 o finaliza, o do Seedance 2.0 passa por upscale; uma nova geração só acontece quando você pede **Em resolução final**. Modelos sem rascunho fazem os clipes como antes, e clipes já feitos ficam como estão ([Rascunhos e finais](clips.md#drafts)).
+**Clipes das cenas** escolhe como os clipes das cenas do canal são pagos. Com **Primeiro um rascunho em 480p**, uma cena cujo modelo de vídeo tem rascunho (Seedance 2.0 e 2.5 no plano da Higgsfield, 2.5 no BytePlus ModelArk) recebe primeiro um rascunho barato em 480p, cerca de um quarto do preço em 1080p, e o final só depois que você aprova o rascunho. O final mantém esse rascunho: o Seedance 2.5 o finaliza, o do Seedance 2.0 passa por upscale; uma nova geração só acontece quando você pede **Em resolução final**. Modelos sem rascunho fazem os clipes como antes, e clipes já feitos ficam como estão ([Rascunhos e finais](clips.md#drafts)).
 
 <a id="default-style"></a>
 ## Estilo padrão
