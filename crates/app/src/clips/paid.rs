@@ -431,7 +431,7 @@ impl Bardo {
     /// The requests other stopped jobs hold that ask for what the retry
     /// would send: it fetches those instead (#751). When the user had asked
     /// that job for new clips at their price, only what jobs started after
-    /// it hold: what was paid for before is what they chose not to fetch.
+    /// it hold: what earlier jobs hold is what they chose not to fetch.
     pub(super) fn paid_for_retry(&self, left: &RetryLeft) -> Vec<HeldRequest> {
         if left.orders.is_empty() {
             return Vec::new();
