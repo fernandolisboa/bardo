@@ -150,7 +150,15 @@ fn ways_out(browser: &Browser, guards: Guards) -> Vec<(&'static str, Option<Stri
         .map(|(name, listener, tab)| {
             // Each page was opened, or its silence would show nothing.
             assert!(!tab.crashed(), "{name}");
-            let knock = listener.knocked(Duration::from_millis(100), &stop);
+            // A browser may connect ahead and ask later: a request, where
+            // one came, says more than a bare connection.
+            let knocks: Vec<String> =
+                std::iter::from_fn(|| listener.knocked(Duration::from_millis(100), &stop))
+                    .collect();
+            let asked = knocks
+                .iter()
+                .find(|said| said.starts_with("GET") || said.starts_with("POST"));
+            let knock = asked.or(knocks.first()).cloned();
             tab.close();
             (*name, knock)
         })
@@ -192,11 +200,16 @@ fn every_way_out_works_in_a_browser_with_no_guard() {
         .map(|(name, _)| name)
         .collect();
     assert!(silent.is_empty(), "never knock: {silent:?}");
-    // Each guard of a tab alone, held to what it is there for: only the
-    // browser's own lack of a network holds every way.
+    // Each guard of a tab alone stops the requests it is there for. The
+    // browser may still connect ahead of one it then does not make, so only
+    // its own lack of a network holds every way.
     let one = |guards: Guards, held: &dyn Fn(&str) -> bool| {
         for (name, knock) in ways_out(&browser, guards) {
-            assert!(knock.is_none() || !held(name), "{name} with {guards:?}");
+            let asked = knock.filter(|said| said != "a connection");
+            assert!(
+                asked.is_none() || !held(name),
+                "{name} with {guards:?}: {asked:?}"
+            );
         }
     };
     let none = Guards::NONE;
@@ -205,18 +218,7 @@ fn every_way_out_works_in_a_browser_with_no_guard() {
             intercept: true,
             ..none
         },
-        // A browser connects ahead of a page it is sent to, a frame or a
-        // hint before it asks for anything that could be stopped.
-        &|name| {
-            ![
-                "preconnect",
-                "frame",
-                "refresh to another page",
-                "script: another page",
-                "script: WebSocket",
-            ]
-            .contains(&name)
-        },
+        &|name| name != "script: WebSocket",
     );
     one(
         Guards {
