@@ -61,14 +61,23 @@ def child(marks):
 
     say("screen colours", colours(GetDC(None)))
     say("windows", windows())
+    CreateDC = api(gdi, "CreateDCW", P, w.LPCWSTR, w.LPCWSTR, P, P)
+    for display in ("DISPLAY", "\\\\.\\DISPLAY1"):
+        dc = CreateDC(display, None, None, None)
+        say(f"screen as {display}", colours(dc) if dc else "refused")
     for mark in marks:
         window = P(int(mark))
         say("that window: dc", colours(GetDC(window)), "print", colours(GetDC(None), window))
-    station = api(user, "OpenWindowStationW", P, w.LPCWSTR, w.BOOL, w.DWORD)("WinSta0", False, 0x37F)
-    say("open WinSta0", bool(station), ctypes.get_last_error())
-    if station:
-        say("  use it", api(user, "SetProcessWindowStation", w.BOOL, P)(station))
-    for access in (0x1FF, 0x01, 0x41):
+    Station = api(user, "OpenWindowStationW", P, w.LPCWSTR, w.BOOL, w.DWORD)
+    given = {hex(bit): bool(Station("WinSta0", False, bit)) for bit in (1, 2, 4, 8, 0x10, 0x20, 0x40, 0x100, 0x200, 0x20000, 0x2000000)}
+    say("open WinSta0 with", [bit for bit, ok in given.items() if ok] or "nothing")
+    input_desktop = api(user, "OpenInputDesktop", P, w.DWORD, w.BOOL, w.DWORD)(0, False, 1)
+    say("open the input desktop", bool(input_desktop), ctypes.get_last_error())
+    for bit, ok in given.items():
+        if ok and api(user, "SetProcessWindowStation", w.BOOL, P)(Station("WinSta0", False, int(bit, 16))):
+            say("moved to WinSta0 with", bit)
+            break
+    for access in (0x01, 0x02, 0x04, 0x40, 0x80, 0x20000, 0x2000000):
         desktop = api(user, "OpenDesktopW", P, w.LPCWSTR, w.DWORD, w.BOOL, w.DWORD)("Default", 0, False, access)
         say(f"open Default with {access:#x}", bool(desktop), ctypes.get_last_error())
         if desktop:
@@ -143,6 +152,17 @@ def main():
     private = f"bardo{os.getpid()}"
     must(api(user, "CreateDesktopW", P, w.LPCWSTR, P, P, w.DWORD, w.DWORD, P)(private, None, None, 0, 0x10000000, ctypes.byref(security)))
 
+    # A window station of its own, with one desktop.
+    before = api(user, "GetProcessWindowStation", P)()
+    station = must(api(user, "CreateWindowStationW", P, w.LPCWSTR, w.DWORD, w.DWORD, P)(None, 0, 0x10000000, ctypes.byref(security)))
+    text2, used = ctypes.create_unicode_buffer(200), w.DWORD()
+    must(api(user, "GetUserObjectInformationW", w.BOOL, P, ctypes.c_int, P, w.DWORD, P)(station, 2, text2, 400, ctypes.byref(used)))
+    must(api(user, "SetProcessWindowStation", w.BOOL, P)(station))
+    must(user.CreateDesktopW("apart", None, None, 0, 0x10000000, ctypes.byref(security)))
+    must(user.SetProcessWindowStation(before))
+    apart = text2.value + "\\apart"
+    print("station", apart)
+
     marks = [str(user.FindWindowW("Progman", None))]
     print("Progman", marks)
     kernel.UpdateProcThreadAttribute.argtypes = [P, w.DWORD, ctypes.c_size_t, P, ctypes.c_size_t, P, P]
@@ -172,20 +192,15 @@ def main():
     build = [blender, "--background", "--factory-startup", "--offline-mode", "--python", str(seen)]
     drawn = [blender, "--background", "--factory-startup", "--python-expr", "import bpy; s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=1; s.render.resolution_x=64; s.render.resolution_y=36; bpy.ops.render.render(); print('  DREW', len(bpy.data.images))"]
     for less, desktop, names, blind, words in [
-        (True, "", [], False, [whoami]),
-        (True, private, [], False, [whoami]),
-        (True, private, some, False, [whoami]),
-        (True, private, many, False, [whoami]),
-        (True, "", some, False, ask),
-        (True, private, some, False, ask),
-        (True, private, many, False, ask),
-        (True, private, some, False, build),
-        (True, private, many, False, build),
-        (True, private, many, False, drawn),
-        (False, "", [], True, build),
+        (False, private, [], False, ask),
+        (False, apart, [], False, ask),
+        (True, apart, some, False, ask),
+        (False, apart, [], False, build),
+        (True, apart, some, False, build),
+        (False, apart, [], False, drawn),
     ]:
         limits = True
-        print(f"== lpac={less} desktop={'own' if desktop else 'Default'} capabilities={len(names)} no_win32k={blind} {os.path.basename(words[0])}", flush=True)
+        print(f"== lpac={less} desktop={desktop or 'Default'} capabilities={len(names)} no_win32k={blind} {os.path.basename(words[0])}", flush=True)
         entries = (SidAttributes * max(1, len(names)))(*[SidAttributes(capability(n), 4) for n in names])
         said = [(0x00020009, Capabilities(sid, ctypes.cast(entries, P) if names else None, len(names), 0))]
         if less:
