@@ -232,7 +232,7 @@ Every screen works in every interface style, all ten themes and the narrow windo
 - **Media**: pieces copied from short made samples in H.264, HEVC and VP9 with a keyframe far from the start, a variable frame rate and a sound track that starts late: picture and sound within one frame of the source. The gliding window and the blur on made pictures.
 - **AI**: recorded answers for speech to text with speakers and sounds, for proposals, for oEmbed of each host, for refusals.
 - **App**: from a source to three finished videos on fakes, one failing; resume in each step; a lost answer costs one part; nothing sent before the estimate is confirmed.
-- **Windows and real keys**: as checks on the regression pass's sessions.
+- **Windows and real keys**: `e2e/qa/slices/highlights.toml` holds the checks of every slice; a slice's pull request sets its line to `built = true`, corrects its checks to what it built and adds what is missing (`docs/spec/ai-qa.md`, *Checks that come with a slice*).
 
 ## Not in this feature
 
