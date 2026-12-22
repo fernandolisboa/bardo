@@ -341,14 +341,12 @@ fn ureq_transport_sends_headers_and_returns_error_statuses() {
 
 #[test]
 fn ureq_transport_reports_a_refused_connection_as_unreachable() {
-    let address = TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap();
+    // Port 1: the system never hands it out to another test's server, as
+    // it can a port asked for and given back.
     let transport = UreqTransport::without_proxy(Duration::from_secs(5));
     assert!(
         transport
-            .send(&HttpRequest::get(format!("http://{address}/")))
+            .send(&HttpRequest::get("http://127.0.0.1:1/"))
             .is_err()
     );
 }
