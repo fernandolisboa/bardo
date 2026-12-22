@@ -192,7 +192,7 @@ fn compare(a: &Path, b: &Path) -> anyhow::Result<()> {
         anyhow::ensure!(one.len() == two.len(), "{name}: sizes differ");
         let mut apart = 0_u32;
         let mut step = 0;
-        for (p, q) in one.chunks_exact(3).zip(two.chunks_exact(3)) {
+        for (p, q) in one.as_chunks::<3>().0.iter().zip(two.as_chunks::<3>().0) {
             let far = p.iter().zip(q).map(|(x, y)| x.abs_diff(*y)).max();
             let far = far.unwrap_or_default();
             step = step.max(far);

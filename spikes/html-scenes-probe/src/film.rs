@@ -131,7 +131,9 @@ pub fn pixels(png: &[u8]) -> anyhow::Result<(u32, u32, Vec<u8>)> {
     data.truncate(info.buffer_size());
     if info.color_type == png::ColorType::Rgba {
         data = data
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .flat_map(|p| [p[0], p[1], p[2]])
             .collect();
     }
