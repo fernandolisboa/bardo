@@ -1,6 +1,6 @@
 """The wall, on Windows: runs one Blender where it can do nothing but draw.
 
-python.exe -I wall.py <room> <apart: 0 or 1> <blender.exe> <its arguments>
+python.exe -I wall.py <room> <apart: 0 or 1> <GB of memory> <blender.exe> <its arguments>
 
 Bardo's own, run outside the wall with the Python that Blender brings, and with
 nothing of a model's in it. Windows has every part of this, but no crate gives
@@ -15,7 +15,9 @@ What Blender prints goes to this program's error output, untouched.
   after this program's; and no right to start another program, ever.
 - With `apart`, a window station of its own. From the user's desktop a
   container can photograph the screen; from another desktop beside it, it can
-  open the user's by its name; from another station, neither.
+  open the user's by its name; from another station, neither. Windows names
+  it after the user's session, so there can be one: a second run beside this
+  one is an error.
 - An environment of its own, and no handle but its log.
 
 Only `out` and `tmp` in the room can be written, and nothing else on the
@@ -31,11 +33,10 @@ import time
 from ctypes import wintypes as w
 
 Handle, Size, Text, Number = ctypes.c_void_p, ctypes.c_size_t, w.LPCWSTR, w.DWORD
-GENERIC_ALL = 0x10000000
+GENERIC_ALL, CREATE_ONLY = 0x10000000, 1
 HANDLE_LIST, CAPABILITIES, JOB_LIST, CHILD_PROCESS, EVERY_PACKAGE = 0x20002, 0x20009, 0x2000D, 0x2000E, 0x2000F
 EXTENDED_STARTUPINFO, UNICODE_ENVIRONMENT, NO_CONSOLE = 0x80000, 0x400, 0x8
 ACTIVE_PROCESS, JOB_MEMORY, DIE_ON_EXCEPTION, KILL_ON_CLOSE = 0x8, 0x200, 0x400, 0x2000
-MEMORY = 12 * 1024**3
 
 
 def shape(name, *fields):
@@ -98,7 +99,7 @@ def station(sid):
     security = ctypes.byref(Security(ctypes.sizeof(Security), descriptor, False))
     move_to = api("user32", "SetProcessWindowStation", w.BOOL, Handle)
     before = api("user32", "GetProcessWindowStation", Handle)()
-    made = api("user32", "CreateWindowStationW", Handle, Text, Number, Number, Handle)(None, 0, GENERIC_ALL, security)
+    made = api("user32", "CreateWindowStationW", Handle, Text, Number, Number, Handle)(None, CREATE_ONLY, GENERIC_ALL, security)
     name, used = ctypes.create_unicode_buffer(200), Number()
     api("user32", "GetUserObjectInformationW", w.BOOL, Handle, ctypes.c_int, Handle, Number, Handle)(
         made, 2, name, ctypes.sizeof(name), ctypes.byref(used)
@@ -109,16 +110,16 @@ def station(sid):
     return f"{name.value}\\bardo"
 
 
-def job():
+def job(memory):
     made = api("kernel32", "CreateJobObjectW", w.HANDLE, Handle, Text)(None, None)
-    limits = Limits(flags=ACTIVE_PROCESS | JOB_MEMORY | DIE_ON_EXCEPTION | KILL_ON_CLOSE, processes=1, job_memory=MEMORY)
+    limits = Limits(flags=ACTIVE_PROCESS | JOB_MEMORY | DIE_ON_EXCEPTION | KILL_ON_CLOSE, processes=1, job_memory=memory << 30)
     api("kernel32", "SetInformationJobObject", w.BOOL, w.HANDLE, ctypes.c_int, Handle, Number)(
         made, 9, ctypes.byref(limits), ctypes.sizeof(limits)
     )
     return made
 
 
-def run(sid, desktop, words, room):
+def run(sid, desktop, memory, words, room):
     log = api("kernel32", "GetStdHandle", w.HANDLE, Number)(-12 & 0xFFFFFFFF)
     api("kernel32", "SetHandleInformation", w.BOOL, w.HANDLE, Number, Number)(log, 1, 1)
     held = registry_read()
@@ -126,7 +127,7 @@ def run(sid, desktop, words, room):
         (CAPABILITIES, Capabilities(sid, ctypes.addressof(held), 1, 0)),
         (EVERY_PACKAGE, Number(1)),
         (CHILD_PROCESS, Number(1)),
-        (JOB_LIST, w.HANDLE(job())),
+        (JOB_LIST, w.HANDLE(job(memory))),
         (HANDLE_LIST, w.HANDLE(log)),
     ]
     size = Size()
@@ -158,15 +159,17 @@ def run(sid, desktop, words, room):
 
 
 def main():
-    room, apart, words = pathlib.Path(sys.argv[1]), sys.argv[2] == "1", sys.argv[3:]
+    room, apart, memory, words = pathlib.Path(sys.argv[1]), sys.argv[2] == "1", int(sys.argv[3]), sys.argv[4:]
+    # By its full path: a bare name is looked for in the current folder first.
+    icacls = os.path.join(os.environ["SystemRoot"], "System32", "icacls.exe")
     # A new one each time: what a run keeps in its container's own folder or
     # registry must not be there for the next.
     name = f"Bardo.BlenderProbe.{time.time_ns()}"
     sid, text = container(name)
     try:
         for folder, right in ((room, "RX"), (room / "out", "M"), (room / "tmp", "M")):
-            subprocess.run(["icacls", str(folder), "/grant", f"*{text}:(OI)(CI){right}"], check=True, stdout=subprocess.DEVNULL)
-        code = run(sid, station(text) if apart else None, words, room)
+            subprocess.run([icacls, str(folder), "/grant", f"*{text}:(OI)(CI){right}"], check=True, stdout=subprocess.DEVNULL)
+        code = run(sid, station(text) if apart else None, memory, words, room)
     finally:
         ctypes.OleDLL("userenv").DeleteAppContainerProfile(Text(name))
     print("RAN", hex(code), flush=True)

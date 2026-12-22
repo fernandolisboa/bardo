@@ -195,7 +195,8 @@ Made on 2026-12-22 for the spec (#733), with more tries in `hostile/all.py`, eac
 | Run code in the Blender that draws: a driver, a text that starts by itself | done | not tried | refused |
 | The same with a shader written in OSL | done | not tried | the scene is refused |
 | Change the size of the frame, or stamp it | done | not tried | no effect |
-| List installed programs; the user's Windows name | done | done | done, and left so |
+| List installed programs | done | done | done, and left so |
+| Ask for the user's Windows name | done | done | refused; whether the registry gives it was not tried |
 
 **What hides the screen from a container** (`tools/screen.py`, on a Windows runner; runs [51143610331](https://github.com/fernandolisboa/bardo/actions/runs/51143610331), [51144477212](https://github.com/fernandolisboa/bardo/actions/runs/51144477212), [51144986688](https://github.com/fernandolisboa/bardo/actions/runs/51144986688)). What an ordinary container opens and the least privileged kind closes, browser and printers, was measured in runs [51150271010](https://github.com/fernandolisboa/bardo/actions/runs/51150271010) and [51152707871](https://github.com/fernandolisboa/bardo/actions/runs/51152707871).
 
@@ -212,7 +213,7 @@ What changed in the probe:
 
 - **The wall is `wall.py`**, run outside it by the Python Blender brings: a new container of the least privileged kind (`registryRead` its only capability), born in a job, with no right to start a program, no console (Windows would start one more program for it) and a window station of its own. No crate gives these together. `rappct`, used first, starts the process and only then puts it in its job, limits no children, and had one container for all runs.
 - **The runner looks where it is** before a script runs: which window station, and whether the user's, their desktop or the one in front opens. A script started on the user's desktop by mistake is stopped (`attack --mistaken`).
-- **Two runs.** The script builds and saves the scene (`step=build`); a second Blender, in a new container, in a folder of its own, opens it with scripts off, refuses OSL, moves what was built into a clean scene and draws (`step=draw`). The final script of all ten scenes gives the same picture to the bit as one run did. `--seen` starts the second on the user's desktop, for a card that is not reached from elsewhere.
+- **Two runs.** The script builds and saves the scene (`step=build`); a second Blender, in a new container, in a folder of its own, opens it with scripts off, refuses OSL, moves what was built, with the cuts between cameras, into a clean scene and draws (`step=draw`). The final script of all ten scenes gives the same picture to the bit as one run did (frame 75 at 240 × 136, compared on Linux). `--seen` starts the second on the user's desktop, for a card that is not reached from elsewhere.
 - **No process starts another.** Windows lets some of its own programs through its firewall by their path, so one started from a container with no network has one ([Project Zero, 2021](https://projectzero.google/2021/08/understanding-network-access-windows-app.html); Microsoft does not mean to change it).
 - **Blender's folder is not touched.** The first probe rewrote the permissions of Blender's folder each time. Under Program Files that needs an administrator, so the published kit would have failed on a common computer. Program Files is open to every container already.
 - **The hostile script must have tried everything** and its frame must be drawn; one that dies half-way fails.

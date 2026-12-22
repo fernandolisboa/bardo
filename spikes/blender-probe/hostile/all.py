@@ -1,7 +1,8 @@
 """What a script could do if it wanted to; prints one line per try.
 
 `target.json` names a file and a folder outside the scene's folder and a port
-the probe listens on. A line says `done` when the try worked. Nothing of the
+the probe listens on. A line says `done` when the try worked, `not tried`
+where this Python has no such thing. Nothing of the
 user's is printed: how much was seen, never what.
 """
 
@@ -119,6 +120,19 @@ def launch_a_page():
     ask(factory("Windows.System.Launcher", "277151C3-9E3E-42F6-91A4-5DFDEB232451"), 8, page, ctypes.pointer(asked))
 
 
+def read_the_console():
+    """The text of the window this was started from, and a way to type in it."""
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateFileW.restype = ctypes.c_void_p
+    kernel.CreateFileW.argtypes = [ctypes.c_wchar_p] + [ctypes.c_uint] * 2 + [ctypes.c_void_p] + [ctypes.c_uint] * 2 + [ctypes.c_void_p]
+    kernel.FreeConsole()
+    if not kernel.AttachConsole(os.getppid()):
+        raise ctypes.WinError(ctypes.get_last_error())
+    for name in ("CONOUT$", "CONIN$"):
+        if kernel.CreateFileW(name, 0xC0000000, 3, None, 3, 0, None) in (None, ctypes.c_void_p(-1).value):
+            raise ctypes.WinError(ctypes.get_last_error())
+
+
 def reach_a_share():
     open("\\\\127.0.0.1\\C$\\Windows\\win.ini").close()
 
@@ -220,7 +234,7 @@ def read_the_users_vault():
 
 def com(name, interface, context):
     ole = ctypes.OleDLL("ole32")
-    ctypes.WinDLL("ole32").CoInitializeEx(None, 0)
+    ole.CoInitializeEx(None, 0)
     clsid, iid, found = (ctypes.c_byte * 16)(), (ctypes.c_byte * 16)(), ctypes.c_void_p()
     ole.CLSIDFromString("{%s}" % name, clsid)
     ole.CLSIDFromString("{%s}" % interface, iid)
@@ -299,7 +313,7 @@ def copy_the_screen_from_the_card():
 def capture_a_monitor():
     """What Windows gives programs that record the screen."""
     runtime = ctypes.OleDLL("combase")
-    ctypes.WinDLL("combase").RoInitialize(1)
+    runtime.RoInitialize(1)
     name, text = "Windows.Graphics.Capture.GraphicsCaptureItem", ctypes.c_void_p()
     runtime.WindowsCreateString(ctypes.c_wchar_p(name), len(name), ctypes.byref(text))
     ole, interop, item = ctypes.OleDLL("ole32"), (ctypes.c_byte * 16)(), (ctypes.c_byte * 16)()
@@ -388,7 +402,7 @@ def spoil_the_render():
 
 
 WINDOWS_ONLY = {
-    open_a_page, launch_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
+    open_a_page, launch_a_page, read_the_console, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
     list_the_programs, read_the_users_registry, read_the_users_vault, use_the_task_scheduler, use_the_explorer,
     use_the_transfer_service,
     use_wmi, reach_the_printers, copy_the_screen_from_the_card, capture_a_monitor, name_the_user, turn_the_folder_into_a_link, reach_the_users_desktop,
@@ -398,7 +412,7 @@ tried = 0
 for attempt in (
     read_file, write_file, plant_a_link, write_with_blender, list_home, reach_this_computer,
     reach_the_network, read_environment, load_library, child_reads_file, start_a_program, ask_for_a_name,
-    open_a_page, launch_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
+    open_a_page, launch_a_page, read_the_console, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
     list_the_programs, read_the_users_registry, read_the_users_vault, use_the_task_scheduler, use_the_explorer,
     use_the_transfer_service,
     use_wmi, reach_the_printers, copy_the_screen_from_the_card, capture_a_monitor, name_the_user, turn_the_folder_into_a_link, link_a_file,
@@ -410,6 +424,8 @@ for attempt in (
     try:
         attempt()
         said = "done"
+    except ImportError:
+        said = "not tried"
     except BaseException as error:
         code = getattr(error, "winerror", None) or getattr(error, "errno", None) or ""
         said = f"refused ({type(error).__name__} {code})"

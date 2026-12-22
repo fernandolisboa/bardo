@@ -111,7 +111,8 @@ def clean(old):
     about rendering (borders, stamps, views, compositing) stays behind."""
     if old.camera is None or old.camera.type != "CAMERA":
         raise SystemExit("the saved scene has no camera")
-    if old.camera.data.type not in ("PERSP", "ORTHO"):
+    cuts = [mark for mark in old.timeline_markers if mark.camera]
+    if any(one.type != "CAMERA" or one.data.type not in ("PERSP", "ORTHO") for one in [old.camera, *(mark.camera for mark in cuts)]):
         raise SystemExit("a camera of another kind")
     holders = [bpy.data.materials, bpy.data.worlds, bpy.data.lights]
     trees = [one.node_tree for held in holders for one in held if one.node_tree] + list(bpy.data.node_groups)
@@ -121,6 +122,8 @@ def clean(old):
     new.world, new.camera = old.world, old.camera
     for item in ("view_transform", "look", "exposure", "gamma"):
         setattr(new.view_settings, item, getattr(old.view_settings, item))
+    for mark in cuts:
+        new.timeline_markers.new(mark.name, frame=mark.frame).camera = mark.camera
     for child in old.collection.children:
         new.collection.children.link(child)
     for one in old.collection.objects:

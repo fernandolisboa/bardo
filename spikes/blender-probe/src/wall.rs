@@ -99,12 +99,14 @@ pub fn closed(exe: &Path, words: &[String], room: &Path, apart: bool) -> Result<
     use std::time::{Duration, Instant};
 
     const LOG_LIMIT: u64 = 1024 * 1024;
+    const MEMORY_GB: &str = "12";
 
     let home = exe.parent().context("Blender's folder")?;
     let mut keeper = Command::new(python(home)?)
         .args(["-I", "-c", include_str!("../wall.py")])
         .arg(room)
         .arg(if apart { "1" } else { "0" })
+        .arg(MEMORY_GB)
         .arg(exe)
         .args(words)
         .stdin(Stdio::null())

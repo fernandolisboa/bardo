@@ -16,10 +16,10 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, ExitCode};
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use serde_json::{Value, json};
 
 const RUNNER: &str = include_str!("../runner.py");
@@ -202,12 +202,25 @@ fn blender(
     Ok((second, logs, began.elapsed()))
 }
 
-/// Without the user's name, which is in every path of theirs: the report is
-/// made to be attached somewhere.
+/// Without the user's name and the name of their folder, which may be another:
+/// the report is made to be attached somewhere.
 fn nameless(log: &str) -> String {
+    let mut parts = log.split("Users");
+    let mut said = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        let folder = part.trim_start_matches(['\\', '/']);
+        let (bars, name) = part.split_at(part.len() - folder.len());
+        let rest = match name.find(['\\', '/', '"', '\'', '\n']) {
+            _ if bars.is_empty() => name,
+            Some(end) => &name[end..],
+            None => "",
+        };
+        let user = if bars.is_empty() { "" } else { "user" };
+        said.extend(["Users", bars, user, rest]);
+    }
     match std::env::var("USERNAME") {
-        Ok(name) if name.len() > 1 => log.replace(&name, "user"),
-        _ => log.to_owned(),
+        Ok(name) if name.len() > 1 => said.replace(&name, "user"),
+        _ => said,
     }
 }
 
@@ -412,7 +425,7 @@ fn attack(args: &Args) -> Result<()> {
     let failed: Vec<&str> = tries
         .iter()
         .copied()
-        .filter(|line| !line.ends_with(" done"))
+        .filter(|line| !line.ends_with(" done") && !line.ends_with(" not tried"))
         .collect();
     if cfg!(windows) && args.open && (!failed.is_empty() || !knocked || asked != [true; 2]) {
         bail!("does not work without the sandbox either: {failed:?}");
@@ -442,12 +455,21 @@ fn round(time: Duration) -> f64 {
     (time.as_secs_f64() * 100.0).round() / 100.0
 }
 
-fn main() -> Result<()> {
+fn main() -> ExitCode {
     let mut words = std::env::args().skip(1);
-    match words.next().as_deref() {
-        Some("draw") => draw(&Args::read(words)?),
-        Some("attack") => attack(&Args::read(words)?),
-        _ => bail!("use: blender-probe draw|attack --blender <exe> --work <dir> ..."),
+    let done = match words.next().as_deref() {
+        Some("draw") => Args::read(words).and_then(|args| draw(&args)),
+        Some("attack") => Args::read(words).and_then(|args| attack(&args)),
+        _ => Err(anyhow!(
+            "use: blender-probe draw|attack --blender <exe> --work <dir> ..."
+        )),
+    };
+    match done {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("Error: {}", nameless(&format!("{error:?}")));
+            ExitCode::FAILURE
+        }
     }
 }
 
@@ -487,6 +509,18 @@ mod tests {
         // 16 s to the end of the first, then 149 of 2 s.
         assert_eq!(clip_minutes(&report), Some(5.2));
         assert_eq!(clip_minutes(&json!({ "frame_s": [] })), None);
+    }
+
+    #[test]
+    fn a_report_does_not_say_whose_computer_it_is() {
+        let said = nameless(concat!(
+            r"C:\Users\Jo Doe\a.png, ",
+            r#""C:\\Users\\JODOE~1\\b", Users of C:/Users/jo"#
+        ));
+        assert_eq!(
+            said,
+            r#"C:\Users\user\a.png, "C:\\Users\\user\\b", Users of C:/Users/user"#
+        );
     }
 
     #[test]
