@@ -184,7 +184,7 @@ pub fn draw(key: &str, request: &Request) -> Result<Answer> {
         .into();
     let body = body(request).to_string();
     let started = Instant::now();
-    let mut waits = [20, 45, 90].into_iter();
+    let mut waits = [5, 20, 60].into_iter();
     let text = loop {
         let sent = agent
             .post(URL)
@@ -209,7 +209,10 @@ pub fn draw(key: &str, request: &Request) -> Result<Answer> {
             break text;
         }
         let brief: String = text.replace(key, "[key]").chars().take(600).collect();
-        let again = matches!(status, 0 | 429 | 500 | 502 | 503 | 504);
+        // The content filter refuses some harmless requests and takes the
+        // same request the next time (seen on 2026-12-22).
+        let again = matches!(status, 0 | 429 | 500 | 502 | 503 | 504)
+            || (status == 400 && text.contains("prohibited_content"));
         match waits.next() {
             Some(wait) if again => {
                 eprintln!("  HTTP {status}, again in {wait} s: {brief}");

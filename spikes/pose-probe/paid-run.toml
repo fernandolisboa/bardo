@@ -1,10 +1,10 @@
 # One paid run of `pose-probe draw`. The pose-spike workflow spends money
 # only when a push changes this file, and never twice for the same `run`
 # (it looks for that run's artifact first).
-run = 3
+run = 4
 # What to draw; see `stages` in src/draw.rs.
-stages = ["probe:nb3"]
+stages = ["smoke:nb3", "smoke:nb2", "smoke:pro"]
 # The most this run may spend, in US dollars at Google's list prices.
-budget_usd = 0.40
+budget_usd = 0.45
 # What earlier runs spent. The spike's total may not pass US$ 10.
-spent_before_usd = 0.00
+spent_before_usd = 0.21
