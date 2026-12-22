@@ -9,6 +9,16 @@ use bardo_domain::{
 };
 
 use super::*;
+
+#[test]
+fn common_sounds_are_named_in_the_interfaces_language() {
+    assert_eq!(sound_name("Laughter"), Some(Text::ReadingLaughter));
+    assert_eq!(sound_name("audience laughing"), Some(Text::ReadingLaughter));
+    assert_eq!(sound_name("applause"), Some(Text::ReadingApplause));
+    assert_eq!(sound_name("music"), Some(Text::ReadingMusic));
+    assert_eq!(sound_name("door slams"), None);
+    assert_eq!(sound_name("laughs and then coughs"), None);
+}
 use crate::ad_angles::testing::channel;
 use crate::scenes::tests::Harness;
 use crate::source_videos::tests::{HOUR, Videos, add, project, secs};
@@ -373,6 +383,12 @@ fn a_reading_stopped_while_an_answer_is_out_keeps_it() {
         Err(ReadingError::Busy)
     ));
     s.app.cancel_job(job).unwrap();
+    // Said on both screens until the answer is in.
+    assert_eq!(s.status(id).state, SourceReadingState::Stopping);
+    assert_eq!(
+        s.app.source_videos().unwrap()[0].reading,
+        SourceReadingState::Stopping
+    );
     s.listener.held.store(false, Ordering::SeqCst);
     assert_eq!(arriving::ended(&s.app, job).state(), JobState::Cancelled);
     assert_eq!(s.listener.asked().len(), 1);

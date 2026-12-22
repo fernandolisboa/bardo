@@ -16,7 +16,7 @@ tour: highlights
 The list holds the sources of the open project, or those added under **No project**, the newest first. Each row shows a frame of the video, its title (the file's name until it has one), whom it is credited to and its length. It also shows its state:
 
 - **Not read**: the file is there, and nothing has been read from it yet.
-- **Reading**, with how far it is; **Partly read**, when some of it is still missing; and **Read**.
+- **Reading**, with how far it is; **Stopping…**, while the last answer comes in; **Partly read**, when some of it is still missing; and **Read**.
 - **No file**: the file is not where it was. See [Find a file again](#locate).
 - **No credit yet**: nobody is credited. This is a reminder and stops nothing.
 
@@ -79,7 +79,7 @@ The two providers tell different things. **ElevenLabs** tells who speaks and whi
 
 Reading is a job: it goes on while you work elsewhere, and [Jobs](bardo:go/jobs) shows it too. A long source is sent in parts of up to an hour, cut at a pause, and each part is kept as soon as it is answered. So:
 
-- **Stop** keeps what was read. **Read what is missing** sends only the rest.
+- **Stop** keeps what was read. A part already sent is still answered and kept, so the state reads **Stopping…** until it is in. **Read what is missing** sends only the rest.
 - If an answer is lost on the way, that part alone is sent again, and only when you ask. The provider may charge for both.
 - Reading more of the video later sends only what is new. Adding the same file again costs nothing.
 
@@ -88,7 +88,7 @@ Reading is a job: it goes on while you work elsewhere, and [Jobs](bardo:go/jobs)
 
 The words stand in the order they are said, under the name of who says them and the time. Sounds are in brackets, such as `[laughter]`, and a thin bar marks where the shot changes.
 
-- Press any word, or a time, to play the video from there. The player is at the foot of the screen, with a button for a larger picture. The word being said is lit.
+- Press any word, or a time, to play the video from there. The player is at the foot of the screen, with a line to drag to any moment and a button for a larger picture. The word being said is lit.
 - Type in **Search what is said** to find a word or a phrase in the whole source, with or without accents. Enter goes to the next place, Shift+Enter to the one before.
 
 <a id="speakers"></a>

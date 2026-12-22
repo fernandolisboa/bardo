@@ -11,12 +11,16 @@ use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{JobState, Person, Piece, ReadStretches, SourceRange, SourceVideoId};
 use bardo_app::{
-    Bardo, BudgetConsent, Control, ControlPlayer, Destination, ReadingError, ReadingPlan,
-    ReadingStatus, SourceReadingState, SourceTranscript, SpendEstimate, Text, TourAnchor,
+    Bardo, BudgetConsent, Control, ControlPlayer, Destination, GuidePlace, ReadingError,
+    ReadingPlan, ReadingStatus, SettingsTab, SourceReadingState, SourceTranscript, SpendEstimate,
+    Text, TourAnchor, reading_failure, sound_name,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
+use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, IconName, StyledExt as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex,
+    v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -41,10 +45,16 @@ const SHOT_MARK: &str = "│";
 const OVERDRAW: f32 = 400.;
 /// The widest a person's name field is.
 const NAME_WIDTH: f32 = 240.;
+/// How wide the time a person speaks is.
+const TALK_WIDTH: f32 = 52.;
 /// The player's picture, at its two sizes: how high, and the most it is
 /// wide.
 const SMALL: (f32, f32) = (72., 128.);
 const LARGE: (f32, f32) = (240., 427.);
+/// The small one in a narrow window, where the player keeps to one line.
+const NARROW: (f32, f32) = (50., 88.);
+/// A window narrower than this is narrow for the player.
+const NARROW_WINDOW: f32 = 800.;
 /// The most of the window's height the picture takes: the words stay in
 /// sight in a small one.
 const PICTURE_SHARE: f32 = 0.25;
@@ -78,6 +88,16 @@ struct Player {
     frame: Option<Arc<RenderImage>>,
 }
 
+/// The line under the player's buttons that shows and sets where it is.
+struct Seek {
+    state: Entity<SliderState>,
+    /// How long the file is.
+    length: Duration,
+    /// The user holds it: playing does not move it.
+    held: bool,
+    _moved: Subscription,
+}
+
 /// A person's name field.
 struct NameField {
     input: Entity<InputState>,
@@ -102,6 +122,7 @@ pub(super) struct Transcript {
     ask: Option<SpendEstimate>,
     problem: Option<Text>,
     player: Option<Player>,
+    seek: Option<Seek>,
     large: bool,
     /// The word last heard while playing.
     heard: Option<usize>,
@@ -133,6 +154,7 @@ impl Transcript {
             ask: None,
             problem: None,
             player: None,
+            seek: None,
             large: false,
             heard: None,
             revision: 0,
@@ -154,7 +176,11 @@ impl Transcript {
 }
 
 /// A passage as one run of text, and where each of its pieces is in it.
-fn passage_line(text: &SourceTranscript, passage: usize) -> (String, Vec<(Range<usize>, Piece)>) {
+fn passage_line(
+    text: &SourceTranscript,
+    passage: usize,
+    sound: impl Fn(&str) -> String,
+) -> (String, Vec<(Range<usize>, Piece)>) {
     let mut line = String::new();
     let mut pieces = Vec::new();
     for piece in &text.text.passages[passage].pieces {
@@ -166,7 +192,7 @@ fn passage_line(text: &SourceTranscript, passage: usize) -> (String, Vec<(Range<
             Piece::Word(index) => line.push_str(text.text.words[*index].text.trim()),
             Piece::Sound(index) => {
                 line.push('[');
-                line.push_str(text.text.sounds[*index].text.trim());
+                line.push_str(&sound(text.text.sounds[*index].text.trim()));
                 line.push(']');
             }
             Piece::Shot(_) => line.push_str(SHOT_MARK),
@@ -232,8 +258,10 @@ impl HighlightsScreen {
             tab.list.reset(1);
             tab.search
                 .update(cx, |search, cx| search.set_value("", window, cx));
+            tab.seek = None;
         }
         self.load_transcript(false, cx);
+        self.make_seek(window, cx);
     }
 
     /// Asks again how the reading stands, and for the words when more of
@@ -287,8 +315,18 @@ impl HighlightsScreen {
     /// it added, and so does its source's row.
     pub(super) fn poll_reading(&mut self, cx: &mut Context<Self>) {
         let revision = self.bardo.read(cx).jobs_revision();
+        // The last request of a stopped reading ends with no word of it.
+        let stopping = self
+            .transcript
+            .status
+            .as_ref()
+            .is_some_and(|status| status.state == SourceReadingState::Stopping)
+            || self
+                .rows
+                .iter()
+                .any(|row| row.reading == SourceReadingState::Stopping);
         // Out of sight nothing is asked: the first look back catches up.
-        if revision == self.transcript.revision
+        if (revision == self.transcript.revision && !stopping)
             || cx.try_global::<ShownPlace>() != Some(&ShownPlace(Destination::Highlights))
         {
             return;
@@ -513,6 +551,48 @@ impl HighlightsScreen {
         cx.notify();
     }
 
+    /// The line of the open source's file, once per file.
+    fn make_seek(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let length = self.pristine.file().map(|file| file.facts.length);
+        let tab = &mut self.transcript;
+        if tab.seek.as_ref().map(|seek| seek.length) == length {
+            return;
+        }
+        let start = tab
+            .status
+            .as_ref()
+            .map_or(Duration::ZERO, |status| status.range.start);
+        tab.seek = length.map(|length| {
+            let state = cx.new(|_| {
+                SliderState::new()
+                    .min(0.)
+                    .max(length.as_secs_f32().max(1.))
+                    .step(1.)
+                    .default_value(start.as_secs_f32())
+            });
+            let moved = cx.subscribe_in(&state, window, |this, _, event, _, cx| match event {
+                SliderEvent::Change(_) => {
+                    if let Some(seek) = this.transcript.seek.as_mut() {
+                        seek.held = true;
+                    }
+                    cx.notify();
+                }
+                SliderEvent::Release(value) => {
+                    if let Some(seek) = this.transcript.seek.as_mut() {
+                        seek.held = false;
+                    }
+                    this.play_from(Duration::from_secs_f32(value.start().max(0.)), cx);
+                }
+            });
+            Seek {
+                state,
+                length,
+                held: false,
+                _moved: moved,
+            }
+        });
+    }
+
     fn play_from(&mut self, at: Duration, cx: &mut Context<Self>) {
         self.with_player(cx, |player| player.play_from(at));
     }
@@ -547,6 +627,13 @@ impl HighlightsScreen {
             }
         }
         let tab = &mut self.transcript;
+        if let (Some(player), Some(seek)) = (&tab.player, &tab.seek)
+            && !seek.held
+        {
+            let at = player.player.position().as_secs_f32();
+            seek.state
+                .update(cx, |state, cx| state.set_value(at, window, cx));
+        }
         let heard = tab
             .player
             .as_ref()
@@ -674,6 +761,18 @@ impl HighlightsScreen {
                 .disabled(tab.hits.is_empty())
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.step_hit(by, cx)))
         };
+        // The way through what is found comes with something to find.
+        let steps = asked.then(|| {
+            [
+                step(
+                    "previous-hit",
+                    IconName::ChevronUp,
+                    Text::ReadingPrevious,
+                    -1,
+                ),
+                step("next-hit", IconName::ChevronDown, Text::ReadingNext, 1),
+            ]
+        });
         kit::anchor(
             TourAnchor::Control(Control::SourceSearch),
             h_flex()
@@ -681,18 +780,7 @@ impl HighlightsScreen {
                 .items_center()
                 .child(div().flex_1().min_w_0().child(kit::input(&tab.search)))
                 .children(found)
-                .child(step(
-                    "previous-hit",
-                    IconName::ChevronUp,
-                    Text::ReadingPrevious,
-                    -1,
-                ))
-                .child(step(
-                    "next-hit",
-                    IconName::ChevronDown,
-                    Text::ReadingNext,
-                    1,
-                )),
+                .children(steps.into_iter().flatten()),
         )
         .into_any_element()
     }
@@ -754,6 +842,18 @@ impl HighlightsScreen {
         if let SourceReadingState::Reading(progress) = status.state {
             return Some(self.reading_progress(progress.percent(), cx));
         }
+        if status.state == SourceReadingState::Stopping {
+            let text = tr(self.bardo.read(cx), Text::ReadingStopping);
+            return Some(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(Spinner::new().small())
+                    .child(div().text_body().child(text))
+                    .into_any_element(),
+            );
+        }
+        let kept = status.state == SourceReadingState::Partly;
         let plan = status.plan.as_ref()?;
         let bardo = self.bardo.read(cx);
         let failed = status
@@ -766,11 +866,18 @@ impl HighlightsScreen {
                     .gap_1()
                     .child(kit::notice(
                         Tone::Danger,
-                        SharedString::from(format!(
-                            "{} {}",
-                            bardo.text(Text::ReadingFailed),
-                            bardo.text(Text::JobFailureKindName(failure.kind))
-                        )),
+                        SharedString::from(
+                            [
+                                Some(Text::ReadingFailed),
+                                kept.then_some(Text::ReadingKept),
+                                Some(reading_failure(failure.kind)),
+                            ]
+                            .into_iter()
+                            .flatten()
+                            .map(|text| bardo.text(text).into_owned())
+                            .collect::<Vec<_>>()
+                            .join(" "),
+                        ),
                         cx,
                     ))
                     .child(kit::details(
@@ -824,35 +931,51 @@ impl HighlightsScreen {
             .into_any_element()
     }
 
-    /// The action, with what leaves the computer and what it costs.
+    /// The action, with what leaves the computer and what it costs; or
+    /// what holds it back, with the way out.
     fn reading_offer(&self, plan: &ReadingPlan, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let provider = bardo.text(Text::ProviderName(plan.provider));
-        let first = !plan.extends;
-        let hint = first.then(|| {
-            guide::note(
-                bardo,
-                "reading-hint",
-                tr(bardo, Text::ReadingHint),
-                guide::refs::HIGHLIGHTS_READING,
-                cx,
-            )
+        let missing_file = self.is_missing();
+        let held = if missing_file {
+            Some(Text::ReadingFileMissing)
+        } else {
+            plan.missing_key
+                .map(|provider| ReadingError::MissingKey(provider).message())
+        };
+        let way_out = held.map(|_| {
+            if missing_file {
+                kit::button(
+                    "locate-to-read",
+                    tr(bardo, Text::SourceLocate),
+                    kit::lead_if(true, kit::Lead::Decision),
+                )
+                // What comes of it, or a question, shows in Details.
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.pick_tab(SourceTab::Details, window, cx);
+                    this.choose(window, cx);
+                }))
+            } else {
+                kit::button(
+                    "open-keys-to-read",
+                    tr(bardo, Text::ReadingOpenKeys),
+                    kit::lead_if(true, kit::Lead::Decision),
+                )
+                .on_click(|_, window, cx| {
+                    guide::go(GuidePlace::Settings(SettingsTab::Keys), window, cx);
+                })
+            }
         });
         let sends = if plan.sound.is_zero() {
             bardo.text(Text::ReadingSendsNothing).into_owned()
         } else {
-            let mut sends = bardo.text_with(
+            bardo.text_with(
                 Text::ReadingSends,
                 &[
                     ("length", &bardo.clock(plan.sound.as_secs())),
                     ("provider", &provider),
                 ],
-            );
-            if plan.extends {
-                sends.push(' ');
-                sends.push_str(&bardo.text(Text::ReadingExtends));
-            }
-            sends
+            )
         };
         let cannot = [
             (!plan.tells.speakers, Text::ReadingNoSpeakers),
@@ -860,19 +983,59 @@ impl HighlightsScreen {
         ]
         .into_iter()
         .filter(|(missing, _)| *missing && !plan.sound.is_zero())
-        .map(|(_, text)| {
-            kit::field_note(bardo.text_with(text, &[("provider", &provider)]), cx)
-                .into_any_element()
-        });
-        let missing_key = plan
-            .missing_key
-            .map(|provider| ReadingError::MissingKey(provider).message());
-        let missing_file = self.is_missing().then_some(Text::ReadingFileMissing);
-        let held = missing_file.or(missing_key);
-        let label = if first {
-            Text::ReadingStart
+        .map(|(_, text)| bardo.text_with(text, &[("provider", &provider)]));
+        // With words there already, one line, and the rest behind its mark.
+        let (hint, said): (Option<AnyElement>, Vec<AnyElement>) = if plan.extends {
+            let line = if plan.sound.is_zero() {
+                sends.clone()
+            } else {
+                bardo.text_with(
+                    Text::ReadingSendsRest,
+                    &[
+                        ("length", &bardo.clock(plan.sound.as_secs())),
+                        ("provider", &provider),
+                    ],
+                )
+            };
+            let more = (!plan.sound.is_zero()).then(|| {
+                let more: Vec<String> = [Text::ReadingExtends]
+                    .map(|text| bardo.text(text).into_owned())
+                    .into_iter()
+                    .chain([sends.clone()])
+                    .chain(cannot)
+                    .collect();
+                guide::info(
+                    bardo,
+                    "reading-rest-info",
+                    more.join(" ").into(),
+                    guide::refs::HIGHLIGHTS_READING,
+                )
+            });
+            let line = h_flex()
+                .gap_1()
+                .items_center()
+                .child(kit::field_note(line, cx))
+                .children(more)
+                .into_any_element();
+            (None, vec![line])
         } else {
+            let hint = guide::note(
+                bardo,
+                "reading-hint",
+                tr(bardo, Text::ReadingHint),
+                guide::refs::HIGHLIGHTS_READING,
+                cx,
+            );
+            let said = std::iter::once(sends)
+                .chain(cannot)
+                .map(|text| kit::field_note(text, cx).into_any_element())
+                .collect();
+            (Some(hint.into_any_element()), said)
+        };
+        let label = if plan.extends {
             Text::ReadingStartMore
+        } else {
+            Text::ReadingStart
         };
         let start = kit::button(
             "read-source",
@@ -886,18 +1049,35 @@ impl HighlightsScreen {
         .on_click(
             cx.listener(|this, _: &ClickEvent, _, cx| this.read_source(BudgetConsent::Ask, cx)),
         );
+        let cost = (!plan.sound.is_zero())
+            .then(|| estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx))
+            .flatten();
+        // Nothing can be sent of a file that is away.
+        let (said, cost) = if missing_file {
+            (Vec::new(), None)
+        } else {
+            (said, cost)
+        };
+        let (beside, under) = if plan.extends {
+            (cost, None)
+        } else {
+            (None, cost)
+        };
         v_flex()
             .gap_2()
             .children(hint)
-            .child(kit::field_note(sends, cx))
-            .children(cannot)
+            .children(said)
             .children(held.map(|text| kit::notice(Tone::Warning, tr(bardo, text), cx)))
-            .child(h_flex().child(start))
-            .children(
-                (!plan.sound.is_zero())
-                    .then(|| estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx))
-                    .flatten(),
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .items_center()
+                    .children(way_out)
+                    .child(start)
+                    .children(beside),
             )
+            .children(under)
             .into_any_element()
     }
 
@@ -1041,8 +1221,11 @@ impl HighlightsScreen {
             )
             .children(menu)
             .child(
+                // Wide enough for hours: the fields line up.
                 div()
                     .flex_none()
+                    .w(kit::scaled(TALK_WIDTH))
+                    .text_right()
                     .text_caption()
                     .text_color(cx.theme().muted_foreground)
                     .child(SharedString::from(bardo.clock(person.talk.as_secs()))),
@@ -1065,7 +1248,10 @@ impl HighlightsScreen {
         let bardo = self.bardo.read(cx);
         let tokens = crate::appearance::look(cx).tokens;
         let muted = cx.theme().muted_foreground;
-        let (line, pieces) = passage_line(&text, ix);
+        let (line, pieces) = passage_line(&text, ix, |told| match sound_name(told) {
+            Some(name) => bardo.text(name).into_owned(),
+            None => told.to_owned(),
+        });
         let playing = self.is_playing().then_some(tab.heard).flatten();
         let mut styled = Vec::new();
         let mut words = Vec::new();
@@ -1085,18 +1271,25 @@ impl HighlightsScreen {
                         })
                     } else if found {
                         let current = hit == tab.hit;
-                        Some(HighlightStyle {
-                            background_color: Some(if current {
-                                tokens.warning_bg
-                            } else {
-                                tokens.selected
-                            }),
-                            underline: Some(UnderlineStyle {
-                                thickness: kit::fixed(if current { 2. } else { 1. }),
-                                color: Some(if current { tokens.warning } else { muted }),
-                                wavy: false,
-                            }),
-                            ..HighlightStyle::default()
+                        Some(if current {
+                            // The text's own colors turned over: apart from
+                            // the word heard, which has the accent, in
+                            // every theme.
+                            HighlightStyle {
+                                color: Some(cx.theme().background),
+                                background_color: Some(cx.theme().foreground),
+                                ..HighlightStyle::default()
+                            }
+                        } else {
+                            HighlightStyle {
+                                background_color: Some(tokens.selected),
+                                underline: Some(UnderlineStyle {
+                                    thickness: kit::fixed(1.),
+                                    color: Some(muted),
+                                    wavy: false,
+                                }),
+                                ..HighlightStyle::default()
+                            }
                         })
                     } else {
                         None
@@ -1172,7 +1365,12 @@ impl HighlightsScreen {
         let tab = &self.transcript;
         let player = tab.player.as_ref();
         let facts = &self.pristine.file()?.facts;
-        let (height, most) = if tab.large { LARGE } else { SMALL };
+        let narrow = crate::appearance::measure(window.viewport_size().width) < NARROW_WINDOW;
+        let (height, most) = match (tab.large, narrow) {
+            (true, _) => LARGE,
+            (false, false) => SMALL,
+            (false, true) => NARROW,
+        };
         let room = crate::appearance::measure(window.viewport_size().height);
         let height = height.min(room * PICTURE_SHARE);
         let width = (height * facts.width as f32 / facts.height.max(1) as f32).min(most);
@@ -1236,43 +1434,70 @@ impl HighlightsScreen {
             cx.notify();
         }));
         let position = player.map_or(status.range.start, |player| player.player.position());
+        // Where a held line would play from.
+        let position = tab
+            .seek
+            .as_ref()
+            .filter(|seek| seek.held)
+            .map_or(position, |seek| {
+                Duration::from_secs_f32(seek.state.read(cx).value().start().max(0.))
+            });
+        let at = bardo.clock(position.as_secs());
         let time = div()
+            .flex_none()
             .text_caption()
             .text_color(cx.theme().muted_foreground)
-            .child(SharedString::from(format!(
-                "{} / {}",
-                bardo.clock(position.as_secs()),
-                bardo.clock(row.length.as_secs())
-            )));
-        let error = player
-            .and_then(|player| player.player.error())
-            .map(|error| match error {
-                Text::ControlCannotPlay => Text::ReadingCannotPlay,
-                other => *other,
-            })
-            .map(|text| kit::field_note(tr(bardo, text), cx));
-        Some(
-            h_flex()
-                .flex_wrap()
-                .gap_3()
-                .items_center()
-                .child(screen)
+            .child(SharedString::from(if narrow {
+                at
+            } else {
+                format!("{at} / {}", bardo.clock(facts.length.as_secs()))
+            }));
+        let error = player.and_then(|player| player.player.error()).copied();
+        // It plays all the same: a mark, and nothing moves.
+        let silent = (error == Some(Text::EditorNoSound)).then(|| {
+            div()
+                .id("source-no-sound")
+                .flex_none()
+                .tooltip(kit::tip(tr(bardo, Text::EditorNoSound)))
                 .child(
-                    v_flex()
-                        .gap_1()
-                        .min_w_0()
-                        .child(
-                            h_flex()
-                                .gap_2()
-                                .items_center()
-                                .child(toggle)
-                                .child(time)
-                                .child(size),
-                        )
-                        .children(error),
+                    Icon::new(IconName::TriangleAlert)
+                        .small()
+                        .text_color(cx.theme().warning),
                 )
-                .into_any_element(),
-        )
+        });
+        let failed = error
+            .filter(|error| *error != Text::EditorNoSound)
+            .map(|_| kit::field_note(tr(bardo, Text::ReadingCannotPlay), cx));
+        let controls = v_flex()
+            .flex_1()
+            .min_w_0()
+            .gap_1()
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(toggle)
+                    .child(time)
+                    .children(silent)
+                    .child(div().flex_1())
+                    .child(size),
+            )
+            .children(
+                tab.seek
+                    .as_ref()
+                    .map(|seek| Slider::new(&seek.state).horizontal()),
+            )
+            .children(failed);
+        // A large picture leaves no room beside it in a narrow window.
+        let bar = if tab.large && narrow {
+            v_flex()
+                .items_start()
+                .child(screen)
+                .child(controls.w_full())
+        } else {
+            h_flex().items_center().child(screen).child(controls)
+        };
+        Some(bar.w_full().gap_3().into_any_element())
     }
 }
 
@@ -1314,9 +1539,9 @@ mod tests {
             },
             ..SourceTranscript::default()
         };
-        let (line, pieces) = passage_line(&text, 0);
-        assert_eq!(line, "Olá, │ você! [laughter]");
+        let (line, pieces) = passage_line(&text, 0, str::to_uppercase);
+        assert_eq!(line, "Olá, │ você! [LAUGHTER]");
         let shown: Vec<&str> = pieces.iter().map(|(at, _)| &line[at.clone()]).collect();
-        assert_eq!(shown, ["Olá,", "│", "você!", "[laughter]"]);
+        assert_eq!(shown, ["Olá,", "│", "você!", "[LAUGHTER]"]);
     }
 }

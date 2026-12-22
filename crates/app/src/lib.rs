@@ -364,6 +364,7 @@ pub use publications::{
 };
 pub use readings::{
     ReadingError, ReadingPlan, ReadingStatus, SourceReadingState, SourceTranscript, Untold,
+    reading_failure, sound_name,
 };
 pub use removal::{ArchivedProject, DeletePreview, DeletedName, Deletion, Removable, RemovalError};
 pub use render::{

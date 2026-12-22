@@ -845,6 +845,9 @@ impl HighlightsScreen {
                                 )
                                 .into(),
                         ),
+                        SourceReadingState::Stopping => {
+                            (Tone::Neutral, tr(bardo, Text::ReadingStateStopping))
+                        }
                         SourceReadingState::Partly => {
                             (Tone::Neutral, tr(bardo, Text::ReadingStatePartly))
                         }

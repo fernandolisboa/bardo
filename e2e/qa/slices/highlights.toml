@@ -202,7 +202,7 @@ evidence = ["screen", "file"]
 
 [[check]]
 id = "Q706.02"
-text = "The Transcript shows words by speaker, laughter and applause, and shot changes; a click on a word or a time plays from it, and the word heard is lit and stays in sight; search, typed without accents, finds a word at the end of the source, Enter and Shift+Enter go through the places, and a click there plays from it. Leaving the source or the place stops the sound."
+text = "The Transcript shows words by speaker, laughter and applause, and shot changes; a click on a word or a time plays from it, and the word heard is lit and stays in sight; search, typed without accents, finds a word at the end of the source, Enter and Shift+Enter go through the places, and a click there plays from it. The player's line, dragged and let go, plays from there. Leaving the source or the place stops the sound."
 place = "Highlights › Transcript"
 route = "journey"
 ticket = 535
@@ -218,7 +218,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q706.04"
-text = "A 2-hour source with its second part's answer lost: the first part's words are there, the list reads Partly read, and Read what is missing sends that part alone. Stop keeps what was answered. Reading the same range again sends nothing; a longer range sends only what is new."
+text = "A 2-hour source with its second part's answer lost: the first part's words are there, the list reads Partly read, and Read what is missing sends that part alone. Stop shows Stopping… until the answer on its way is in, and keeps what was answered. Reading the same range again sends nothing; a longer range sends only what is new."
 place = "Highlights › Transcript"
 route = "journey"
 ticket = 535

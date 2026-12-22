@@ -16,7 +16,7 @@ tour: highlights
 A lista traz os vídeos de origem do projeto aberto, ou os adicionados em **Sem projeto**, do mais novo para o mais antigo. Cada linha mostra um quadro do vídeo, o título (o nome do arquivo enquanto não houver um), de quem são os créditos e a duração. Também mostra o estado:
 
 - **Não lido**: o arquivo está lá, e nada foi lido dele ainda.
-- **Lendo**, com quanto já foi; **Lido em parte**, quando ainda falta algo; e **Lido**.
+- **Lendo**, com quanto já foi; **Parando…**, enquanto a última resposta chega; **Lido em parte**, quando ainda falta algo; e **Lido**.
 - **Sem arquivo**: o arquivo não está onde estava. Veja [Encontrar um arquivo de novo](#locate).
 - **Sem créditos ainda**: ninguém recebeu os créditos. É um lembrete e não impede nada.
 
@@ -79,7 +79,7 @@ Os dois provedores informam coisas diferentes. **ElevenLabs** diz quem fala e qu
 
 Ler é uma tarefa: continua enquanto você trabalha em outro lugar, e aparece também em [Tarefas](bardo:go/jobs). Um vídeo longo é enviado em partes de até uma hora, cortadas em uma pausa, e cada parte é guardada assim que a resposta chega. Por isso:
 
-- **Parar** guarda o que já foi lido. **Ler o que falta** envia só o resto.
+- **Parar** guarda o que já foi lido. Uma parte já enviada ainda é respondida e guardada, então o estado mostra **Parando…** até ela chegar. **Ler o que falta** envia só o resto.
 - Se uma resposta se perder no caminho, só aquela parte é enviada de novo, e só quando você pedir. O provedor pode cobrar pelas duas.
 - Ler mais do vídeo depois envia só o que é novo. Adicionar o mesmo arquivo outra vez não custa nada.
 
@@ -88,7 +88,7 @@ Ler é uma tarefa: continua enquanto você trabalha em outro lugar, e aparece ta
 
 As palavras aparecem na ordem em que são ditas, com o nome de quem fala e o tempo em cima. Os sons ficam entre colchetes, como `[risadas]`, e uma barra fina marca onde a câmera corta.
 
-- Clique em qualquer palavra, ou em um tempo, para reproduzir o vídeo a partir dali. O player fica no pé da tela, com um botão para aumentar a imagem. A palavra que está sendo dita fica destacada.
+- Clique em qualquer palavra, ou em um tempo, para reproduzir o vídeo a partir dali. O player fica no pé da tela, com uma linha para arrastar até qualquer momento e um botão para aumentar a imagem. A palavra que está sendo dita fica destacada.
 - Digite em **Buscar no que é dito** para encontrar uma palavra ou frase no vídeo inteiro, com ou sem acentos. Enter vai para o próximo lugar, Shift+Enter para o anterior.
 
 <a id="speakers"></a>

@@ -90,14 +90,14 @@ One job, with progress, cancel and resume; the estimate is shown first.
 As built (#706):
 
 - **The parts kept are the checkpoint.** There is no other: what is missing is worked out from them each time, so stopping, failing, reading more and adding the file again are one case. The pause is looked for in the last 2 minutes of a part (or its last quarter, when a provider takes less than 8 minutes at once); with none, the part ends at its mark. A gap under a second counts as read.
-- **A lost answer** is counted at its estimate and never asked for again by itself: the job fails, and *Read what is missing* sends that part. A reading stopped while an answer is on its way still keeps it.
+- **A lost answer** is counted at its estimate and never asked for again by itself: the job fails, and *Read what is missing* sends that part. A reading stopped while an answer is on its way still keeps it, and says *Stopping…* until it is in: it cannot be asked for again before that. A reading that failed is not tried again by itself, and its notice does not say it will be.
 - **The job holds what was agreed**: the range and the provider of the estimate, whatever changes meanwhile. One reading of a file runs at a time. A file that changed since it was added is not read. A reading with only shots missing needs no key and is free.
 - **Speakers** are numbered through the reading: each part's labels take the next numbers. ElevenLabs labels a part of an hour in one go, Google about 15 minutes at a time, so a long source lists a person several times; the user joins them, which changes no stored word and may be undone.
 - **What a provider cannot tell** is said where it would stand, before paying and in the transcript, by provider: Google tells no sounds.
 - **The range shown** is the source's: narrowing it hides words and keeps them.
 - **Removal.** The reading goes with the last source of its fingerprint, in any project. On import of a package, a reading already here wins.
 - **Costs** are recorded for the source's channel, or its project when it has none.
-- **The Transcript tab** draws passages as they are scrolled to. A click on a word or a time plays from it; the word heard is lit, and the text follows it until the user scrolls away. The search ignores case, accents and punctuation. The player sits at the foot of the tab, small or large, and stops when the source is left. *Details*, the first tab, holds the form; *Highlights* joins them with #707.
+- **The Transcript tab** draws passages as they are scrolled to. A click on a word or a time plays from it; the word heard is lit, and the text follows it until the user scrolls away. The search ignores case, accents and punctuation. What common sounds are called follows the interface language (laughter, applause, music, cheering, coughing, sighs); others stay as the provider told them. The player sits at the foot of the tab, small or large, with a line to seek by, and stops when the source is left. *Details*, the first tab, holds the form; *Highlights* joins them with #707.
 
 The reading belongs to the file's fingerprint and range: adding the same file again, or reading a range already read, pays nothing. Extending a range reads only what is new.
 

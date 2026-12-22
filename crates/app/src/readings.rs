@@ -91,6 +91,8 @@ impl ReadingError {
 pub enum SourceReadingState {
     NotRead,
     Reading(Progress),
+    /// Told to stop, with a request still on its way.
+    Stopping,
     Partly,
     Read,
 }
@@ -587,6 +589,52 @@ impl ReadingHandler {
     }
 }
 
+/// The state of a reading at work: a job that ended and still runs was
+/// told to stop, and waits for its last request.
+fn working_state(job: &Job) -> SourceReadingState {
+    if job.state().is_active() {
+        SourceReadingState::Reading(job.progress())
+    } else {
+        SourceReadingState::Stopping
+    }
+}
+
+/// The name in the interface's language of a sound a provider heard, for
+/// the common ones; `None` for one shown as it was told.
+pub fn sound_name(told: &str) -> Option<Text> {
+    let told = told.to_lowercase();
+    [
+        (
+            ["laugh", "chuckl", "giggl"].as_slice(),
+            Text::ReadingLaughter,
+        ),
+        (&["applau", "clapping"], Text::ReadingApplause),
+        (&["music"], Text::ReadingMusic),
+        (&["cheer"], Text::ReadingCheering),
+        (&["cough"], Text::ReadingCough),
+        (&["sigh"], Text::ReadingSigh),
+    ]
+    .into_iter()
+    // Alone, or with how it is said ("soft music" loses nothing much;
+    // "laughs and coughs" would).
+    .find(|(stems, _)| {
+        told.split_whitespace().count() <= 2
+            && told
+                .split_whitespace()
+                .any(|word| stems.iter().any(|stem| word.starts_with(stem)))
+    })
+    .map(|(_, name)| name)
+}
+
+/// Why a reading failed, for its own screen: it is not tried again by
+/// itself, whatever the job says of its kind.
+pub fn reading_failure(kind: JobFailureKind) -> Text {
+    match kind {
+        JobFailureKind::ProviderUnavailable => Text::ReadingUnreachable,
+        kind => Text::JobFailureKindName(kind),
+    }
+}
+
 fn file_away() -> JobFailure {
     JobFailure::new(
         JobFailureKind::Files,
@@ -628,11 +676,11 @@ impl Bardo {
             return Ok(Vec::new());
         }
         let read = self.readings.read_stretches(self.profile.id)?;
-        let working: Vec<(Work, Progress)> = self
+        let working: Vec<(Work, SourceReadingState)> = self
             .jobs()
             .iter()
-            .filter(|job| job.kind() == JobKind::SourceReading && job.state().is_active())
-            .filter_map(|job| Some((Work::of(job)?, job.progress())))
+            .filter(|job| job.kind() == JobKind::SourceReading && self.at_work(job))
+            .filter_map(|job| Some((Work::of(job)?, working_state(job))))
             .collect();
         Ok(sources
             .iter()
@@ -640,7 +688,7 @@ impl Bardo {
                 let fingerprint = &source.file.fingerprint;
                 let work = Work::Reading(fingerprint.clone());
                 match working.iter().find(|(held, _)| *held == work) {
-                    Some((_, progress)) => SourceReadingState::Reading(*progress),
+                    Some((_, state)) => *state,
                     None => read
                         .get(fingerprint)
                         .map_or(ReadingState::NotRead, |held| held.state(source.stretch()))
@@ -679,7 +727,7 @@ impl Bardo {
         if let Some(job) = working {
             return Ok(ReadingStatus {
                 range,
-                state: SourceReadingState::Reading(job.progress()),
+                state: working_state(job),
                 read,
                 job: latest,
                 plan: None,
