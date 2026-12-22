@@ -494,6 +494,9 @@ pub enum Text {
     PresetStabilityHint,
     PresetSimilarity,
     PresetSimilarityHint,
+    /// Under style and speed while Eleven v4 reads (#732).
+    PresetNotOnV4,
+    PresetsOnV4,
     PresetStyle,
     PresetStyleHint,
     PresetSpeed,
@@ -2513,6 +2516,9 @@ pub enum Text {
     /// A music provider's name on the music step (#574).
     MusicProviderName(Provider),
     TranscriptionProviderOption(bardo_domain::TranscriptionProvider),
+    NarrationModelLabel,
+    NarrationModelHint,
+    NarrationModelOption(bardo_domain::NarrationModel),
     VideoAnalysisProviderLabel,
     VideoAnalysisProviderHint,
     VideoAnalysisProviderOption(bardo_domain::VideoAnalysisProvider),
@@ -3524,6 +3530,16 @@ pub enum Text {
     /// or while its own cancelled run is still stopping.
     JobSameWork,
     JobAsksFirst,
+    /// Before a clip job with clips at the providers is cancelled (#291),
+    /// `{sent}` of them: the provider can cancel every one it has not
+    /// started.
+    JobCancelSentQueued,
+    /// The providers cancel none of them.
+    JobCancelSentKept,
+    /// The providers cancel some, and `{kept}` they never do.
+    JobCancelSentMixed,
+    JobCancelConfirm,
+    JobCancelKeep,
     /// An image or clip job retried where the question about its cost
     /// cannot be asked.
     JobOverBudget,
@@ -7080,6 +7096,8 @@ impl Text {
             Text::PresetStabilityHint => "persona.preset.stability_hint",
             Text::PresetSimilarity => "persona.preset.similarity",
             Text::PresetSimilarityHint => "persona.preset.similarity_hint",
+            Text::PresetNotOnV4 => "persona.preset.not_on_v4",
+            Text::PresetsOnV4 => "persona.preset.group_on_v4",
             Text::PresetStyle => "persona.preset.style",
             Text::PresetStyleHint => "persona.preset.style_hint",
             Text::PresetSpeed => "persona.preset.speed",
@@ -9101,6 +9119,11 @@ impl Text {
             Text::TranscriptionProviderOption(provider) => {
                 return format!("ai_providers.transcription.{}", provider.code()).into();
             }
+            Text::NarrationModelLabel => "ai_providers.narration_label",
+            Text::NarrationModelHint => "ai_providers.narration_hint",
+            Text::NarrationModelOption(model) => {
+                return format!("ai_providers.narration.{}", model.code()).into();
+            }
             Text::VideoAnalysisProviderLabel => "ai_providers.video_analysis_label",
             Text::VideoAnalysisProviderHint => "ai_providers.video_analysis_hint",
             Text::VideoAnalysisProviderOption(provider) => {
@@ -9957,6 +9980,11 @@ impl Text {
             Text::JobScenesBusy => "job.error.scenes_busy",
             Text::JobSameWork => "job.error.same_work",
             Text::JobAsksFirst => "job.error.asks_first",
+            Text::JobCancelSentQueued => "job.cancel_sent.queued",
+            Text::JobCancelSentKept => "job.cancel_sent.kept",
+            Text::JobCancelSentMixed => "job.cancel_sent.mixed",
+            Text::JobCancelConfirm => "job.cancel_sent.confirm",
+            Text::JobCancelKeep => "job.cancel_sent.keep",
             Text::JobOverBudget => "job.error.over_budget",
             Text::SettingsPublishingTab => "settings.publishing_tab",
             Text::AgentTitle => "agent.title",
@@ -12059,6 +12087,8 @@ mod tests {
             Text::PresetStabilityHint,
             Text::PresetSimilarity,
             Text::PresetSimilarityHint,
+            Text::PresetNotOnV4,
+            Text::PresetsOnV4,
             Text::PresetStyle,
             Text::PresetStyleHint,
             Text::PresetSpeed,
@@ -13305,6 +13335,8 @@ mod tests {
             Text::CaptureMissingGeminiKey,
             Text::TranscriptionProviderLabel,
             Text::TranscriptionProviderHint,
+            Text::NarrationModelLabel,
+            Text::NarrationModelHint,
             Text::VideoAnalysisProviderLabel,
             Text::VideoAnalysisProviderHint,
             Text::ReferenceVideoSentOpenAi,
@@ -13923,6 +13955,7 @@ mod tests {
         texts.extend(
             bardo_domain::TranscriptionProvider::ALL.map(Text::TranscriptionProviderOption),
         );
+        texts.extend(bardo_domain::NarrationModel::ALL.map(Text::NarrationModelOption));
         texts.extend(
             bardo_domain::VideoAnalysisProvider::ALL.map(Text::VideoAnalysisProviderOption),
         );
@@ -15305,6 +15338,11 @@ mod tests {
             Text::JobScenesBusy,
             Text::JobSameWork,
             Text::JobAsksFirst,
+            Text::JobCancelSentQueued,
+            Text::JobCancelSentKept,
+            Text::JobCancelSentMixed,
+            Text::JobCancelConfirm,
+            Text::JobCancelKeep,
             Text::JobOverBudget,
             Text::SettingsPublishingTab,
             Text::AgentTitle,

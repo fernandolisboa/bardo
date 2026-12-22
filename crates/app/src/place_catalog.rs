@@ -144,6 +144,10 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     ),
     (
         GuidePlace::Settings(SettingsTab::Keys),
+        Control::NarrationModel,
+    ),
+    (
+        GuidePlace::Settings(SettingsTab::Keys),
         Control::VideoAnalysisProvider,
     ),
     // The Google AI plan's card (#577): the keys tour's plan step names
@@ -461,7 +465,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 253] = [
+    pub const ALL: [Control; 254] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -680,6 +684,7 @@ impl Control {
         Control::ResearchProvider,
         Control::PictureModel,
         Control::TranscriptionProvider,
+        Control::NarrationModel,
         Control::VideoAnalysisProvider,
         Control::AppearanceStyle,
         Control::AppearanceScenesView,
@@ -940,6 +945,7 @@ impl Control {
             Control::ResearchProvider => "research-provider",
             Control::PictureModel => "picture-model",
             Control::TranscriptionProvider => "transcription-provider",
+            Control::NarrationModel => "narration-model",
             Control::VideoAnalysisProvider => "video-analysis-provider",
             Control::AppearanceStyle => "appearance-interface-style",
             Control::AppearanceScenesView => "appearance-scenes-view",

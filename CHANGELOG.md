@@ -9,6 +9,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ## Unreleased
 
+### Clips
+
+- **Cancelling a clip job cancels its clips at the provider** (#291):
+  clips that Higgsfield's API or BytePlus ModelArk have not started are
+  cancelled there and leave Costs, since they are not billed. A clip
+  already being made, or sent to a provider that cannot cancel (Kling,
+  Google, the Higgsfield plan), keeps its cost, and **Retry** picks it
+  up without paying again. Before cancelling, Jobs says how many clips
+  were sent and what will still be billed. Bridges work the same way,
+  and so does **Stop waiting** on a performed take.
+
 ### Highlights
 
 - **Source videos and their credit** (#705): a new place, Highlights,
@@ -72,6 +83,12 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **The Claude plan needs Claude Code 2.1.354** (#729): the first version
   that knows Opus 5.6. On an older one the check says to run
   `claude update`.
+- **Narrate with Eleven v4** (#732): **ElevenLabs narration**, in Settings ›
+  API keys, picks the model your ElevenLabs voices read with. **Eleven v4**
+  is more expressive, at the same price; it has no **Style exaggeration** or
+  **Speed**, so both are off in the narrator form. **Multilingual v2** stays the
+  default. Words in square brackets are read, never acted out, and the
+  captions show the script as you wrote it.
 
 ## 0.9.0
 

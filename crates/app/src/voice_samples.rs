@@ -18,9 +18,9 @@ use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex};
 
 use bardo_domain::{
-    ApiKey, CostPurpose, GenerationPresets, InvalidSampleText, JobFailureKind, Provider,
-    ProviderFailure, ProviderFailureKind, Redactor, RepositoryError, SampleSource, SampleText,
-    SpeechRequest, SpeechSynthesizer, Voice, VoicePreviews, VoiceRef, VoiceSampleStore,
+    ApiKey, CostPurpose, GenerationPresets, InvalidSampleText, JobFailureKind, NarrationModel,
+    Provider, ProviderFailure, ProviderFailureKind, Redactor, RepositoryError, SampleSource,
+    SampleText, SpeechRequest, SpeechSynthesizer, Voice, VoicePreviews, VoiceRef, VoiceSampleStore,
 };
 use bardo_media::{Playback, PlaybackError};
 
@@ -223,13 +223,15 @@ impl VoiceSampling {
                     voice,
                     presets,
                     text,
-                    ..
+                    model,
                 } = &self.source
                 else {
                     unreachable!("readings are prepared for readings only");
                 };
+                let model = NarrationModel::from_code(model);
                 let request = SpeechRequest {
                     voice: voice.clone(),
+                    model,
                     presets: *presets,
                     text: text.as_str().to_owned(),
                     previous_text: None,
@@ -237,7 +239,7 @@ impl VoiceSampling {
                 };
                 let speech = speech.synthesize(api_key, &request).map_err(|failure| {
                     // A reading that may have been made is money too.
-                    let call = sample_call(voice.provider(), request.text.chars().count());
+                    let call = sample_call(voice.provider(), model, request.text.chars().count());
                     self.costs.record_failed(&failure, &call, None, None, None);
                     redacted(failure)
                 })?;
@@ -272,18 +274,19 @@ impl VoiceSampling {
     }
 }
 
-/// The model a sample with `provider`'s voices is read with.
-fn sample_model(provider: Provider) -> &'static str {
+/// The model a sample with `provider`'s voices is read with; `model` is
+/// the one chosen for ElevenLabs' voices.
+fn sample_model(provider: Provider, model: NarrationModel) -> &'static str {
     match provider {
         Provider::Gemini => bardo_ai::gemini_speech::MODEL,
-        _ => bardo_ai::elevenlabs::SPEECH_MODEL,
+        _ => model.code(),
     }
 }
 
 /// The paid call that reads a sample of `characters` with `provider`'s
 /// voices: the voice's alone, as a sample is not heard back.
-fn sample_call(provider: Provider, characters: usize) -> PlannedCall {
-    let mut call = crate::narrations::narration_calls(provider, characters).swap_remove(0);
+fn sample_call(provider: Provider, model: NarrationModel, characters: usize) -> PlannedCall {
+    let mut call = crate::narrations::narration_calls(provider, model, characters).swap_remove(0);
     call.purpose = CostPurpose::VoiceSample;
     call
 }
@@ -353,17 +356,22 @@ impl Bardo {
         } else {
             SampleText::new(text)?
         };
+        let model = self.profile.narration_model;
         let source = SampleSource::Reading {
             voice: voice.clone(),
-            presets,
+            // A preset the model ignores makes no new sample to pay for.
+            presets: match voice.provider() {
+                Provider::ElevenLabs => model.heard(presets),
+                _ => presets,
+            },
             text,
-            model: sample_model(voice.provider()).to_owned(),
+            model: sample_model(voice.provider(), model).to_owned(),
         };
         let work = match self.voice_samples.find(&source.key()) {
             Some(path) => Work::Kept(path),
             None => {
                 let provider = voice.provider();
-                let call = sample_call(provider, text_chars(&source));
+                let call = sample_call(provider, model, text_chars(&source));
                 // A sample is read with the app's key, whatever project is
                 // open, so it answers to the app's budget.
                 if let Err(estimate) = self.check_budget_for(None, &[call], consent)? {
@@ -621,6 +629,44 @@ mod tests {
     }
 
     #[test]
+    fn eleven_v4_reads_the_sample_and_an_ignored_preset_costs_nothing_more() {
+        let h = Harness::new();
+        let mut app = h.start_with_key();
+        let read = |app: &Bardo, presets| {
+            app.voice_sample(Some(&wyatt()), presets, "Hello.", BudgetConsent::Ask)
+                .unwrap()
+                .run()
+                .result
+                .unwrap()
+        };
+        read(&app, presets(30));
+        app.set_narration_model(NarrationModel::V4).unwrap();
+        // Another model is another sound.
+        assert!(read(&app, presets(30)).billed_characters.is_some());
+        let faster = GenerationPresets {
+            speed: 115,
+            style: 80,
+            ..presets(30)
+        };
+        assert_eq!(
+            read(&app, faster).billed_characters,
+            None,
+            "sounds the same"
+        );
+        assert!(read(&app, presets(31)).billed_characters.is_some());
+
+        let models: Vec<_> = h.speech.requests().into_iter().map(|r| r.model).collect();
+        assert_eq!(
+            models,
+            [
+                NarrationModel::MultilingualV2,
+                NarrationModel::V4,
+                NarrationModel::V4
+            ]
+        );
+    }
+
+    #[test]
     fn a_blank_sentence_reads_the_default_one_in_the_interface_language() {
         let h = Harness::new();
         let mut app = h.start_with_key();
@@ -694,7 +740,10 @@ mod tests {
         assert_eq!(record.channel, None);
         assert_eq!(record.project, None);
         assert_eq!(record.job, None);
-        assert_eq!(record.model, "eleven-fake", "the model that spoke");
+        assert_eq!(
+            record.model, "eleven_multilingual_v2",
+            "the model that spoke"
+        );
     }
 
     #[test]

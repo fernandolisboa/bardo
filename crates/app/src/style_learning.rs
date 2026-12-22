@@ -76,6 +76,11 @@ const COPY_MIME: &str = "video/mp4";
 const LEFT_BEHIND: Duration = Duration::from_secs(24 * 60 * 60);
 const COPY_FOLDER_PREFIX: &str = "bardo-analysis-";
 
+/// How the names of the folders of `job`'s analysis copies start.
+fn copy_folder_prefix(job: JobId) -> String {
+    format!("{COPY_FOLDER_PREFIX}{job}-")
+}
+
 /// What the analysis model is told, whatever the video shows or says.
 const ANALYSIS_INSTRUCTIONS: &str = "\
 You watch one video and describe how it is made, so that new and original videos can later be made \
@@ -1099,7 +1104,7 @@ impl StyleLearningHandler {
         // The analysis copy lives in this folder, which goes with it
         // when this returns, however it returns.
         let folder = tempfile::Builder::new()
-            .prefix(COPY_FOLDER_PREFIX)
+            .prefix(&copy_folder_prefix(cx.id()))
             .tempdir()
             .map_err(|e| JobFailure::new(JobFailureKind::Files, e.to_string()))?;
         let copy = folder.path().join("excerpt.mp4");

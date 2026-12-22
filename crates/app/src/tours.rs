@@ -543,6 +543,8 @@ pub enum Control {
     PictureModel,
     /// Settings › API keys: who transcribes recordings (#574).
     TranscriptionProvider,
+    /// Settings › API keys: the model ElevenLabs' voices read with (#732).
+    NarrationModel,
     /// Settings › API keys: who analyses reference videos' files (#588).
     VideoAnalysisProvider,
     /// Settings › Appearance: the interface styles.
@@ -1768,7 +1770,7 @@ pub const JOBS: Tour = {
     const PANEL: WhenMissing = WhenMissing::LightPart(TourAnchor::Control(Control::JobsPanel));
     Tour {
         id: TourId::Jobs,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "panel", control(Control::JobsPanel)).learn(PAGE, "panel"),

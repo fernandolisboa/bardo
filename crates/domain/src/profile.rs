@@ -174,6 +174,9 @@ pub struct UserProfile {
     /// Who writes down what a recording says (#574): ElevenLabs until the
     /// user picks Google.
     pub transcription_provider: crate::TranscriptionProvider,
+    /// The model ElevenLabs' voices read narration with (#732):
+    /// Multilingual v2 until the user picks Eleven v4.
+    pub narration_model: crate::NarrationModel,
     /// Who analyses a reference video's file (#588): Google until the
     /// user picks OpenAI. Links stay with Google whatever it says.
     pub video_analysis_provider: crate::VideoAnalysisProvider,
@@ -255,6 +258,7 @@ impl UserProfile {
             text_model: String::new(),
             research_provider: crate::ResearchProvider::Claude,
             transcription_provider: crate::TranscriptionProvider::ElevenLabs,
+            narration_model: crate::NarrationModel::MultilingualV2,
             video_analysis_provider: crate::VideoAnalysisProvider::Google,
             chatgpt_plan_on_its_own: false,
             antigravity_path: None,

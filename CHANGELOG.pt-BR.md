@@ -8,6 +8,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ## Unreleased
 
+### Clipes
+
+- **Cancelar uma tarefa de clipes cancela os clipes no provedor**
+  (#291): os clipes que a API da Higgsfield ou o BytePlus ModelArk ainda
+  não começaram são cancelados lá e saem de Custos, porque não são
+  cobrados. Um clipe que já está sendo feito, ou enviado a um provedor
+  que não cancela (Kling, Google, o plano Higgsfield), mantém o custo, e
+  **Tentar de novo** retoma esse clipe sem pagar outra vez. Antes de
+  cancelar, Tarefas diz quantos clipes foram enviados e o que ainda será
+  cobrado. As pontes funcionam do mesmo jeito, e **Parar de esperar**
+  numa tomada também.
+
 ### Cortes
 
 - **Vídeos de origem e seus créditos** (#705): um lugar novo, Cortes,
@@ -73,6 +85,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **O plano Claude precisa do Claude Code 2.1.354** (#729): a primeira
   versão que conhece o Opus 5.6. Numa mais antiga, a verificação diz para
   rodar `claude update`.
+- **Narrar com o Eleven v4** (#732): **Narração da ElevenLabs**, em
+  Configurações › Chaves de API, escolhe o modelo com que as suas vozes da
+  ElevenLabs leem. O **Eleven v4** é mais expressivo, pelo mesmo preço; ele
+  não tem **Exagero de estilo** nem **Velocidade**, e os dois ficam
+  desligados no formulário do narrador. O **Multilingual v2** continua
+  sendo o padrão. Palavras entre colchetes são lidas, nunca interpretadas,
+  e as legendas mostram o roteiro como você escreveu.
 
 ## 0.9.0
 

@@ -37,7 +37,7 @@ A provider that can't be reached says so under its heading; the others still lis
 <a id="presets"></a>
 ## Generation presets
 
-The presets set how the voice reads. ElevenLabs takes them as they are. Google takes them as a short direction in words read with the text (*pace*, *steady or lively*, *expressive*); it has no setting for **Similarity**, which it ignores:
+The presets set how the voice reads. ElevenLabs takes them as they are, except that its **Eleven v4** model has no **Style exaggeration** or **Speed** and leaves them out; both are off in the form, with their values kept, while that model is [the one picked](ai-providers.md#narration-model). Google takes them as a short direction in words read with the text (*pace*, *steady or lively*, *expressive*); it has no setting for **Similarity**, which it ignores:
 
 - **Stability**: higher is steadier and more even; lower is more expressive.
 - **Similarity**: how closely the narration sticks to the original voice.

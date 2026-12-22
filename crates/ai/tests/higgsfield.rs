@@ -9,7 +9,7 @@ use bardo_ai::http::Method;
 use bardo_domain::{
     ApiKey, AspectRatio, ClipDurations, ClipGenerator, ClipHandle, ClipImage, ClipReference,
     ClipReferenceJob, ClipReferenceLimits, ClipRequest, ClipStatus, ImageFormat, LastFrame, Money,
-    Provider, ProviderFailureKind, StagedImage,
+    Provider, ProviderFailureKind, RequestCancel, StagedImage,
 };
 use common::{Scripted, fixture, recording_sleeper};
 
@@ -605,4 +605,56 @@ fn references_a_model_cannot_take_are_never_priced_or_sent() {
         "{failure:?}"
     );
     assert!(adapter.transport().sent().is_empty());
+}
+
+#[test]
+fn a_queued_request_is_cancelled_with_an_empty_post() {
+    let adapter = clips(&["cancel-accepted"]);
+    assert!(adapter.cancels_requests());
+    assert_eq!(
+        adapter.cancel(&key(), &handle()).unwrap(),
+        RequestCancel::Cancelled
+    );
+    let sent = adapter.transport().sent();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].method, Method::Post);
+    assert_eq!(
+        sent[0].url,
+        format!("{API_URL}/requests/{REQUEST_ID}/cancel")
+    );
+    assert!(sent[0].raw_body.is_empty());
+    assert_eq!(
+        sent[0].header("authorization"),
+        Some(format!("Key {KEY}").as_str())
+    );
+}
+
+#[test]
+fn a_request_being_made_is_kept_and_one_cancelled_before_is_told_apart() {
+    let cancel = |names: &[&str]| clips(names).cancel(&key(), &handle());
+    for status in ["status-in-progress", "status-completed", "status-failed"] {
+        assert_eq!(
+            cancel(&["cancel-started", status]).unwrap(),
+            RequestCancel::Kept,
+            "{status}"
+        );
+    }
+    // The first answer was lost, and the second try finds it cancelled.
+    assert_eq!(
+        cancel(&["cancel-started", "status-canceled"]).unwrap(),
+        RequestCancel::Cancelled
+    );
+    assert_eq!(cancel(&["status-not-found"]).unwrap(), RequestCancel::Kept);
+}
+
+#[test]
+fn an_outage_leaves_a_cancel_undecided() {
+    let failure = clips(&["submit-overloaded"; 8])
+        .cancel(&key(), &handle())
+        .unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::ProviderDown);
+    let failure = clips(&["cancel-started", "submit-rejected"])
+        .cancel(&key(), &handle())
+        .unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::Rejected);
 }

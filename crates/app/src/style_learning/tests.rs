@@ -208,6 +208,13 @@ fn a_file_is_analysed_and_its_analysis_measures_and_moments_are_kept() {
     assert_eq!(h.analyst.removals(), h.analyst.staged_names());
     assert!(listed(&app).is_empty());
     assert_eq!(copies_are_gone(&h), 1);
+    let folder = copies[0].3.parent().unwrap().file_name().unwrap();
+    assert!(
+        folder
+            .to_string_lossy()
+            .starts_with(&copy_folder_prefix(job)),
+        "{folder:?}"
+    );
 
     // In Costs as a style analysis, under the style's project, no video.
     let record = only_cost(&*h.db, app.profile().id, CostPurpose::StyleAnalysis);
@@ -1808,11 +1815,6 @@ fn learning_from_a_link_sends_one_request_to_the_gemini_api_and_none_to_youtube(
     )));
     let app = h.start();
     let style = style(&app);
-    let before: HashSet<std::ffi::OsString> = std::fs::read_dir(std::env::temp_dir())
-        .unwrap()
-        .flatten()
-        .map(|entry| entry.file_name())
-        .collect();
 
     let job = app
         .add_reference_video(
@@ -1847,14 +1849,14 @@ fn learning_from_a_link_sends_one_request_to_the_gemini_api_and_none_to_youtube(
     assert!(!body.to_string().contains("m.youtube.com"));
     // Nothing of the video was written: no analysis copy or its folder.
     assert!(h.media.analysis_copies.lock().unwrap().is_empty());
-    let after: Vec<std::ffi::OsString> = std::fs::read_dir(std::env::temp_dir())
+    // Only this job's: other tests write copies at the same time.
+    let left: Vec<std::ffi::OsString> = std::fs::read_dir(std::env::temp_dir())
         .unwrap()
         .flatten()
         .map(|entry| entry.file_name())
-        .filter(|name| !before.contains(name))
-        .filter(|name| name.to_string_lossy().starts_with(COPY_FOLDER_PREFIX))
+        .filter(|name| name.to_string_lossy().starts_with(&copy_folder_prefix(job)))
         .collect();
-    assert!(after.is_empty(), "{after:?}");
+    assert!(left.is_empty(), "{left:?}");
 }
 
 // Adding reference videos to a style that has text (#388).

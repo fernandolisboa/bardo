@@ -83,8 +83,11 @@ output_tokens = "30.00"
 image_tokens = "30.00"
 
 # ElevenLabs bills credits from the plan; this is the pay-as-you-go API
-# price of Multilingual v2 (checked on 2026-12-22).
+# price of Multilingual v2 and of Eleven v4 (checked on 2026-12-22).
 [elevenlabs."eleven_multilingual_v2"]
+characters = "0.08"
+
+[elevenlabs."eleven_v4"]
 characters = "0.08"
 
 # Forced alignment of a recording the user made is billed like ElevenLabs'

@@ -467,6 +467,10 @@ struct PreferencesEntry {
     /// choice stays; Google without the Gemini key here keeps it too.
     #[serde(default)]
     transcription_provider: Option<String>,
+    /// The model ElevenLabs' voices read narration with (#732). Missing
+    /// from older files: the current choice stays.
+    #[serde(default)]
+    narration_model: Option<String>,
     /// Who analyses reference videos' files (#588). Missing from older
     /// files: the current choice stays; OpenAI without its key here keeps
     /// it too.
@@ -1511,6 +1515,7 @@ impl Bardo {
                 text_model: Some(profile.text_model.clone()),
                 research_provider: Some(profile.research_provider.code().to_owned()),
                 transcription_provider: Some(profile.transcription_provider.code().to_owned()),
+                narration_model: Some(profile.narration_model.code().to_owned()),
                 video_analysis_provider: Some(profile.video_analysis_provider.code().to_owned()),
                 picture_model: profile.picture_model.as_ref().map(|model| ClipEntry {
                     provider: model.provider().code().to_owned(),
@@ -1934,6 +1939,12 @@ impl Bardo {
             let provider = bardo_domain::TranscriptionProvider::from_code(code);
             if provider.code() == code {
                 let _ = self.set_transcription_provider(provider);
+            }
+        }
+        if let Some(code) = entry.narration_model.as_deref() {
+            let model = bardo_domain::NarrationModel::from_code(code);
+            if model.code() == code {
+                let _ = self.set_narration_model(model);
             }
         }
         if let Some(code) = entry.video_analysis_provider.as_deref() {
@@ -3955,6 +3966,8 @@ pub(crate) mod tests {
             .unwrap();
         from.set_video_analysis_provider(bardo_domain::VideoAnalysisProvider::OpenAi)
             .unwrap();
+        from.set_narration_model(bardo_domain::NarrationModel::V4)
+            .unwrap();
 
         // The key comes in with the preferences: the choice follows it.
         let other = Harness::new();
@@ -3972,6 +3985,7 @@ pub(crate) mod tests {
             choice.video_analysis,
             bardo_domain::VideoAnalysisProvider::OpenAi
         );
+        assert_eq!(choice.narration, bardo_domain::NarrationModel::V4);
 
         // Without the key, the choice here stays as it was.
         let third = Harness::new();

@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use crate::Provider;
+use crate::{GenerationPresets, Provider};
 
 /// Who writes Bardo's text: one setting for every text task, with that
 /// provider's main and quick model (ADR-0061 §2).
@@ -169,6 +169,57 @@ impl TranscriptionProvider {
     }
 }
 
+/// The model ElevenLabs reads narration and voice samples with (#732): one
+/// setting for every ElevenLabs voice. Google's voices have their own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum NarrationModel {
+    /// Multilingual v2: steady over long texts, and takes every preset.
+    #[default]
+    MultilingualV2,
+    /// Eleven v4: more expressive; takes stability and similarity only.
+    V4,
+}
+
+impl NarrationModel {
+    /// In the order Settings lists them.
+    pub const ALL: [NarrationModel; 2] = [NarrationModel::MultilingualV2, NarrationModel::V4];
+
+    /// As stored, which is also ElevenLabs' name for it. Never change one.
+    pub fn code(self) -> &'static str {
+        match self {
+            NarrationModel::MultilingualV2 => "eleven_multilingual_v2",
+            NarrationModel::V4 => "eleven_v4",
+        }
+    }
+
+    /// The stored code read back; an unknown one is Multilingual v2.
+    pub fn from_code(code: &str) -> Self {
+        NarrationModel::ALL
+            .into_iter()
+            .find(|model| model.code() == code)
+            .unwrap_or_default()
+    }
+
+    /// Whether style exaggeration and speed change how it reads.
+    pub fn takes_style_and_speed(self) -> bool {
+        self == NarrationModel::MultilingualV2
+    }
+
+    /// `presets` with what the model ignores at its default, so two that
+    /// sound the same are equal.
+    pub fn heard(self, presets: GenerationPresets) -> GenerationPresets {
+        if self.takes_style_and_speed() {
+            return presets;
+        }
+        let unset = GenerationPresets::default();
+        GenerationPresets {
+            style: unset.style,
+            speed: unset.speed,
+            ..presets
+        }
+    }
+}
+
 /// Who analyses a reference video's file (#588, ADR-0052 amendment):
 /// Google, as before, or OpenAI's GPT-6.3 Astra reading it locally. A
 /// YouTube link is always analysed by Google, which reads it from its
@@ -230,6 +281,36 @@ mod tests {
             Provider::Gemini
         );
         assert_eq!(VideoAnalysisProvider::OpenAi.provider(), Provider::OpenAi);
+    }
+
+    #[test]
+    fn narration_model_codes_read_back_and_unknown_ones_are_multilingual_v2() {
+        for model in NarrationModel::ALL {
+            assert_eq!(NarrationModel::from_code(model.code()), model);
+        }
+        assert_eq!(
+            NarrationModel::from_code("eleven_v5"),
+            NarrationModel::MultilingualV2
+        );
+    }
+
+    #[test]
+    fn eleven_v4_hears_stability_and_similarity_only() {
+        let presets = GenerationPresets {
+            stability: 20,
+            similarity: 90,
+            style: 40,
+            speed: 115,
+        };
+        assert_eq!(NarrationModel::MultilingualV2.heard(presets), presets);
+        assert_eq!(
+            NarrationModel::V4.heard(presets),
+            GenerationPresets {
+                stability: 20,
+                similarity: 90,
+                ..GenerationPresets::default()
+            }
+        );
     }
 
     #[test]
