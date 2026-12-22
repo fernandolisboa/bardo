@@ -446,7 +446,13 @@ fn restore(bardo: &Bardo, zip: &str) -> anyhow::Result<Value> {
         .map_err(|error| anyhow!("reviewing the backup: {error:?}"))?;
     let job = match bardo.start_restore(&review) {
         Ok(job) => job,
-        Err(error) => return Ok(json!({ "started": false, "refused": format!("{error:?}") })),
+        Err(error) => {
+            return Ok(json!({
+                "started": false,
+                "refused": format!("{error:?}"),
+                "active_jobs": active_jobs(bardo),
+            }));
+        }
     };
     let finished = wait_for(bardo, job)?;
     Ok(json!({
@@ -454,6 +460,24 @@ fn restore(bardo: &Bardo, zip: &str) -> anyhow::Result<Value> {
         "job": finished,
         "restart_needed": bardo.backup_view().restart_needed,
     }))
+}
+
+/// The jobs queued or running, for a check that failed because of one.
+fn active_jobs(bardo: &Bardo) -> Vec<Value> {
+    bardo
+        .jobs()
+        .iter()
+        .filter(|job| job.state().is_active())
+        .map(|job| {
+            json!({
+                "kind": job.kind().code(),
+                "state": job.state().code(),
+                "attempts": job.attempts(),
+                "failure": job.failure().map(|failure| format!("{failure:?}")),
+                "held_elsewhere": bardo.job_runs_elsewhere(job.id()),
+            })
+        })
+        .collect()
 }
 
 /// Waits for `job` to end; how it ended.
