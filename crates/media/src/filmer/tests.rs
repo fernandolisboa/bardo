@@ -412,6 +412,19 @@ fn a_browser_killed_half_way_is_started_again_once() {
 }
 
 #[test]
+fn a_page_whose_process_ends_is_told_apart_from_one_with_no_picture() {
+    let run = Run::new();
+    let browser = run.browser();
+    let page = page("p{font:400 90px Anton}", "<p>Going</p>");
+    let stop = Stop::new(false);
+    let patience = Duration::from_secs(20);
+    let tab = browser.wire().tab(patience, &stop).unwrap();
+    film::load(&tab, &page.text(), Guards::ALL, patience, &stop).unwrap();
+    let crashed = tab.call("Page.crash", json!({}), Duration::from_secs(5), &stop);
+    assert_eq!(crashed, Err(wire::CallError::PageGone));
+}
+
+#[test]
 fn twenty_blurs_over_the_whole_frame_cannot_be_drawn() {
     let run = Run::new();
     let blurs: String = (0..20)

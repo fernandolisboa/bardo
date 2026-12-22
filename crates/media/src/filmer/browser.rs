@@ -284,14 +284,23 @@ fn with_processes_of(folder: &Path, each: impl Fn(&sysinfo::Process)) -> Vec<(u3
         ProcessRefreshKind::new().with_cmd(UpdateKind::Always),
     );
     let me = std::process::id();
-    let mut found = Vec::new();
-    for (id, process) in system.processes() {
-        if id.as_u32() != me && process.cmd().iter().any(named) {
-            each(process);
-            found.push((id.as_u32(), process.name().to_string_lossy().into_owned()));
-        }
-    }
+    let mut found: Vec<_> = system
+        .processes()
+        .iter()
+        .filter(|(id, process)| id.as_u32() != me && process.cmd().iter().any(named))
+        .collect();
+    // The browser itself before its helpers: on Windows each is ended by a
+    // program of its own, one after the other, and a browser that outlives a
+    // helper starts another.
+    let helper = |argument: &OsString| argument.to_string_lossy().starts_with("--type=");
+    found.sort_by_key(|(_, process)| process.cmd().iter().any(helper));
     found
+        .into_iter()
+        .map(|(id, process)| {
+            each(process);
+            (id.as_u32(), process.name().to_string_lossy().into_owned())
+        })
+        .collect()
 }
 
 /// A browser's empty profile: a folder of its own with the profile and a

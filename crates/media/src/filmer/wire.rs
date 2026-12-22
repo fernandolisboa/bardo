@@ -20,6 +20,11 @@ pub const PAGE: &str = "https://scene.invalid/";
 /// How often a call that waits looks at whether to stop.
 const POLL: Duration = Duration::from_millis(20);
 
+/// How long after a refusal the end of the page's process, or of the whole
+/// browser, may still be heard of. A refusal ends the filming, so the wait
+/// costs only an attempt that already failed.
+const LAST_WORDS: Duration = Duration::from_secs(2);
+
 /// Set to end every call: the user cancelled.
 pub type Stop = AtomicBool;
 
@@ -326,6 +331,27 @@ impl Tab<'_> {
     ) -> Result<Value, CallError> {
         self.wire
             .call(Some(&self.session), method, params, patience, stop)
+            .map_err(|error| self.cause(error, stop))
+    }
+
+    /// What is behind a call that failed. A browser whose processes end one
+    /// after the other refuses the picture under way first, and says only
+    /// then that the page's process ended, or ends itself.
+    fn cause(&self, error: CallError, stop: &Stop) -> CallError {
+        let patience = match error {
+            CallError::Refused { .. } => LAST_WORDS,
+            CallError::NoAnswer(_) => Duration::ZERO,
+            _ => return error,
+        };
+        let until = Instant::now() + patience;
+        loop {
+            let left = until.saturating_duration_since(Instant::now());
+            match self.wire.wait(&self.happened, left, stop) {
+                Ok(Event::Loaded) => {}
+                Ok(Event::Crashed) => return CallError::PageGone,
+                Err(why) => return why.unwrap_or(error),
+            }
+        }
     }
 
     /// What `script` gives, run by Bardo beside the page. The page's own
@@ -379,7 +405,8 @@ impl Tab<'_> {
         }
     }
 
-    /// Whether the page's process ended: calls to it are never answered.
+    /// Whether the page's process ended.
+    #[cfg(test)]
     pub fn crashed(&self) -> bool {
         std::iter::from_fn(|| self.happened.try_recv().ok()).any(|event| event == Event::Crashed)
     }
@@ -399,5 +426,59 @@ impl Drop for Tab<'_> {
         if let Some(tab) = lock(&self.wire.shared.tabs).get_mut(&self.session) {
             tab.page = None;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// How a call fails in a tab of a browser that refuses it, says `then`
+    /// and, when it `ends`, is gone.
+    fn refused(then: &'static str, ends: bool) -> CallError {
+        let (from_bardo, to_browser) = std::io::pipe().unwrap();
+        let (from_browser, mut to_bardo) = std::io::pipe().unwrap();
+        let wire = Wire::open(to_browser, from_browser);
+        thread::scope(|threads| {
+            // Lets go of its end when the wire does.
+            threads.spawn(move || {
+                for asked in BufReader::new(from_bardo).split(0) {
+                    let asked: Value = serde_json::from_slice(&asked.unwrap()).unwrap();
+                    let id = &asked["id"];
+                    if asked["method"] != "Page.captureScreenshot" {
+                        let result = json!({ "targetId": "t", "sessionId": "s" });
+                        write!(to_bardo, "{}\0", json!({ "id": id, "result": result })).unwrap();
+                        continue;
+                    }
+                    let error = json!({ "message": "Unable to capture screenshot" });
+                    write!(to_bardo, "{}\0", json!({ "id": id, "error": error })).unwrap();
+                    thread::sleep(Duration::from_millis(100));
+                    write!(to_bardo, "{then}").unwrap();
+                    if ends {
+                        return;
+                    }
+                }
+            });
+            let (patience, stop) = (Duration::from_secs(20), Stop::new(false));
+            let answer = wire
+                .tab(patience, &stop)
+                .and_then(|tab| tab.call("Page.captureScreenshot", json!({}), patience, &stop));
+            // Before anything can fail here, or the other thread never ends.
+            wire.hang_up();
+            answer.unwrap_err()
+        })
+    }
+
+    #[test]
+    fn a_picture_refused_by_a_browser_that_is_ending_tells_of_the_end() {
+        assert_eq!(refused("", true), CallError::Gone);
+        assert_eq!(
+            refused(
+                "{\"method\":\"Inspector.targetCrashed\",\"sessionId\":\"s\"}\0",
+                false
+            ),
+            CallError::PageGone
+        );
+        assert!(matches!(refused("", false), CallError::Refused { .. }));
     }
 }

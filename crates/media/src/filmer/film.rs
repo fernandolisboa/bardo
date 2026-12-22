@@ -280,11 +280,10 @@ impl<'a> Held<'a> {
             .call(method, params.clone(), self.patience.picture, stop)
         {
             // Longer this time: the first may still be under way.
-            Err(CallError::NoAnswer(_)) if !self.tab.crashed() => {
+            Err(CallError::NoAnswer(_)) => {
                 self.tab
                     .call(method, params, self.patience.picture * 2, stop)
             }
-            Err(CallError::NoAnswer(_)) => Err(CallError::PageGone),
             answer => answer,
         }
     }
