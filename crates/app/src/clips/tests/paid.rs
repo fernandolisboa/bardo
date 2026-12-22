@@ -286,8 +286,13 @@ fn animating_the_missing_clips_fetches_the_paid_ones_and_pays_for_the_rest() {
     assert_eq!(asked.paid, [0]);
     assert_eq!(asked.rest.as_ref().unwrap().total(), rest);
     assert_eq!(asked.anew.total(), all);
-    let text = app.clips_paid_text(&asked);
-    assert!(text.contains("1 of 3"), "{text}");
+    assert_eq!(
+        app.clips_paid_title(&asked),
+        "Already paid for: scene 1 (1 of 3 clips)."
+    );
+    let (fetch, anew) = app.clips_paid_choices(&asked);
+    assert_eq!(fetch, "Fetch 1, animate 2");
+    assert_eq!(anew, "Make all 3 new, paying again for 1");
 
     done(
         &app,

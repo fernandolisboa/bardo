@@ -397,18 +397,47 @@ impl Bardo {
             .collect())
     }
 
-    /// The question before animating clips some of which are paid for.
-    pub fn clips_paid_text(&self, clips: &PaidClips) -> String {
-        let text = match (clips.scenes.len(), &clips.rest) {
+    /// Which clips are paid for, naming their scenes while they are few:
+    /// the question before animating.
+    pub fn clips_paid_title(&self, clips: &PaidClips) -> String {
+        const NAMED: usize = 3;
+        let text = match (clips.scenes.len(), clips.paid.len()) {
             (1, _) => Text::ClipsPaidOne,
-            (_, None) => Text::ClipsPaidAll,
-            (_, Some(_)) => Text::ClipsPaidSome,
+            (_, 1) => Text::ClipsPaidScene,
+            (_, 2..=NAMED) => Text::ClipsPaidScenes,
+            _ => Text::ClipsPaidMany,
         };
+        let scenes: Vec<String> = clips
+            .paid
+            .iter()
+            .map(|scene| (scene + 1).to_string())
+            .collect();
+        self.clips_paid_text(text, clips, &scenes.join(", "))
+    }
+
+    /// The choice of fetching the clips paid for, and that of new ones for
+    /// all the scenes, which pays for those again.
+    pub fn clips_paid_choices(&self, clips: &PaidClips) -> (String, String) {
+        let (fetch, anew) = match (clips.scenes.len(), &clips.rest) {
+            (1, _) => (Text::ClipsPaidFetch, Text::ClipsPaidAnew),
+            (_, None) => (Text::ClipsPaidFetchAll, Text::ClipsPaidAnewAll),
+            (_, Some(_)) => (Text::ClipsPaidFetchRest, Text::ClipsPaidAnewSome),
+        };
+        (
+            self.clips_paid_text(fetch, clips, ""),
+            self.clips_paid_text(anew, clips, ""),
+        )
+    }
+
+    fn clips_paid_text(&self, text: Text, clips: &PaidClips, scenes: &str) -> String {
+        let (n, paid) = (clips.scenes.len(), clips.paid.len());
         self.text_with(
             text,
             &[
-                ("paid", &clips.paid.len().to_string()),
-                ("n", &clips.scenes.len().to_string()),
+                ("scenes", scenes),
+                ("paid", &paid.to_string()),
+                ("n", &n.to_string()),
+                ("rest", &(n - paid).to_string()),
             ],
         )
     }

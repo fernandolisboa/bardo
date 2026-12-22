@@ -22,8 +22,8 @@ Os clipes são feitos pela Higgsfield, pelo Kling ou pelo Google, com a sua pró
 
 Uma tarefa de clipes cancelada, ou que não conseguiu baixar um clipe pronto, pode deixar para trás um clipe que já está pago. Enquanto a tarefa dele estiver em [Tarefas](jobs.md#cancel-clips) e a cena pedir esse mesmo clipe, **Animar**, **Animar como rascunho**, **Em resolução final** e **Animar cenas sem clipe** perguntam antes de fazer qualquer coisa. Quando ele é o próximo clipe que a cena receberia, uma linha abaixo do modelo também avisa. As escolhas:
 
-- **Buscar o clipe pago** pega o clipe que foi feito (ou espera por ele, se ainda estiver sendo feito). Nada é enviado e nada entra em [Custos](costs.md). Quando só algumas cenas têm um clipe pago, o botão diz **Buscar o que está pago, animar o resto**, com o preço do resto.
-- **Fazer um clipe novo** envia um pedido novo e paga o preço dele, mostrado no botão. O clipe pago continua na tarefa dele, onde **Tentar de novo** ainda pode buscá-lo.
+- **Buscar o clipe pago** pega o clipe que foi feito (ou espera por ele, se ainda estiver sendo feito). Nada é enviado e nada entra em [Custos](costs.md). Quando só algumas cenas têm um clipe pago, o botão diz quantos ele busca e quantos anima (**Buscar 1, animar 2**), com o preço dos que ele anima.
+- **Pagar de novo por um clipe novo** envia um pedido novo e paga o preço dele, mostrado no botão. Com várias cenas ele diz **Pagar de novo pelos 3**, ou **Fazer os 3 novos, pagando 1 de novo**. O clipe pago continua na tarefa dele, onde **Tentar de novo** ainda pode buscá-lo.
 - **Cancelar** não faz nada.
 
 Só é o mesmo clipe quando nada do que foi ao provedor mudou: a imagem, o prompt de movimento, o modelo, a duração do clipe, as referências e o guia de movimento, o quadro de onde uma [continuação](#follow-on) parte, e se é um rascunho ou um clipe completo. Mude qualquer um deles e **Animar** faz, e paga, um clipe novo como sempre. Se o provedor disser que não fez clipe nenhum, a cena falha e o custo sai de Custos; se ele já não conhece o pedido, o custo fica.

@@ -45,7 +45,7 @@ use crate::parts::{
     InspectorHeading, InspectorSection, NoticeLine, ScreenParts, State, Tile, Toolbar,
 };
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question_about, estimate_note};
 
 /// A scene action that starts a paid job.
 #[derive(Clone, Copy)]
@@ -73,8 +73,8 @@ pub(super) enum SceneAction {
     /// A new clip at full resolution, though the channel asks for drafts
     /// (#604).
     AnimateFull(usize),
-    /// New clips though a stopped job holds some paid for (#297).
-    AnimateNew(ClipsAsked),
+    /// New clips though a stopped job holds this many paid for (#297).
+    AnimateNew(ClipsAsked, usize),
     /// Animates, fetching as many clips paid for as the user was told
     /// (#297).
     AnimatePaid(ClipsAsked, usize),
@@ -201,7 +201,7 @@ impl ProjectsScreen {
             && now.as_ref() == Some(&shown)
         {
             let action = match anew {
-                true => SceneAction::AnimateNew(asked),
+                true => SceneAction::AnimateNew(asked, shown.paid.len()),
                 false => SceneAction::AnimatePaid(asked, shown.paid.len()),
             };
             return self.run_scene(action, BudgetConsent::Ask, window, cx);
@@ -243,7 +243,7 @@ impl ProjectsScreen {
             SceneAction::AnimatePaid(asked, paid) => {
                 bardo.animate_with_paid(id, asked, paid, consent)
             }
-            SceneAction::AnimateNew(asked) => bardo.animate_anew(id, asked, consent),
+            SceneAction::AnimateNew(asked, _) => bardo.animate_anew(id, asked, consent),
             SceneAction::Finish(index) => bardo.finish_scene_draft(id, index, consent),
             SceneAction::FixShot(index, shot) => bardo.fix_scene_shot(id, index, shot, consent),
         };
@@ -888,7 +888,10 @@ impl ProjectsScreen {
                 }),
             )
             .anchor(TourAnchor::Control(Control::ClipsAnimate))
-            .estimate(estimate.as_ref().map(|line| brief_cost(bardo, line)))
+            .estimate(match &estimate {
+                Some(line) => Some(brief_cost(bardo, line)),
+                None => (view.clips.missing_paid > 0).then(|| tr(bardo, Text::ClipsPaidFree)),
+            })
             .disabled(held)
         });
         let info = guide::info(
@@ -1271,8 +1274,23 @@ impl ProjectsScreen {
         });
         let ask = self.scenes_ask.as_ref().map(|(action, estimate)| {
             let action = *action;
-            budget_question(
+            let paid = |one: Text, many: Text, paid: usize| match paid {
+                1 => tr(bardo, one),
+                _ => bardo.text_with(many, &[("paid", &paid.to_string())]).into(),
+            };
+            // Which choice about clips paid for this is the price of.
+            let about = match action {
+                SceneAction::AnimateNew(_, n) => {
+                    Some(paid(Text::ClipsPaidAgainOne, Text::ClipsPaidAgainMany, n))
+                }
+                SceneAction::AnimatePaid(_, n) => {
+                    Some(paid(Text::ClipsPaidRestOne, Text::ClipsPaidRestMany, n))
+                }
+                _ => None,
+            };
+            budget_question_about(
                 "scenes-budget",
+                about,
                 bardo,
                 estimate,
                 cx,
@@ -1322,43 +1340,38 @@ impl ProjectsScreen {
     pub(super) fn paid_clips_question(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let (_, clips) = self.clips_paid_ask.as_ref()?;
         let bardo = self.bardo.read(cx);
-        let one = clips.scenes.len() == 1;
-        let priced = |label: Text, estimate: Option<&bardo_app::SpendEstimate>| {
-            let label = tr(bardo, label);
-            match estimate.and_then(|estimate| estimate.cost_line(Text::EstimateCost)) {
-                Some(line) => SharedString::from(format!("{label} · {}", brief_cost(bardo, &line))),
+        let (fetch, anew) = bardo.clips_paid_choices(clips);
+        let priced = |label: String, estimate: Option<&bardo_app::SpendEstimate>| {
+            let line = estimate.and_then(|estimate| estimate.cost_line(Text::EstimateCost));
+            SharedString::from(match line {
+                Some(line) => format!("{label} · {}", brief_cost(bardo, &line)),
                 None => label,
-            }
+            })
         };
-        let fetch = match (&clips.rest, one) {
-            (Some(rest), _) => priced(Text::ClipsPaidFetchRest, Some(rest)),
-            (None, true) => tr(bardo, Text::ClipsPaidFetch),
-            (None, false) => tr(bardo, Text::ClipsPaidFetchAll),
+        let fetch = priced(fetch, clips.rest.as_ref());
+        let anew = priced(anew, Some(&clips.anew));
+        let why = match clips.paid.len() {
+            1 => Text::ClipsPaidIt,
+            _ => Text::ClipsPaidThem,
         };
-        let anew = priced(
-            match one {
-                true => Text::ClipsPaidAnew,
-                false => Text::ClipsPaidAnewAll,
-            },
-            Some(&clips.anew),
-        );
         let card = kit::card(cx)
             .p_3()
             .gap_2()
             .child(
                 kit::notice(
                     Tone::Info,
-                    SharedString::from(bardo.clips_paid_text(clips)),
+                    SharedString::from(bardo.clips_paid_title(clips)),
                     cx,
                 )
-                .text_body(),
+                .font_semibold(),
             )
+            .child(div().text_body().child(tr(bardo, why)))
             .child(
                 h_flex()
                     .gap_2()
                     .flex_wrap()
                     .child(
-                        kit::button("clips-paid-fetch", fetch, kit::Rank::Secondary).on_click(
+                        kit::button("clips-paid-fetch", fetch, kit::Lead::Decision).on_click(
                             cx.listener(|this, _: &ClickEvent, window, cx| {
                                 this.answer_paid_clips(false, window, cx);
                             }),
@@ -4046,6 +4059,9 @@ impl ProjectsScreen {
         .disabled(view.is_busy())
         .compact()
         .render(bardo, cx);
+        // A clip paid for already is what *Animate* offers first (#297): no
+        // price of a new one is said here.
+        let paid = view.paid && !view.is_busy() && scene.pending_clip().is_none();
         let plan_note = view.seconds.map(|seconds| {
             let seconds = seconds.to_string();
             let draft_resolution = (view.step == ClipStep::Draft)
@@ -4053,6 +4069,21 @@ impl ProjectsScreen {
                 .flatten()
                 .map(|tier| tier.resolution);
             let text = match (view.price, draft_resolution) {
+                _ if paid => bardo.text_with(
+                    match view.draft_final_price {
+                        Some(_) => Text::SceneClipPlanPaidDraft,
+                        None => Text::SceneClipPlanPaid,
+                    },
+                    &[
+                        ("seconds", &seconds),
+                        (
+                            "final",
+                            &view
+                                .draft_final_price
+                                .map_or_else(String::new, |price| bardo.money(price)),
+                        ),
+                    ],
+                ),
                 (Some(price), Some(resolution)) => bardo.text_with(
                     Text::SceneClipPlanDraft,
                     &[
@@ -4084,12 +4115,9 @@ impl ProjectsScreen {
                 .text_color(theme.muted_foreground)
                 .child(SharedString::from(text))
         });
-        // A clip paid for already is what *Animate* fetches (#297): the
-        // price above is a new one's.
-        let paid_note =
-            (view.paid && !view.is_busy() && scene.pending_clip().is_none()).then(|| {
-                kit::notice(Tone::Info, tr(bardo, Text::SceneClipPaidNext), cx).text_caption()
-            });
+        let paid_note = paid.then(|| {
+            kit::notice(Tone::Info, tr(bardo, Text::SceneClipPaidNext), cx).text_caption()
+        });
         // A clip asked for shorter than the scene says so on a line of its
         // own, with why behind the ⓘ.
         let slowed_note = (view.seconds.is_some() && view.stretched).then(|| {

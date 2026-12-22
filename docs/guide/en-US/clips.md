@@ -22,8 +22,8 @@ Clips are made through Higgsfield, Kling or Google, with your own key for each (
 
 A clip job that was cancelled, or that could not download a finished clip, may leave behind a clip that is already paid for. While its job is still in [Jobs](jobs.md#cancel-clips) and the scene asks for that same clip, **Animate**, **Animate as a draft**, **Full resolution instead** and **Animate scenes without a clip** ask before doing anything. When it is the clip the scene would get next, a line under its model says so too. The choices:
 
-- **Fetch the paid clip** collects the clip that was made (or waits for it, if it is still being made). Nothing is sent and nothing is added to [Costs](costs.md). When only some of the scenes have a paid clip, the button reads **Fetch what is paid for, animate the rest**, with the price of the rest.
-- **Make a new clip** sends a new request and pays its price, shown on the button. The paid clip stays with its job, where **Retry** can still fetch it.
+- **Fetch the paid clip** collects the clip that was made (or waits for it, if it is still being made). Nothing is sent and nothing is added to [Costs](costs.md). When only some of the scenes have a paid clip, the button says how many it fetches and how many it animates (**Fetch 1, animate 2**), with the price of the ones it animates.
+- **Pay again for a new clip** sends a new request and pays its price, shown on the button. With several scenes it reads **Pay for all 3 again**, or **Make all 3 new, paying again for 1**. The paid clip stays with its job, where **Retry** can still fetch it.
 - **Cancel** does nothing.
 
 It is the same clip only when nothing that went to the provider changed: the image, the motion prompt, the model, the clip's length, the references and the motion guide, the frame a [follow-on](#follow-on) starts from, and whether it is a draft or a full clip. Change any of them and **Animate** makes, and pays for, a new clip as usual. If the provider then says it made no clip, the scene fails and the cost leaves Costs; if it no longer knows the request, the cost stays.

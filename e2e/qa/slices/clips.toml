@@ -101,7 +101,7 @@ built = true
 
 [[check]]
 id = "Q297.01"
-text = "A clip job is cancelled with its clip being made (Kling): the scene says a clip as it asks for is paid for, **Animate** asks before doing anything, and **Fetch the paid clip** brings that clip with one request sent in all and one cost in Costs."
+text = "A clip job is cancelled with its clip being made (Kling): the scene says its next clip is already paid for in place of a price, **Animate** asks before doing anything, and **Fetch the paid clip** brings that clip with one request sent in all and one cost in Costs."
 place = "Clips, Jobs, Costs"
 route = "journey"
 ticket = 535
@@ -125,7 +125,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q297.04"
-text = "**Make a new clip** shows its price, sends a second request and adds a second cost; the first clip stays with its job, whose **Retry** still fetches it."
+text = "**Pay again for a new clip** shows its price, sends a second request and adds a second cost; the first clip stays with its job, whose **Retry** still fetches it."
 place = "Clips, Jobs, Costs"
 route = "journey"
 ticket = 535
@@ -141,7 +141,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q297.06"
-text = "Of three scenes without a clip one is paid for: **Animate scenes without a clip** says 1 of 3, its first button gives the price of the other two, and it sends two requests. The estimates on the stage, on Overview and in Production count only those two."
+text = "Of three scenes without a clip one is paid for: **Animate scenes without a clip** names the scene paid for (1 of 3 clips), its first button reads **Fetch 1, animate 2** with the price of those two, and it sends two requests. When the cap asks next, it says the paid one is fetched at no new cost. The estimates on the stage, on Overview and in Production count only those two."
 place = "Clips, Overview, Projects, Costs"
 route = "journey"
 ticket = 535
