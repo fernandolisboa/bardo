@@ -3,9 +3,9 @@ name: Blender spike
 # Issue #483: draws the spike's ten scenes with an unmodified Blender behind
 # blender-probe's sandbox, times them on Linux and Windows runners, draws the
 # motion guides of #606, and runs a hostile script with and without the
-# sandbox. Measuring runs when the spike changes; the ten whole clips, which
-# take half an hour to an hour and a half each without a graphics card, only by
-# hand (the ones in the report come from run 51074250863).
+# sandbox. The sandbox is tried whenever the spike changes. The times (an hour
+# and a half; run 51082786213 in the report) and the ten whole clips (up to an
+# hour and a half each; run 51074250863) only by hand.
 
 on:
   workflow_dispatch:
@@ -90,16 +90,6 @@ jobs:
         run: |
           $P/target/release/blender-probe attack --blender $B --work out/attack-open --open | tee out/attack-open.txt
           $P/target/release/blender-probe attack --blender $B --work out/attack-closed | tee out/attack-closed.txt
-      - name: The guides of the motion guide spike
-        if: always()
-        run: |
-          python $P/tools/bench.py guides --probe $P/target/release/blender-probe --blender $B --ffmpeg $FF \
-            --guides spikes/motion-guide-probe/scenes --out out --engines WORKBENCH,EEVEE,CYCLES
-      - name: Two frames of every scene at 1920 x 1080
-        if: always()
-        run: |
-          python $P/tools/bench.py times --probe $P/target/release/blender-probe --blender $B --assets assets \
-            --out out --engines CYCLES
       - name: The kit for a computer with a graphics card
         if: runner.os == 'Windows'
         run: |
@@ -111,6 +101,22 @@ jobs:
           name: blender-probe-windows-kit
           path: kit
           retention-days: 90
+      - name: Does Workbench start without a graphics card
+        # On Windows it does not; without the sandbox, to know which is to blame.
+        run: |
+          mkdir -p one-guide && cp spikes/motion-guide-probe/scenes/alpine.json one-guide/
+          python $P/tools/bench.py guides --probe $P/target/release/blender-probe --blender $B --ffmpeg $FF \
+            --guides one-guide --out out/no-card --engines WORKBENCH --open
+      - name: The guides of the motion guide spike
+        if: github.event_name == 'workflow_dispatch' && !cancelled()
+        run: |
+          python $P/tools/bench.py guides --probe $P/target/release/blender-probe --blender $B --ffmpeg $FF \
+            --guides spikes/motion-guide-probe/scenes --out out --engines WORKBENCH,EEVEE,CYCLES
+      - name: Two frames of every scene at 1920 x 1080
+        if: github.event_name == 'workflow_dispatch' && !cancelled()
+        run: |
+          python $P/tools/bench.py times --probe $P/target/release/blender-probe --blender $B --assets assets \
+            --out out --engines CYCLES
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -118,6 +124,7 @@ jobs:
           path: |
             out/*.json
             out/*.txt
+            out/no-card/guides.json
             out/guide-*/clip.mp4
             out/*/blender.log
           retention-days: 30
