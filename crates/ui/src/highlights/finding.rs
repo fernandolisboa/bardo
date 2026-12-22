@@ -516,21 +516,10 @@ impl HighlightsScreen {
             cx.new(|cx| InputState::new(window, cx).default_value(text))
         });
         let typed = [&title, &opening].map(|input| {
-            cx.subscribe(input, |this, _, event, cx| {
-                let now = match event {
-                    InputEvent::PressEnter { .. } | InputEvent::Blur => true,
-                    // From its first letter it is the user's: a search
-                    // that ends now would take an untouched one away.
-                    InputEvent::Change => this
-                        .finding
-                        .opened
-                        .as_ref()
-                        .is_some_and(|opened| !opened.detail.highlight.stays()),
-                    _ => false,
-                };
-                if now {
-                    this.keep_words(cx);
-                }
+            cx.subscribe(input, |this, _, event, cx| match event {
+                InputEvent::PressEnter { .. } | InputEvent::Blur => this.keep_words(cx),
+                InputEvent::Change => this.touch_words(cx),
+                _ => {}
             })
         });
         self.finding.opened = Some(Opened {
@@ -583,6 +572,23 @@ impl HighlightsScreen {
             .read(cx)
             .reword_highlight(held.id, &title, &opening);
         self.changed_highlight(saved.map(|saved| saved.id), cx);
+    }
+
+    /// From its first letter the open highlight is the user's: a search
+    /// that ends now would take an untouched one away. The words wait for
+    /// the field to be left, since half a title is none.
+    fn touch_words(&mut self, cx: &mut Context<Self>) {
+        let untouched = self
+            .finding
+            .opened
+            .as_ref()
+            .map(|opened| &opened.detail.highlight)
+            .filter(|highlight| !highlight.stays())
+            .map(|highlight| highlight.id);
+        if let Some(id) = untouched {
+            let touched = self.bardo.read(cx).touch_highlight(id).map(|()| id);
+            self.changed_highlight(touched, cx);
+        }
     }
 
     /// Shows a change of a highlight, or why there was none.

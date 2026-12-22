@@ -1636,6 +1636,14 @@ impl Bardo {
         self.save_changed(highlight).map(drop)
     }
 
+    /// Makes a highlight the user's own, its words as they were: they are
+    /// being changed, and a search that ends meanwhile leaves it.
+    pub fn touch_highlight(&self, id: HighlightId) -> Result<(), HighlightError> {
+        let (mut highlight, _) = self.own_highlight(id)?;
+        highlight.edited = true;
+        self.save_changed(highlight).map(drop)
+    }
+
     /// Gives a highlight another title and opening line. An empty title
     /// leaves the one it has.
     pub fn reword_highlight(

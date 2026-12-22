@@ -591,6 +591,22 @@ fn an_answer_given_up_by_a_stop_is_counted_and_asked_for_again_only_on_continue(
 }
 
 #[test]
+fn one_whose_words_are_being_changed_outlives_a_search_as_it_was() {
+    let mut s = setup();
+    let id = s.talk(HOUR);
+    s.answers(answer(&[(1, 5, "Being changed"), (11, 15, "Untouched")]));
+    s.find(id);
+    s.app
+        .touch_highlight(s.named(id, "Being changed").id)
+        .unwrap();
+    s.answers(answer(&[(21, 25, "New")]));
+    s.find(id);
+    let mut titles = s.titles(id);
+    titles.sort();
+    assert_eq!(titles, ["Being changed", "New"]);
+}
+
+#[test]
 fn a_search_a_later_one_came_after_does_not_run_again() {
     let mut s = setup();
     let id = s.talk(HOUR);

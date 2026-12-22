@@ -135,6 +135,9 @@ pub struct HighlightsScreen {
     /// The list was read again: its files are looked for, and its
     /// miniatures asked for, when it is next drawn.
     unchecked: bool,
+    /// A search filled the open source's credit: the form shows it when it
+    /// is next drawn.
+    credit_moved: bool,
     missing: HashSet<SourceVideoId>,
     miniatures: MiniatureLoader,
     form: SourceVideoForm,
@@ -240,6 +243,7 @@ impl HighlightsScreen {
             rows: Vec::new(),
             load_failed: false,
             unchecked: true,
+            credit_moved: false,
             missing: HashSet::new(),
             miniatures: MiniatureLoader::default(),
             form: SourceVideoForm::default(),
@@ -1308,6 +1312,9 @@ impl HighlightsScreen {
 impl Render for HighlightsScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.check_files(cx);
+        if std::mem::take(&mut self.credit_moved) {
+            self.refresh_form(window, cx);
+        }
         // A lit control shows on the tab that holds it.
         if let Some(TourAnchor::Control(control)) = self.bardo.read(cx).lit_anchor()
             && let Some(tab) = SourceTab::holding(control)

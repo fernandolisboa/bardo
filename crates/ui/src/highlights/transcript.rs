@@ -469,6 +469,11 @@ impl HighlightsScreen {
                 row.reading = now.reading;
                 row.finding = now.finding;
                 row.suggested = now.suggested;
+                if Some(row.id) == self.form.id()
+                    && (row.author != now.author || row.title != now.title)
+                {
+                    self.credit_moved = true;
+                }
                 row.title.clone_from(&now.title);
                 row.author.clone_from(&now.author);
                 row.credited = now.credited;
@@ -2028,7 +2033,7 @@ impl HighlightsScreen {
         } else {
             // While words are marked in a narrow window, they are what
             // there is to see.
-            let marking = narrow && tab.mark.is_some();
+            let marking = narrow && matches!(tab.mark, Some(Mark::Words(..)));
             h_flex()
                 .items_center()
                 .when(!marking, |bar| bar.child(screen))
