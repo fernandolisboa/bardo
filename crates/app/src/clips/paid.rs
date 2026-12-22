@@ -5,9 +5,13 @@
 //! that request here: when it asked for the very clip the scene asks for
 //! now, the new job takes it over and collects it instead of paying for a
 //! second one. The user may still ask for a new clip, explicitly.
+//!
+//! Retrying a stopped job looks for them too (#751): a scene it never sent
+//! may be held by another stopped job. The retry takes that request over,
+//! without asking: the user wants the clip, and it costs nothing more.
 
 use super::*;
-use crate::SpendEstimate;
+use crate::{JobActionError, SpendEstimate};
 
 /// What the user asks to animate.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,6 +55,18 @@ pub struct PaidClips {
 pub(crate) struct PaidAhead {
     pub(crate) model: ClipModelRef,
     pub(crate) owed_final: Option<PlannedCall>,
+}
+
+/// What a retry of a clip job would send, as its scenes are now.
+pub(super) struct RetryLeft {
+    job: JobId,
+    pub(super) payload: ClipsPayload,
+    pub(super) plan: ScenePlan,
+    /// The orders with nothing on its way, delivered or left to another
+    /// job's clip.
+    pub(super) orders: Vec<ClipOrder>,
+    /// The scenes whose request the job holds itself, and asks about.
+    out: HashSet<usize>,
 }
 
 /// A request a stopped clip job holds: accepted by its provider, with no
@@ -102,6 +118,79 @@ pub(super) fn held_requests(jobs: &[(Job, ClipsPayload)], plan: &ScenePlan) -> V
         .collect()
 }
 
+/// The jobs that hold `held`, each once.
+fn jobs_of(held: &[HeldRequest]) -> Vec<JobId> {
+    let mut jobs: Vec<JobId> = held.iter().map(|held| held.job).collect();
+    jobs.sort_unstable_by_key(|id| id.as_uuid());
+    jobs.dedup();
+    jobs
+}
+
+/// Takes the requests `held` off the jobs of `stopped` that hold them,
+/// which are then done with the scenes for good, and gives them as a job of
+/// `payload` goes on with them. `None` when one is not there any more.
+fn take_runs(
+    held: &[HeldRequest],
+    stopped: &mut [Job],
+    payload: &ClipsPayload,
+    plan: &ScenePlan,
+    models: &[ClipModel],
+) -> Option<Vec<ClipRun>> {
+    let mut runs = Vec::with_capacity(held.len());
+    for held in held {
+        let source = stopped.iter_mut().find(|job| job.id() == held.job)?;
+        let mut left: ClipsState = serde_json::from_str(source.external_handle()?).ok()?;
+        let at = left.scenes.iter().position(|run| {
+            run.scene == held.scene()
+                && run.request == held.run.request
+                && !left.delivered.contains(&run.scene)
+        })?;
+        let mut run = left.scenes.remove(at);
+        left.delivered.push(run.scene);
+        source.hand_over(to_json(&left)).ok()?;
+        // The same clip may play over a scene fitted since, or under
+        // another limit.
+        let order = payload
+            .scenes
+            .iter()
+            .find(|order| order.scene == run.scene)?;
+        let model = models.iter().find(|model| {
+            model.id.provider().code() == order.provider && model.id.model() == order.model
+        })?;
+        run.stretch_percent = model
+            .durations
+            .fit(order.covers(plan.scene(run.scene).ok()?), payload.stretch())
+            .stretch
+            .map_or(0, StretchLimit::percent);
+        runs.push(run);
+    }
+    Some(runs)
+}
+
+/// Puts the requests `runs`, taken over from other jobs, in the state of a
+/// job that sent none for their scenes, and gives the follow-on frames it
+/// had read for them, which nothing sends any more. `None` when the job has
+/// one of the scenes on its way, or done, after all.
+pub(super) fn go_on_with(state: &mut ClipsState, runs: Vec<ClipRun>) -> Option<Vec<String>> {
+    let mut frames = Vec::new();
+    for mut run in runs {
+        let scene = run.scene;
+        if state.delivered.contains(&scene) || state.out().any(|own| own.scene == scene) {
+            return None;
+        }
+        if let Some(at) = state.scenes.iter().position(|own| own.scene == scene) {
+            let own = state.scenes.remove(at);
+            // A number this job sent under is never used again: its key
+            // would bring that request back in place of a new one.
+            run.submission = run.submission.max(own.submission);
+            frames.extend(own.frames());
+        }
+        state.ended.retain(|ended| ended.scene != scene);
+        state.scenes.push(run);
+    }
+    Some(frames)
+}
+
 /// Whether the references `run` was sent with are the ones the scene's
 /// clip would be sent with now (`chosen`). One that could not be read then
 /// says nothing either way.
@@ -140,6 +229,9 @@ impl Bardo {
         stretch: Option<StretchLimit>,
     ) -> bool {
         let (sent, run) = (&held.order, &held.run);
+        if !order.animates() {
+            return false;
+        }
         let Ok(scene) = plan.scene(order.scene) else {
             return false;
         };
@@ -228,11 +320,16 @@ impl Bardo {
         found
     }
 
-    /// The scenes of `plan` a clip job at work may still deliver.
-    pub(super) fn being_animated(&self, plan: &ScenePlan) -> HashSet<usize> {
+    /// The scenes of `plan` a clip job at work, among those `which` takes,
+    /// may still deliver.
+    pub(super) fn being_animated(
+        &self,
+        plan: &ScenePlan,
+        which: impl Fn(JobId) -> bool,
+    ) -> HashSet<usize> {
         self.scenes_of_jobs(
             plan,
-            |job| job.state().is_active(),
+            |job| job.state().is_active() && which(job.id()),
             |state, scene| {
                 state.delivered.contains(&scene)
                     || state.ended.iter().any(|ended| ended.scene == scene)
@@ -242,12 +339,14 @@ impl Bardo {
 
     /// The scenes of `plan` whose cancelled clip job has yet to return. It
     /// may be in the middle of sending one: only then is it known whether
-    /// a clip of it is paid for, so nothing is animated beside it.
-    pub(super) fn clips_stopping(&self, plan: &ScenePlan) -> HashSet<usize> {
+    /// a clip of it is paid for, so nothing is animated beside it. `but`
+    /// leaves out the job that is asking.
+    pub(super) fn clips_stopping(&self, plan: &ScenePlan, but: Option<JobId>) -> HashSet<usize> {
         self.scenes_of_jobs(
             plan,
             |job| {
-                !job.state().is_active()
+                Some(job.id()) != but
+                    && !job.state().is_active()
                     && (self.jobs.runs_here(job.id()) || self.jobs.held_elsewhere(job.id()))
             },
             |state, scene| state.delivered.contains(&scene),
@@ -281,6 +380,148 @@ impl Bardo {
             );
         }
         scenes
+    }
+
+    /// What a retry of the clip job `job` would send. `None` when it is no
+    /// clip job, or sends nothing: a new plan replaced its own, or the
+    /// narration left that behind.
+    pub(super) fn retry_left(&self, job: &Job) -> Option<RetryLeft> {
+        let payload = clip_payload(job)?;
+        let project = VideoProjectId::from(payload.project.parse::<uuid::Uuid>().ok()?);
+        let plan = self.scene_plans.scene_plan(project).ok()??;
+        if plan.id.to_string() != payload.plan || self.scenes_current(&plan).is_err() {
+            return None;
+        }
+        let state: ClipsState = job
+            .external_handle()
+            .and_then(|saved| serde_json::from_str(saved).ok())
+            .unwrap_or_default();
+        let out: HashSet<usize> = state.out().map(|run| run.scene).collect();
+        let orders = payload
+            .scenes
+            .iter()
+            .filter(|order| {
+                let Ok(scene) = plan.scene(order.scene) else {
+                    return false;
+                };
+                let left = order
+                    .had
+                    .as_ref()
+                    .is_some_and(|had| animated_since(scene, job.id(), had));
+                // A scene composed or found since is left alone when run
+                // again.
+                scene.image().is_some()
+                    && !scene.is_undrawn()
+                    && !left
+                    && !out.contains(&order.scene)
+                    && !state.delivered.contains(&order.scene)
+                    && !animated_by(scene, job.id())
+            })
+            .cloned()
+            .collect();
+        Some(RetryLeft {
+            job: job.id(),
+            payload,
+            plan,
+            orders,
+            out,
+        })
+    }
+
+    /// The requests other stopped jobs hold that ask for what the retry
+    /// would send: it fetches those instead (#751). When the user had asked
+    /// that job for new clips at their price, only what jobs started after
+    /// it hold: what earlier jobs hold is what they chose not to fetch.
+    pub(super) fn paid_for_retry(&self, left: &RetryLeft) -> Vec<HeldRequest> {
+        if left.orders.is_empty() {
+            return Vec::new();
+        }
+        let jobs = self.clip_jobs(left.plan.project);
+        // Oldest first, so these were started before it.
+        let own = jobs
+            .iter()
+            .position(|(job, _)| job.id() == left.job)
+            .unwrap_or(jobs.len());
+        let (before, from_own) = jobs.split_at(own);
+        let held = match left.payload.anew {
+            true => held_requests(from_own, &left.plan),
+            false => held_requests(&jobs, &left.plan),
+        };
+        if held.is_empty() {
+            return held;
+        }
+        // Its follow-ons wait for the clips of those jobs alone
+        // (`ClipHandler::made_elsewhere`). Beside a job started later one is
+        // sent at once, from the frame the scene before ends on now: the
+        // same clip as a request held for it.
+        let mut being_animated = self.being_animated(&left.plan, |id| {
+            before.iter().any(|(job, _)| job.id() == id)
+        });
+        being_animated.extend(&left.out);
+        self.paid_for(
+            held,
+            &left.orders,
+            &left.plan,
+            &self.clip_models(),
+            left.payload.stretch(),
+            &being_animated,
+        )
+    }
+
+    /// Runs the stopped clip job `id` again, to start no earlier than `at`,
+    /// going on with the requests other stopped jobs hold for the very
+    /// clips it would send (#751). `None` when there are none: it is
+    /// retried as any job.
+    pub(crate) fn retry_with_paid(
+        &self,
+        id: JobId,
+        at: Option<SystemTime>,
+    ) -> Option<Result<(), JobActionError>> {
+        let job = self
+            .jobs()
+            .into_iter()
+            .find(|job| job.id() == id && job.can_retry())?;
+        let left = self.retry_left(&job)?;
+        // Another job was cancelled while it may have been sending one of
+        // these: whether that clip is paid for is known once it returns.
+        let stopping = self.clips_stopping(&left.plan, Some(id));
+        if left
+            .orders
+            .iter()
+            .any(|order| order.animates() && stopping.contains(&order.scene))
+        {
+            return Some(Err(JobActionError::ScenesTaken));
+        }
+        let held = self.paid_for_retry(&left);
+        if held.is_empty() {
+            return None;
+        }
+        let models = self.clip_models();
+        let mut frames = Vec::new();
+        let queued = self
+            .jobs
+            .retry_taking_over(id, at, &jobs_of(&held), |stopped, job| {
+                let runs = take_runs(&held, stopped, &left.payload, &left.plan, &models)?;
+                let mut state: ClipsState = match job.external_handle() {
+                    Some(saved) => serde_json::from_str(saved).ok()?,
+                    None => ClipsState::default(),
+                };
+                frames = go_on_with(&mut state, runs)?;
+                Some(to_json(&state))
+            });
+        Some(match queued {
+            Ok(true) => {
+                for name in &frames {
+                    if self.files.exists(left.plan.project, name) {
+                        let _ = self.files.remove(left.plan.project, name);
+                    }
+                }
+                Ok(())
+            }
+            // One of the jobs is at work again, or still stopping.
+            Ok(false) => Err(JobActionError::SameWork),
+            Err(error) => Err(error.into()),
+        })
     }
 
     /// The scenes `asked` for, and whether at full resolution.
@@ -328,7 +569,7 @@ impl Bardo {
                 &plan,
                 &view.models,
                 view.stretch,
-                &self.being_animated(&plan),
+                &self.being_animated(&plan, |_| true),
             )
             .iter()
             .map(HeldRequest::scene)
@@ -458,38 +699,11 @@ impl Bardo {
         if held.is_empty() {
             return Ok(self.jobs.enqueue(job)?);
         }
-        let mut from: Vec<JobId> = held.iter().map(|held| held.job).collect();
-        from.sort_unstable_by_key(|id| id.as_uuid());
-        from.dedup();
-        let queued = self.jobs.enqueue_taking_over(&from, |stopped| {
-            let mut state = ClipsState::default();
-            for held in &held {
-                let source = stopped.iter_mut().find(|job| job.id() == held.job)?;
-                let mut left: ClipsState = serde_json::from_str(source.external_handle()?).ok()?;
-                let at = left.scenes.iter().position(|run| {
-                    run.scene == held.scene()
-                        && run.request == held.run.request
-                        && !left.delivered.contains(&run.scene)
-                })?;
-                let mut run = left.scenes.remove(at);
-                left.delivered.push(run.scene);
-                source.hand_over(to_json(&left)).ok()?;
-                // The same clip may play over a scene fitted since, or
-                // under another limit.
-                let order = payload
-                    .scenes
-                    .iter()
-                    .find(|order| order.scene == run.scene)?;
-                let model = models.iter().find(|model| {
-                    model.id.provider().code() == order.provider && model.id.model() == order.model
-                })?;
-                run.stretch_percent = model
-                    .durations
-                    .fit(order.covers(plan.scene(run.scene).ok()?), payload.stretch())
-                    .stretch
-                    .map_or(0, StretchLimit::percent);
-                state.scenes.push(run);
-            }
+        let queued = self.jobs.enqueue_taking_over(&jobs_of(&held), |stopped| {
+            let state = ClipsState {
+                scenes: take_runs(&held, stopped, payload, plan, models)?,
+                ..ClipsState::default()
+            };
             Some(job.going_on_from(to_json(&state)))
         })?;
         queued.ok_or(SceneError::Busy)

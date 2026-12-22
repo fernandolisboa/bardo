@@ -26,6 +26,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   on the button, stays one click away. With the image, motion prompt,
   model, length or references changed, Animate makes a new clip as
   before.
+- **Retry fetches a clip another stopped job already paid for** (#751):
+  retrying an older clip job sent a scene again even when a job
+  cancelled later held that very clip, paid for. It now fetches that
+  clip, with no second request or cost, and the budget question counts
+  only what is left to pay. A scene changed since is sent as before.
 
 ### Highlights
 

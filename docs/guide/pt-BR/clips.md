@@ -30,7 +30,7 @@ Só é o mesmo clipe quando nada do que foi ao provedor mudou: a imagem, o promp
 
 Uma [continuação](#follow-on) animada junto com a cena anterior, ou enquanto essa cena está sendo animada, é um clipe novo, porque parte do clipe que a cena anterior ainda vai receber. Logo depois de cancelar, o Bardo não anima a cena até a tarefa cancelada parar, porque só então dá para saber se o clipe dela está pago: tente de novo em instantes.
 
-Uma edição ou um clipe novo pedido no [chat da cena](#chat), a versão final de um rascunho e um plano corrigido não são buscados assim: o **Novo clipe** do chat sempre faz um novo, pelo preço que mostra, e é **Tentar de novo** na tarefa que traz os outros. Um pedido que o Google nunca respondeu também não pode ser buscado.
+Uma edição ou um clipe novo pedido no [chat da cena](#chat), a versão final de um rascunho e um plano corrigido não são buscados assim: o **Novo clipe** do chat sempre faz um novo, pelo preço que mostra, e é **Tentar de novo** na tarefa que traz os outros. **Tentar de novo** em outra tarefa parada que pede o mesmo clipe [também o busca](jobs.md#retry), sem perguntar. Um pedido que o Google nunca respondeu também não pode ser buscado.
 
 <a id="motion"></a>
 ## Movimento
