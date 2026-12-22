@@ -5,6 +5,7 @@
 - Issue: #381
 - Spec: `docs/spec/learned-styles.md`
 - Builds on: visual styles applied by Bardo (ADR-0032), research read as data and reviewed before use (ADR-0037), paid calls sent once (ADR-0030), text jobs at work on the same thing (ADR-0036), generated music (ADR-0015), projects owning their work (ADR-0047), the project package (ADR-0048), YouTube data retention and the privacy policy (ADR-0012), the ffmpeg sidecar (ADR-0007)
+- Amended by: ADR-0065 (points 2 and 3, for a highlight's source only: a pasted link's network is asked who the author is, through oEmbed, and a file may stand beside the link of the same video; point 1 stands)
 
 ## Context
 

@@ -5,6 +5,7 @@
 - Parent issue: #381 (a sub-issue of the PRD, #4)
 - Builds on: visual styles applied by Bardo (#259, ADR-0032), the storyboard plan (#258, ADR-0029), generated music (#169, ADR-0015), narrators (personas), templates and their variables, projects and the library's sharing rules (`docs/spec/projects.md`, ADR-0047, ADR-0048), paid calls sent once (ADR-0030), text jobs at work on the same thing (ADR-0036), a research read as data and reviewed before use (ADR-0037), the media sidecar (ADR-0007), YouTube data retention and the privacy policy (ADR-0012), costs and budgets
 - Decision record: ADR-0052 (`docs/adr/0052-a-style-is-learned-as-written-text-from-a-video-bardo-never-keeps.md`)
+- Amended by: ADR-0065 (`docs/spec/highlights.md`): outside learned styles, a highlight's source may be a link and a file of the same video
 
 ## Goal
 

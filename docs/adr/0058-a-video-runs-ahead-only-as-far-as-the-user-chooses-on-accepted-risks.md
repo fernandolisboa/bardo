@@ -6,6 +6,7 @@
 - Spec: `docs/spec/run-ahead.md`
 - Study: `docs/studies/2026-12-video-styles-and-optional-ai.md`, section *Run ahead*
 - Amends: the principle "AI-assisted, never automatic" of `README.md`, `docs/spec/mvp.md` and `docs/spec/dossier.md`; the MVP spec's principle that irreversible actions show a review screen; ADR-0055 points 7 and 8 (who confirms a suggested entry); ADR-0056 point 1 (who approves a candidate, for one narrow option, point 9)
+- Amended by: ADR-0065 (the one confirmation of a batch of highlights stands for the review of their renders, outside a run ahead)
 - Builds on: the next step of the Overview, production modes and the whole-video estimate (#248), the spend cap (#268), budgets, paid calls sent once (ADR-0030), a stopped job gives up its request (ADR-0034), text jobs at work on the same thing (ADR-0036), no scene without its portraits (ADR-0035), the claims check (ADR-0039), the product check (ADR-0042), the ad review (ADR-0045), the render and upload reviews, scheduling and the background agent (ADR-0006, #87)
 
 ## Context
