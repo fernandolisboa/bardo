@@ -5,6 +5,7 @@
 - Parent issue: #433 (part of the PRD, #4)
 - Builds on: web research behind a port and reviewed before use (ADR-0037), the claims check of ad scripts (#276), paid calls sent once (ADR-0030), streamed answers (ADR-0031), a stopped job gives up its request (ADR-0034), text jobs at work on the same thing (ADR-0036), visual styles applied by Bardo (ADR-0032), the storyboard plan (ADR-0029), stretched clips (ADR-0033), scene kinds of ads (ADR-0040), AI bridges (ADR-0050), clip edits (ADR-0051), clip models that end on a given frame (#362), imported media, the World (#337, #338), learned styles (ADR-0052), the settings file (ADR-0014), projects and packages (ADR-0047, ADR-0048), YouTube data retention and the privacy policy (ADR-0012), costs and budgets
 - Decision records: ADR-0055 (`docs/adr/0055-a-dossiers-entries-are-marked-sourced-and-reviewed-and-the-script-is-checked-against-them.md`), ADR-0056 (`docs/adr/0056-found-media-come-from-media-banks-with-a-known-licence-and-carry-it-to-every-post.md`)
+- Amended by: ADR-0065 (`docs/spec/highlights.md`): a highlight's source is neither found media nor a declared import
 
 ## Goal
 

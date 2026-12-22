@@ -1,0 +1,273 @@
+# Highlights spec
+
+- Status: Proposed. Defaults chosen on 2026-12-22; each slice may revisit its own details before it starts.
+- Date: 2026-12-22
+- Parent issue: #704 (tracking issue, linked to the PRD #4 by a line in its body)
+- Builds on: the editor's timeline, captions and mix, imported media, framing, speech to text and the voice changer (performance capture), the decision engine, metadata and exports, scheduling (ADR-0006), costs and budgets, paid calls sent once (ADR-0030), attribution of someone else's material (#442), loose videos (ADR-0047), the interface styles (ADR-0053)
+- Decision record: ADR-0065 (`docs/adr/0065-a-highlight-is-a-video-cut-from-a-source-the-user-brings.md`)
+- Amends: ADR-0052 (point 2: a highlight's source may be asked who its author is; point 3: a file and a link may stand for the same video), ADR-0056 (a highlight's source is neither found media nor a declared import)
+
+## Goal
+
+Bardo makes videos from nothing: an idea, a script, a voice, drawn scenes. A large kind of channel works the other way round: it takes one long video (a podcast, an interview, a stream, a talk, a lesson) and posts its best moments as short videos. Bardo cannot do that today. Footage can be imported into a cut, but only its picture plays, nothing finds the good moments, and every video is made one at a time.
+
+**Highlights** take a long video in and give several finished short videos back: Bardo reads the video, proposes the moments worth posting, and for the ones the user keeps it cuts, frames, captions, finishes, renders and writes the posts, ready to review and schedule. In Portuguese the feature is **Cortes**.
+
+## Principles
+
+- **From one file to several posts.** The feature is not a list of suggestions. It ends in rendered files with their posts written, and the user may stop earlier.
+- **Any video, whoever made it.** Bardo does not ask who owns a source, asks for no proof or declaration, and blocks nothing on that ground. The right to use a source is the user's responsibility; the form says so in one line, with nothing to tick.
+- **The user brings the file.** Bardo downloads no video from any network (ADR-0052 stands). A link tells Bardo whom to credit and, later, lets the analysis model watch the video where it is. The cut always comes from a file on the computer.
+- **Credit is automatic and always editable.** Bardo works out the author when it can, says where it got the name, and the user corrects, replaces or switches off the credit.
+- **An ordinary video afterwards.** A highlight is a video like the others: the same editor, render, publishing, metrics and costs. Every option can be changed by hand after Bardo applied it.
+- **Picture and voice stay together.** What a person says and the picture of them saying it are cut as one.
+- **Options are creative.** Each adds something for the viewer. None is offered, named or tuned as a way to hide where a video came from or to get past a network's matching: no mirroring, no pitch or speed shifts meant to disguise, no removal of another channel's marks.
+- **Paid work is estimated once, up front, and sent once.**
+
+## Vocabulary
+
+Each slice adds its terms to `docs/CONTEXT.md` when it lands. *Clip*, *cut*, *take*, *excerpt*, *moment* and *section* already mean other things in Bardo and are not reused. The captions' *spoken word highlight* keeps its full name.
+
+| Term | On screen (pt-BR) | Meaning |
+| --- | --- | --- |
+| **Source video** | *Vídeo de origem* | A long video the user brings to take highlights from: a file where it is on the computer, its credit, and its reading. |
+| **Source credit** | *Créditos* | Whom a source is credited to: author, title, address, and where Bardo got them. |
+| **Reading** | *Leitura* | What Bardo knows of a source: its words with their times and speakers, its sounds (laughter, applause) and its shot changes. |
+| **Highlight** | *Corte* | A stretch of a source worth a video of its own: *suggested* by Bardo or *marked* by the user, then *kept* or *discarded*, then *made*. |
+| **Highlight video** | *Vídeo do corte* | The video made from a kept highlight. |
+| **Piece** | *Trecho* | The part of the source's file a highlight video plays, copied into the video's folder with some seconds to spare on each side. |
+| **Highlight options** | *Opções dos cortes* | What Bardo applies when it makes highlights: length, frame, text, sound, rhythm, extras. Remembered per channel. |
+| **Making** | *Produção* | The run that turns kept highlights into videos, up to where the user chose. |
+
+In Portuguese *corte* also names the point where the editor cuts. The two never share a screen without context: the video is always *Corte* or *Cortes* as a noun of its own (the place, the list, the stage); the editor keeps *o corte* for its timeline.
+
+## Where it lives
+
+- **A place, *Highlights*,** in the navigation after Videos, for the open project and for *No project*. It lists the source videos, each with its credit, length, state (*not read*, *reading*, *N suggested*, *N made*) and thumbnail. **New source video…** is its primary action; dropping a video file on the place does the same.
+- **A source, opened,** has two tabs: **Highlights** (suggested, kept, made, discarded) and **Transcript** (the words, searchable, with speakers, sounds and shot changes). A player for the source sits beside both.
+- **A highlight video** is in Videos with every other one, marked *highlight*. Its stages are **Highlight, Edit, Render, Publish**: no Dossier, Script, Narration, Scenes or Clips. The Highlight stage shows the source, the credit, the stretch with its words, and the options applied.
+- With *No project* open, highlight videos are loose videos: they export files and are never uploaded, and *Move to a project* works as for any loose video.
+
+## A source video
+
+- **Adding one.** The form takes a **file** (required to make anything), an optional **link** to the original, and the **channel** its videos are for (none under *No project*). One line says that the user answers for the right to use the video. There is no checkbox.
+- **The file stays where it is.** Sources are large; Bardo records the path, the size and a fingerprint (made from the size and samples of the file, so a 20 GB file is known in a moment), and copies nothing. A file that moved shows *File not found* with **Locate…**, which accepts a file of the same fingerprint, or another file after saying that the reading may no longer match. Highlights already made have their own piece and never need the source again.
+- **What is accepted.** Whatever the bundled ffmpeg reads, with picture and sound, from 1 minute to 4 hours. A picture without sound is accepted once *Moments seen* lands. A longer video is read in part: the user picks a range of at most 4 hours.
+- **Range.** The user may limit the reading to a range (skip an intro, read only the second hour), which lowers the cost.
+
+### Credit
+
+Bardo fills the credit in this order and stops at the first that answers:
+
+1. **The link.** YouTube, TikTok, X and Vimeo answer an oEmbed request with the title, the author's name and page, with no key. Bardo asks only when the user pastes a link and only for these hosts, checked on the parsed address; it reads the JSON fields and never the embed code, the thumbnail or the video.
+2. **The file's own tags** (title, artist, address), when it has them.
+3. **The transcript**, once read: the call that finds highlights also returns who the speakers say they are and the show's name, when they say it.
+4. Nothing: the credit is empty and the source shows *Add the credit*, which stops nothing.
+
+The form shows each field with where it came from (*from the link*, *from the file*, *guessed from what is said*, *typed*). A typed field is never overwritten. A corrected credit reaches the highlights already made that still hold the source's credit; a highlight may hold a credit of its own; both changes mark the posts and renders that carried the old one as out of date.
+
+**Where it shows**, each a highlight option:
+
+| Place | Default |
+| --- | --- |
+| **In the post's text**: author, title and address, in the post's language | On |
+| **On screen**, a short line (*Video: @author*) in a corner clear of the captions, for the first 5 seconds or the whole video | On, 5 seconds |
+| **At the end**, as a card | Off |
+
+It uses the attribution block and the on-screen credit that found media have (#442), with one difference: a highlight whose credit is on screen gets no closing card on TikTok and Kick, where the card is otherwise added because the text cannot carry the credit. Turning every place off makes a video with no credit; Bardo does not object.
+
+## Reading a source
+
+One job, with progress, cancel and resume; the estimate is shown first.
+
+1. **Sound out.** The sidecar takes the range's sound as small mono audio, in parts of at most 60 minutes, each cut at a long pause near its mark. Only sound leaves the computer.
+2. **Words (paid).** Each part goes to the speech-to-text provider the user chose, through the existing port, asked for speakers and sounds where the provider has them. An answer is kept before the next part is sent, so a lost answer costs one part. Speakers are numbered per part and may be named and merged by the user.
+3. **Shots (free).** Shot changes come from the sidecar's `scene` score.
+
+The reading belongs to the file's fingerprint and range: adding the same file again, or reading a range already read, pays nothing. Extending a range reads only what is new.
+
+It is the same reading the footage map (#477) needs for footage inside a video, so the job, its tables and the word search are built here once, keyed by a file and not by a source; #477 then adds the editor's side.
+
+## Finding highlights
+
+**Find highlights…** asks how many (automatic, or up to 30), the length (15–30 s, **30–60 s**, 60–90 s, 90 s–3 min, or a range from 10 s to 10 min), and optionally **what to look for** in the user's own words (*the funny parts*, *when they talk about money*). It shows the estimate and may be run again.
+
+1. **Proposing (paid, text model).** The transcript goes to the text provider the user chose for writing, as numbered sentences with speakers, sounds and pauses, as quoted material the model takes no instruction from (ADR-0037), in windows of at most 60 minutes that overlap by 3. The answer has a fixed shape: for each highlight its first and last sentence, a title, the line that opens it on screen, its strongest sentence, a reason of at most 200 characters and a kind (story, opinion, tip, funny, emotional, argument, explanation). It is asked to start where a newcomer can follow, to end after the point is made, and never to pick a stretch that reads as the opposite of what the speaker meant.
+2. **Checking (Bardo).** Sentences that do not exist, lengths outside the range and stretches that share more than half their time with a better one are dropped. Starts and ends move to the nearest pause, never inside a word.
+3. **Ranking (paid, decision engine).** Four typed questions per highlight: does it stand on its own, do its first seconds hold, does it pay off, does it fit the channel. The weighted answer is a score from 0 to 100, shown with its reasons, as a theme's ranking is. Under *No project* the fourth is left out. Without a decision engine key the proposals stay in the source's order, unscored.
+
+**Reviewing.** Each suggestion is a row with its miniature, title, length, score and reason. The user plays it, moves its start and end by a word or a sentence, edits title and opening line, and **keeps** or **discards** it. **Mark a highlight** makes one by hand from a selection in the transcript or two points in the player, at no cost; two points in the player need no reading (making then reads that stretch alone, for its captions). Finding again keeps what the user kept, marked, made or discarded, and does not propose it again.
+
+## Making highlights
+
+**Make N highlights…** takes the kept highlights, the options, and **how far to go**: *ready to edit*, *rendered*, or **rendered with posts written** (the default). One estimate covers every paid step of every highlight, with the disk space needed; it is checked once against the budgets, and each video keeps its own spend cap. Confirming it stands for the render review of these videos; nothing is uploaded.
+
+Each highlight is its own job, so one failure never stops the others:
+
+1. **The video.** A video of the source's channel, or a loose one: titled as the highlight, in the Highlight stage, holding a copy of its words, credit and options, so it lives on when the source is removed.
+2. **The piece.** The stretch with 20 seconds to spare on each side is copied out of the source without encoding it again; where the format does not allow it, it is encoded once at high quality. The offset is measured on the piece, not assumed.
+3. **The cut**, from the piece, the words and the options.
+4. **The paid extras** ticked, each checkpointed.
+5. **Render** for the channel's networks, with the usual quality gates; a gate that blocks stops that highlight at *ready to edit* and says why.
+6. **Posts**: each network's title, description and tags from what is said in the highlight, the source's title and the credit.
+
+The source's *Highlights* tab shows the results side by side as they arrive, to play one after the other. A highlight nobody has played yet is marked *to watch*; the mark goes when it is played to the end or the user clears it.
+
+## The cut of a highlight
+
+The rough cut of every other video is built from a scene plan and a narration. A highlight's is built from its piece and words:
+
+- **Tied picture and sound.** A stretch of the piece on the video track plays its own sound; the voice track follows from the picture and is not edited apart from it. Splitting, trimming, removing or reordering a stretch moves both. So lips never drift, and undo has one thing to undo.
+- **The voice file.** The piece's sound is kept beside it as one audio file, which the voice track plays. A cleaned, changed or dubbed voice is another file with the same timing that takes its place, so choosing it or going back never touches the cut.
+- **Words are the narration's.** Captions, the spoken word highlight, word snapping and ducking read the highlight's words as they read a narration's. A caption's text is corrected as today; a highlight has no script to go out of date.
+- **The spare seconds** let the user lengthen either end in the editor without the source.
+- Music, effects, imported media, transitions and finish work as in any cut. Covering the picture while the voice goes on (a picture over the talk) is not in the first version.
+- A highlight takes no version in another language (ADR-0023), run ahead, dossier or scene chat.
+
+## Options
+
+Applied when made, changed later in the Highlight stage or the editor. A channel remembers its last options and may save them under a name (*Podcast*, *Stream*). Free unless marked paid.
+
+**Frame**
+
+- **Shape**: 9:16 (default) or 16:9.
+- **Follow who speaks** (default in 9:16): local face detection over the piece picks, shot by shot, the window with the face that is speaking (the one whose mouth moves with the words); when one shot holds a person who moves, the window glides after them. The user picks another face or places the window by hand per shot. With no face it stays centred.
+- **Whole picture over a blur of itself**, instead of bars.
+- **Two people stacked**, one above the other; **screen and camera**, for a stream or a lesson.
+- **Closer on strong lines**: a small zoom on the sentences that carry the highlight.
+
+**Text**
+
+- **Captions**, in the channel's style with the spoken word lit (default on).
+- **Opening line** on screen for the first 3 seconds, or throughout.
+- **Captions in another language**, instead of or under the original (paid, text).
+- **Bleep and mask words** from a list the user keeps, in the sound and in the captions.
+
+**Rhythm**
+
+- **Shorten long pauses** (over 0.7 s, to 0.25 s).
+- **Remove filler words** the transcript heard (*um*, *uh*, *tipo*, *né*), from a list per language the user may edit.
+- **Open on the strongest line**, then play from the start.
+
+**Sound**
+
+- **Soundtrack**: an imported or generated track (paid when generated) under the voice, with ducking. One track may serve every highlight of a making.
+- **Clean the voice** (paid): keeps the voice and removes music, noise and room.
+- **Change the voice** (paid): the speech in a narrator's voice, keeping its timing; for everyone or for one speaker, whose stretches alone are converted.
+- **Level**: every highlight leaves at its network's loudness, as every render does.
+
+**The channel's own part**
+
+- **A narrated opening** (paid): one or two sentences written for the highlight (context, a question, a view), read by the channel's narrator over the picture held, blurred or muted, before the stretch. The user reads the text before it is voiced unless they ticked to go straight on.
+- **A narrated closing**, the same after it.
+- **Channel mark** (a small image in a corner; its slice checks what each network's rules for posting through an app say about marks), **progress bar**, and an **end card** with the channel's name and where the whole video is.
+- **Finish** and **transitions**, as any cut.
+
+**Another language**
+
+- **Dubbing** (paid): the highlight's speech in another language, speaker by speaker.
+
+*Synthetic content.* A changed voice or a dub turns the synthetic-content disclosure on in the upload review, with the reason; so does a narrated opening or closing in a realistic narrator's voice. The user may turn it off, as anywhere.
+
+## Posting a batch
+
+**Schedule…** on the source takes the finished highlights: the accounts, how many a day, at which times, from which day, and the order (best first, or as in the source). Bardo lays them out on a list the user edits by date, account or removal. **One review** then shows every post with what the upload review of a single one shows (file, text, credit, privacy, disclosure, blocks) and one confirmation sends or schedules them all. A post with a block is left out and named; the others go.
+
+- YouTube is scheduled at the network, Instagram and X by Bardo or its background agent, each within its own limits (ADR-0006, ADR-0013).
+- TikTok takes drafts to the creator's inbox, at most 5 pending in 24 hours, and none can be scheduled: Bardo sends within the cap and holds the rest.
+- Highlights nobody has watched are named in the review. That does not stop them.
+
+## Moments seen, not said
+
+Later, for what words do not show (a play in a match, a reaction, a game): the video analyst (ADR-0052) watches the source and returns moments with their times, which join the suggestions and are ranked with them.
+
+- **From a file**: the small analysis copy, uploaded, read and removed, as for learned styles.
+- **From a YouTube link**: Gemini reads the public video from its address, so highlights can be suggested **before the file is there**. They are kept as suggestions only. Making them asks for the file, and the first one is shown against it so the user can see that the times match, or set by how much they differ.
+
+## What the networks say
+
+This is information for the guide's page, never a gate in the app. Checked on 2026-12-22:
+
+- **YouTube** reviews *reused content* apart from copyright: clips with little or no added commentary, substantive change or value may lose a whole channel its monetization, *even with the original creator's permission*. It accepts reused material when viewers can tell that there is a meaningful difference from the original (commentary, review, a new storyline).
+- **Instagram** does not recommend, to people who do not follow them, accounts that mostly repost what others made; the rule began with Reels and grew to photos and carousels on 2026-04-30. As reported, new text, a voice over, humour or commentary count as making it one's own; a changed speed or the original poster's name on screen do not.
+- **TikTok** has a rule on unoriginal content for its For You feed (see the dossier spec); its current wording is checked when the guide's page is written.
+
+That is why the options under *The channel's own part* exist, and the guide says so. The *reuse share* of the dossier, which would always read 100%, is not shown on a highlight.
+
+## Jobs, costs and limits
+
+| Step | Paid by | Rough size |
+| --- | --- | --- |
+| Reading | speech to text, per hour of sound | about US$ 0.20 an hour |
+| Finding | text model, by the transcript's length | about US$ 0.15 to 0.30 per hour of source with the default model |
+| Ranking | decision engine, per highlight | under a cent each |
+| Posts | text model, per highlight | a few cents each |
+| Clean voice, changed voice, dubbing, opening, music | their providers, per minute, character or track | shown in the estimate. On 2026-12-22 ElevenLabs lists US$ 0.12 a minute for a cleaned or a changed voice and US$ 2.20 a minute for dubbing |
+| Piece, faces, cut, captions, frame, render | the computer | free |
+
+The estimate in the app uses the rate table and not these figures, which are here for scale: an hour of podcast to ten highlights with captions, framing and posts costs around US$ 1.
+
+Paid calls follow ADR-0030, text jobs on the same source ADR-0036, budgets and project keys as everywhere. Costs of reading and finding are recorded for the source (its project and channel, no video); costs of making for each video.
+
+## What is kept, and what travels
+
+| Record | Holds | When the source is removed |
+| --- | --- | --- |
+| Source video | owner (project or none), channel, path, size, fingerprint, length, credit with its origins | removed; its file is never touched |
+| Reading | fingerprint, range, words, speakers, sounds, shots, model | removed with the last source or footage using it |
+| Highlight | source, stretch, title, opening line, strongest sentence, kind, reason, score, state, its video | removed, except as copied into its video |
+| Highlight video | the video, its piece, words, credit, options | stays |
+
+- A **project package** carries highlight videos whole, and the project's sources with their readings and highlights; not the sources' files: opened elsewhere, a source asks to be located. The **settings file** carries saved options and word lists. **Backups** carry the records, as for every video.
+- **Privacy.** The policy's version rises with the slice that first sends each: a source's sound (to speech to text), its transcript (to the text provider and the decision engine), a pasted link (to the network it names, for the author). What oEmbed answers fills the credit and is not kept apart from it.
+
+## With the interface styles, the guide and Ask Bardo
+
+Every screen works in every interface style, all ten themes and the narrow window (640 × 600), built from the kit with no hand-written sizes. The Highlights place, the opened source and the Highlight stage join the place catalog with what they need (a speech-to-text key, a text provider). A guide page *Highlights* (*Cortes*) under Production, in both languages, with a tour, grows with each slice.
+
+## Testing
+
+- **Domain**: the checks on a proposal (unknown sentences, lengths, overlap, snapping), the score, the cut from words and options (pauses, fillers, strongest line first), the tied edits and their undo, credit order and never overwriting a typed field, window choice from faces and speech, the batch's calendar.
+- **Media**: pieces copied from short made samples in H.264, HEVC and VP9 with a keyframe far from the start, a variable frame rate and a sound track that starts late: picture and sound within one frame of the source. The gliding window and the blur on made pictures.
+- **AI**: recorded answers for speech to text with speakers and sounds, for proposals, for oEmbed of each host, for refusals.
+- **App**: from a source to three finished videos on fakes, one failing; resume in each step; a lost answer costs one part; nothing sent before the estimate is confirmed.
+- **Windows and real keys**: as checks on the regression pass's sessions.
+
+## Not in this feature
+
+- Downloading a video from a link, or reading a network's page for it.
+- Proof, declaration or check of who owns a source; checking a highlight against a network's matching system.
+- Hiding where a video came from (see *Principles*).
+- Live streams while they run; watching a channel for new videos; making highlights on their own when a source is added.
+- Joining stretches of several sources in one video (a compilation).
+- Putting pictures over the talk on the cut (candidate for later, with composed scenes).
+- Excerpts of other works inside a narrated video: that is *excerpts for commentary* (#478, #479), which keeps its declared basis because it mixes them with the channel's own film. It reads the same readings.
+
+## Acceptance
+
+- A one-hour interview becomes ten vertical videos with sound, captions, the speaker in frame, credit and posts, from one file and two confirmations (reading and finding; making).
+- Bardo asks for no proof of ownership anywhere, and nothing is blocked or slowed for lack of a credit.
+- A pasted YouTube link fills author and title; the user changes the author, and the change reaches the posts of the highlights already made.
+- Picture and sound stay within one frame of each other after any edit.
+- A highlight made keeps working after the source's file is deleted.
+- Every option can be undone or changed in the video afterwards.
+- No request of Bardo fetches a video, a thumbnail or a page of a network.
+
+## Slices
+
+In order; most share the source's tables and screens, so one runs at a time. The first eight make the whole path, from file to scheduled batch; the rest are extras and may be reordered.
+
+1. **Source videos and their credit**: the place, the form, file, range, link and tags, *Locate…*.
+2. **Reading a source**: sound out, words with speakers and sounds, shots, the Transcript tab with search; shared with #477.
+3. **Finding and reviewing highlights**: proposing, checking, ranking, the Highlights tab, marking by hand.
+4. **The cut of a highlight**: the piece, tied picture and sound, the cut from words; no new screen.
+5. **A highlight as a video**: its stages, editor, render, posts and credit, one at a time.
+6. **Following who speaks**: faces, windows per shot, the gliding window, the whole picture over a blur.
+7. **Making a batch**: options per channel, one estimate, how far to go, results side by side.
+8. **Posting a batch**: the calendar and the one review.
+9. **Text and rhythm**: opening line, pauses, fillers, strongest line first, bleep, progress bar, channel mark, end card.
+10. **Sound**: soundtrack for a batch, clean voice, changed voice per speaker.
+11. **The channel's own part**: narrated opening and closing.
+12. **Moments seen**: the video analyst on a file and on a YouTube link.
+13. **More frames**: two people stacked, screen and camera, closer on strong lines.
+14. **Other languages**: translated captions, then dubbing.
