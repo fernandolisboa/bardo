@@ -5,11 +5,15 @@
 //! limits, its caching rule, a User-Agent that names Bardo, a download only
 //! after the user approved the result). Every request goes through the one
 //! [`Fetcher`]; no other crate knows a bank's protocol.
+//!
+//! Beside them, [`OEmbed`] asks a pasted link's network who made the video
+//! (#705), over the same wire and with rules of its own.
 
 mod commons;
 mod described;
 mod fetcher;
 mod nasa;
+mod oembed;
 mod openverse;
 mod pace;
 mod pexels;
@@ -30,6 +34,7 @@ pub use fetcher::{
     user_agent,
 };
 pub use nasa::Nasa;
+pub use oembed::OEmbed;
 pub use openverse::Openverse;
 pub use pexels::Pexels;
 pub use pixabay::Pixabay;

@@ -14,6 +14,7 @@ pub mod control;
 pub mod cpp_guide;
 mod engine;
 pub mod ffmpeg;
+mod fingerprint;
 mod miniature;
 pub mod motion_guide;
 pub mod mp3;
@@ -23,6 +24,7 @@ mod product_shot;
 
 pub use audio::{AudioFormat, AudioInfo, ProbeError};
 pub use engine::{BundledFfmpeg, MediaEngine};
+pub use fingerprint::{Fingerprint, fingerprint};
 pub use miniature::{MINIATURE_BOX, MiniatureError, miniature};
 pub use pcm::{Chunk, PcmStream};
 pub use playback::{

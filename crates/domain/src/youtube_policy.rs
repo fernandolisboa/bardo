@@ -81,7 +81,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 23: the policy says what the ChatGPT plan's sign-in and checks
 /// send OpenAI, and that with the plan as the OpenAI route OpenAI's text
 /// goes under the plan instead of the key (#590).
-pub const PRIVACY_POLICY_VERSION: u32 = 23;
+/// Version 24: the policy says that the link the user pastes for a source
+/// video goes to its own network, YouTube, TikTok, X or Vimeo, which
+/// answers with the title and the author (#705).
+pub const PRIVACY_POLICY_VERSION: u32 = 24;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

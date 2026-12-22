@@ -2488,10 +2488,10 @@ pub(crate) mod testing {
 
     use bardo_domain::{ProjectFiles, RgbFrame, VideoProjectId};
     use bardo_media::ffmpeg::{
-        ControlOutput, Encoders, FrameSink, FrameSize, FrameSource, FrameStream, GrayDepth,
-        GraySink, GraySource, Loudness, LoudnessTarget, MediaError, MediaInfo, MemoryFrames,
-        Monitor, Output, RenderPlan, ThumbnailSpec, VideoEncoder, VideoFrame, VideoPart,
-        VideoStream, VoiceCut, Waveform,
+        ControlOutput, Encoders, FileTags, FrameSink, FrameSize, FrameSource, FrameStream,
+        GrayDepth, GraySink, GraySource, Loudness, LoudnessTarget, MediaError, MediaInfo,
+        MemoryFrames, Monitor, Output, RenderPlan, ThumbnailSpec, VideoEncoder, VideoFrame,
+        VideoPart, VideoStream, VoiceCut, Waveform,
     };
     use bardo_media::{MediaEngine, PcmStream};
     use bardo_storage::MemoryProjectFiles;
@@ -2584,6 +2584,8 @@ pub(crate) mod testing {
         /// The ends of bridges taken: from what, when (none for a still)
         /// and at what size.
         pub(crate) bridge_frames: Mutex<Vec<BridgeFrame>>,
+        /// The tags of a source video (#705), by where the file is.
+        pub(crate) tags: Mutex<HashMap<PathBuf, FileTags>>,
         /// What probing a reference video finds, by where the file is.
         pub(crate) reference_videos: Mutex<HashMap<PathBuf, MediaInfo>>,
         /// The analysis copies made: of what, from when, how long, where.
@@ -2785,6 +2787,11 @@ pub(crate) mod testing {
                 .unwrap()
                 .push((path.to_path_buf(), demuxer.to_owned()));
             self.probe(path)
+        }
+
+        fn probe_tagged(&self, path: &Path) -> Result<(MediaInfo, FileTags), MediaError> {
+            let tags = self.tags.lock().unwrap().get(path).cloned();
+            Ok((self.probe(path)?, tags.unwrap_or_default()))
         }
 
         fn probe(&self, path: &Path) -> Result<MediaInfo, MediaError> {

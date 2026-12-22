@@ -577,6 +577,7 @@ fn tidy(conn: &Connection, tables: &[Table]) -> rusqlite::Result<()> {
          UPDATE product_concept SET copied_from = NULL;
          UPDATE reference_picture SET copied_from = NULL;
          UPDATE reference_video SET source = NULL;
+         UPDATE source_video SET path = NULL;
          UPDATE template_share SET linked_from = NULL, follows_project = NULL;
          UPDATE video_project SET loose_folder = NULL;
          DELETE FROM publication

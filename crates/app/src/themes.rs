@@ -1502,6 +1502,7 @@ mod tests {
                 sharing: Arc::clone(&self.db) as _,
                 styles: Arc::clone(&self.db) as _,
                 reference_videos: Arc::clone(&self.db) as _,
+                source_videos: Arc::clone(&self.db) as _,
                 dossiers: Arc::clone(&self.db) as _,
                 provider_files: Arc::clone(&self.db) as _,
                 help: Arc::clone(&self.db) as _,
@@ -1583,6 +1584,7 @@ mod tests {
                 analytics: Vec::new(),
                 post_insights: Vec::new(),
                 releases: Arc::new(crate::updates::testing::FakeReleases::default()),
+                credit_lookup: Arc::new(crate::source_videos::testing::FakeLookup::default()),
                 banks: Vec::new(),
                 custom_banks: crate::custom_banks::testing::none(),
             };

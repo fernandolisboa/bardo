@@ -146,6 +146,8 @@ mod schedule;
 mod script;
 mod sharing;
 mod shot_look;
+mod source_link;
+mod source_video;
 mod speech;
 mod staging;
 mod style_use;
@@ -617,6 +619,12 @@ pub use sharing::{
 pub use shot_look::{
     BackdropDirection, BackdropId, DeviceKind, ProductLayout, ShotBackdrop, ShotBackdropDrawing,
     ShotColor, ShotLook, ShotPlacement,
+};
+pub use source_link::{CreditLookup, LinkNetwork, LookupError, SourceLink};
+pub use source_video::{
+    CreditField, CreditFound, CreditOrigin, CreditText, LONGEST_SOURCE_RANGE, MAX_CREDIT_CHARS,
+    MAX_LINK_CHARS, SHORTEST_SOURCE, SourceCredit, SourceFacts, SourceFile, SourceRange,
+    SourceRefusal, SourceVideo, SourceVideoId, SourceVideoRepository,
 };
 pub use speech::{
     AlignedSpeech, Alignment, AlignmentRequest, ChangedSpeech, CharTiming, ReadSpeech, Speech,
