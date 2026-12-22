@@ -22,9 +22,10 @@ use crate::{AppError, Bardo, ClaudeCodePick, Text};
 
 /// Bardo's Gemini text models, as the key route names them: the main
 /// models first, then the quick one.
-pub const GOOGLE_MODELS: [&str; 3] = [
+pub const GOOGLE_MODELS: [&str; 4] = [
     bardo_ai::gemini_text::MAIN_MODELS[0],
     bardo_ai::gemini_text::MAIN_MODELS[1],
+    bardo_ai::gemini_text::MAIN_MODELS[2],
     bardo_ai::gemini_text::QUICK_MODEL,
 ];
 

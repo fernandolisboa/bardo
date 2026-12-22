@@ -648,8 +648,8 @@ mod tests {
         let estimate = app.import_estimate(&recording).unwrap();
         assert_eq!(estimate.providers.len(), 1);
         assert_eq!(estimate.providers[0].provider, Provider::ElevenLabs);
-        // $0.22 per hour: 90 seconds is $0.0055.
-        assert_eq!(estimate.total(), Money::from_micros(5_500));
+        // $0.20 per hour: 90 seconds is $0.005.
+        assert_eq!(estimate.total(), Money::from_micros(5_000));
 
         let job = import(&app, project.id, &recording);
 
@@ -665,7 +665,7 @@ mod tests {
         assert_eq!(record.provider, Provider::ElevenLabs);
         assert_eq!(record.model, "forced_alignment");
         assert_eq!(record.usage, Metered::audio_seconds(90));
-        assert_eq!(record.cost.amount(), Money::from_micros(5_500));
+        assert_eq!(record.cost.amount(), Money::from_micros(5_000));
         assert_eq!(record.job, Some(job.id()));
 
         app.set_budget(Provider::ElevenLabs, "0.001").unwrap();

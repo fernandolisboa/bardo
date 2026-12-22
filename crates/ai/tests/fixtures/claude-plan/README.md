@@ -30,7 +30,7 @@ also says `loggedIn` and `apiProvider`.
 
 | Scenario | What it shows |
 | --- | --- |
-| `signed-in` | Version 2.1.318, a `claude.ai` sign-in with its end date, a tiny run that answers `OK`. |
+| `signed-in` | Version 2.1.354, a `claude.ai` sign-in with its end date, a tiny run that answers `OK`. |
 | `not-signed-in` | `authMethod: none`, exit code 1. |
 | `api-key` | `authMethod: api_key`: Claude Code would bill a key. |
 | `old-version` | 2.1.300, under the minimum. |
@@ -52,6 +52,7 @@ record them:
 | `write-json` | A JSON answer read from the result's `structured_output`, not from the text. |
 | `json-missing` | A JSON request whose result has no `structured_output`: an unreadable answer. |
 | `cut-short` | A result with `stop_reason: max_tokens`: cut at the token limit. |
+| `schema-failed` | A result with `stop_reason: schema_enforcement_failed`: the answer never matched its schema (Claude 5.6). |
 | `sign-in-expired` | An error result with status 401 after the request was written. |
 | `model-missing` | An error result with status 404 for the model asked for. |
 | `writing-slowly` | A run that sleeps after its first delta, for the stop and idle watches. |

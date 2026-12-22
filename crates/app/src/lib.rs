@@ -3337,8 +3337,8 @@ pub(crate) mod testing {
         pub(crate) failure: Mutex<Option<ProviderFailure>>,
         /// How long each call takes, to catch a job mid-run.
         pub(crate) delay: Mutex<Duration>,
-        /// Stands in for Lyria in place of ElevenLabs Music: three minutes
-        /// at most, and the text it sends beside the track.
+        /// Stands in for Lyria in place of ElevenLabs Music: a shorter
+        /// longest track, and the text it sends beside the track.
         pub(crate) google: bool,
         pub(crate) structure: Mutex<Option<String>>,
         /// Seconds of audio it answers with, in place of the length asked.
@@ -3467,7 +3467,7 @@ pub(crate) mod testing {
         }
 
         /// Both providers' catalogs, as the live [`PictureCatalog`] lists
-        /// them: Google's first, so the catalog's default is Nano Banana 2.
+        /// them: Google's first, so the catalog's default is Nano Banana 3.
         fn models(&self) -> Vec<bardo_domain::ImageModel> {
             let mut models = bardo_ai::gemini::image_models();
             models.extend(bardo_ai::openai_images::image_models());

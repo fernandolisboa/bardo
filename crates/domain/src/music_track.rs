@@ -149,7 +149,9 @@ impl MusicTrack {
 /// (Google's music guide, read on 2026-12-14): lyrics, a JSON part that
 /// says it has vocals or carries lyrics, or anything Bardo cannot read
 /// as a structure, count as singing; a track is never taken for
-/// instrumental on a guess.
+/// instrumental on a guess. Lyria 4 may write a plan of labelled sections
+/// instead (the guide of 2026-12-22 shows no sample): section labels and
+/// times with no other words are a structure.
 pub fn may_sing(text: &str) -> bool {
     let text = text.trim();
     if text.is_empty() {
@@ -162,8 +164,82 @@ pub fn may_sing(text: &str) -> bool {
         .map(str::trim)
         .filter(|part| !part.is_empty())
         .any(|part| {
-            serde_json::from_str::<serde_json::Value>(part).map_or(true, |value| json_sings(&value))
+            serde_json::from_str::<serde_json::Value>(part).map_or_else(
+                |_| !part.lines().all(is_section_label),
+                |value| json_sings(&value),
+            )
         })
+}
+
+/// What a song's sections are called.
+const SECTIONS: [&str; 24] = [
+    "a",
+    "b",
+    "c",
+    "bars",
+    "break",
+    "breakdown",
+    "bridge",
+    "build",
+    "buildup",
+    "chorus",
+    "coda",
+    "drop",
+    "ending",
+    "hook",
+    "instrumental",
+    "interlude",
+    "intro",
+    "main",
+    "outro",
+    "part",
+    "section",
+    "solo",
+    "theme",
+    "verse",
+];
+
+/// Whether `line` only labels a section: `[Intro]`, `[0:00 - 0:12] Theme`,
+/// `Verse 1:`. Text in brackets is a label unless it speaks of a voice;
+/// outside them only times and section names are, and a bare word with
+/// nothing to mark it as a label may be sung.
+fn is_section_label(line: &str) -> bool {
+    let mut outside = String::new();
+    let mut label = String::new();
+    let mut in_label = false;
+    for character in line.chars() {
+        match character {
+            '[' if !in_label => in_label = true,
+            ']' if in_label => {
+                in_label = false;
+                if speaks_of_a_voice(&label) {
+                    return false;
+                }
+                label.clear();
+                outside.push(' ');
+            }
+            _ if in_label => label.push(character),
+            _ => outside.push(character),
+        }
+    }
+    let marked = line.contains(|c: char| c.is_ascii_digit() || "[:#*".contains(c));
+    !in_label
+        && (marked || line.trim().is_empty())
+        && outside
+            .split(|c: char| !c.is_alphabetic())
+            .filter(|word| !word.is_empty())
+            .all(|word| SECTIONS.contains(&word.to_lowercase().as_str()))
+}
+
+/// Whether a section's label says someone sings in it.
+fn speaks_of_a_voice(label: &str) -> bool {
+    let label = label.to_lowercase();
+    vocals_field_sings(&serde_json::Value::String(label.clone()))
+        && [
+            "vocal", "voice", "sing", "sung", "choir", "lyric", "rap", "hum",
+        ]
+        .iter()
+        .any(|word| label.contains(word))
 }
 
 /// Whether a structure description says the song sings: a vocals field
@@ -398,6 +474,23 @@ mod tests {
             "[Verse 1]\nSteam on the window\n[Chorus]\nMorning roast"
         ));
         assert!(may_sing(r#"{"vocals": true}"#));
+        // A plan of labelled sections with nothing sung in them.
+        for plan in [
+            "[Intro]\n[Verse 1]\n[Chorus]\n\n[Outro]",
+            "[0:00 - 0:12] Intro\n[0:12 - 0:40] Theme A",
+            "**Intro** (0:00-0:12)\nBridge: 0:12",
+            "[Intro: soft piano, no drums]\n[No vocals]",
+        ] {
+            assert!(!may_sing(plan), "{plan}");
+        }
+        for sung in [
+            "[0:12] Steam on the window",
+            "[Chorus: female vocals]",
+            "[Intro]\n\nBreak",
+            "[Intro",
+        ] {
+            assert!(may_sing(sung), "{sung}");
+        }
         assert!(may_sing(
             r#"{"sections": [{"name": "Verse", "lyrics": "la la"}]}"#
         ));

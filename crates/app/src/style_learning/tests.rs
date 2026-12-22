@@ -1837,7 +1837,7 @@ fn learning_from_a_link_sends_one_request_to_the_gemini_api_and_none_to_youtube(
     assert_eq!(request.method, bardo_ai::http::Method::Post);
     assert_eq!(
         request.url,
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent"
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent"
     );
     let body: serde_json::Value = serde_json::from_slice(request.body.as_deref().unwrap()).unwrap();
     assert_eq!(

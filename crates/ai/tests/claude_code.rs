@@ -77,7 +77,7 @@ fn a_signed_in_plan_answers_the_check() {
     let program = installed.program();
     assert_eq!(
         claude.version(&program).unwrap(),
-        ClaudeCodeVersion::new(2, 1, 318)
+        ClaudeCodeVersion::new(2, 1, 354)
     );
     let auth = claude.auth_status(&program).unwrap();
     assert_eq!(auth.sign_in, ClaudeSignIn::ClaudeAi);
@@ -396,7 +396,7 @@ fn prose_is_written_from_the_plan_with_the_api_routes_model_and_effort() {
     .unwrap();
     assert_eq!(text.text, "The lighthouse keeper counted the ships.");
     assert_eq!(text.provider, Provider::ClaudePlan);
-    assert_eq!(text.model, "claude-opus-5-5");
+    assert_eq!(text.model, "claude-opus-5-6");
     // Every token sent, cache included, with the cache read apart.
     assert_eq!(
         text.usage,
@@ -413,7 +413,7 @@ fn prose_is_written_from_the_plan_with_the_api_routes_model_and_effort() {
             .position(|arg| *arg == flag)
             .and_then(|at| args.get(at + 1).copied())
     };
-    assert_eq!(after("--model"), Some("claude-opus-5-5"));
+    assert_eq!(after("--model"), Some("claude-opus-5-6"));
     assert_eq!(after("--effort"), Some("high"));
     assert_eq!(after("--max-turns"), Some("3"));
     assert!(!args.contains(&"--json-schema"));
@@ -486,6 +486,27 @@ fn an_answer_cut_at_the_token_limit_is_unreadable() {
 }
 
 #[test]
+fn an_answer_that_never_matched_its_schema_is_unreadable_and_kept_as_used() {
+    let installed = Installed::scenario("schema-failed");
+    let failure = write(
+        &installed,
+        &request(TextFormat::Json {
+            schema: SCHEMA.into(),
+        }),
+        &Stop::never(),
+        Duration::from_secs(20),
+    )
+    .unwrap_err();
+    assert_eq!(failure.kind, Fails::Unexpected);
+    assert!(
+        failure.detail.contains("never matched the shape"),
+        "{}",
+        failure.detail
+    );
+    assert!(failure.billed.is_some());
+}
+
+#[test]
 fn pictures_go_in_as_image_blocks_before_the_task() {
     let installed = Installed::scenario("write-prose");
     let mut asked = request(TextFormat::Prose);
@@ -527,7 +548,7 @@ fn an_expired_sign_in_and_a_model_the_plan_lacks_are_told_apart() {
     .unwrap_err();
     assert_eq!(failure.kind, Fails::NotAllowed);
     assert!(
-        failure.detail.contains("claude-opus-5-5"),
+        failure.detail.contains("claude-opus-5-6"),
         "{}",
         failure.detail
     );
