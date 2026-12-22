@@ -63,6 +63,16 @@ pub trait JobHandler: Send + Sync {
     fn saved_after_ask(&self, _asked: Option<&str>, saved: String) -> String {
         saved
     }
+
+    /// Whether a job cancelled while no run of it was going (it waited for
+    /// a retry, say) still has something to undo outside Bardo, given what
+    /// it saved: a request out at a provider that can cancel it (#291).
+    /// The queue then runs the handler once more, already told that the
+    /// job is cancelled (`JobContext::cancelled`); a running job's own run
+    /// does it as it stops. Runs under the queue's lock: no waiting.
+    fn undoes_on_cancel(&self, _external_handle: Option<&str>) -> bool {
+        false
+    }
 }
 
 /// Keeps jobs from starting while what they need cannot be reached: a
@@ -372,6 +382,18 @@ impl JobContext {
         self.stop.told(self.stop.cancelled.load(Ordering::Acquire))
     }
 
+    /// True while the job is still cancelled: the user cancelled it and has
+    /// not queued it again since. For what a cancelled run does on its way
+    /// out, which a retry calls off (#291).
+    pub(crate) fn stays_cancelled(&self) -> bool {
+        self.cancelled()
+            && self
+                .shared
+                .state()
+                .job_mut(self.id)
+                .is_some_and(|job| job.state() == JobState::Cancelled)
+    }
+
     /// For a paid answer a provider is still writing: asks once it is to
     /// be given up, because the user cancelled the job or another runner
     /// took it. Not while the app is closing: the process ends moments
@@ -635,13 +657,22 @@ impl Shared {
 
     /// Records how a worker's attempt ended: done, failed, or waiting
     /// until `deferred`.
-    fn finish(&self, id: JobId, result: Result<(), JobFailure>, deferred: Option<SystemTime>) {
+    fn finish(
+        self: &Arc<Self>,
+        id: JobId,
+        result: Result<(), JobFailure>,
+        deferred: Option<SystemTime>,
+    ) {
         let mut state = self.state();
         let stop = state.workers.remove(&id);
         // A handler returns `Ok` when stopped as well as when done, and it
         // stops only once it learns it should: one that returns `Ok`
         // without ever learning it ran to its end (#202).
-        let ran_to_end = result.is_ok() && stop.is_some_and(|stop| !stop.seen());
+        let ran_to_end = result.is_ok() && stop.as_ref().is_some_and(|stop| !stop.seen());
+        // Cancelled as it ended, which its handler never learned: it undid
+        // nothing.
+        let cancel_unheard =
+            stop.is_some_and(|stop| stop.cancelled.load(Ordering::Acquire) && !stop.seen());
         let lost = state.lost.remove(&id);
         if lost && !(ran_to_end && self.end_still_ours(id)) {
             // Another runner has the job, or may take it, or it was
@@ -697,6 +728,9 @@ impl Shared {
             }
         }
         let _ = self.repository.release(id);
+        if cancel_unheard {
+            undo_cancelled(self, &mut state, id);
+        }
         // A handler may have queued the next job straight into storage
         // (a take's analysis queues its control video): tick now, which
         // reads it, rather than leave it waiting for the next tick.
@@ -765,7 +799,16 @@ impl Shared {
         id: JobId,
         apply: impl FnOnce(&mut Job) -> Result<(), InvalidJobTransition>,
     ) -> Result<JobState, JobActionError> {
-        let mut state = self.state();
+        self.transition_in(&mut self.state(), id, apply)
+    }
+
+    /// `transition`, for a caller that goes on under the same lock.
+    fn transition_in(
+        &self,
+        state: &mut State,
+        id: JobId,
+        apply: impl FnOnce(&mut Job) -> Result<(), InvalidJobTransition>,
+    ) -> Result<JobState, JobActionError> {
         // A job whose end is not saved yet is ahead of storage, too.
         let running_here = state.workers.contains_key(&id) || state.unsaved.contains(&id);
         let job = state.job_mut(id).ok_or(JobActionError::NotFound)?;
@@ -1064,7 +1107,12 @@ impl JobQueue {
     }
 
     pub(crate) fn cancel(&self, id: JobId) -> Result<(), JobActionError> {
-        self.shared.transition(id, Job::cancel).map(drop)
+        // Under one lock: a run going now undoes what it sent itself, and
+        // must not end in between and be taken for none.
+        let mut state = self.shared.state();
+        self.shared.transition_in(&mut state, id, Job::cancel)?;
+        undo_cancelled(&self.shared, &mut state, id);
+        Ok(())
     }
 
     pub(crate) fn retry(&self, id: JobId) -> Result<(), JobActionError> {
@@ -1313,6 +1361,51 @@ fn start_due(shared: &Arc<Shared>, state: &mut MutexGuard<'_, State>, now: Syste
         }
         shared.changed();
     }
+}
+
+/// Runs the handler of a job just cancelled while no run of it was going
+/// (or one that ended without learning of it), when it has something to
+/// undo outside Bardo (`JobHandler::undoes_on_cancel`). It goes at once, whatever the limit of
+/// running jobs: what it undoes is about to start. The run is a cancelled
+/// one from its first moment, so the job stays as it is but for what the
+/// handler saves. Best effort: a job that cannot be leased is left alone.
+fn undo_cancelled(shared: &Arc<Shared>, state: &mut State, id: JobId) {
+    if state.closing || state.held || state.workers.contains_key(&id) {
+        return;
+    }
+    let Some(job) = state.job_mut(id).map(|job| job.clone()) else {
+        return;
+    };
+    let undoes = job.state() == JobState::Cancelled
+        && shared
+            .handlers
+            .get(&job.kind())
+            .is_some_and(|handler| handler.undoes_on_cancel(job.external_handle()));
+    if !undoes {
+        return;
+    }
+    let now = SystemTime::now();
+    if !matches!(
+        shared
+            .repository
+            .lease(id, now, now + shared.settings.lease),
+        Ok(true)
+    ) {
+        tracing::warn!(job = %id, "could not lease a cancelled job to undo what it sent");
+        return;
+    }
+    let stop = Arc::new(StopSignal::default());
+    stop.cancel();
+    // Known from the start: a handler that fails before it looks is not
+    // run again for it.
+    stop.see();
+    state.workers.insert(id, Arc::clone(&stop));
+    if let Err(error) = spawn_worker(shared, &job, stop) {
+        tracing::warn!(job = %id, "could not undo what a cancelled job sent: {error}");
+        state.workers.remove(&id);
+        let _ = shared.repository.release(id);
+    }
+    shared.changed();
 }
 
 /// Renews this runner's leases, says it is up, and reads the jobs and the

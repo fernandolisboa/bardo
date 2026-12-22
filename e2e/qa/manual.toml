@@ -284,10 +284,11 @@ steps = [
   "Only if you decide to fund it: **Settings › API keys › BytePlus ModelArk › Step by step**, then **Test key**.",
   "Make one 4 s performed take as a draft, approve it and make its final.",
   "Make one clip of a scene with a person on **Seedance 2.5 Flash 720p**.",
+  "Ask for another clip and cancel its job at once in **Jobs**, then look at the task in the ModelArk console.",
   "Look at the bucket's `bardo/takes/` folder while the take runs and after it.",
 ]
-expect = "The guide's names match the console; the take and the clip arrive; Costs is close to the token charge; the folder is empty at the end."
-covers = ["S14.60-S14.71", "S14.83", "S7.398-S7.401"]
+expect = "The guide's names match the console; the take and the clip arrive; Costs is close to the token charge; the folder is empty at the end. The clip cancelled while queued is listed as cancelled with no charge; one already running is still made, and **Retry** brings it."
+covers = ["S14.60-S14.71", "S14.83", "S7.398-S7.401", "Q291.10"]
 optional = true
 
 # --- C. Watch and listen ----------------------------------------------

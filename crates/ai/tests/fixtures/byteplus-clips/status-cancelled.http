@@ -1,0 +1,4 @@
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+
+{"id":"cgt-20261218120000-c1p0a","model":"dreamina-seedance-2-5-flash-261115","status":"cancelled","created_at":1797595200,"updated_at":1797595200,"seed":511894238,"resolution":"720p","ratio":"16:9","duration":8,"generate_audio":false,"error":null}

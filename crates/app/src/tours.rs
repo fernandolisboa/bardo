@@ -1768,7 +1768,7 @@ pub const JOBS: Tour = {
     const PANEL: WhenMissing = WhenMissing::LightPart(TourAnchor::Control(Control::JobsPanel));
     Tour {
         id: TourId::Jobs,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "panel", control(Control::JobsPanel)).learn(PAGE, "panel"),

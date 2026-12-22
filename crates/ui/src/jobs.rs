@@ -3,14 +3,17 @@
 //! `bardo_app`; this view polls its revision and re-reads jobs when it moves,
 //! so the UI thread never waits on a job.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
     ClaudeRoute, Job, JobId, JobState, Progress as JobProgress, Provider,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, JobActionError, JobGroups, ProjectFilter, Side, SpendEstimate,
-    TestJob, Text, TourAnchor,
+    Bardo, BudgetConsent, ClipsSent, Control, JobActionError, JobGroups, ProjectFilter, Side,
+    SpendEstimate, TestJob, Text, TourAnchor,
 };
 use gpui_kit::component::select::SelectEvent;
 use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
@@ -47,6 +50,11 @@ pub struct JobsPanel {
     /// Whether that question is about running the job on the other Claude
     /// route (#549) rather than a plain retry.
     asking_other_route: bool,
+    /// The clip job whose cancel waits for an answer, with what it has at
+    /// the providers (#291).
+    cancelling: Option<(JobId, ClipsSent)>,
+    /// The question just opened: it scrolls itself into view once.
+    cancel_shown: Rc<Cell<bool>>,
     /// The list's scroll, so a tour brings the job it lights into view.
     scroll: ScrollHandle,
     _poll: Task<()>,
@@ -102,6 +110,8 @@ impl JobsPanel {
             error: None,
             asking: None,
             asking_other_route: false,
+            cancelling: None,
+            cancel_shown: Rc::default(),
             scroll: ScrollHandle::new(),
             _poll: poll,
             _subscriptions: subscriptions,
@@ -164,6 +174,11 @@ impl JobsPanel {
                 };
                 self.asking = question.map(|estimate| (id, Box::new(estimate)));
             }
+            // The clips sent change while the question is up; once none is
+            // out any more, there is nothing to ask about.
+            if let Some((id, _)) = self.cancelling {
+                self.cancelling = bardo.clips_sent(id).map(|sent| (id, sent));
+            }
             cx.notify();
         }
     }
@@ -175,7 +190,21 @@ impl JobsPanel {
         cx.notify();
     }
 
+    /// Cancels the job. A clip job with clips at the providers says first
+    /// what will still be billed (#291).
+    fn ask_cancel(&mut self, id: JobId, cx: &mut Context<Self>) {
+        match self.bardo.read(cx).clips_sent(id) {
+            Some(sent) => {
+                self.cancelling = Some((id, sent));
+                self.cancel_shown.set(true);
+                cx.notify();
+            }
+            None => self.cancel(id, cx),
+        }
+    }
+
     fn cancel(&mut self, id: JobId, cx: &mut Context<Self>) {
+        self.cancelling = None;
         let result = self.bardo.read(cx).cancel_job(id);
         self.error = result.err().map(|error| error.message());
         self.refresh(cx);
@@ -409,13 +438,70 @@ impl JobsPanel {
             _ => None,
         };
 
-        let cancel = job.can_cancel().then(|| {
+        // The question about a cancel takes its button's place, and its
+        // place in the tour.
+        let cancel_question = self
+            .cancelling
+            .filter(|(asked, _)| *asked == id && job.can_cancel())
+            .map(|(_, sent)| {
+                let question = kit::card(cx)
+                    .relative()
+                    .p_3()
+                    .gap_2()
+                    .border_color(theme.warning)
+                    .child(
+                        kit::notice(
+                            Tone::Warning,
+                            SharedString::from(bardo.clips_sent_text(sent)),
+                            cx,
+                        )
+                        .text_body(),
+                    )
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .flex_wrap()
+                            .child(
+                                kit::button(
+                                    SharedString::from(format!("job-cancel-confirm-{id}")),
+                                    tr(bardo, Text::JobCancelConfirm),
+                                    kit::Rank::Danger,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, _, cx| this.cancel(id, cx),
+                                )),
+                            )
+                            .child(
+                                kit::button(
+                                    SharedString::from(format!("job-cancel-keep-{id}")),
+                                    tr(bardo, Text::JobCancelKeep),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _, cx| {
+                                        this.cancelling = None;
+                                        cx.notify();
+                                    },
+                                )),
+                            ),
+                    )
+                    .child(kit::reveal_once(
+                        self.cancel_shown.clone(),
+                        Some(&self.scroll),
+                    ));
+                self.tag_first(
+                    &mut tagged.cancel,
+                    TourAnchor::Control(Control::JobCancel),
+                    question,
+                )
+            });
+        let cancel = (job.can_cancel() && cancel_question.is_none()).then(|| {
             let button = kit::button(
                 SharedString::from(format!("job-cancel-{id}")),
                 tr(bardo, Text::CancelJob),
                 kit::Rank::Secondary,
             )
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.cancel(id, cx)));
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.ask_cancel(id, cx)));
             self.tag_first(
                 &mut tagged.cancel,
                 TourAnchor::Control(Control::JobCancel),
@@ -608,6 +694,7 @@ impl JobsPanel {
             .children(progress)
             .children(status)
             .children(ran_on)
+            .children(cancel_question)
             .children(question)
             .children((action.is_some() || !offers.is_empty()).then(|| {
                 h_flex()

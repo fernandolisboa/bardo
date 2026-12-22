@@ -23,12 +23,12 @@ use std::time::Duration;
 use bardo_domain::{
     ApiKey, ClipDurations, ClipGenerator, ClipHandle, ClipImage, ClipModel, ClipModelRef,
     ClipReferenceLimits, ClipRequest, ClipStatus, ClipSubmission, GeneratedClip, Money, Provider,
-    ProviderFailure, ProviderFailureKind, StagedFile, StagedImage, TakeDone, TakeGenerator,
-    TakeInput, TakeMode, TakeModel, TakeRequest, TakeStatus, TakeTier,
+    ProviderFailure, ProviderFailureKind, RequestCancel, StagedFile, StagedImage, TakeDone,
+    TakeGenerator, TakeInput, TakeMode, TakeModel, TakeRequest, TakeStatus, TakeTier,
 };
 use serde_json::{Map, Value, json};
 
-use crate::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Method, Transport, UreqTransport};
 use crate::key_check::failure;
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
@@ -441,6 +441,22 @@ pub fn status_request(key: &ApiKey, handle: &ClipHandle) -> HttpRequest {
     )
 }
 
+/// The request that cancels a request still waiting in the queue
+/// (docs.higgsfield.ai, "Requests", read on 2026-12-22): 202 with no body
+/// when it was cancelled, 400 once processing started. "A successfully
+/// canceled queued request is refunded" ("Billing and retention").
+pub fn cancel_request(key: &ApiKey, handle: &ClipHandle) -> HttpRequest {
+    auth(
+        HttpRequest {
+            method: Method::Post,
+            url: format!("{API_URL}/requests/{}/cancel", handle.0),
+            headers: Vec::new(),
+            body: None,
+        },
+        key,
+    )
+}
+
 fn unexpected(detail: impl Into<String>) -> ProviderFailure {
     ProviderFailure::new(ProviderFailureKind::Unexpected, detail)
 }
@@ -709,6 +725,33 @@ impl<T: Transport> HiggsfieldClips<T> {
         }
     }
 
+    /// Cancels a request while all of it is still queued. A 400 is what a
+    /// started request answers, and also one cancelled already (the first
+    /// answer was lost, and this is the second try): its status tells which.
+    fn cancel_queued(
+        &self,
+        key: &ApiKey,
+        handle: &ClipHandle,
+    ) -> Result<RequestCancel, ProviderFailure> {
+        let response = self.send(&cancel_request(key, handle))?;
+        match response.status {
+            200..=299 => return Ok(RequestCancel::Cancelled),
+            400 => {}
+            // It knows no such request: there is nothing to cancel, and no
+            // word that it was not billed.
+            404 => return Ok(RequestCancel::Kept),
+            _ => return Err(higgsfield_failure(&response)),
+        }
+        let status = self.send(&status_request(key, handle))?;
+        if !(200..=299).contains(&status.status) {
+            return Err(higgsfield_failure(&status));
+        }
+        Ok(match json_body(&status)?["status"].as_str() {
+            Some("canceled") => RequestCancel::Cancelled,
+            _ => RequestCancel::Kept,
+        })
+    }
+
     /// The CDN gets no key.
     fn fetch(&self, video: &str) -> Result<GeneratedClip, ProviderFailure> {
         let response = self
@@ -767,6 +810,14 @@ impl<T: Transport> ClipGenerator for HiggsfieldClips<T> {
         self.request_status(key, handle)
     }
 
+    fn cancels_requests(&self) -> bool {
+        true
+    }
+
+    fn cancel(&self, key: &ApiKey, handle: &ClipHandle) -> Result<RequestCancel, ProviderFailure> {
+        self.cancel_queued(key, handle)
+    }
+
     /// The CDN gets no key.
     fn download(&self, _key: &ApiKey, video: &str) -> Result<GeneratedClip, ProviderFailure> {
         self.fetch(video)
@@ -814,6 +865,14 @@ impl<T: Transport> TakeGenerator for HiggsfieldClips<T> {
             ClipStatus::Done { video } => TakeStatus::Done(TakeDone::at(video)),
             ClipStatus::Failed(failure) | ClipStatus::Lost(failure) => TakeStatus::Failed(failure),
         })
+    }
+
+    fn cancels_requests(&self) -> bool {
+        true
+    }
+
+    fn cancel(&self, key: &ApiKey, handle: &ClipHandle) -> Result<RequestCancel, ProviderFailure> {
+        self.cancel_queued(key, handle)
     }
 
     /// The CDN gets no key.

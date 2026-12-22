@@ -3524,6 +3524,16 @@ pub enum Text {
     /// or while its own cancelled run is still stopping.
     JobSameWork,
     JobAsksFirst,
+    /// Before a clip job with clips at the providers is cancelled (#291),
+    /// `{sent}` of them: the provider can cancel every one it has not
+    /// started.
+    JobCancelSentQueued,
+    /// The providers cancel none of them.
+    JobCancelSentKept,
+    /// The providers cancel some, and `{kept}` they never do.
+    JobCancelSentMixed,
+    JobCancelConfirm,
+    JobCancelKeep,
     /// An image or clip job retried where the question about its cost
     /// cannot be asked.
     JobOverBudget,
@@ -9957,6 +9967,11 @@ impl Text {
             Text::JobScenesBusy => "job.error.scenes_busy",
             Text::JobSameWork => "job.error.same_work",
             Text::JobAsksFirst => "job.error.asks_first",
+            Text::JobCancelSentQueued => "job.cancel_sent.queued",
+            Text::JobCancelSentKept => "job.cancel_sent.kept",
+            Text::JobCancelSentMixed => "job.cancel_sent.mixed",
+            Text::JobCancelConfirm => "job.cancel_sent.confirm",
+            Text::JobCancelKeep => "job.cancel_sent.keep",
             Text::JobOverBudget => "job.error.over_budget",
             Text::SettingsPublishingTab => "settings.publishing_tab",
             Text::AgentTitle => "agent.title",
@@ -15305,6 +15320,11 @@ mod tests {
             Text::JobScenesBusy,
             Text::JobSameWork,
             Text::JobAsksFirst,
+            Text::JobCancelSentQueued,
+            Text::JobCancelSentKept,
+            Text::JobCancelSentMixed,
+            Text::JobCancelConfirm,
+            Text::JobCancelKeep,
             Text::JobOverBudget,
             Text::SettingsPublishingTab,
             Text::AgentTitle,
