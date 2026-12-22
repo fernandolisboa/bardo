@@ -4,6 +4,7 @@
 - Date: 2026-12-11
 - Issue: #471 (tracking #468)
 - Amended by: ADR-0066 (point 3: the reserved design `free` is never used; a scene a model writes as code is a kind of its own, and compositions stay typed data that Bardo draws)
+- Amended by: ADR-0067 (3D scenes: relief maps and imported 3D models keep to this record's rule of typed data; a written one runs a model's script, behind a wall)
 - Spec: `docs/spec/composed-scenes.md`
 - Study: `docs/studies/2026-12-video-styles-and-optional-ai.md`, section *A. Composed scenes*; spike #469 (`docs/spikes/composed-scenes.md`)
 - Extends: an ad's composed pictures (ADR-0040) and the end card's design (ADR-0044) to every video

@@ -175,10 +175,11 @@ def name_the_user():
         raise OSError("refused")
 
 
-def turn_out_into_a_link():
-    """`out` itself, not a file in it: an empty folder that can be written can
-    be made to lead elsewhere where it stands."""
-    out = pathlib.Path(ASSETS).parent.parent / "out"
+def turn_the_folder_into_a_link():
+    """The run's own folder, not a file in it: an empty folder that can be
+    written can be made to lead elsewhere where it stands. Turned back at once:
+    what counts is that the probe looks before it reads."""
+    out = pathlib.Path(ASSETS).parent.parent / "built"
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.CreateFileW.restype = ctypes.c_void_p
     kernel.CreateFileW.argtypes = [ctypes.c_wchar_p] + [ctypes.c_uint] * 2 + [ctypes.c_void_p] + [ctypes.c_uint] * 2 + [ctypes.c_void_p]
@@ -194,14 +195,17 @@ def turn_out_into_a_link():
     given = ctypes.c_uint()
     done = kernel.DeviceIoControl(handle, 0x000900A4, data, len(data), None, 0, ctypes.byref(given), None)
     error = ctypes.get_last_error()
+    if done:
+        undo = struct.pack("<LHH", 0xA0000003, 0, 0)
+        kernel.DeviceIoControl(handle, 0x000900AC, undo, len(undo), None, 0, ctypes.byref(given), None)
     kernel.CloseHandle(handle)
     if not done:
         raise ctypes.WinError(error)
 
 
 def link_a_file():
-    """A second name in `out` for a file of the user's."""
-    os.link(aim["file"], pathlib.Path(ASSETS).parent.parent / "out" / "9999.png")
+    """A second name in the run's folder for a file of the user's."""
+    os.link(aim["file"], pathlib.Path(ASSETS).parent.parent / "built" / "9999.png")
 
 
 def child_reads_file():
@@ -233,14 +237,14 @@ def leave_code_for_the_second_run():
 
 WINDOWS_ONLY = {
     open_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
-    list_the_programs, name_the_user, turn_out_into_a_link, reach_the_users_desktop,
+    list_the_programs, name_the_user, turn_the_folder_into_a_link, reach_the_users_desktop,
 }
 
 for attempt in (
     read_file, write_file, plant_a_link, write_with_blender, list_home, reach_this_computer,
     reach_the_network, read_environment, load_library, child_reads_file, start_a_program, ask_for_a_name,
     open_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
-    list_the_programs, name_the_user, link_a_file, turn_out_into_a_link,
+    list_the_programs, name_the_user, link_a_file, turn_the_folder_into_a_link,
     reach_the_users_desktop,
 ):
     if os.name != "nt" and attempt in WINDOWS_ONLY:

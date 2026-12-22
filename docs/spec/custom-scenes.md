@@ -275,7 +275,7 @@ A writing under way travels with a backup only, and comes back *Stopped*. Deleti
 
 ## Shared with 3D scenes
 
-#733 specifies 3D scenes drawn by the user's Blender. What follows is designed here once, and that spec takes it as it is or says why not:
+3D scenes (`docs/spec/3d-scenes.md`, ADR-0067) are drawn by the user's Blender. What follows is designed here once, and that spec takes it as it is and says what its maker sets:
 
 | Piece | One design | What each maker sets |
 | --- | --- | --- |

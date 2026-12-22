@@ -6,6 +6,7 @@
 - Spec: `docs/spec/custom-scenes.md`
 - Spike: #484 (`docs/spikes/html-scenes.md`)
 - Amends: ADR-0057 (point 3: the reserved design `free` is never used), ADR-0061 (points 1 and 2: *Scene writing* is a kind of work of its own)
+- Amended by: ADR-0067 (point 8: 3D scenes take the design as it is; the wall they need)
 - Builds on: word timings (ADR-0020), paid calls sent once (ADR-0030), localized versions (ADR-0023), an ad's product never drawn by a model (ADR-0040), project packages (ADR-0048), the dossier (ADR-0055), run ahead (ADR-0058)
 
 ## Context

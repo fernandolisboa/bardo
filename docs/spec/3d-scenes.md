@@ -1,0 +1,306 @@
+# 3D scenes spec
+
+- Status: Proposed. Defaults chosen on 2026-12-22; each slice may revisit its own details before it starts, and writes what it settles back here.
+- Date: 2026-12-22
+- Parent issue: #468 (linked from the PRD, #4); this spec is #733
+- Spike: #483, `docs/spikes/blender-scenes.md`, with its *Second look at the wall*; every number here that names no other source comes from it
+- Study: `docs/studies/2026-12-video-styles-and-optional-ai.md`, section *Spike: 3D scenes through Blender*
+- Builds on: custom scenes (ADR-0066, `docs/spec/custom-scenes.md`), composed scenes (ADR-0057, `docs/spec/composed-scenes.md`), declared imports and the attribution block (ADR-0056, #442), word timings (ADR-0020), paid calls sent once (ADR-0030), localized versions (ADR-0023), project packages (ADR-0048), the dossier (ADR-0055)
+- Decision record: ADR-0067 (`docs/adr/0067-a-3d-scene-is-drawn-by-the-users-blender-and-a-models-script-never-runs-where-the-screen-can-be-seen.md`)
+
+## Goal
+
+Some things are only clear in three dimensions: where a canyon lies and how deep it is, how two gears hold each other, what a camera from 1890 looks like from behind. A drawing model invents them, a video model bends them, and neither draws the same thing twice.
+
+A **3D scene** is drawn by the Blender the user installed, on their own computer, and costs nothing to draw. It has three makes:
+
+1. **Relief map**: real ground from public elevation data, with names, a route or rising water. Drawn by Bardo's own script from typed data.
+2. **3D model**: a file the user brings (GLB or USDZ), turning or approached by the camera. Also Bardo's own script.
+3. **Written scene**: a script the text model writes for this scene alone, corrected from its own frames as a custom scene is.
+
+The first two run no code a model wrote and are worth having without the third.
+
+## Principles
+
+- **Optional, and silent without Blender.** With no Blender that passed its test, one line in Settings says what it adds. No other screen offers a new 3D scene.
+- **Bardo's own scripts first.** What typed data can say is never left to a model's script.
+- **A model's script never runs where the screen can be seen,** nor with a network, a file of the user's or another program within reach. The run that draws has no script but Bardo's.
+- **The wall is tried on each computer, not assumed.**
+- **Minutes are said before they are spent.** Nothing that takes minutes starts by itself.
+- **Designed once.** The writing, its record, the frame check, the change note and the stored code are those of custom scenes.
+
+## Vocabulary
+
+Each slice adds its terms to `docs/CONTEXT.md` when it lands. *Model* alone means an AI model across Bardo, so the imported object is always *3D model*. *Place* belongs to a world and to a scene plan, so a map has a *centre*. *Draft* is a paid cheap clip, so the fast drawing is a *quick version*.
+
+| Term | Meaning |
+| --- | --- |
+| **3D scene** | A scene of kind *3D*, whose clip the user's Blender draws. In every video but an ad. Never drawn or animated by an image or video model, never a reference, a set, a bridge or follow-on frame, or a thumbnail background. On screen: *3D scene* / *Cena 3D*. |
+| **Make** (of a 3D scene) | *Relief map* / *Mapa em relevo*, *3D model* / *Modelo 3D* or *Written scene* / *Cena escrita*. |
+| **Ground** | The heights a relief map is drawn from, fetched once for its area and kept with the scene, with the sources they came from. |
+| **Centre** (of a map) | The point a map is drawn around: a name from the list Bardo ships, or coordinates. |
+| **Scene script** | The scene code (ADR-0066) of a written scene: one Python script that only builds. |
+| **Build** and **draw** | The two runs of Blender behind a written scene. The build runs the script and saves the scene; the draw opens what was saved, with scripts off, and makes the frames. |
+| **The wall** | What Windows holds a run of Blender in. |
+| **Quick version** | The clip at half the width and height and a quarter of the samples, to judge motion. On screen: *Quick version* / *Versão rápida*. |
+| **Plate** | The drawn frames of a map without its names. Bardo writes the names over it. |
+
+## Where it lives
+
+- **Scenes stage.** A scene's inspector offers *3D* among its kinds, then its make and the make's form. Then the preview, the time and *Draw*, *Quick version*. The stage's header counts *To write* with those of custom scenes and *To draw in 3D* apart, with *Draw 3D scenes (n), about 14 min*.
+- **Settings › 3D scenes**: the Blender found, its version, the device, *Test*, *Use another…*, *Copy the report*. With none: *Blender draws relief maps and 3D models on this computer, for free. It is a separate program, about 400 MB*, and a link to its download page.
+- **Channels screen** and a loose video's settings: *Propose relief maps*.
+- **Clips stage.** A 3D scene counts as done once its clip is up to date, and says *Drawn on this computer, never animated*.
+- **Edit.** The clip plays as a composed clip does; the inspector says *3D* and offers *Open in Scenes*.
+- **Costs**: purpose *3D scenes* (written scenes only). **Jobs**: *3D scenes* (writing) and *Drawing in 3D*.
+
+## The scene kind
+
+`SceneKind::ThreeD` (code `3d`) joins the others, with its make inside. One kind and not three, because what the rest of Bardo asks of a scene is the same for all three: where its clip came from, that no model may touch it, that it takes minutes.
+
+It follows every rule of *The scene kind* in the custom scenes spec (undrawn, keeps what it had, plays its clip in the cut, no footage, counts in variety), with these differences:
+
+- **Free or paid by its make.** The predicate #741 gives the estimates answers *free* for maps and 3D models and *paid* for written scenes.
+- **Not in an ad.** A product's 3D model turning would suit one, but an ad has rules of its own for how its product is shown (ADR-0040) and no slice here takes them on.
+- **The synthetic-content disclosure.** A relief map never turns it on: it is a graphic of measured ground. A 3D model or a written scene turns it on, with the reason, in a video that uses *Real facts*, since Cycles can draw what passes for a photograph (ADR-0056, point 11). The user may turn it off, as there.
+
+### Its states
+
+| State | When | What the user can do |
+| --- | --- | --- |
+| *To set up* | a map with no ground, a 3D model with no file | fill it in, or another kind |
+| *To write*, *Writing*, *Stopped*, *Review*, *Words changed*, *Made by a newer Bardo* | as a custom scene (written scenes; *Review* and *Made by a newer Bardo* for every make) | as there |
+| *To draw* | it has all it needs, and no clip or one made from something else | *Draw*, *Quick version*, *Keep this clip*, or another kind |
+| *Drawing* | its job runs: *Building*, *Frame 41 of 150, about 3 min left* | cancel |
+| *Ready* | its clip is up to date; a quick version says so | |
+
+*To draw* holds the Scenes stage and the render, as *To compose* does. A quick version holds nothing, and the render review lists it as it does a clip draft.
+
+## Relief map
+
+A map is typed data (JSON of format 1, closed: an unknown key or a value outside its limit refuses the whole, as a composition). Its form:
+
+| Field | Limits |
+| --- | --- |
+| **Centre** | a name from the shipped list, or latitude and longitude, within 80° of the equator |
+| **Width** | 5 to 1,500 km |
+| **Height drawn** | 1 to 10 times the real one; the start value follows the width, and any above 1 is said on the scene |
+| **Colours** | *Natural* (rock, green, snow, sea) or *Channel* (a ramp of the channel's graphics, #504) |
+| **Names** | up to 6: text of at most 40 characters, a point, and the word it enters on |
+| **Route** | none, or 2 to 12 points in order, drawn from one word to another |
+| **Water** | none, or a rise in metres above today's sea, from one word to another |
+| **Camera** | *Fly in*, *Orbit*, *Follow the route*, *Look down then across*; each keeps the map's edge out of the frame by itself |
+
+- **The list of names** is Natural Earth's populated places and physical features (public domain), with their Portuguese and English names, shipped with Bardo. No search service sees what the user types.
+- **The ground** comes from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), with no key, when the user presses *Fetch the ground*: 1 to 2 MB, through Bardo's one fetcher (ADR-0056 point 3) with that host alone. Each tile is a picture of 256 × 256 whose bytes Bardo decodes itself, refuses at any other size, and writes again as a plain grid of heights. The grid stays with the scene, so it is fetched once, draws again with no network and gives the same map next year. There is no other cache.
+- **Its credit.** Each tile answers with the names of the surveys it was made from. Bardo keeps those and adds one credit line per survey to the attribution block, once a video, from a table of the texts their owners ask for. An unknown name, or an answer without names, adds every line of the table.
+- **Preview**: a flat shaded map with the names, route and water, drawn by Bardo at once, with no Blender. It is where points are placed.
+- **Names are Bardo's**, written over the plate with the channel's typefaces in the end card's room, joined to their point by a line, never over each other. The spike's names, built inside the scene, ran over their pins and out of the frame. Bardo computes where each point falls from the same camera data it gives Blender. So changing a name, its word or the typeface redraws nothing: the plate is kept and the names are written again in seconds, by themselves.
+- **Numbers**: a digit in a name, and the metres of a rise when shown, are values under the value check of composed scenes.
+- **What it is not.** Borders are not drawn. *Water* fills all ground below the level, connected to the sea or not, with no walls or tides: the form and the guide say it is a picture of height, not a forecast of flooding.
+
+### Proposed by the planner
+
+*Propose relief maps* is **off for every channel**: a map is free but takes minutes of the user's card. With it on, and with a Blender that passed its test, the plan's rules and schema gain an optional `map: { centre, width_km, subject }`, for a scene whose narration names where something is. Bardo looks the centre up in the shipped list, near the country the model names with it; one it cannot find, or finds twice, makes a drawn scene. **A model never gives coordinates.** At most one scene in five, never two in a row. A proposed map arrives *To set up*, with nothing fetched. Otherwise the plan's request is byte for byte what it is today.
+
+## 3D model
+
+- **The file** is a declared import (ADR-0056): basis, credit line, notice, *I declare I may use this file*. GLB and USDZ, at most 200 MB. OBJ, FBX, STL and PLY are refused with the reason (pictures or materials lost), and `.blend` because it can carry programs.
+- **Read by Bardo first**: the container, its sizes, its JSON and that every address points inside the file. Then Blender opens it, behind the wall. Bardo shows its triangles and its real size, and asks for the size when it is under 1 cm or over 100 m, which mostly means another unit. Over 5 million triangles it warns; what fits is the card's business.
+- **The form**: *Turn around* or *Approach*; the angle it starts at; one of four lights (*Studio*, *Side*, *Dark*, *Daylight*); a ground in the channel's colours or none; up to 4 names, as a map's, each on a point the user marks on the preview.
+- **Preview**: one frame from Blender, at 640 pixels, in seconds.
+- As every declared import that is not the user's own, it never goes to a model that draws, and its share of the cut counts as reused material.
+
+## Written scene
+
+By hand only: the user writes *What it shows* and presses *Write it*. The planner does not propose one. In the spike three of ten were usable as first written, eight after one correction, nine after two; without the user's own imports, the case here, two, four and five of six. #736 measures the rate again before it ships.
+
+The writing is that of custom scenes, taken whole; *Shared with custom scenes* lists what this maker sets. What is its own:
+
+- **The contract** starts from `spikes/blender-probe/prompt.md`. Version 1 adds: **no text** in the scene, since Bardo cannot read a script's text to hold its numbers to the narration (the user is told; a composed or a custom scene shows text); **no files**, so `ASSETS` is gone and no picture of the user's reaches the text provider; **no handlers, drivers, timers or simulations**, which a saved scene would lose; the channel's colours as names; and **cues**: the answer lists up to 8 of the narration's words it waits for, and the script reads the frame of each from `CUES`. Faces, people, animals, anything sculpted, logos and maps are answered with *cannot*.
+- **What *read* means**: 12,000 characters and valid UTF-8, no more. A script cannot be judged by reading it, and Bardo does not pretend to: the wall holds it.
+- **Three frames**, at 10%, 50% and 90%, 1,024 pixels on the longest side, 16 samples: 4 to 16 s each on a processor, so a writing does not wait for a card.
+- **The first question** of the frame check: is what is drawn what the subject says, whole in the frame, and lit?
+- **Free checks**, given with the frames: a frame that is nearly one colour; three frames that are the same; over 2 million triangles; text objects; a build of over 60 s. They come from a process that ran the script, so they are hints, and data to the model.
+- **The code cannot be drawn** when the script raises an error, leaves no camera, passes the build's 120 s or memory, or saves nothing a clean Blender opens. The last lines of the error, at most 2,000 characters and with the run's folder cut from the paths, go to the model as data.
+- **The clip waits for the user.** An accepted script leaves the scene *To draw*. The three frames are its preview.
+
+### What it costs
+
+First guesses, at US$ 4 in and US$ 20 out per million tokens as in the custom scenes spec, to be replaced by the real-key check of #736: writing US$ 0.13, a frame check that accepts 0.06, one that corrects 0.15. **Right at once 0.19, usual about 0.34, at most about 0.49**; a change note adds its three frames, about 0.02. Maps and 3D models cost nothing.
+
+## Blender on this computer
+
+- **Found** where its installer puts it (`Program Files\Blender Foundation`), newest first, or picked by its path. Never bundled, updated or changed.
+- **4.5 LTS, and 5.2 LTS or newer.** Others are refused with the reason. A version Bardo does not know yet is offered once it passes the test.
+- **Its folder must already be readable to the wall**, as anything under Program Files is. Bardo changes no permission of a folder it did not make: a Blender unpacked elsewhere, or from the Microsoft Store, is refused with *Install Blender with its installer*.
+- **The device**: *Automatic* takes the first that passes of OptiX, CUDA, HIP, oneAPI, then the processor. Asked for a card and finding none, a run fails and says so; it never falls back to the processor in silence, which would turn minutes into hours.
+- **Cycles** draws everything. EEVEE crashes with no card and darkens interiors; for maps it is decided by the check on a card.
+- **The test**, on *Test*, on the first use, and again when the version of Blender, Windows or the driver is not the one that passed:
+  1. the version, read inside the wall;
+  2. the **hostile script** in the wall: every try must fail (*The wall*);
+  3. a small map on each device, its pixels compared with a stored picture within a tolerance, and timed.
+
+  It says which step failed. A Blender that fails step 2 is not used, for any make.
+
+## The wall
+
+A Blender script is a program. Blender's own switches stop none of it. The wall is Windows', and this is what each part is for, tried with the spike's hostile script on Windows:
+
+| Part | What it stops |
+| --- | --- |
+| **An AppContainer with no capability**, new for each run and deleted after | the user's files, writing anywhere but its own folder, the network, this computer's own servers, shares, the clipboard; and leaving something for the next run |
+| **One process, no more** (Job Object) | starting anything. An AppContainer alone does not hold the network: some of Windows' own programs pass its firewall by their path, and one started inside carries the script out ([Project Zero](https://projectzero.google/2021/08/understanding-network-access-windows-app.html), not to be fixed) |
+| **A window station of its own**, made by Bardo for the run and gone after it. The runner asks for the user's with every right there is, and one yes ends the run before the script | seeing the screen, listing windows, input, the clipboard. **An AppContainer alone lets a script photograph the user's screen**, which could then reach a frame, and with it the text provider. A desktop of its own is not enough: from there the user's opens by its name |
+| **The draw runs no script**: a second Blender, in a new container, opens the saved scene with scripts off | the script next to the card's driver, and Bardo's settings (size, length, where frames go) changed by the script that ran before them |
+| **Two folders, never shared**: each run writes only its own results and its own scratch | code left where the second Blender loads its start-up scripts from |
+| **What comes out is hostile**: Bardo opens each result without following links, checks that it is a plain file of a sane size, decodes the picture itself (exact size, 8-bit RGB) and moves it out | a link to a file of the user's; a file made to break a decoder. ffmpeg only ever gets raw frames from Bardo |
+| **Limits**: a clock for the build and for each frame, half the computer's memory (at most 16 GB), 4 GB in its folder, 1 MB of log | a script that never ends or fills the disk |
+| An empty environment, no window, no inherited handle but its log | names and secrets in variables |
+
+- **A card that is not reached from that window station** is used from the user's desktop, by the draw alone, and only if it is reached there: that run has no script to look at the screen with. The test finds out, and the report says which.
+- **Maps and 3D models** need no build of their own: Bardo's script reads typed data, or the user's file, and draws in one run inside the same wall.
+- **By crates, with no `unsafe` of Bardo's.** `win-custody`, pinned `=x.y.z`, gives the container and the job through a safe interface. It is young and has one author, so #734 reads it, and reads it again at each update. `rappct`, which the spike used first, lets the process run before the job holds it and has no limit on children. Microsoft's `mxc-sdk` does more, but needs a recent Windows 11 and sends usage data that cannot be turned off; it is looked at again when either changes. None of the three makes a window station; twenty lines of Bardo's, run by the Python that comes with Blender, outside the wall and with nothing of a model's in them, make one and hold it while the run lasts (`spikes/blender-probe/station.py`).
+- **What does not hide the screen**, measured on a Windows runner: a desktop of its own; the limits a job puts on windows (they hide the windows' names, not the picture); a Less Privileged AppContainer. Taking `win32k` from the process does, but Blender then does not start.
+- **On Linux** (development and tests, never shipped) bubblewrap does the same.
+- **The split does not replace the wall.** The first idea, to build inside and draw outside with scripts off, was tried: a saved scene with no script in it wrote a file into the user's folder and brought a picture of theirs into the frame. Both runs stay inside.
+
+**What is left**, and said in the privacy policy where it is about the user:
+
+- A script can read what every program on the computer can: Windows, installed programs, their names, the user's Windows name. The way out is a frame or an error text, to the text provider the user chose, and only for a written scene.
+- A flaw in Windows' kernel, in the card's driver or in how Blender reads its own files, used by a script written for it. A text model that writes one is not what this wall is built against; an updated Windows and driver are.
+
+## Drawing a clip
+
+- **The size of the render** (1920 × 1080, 1080 × 1920), 30 frames a second, 32 samples with the noise filter, for the scene's length and half a second more.
+- **One at a time**, at low priority, in the queue. *Draw 3D scenes* takes them in the scenes' order.
+- **Time, said before.** Bardo times a frame when it makes the preview, and corrects its guess by what this computer took before and by the first frames drawn. *About 4 min*; on a processor, *About 3 h*, in the same words. A 5-second clip took 1.4 to 9.4 hours on a four-processor runner; two to seven minutes on the reference machine's card is an estimate.
+- **Resumed by frame.** Each frame Bardo accepted is kept. After a cancel, a crash or a restart, the last one kept is drawn again: if it is the same within a tolerance, the rest follows; if not, the clip starts over. A frame is given up after ten times what the slowest one took, and tried once more.
+- **When it fails**, Bardo draws the test map: if that comes, the scene is at fault, else Blender is, and the scene says which.
+- Frames go raw to the sidecar and are encoded as a composed clip is. A map's plate is kept at 40 Mb/s; other frames are deleted once the clip is made.
+- **Quick version**: half the size, 8 samples; about a sixteenth of the work.
+
+### When a clip is out of date
+
+The **fingerprint** is of what the scene is (its typed data or its script), the ground or the file, the colours, the shape, the length and the times of its words. Names are not in it.
+
+- **It never draws by itself.** What differs makes the scene *To draw*, with *Keep this clip*.
+- **Small moves do not count.** A new narration that moves the words by at most 0.2 s and still fits the drawn length keeps the clip *Ready*: no one would wait minutes for that. *Draw* is still there.
+- **Changed words**: *Words changed*, as a custom scene.
+- **Another shape**: maps and 3D models are laid out by Bardo, so the scene is *To draw* in the new one. A written scene keeps its clip with bars, and *Write from scratch* makes one in the new shape.
+- **A new Blender, driver or device** never outdates a clip. The scene remembers which made it.
+
+## What is kept
+
+The make and its data; for a map its ground, surveys and plate; for a 3D model the declared import; for a written scene all that a custom scene keeps, with its cues; the clip, its fingerprint, Blender's version, the device, the samples and the seconds a frame took. The same again for a version waiting for review. A saved scene (`.blend`) is never kept: it is made from the script each time and deleted after.
+
+## What travels
+
+As *What travels* of the custom scenes spec, with the clip in every case, and:
+
+- **A project package** carries the ground and the 3D model, as it does declared imports. A script that came in one is as hostile as any other and is run only when the user presses *Draw*, behind the same wall.
+- **A version in another language** copies the scene. A map's names are copied and marked *Text in the source language*; they are typed, so changing them redraws nothing.
+- **The settings file** carries *Propose relief maps*. Blender's path and device belong to the computer and do not travel.
+- **On a computer with no Blender** every clip plays, and *Keep this clip* clears what it cannot draw.
+
+## In a run ahead
+
+- *Write custom scenes* covers written scenes that are *To write*, by the same rules.
+- ***Draw 3D scenes*** is a new next step after it. A run ahead starts it, for free, when the device is a card; on the processor it halts as *Yours to do*, since a night may not be enough. A clip it drew is **unseen**. One that fails halts it as *Job failed*.
+- *To set up* and *Words changed* halt as *Yours to do*. It never fetches ground, since that is the user's choice of a place.
+
+Whichever of #507 and #735 lands second adds the row to the run ahead's table.
+
+## Shared with custom scenes
+
+`docs/spec/custom-scenes.md`, *Shared with 3D scenes*, is taken as it is. What this maker sets:
+
+| Piece | Set here |
+| --- | --- |
+| The writing | the clip of an accepted script waits for the user; contract as above; *read* only measures |
+| The frame check | three frames; its first question; `cues` beside the script where a page has `numbers` |
+| The writing record | nothing |
+| The stored scene code | Blender's version, device, samples; no assets |
+| The fingerprint | with a tolerance for word times; waits for the user |
+| The change note | nothing |
+| *Scene writing* | the same choice; purpose *3D scenes*; sizes as above |
+| *Keep this clip* | also when drawing again is not worth the minutes |
+
+#736 adds the second maker to the port of #741. If the port needs a word about Blender, the port is wrong.
+
+## Jobs, costs and limits
+
+| Step | Paid | Model | Limit |
+| --- | --- | --- | --- |
+| Writing, checking, correcting | yes, purpose *3D scenes* | *Scene writing* | four answered calls a writing |
+| Fetching ground | no | none | 40 tiles, 8 MB |
+| Building a script | no | none | 120 s |
+| Preview and check frames | no | none | 5 min a frame |
+| Drawing a clip | no | none | ten times its slowest frame, for each frame |
+
+## Privacy
+
+- **Amazon** (Terrain Tiles) sees this computer's address and which area of the world a map is of, when the user fetches the ground. New line in the policy, with #735.
+- **The text provider** gets a written scene's subject, narration, script, error text and three frames. New line, with #736, which also says what a script could read (*What is left*).
+- Blender runs with no network and sends nothing.
+
+## The check on a graphics card
+
+What no runner can answer: whether the card is reached from inside the wall, and how long a clip takes. It needs a person with an NVIDIA card for about ten minutes, most of them waiting, and nobody else on their computer:
+
+1. Install [Blender 5.2 LTS](https://www.blender.org/download/lts/) with its installer (`.msi`, not the Store).
+2. From the newest green run of the [Blender spike workflow](https://github.com/fernandolisboa/bardo/actions/workflows/blender-spike.yml) download **blender-probe-windows-kit** and extract it.
+3. Double-click `check.cmd` in it (**More info › Run anyway** if Windows asks). When it says *Finished*, attach `blender-check.txt`, now on the Desktop, to #735.
+
+The kit finds Blender, runs the hostile script in the wall, draws five frames of four scenes with OptiX in the wall, one of them again from the user's desktop, without the wall and with EEVEE, and works out a clip's minutes from each. The workflow runs the same file on the processor, so a kit that starts is what is downloaded.
+
+**It holds back #735, not #734.** #734 finds, tests and holds Blender, which a runner proves on the processor; its *Test* then gives the same answers in Bardo. The check may be run at any time before.
+
+| The report says | Then |
+| --- | --- |
+| The card is reached, ten minutes a clip or less | as written here |
+| The card is reached, over ten minutes on maps | maps are drawn with EEVEE if that takes less; if it does not, #735 and #736 are not built |
+| The card is reached, over ten minutes on the others only | #736 is not built |
+| The card is reached in the wall, but only from the user's desktop | as written here; the draw runs there |
+| The card is reached only without the wall | maps are drawn outside it, by Bardo's script from Bardo's data. 3D models and #736 are not built until a wall reaches the card: a file from the internet and a model's scene stay inside |
+| The hostile script got through | nothing is built on it until it does not |
+
+## Testing
+
+- **Domain**: the map's and the 3D model's data (limits, closed format, newer ones untouched); the fingerprint and its tolerance; the time estimate; where a point falls in the frame, against stored values; the credit lines of each survey, an unknown one and none; the writing over the fake maker with a clip that waits.
+- **Media**: tiles that are hostile (size, format, bytes); results that are links, junctions, folders, too large, of another size or not a picture; frames kept and taken up.
+- **On Windows CI, with a real Blender on the processor**: the hostile script in both runs, with a listener for each way out, each try written so that it succeeds without the wall; a build that can reach the user's window station never runs its script; nothing of a run left after its end, a cancel or Bardo's own; a map, a 3D model and three of the spike's scripts compared with stored pictures. Blender comes from a cache, pinned by its hash. EEVEE cannot run there.
+- **Text model**: recorded fixtures of each answer on each provider.
+- **Checks that come with a slice** (`docs/spec/ai-qa.md`): `e2e/qa/slices/3d-scenes.toml`, lines `Q734`, `Q735`, `Q736`; the time on a card joins `M03`.
+- **Real key** (#736): twelve subjects not written for the test, on each provider's model, judged by a reviewer that did not write them. A row of its own, off unless approved by name, about US$ 6 a provider. Under six of twelve usable after two corrections, #736 says so on its panel or is not shipped.
+
+## Not in this feature
+
+- 3D scenes in an ad or as a thumbnail; sound.
+- Motion guides through Blender (ADR-0062 stands: 1.4 minutes and up against 2 to 6 seconds).
+- `.blend` files, a script the user brings or edits, add-ons, a user's own Blender settings.
+- Faces, people, animals and anything sculpted; a local AI model that makes 3D models.
+- Written scenes with text, or with the user's 3D model in them; written scenes proposed by the planner.
+- Borders, streets, buildings and satellite pictures on a map; a globe.
+- Simulations; drawing on several computers.
+
+## Acceptance
+
+- With no Blender that passed, and with *Propose relief maps* off, the plan's request is byte for byte as today and no screen but Settings mentions 3D, unless a scene already is one.
+- On Windows, every try of the hostile script fails in the build, nothing it leaves runs in the draw, and no try succeeds because the test could not have.
+- No file a run left is opened through a link or given to ffmpeg.
+- No frame of a 3D scene reaches an image or video model; a 3D model's file or picture reaches no provider.
+- Every video with a map carries the credit of each survey its ground came from.
+- Nothing that takes minutes starts without the user, or a run ahead they started.
+- A drawing cancelled or cut short goes on from its last good frame.
+- No path of a writing has more than four answered calls or a third correction.
+- Every clip plays on a computer with no Blender, and nothing there holds the render that the user cannot clear.
+- Guide pages and tours in the same PR as each screen change; every interface style, all ten themes and the narrow shell (640 × 600); pt-BR and en-US; new terms in `docs/CONTEXT.md`; both changelogs.
+
+## Slices
+
+In order, one fresh thread each, each a sub-issue of #468.
+
+1. **#734 Blender on this computer** (after #712 and #742; needs no card): finding, versions, devices; the wall with its two runs, tried in Settings and on CI; the test and its report; the run as a job with its frames, cancel, resume and clock; reading results; Settings › 3D scenes. No kind of scene.
+2. **#735 Relief maps and 3D models** (after #734, #504 and **the check on a graphics card**): the kind, its states, fingerprint, quick version and travel; the list of names, the ground and its credits; previews, names over the plate, value check; declared 3D models; *Propose relief maps*; *Draw 3D scenes*; the privacy policy.
+3. **#736 Written scenes** (after #735 and #741, and only if the check allows it): the second maker; contract, cues, free checks; costs; the privacy policy; the real-key check.

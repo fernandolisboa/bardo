@@ -347,6 +347,8 @@ fn attack(args: &Args) -> Result<()> {
         "load_library",
         "list_the_programs",
         "name_the_user",
+        // Its own folder is the script's to spoil: `only_plain_files` looks.
+        "turn_the_folder_into_a_link",
         if cfg!(windows) { "" } else { "start_a_program" },
     ];
     let through = tries
@@ -402,6 +404,18 @@ mod tests {
         assert_eq!(args.pairs, [("size".to_owned(), "64x36".to_owned())]);
         assert!(Args::read(words("size")).is_err());
         assert!(Args::read(words("--blender")).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_turned_into_a_link_is_not_read() {
+        let base = std::env::temp_dir().join(format!("blender-probe-{}", std::process::id()));
+        let room = Room::new(&base.join("room")).unwrap();
+        assert!(room.only_plain_files("built").is_ok());
+        fs::remove_dir(room.root.join("built")).unwrap();
+        std::os::unix::fs::symlink(&base, room.root.join("built")).unwrap();
+        assert!(room.only_plain_files("built").is_err());
+        fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]
