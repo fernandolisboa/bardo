@@ -25,6 +25,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
   oferece buscá-lo sem custo novo. Um clipe novo, com o preço no botão,
   continua a um clique. Com a imagem, o prompt de movimento, o modelo, a
   duração ou as referências mudados, Animar faz um clipe novo como antes.
+- **Tentar de novo busca um clipe que outra tarefa parada já pagou**
+  (#751): tentar de novo uma tarefa de clipes mais antiga enviava a cena
+  outra vez mesmo quando uma tarefa cancelada depois tinha exatamente
+  esse clipe, já pago. Agora busca esse clipe, sem segundo pedido nem
+  segundo custo, e a pergunta do orçamento conta só o que falta pagar.
+  Uma cena mudada desde então é enviada como antes.
 
 ### Cortes
 

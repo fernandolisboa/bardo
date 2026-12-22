@@ -1118,13 +1118,57 @@ impl JobQueue {
         from: &[JobId],
         take: impl FnOnce(&mut [Job]) -> Option<Job>,
     ) -> Result<Option<JobId>, RepositoryError> {
+        self.change_stopped(from, |stopped| {
+            let job = take(stopped)?;
+            let id = job.id();
+            stopped.push(job);
+            Some(id)
+        })
+    }
+
+    /// Queues the stopped job `id` again, like `retry_at`, once it took
+    /// over work the stopped jobs `from` had submitted (#751). `take` takes
+    /// the work off them, as for `enqueue_taking_over`, and gives the
+    /// external handle the job goes on from. `false`, with nothing changed,
+    /// as there; the job itself must have returned too.
+    pub(crate) fn retry_taking_over(
+        &self,
+        id: JobId,
+        at: Option<SystemTime>,
+        from: &[JobId],
+        take: impl FnOnce(&mut [Job], &Job) -> Option<String>,
+    ) -> Result<bool, RepositoryError> {
+        let all: Vec<JobId> = from.iter().copied().chain([id]).collect();
+        let queued = self.change_stopped(&all, |stopped| {
+            let (job, from) = stopped.split_last_mut()?;
+            let handle = take(from, job)?;
+            job.hand_over(handle).ok()?;
+            self.shared.ask_again(job).ok()?;
+            if let Some(at) = at {
+                job.wait_until(at).ok()?;
+            }
+            Some(())
+        })?;
+        Ok(queued.is_some())
+    }
+
+    /// Changes the stopped jobs `ids` together through `change`, which gets
+    /// them in that order as storage has them now, and may add a new one;
+    /// all are saved, or none. `None`, with nothing changed, when one is not
+    /// stopped any more, a run of it has yet to return, or `change` says so.
+    /// The ones then queued are the user's own asks.
+    fn change_stopped<T>(
+        &self,
+        ids: &[JobId],
+        change: impl FnOnce(&mut Vec<Job>) -> Option<T>,
+    ) -> Result<Option<T>, RepositoryError> {
         let mut state = self.shared.state();
         let repository = &self.shared.repository;
         let mut leased = Vec::new();
-        // Leased while it is changed: the other runner may retry one.
-        let queued = (|| {
-            let mut stopped = Vec::with_capacity(from.len());
-            for &id in from {
+        // Leased while they are changed: the other runner may retry one.
+        let changed = (|| {
+            let mut jobs = Vec::with_capacity(ids.len() + 1);
+            for &id in ids {
                 if state.workers.contains_key(&id) || state.unsaved.contains(&id) {
                     return Ok(None);
                 }
@@ -1135,37 +1179,39 @@ impl JobQueue {
                 leased.push(id);
                 let known = state.job_mut(id).map(|job| job.clone());
                 match repository.job(id)?.or(known) {
-                    Some(job) if job.can_retry() => stopped.push(job),
+                    Some(job) if job.can_retry() => jobs.push(job),
                     _ => return Ok(None),
                 }
             }
-            let Some(job) = take(&mut stopped) else {
+            let Some(result) = change(&mut jobs) else {
                 return Ok(None);
             };
-            let id = job.id();
-            let mut saved = stopped;
-            saved.push(job);
-            repository.save_all(&saved)?;
-            self.shared.take_by_hand(id);
-            let job = saved.pop().expect("the new job was pushed last");
-            for stopped in saved {
-                if let Some(ours) = state.job_mut(stopped.id()) {
-                    *ours = stopped;
+            repository.save_all(&jobs)?;
+            for job in jobs {
+                let id = job.id();
+                if job.state().is_active() {
+                    self.shared.take_by_hand(id);
+                }
+                match state.job_mut(id) {
+                    Some(ours) => *ours = job,
+                    // Read again as `enqueue` does: the store filled in its
+                    // origin.
+                    None => {
+                        let job = repository.job(id).ok().flatten().unwrap_or(job);
+                        state.jobs.push(job);
+                    }
                 }
             }
-            // Read again as `enqueue` does: the store filled in its origin.
-            let job = repository.job(id).ok().flatten().unwrap_or(job);
-            state.jobs.push(job);
-            Ok(Some(id))
+            Ok(Some(result))
         })();
         for id in leased {
             let _ = repository.release(id);
         }
-        if matches!(queued, Ok(Some(_))) {
+        if matches!(changed, Ok(Some(_))) {
             self.shared.changed();
             self.shared.wake.notify_all();
         }
-        queued
+        changed
     }
 
     pub(crate) fn cancel(&self, id: JobId) -> Result<(), JobActionError> {

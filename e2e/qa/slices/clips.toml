@@ -1,4 +1,4 @@
-# Clips (#291 cancel, #297 reuse, #494 extend): the checks of its slices.
+# Clips (#291 cancel, #297 and #751 reuse, #494 extend): the checks of its slices.
 # Guarded by `qa_plan` in crates/e2e.
 
 [[line]]
@@ -183,6 +183,44 @@ evidence = ["screen", "state"]
 id = "Q297.11"
 text = "With the question open, another model is picked for one of the scenes: its next button asks again with the new price instead of sending."
 place = "Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[line]]
+id = "Q751"
+title = "Retrying fetches a clip another stopped job paid for"
+issues = [751]
+built = true
+
+[[check]]
+id = "Q751.01"
+text = "A first clip job stops before sending its scene (the key is rejected), a second one sends it and is cancelled with the clip being made (Kling): **Retry** on the first asks nothing, brings that clip with one request sent in all and one cost in Costs, and **Retry** on the second then ends done, sending nothing."
+place = "Jobs, Clips, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q751.02"
+text = "The same, with the scene's motion prompt changed before **Retry** on the first job: it sends the scene, with a second cost, and the second job still holds its clip."
+place = "Jobs, Clips, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q751.03"
+text = "A job of three scenes stopped before sending any, with one of them paid for by another stopped job and the video's cap reached: the question on **Retry** counts two clips, and going on sends two requests and brings three clips."
+place = "Jobs, Clips, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q751.04"
+text = "**Pay again for a new clip** stops before sending (the key is rejected): **Retry** on that job sends a new request, and the clip paid for before stays with its own job."
+place = "Jobs, Clips, Costs"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]

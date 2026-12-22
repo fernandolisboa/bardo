@@ -553,3 +553,236 @@ fn a_fetch_the_user_agreed_to_sends_nothing_when_fewer_are_paid_for() {
     assert_eq!(sent(&h), 1);
     assert!(has_requests_out(job(&app, stopped).external_handle()));
 }
+
+/// A job for `ask` stopped at the provider's door by a rejected key: it
+/// sent nothing.
+fn stopped_unsent(h: &Harness, app: &Bardo, ask: impl Fn() -> JobId) -> JobId {
+    *h.clips.submit_failure.lock().unwrap() = Some(ProviderFailure::new(
+        ProviderFailureKind::Rejected,
+        "invalid credentials",
+    ));
+    let id = ask();
+    assert_eq!(wait_done(app, id).state(), JobState::Failed);
+    returned(app, id);
+    assert!(!has_requests_out(job(app, id).external_handle()));
+    *h.clips.submit_failure.lock().unwrap() = None;
+    h.clips.polls.lock().unwrap().clear();
+    id
+}
+
+fn one_unsent(h: &Harness, app: &Bardo, project: &VideoProject) -> JobId {
+    stopped_unsent(h, app, || {
+        app.generate_scene_clip(project.id, 0, ASK).unwrap()
+    })
+}
+
+#[test]
+fn a_retry_fetches_the_clip_another_stopped_job_holds() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let older = one_unsent(&h, &app, &project);
+    let before = sent(&h);
+    let holder = sent_and_cancelled(&h, &app, &project, 0);
+    assert!(
+        app.clips_left(&job(&app, older)).is_none(),
+        "nothing to pay"
+    );
+
+    app.retry_job(older).unwrap();
+    done(&app, older);
+    assert_eq!(sent(&h), before + 1, "the scene was paid for again");
+    assert_eq!(clips_in_costs(&h, &project), 1);
+    let plan = plan_of(&app, &project);
+    let clip = plan.scenes()[0].pending_clip().unwrap();
+    assert_eq!(clip.generation.job, Some(older));
+
+    // Saved once: the job that held it neither asks nor sends.
+    app.reject_scene_clip(project.id, 0).unwrap();
+    h.clips.polls.lock().unwrap().clear();
+    app.retry_job(holder).unwrap();
+    done(&app, holder);
+    assert_eq!(sent(&h), before + 1);
+    assert!(h.clips.polls.lock().unwrap().is_empty());
+    assert!(plan_of(&app, &project).scenes()[0].pending_clip().is_none());
+}
+
+#[test]
+fn a_retry_sends_a_scene_that_asks_for_another_clip_now() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let older = one_unsent(&h, &app, &project);
+    let before = sent(&h);
+    let holder = sent_and_cancelled(&h, &app, &project, 0);
+    app.edit_scene_motion_prompt(project.id, 0, "the camera pulls back fast")
+        .unwrap();
+    assert!(app.clips_left(&job(&app, older)).is_some());
+
+    app.retry_job(older).unwrap();
+    done(&app, older);
+    assert_eq!(sent(&h), before + 2);
+    assert_eq!(clips_in_costs(&h, &project), 2);
+    assert!(
+        has_requests_out(job(&app, holder).external_handle()),
+        "the paid one stays with its job"
+    );
+}
+
+#[test]
+fn a_retry_of_several_scenes_fetches_the_paid_one_and_pays_for_the_rest() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let older = stopped_unsent(&h, &app, || {
+        app.generate_missing_clips(project.id, BudgetConsent::Confirmed)
+            .unwrap()
+    });
+    let before = sent(&h);
+    let left = |id| app.clips_left(&job(&app, id)).unwrap().1.len();
+    assert_eq!(left(older), 3);
+    sent_and_cancelled(&h, &app, &project, 1);
+    assert_eq!(left(older), 2);
+
+    app.retry_job_with(older, BudgetConsent::Confirmed).unwrap();
+    done(&app, older);
+    assert_eq!(sent(&h), before + 3);
+    assert_eq!(clips_in_costs(&h, &project), 3);
+    let plan = plan_of(&app, &project);
+    assert!(plan.scenes().iter().all(|s| s.pending_clip().is_some()));
+}
+
+#[test]
+fn a_retry_fetches_the_paid_clip_of_a_scene_whose_own_request_failed() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    h.clips.fail("launch pad");
+    let older = app.generate_scene_clip(project.id, 0, ASK).unwrap();
+    assert_eq!(wait_done(&app, older).state(), JobState::Failed);
+    h.clips.succeed_all();
+    sent_and_cancelled(&h, &app, &project, 0);
+
+    // It is lost at the provider in the end: the next retry sends a new
+    // request, under a key neither of this job's two had.
+    h.clips.fail("launch pad");
+    app.retry_job(older).unwrap();
+    assert_eq!(wait_done(&app, older).state(), JobState::Failed);
+    assert_eq!(sent(&h), 2);
+    h.clips.succeed_all();
+    app.retry_job(older).unwrap();
+    done(&app, older);
+    assert_eq!(sent(&h), 3);
+    assert_eq!(clips_in_costs(&h, &project), 1);
+    let plan = plan_of(&app, &project);
+    assert!(plan.scenes()[0].pending_clip().is_some());
+    assert_eq!(plan.scenes()[0].clip_failure(), None);
+}
+
+#[test]
+fn a_request_taken_over_never_brings_back_a_number_the_job_sent_under() {
+    let run = |submission: u32, request: Option<&str>| -> ClipRun {
+        serde_json::from_value(serde_json::json!({
+            "scene": 0, "submission": submission, "prompt": "a", "seconds": 5,
+            "source_image": "i", "image_file": "i.png", "staged": null,
+            "request": request, "quote_micros": null,
+        }))
+        .unwrap()
+    };
+    let mut state = ClipsState {
+        scenes: vec![run(3, None)],
+        ..ClipsState::default()
+    };
+    crate::clips::paid::go_on_with(&mut state, vec![run(1, Some("req-9"))]).unwrap();
+    assert_eq!(state.scenes, [run(3, Some("req-9"))]);
+
+    // One the job has on its way itself is never replaced.
+    assert_eq!(
+        crate::clips::paid::go_on_with(&mut state, vec![run(1, Some("req-10"))]),
+        None
+    );
+}
+
+#[test]
+fn a_retry_of_a_new_clip_the_user_chose_to_pay_for_is_a_new_clip() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let holder = sent_and_cancelled(&h, &app, &project, 0);
+    let anew = stopped_unsent(&h, &app, || {
+        app.animate_anew(project.id, ClipsAsked::Scene(0), ASK)
+            .unwrap()
+    });
+    let before = sent(&h);
+    assert!(app.clips_left(&job(&app, anew)).is_some());
+
+    app.retry_job(anew).unwrap();
+    done(&app, anew);
+    assert_eq!(sent(&h), before + 1);
+    assert_eq!(clips_in_costs(&h, &project), 2);
+    assert!(has_requests_out(job(&app, holder).external_handle()));
+}
+
+#[test]
+fn a_retry_waits_for_a_cancelled_job_that_may_be_sending_its_scene() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let older = one_unsent(&h, &app, &project);
+    let before = sent(&h);
+    h.clips.hold(true);
+    h.clips.pause_at(ClipCall::Submit);
+    let holder = app.generate_scene_clip(project.id, 0, ASK).unwrap();
+    wait_for(&h.clips, FakeClips::paused);
+    app.cancel_job(holder).unwrap();
+    assert!(matches!(
+        app.retry_job(older),
+        Err(crate::jobs::JobActionError::ScenesTaken)
+    ));
+    h.clips.resume();
+    returned(&app, holder);
+    h.clips.hold(false);
+
+    app.retry_job(older).unwrap();
+    done(&app, older);
+    assert_eq!(sent(&h), before + 1);
+    assert_eq!(clips_in_costs(&h, &project), 1);
+}
+
+#[test]
+fn a_retry_of_a_follow_on_beside_the_scene_before_it_is_another_clip() {
+    let h = Harness::new();
+    let app = h.start();
+    let project = following_on(&h, &app, false);
+    let older = stopped_unsent(&h, &app, || {
+        app.generate_missing_clips(project.id, BudgetConsent::Confirmed)
+            .unwrap()
+    });
+    let before = sent(&h);
+    sent_and_cancelled(&h, &app, &project, 1);
+    assert_eq!(app.clips_left(&job(&app, older)).unwrap().1.len(), 3);
+
+    app.retry_job_with(older, BudgetConsent::Confirmed).unwrap();
+    done(&app, older);
+    assert_eq!(sent(&h), before + 4);
+}
+
+#[test]
+fn a_clip_fetched_by_a_retry_survives_a_restart() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let older = one_unsent(&h, &app, &project);
+    let before = sent(&h);
+    sent_and_cancelled(&h, &app, &project, 0);
+    h.clips.hold(true);
+    app.retry_job(older).unwrap();
+    wait_for(&h.clips, |clips| !clips.polls.lock().unwrap().is_empty());
+    drop(app);
+
+    h.clips.hold(false);
+    let app = h.start();
+    done(&app, older);
+    assert_eq!(sent(&h), before + 1);
+    assert_eq!(clips_in_costs(&h, &project), 1);
+}

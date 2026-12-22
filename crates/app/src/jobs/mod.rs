@@ -672,6 +672,9 @@ impl Bardo {
         if let Some(estimate) = self.retry_over_budget(id, consent)? {
             return Err(JobActionError::OverBudget(Box::new(estimate)));
         }
+        if let Some(queued) = self.retry_with_paid(id, at) {
+            return queued;
+        }
         self.jobs.retry_at(id, at)
     }
 
