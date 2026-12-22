@@ -1,0 +1,673 @@
+# The manual regression: everything a person checks, and nothing else.
+# Spec: docs/spec/ai-qa.md, *What stays with a person*; decision: ADR-0059.
+#
+# Issue #226 is this file as a list to tick:
+#   cargo run -p bardo-e2e -- manual
+# prints its body. Change the file first, then the issue.
+#
+# Guarded by `qa_plan` in crates/e2e: every living check that either audit
+# (docs/qa/regression-audit-2026-12.csv, docs/qa/regression-audit-2026-12-22.csv),
+# providers-after-audit.toml or a file of slices/ leaves to a person is
+# covered by an item here, or listed under `moved` with the route that
+# covers it instead. Nothing leaves the list unseen.
+#
+# [[session]]  one sitting: what it needs, about how long it takes.
+# [[item]]     one thing to do.
+#   kind       only   = the AI pass cannot do it; `why` says what it lacks.
+#              double = the AI pass checks it too; `why` says why a second
+#                       look is worth it, and `ai` what the pass covers.
+#   covers     ids of checks; "S10.01-S10.05" is a range. A range may span
+#              ids that are obsolete or belong elsewhere; the rest are its.
+#   optional   may be skipped with nothing left open.
+#   waits_on   the issue whose feature it checks, while that is not built.
+# [[moved]]    checks whose route an audit had wrong or that found another
+#              way since: `route` is the one that holds. An item of kind
+#              `double` only covers checks the AI pass has too, so those an
+#              audit left to a person are moved here first.
+
+[[session]]
+id = "A"
+title = "This computer"
+when = "Any day; no account and no money"
+minutes = 90
+needs = ["The installer of the release under test", "A graphics card", "A second monitor, if there is one"]
+
+[[session]]
+id = "B"
+title = "Keys, plans and bills"
+when = "The day the credits are bought: the first item is done while making the keys"
+minutes = 75
+needs = ["The accounts of the credits guide", "The plans you already pay for"]
+
+[[session]]
+id = "C"
+title = "Watch and listen"
+when = "After the AI pass: it judges the files that pass made"
+minutes = 60
+needs = ["The `bardo-videos` artifact of the pass", "Headphones"]
+
+[[session]]
+id = "D"
+title = "A video of your own"
+when = "After session C"
+minutes = 120
+needs = ["The keys of session B", "A phone or a camera, for the recording"]
+
+[[session]]
+id = "E"
+title = "The networks, day one"
+when = "After session D, whose videos it posts"
+minutes = 120
+needs = ["A YouTube channel to test on", "An Instagram professional account linked to a Facebook Page", "A TikTok account", "An X account with a few dollars of credit"]
+
+[[session]]
+id = "F"
+title = "The networks, three days later"
+when = "Two to three days after session E"
+minutes = 45
+needs = ["The posts of session E"]
+
+# --- A. This computer -------------------------------------------------
+
+[[item]]
+id = "M01"
+session = "A"
+title = "Install Bardo from the download page"
+kind = "only"
+why = "Windows' SmartScreen reacts to a file a person downloaded in a browser; the runner installs a file it built itself."
+steps = [
+  "Download `Bardo-Setup-<version>-x64.exe` from the latest release in your browser and open it.",
+  "On the blue SmartScreen notice press **More info**, then **Run anyway**.",
+  "Go through the installer with its default choices, ticking **Publish even when Bardo is closed**.",
+]
+expect = "The notice names the file and offers **Run anyway**; Bardo opens at the end. If Windows refuses with no way forward, write down the words it shows."
+covers = ["S1.01", "S1.13"]
+
+[[item]]
+id = "M02"
+session = "A"
+title = "Update an older Bardo from inside the app"
+kind = "only"
+why = "Smart App Control and SmartScreen may block the silent run of an unsigned installer on a real computer; the runner has neither on."
+steps = [
+  "On a computer that holds the previous release, open **Settings › About › Updates** and press **Check now**.",
+  "Press **Download**, then **Install**, then **Install and restart**.",
+]
+expect = "Bardo closes, updates without a question and opens on the new version with your projects in place. If Windows blocks it, Bardo says the installer didn't start and what to do."
+covers = ["S1.09"]
+
+[[item]]
+id = "M03"
+session = "A"
+title = "Run the hardware kit"
+kind = "only"
+why = "It measures the graphics card, which the runner does not have. One script does what used to be about twenty separate steps."
+steps = [
+  "Close games and other programs that use the graphics card.",
+  "Unzip the kit (`bardo-hardware-kit.zip`, linked from this issue once #543 has built it) and double-click `run.cmd`.",
+  "Leave the computer alone for about 40 minutes: it plays a few test videos on screen and closes them by itself.",
+  "Attach the `report.zip` it leaves on the desktop to this issue.",
+]
+expect = "The last line says *Finished*. The report holds the numbers and pictures; judging them is not yours to do."
+covers = ["S2.01-S2.03", "S2.07", "S2.11-S2.13", "S2.16-S2.19", "S12.957", "S14.72-S14.75", "S14.78"]
+
+[[item]]
+id = "M04"
+session = "A"
+title = "Preview, render and panels on the graphics card"
+kind = "only"
+why = "The runner draws and encodes on the processor; smooth playback, the card's encoder and the blur behind panels exist only on a real card."
+steps = [
+  "Open any video in **Edit**, put **Use** on every cut with a 2 s **Crossfade**, and play from the start.",
+  "Open **Jobs** over the screen, then the Guide's menu, and look at the edges and the ground behind them.",
+  "On **Render**, read the **Encoder** line of a network, render it, and play the file in the Windows player.",
+  "Do the same once for an account set to HEVC.",
+  "On **Clips** of a landscape video pick **Motion guide (C++)** and make a guide for one scene.",
+  "**Settings › Diagnostics › Export**, and open `system.txt` in the zip.",
+]
+expect = "Playback starts within about a second and does not stutter at the cuts; panels are clean; the encoder names your card; both files play; the guide's job names your card, not *Microsoft Basic Render Driver*; `system.txt` names the card, its driver and `DirectX 11`."
+covers = ["S4.08", "S4.09", "S8.26", "S12.651", "S12.959", "S13.03", "S14.27"]
+
+[[item]]
+id = "M05"
+session = "A"
+title = "Bardo at 125%, 150% and 200% of Windows scaling"
+kind = "only"
+why = "Windows applies a new scale per sign-in and per monitor; the runner stays at 100%. If the spike (#528) finds a way, this item shrinks to a double check of sharpness."
+steps = [
+  "**Windows Settings › System › Display › Scale**: 125%. Open Bardo.",
+  "Walk Overview, Videos, a video's Scenes and Publish, the editor, Products (a product's **Sheet** and **Ad angles**), Settings and the Guide.",
+  "Start **Tour this screen** on one of them and resize the window while a step is lit.",
+  "Do the same walk at 150%, then only the first screen at 200%.",
+]
+expect = "Nothing is cut or overlaps; small text and the logo are sharp; the tour's ring hugs its part; in the editor the crop window and the transition bands sit exactly on their picture and cuts. Note the screen's name for anything that does not."
+covers = ["S2.06", "S8.25", "S8.33", "S10.51", "S12.08", "S12.10", "S12.38", "S12.42", "S12.65", "S12.69", "S12.74", "S12.81", "S12.99", "S12.113", "S12.119", "S12.689", "S12.755", "S12.765", "S12.775", "S12.786", "S12.797", "S12.854"]
+
+[[item]]
+id = "M06"
+session = "A"
+title = "Move Bardo to a second monitor"
+kind = "only"
+why = "The runner has one screen."
+steps = [
+  "With two monitors on different scales, drag Bardo from one to the other and back, then maximize it on each.",
+]
+expect = "The title bar keeps its height, text stays sharp after the move, and the maximized window never covers the taskbar."
+covers = ["S12.05"]
+optional = true
+
+[[item]]
+id = "M07"
+session = "A"
+title = "Cut out ten product photos of your own"
+kind = "only"
+why = "The question is whether the cutout is good enough for photos as you take them, and those photos are yours."
+steps = [
+  "Put ten photos of products, taken with the phone on a table, a shelf or against a wall, in the kit's `mine` folder.",
+  "Double-click `cutout.cmd` and open the pictures it leaves in `mine\\out`.",
+]
+expect = "Count how many you would use as they are. Eight or more means the cutout may ship on by default."
+covers = ["S2.20"]
+
+# --- B. Keys, plans and bills ----------------------------------------
+
+[[item]]
+id = "M08"
+session = "B"
+title = "Make each key by following Bardo's own steps"
+kind = "only"
+why = "The providers' consoles are behind your sign-in and rename their menus without notice."
+steps = [
+  "**Settings › API keys**: for each provider of the credits guide press **Step by step** and follow it literally.",
+  "On ElevenLabs, give the key access to Text to Speech, Voices, Forced Alignment, Music, Speech to Text, Speech to Speech, Audio Isolation and Dubbing.",
+  "Press **Test key** on each.",
+]
+expect = "Every link opens the right page, every menu and button has the name the guide uses, and every test passes. Write down each name that differs."
+covers = ["S3.02", "S7.25"]
+
+[[item]]
+id = "M09"
+session = "B"
+title = "Use your Claude plan"
+kind = "only"
+why = "A plan is signed in to by its owner, on the provider's page; no runner holds one."
+steps = [
+  "In a terminal run `claude auth login` and finish on Anthropic's page.",
+  "**Settings › API keys › Claude plan › Check**.",
+  "Set **Claude route** to **Claude plan** and write the script of a test video, plan its scenes, and ask the scene chat something about a picture.",
+  "Open Claude's usage page and the Console's usage page.",
+]
+expect = "The check says *Signed in* with your account; the three texts arrive; the plan's usage moved and the Console's did not; Costs shows them at US$ 0 with an *API value*."
+covers = ["S7.276-S7.278", "S7.281", "S7.284-S7.287", "S7.290", "S7.377"]
+
+[[item]]
+id = "M10"
+session = "B"
+title = "Use your ChatGPT plan"
+kind = "only"
+why = "Same as the Claude plan: the sign-in is yours."
+steps = [
+  "**Settings › API keys › ChatGPT plan › Sign in**, then **Allow** in the browser, then **Check**.",
+  "Set **Text** to **OpenAI** and **OpenAI route** to **ChatGPT plan**; write a script and plan its scenes.",
+  "Restart Bardo and look at the card again.",
+  "**Sign out**, then sign in again.",
+]
+expect = "The card says *Signed in as* your account, also after the restart; both texts arrive, or the scene plan says the plan can't take it and offers the key; Costs shows US$ 0; after **Sign out** ChatGPT's connected apps no longer list Bardo."
+covers = ["S7.307-S7.309", "S7.311", "S7.312", "S7.314", "S7.315", "S7.378", "S7.407-S7.411"]
+
+[[item]]
+id = "M11"
+session = "B"
+title = "Use your Google AI plan"
+kind = "only"
+why = "Same as the other plans; it runs Google's own program with your account."
+steps = [
+  "Install the Antigravity command line and sign in to it, as the card's steps say.",
+  "**Settings › API keys › Google AI plan**: read the terms, tick the box, press **Check**.",
+  "Set **Text** to **Gemini** and **Google route** to **Google AI plan**; suggest themes and plan the scenes of a video.",
+  "In a terminal run `agy conversations list`.",
+]
+expect = "The check passes and lists models and quota as `agy models` and `agy usage` do; both texts arrive; the list shows one conversation per request, none with a tool call; no `agy` is left running."
+covers = ["S7.334-S7.342", "S7.346", "S7.379", "S12.930-S12.933"]
+optional = true
+
+[[item]]
+id = "M12"
+session = "B"
+title = "Use your Higgsfield plan"
+kind = "only"
+why = "The plan's sign-in is yours, and its credits are not the API's balance the capture run spends."
+steps = [
+  "**Settings › API keys › Higgsfield plan › Sign in**, then **Check credits**.",
+  "On a scene with a person, make a **Seedance 2.5** draft (480p), then **Make the final**.",
+  "Make one clip on **Happy Wan** for the same scene, and one bridge over an abrupt cut with a plan model.",
+  "Leave Bardo open for over an hour and press **Check credits** again.",
+  "Open Higgsfield's library and its credit history.",
+]
+expect = "Each clip was charged once, at about the credits shown before it; the person looks like the portrait; the hour-old sign-in still works. **Sign out** at the very end: the card says so and Higgsfield no longer lists Bardo."
+covers = ["S3.35-S3.42", "S7.224", "S7.381-S7.383", "S7.389", "S7.390", "S7.393"]
+
+[[item]]
+id = "M13"
+session = "B"
+title = "If a plan reaches its limit, look at what Bardo says"
+kind = "only"
+why = "A plan's limit cannot be reached on purpose without wasting the plan; the AI pass uses a written refusal."
+steps = [
+  "Nothing to do on purpose. If it happens while you use Bardo, open the job in **Jobs** and take a picture of it.",
+]
+expect = "The job says which plan hit its limit and when it resets, nothing was charged, and it offers the key or a later try."
+covers = ["S7.291-S7.293", "S7.316", "S7.343", "S7.344"]
+optional = true
+
+[[item]]
+id = "M14"
+session = "B"
+title = "Compare the providers' bills with Costs"
+kind = "only"
+why = "Only the account's owner sees the bill. The capture run causes every case on purpose (a script, a cancelled request, a request in flight when Bardo closes, a refused clip) and lists what each should have cost."
+steps = [
+  "Do it the day after the capture run, when the usage pages are up to date, before using the same keys for anything else.",
+  "Open the run's table **What each provider should have billed**, linked from this issue.",
+  "Open each provider's usage page for that day: Claude Console, OpenAI, Google AI Studio, ElevenLabs, Higgsfield, Kling.",
+]
+expect = "Each total is within 10% of the table, and no request appears twice. Send a picture of any page that differs."
+covers = ["S3.18", "S7.51", "S7.93", "S7.106", "S7.113", "S7.135", "S7.142", "S7.154", "S7.263", "S7.265", "S7.266", "S7.271", "S7.274", "S7.324", "S13.15", "S14.84"]
+
+[[item]]
+id = "M15"
+session = "B"
+title = "Seedance straight from BytePlus"
+kind = "only"
+why = "BytePlus only turns on with US$ 30 of credit, so it is out of the capture run and rests on written answers."
+steps = [
+  "Only if you decide to fund it: **Settings › API keys › BytePlus ModelArk › Step by step**, then **Test key**.",
+  "Make one 4 s performed take as a draft, approve it and make its final.",
+  "Make one clip of a scene with a person on **Seedance 2.5 Flash 720p**.",
+  "Look at the bucket's `bardo/takes/` folder while the take runs and after it.",
+]
+expect = "The guide's names match the console; the take and the clip arrive; Costs is close to the token charge; the folder is empty at the end."
+covers = ["S14.60-S14.71", "S14.83", "S7.398-S7.401"]
+optional = true
+
+# --- C. Watch and listen ----------------------------------------------
+
+[[item]]
+id = "M16"
+session = "C"
+title = "Watch the golden video as a viewer"
+kind = "double"
+why = "Whether a video is worth watching is taste, and it is your channel. Reviewers can say it follows the brief, not that you would post it."
+ai = "Follows its brief, style and narrator; captions, loudness, joins and export are right."
+steps = [
+  "Play the 45 s Short on the phone, once with sound and once without.",
+  "Play the pt-BR narration.",
+]
+expect = "Write one line: would you post it, and what would you change first?"
+covers = []
+
+[[item]]
+id = "M17"
+session = "C"
+title = "Listen to the narrations and the music"
+kind = "double"
+why = "A model finds clicks, silence and wrong words in a file; an odd intonation, or a voice that sounds artificial, is still caught best by ear."
+ai = "Joins measured for clicks and gaps, the words transcribed and compared with the script, speed and loudness, vocals in the music."
+steps = [
+  "With headphones, play the files in the pass's `listen` folder: a long narration in parts, two Google voices, a changed voice, a cleaned voice, two music tracks.",
+]
+expect = "No jump in tone where parts meet, voices that sound like themselves, music with nobody singing."
+covers = ["S3.20", "S7.02", "S7.26", "S7.273", "S7.329-S7.332"]
+
+[[item]]
+id = "M18"
+session = "C"
+title = "Watch the golden highlights"
+kind = "double"
+why = "Choosing the right moment of a talk is a judgment, and highlights go out in batches: a poor choice is repeated ten times."
+ai = "Starts and ends on whole words, stands on its own, keeps the speaker in frame, picture and voice together, credit and posts right."
+steps = [
+  "Play the highlights the capture run made from its public-domain interview, one after the other.",
+]
+expect = "Write how many you would post as they are, and for the others what was wrong: the moment, the start, the end or the framing."
+covers = ["Q711.09"]
+waits_on = 711
+
+# --- D. A video of your own -------------------------------------------
+
+[[item]]
+id = "M19"
+session = "D"
+title = "Make one real video, from the idea to the file"
+kind = "double"
+why = "It is the reason Bardo exists. The AI pass walks each step on small, fixed cases; only you make a video you mean to post."
+ai = "Every step of the path, one by one, on recorded answers, plus the golden video end to end."
+steps = [
+  "On a real channel, pick a theme and go through every stage to **Render**, using what you would use: your narrator, a style, clips, music.",
+  "Note every moment you did not know what to do next, or waited without knowing why.",
+]
+expect = "A file you would post, for about the price the estimate gave. Keep it for session E."
+covers = []
+
+[[item]]
+id = "M20"
+session = "D"
+title = "Close Bardo in the middle of a paid clip"
+kind = "double"
+why = "It is the check where a mistake costs money each time, so it is worth one look at the provider's own list."
+ai = "Requests counted in the replay for every kind of paid job: closed, killed, offline and cancelled."
+steps = [
+  "Start a clip, wait until it runs, close Bardo with the X, wait a minute and open it again.",
+  "When the clip arrives, open the provider's history.",
+]
+expect = "The clip arrives without starting again, and the provider lists one generation."
+covers = ["S3.31", "S7.53", "S7.225"]
+
+[[item]]
+id = "M21"
+session = "D"
+title = "Make highlights of a video you would really use"
+kind = "double"
+why = "Long files, real accents, two people talking over each other: the pass uses one short, clean interview."
+ai = "The whole path on a made source, and the golden highlights."
+steps = [
+  "**Highlights › New source video…**: a file of an hour or more, with its link.",
+  "Read it, find highlights, keep five and press **Make 5 highlights…** up to *rendered with posts written*.",
+  "Play the five.",
+]
+expect = "The author is right; the speaker stays in frame; lips and voice match; the cost was close to the estimate. Keep them for session E."
+covers = []
+waits_on = 711
+
+[[item]]
+id = "M22"
+session = "D"
+title = "Record yourself and check the analysis"
+kind = "only"
+why = "It needs a person's recording, made the way you make them, and your graphics card."
+steps = [
+  "Record 20 to 30 s at 1080p alone in frame: fast hands, a hand over the face once, the head turned away once. Record another one upright on the phone.",
+  "On a performance capture channel import the first at **Capture** and wait for **Take analysis**.",
+  "Set one take to **Depth** and one to **Mesh**, and play their control videos.",
+  "Put both files in the kit's `my-take` folder and double-click `take.cmd`.",
+]
+expect = "**Face mesh: done on the graphics card**, in less time than the take's length times three; the depth figure follows you without flicker and the mesh covers your face in every frame. Attach the kit's `report.zip`."
+covers = ["S2.14", "S2.15", "S14.15", "S14.16", "S14.19", "S14.33", "S14.49"]
+
+[[item]]
+id = "M23"
+session = "D"
+title = "Your face on a narrator's look"
+kind = "only"
+why = "Only you can say whether it moves like you; the free renderer needs your graphics card."
+steps = [
+  "In the kit, put a picture of the narrator's look in `look` and double-click `portrait.cmd`.",
+  "Make one take of the same recording with **Kling 3.0 Motion Control** in Bardo (about US$ 1 for 5 s), and compare.",
+]
+expect = "Lips follow the words, blinks and head turns carry over, no seam around the face. Write which of the two you would use."
+covers = ["S14.76"]
+
+# --- E. The networks, day one -----------------------------------------
+
+[[item]]
+id = "M24"
+session = "E"
+title = "Connect YouTube"
+kind = "only"
+why = "The app and the consent are yours, on Google's pages."
+steps = [
+  "**Settings › Networks › YouTube › Step by step**, and follow it in the Google Cloud console.",
+  "Save the client ID and secret, press **Connect** and allow every permission.",
+]
+expect = "The console's names match the guide; Google lists upload, manage, Analytics and monetary reports; the card shows your channel. A Windows firewall notice, if any, can be refused and it still works."
+covers = ["S1.12", "S5.01-S5.03", "S5.10", "S5.11"]
+
+[[item]]
+id = "M25"
+session = "E"
+title = "Upload to YouTube, now and scheduled"
+kind = "only"
+why = "What YouTube does with a video of an app it has not audited is only seen on YouTube."
+steps = [
+  "Upload the video of session D as **Unlisted**, with its thumbnail; stop it at about half and press **Resume**.",
+  "Upload a Short as **Public**, scheduled 30 minutes ahead; press **Change time** once to push it 10 minutes; then close Bardo.",
+  "Open both in YouTube Studio.",
+]
+expect = "Both finish and play; the thumbnail is there (or Bardo says the channel is not verified); the Short is a Short and goes live at the local time you set, with Bardo closed. If YouTube keeps either private, Bardo says so."
+covers = ["S5.36", "S5.37", "S10.03", "S10.04", "S10.11-S10.13", "S10.76", "S10.77", "S10.79"]
+
+[[item]]
+id = "M26"
+session = "E"
+title = "Connect Instagram"
+kind = "only"
+why = "Meta's pages and your Facebook Page are behind your sign-in."
+steps = [
+  "**Settings › Networks › Instagram › Step by step**, through the token made in the Graph API Explorer.",
+  "Paste the token, press **Connect**, then **Check**.",
+]
+expect = "The names match the guide; the account appears by its username; **Check** says the connection works. If the Page belongs to a business portfolio, note whether another permission was needed."
+covers = ["S5.04", "S5.08", "S5.16-S5.18", "S5.21"]
+
+[[item]]
+id = "M27"
+session = "E"
+title = "Post a Reel"
+kind = "only"
+why = "How Instagram takes the file, the cover and the AI label is only seen on Instagram."
+steps = [
+  "Post one highlight, or the Short, with a cover you chose, **Also show in Feed** on and the AI label on.",
+  "Open it on the phone, then in a browser where you are signed out.",
+]
+expect = "Caption, hashtags, cover and label are right; it is in the grid. Note whether the signed-out browser can see it: an app in development mode may hide it."
+covers = ["S5.38", "S5.39", "S5.41", "S10.19", "S10.20", "S10.22"]
+
+[[item]]
+id = "M28"
+session = "E"
+title = "Connect TikTok and send a draft"
+kind = "only"
+why = "The sandbox, its test user and the inbox on the phone are yours."
+steps = [
+  "**Settings › Networks › TikTok › Step by step**; save the sandbox's key and secret; **Connect**.",
+  "Send a video with **Send to TikTok inbox**.",
+  "On the phone open the notification, finish the post there, then in Bardo press **Mark as posted** and paste its link.",
+]
+expect = "The names match the guide; the draft arrives whole; after the link Bardo's draft note is gone."
+covers = ["S5.05", "S5.07", "S5.23", "S5.24", "S5.35", "S10.46", "S10.49", "S10.50"]
+
+[[item]]
+id = "M29"
+session = "E"
+title = "Connect X and post"
+kind = "only"
+why = "X charges per post, and its console is yours."
+steps = [
+  "**Settings › Networks › X › Step by step**; connect.",
+  "Post a short video with no link in its text.",
+  "Open the Developer Console's usage.",
+]
+expect = "The names match the guide; the post has the video, the text and the AI label; the console charged about what Bardo's review and Costs say (US$ 0.015 at the last check), and a cent or less for each **Check**."
+covers = ["S5.28", "S5.30", "S5.33", "S5.40", "S10.57", "S10.58", "S10.60"]
+
+[[item]]
+id = "M30"
+session = "E"
+title = "Let Bardo post while it is closed, and while the computer sleeps"
+kind = "only"
+why = "Sleep, sign-out and the clock of a real evening do not exist on a runner that lives for an hour."
+steps = [
+  "**Settings › Publishing › Publish while Bardo is closed**: on.",
+  "Schedule a Reel 20 minutes ahead and an X post 30 minutes ahead, then close Bardo and leave the computer on.",
+  "Schedule another Reel 20 minutes ahead and put the computer to sleep until 20 minutes after its time.",
+  "Schedule one Reel for tomorrow at about this hour, sign out of Windows and sign in again.",
+]
+expect = "The first two go out on time, once each. After waking, the third is posted within 15 minutes or listed as missed, never twice. Tomorrow's goes out."
+covers = ["S6.01", "S10.27", "S10.29", "S10.31", "S10.38", "S10.39", "S10.44", "S10.63"]
+
+[[item]]
+id = "M31"
+session = "E"
+title = "Schedule a batch of highlights"
+kind = "only"
+why = "Several posts leaving on their own, on different networks, on different days: only the networks show it."
+steps = [
+  "On the source of session D press **Schedule…**: two accounts, two a day, starting tomorrow, best first.",
+  "Read the single review and confirm.",
+]
+expect = "The calendar in Bardo and in YouTube Studio agree; TikTok drafts arrive and are not scheduled; by the last day every post went out once, with its credit."
+covers = ["Q712.07"]
+waits_on = 712
+
+# --- F. Three days later ----------------------------------------------
+
+[[item]]
+id = "M32"
+session = "F"
+title = "Compare YouTube's numbers"
+kind = "only"
+why = "The numbers of a real channel are in YouTube Studio, two days late."
+steps = [
+  "**Performance › Sync now**, then open one post of session E.",
+  "In YouTube Studio open the same video in **Advanced mode**, from the day before the post to today.",
+  "In the editor of that video turn **Retention** on.",
+  "In the Google Cloud console open **APIs & Services › YouTube Data API v3 › Quotas**.",
+]
+expect = "Views, engaged views, watch time and average view agree; revenue shows an amount or *Not monetized*; the retention curve has the shape Studio draws; a sync cost a unit or two."
+covers = ["S10.01", "S10.10", "S11.01", "S11.02", "S11.07-S11.11", "S11.13", "S11.14", "S11.35", "S11.38"]
+
+[[item]]
+id = "M33"
+session = "F"
+title = "Compare Instagram's and TikTok's numbers"
+kind = "only"
+why = "Same: the numbers are in the apps, for your account."
+steps = [
+  "On **Performance**, open the Reel and the TikTok video.",
+  "Open their insights on the phone.",
+]
+expect = "Views, likes, comments, shares and saves agree, and the average watch time is in seconds, not hours. If Bardo says a network sent an answer it didn't expect, export the diagnostics and attach them."
+covers = ["S10.52", "S10.64", "S11.15", "S11.16", "S11.18", "S11.22-S11.24", "S13.18"]
+
+[[item]]
+id = "M34"
+session = "F"
+title = "Take the access away"
+kind = "only"
+why = "Whether the network really forgot Bardo shows on the network's own page."
+steps = [
+  "On YouTube and Instagram remove Bardo from the account's own page of connected apps, then press **Check** in Bardo.",
+  "Connect both again.",
+  "On TikTok and X press **Disconnect** in Bardo, then look at their pages of connected apps.",
+]
+expect = "**Check** says *Reconnect needed* and connecting again works. After **Disconnect** Bardo is gone from the network's page."
+covers = ["S10.14", "S10.16", "S10.34", "S10.35", "S10.53", "S10.54", "S10.65", "S10.66"]
+
+[[item]]
+id = "M35"
+session = "F"
+title = "Two months later: Instagram is still connected"
+kind = "only"
+why = "It takes about 53 days of real time. It does not hold this issue open: Bardo says *Reconnect needed* if it fails."
+steps = ["Open **Settings › Networks** about two months after connecting."]
+expect = "The Instagram card is connected with nothing done by you. With a Google app left in *Testing*, YouTube asks to reconnect after seven days: that is Google's rule."
+covers = ["S10.15", "S10.33"]
+optional = true
+
+# --- Routes that changed since the audits -----------------------------
+
+[[moved]]
+checks = ["S3.35-S3.37", "S3.39", "S3.40", "S3.42", "S7.224"]
+route = "real-account"
+ticket = 538
+why = "The audit sent the Higgsfield plan to the capture run, but a runner signs in to nobody's plan. The app's side is a journey on written answers; the plan itself is M12."
+
+[[moved]]
+checks = ["S14.61-S14.66", "S14.68-S14.71"]
+route = "journey"
+ticket = 539
+why = "The audit sent BytePlus to the capture run, which leaves BytePlus out: written answers, and M15 if it is ever funded."
+
+[[moved]]
+checks = ["S3.20", "S7.02", "S7.26"]
+route = "live-judgment"
+ticket = 540
+why = "The capture run makes the file; joins, words, loudness and vocals are measured in it. M17 listens again."
+
+[[moved]]
+checks = ["S3.31", "S7.53", "S7.225"]
+route = "journey"
+ticket = 535
+why = "The replay counts the requests a closed and reopened Bardo sends. M20 looks once at a real provider's list."
+
+[[moved]]
+checks = ["S2.04"]
+route = "journey"
+ticket = 536
+why = "The runner has Media Foundation, and the QA build can hide it, so both answers are seen."
+
+[[moved]]
+checks = ["S8.03", "S8.21", "S8.28"]
+route = "journey"
+ticket = 536
+why = "The runner loads the Brazilian ABNT2 layout and sends its scan codes, dead keys included."
+
+[[moved]]
+checks = ["S8.35"]
+route = "journey"
+ticket = 536
+why = "The runner has no sound device, which is the case the check asks for."
+
+[[moved]]
+checks = ["S9.02"]
+route = "journey"
+ticket = 536
+why = "The QA build makes the chosen encoder fail half-way."
+
+[[moved]]
+checks = ["S12.04", "S12.07", "S12.685"]
+route = "journey"
+ticket = 533
+why = "Edges, corners, the taskbar button and the stage strip are on the runner's desktop; its picture takes the taskbar in. The part about monitors is M06."
+
+[[moved]]
+checks = ["S14.12-S14.14", "S14.17", "S14.18", "S14.20-S14.26", "S14.28-S14.32", "S14.89"]
+route = "journey"
+ticket = 539
+why = "The analysis and the control video run on the processor, on a recording with a free license; the card changes how long they take, not what they show."
+
+[[moved]]
+checks = ["S7.03"]
+route = "journey"
+ticket = 535
+why = "A sample played again is free: the replay sees no request."
+
+[[moved]]
+checks = ["S12.249", "S12.251"]
+route = "journey"
+ticket = 538
+why = "The replay sees which key each request carries, the project's or the app's."
+
+[[moved]]
+checks = ["S5.06", "S5.12-S5.14", "S5.19", "S5.20", "S5.25-S5.27", "S5.31", "S5.32"]
+route = "journey"
+ticket = 537
+why = "What Bardo does with a refusal, a cancel, a missing permission or a busy port: written answers and a program holding the port."
+
+[[moved]]
+checks = ["S10.02", "S10.05-S10.09", "S10.17", "S10.18", "S10.21", "S10.23-S10.26", "S10.28", "S10.30", "S10.32", "S10.40-S10.42", "S10.45", "S10.47", "S10.48", "S10.55", "S10.56", "S10.59", "S10.61", "S10.62", "S10.67-S10.75", "S10.78", "S10.80-S10.82"]
+route = "journey"
+ticket = 537
+why = "Reviews, limits, interruptions, lost answers and a crash at the due time, on written answers and a clock the QA build can move. An answer a network gives differently in real life shows as an unexpected answer in session E."
+
+[[moved]]
+checks = ["S11.03-S11.06", "S11.12", "S11.17", "S11.19-S11.21", "S11.25-S11.34", "S11.36", "S11.37", "S11.39-S11.43"]
+route = "journey"
+ticket = 534
+why = "How Bardo shows, keeps and ranks by numbers it was given: written answers with hidden, missing, refused and deleted posts."
+
+[[moved]]
+checks = ["S13.06"]
+route = "journey"
+ticket = 538
+why = "A backup with a scheduled post and the agent running needs no network."
