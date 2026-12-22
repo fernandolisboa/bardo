@@ -17,8 +17,8 @@ What Blender prints goes to this program's error output, untouched.
   container can photograph the screen; from another desktop beside it, it can
   open the user's by its name; from another station, neither. Windows
   names that station after the user's session and gives everyone the same one,
-  the sandbox of their browser included, so its permissions are left as
-  Windows makes them. The desktop in it is this run's alone.
+  the sandbox of their browser included, so it is as open as the user's own is.
+  The desktop in it is this run's alone.
 - An environment of its own, and no handle but its log.
 
 Only `out` and `tmp` in the room can be written, and nothing else on the
@@ -93,20 +93,27 @@ def registry_read():
 def station(sid, desktop):
     """The two names, as a process is given them. They end with this program."""
     describe = api("advapi32", "ConvertStringSecurityDescriptorToSecurityDescriptorW", w.BOOL, Text, Number, Handle, Handle)
-    descriptor = Handle()
+
+    def security(*who):
+        """All rights to these alone, also from a program of low integrity."""
+        descriptor, grants = Handle(), "".join(f"(A;;GA;;;{one})" for one in who)
+        describe(f"D:P{grants}S:(ML;;NW;;;LW)", 1, ctypes.byref(descriptor), None)
+        return ctypes.byref(Security(ctypes.sizeof(Security), descriptor, False))
+
+    # Everyone, restricted programs, and containers of both kinds.
+    shared = security("WD", "RC", "AC", "S-1-15-2-2")
     # People signed in to this computer and this container, which must pass as
-    # both; open to a program of low integrity.
-    describe(f"D:P(A;;GA;;;IU)(A;;GA;;;{sid})S:(ML;;NW;;;LW)", 1, ctypes.byref(descriptor), None)
-    security = ctypes.byref(Security(ctypes.sizeof(Security), descriptor, False))
+    # both.
+    own = security("IU", sid)
     move_to = api("user32", "SetProcessWindowStation", w.BOOL, Handle)
     before = api("user32", "GetProcessWindowStation", Handle)()
-    made = api("user32", "CreateWindowStationW", Handle, Text, Number, Number, Handle)(None, 0, MAKE_DESKTOPS, None)
+    made = api("user32", "CreateWindowStationW", Handle, Text, Number, Number, Handle)(None, 0, MAKE_DESKTOPS, shared)
     name, used = ctypes.create_unicode_buffer(200), Number()
     api("user32", "GetUserObjectInformationW", w.BOOL, Handle, ctypes.c_int, Handle, Number, Handle)(
         made, 2, name, ctypes.sizeof(name), ctypes.byref(used)
     )
     move_to(made)
-    api("user32", "CreateDesktopW", Handle, Text, Text, Handle, Number, Number, Handle)(desktop, None, None, 0, GENERIC_ALL, security)
+    api("user32", "CreateDesktopW", Handle, Text, Text, Handle, Number, Number, Handle)(desktop, None, None, 0, GENERIC_ALL, own)
     move_to(before)
     return f"{name.value}\\{desktop}"
 

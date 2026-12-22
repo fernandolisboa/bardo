@@ -26,9 +26,9 @@ own = "import time;print('INSIDE',flush=True);time.sleep(%d)"
 draw = [blender, "--background", "--factory-startup", "--python-expr", "import bpy,time;s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.samples=1;s.render.resolution_x=64;bpy.ops.render.render();print('INSIDE',flush=True);time.sleep(5)"]
 def told(runs): return [[l for l in r.communicate()[0].splitlines() if "INSIDE" in l or "RAN" in l or "rror" in l] for r in runs]
 print("at first", every(), flush=True)
-for title, code in (("new", new), ("old", old)):
+for title, code in (("new", new),):
     print(title, "one", told([start(code, draw)]), every(), flush=True)
-    runs = [start(code, draw)]; time.sleep(2); runs.append(start(code, draw))
+    runs = [start(code, draw)]; time.sleep(0.7); runs.append(start(code, draw))
     print(title, "two at once", told(runs), every(), flush=True)
     run = start(code, [python, "-I", "-c", own % 30]); time.sleep(3)
     b = browse(title + "-second"); time.sleep(20)
