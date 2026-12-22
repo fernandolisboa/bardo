@@ -61,12 +61,14 @@ use bardo_domain::{
     FrameSource, Generation, GenerationId, ImageFormat, Job, JobFailure, JobFailureKind, JobId,
     JobKind, JobRepository, LastFrame, Metered, Money, NarrationRepository, ProductionMode,
     ProfileId, Progress, ProjectFiles, Provider, ProviderFailure, ProviderFailureKind,
-    RepositoryError, Scene, SceneClip, ScenePlan, ScenePlanId, ScenePlanRepository, ScenePrompt,
-    SecretStore, StagedImage, StagedVideo, StretchLimit, TokenUsage, VideoProject, VideoProjectId,
+    RepositoryError, RequestCancel, Scene, SceneClip, ScenePlan, ScenePlanId, ScenePlanRepository,
+    ScenePrompt, SecretStore, StagedImage, StagedVideo, StretchLimit, TokenUsage, VideoProject,
+    VideoProjectId,
 };
 use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
 
+use crate::Text;
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::{JobContext, JobHandler};
 use crate::scenes::{id, parse, to_json, unexpected};
@@ -896,7 +898,42 @@ pub(crate) fn saved_after_asking(asked: Option<&str>, saved: String) -> String {
     to_json(&state)
 }
 
+/// Whether a clip job's saved state holds a request the provider took and
+/// that the job is not done with.
+pub(crate) fn has_requests_out(external_handle: Option<&str>) -> bool {
+    external_handle
+        .and_then(|saved| serde_json::from_str::<ClipsState>(saved).ok())
+        .is_some_and(|state| state.out().any(|run| run.request.is_some()))
+}
+
+impl ClipsState {
+    /// The requests out: taken by the provider, or perhaps taken (sent with
+    /// no answer yet), with no clip saved from them.
+    pub(crate) fn out(&self) -> impl Iterator<Item = &ClipRun> {
+        self.scenes.iter().filter(|run| {
+            (run.request.is_some() || run.sent_at.is_some()) && !self.delivered.contains(&run.scene)
+        })
+    }
+}
+
+/// What cancelling a clip job leaves behind at the providers, for the
+/// question asked before it (#291).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClipsSent {
+    /// The clips sent and not made yet, as far as Bardo knows.
+    pub sent: usize,
+    /// How many of them their provider can cancel, if it has not started
+    /// them.
+    pub cancellable: usize,
+}
+
 impl JobHandler for ClipHandler {
+    /// A job cancelled while it waited (for a retry, say) still asks the
+    /// provider to cancel what it sent (#291).
+    fn undoes_on_cancel(&self, external_handle: Option<&str>) -> bool {
+        has_requests_out(external_handle)
+    }
+
     /// The user's retry is what asks again for the scenes whose requests
     /// ended: they are no longer left alone.
     fn asked_again(&self, external_handle: Option<&str>) -> Option<String> {
@@ -929,7 +966,9 @@ impl JobHandler for ClipHandler {
                 self.plan_sessions.clone(),
             ),
         };
-        run.run(&payload.scenes, cx)
+        let ended = run.run(&payload.scenes, cx);
+        run.cancel_requests(&payload.scenes, &self.generators, cx);
+        ended
     }
 }
 
@@ -1443,6 +1482,79 @@ pub(crate) trait ClipRequests {
         let cost = self.run_of(scene).and_then(|run| run.cost.clone());
         if let Some(Ok(record)) = cost.as_deref().map(id::<CostRecordId>) {
             self.costs().take_back(record);
+        }
+    }
+
+    /// Asks the providers to cancel the requests still out, once the user
+    /// cancelled the job (#291); does nothing for a run that ends any other
+    /// way. A request its provider confirms as cancelled takes its cost
+    /// record back and is forgotten, so a retry sends it anew. Any other
+    /// (being made already, at a provider that cancels none or that does
+    /// not answer) stays with its record, for a retry to ask about. A
+    /// retry given meanwhile leaves the rest as they are.
+    fn cancel_requests(
+        &mut self,
+        orders: &[ClipOrder],
+        generators: &[Arc<dyn ClipGenerator>],
+        cx: &mut JobContext,
+    ) {
+        // Providers that did not answer: not asked about their others.
+        let mut silent: Vec<Provider> = Vec::new();
+        for order in orders {
+            let Some(request) = self
+                .state()
+                .out()
+                .find(|run| run.scene == order.scene)
+                .and_then(|run| run.request.clone())
+            else {
+                continue;
+            };
+            // Asked only with a request out: a run that made them all as
+            // the cancel came never learns of it, and ends done.
+            if !cx.stays_cancelled() {
+                return;
+            }
+            let Some(generator) = generators.iter().find(|generator| {
+                generator.provider().code() == order.provider && generator.cancels_requests()
+            }) else {
+                continue;
+            };
+            let provider = generator.provider();
+            if silent.contains(&provider) {
+                continue;
+            }
+            let handle = ClipHandle(request);
+            let answer = self.calls().key(provider).and_then(|mut key| {
+                self.call(generator, &mut key, |key| generator.cancel(key, &handle))
+                    .map_err(|failure| self.failure(order, failure))
+            });
+            match answer {
+                Ok(RequestCancel::Cancelled) => {
+                    self.take_back(order.scene);
+                    // A follow-on's frames are read again by a retry.
+                    let frames = self.run_of(order.scene).map(|run| {
+                        run.restart();
+                        run.frames()
+                    });
+                    self.forget_frames(&frames.unwrap_or_default());
+                    if let Err(failure) = self.save_state(cx) {
+                        // The queue closed: a retry asks about this one,
+                        // and learns that it was cancelled.
+                        tracing::warn!(
+                            "could not note a cancelled clip request: {}",
+                            failure.detail
+                        );
+                        return;
+                    }
+                }
+                Ok(RequestCancel::Kept) => {
+                    tracing::info!(scene = order.scene, "the provider still makes this clip");
+                }
+                Err(failure) => {
+                    tracing::warn!("could not cancel a clip request: {}", failure.detail);
+                    silent.push(provider);
+                }
+            }
         }
     }
 
@@ -3339,6 +3451,64 @@ impl Bardo {
             .filter_map(|job| clip_payload(&job).map(|payload| (job, payload)))
             .filter(|(_, payload)| payload.project == project)
             .collect()
+    }
+
+    /// What the clip (or bridge) job `id` has at the providers, to say
+    /// before it is cancelled (#291): the clips already sent, which are made
+    /// and billed unless their provider cancels them. `None` when nothing
+    /// was sent, or the job is not one that can be cancelled.
+    pub fn clips_sent(&self, id: JobId) -> Option<ClipsSent> {
+        let job = self.jobs().into_iter().find(|job| job.id() == id)?;
+        if !job.can_cancel() {
+            return None;
+        }
+        // The provider of each request, by its place in the job.
+        let provider_of: Box<dyn Fn(usize) -> Option<String>> = match job.kind() {
+            JobKind::SceneClips => {
+                let orders = clip_payload(&job)?.scenes;
+                Box::new(move |scene| {
+                    orders
+                        .iter()
+                        .find(|order| order.scene == scene)
+                        .map(|order| order.provider.clone())
+                })
+            }
+            JobKind::BridgeClip => {
+                let provider = crate::bridges::bridge_provider(&job)?;
+                Box::new(move |_| Some(provider.clone()))
+            }
+            _ => return None,
+        };
+        let state: ClipsState = serde_json::from_str(job.external_handle()?).ok()?;
+        let cancels = |code: &str| {
+            self.clips.iter().any(|generator| {
+                generator.provider().code() == code && generator.cancels_requests()
+            })
+        };
+        let sent = state.out().count();
+        let cancellable = state
+            .out()
+            .filter(|run| run.request.is_some())
+            .filter(|run| provider_of(run.scene).is_some_and(|code| cancels(&code)))
+            .count();
+        (sent > 0).then_some(ClipsSent { sent, cancellable })
+    }
+
+    /// The question before a clip job with clips out is cancelled: how many
+    /// were sent, and what of them is still made and billed (#291).
+    pub fn clips_sent_text(&self, sent: ClipsSent) -> String {
+        let text = match sent.cancellable {
+            0 => Text::JobCancelSentKept,
+            n if n == sent.sent => Text::JobCancelSentQueued,
+            _ => Text::JobCancelSentMixed,
+        };
+        self.text_with(
+            text,
+            &[
+                ("sent", &sent.sent.to_string()),
+                ("kept", &(sent.sent - sent.cancellable).to_string()),
+            ],
+        )
     }
 
     /// Whether `job` is a clip job with a scene that another clip job,
@@ -6737,6 +6907,231 @@ mod tests {
         done(&app, id);
         assert_eq!(h.clips.submissions().len(), 3);
         assert_eq!(clips_in_costs(&h, &project), 3);
+    }
+
+    /// Every scene's clip sent and being made, at a provider that cancels
+    /// the ones whose prompt has none of the words `started` (#291).
+    fn all_sent(h: &Harness, app: &Bardo, started: &[&str]) -> (VideoProject, JobId) {
+        let (project, _) = h.drawn_project(app);
+        h.clips.cancel_unless(started);
+        h.clips.hold(true);
+        let id = app
+            .generate_missing_clips(project.id, BudgetConsent::Confirmed)
+            .unwrap();
+        wait_for(&h.clips, |clips| {
+            clips.submissions().len() == 3 && clips.polls.lock().unwrap().len() >= 3
+        });
+        (project, id)
+    }
+
+    #[test]
+    fn cancelling_a_job_cancels_its_queued_requests_and_they_cost_nothing() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, id) = all_sent(&h, &app, &[]);
+        assert_eq!(clips_in_costs(&h, &project), 3);
+        assert_eq!(
+            app.clips_sent(id),
+            Some(ClipsSent {
+                sent: 3,
+                cancellable: 3
+            })
+        );
+
+        app.cancel_job(id).unwrap();
+        returned(&app, id);
+        assert_eq!(h.clips.cancel_asks(), ["req-0", "req-1", "req-2"]);
+        assert_eq!(clips_in_costs(&h, &project), 0, "none is made or billed");
+        assert_eq!(wait_done(&app, id).state(), JobState::Cancelled);
+        assert_eq!(app.clips_sent(id), None);
+
+        // Nothing is left to ask about: a retry sends each scene anew.
+        h.clips.hold(false);
+        app.retry_job_with(id, BudgetConsent::Confirmed).unwrap();
+        done(&app, id);
+        assert_eq!(h.clips.submissions().len(), 6);
+        assert_eq!(clips_in_costs(&h, &project), 3);
+        let plan = plan_of(&app, &project);
+        assert!(plan.scenes().iter().all(|s| s.pending_clip().is_some()));
+    }
+
+    #[test]
+    fn a_request_too_late_to_cancel_keeps_its_cost_and_is_picked_up_by_the_retry() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, id) = all_sent(&h, &app, &["launch pad"]);
+
+        app.cancel_job(id).unwrap();
+        returned(&app, id);
+        assert_eq!(h.clips.cancel_asks().len(), 3);
+        assert_eq!(clips_in_costs(&h, &project), 1, "the one being made");
+
+        h.clips.polls.lock().unwrap().clear();
+        h.clips.hold(false);
+        app.retry_job_with(id, BudgetConsent::Confirmed).unwrap();
+        done(&app, id);
+        assert_eq!(h.clips.submissions().len(), 5, "scene 0 is not sent again");
+        assert!(h.clips.polls.lock().unwrap().contains(&"req-0".to_owned()));
+        assert_eq!(clips_in_costs(&h, &project), 3);
+    }
+
+    #[test]
+    fn a_provider_that_does_not_answer_a_cancel_is_asked_once_and_nothing_is_forgotten() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, id) = all_sent(&h, &app, &[]);
+        *h.clips.cancel_failure.lock().unwrap() = Some(ProviderFailure::new(
+            ProviderFailureKind::ProviderDown,
+            "HTTP 503",
+        ));
+
+        app.cancel_job(id).unwrap();
+        returned(&app, id);
+        assert_eq!(h.clips.cancel_asks().len(), 1);
+        assert_eq!(clips_in_costs(&h, &project), 3);
+
+        h.clips.hold(false);
+        app.retry_job(id).unwrap();
+        done(&app, id);
+        assert_eq!(h.clips.submissions().len(), 3);
+        assert_eq!(clips_in_costs(&h, &project), 3);
+    }
+
+    #[test]
+    fn a_job_cancelled_while_it_waits_to_retry_cancels_what_it_sent() {
+        let h = Harness {
+            retry_delay: Some(Duration::from_secs(600)),
+            ..Harness::new()
+        };
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        h.clips.cancel_unless(&[]);
+        *h.clips.status_outages.lock().unwrap() = 1_000;
+        let id = app
+            .generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+            .unwrap();
+        crate::testing::arriving::wait_until("the job waits to retry", || {
+            let job = app.jobs().into_iter().find(|job| job.id() == id).unwrap();
+            job.retry_at().is_some() && !app.job_runs_here(id)
+        });
+        assert_eq!(app.clips_sent(id).unwrap().sent, 1);
+        let polls = h.clips.polls.lock().unwrap().len();
+
+        app.cancel_job(id).unwrap();
+        returned(&app, id);
+        assert_eq!(h.clips.cancel_asks(), ["req-0"]);
+        assert_eq!(h.clips.polls.lock().unwrap().len(), polls, "only cancelled");
+        assert_eq!(clips_in_costs(&h, &project), 0);
+        let job = app.jobs().into_iter().find(|job| job.id() == id).unwrap();
+        assert_eq!(job.state(), JobState::Cancelled);
+    }
+
+    #[test]
+    fn a_clip_sent_as_its_job_is_cancelled_is_cancelled_at_the_provider() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        h.clips.cancel_unless(&[]);
+        h.clips.pause_at(ClipCall::Submit);
+        let id = app
+            .generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+            .unwrap();
+        wait_for(&h.clips, FakeClips::paused);
+        // On its way, with no request to name yet: nothing says that it
+        // can be cancelled.
+        assert_eq!(
+            app.clips_sent(id),
+            Some(ClipsSent {
+                sent: 1,
+                cancellable: 0
+            })
+        );
+
+        app.cancel_job(id).unwrap();
+        h.clips.resume();
+        returned(&app, id);
+        assert_eq!(h.clips.cancel_asks(), ["req-0"]);
+        assert_eq!(clips_in_costs(&h, &project), 0);
+    }
+
+    #[test]
+    fn a_retry_while_the_cancels_go_out_keeps_the_requests_not_asked_about() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, id) = all_sent(&h, &app, &[]);
+        h.clips.pause_at(ClipCall::Cancel);
+        app.cancel_job(id).unwrap();
+        wait_for(&h.clips, FakeClips::paused);
+
+        app.retry_job_with(id, BudgetConsent::Confirmed).unwrap();
+        h.clips.hold(false);
+        h.clips.resume();
+        done(&app, id);
+        assert_eq!(h.clips.cancel_asks(), ["req-0"], "the others go on");
+        assert_eq!(h.clips.submissions().len(), 4, "only scene 0 is sent again");
+        assert_eq!(clips_in_costs(&h, &project), 3);
+        let plan = plan_of(&app, &project);
+        assert!(plan.scenes().iter().all(|s| s.pending_clip().is_some()));
+    }
+
+    #[test]
+    fn a_run_that_ends_without_a_cancel_cancels_nothing() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, id) = all_sent(&h, &app, &[]);
+        drop(app);
+        assert!(
+            h.clips.cancel_asks().is_empty(),
+            "closing is not cancelling"
+        );
+
+        h.clips.hold(false);
+        let app = h.start();
+        done(&app, id);
+        assert!(h.clips.cancel_asks().is_empty());
+        assert_eq!(clips_in_costs(&h, &project), 3);
+    }
+
+    #[test]
+    fn a_provider_that_cancels_none_is_not_asked_and_the_question_says_so() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, id) = all_sent(&h, &app, &[]);
+        h.clips
+            .cancels
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+        let sent = app.clips_sent(id).unwrap();
+        assert_eq!((sent.sent, sent.cancellable), (3, 0));
+        let text = app.clips_sent_text(sent);
+        assert!(
+            text.contains(": 3.") && text.contains("cannot cancel"),
+            "{text}"
+        );
+
+        app.cancel_job(id).unwrap();
+        returned(&app, id);
+        assert!(h.clips.cancel_asks().is_empty());
+        assert_eq!(clips_in_costs(&h, &project), 3);
+    }
+
+    #[test]
+    fn the_cancel_question_tells_what_can_still_be_cancelled() {
+        let h = Harness::new();
+        let app = h.start();
+        let all = app.clips_sent_text(ClipsSent {
+            sent: 2,
+            cancellable: 2,
+        });
+        assert!(
+            all.contains(": 2.") && all.contains("cost nothing"),
+            "{all}"
+        );
+        let some = app.clips_sent_text(ClipsSent {
+            sent: 5,
+            cancellable: 3,
+        });
+        assert!(some.contains(": 5 (cannot be cancelled: 2)"), "{some}");
+        assert_eq!(app.clips_sent(JobId::new()), None);
     }
 
     #[test]

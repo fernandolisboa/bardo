@@ -32,6 +32,17 @@ Uma tarefa em execução mostra uma barra e o percentual. As telas também mostr
 
 Um texto que o [provedor de texto](ai-providers.md) ainda está escrevendo (um roteiro, um plano de cenas, um título) é abandonado quando a tarefa é cancelada: o Bardo para de ler e fecha a conexão em vez de esperar o fim. O provedor pode cobrar pelo que escreveu até ali, então [Custos](costs.md#spent) conta uma estimativa do texto inteiro, que pode ser mais do que custou um texto cancelado cedo. Um plano de cenas cuja resposta chega bem na hora em que você cancela não é aplicado ao projeto; ele está pago, e **Tentar de novo** nessa tarefa, ou **Planejar cenas** na etapa Cenas, faz o plano a partir dessa resposta sem pedir de novo ao provedor. Uma versão para outro canal ou um prompt de tomada cuja resposta chega nessa hora também não é aplicado: **Tentar de novo** nessa tarefa usa essa resposta, e pedir a mesma versão ou o mesmo prompt de novo na etapa também. Qualquer outro texto que chega nessa hora (um roteiro, capítulos, um título) é salvo normalmente.
 
+<a id="cancel-clips"></a>
+## Clipes já enviados
+
+Quando uma tarefa de clipes (ou de uma ponte) tem clipes num provedor, **Cancelar** pergunta antes: diz quantos foram enviados e o que deles ainda será cobrado. **Cancelar a tarefa** segue em frente, e **Continuar a tarefa** não muda nada.
+
+- **A API da Higgsfield e o BytePlus ModelArk** cancelam um clipe que ainda não começaram. Ele não é cobrado, e o custo dele sai de [Custos](costs.md). **Tentar de novo** envia essa cena como um pedido novo.
+- **Um clipe que eles já começaram**, e qualquer clipe enviado ao **Kling, ao Google ou ao plano Higgsfield**, não pode ser cancelado: ele é feito e cobrado, e o custo fica. **Tentar de novo** retoma esse mesmo clipe e não o envia outra vez.
+- Quando o provedor não responde ao cancelamento, o Bardo trata o clipe como ainda em andamento, e **Tentar de novo** pergunta como ele ficou.
+
+Fechar o Bardo não cancela nada: os clipes são retomados na próxima vez que ele abrir.
+
 <a id="retry"></a>
 ## Tentar de novo
 

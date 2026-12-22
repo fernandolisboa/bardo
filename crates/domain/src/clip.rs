@@ -613,6 +613,17 @@ pub enum ClipStatus {
     Lost(ProviderFailure),
 }
 
+/// What came of asking a provider to cancel a request it took (#291).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RequestCancel {
+    /// The provider says the request is cancelled: it makes nothing for it
+    /// and bills nothing.
+    Cancelled,
+    /// It goes on: its making started already, or it is over. It is still
+    /// made and billed, and still there to ask about.
+    Kept,
+}
+
 /// A downloaded clip, an MP4 file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GeneratedClip {
@@ -742,6 +753,23 @@ pub trait ClipGenerator: Send + Sync {
 
     fn status(&self, key: &ApiKey, handle: &ClipHandle) -> Result<ClipStatus, ProviderFailure>;
 
+    /// Whether `cancel` can stop a request at the provider: only where its
+    /// documentation says that a request cancelled in time is not billed.
+    fn cancels_requests(&self) -> bool {
+        false
+    }
+
+    /// Asks the provider to cancel a request it has not started (#291).
+    /// `Cancelled` only when the provider confirms it; an error means
+    /// nobody can tell, and the request is asked about as before.
+    fn cancel(
+        &self,
+        _key: &ApiKey,
+        _handle: &ClipHandle,
+    ) -> Result<RequestCancel, ProviderFailure> {
+        Ok(RequestCancel::Kept)
+    }
+
     /// Downloads a finished clip from where `ClipStatus::Done` said. Some
     /// providers serve it only with the key (Google); others must never
     /// see it (Higgsfield's CDN).
@@ -841,6 +869,14 @@ impl<T: ClipGenerator + ?Sized> ClipGenerator for Arc<T> {
 
     fn status(&self, key: &ApiKey, handle: &ClipHandle) -> Result<ClipStatus, ProviderFailure> {
         (**self).status(key, handle)
+    }
+
+    fn cancels_requests(&self) -> bool {
+        (**self).cancels_requests()
+    }
+
+    fn cancel(&self, key: &ApiKey, handle: &ClipHandle) -> Result<RequestCancel, ProviderFailure> {
+        (**self).cancel(key, handle)
     }
 
     fn download(&self, key: &ApiKey, video: &str) -> Result<GeneratedClip, ProviderFailure> {

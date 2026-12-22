@@ -239,7 +239,7 @@ impl PlannedCall {
         let model = match provider {
             Provider::Claude | Provider::ClaudePlan => bardo_ai::claude::MODEL,
             Provider::OpenAi | Provider::ChatGptPlan => bardo_ai::openai::MODEL,
-            Provider::ElevenLabs => bardo_ai::elevenlabs::SPEECH_MODEL,
+            Provider::ElevenLabs => bardo_domain::NarrationModel::MultilingualV2.code(),
             Provider::Gemini => bardo_ai::gemini::IMAGE_MODEL,
             Provider::GooglePlan => bardo_ai::gemini_text::MAIN_MODELS[0],
             Provider::TypeSafe => bardo_ai::jev::MODEL,
@@ -756,6 +756,10 @@ impl crate::JobHandler for SentOnce {
 
     fn saved_after_ask(&self, asked: Option<&str>, saved: String) -> String {
         self.handler.saved_after_ask(asked, saved)
+    }
+
+    fn undoes_on_cancel(&self, external_handle: Option<&str>) -> bool {
+        self.handler.undoes_on_cancel(external_handle)
     }
 }
 
@@ -2232,7 +2236,7 @@ pub(crate) mod tests {
             price(Provider::Claude, claude, Meter::OutputTokens),
             dollars("20")
         );
-        let speech = bardo_ai::elevenlabs::SPEECH_MODEL;
+        let speech = bardo_domain::NarrationModel::MultilingualV2.code();
         assert_eq!(
             price(Provider::ElevenLabs, speech, Meter::Characters),
             dollars("0.08")
@@ -2920,7 +2924,10 @@ pub(crate) mod tests {
             assert_eq!(sent.len(), 1);
             let records = costs(&h, project.id, CostPurpose::Narration);
             assert_eq!(records.len(), 1);
-            assert_eq!(records[0].model, bardo_ai::elevenlabs::SPEECH_MODEL);
+            assert_eq!(
+                records[0].model,
+                bardo_domain::NarrationModel::MultilingualV2.code()
+            );
             assert_eq!(
                 records[0].usage,
                 Metered::characters(sent[0].text.chars().count() as u64)

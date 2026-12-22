@@ -16,6 +16,11 @@ ModelArk account. Re-record them when clips misbehave with a real key
   tokens and seed), `status-failed-refused.http`
   (`InputImageSensitiveContentDetected.PrivacyInformation`),
   `status-expired.http`, `status-unknown.http` (404, `NotFound`).
+- `status-running.http`, `status-cancelled.http`, `cancel-accepted.http`
+  (200 with `{}`), `cancel-started.http` (a task that is running): the
+  page on cancelling or deleting a task, read on 2026-12-22 (#291). It
+  says a running task cannot be cancelled and not with which error, so
+  that one's status and code are a guess; the adapter does not read them.
 - `submit-declined.http` (400, a picture refused as a real person),
   `submit-rejected.http` (401).
 - `list-one.http` (the submission's task among others, found by its

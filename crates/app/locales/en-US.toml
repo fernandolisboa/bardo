@@ -506,6 +506,13 @@ google_plan_limit = "Your Google AI plan's quota is used up, so nothing was writ
 google_plan_cannot_take = "Your Google AI plan can't take this request (it carries pictures, or asks for a model your plan doesn't list), so nothing was written. Run this job on your Gemini key."
 gemini_credits_used_up = "The Gemini key's prepaid credit is used up, so nothing was written. Add credit in Google AI Studio and retry, or run this job on your Google AI plan."
 
+[job.cancel_sent]
+queued = "Clips already sent to the provider: {sent}. Those it has not started are cancelled and cost nothing; any already started are still made and billed. Retry picks those up without paying again."
+kept = "Clips already sent to the provider: {sent}. It cannot cancel them, so they are still made and billed. Retry picks them up without paying again."
+mixed = "Clips already sent: {sent} (cannot be cancelled: {kept}). Those, and any other already started, are still made and billed; the rest cost nothing. Retry picks up the ones made without paying again."
+confirm = "Cancel the job"
+keep = "Keep it going"
+
 [job.error]
 not_updated = "Could not update the job. Try again."
 not_started = "Could not start the job. Try again."
@@ -1086,7 +1093,7 @@ making_draft = "{provider} is making the draft…"
 making_final = "{provider} is making the final…"
 queued = "Waiting to start."
 stop_waiting = "Stop waiting"
-stopped = "Stopped waiting. {provider} may still finish it and bill it: Check again picks up the same request, and nothing new is paid until then."
+stopped = "Stopped waiting. {provider} did not cancel it, so it may still finish it and bill it: Check again picks up the same request, and nothing new is paid until then."
 check_again = "Check again"
 failed = "It was not made: {reason}"
 refused = "{provider} refused the content. Nothing was changed or sent again."
@@ -1749,6 +1756,7 @@ export_failed = "Could not save the package there. Choose another folder."
 dialog_failed = "Could not open the file dialog."
 
 [persona.preset]
+group_on_v4 = "Eleven v4 follows stability and similarity only. Change the model in Settings › API keys."
 stability = "Stability"
 stability_hint = "Higher is steadier and more even; lower is more expressive."
 similarity = "Similarity"
@@ -1757,6 +1765,7 @@ style = "Style exaggeration"
 style_hint = "Amplifies the voice's own style. 0 is off."
 speed = "Speed"
 speed_hint = "100% is the voice's normal pace."
+not_on_v4 = "No effect on Eleven v4."
 percent = "{n}%"
 
 [persona.confirm]
@@ -3330,10 +3339,14 @@ picture_per_picture = "about {price} a picture"
 picture_needs_key = "Needs your {provider} key (Settings › API keys)"
 transcription_label = "Transcription"
 transcription_hint = "Who writes down what a capture says, to check it follows the script."
+narration_label = "ElevenLabs narration"
+narration_hint = "The model your ElevenLabs voices read with. Eleven v4 is more expressive, at the same price, and ignores a narrator's Style exaggeration and Speed."
 video_analysis_label = "Video analysis"
 video_analysis_hint = "Who analyses the video files a style is learned from. YouTube links always go to Google."
 
-
+[ai_providers.narration]
+eleven_multilingual_v2 = "Multilingual v2"
+eleven_v4 = "Eleven v4"
 [ai_providers.video_analysis]
 google = "Google"
 openai = "OpenAI"
@@ -4334,7 +4347,7 @@ body = "A running job shows its progress. Its screen shows the result when it fi
 
 [tour.jobs.cancel]
 title = "Cancel"
-body = "Cancel stops a running or queued job and keeps what it made for a retry. Calls a provider already answered are paid."
+body = "Cancel stops a running or queued job and keeps what it made for a retry. Calls a provider already answered are paid. With clips already sent, it says first what will still be billed, and asks the provider to cancel those it has not started."
 
 [tour.jobs.retry]
 title = "Retry"
@@ -4569,6 +4582,7 @@ text_provider = "Who writes the text"
 research_provider = "Who researches on the web"
 picture_model = "Picture model"
 transcription_provider = "Transcription"
+narration_model = "ElevenLabs narration"
 video_analysis_provider = "Video analysis"
 script_dossier_check = "Dossier check"
 appearance_help_model = "Ask Bardo"
@@ -4601,6 +4615,7 @@ text_provider = "Who writes Bardo's text: Claude, OpenAI or Gemini, and, for Ope
 research_provider = "Who researches on the web for dossiers and product sheets: Claude or OpenAI, each with its own API key. Gemini doesn't research in Bardo."
 picture_model = "The model that draws every picture: Nano Banana 3 by default, Nano Banana Pro or OpenAI's GPT Image once its key is saved, each with what a picture costs. A channel can pick its own; a picture job never changes model by itself."
 transcription_provider = "Who writes down what a capture says, word by word, to check it follows the script: ElevenLabs by default, or Google's Gemini Transcribe once the Gemini key is saved."
+narration_model = "The model that reads narration and voice samples with an ElevenLabs voice: Multilingual v2 by default, or the more expressive Eleven v4 at the same price, which follows stability and similarity only."
 video_analysis_provider = "Who analyses the video files a style is learned from: Google's Gemini by default, or OpenAI's GPT-6.3 Astra once the OpenAI key is saved, which reads the copy on this computer within a budget. YouTube links are always Google's."
 script_dossier_check = "Ties what the script states to the dossier's confirmed entries and lists the statements none backs, and the myths told as fact. It locks nothing. Shown on a video whose dossier was started."
 appearance_help_model = "Which model answers your questions about Bardo: the quick one, for a fraction of a cent, or the one Bardo writes everything else with. Each question shows its price before you ask."

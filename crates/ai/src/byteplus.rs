@@ -23,9 +23,9 @@ use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
     ApiKey, BytePlusCredentials, ClipHandle, ClipModelRef, GeneratedClip, KeyCheck,
-    KeyCheckOutcome, Metered, Money, Provider, ProviderFailure, ProviderFailureKind, StagedFile,
-    TakeDone, TakeGenerator, TakeInput, TakeMode, TakeModel, TakeRequest, TakeStatus, TakeStep,
-    TakeTier, VideoLimits,
+    KeyCheckOutcome, Metered, Money, Provider, ProviderFailure, ProviderFailureKind, RequestCancel,
+    StagedFile, TakeDone, TakeGenerator, TakeInput, TakeMode, TakeModel, TakeRequest, TakeStatus,
+    TakeStep, TakeTier, VideoLimits,
 };
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -212,6 +212,59 @@ pub fn status_request(credentials: &BytePlusCredentials<'_>, handle: &ClipHandle
         )),
         credentials,
     )
+}
+
+/// The request that cancels a queued task (docs.byteplus.com, "Cancel or
+/// delete a video generation task", read on 2026-12-22). On a task that is
+/// over it deletes the task's record instead, video and all; a running
+/// task does not take it.
+pub fn cancel_request(credentials: &BytePlusCredentials<'_>, handle: &ClipHandle) -> HttpRequest {
+    bearer(
+        HttpRequest::delete(format!(
+            "{API_URL}/contents/generations/tasks/{}",
+            percent(&handle.0, false)
+        )),
+        credentials,
+    )
+}
+
+/// Cancels a task while it is queued. ModelArk charges only for videos
+/// made ("Model pricing", read on 2026-12-22), so a cancelled task costs
+/// nothing.
+///
+/// The same call deletes a finished task, and with it a video that was
+/// paid for, so it goes only to a task that has just said it is queued,
+/// and once: `send` may send again after an outage, `send_once` does not,
+/// since a second one would delete the record of the task the first
+/// cancelled. What came of it is what the task then says, not the call's
+/// own answer.
+pub(crate) fn cancel_queued(
+    credentials: &BytePlusCredentials<'_>,
+    handle: &ClipHandle,
+    send: impl Fn(&HttpRequest) -> Result<HttpResponse, ProviderFailure>,
+    send_once: impl Fn(&HttpRequest) -> Result<HttpResponse, ProviderFailure>,
+) -> Result<RequestCancel, ProviderFailure> {
+    let status = || -> Result<Option<String>, ProviderFailure> {
+        let response = send(&status_request(credentials, handle))?;
+        match response.status {
+            200..=299 => Ok(json_body(&response)?["status"].as_str().map(str::to_owned)),
+            404 => Ok(None),
+            _ => Err(modelark_failure(&response)),
+        }
+    };
+    let before = status()?;
+    if before.as_deref() == Some("queued") {
+        // Refused, lost or taken: the task says below what came of it.
+        let _ = send_once(&cancel_request(credentials, handle));
+    }
+    let now = match before.as_deref() {
+        Some("queued") => status()?,
+        _ => before,
+    };
+    Ok(match now.as_deref() {
+        Some("cancelled") => RequestCancel::Cancelled,
+        _ => RequestCancel::Kept,
+    })
 }
 
 /// The model's latest tasks, for finding a submission whose answer was
@@ -788,6 +841,26 @@ impl<T: Transport> TakeGenerator for BytePlusTakes<T> {
             ))),
             _ => Err(modelark_failure(&response)),
         }
+    }
+
+    fn cancels_requests(&self) -> bool {
+        true
+    }
+
+    fn cancel(&self, key: &ApiKey, handle: &ClipHandle) -> Result<RequestCancel, ProviderFailure> {
+        if !is_task_id(&handle.0) {
+            return Ok(RequestCancel::Kept);
+        }
+        cancel_queued(
+            &credentials(key)?,
+            handle,
+            |request| self.send(request),
+            |request| {
+                self.transport.send(request).map_err(|error| {
+                    ProviderFailure::new(ProviderFailureKind::Unreachable, error.0)
+                })
+            },
+        )
     }
 
     /// The video link takes no key.
