@@ -11,8 +11,8 @@ use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{JobState, Person, Piece, ReadStretches, SourceRange, SourceVideoId};
 use bardo_app::{
-    Bardo, BudgetConsent, Control, ControlPlayer, ReadingError, ReadingPlan, ReadingStatus,
-    SourceReadingState, SourceTranscript, SpendEstimate, Text, TourAnchor,
+    Bardo, BudgetConsent, Control, ControlPlayer, Destination, ReadingError, ReadingPlan,
+    ReadingStatus, SourceReadingState, SourceTranscript, SpendEstimate, Text, TourAnchor,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{
@@ -28,7 +28,7 @@ use gpui_kit::{
 use super::HighlightsScreen;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::parts::{Inspector, More, MoreItem};
+use crate::parts::{Inspector, More, MoreItem, ShownPlace};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
 use crate::{guide, kit::Tabs};
@@ -217,6 +217,7 @@ impl HighlightsScreen {
     pub(super) fn show_transcript(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let source = self.form.id();
         if self.transcript.source != source {
+            self.keep_names(cx);
             self.close_player(window, cx);
             let tab = &mut self.transcript;
             tab.source = source;
@@ -286,21 +287,17 @@ impl HighlightsScreen {
     /// it added, and so does its source's row.
     pub(super) fn poll_reading(&mut self, cx: &mut Context<Self>) {
         let revision = self.bardo.read(cx).jobs_revision();
-        if revision == self.transcript.revision {
+        // Out of sight nothing is asked: the first look back catches up.
+        if revision == self.transcript.revision
+            || cx.try_global::<ShownPlace>() != Some(&ShownPlace(Destination::Highlights))
+        {
             return;
         }
         self.transcript.revision = revision;
-        let states: Vec<SourceReadingState> = self
-            .bardo
-            .read(cx)
-            .source_videos()
-            .unwrap_or_default()
-            .iter()
-            .map(|row| row.reading)
-            .collect();
-        if states.len() == self.rows.len() {
-            for (row, state) in self.rows.iter_mut().zip(states) {
-                row.reading = state;
+        let now = self.bardo.read(cx).source_videos().unwrap_or_default();
+        for row in &mut self.rows {
+            if let Some(now) = now.iter().find(|now| now.id == row.id) {
+                row.reading = now.reading;
             }
         }
         self.load_transcript(false, cx);
@@ -374,6 +371,15 @@ impl HighlightsScreen {
         input
     }
 
+    /// Saves the names typed and not left yet: their fields are about to
+    /// go.
+    fn keep_names(&mut self, cx: &mut Context<Self>) {
+        let numbers: Vec<u32> = self.transcript.names.keys().copied().collect();
+        for number in numbers {
+            self.name_person(number, cx);
+        }
+    }
+
     fn name_person(&mut self, number: u32, cx: &mut Context<Self>) {
         let (Some(source), Some(field)) =
             (self.transcript.source, self.transcript.names.get(&number))
@@ -401,6 +407,7 @@ impl HighlightsScreen {
         let Some(source) = self.transcript.source else {
             return;
         };
+        self.keep_names(cx);
         let joined = self.bardo.read(cx).join_speakers(source, number, other);
         // Either may have another name now: their fields are made again.
         self.transcript.names.remove(&number);
@@ -412,6 +419,7 @@ impl HighlightsScreen {
         let Some(source) = self.transcript.source else {
             return;
         };
+        self.keep_names(cx);
         let separated = self.bardo.read(cx).separate_speaker(source, number);
         self.transcript.names.remove(&number);
         self.speakers_changed(separated, cx);
@@ -615,7 +623,10 @@ impl HighlightsScreen {
         self.advance_player(window, cx);
         let has_text = self.transcript.has_text();
         let search = has_text.then(|| self.search_row(cx));
-        let mut inspector = Inspector::new(search.into_iter().collect());
+        let problem = self.transcript.problem.map(|text| {
+            kit::notice(Tone::Danger, tr(self.bardo.read(cx), text), cx).into_any_element()
+        });
+        let mut inspector = Inspector::new(problem.into_iter().chain(search).collect());
         if has_text {
             // The head scrolls away with the words.
             let items = list(
@@ -707,10 +718,6 @@ impl HighlightsScreen {
         });
         let people = self.people(window, cx);
         let bardo = self.bardo.read(cx);
-        let problem = self
-            .transcript
-            .problem
-            .map(|text| kit::notice(Tone::Danger, tr(bardo, text), cx));
         let text = &self.transcript.text;
         let nobody = (text.heard && text.text.words.is_empty())
             .then(|| kit::notice(Tone::Neutral, tr(bardo, Text::ReadingNobody), cx));
@@ -734,7 +741,6 @@ impl HighlightsScreen {
             .map(|note| kit::field_note(note, cx));
         v_flex()
             .gap_4()
-            .children(problem)
             .children(ask)
             .children(reading)
             .children(nobody)

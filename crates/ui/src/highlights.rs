@@ -410,6 +410,7 @@ impl HighlightsScreen {
     }
 
     fn start_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.tab = SourceTab::Details;
         let form = self.bardo.read(cx).new_source_video();
         self.open_form(form, window, cx);
         cx.notify();

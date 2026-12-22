@@ -73,7 +73,7 @@ Um vídeo de origem salvo tem duas abas: **Detalhes**, com tudo o que está acim
 - anota risadas, aplausos e outros sons;
 - encontra onde a câmera corta. Isso acontece no seu computador e é de graça.
 
-Antes de você clicar, a tela mostra quanto som é enviado, para quem, e quanto deve custar. Só o som do trecho escolhido sai do seu computador, em um arquivo pequeno feito para isso. A imagem nunca sai. O som vai para o provedor escolhido em [Configurações › Chaves de API](bardo:go/settings/keys), em **Transcrição**, com a sua própria chave. Se o custo passar de um orçamento que você definiu, o Bardo pergunta antes.
+Antes de você clicar, a tela mostra quanto som é enviado, para quem, e quanto deve custar. Só o som do trecho escolhido sai do seu computador, em um arquivo pequeno feito para isso. A imagem nunca sai. O som vai para o provedor escolhido em [Configurações › Chaves de API](bardo:go/settings/keys), em **Transcrição**, com a sua própria chave. Se o custo passar de [um limite mensal que você definiu](costs.md#budgets), o Bardo pergunta antes.
 
 Os dois provedores informam coisas diferentes. **ElevenLabs** diz quem fala e quais sons são ouvidos. **Google** diz quem fala e não diz os sons. A transcrição mostra o que falta e por quê.
 

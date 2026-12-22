@@ -73,7 +73,7 @@ A saved source has two tabs: **Details**, with everything above, and **Transcrip
 - notes laughter, applause and other sounds;
 - finds where the shot changes. This happens on your computer and is free.
 
-Before you press it, the screen shows how much sound is sent, to whom, and what it should cost. Only the sound of the part you chose leaves your computer, as a small file made for this. The picture never does. The sound goes to the provider picked in [Settings › API keys](bardo:go/settings/keys), under **Transcription**, with your own key. If the cost would pass a budget you set, Bardo asks first.
+Before you press it, the screen shows how much sound is sent, to whom, and what it should cost. Only the sound of the part you chose leaves your computer, as a small file made for this. The picture never does. The sound goes to the provider picked in [Settings › API keys](bardo:go/settings/keys), under **Transcription**, with your own key. If the cost would pass [a monthly limit you set](costs.md#budgets), Bardo asks first.
 
 The two providers tell different things. **ElevenLabs** tells who speaks and which sounds are heard. **Google** tells who speaks and not the sounds. The transcript says what is missing and why.
 
@@ -94,7 +94,7 @@ The words stand in the order they are said, under the name of who says them and 
 <a id="speakers"></a>
 ## Who speaks
 
-**Who speaks** lists everyone heard, whoever talks longest first, as **Speaker 1**, **Speaker 2** and so on. Type a name, and the transcript uses it at once.
+**Who speaks** lists everyone heard, whoever speaks longest first, as **Speaker 1**, **Speaker 2** and so on. Type a name, and the transcript uses it at once.
 
 The provider tells voices apart within one stretch of sound at a time: about an hour with ElevenLabs, about 15 minutes with Google. In a longer source the same person is therefore listed more than once. In the **⋯** menu beside one of them, pick **Same person as…** to join the two. The same menu has **Separate**, which undoes it. Neither costs anything.
 
