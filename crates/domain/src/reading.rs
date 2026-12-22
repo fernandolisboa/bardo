@@ -446,12 +446,9 @@ impl ReadText {
 
     /// The passage that holds the word `index`.
     pub fn passage_of(&self, index: usize) -> Option<usize> {
-        self.passages.iter().position(|passage| {
-            passage
-                .pieces
-                .iter()
-                .any(|piece| *piece == Piece::Word(index))
-        })
+        self.passages
+            .iter()
+            .position(|passage| passage.pieces.contains(&Piece::Word(index)))
     }
 
     /// Where `asked` is said, as ranges of words. Case, accents and
@@ -848,13 +845,13 @@ mod tests {
             "Olá, — você não sabe: a Ação começa. Você, não.",
         )])
         .text(range(0, 60));
-        assert_eq!(text.find("acao"), [6..7]);
+        assert_eq!(text.find("acao"), std::slice::from_ref(&(6..7)));
         assert_eq!(text.find("VOCÊ NÃO"), [2..4, 8..10]);
         // As it is typed: the last word may be half written.
-        assert_eq!(text.find("a aç"), [5..7]);
-        assert_eq!(text.find("omeç"), [7..8]);
+        assert_eq!(text.find("a aç"), std::slice::from_ref(&(5..7)));
+        assert_eq!(text.find("omeç"), std::slice::from_ref(&(7..8)));
         // Punctuation alone between two words does not part them.
-        assert_eq!(text.find("ola voce"), [0..3]);
+        assert_eq!(text.find("ola voce"), std::slice::from_ref(&(0..3)));
         assert_eq!(text.find("nada"), []);
         assert_eq!(text.find("  … "), []);
     }

@@ -21,6 +21,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   overwritten. A project package carries sources with their credit and
   without their files. Finding the highlights comes next. The privacy
   policy says what a pasted link sends.
+- **Reading a source video** (#706): a source has a Transcript tab. Read
+  the video writes down what is said and who says it, notes laughter and
+  applause, and finds where the shot changes. You see how much sound is
+  sent, to whom and what it costs before anything leaves the computer,
+  and the picture never does. A long video goes in parts that are kept as
+  they are answered: stopping, a lost answer or reading more later pays
+  only for what is missing, and the same file is never paid for twice.
+  Search the whole transcript, press any word to play from it, name the
+  people and join two that are the same. The reading uses the provider
+  picked under Transcription; Google tells who speaks and not the sounds.
+  The privacy policy says what is sent.
 
 ### Backup
 
