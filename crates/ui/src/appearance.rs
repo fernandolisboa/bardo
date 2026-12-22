@@ -26,7 +26,8 @@ use gpui_kit::{
 /// The families Bardo embeds so they render the same on every machine,
 /// each as static files, one per weight: a variable file's weight is not
 /// applied by the text system GPUI uses on Linux (#394). All under the SIL
-/// Open Font License, whose text sits beside the files in `fonts/`.
+/// Open Font License, whose text sits beside the files in `fonts/` (and in
+/// `bardo-media`'s, for those that also set custom scenes).
 ///
 /// - JetBrains Mono: what terminal themes draw their interface in.
 /// - Geist: Bancada's text, regular and semibold, the type scale's two

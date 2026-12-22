@@ -21,6 +21,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   de origem com os créditos e sem os arquivos. Encontrar os cortes vem a seguir. A
   política de privacidade diz o que um link colado envia.
 
+### Cenas
+
+- **Um filmador para cenas escritas em HTML** (#740): a base das cenas
+  livres, ainda sem nada na tela. O Bardo já consegue ler uma página
+  escrita por um modelo de texto, recusar o que não conhece e filmá-la com
+  o Edge, Chrome, Brave ou Helium que já está no computador: sem janela,
+  sem rede, sem nenhum dado da sua navegação e sem deixar nada para trás
+  quando termina.
+
 ### Backup
 
 - **A restauração não espera mais por uma tarefa parada** (#294): depois

@@ -22,6 +22,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   without their files. Finding the highlights comes next. The privacy
   policy says what a pasted link sends.
 
+### Scenes
+
+- **A filmer for scenes written as HTML** (#740): groundwork for custom
+  scenes, with nothing on screen yet. Bardo can read a page a text model
+  wrote, refuse what it does not know, and film it with the Edge, Chrome,
+  Brave or Helium already on the computer: no window, no network, none of
+  your browsing data, and nothing left behind when it ends.
+
 ### Backup
 
 - **A restore no longer waits for a job nobody runs** (#294): after Bardo
