@@ -1,0 +1,10 @@
+coin third
+gears second
+dna first
+camera second
+corridor first
+vault second
+city third
+canyon first
+strait second
+flood second
