@@ -1,0 +1,155 @@
+name: HTML scenes spike
+
+# Issue #484: films twenty scenes written as HTML pages in the
+# Chromium-based browsers a user may have, on Windows and Linux, and
+# measures time per clip, whether the frames repeat, and what a page can
+# reach. Runs when the spike changes, or by hand.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - spikes/html-scenes-probe/**
+      - .github/workflows/html-scenes-spike.yml
+
+concurrency:
+  group: html-scenes-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  probe:
+    name: Probe (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            spikes/html-scenes-probe -> target
+      - name: Cache the pinned ffmpeg
+        uses: actions/cache@v4
+        with:
+          path: .ffmpeg
+          key: ffmpeg-${{ runner.os }}-${{ hashFiles('crates/media/ffmpeg.toml') }}
+      - name: Fetch the pinned ffmpeg (ADR-0007)
+        run: cargo xtask fetch-ffmpeg
+      - name: Check and test html-scenes-probe
+        working-directory: spikes/html-scenes-probe
+        run: |
+          cargo fmt --check
+          cargo clippy --release --all-targets --locked -- -D warnings
+          cargo test --release --locked
+          cargo build --release --locked
+      # Edge and Chrome come with the runner. A browser that does not
+      # install is reported as not tried, not as a failure of the spike.
+      - name: Install Brave
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        timeout-minutes: 6
+        run: choco install brave -y --no-progress
+      - name: Install Vivaldi
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        timeout-minutes: 6
+        run: choco install vivaldi -y --no-progress
+      - name: Install Opera
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        timeout-minutes: 6
+        run: choco install opera -y --no-progress
+      - name: Unpack Helium
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo imputnet/helium-windows --pattern '*x64-windows.zip' --dir helium
+          unzip -q helium/*.zip -d helium
+      - name: Say which CPU and browsers this runner has
+        run: |
+          mkdir -p results
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -NoProfile -Command "(Get-CimInstance Win32_Processor).Name" | tee results/cpu.txt
+          else
+            grep -m1 'model name' /proc/cpuinfo | tee results/cpu.txt
+          fi
+          exe=spikes/html-scenes-probe/target/release/html-scenes-probe
+          "$exe" find | tr -d '\r' > results/browsers.txt
+          helium=$(find helium -name chrome.exe 2>/dev/null | head -1)
+          [ -n "$helium" ] && printf 'Helium\t%s\n' "$helium" >> results/browsers.txt
+          cat results/browsers.txt
+      - name: Film the stills and try the ways out in every browser
+        run: |
+          exe=spikes/html-scenes-probe/target/release/html-scenes-probe
+          while IFS=$'\t' read -r name path; do
+            echo "::group::$name"
+            timeout 300 "$exe" stills --browser "$path" --out "results/$name" < /dev/null 2>&1 | tee "results/$name-stills.txt" || true
+            timeout 300 "$exe" hostile --browser "$path" --out "results/$name" < /dev/null 2>&1 | tee "results/$name-hostile.txt" || true
+            echo "::endgroup::"
+          done < results/browsers.txt
+          test -f results/Edge/stills.json
+          test -f results/Edge/hostile.json
+      - name: Time the clips
+        run: |
+          exe=spikes/html-scenes-probe/target/release/html-scenes-probe
+          ff=.ffmpeg/bin/ffmpeg; [ "$RUNNER_OS" = Windows ] && ff=.ffmpeg/bin/ffmpeg.exe
+          edge=$(grep -P '^Edge\t' results/browsers.txt | cut -f2)
+          "$exe" bench --browser "$edge" --ffmpeg "$ff" --only 01,03 --out results/bench
+          "$exe" clips --browser "$edge" --ffmpeg "$ff" --out results/clips
+          rm -f results/bench/bench.mp4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: html-scenes-${{ runner.os }}
+          path: results
+          retention-days: 30
+
+  compare:
+    name: Compare the frames
+    needs: probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - name: The same frames between systems and between browsers
+        run: |
+          compare() {
+            echo "== $1 / $2"
+            cargo run --release --locked --quiet --manifest-path spikes/html-scenes-probe/Cargo.toml -- \
+              compare --a "all/html-scenes-$1" --b "all/html-scenes-$2" 2>&1 | tail -4
+          }
+          {
+            compare Linux/Edge Windows/Edge
+            compare Linux/Chrome Windows/Chrome
+            for name in Chrome Brave Vivaldi Opera Helium; do
+              if [ -d "all/html-scenes-Windows/$name" ]; then compare Windows/Edge "Windows/$name"; fi
+            done
+          } | tee compare.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: html-scenes-compare
+          path: compare.txt
+          retention-days: 30

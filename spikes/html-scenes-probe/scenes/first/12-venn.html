@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><style>
+body{margin:0;width:1920px;height:1080px;background:var(--ground)}
+svg{position:absolute;inset:0}
+.l{font-family:Poppins;font-weight:700;font-size:40px;fill:var(--ink)}
+.c{fill:#fff;fill-opacity:.1;stroke:var(--ink);stroke-width:6}
+.a{animation:a .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--w4)}@keyframes a{from{opacity:0;transform:translateX(-300px)}}
+.b{animation:b .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--w7)}@keyframes b{from{opacity:0;transform:translateX(300px)}}
+.d{animation:d .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--w12)}@keyframes d{from{opacity:0;transform:translateY(300px)}}
+.x{animation:x .4s both;animation-delay:var(--w14)}@keyframes x{from{opacity:0}}
+</style></head><body><svg viewBox="0 0 1920 1080" width="1920" height="1080">
+<defs><clipPath id="p"><circle cx="840" cy="280" r="190"/></clipPath><clipPath id="q"><circle cx="1080" cy="280" r="190"/></clipPath></defs>
+<g class="a"><circle class="c" cx="840" cy="280" r="190"/><text class="l" x="620" y="290" text-anchor="end">What you love</text></g>
+<g class="b"><circle class="c" cx="1080" cy="280" r="190"/><text class="l" x="1300" y="290">What you do well</text></g>
+<g class="d"><circle class="c" cx="960" cy="475" r="190"/><text class="l" x="1180" y="600">What pays</text></g>
+<g class="x"><g clip-path="url(#p)"><g clip-path="url(#q)"><circle cx="960" cy="475" r="190" fill="var(--accent)"/></g></g><text x="960" y="370" text-anchor="middle" style="font-family:Anton;font-size:48px;fill:var(--ground)">GOOD</text></g>
+</svg></body></html>
