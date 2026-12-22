@@ -118,30 +118,13 @@ impl Database {
             .map(|id| Ok(JobId::from(Uuid::parse_str(id).map_err(boxed)?)))
             .collect()
     }
-}
 
-impl JobRepository for Database {
-    fn list(&self, owner: ProfileId) -> Result<Vec<Job>, RepositoryError> {
-        let rows = self
-            .conn()
-            .prepare(&format!(
-                "SELECT {JOB_COLUMNS} FROM job WHERE profile_id = ?1 ORDER BY rowid"
-            ))
-            .and_then(|mut statement| {
-                statement
-                    .query_map([owner.to_string()], JobRow::read)?
-                    .collect::<rusqlite::Result<Vec<_>>>()
-            })
-            .map_err(boxed)?;
-        rows.into_iter().map(JobRow::into_job).collect()
-    }
-
-    fn save(&self, job: &Job) -> Result<(), RepositoryError> {
+    /// Inserts or updates `job` over `conn`, a transaction's or not.
+    fn save_on(&self, conn: &rusqlite::Connection, job: &Job) -> Result<(), RepositoryError> {
         let failure = job.failure();
         // A job another runner's live lease holds is that runner's: the
         // update is skipped, and the caller told.
-        let saved = self
-            .conn()
+        let saved = conn
             .execute(
                 &format!(
                     "INSERT INTO job (id, profile_id, kind, payload, state, progress, attempts,
@@ -201,6 +184,36 @@ impl JobRepository for Database {
             return Err(JobHeldElsewhere.into());
         }
         Ok(())
+    }
+}
+
+impl JobRepository for Database {
+    fn list(&self, owner: ProfileId) -> Result<Vec<Job>, RepositoryError> {
+        let rows = self
+            .conn()
+            .prepare(&format!(
+                "SELECT {JOB_COLUMNS} FROM job WHERE profile_id = ?1 ORDER BY rowid"
+            ))
+            .and_then(|mut statement| {
+                statement
+                    .query_map([owner.to_string()], JobRow::read)?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .map_err(boxed)?;
+        rows.into_iter().map(JobRow::into_job).collect()
+    }
+
+    fn save(&self, job: &Job) -> Result<(), RepositoryError> {
+        self.save_on(&self.conn(), job)
+    }
+
+    fn save_all(&self, jobs: &[Job]) -> Result<(), RepositoryError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        for job in jobs {
+            self.save_on(&tx, job)?;
+        }
+        tx.commit().map_err(boxed)
     }
 
     fn job(&self, id: JobId) -> Result<Option<Job>, RepositoryError> {
@@ -504,6 +517,25 @@ mod tests {
         let listed = JobRepository::list(&db, owner).unwrap();
         assert_eq!(listed, [saved]);
         assert_eq!(listed[0].state(), JobState::Cancelled);
+    }
+
+    #[test]
+    fn jobs_saved_together_are_all_saved_or_none() {
+        let (db, owner) = database_with_profile();
+        let mut stopped = job(owner);
+        stopped.cancel().unwrap();
+        JobRepository::save(&db, &stopped).unwrap();
+        let before = stopped.clone();
+        stopped.hand_over("what is left").unwrap();
+        let taking = job(owner).going_on_from("what it took");
+
+        // The last one belongs to no profile: nothing of the three stays.
+        let refused = job(ProfileId::new());
+        assert!(JobRepository::save_all(&db, &[stopped.clone(), taking.clone(), refused]).is_err());
+        assert_eq!(JobRepository::list(&db, owner).unwrap(), [before]);
+
+        JobRepository::save_all(&db, &[stopped.clone(), taking.clone()]).unwrap();
+        assert_eq!(JobRepository::list(&db, owner).unwrap(), [stopped, taking]);
     }
 
     #[test]
