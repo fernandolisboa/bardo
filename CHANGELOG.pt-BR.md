@@ -36,8 +36,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   original, e o autor e o título vêm do YouTube, TikTok, X ou Vimeo; as
   marcações do próprio arquivo preenchem o que o link não traz, e o que
   você digita nunca é substituído. Um pacote de projeto leva os vídeos
-  de origem com os créditos e sem os arquivos. Encontrar os cortes vem a seguir. A
-  política de privacidade diz o que um link colado envia.
+  de origem com os créditos e sem os arquivos. A política de
+  privacidade diz o que um link colado envia.
 - **Ler um vídeo de origem** (#706): um vídeo de origem tem a aba
   Transcrição. Ler o vídeo escreve o que é dito e quem diz, anota risadas
   e aplausos e encontra onde a câmera corta. Você vê quanto som é

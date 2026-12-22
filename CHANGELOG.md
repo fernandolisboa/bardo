@@ -37,8 +37,7 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   author and title come from YouTube, TikTok, X or Vimeo; the file's own
   tags fill what the link does not, and what you type is never
   overwritten. A project package carries sources with their credit and
-  without their files. Finding the highlights comes next. The privacy
-  policy says what a pasted link sends.
+  without their files. The privacy policy says what a pasted link sends.
 - **Reading a source video** (#706): a source has a Transcript tab. Read
   the video writes down what is said and who says it, notes laughter and
   applause, and finds where the shot changes. You see how much sound is
