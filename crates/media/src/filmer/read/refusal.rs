@@ -41,6 +41,8 @@ pub enum Refusal {
     Address(String),
     /// Text written by a style.
     Content,
+    /// A list's mark that is not one of the plain ones.
+    Marker,
     /// `!important`.
     Important(String),
     /// A property that holds or starts an animation's clock.
@@ -111,6 +113,9 @@ impl fmt::Display for Refusal {
             Refusal::Address(text) => write!(
                 f,
                 "url({text}) is not allowed; url() may only name a shape of the page, as url(#id)"
+            ),
+            Refusal::Marker => f.write_str(
+                "list-style may only be none, disc, circle, square or decimal, with inside or outside",
             ),
             Refusal::Content => write!(f, "the CSS property content may only be empty (\"\")"),
             Refusal::Important(name) => write!(f, "!important is not allowed (on {name})"),

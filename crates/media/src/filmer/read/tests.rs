@@ -418,6 +418,6 @@ fn what_is_allowed_is_written_as_it_was_meant() {
     assert!(text.contains("nth-child(2n - 1)"), "{text}");
     for marker in ["cjk-decimal", "'x'", "var(--m)"] {
         let refusals = refused(&styled(&format!("li{{list-style:{marker}}}")));
-        assert!(refusals.contains(&Refusal::Content), "{refusals:?}");
+        assert!(refusals.contains(&Refusal::Marker), "{refusals:?}");
     }
 }

@@ -457,7 +457,7 @@ fn value_of(property: &str, pieces: &[Piece], found: &mut Found) -> String {
             _ => false,
         })
     {
-        found.refuse(Refusal::Content);
+        found.refuse(Refusal::Marker);
     }
     if matches!(property, "font" | "font-family") {
         typefaces(pieces, found);
@@ -632,9 +632,10 @@ const FONT_WORDS: &[&str] = &[
     "ultra-expanded",
 ];
 
-/// Marks of a list that every typeface has.
+/// Marks of a list that every typeface has, and words that ask for them.
 const MARKERS: &[&str] = &[
-    "none", "disc", "circle", "square", "decimal", "inside", "outside",
+    "none", "disc", "circle", "square", "decimal", "inside", "outside", "inherit", "initial",
+    "unset",
 ];
 
 /// Refuses a typeface that is not the contract's, in `font` and

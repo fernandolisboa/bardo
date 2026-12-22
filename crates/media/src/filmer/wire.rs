@@ -1,6 +1,6 @@
 //! The browser's DevTools protocol over two pipes: JSON messages ended by a
-//! zero byte, several tabs on the one connection. No port is opened, so no
-//! other program can drive the browser. Every call has a deadline and ends
+//! zero byte, several tabs on the one connection. No port is opened for
+//! another program to find. Every call has a deadline and ends
 //! at once on a cancel or when the browser is gone.
 
 use std::collections::HashMap;

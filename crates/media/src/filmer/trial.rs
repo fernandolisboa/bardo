@@ -185,6 +185,8 @@ fn keeps_in(browser: &Browser, patience: &Patience, stop: &Stop) -> Result<(), F
         (None, Some(tab)) => tab.eval("document.title", patience.answer, stop),
         _ => Ok("ran".into()),
     };
+    // One that ran late is given its time too.
+    let knock = knock.or_else(|| listener.knocked(KNOCK / 4, stop));
     tabs.into_iter().for_each(|tab| tab.close());
     match knock {
         Some(said) => failed(Step::Network, format!("a page reached Bardo: {said}")),

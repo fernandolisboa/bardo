@@ -5,8 +5,8 @@
 //! The page is hostile. The reading is the first wall; then the browser has
 //! no network, every request of a page is stopped, a policy allows it only
 //! its own styles and Bardo's fonts, and its scripts are off. The browser
-//! runs in its own sandbox with an empty profile, is driven over pipes no
-//! other program can reach, and is ended with everything it started when
+//! runs in its own sandbox with an empty profile, is driven over pipes, with
+//! no port another program could find, and is ended with everything it started when
 //! the job ends in any way.
 
 mod browser;
