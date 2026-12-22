@@ -264,6 +264,7 @@ impl JobActionError {
             JobActionError::Elsewhere => Text::JobRunsElsewhere,
             JobActionError::Busy => Text::RestoreWaitsForJobs,
             JobActionError::Superseded => Text::JobSuperseded,
+            JobActionError::HighlightsMovedOn => Text::JobHighlightsMovedOn,
             JobActionError::Restyled => Text::JobRestyled,
             JobActionError::ScenesMovedOn => Text::JobScenesMovedOn,
             JobActionError::ScenesTaken => Text::JobScenesTaken,
@@ -647,6 +648,9 @@ impl Bardo {
         }
         if self.superseded_capture(id) {
             return Err(JobActionError::Superseded);
+        }
+        if self.superseded_finding(id) {
+            return Err(JobActionError::HighlightsMovedOn);
         }
         if self.restyled_images(id) {
             return Err(JobActionError::Restyled);

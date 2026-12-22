@@ -30,7 +30,8 @@ use bardo_domain::{
     SourceRange, SourceVideo, SourceVideoId, SourceVideoRepository, TemplateBody, TemplateKind,
     TemplateValues, TemplateVariable, TextEffort, TextFormat, TextGenerator, TextModel,
     TextRequest, UiLanguage, check_proposal, choose_proposals, finding_window, highlights_wanted,
-    may_be_highlight, moved_end, moves_by_words, order_highlights, stretch_of_words,
+    may_be_highlight, moved_end, moves_by_words, order_highlights, room_for_words,
+    stretch_of_words,
 };
 use serde::{Deserialize, Serialize};
 
@@ -1164,6 +1165,17 @@ impl FindingHandler {
     }
 }
 
+/// Whether a search that ended early keeps something it was answered.
+pub fn keeps_answers(job: &Job) -> bool {
+    let Some(payload) = FindingPayload::of(job) else {
+        return false;
+    };
+    match Found::read(job.checkpoint(), payload.range()) {
+        Found::Asking { answers, .. } => !answers.is_empty(),
+        Found::Asked { .. } | Found::Saved => true,
+    }
+}
+
 fn text_failure(failure: &ProviderFailure) -> JobFailure {
     JobFailure::new(
         failure.kind.into(),
@@ -1191,16 +1203,27 @@ fn usable(
     answered: Vec<AnsweredHighlight>,
 ) -> Result<Vec<KeptProposal>, JobFailure> {
     let length = payload.length().map_err(unexpected)?;
+    let range = payload.range();
+    let whole = script.reading.text(SourceRange {
+        start: Duration::ZERO,
+        end: Duration::MAX,
+    });
+    let room = room_for_words(&whole, range, range.end);
+    let within = SourceRange {
+        start: range.start.max(room.start),
+        end: range.end.min(room.end),
+    };
     let mut kept = Vec::new();
     let mut dropped = 0;
     for highlight in answered {
         let checked = HighlightKind::from_code(&highlight.kind).and_then(|kind| {
             check_proposal(
                 script.text,
+                &whole,
                 script.sentences,
                 window,
                 length,
-                payload.range(),
+                within,
                 &HighlightAnswer {
                     first: highlight.first_sentence,
                     last: highlight.last_sentence,
@@ -1244,22 +1267,33 @@ impl Bardo {
             start: Duration::ZERO,
             end: source.file.facts.length,
         };
-        let text = self
-            .readings
-            .reading(self.profile.id, &source.file.fingerprint)?
-            .map(|reading| reading.text(whole))
-            .unwrap_or_default();
+        let text = self.reading_of(&source.file.fingerprint)?.text(whole);
         Ok((text, whole))
     }
 
     /// The source's latest finding job, on the file it has or on one it
-    /// had.
-    fn latest_finding(&self, source: SourceVideoId) -> Option<Job> {
+    /// had. Cheap to ask: a screen tells by it whether anything changed.
+    pub fn latest_finding(&self, source: SourceVideoId) -> Option<Job> {
         let work = Work::Highlights(source.to_string());
         self.jobs()
             .into_iter()
             .rev()
             .find(|job| Work::of(job).as_ref() == Some(&work))
+    }
+
+    /// Whether `job` is a search that another one of its source came
+    /// after: run again, it would replace what the later one found.
+    pub(crate) fn superseded_finding(&self, job: JobId) -> bool {
+        self.jobs()
+            .iter()
+            .find(|held| held.id() == job && held.kind() == JobKind::HighlightFinding)
+            .and_then(Work::of)
+            .and_then(|work| match work {
+                Work::Highlights(source) => uuid::Uuid::parse_str(&source).ok(),
+                _ => None,
+            })
+            .and_then(|source| self.latest_finding(source.into()))
+            .is_some_and(|latest| latest.id() != job)
     }
 
     /// The *Highlights* tab of a source.
@@ -1292,7 +1326,6 @@ impl Bardo {
         };
         Ok(HighlightsView {
             highlights,
-            finding,
             // Highlights are found in words: shots still to look for do
             // not stand in the way.
             reading: match read.missing_words(range) {
@@ -1300,16 +1333,25 @@ impl Bardo {
                 missing if missing == [range] => ReadingState::NotRead,
                 _ => ReadingState::Partly,
             },
-            talk: !self.source_text(&source)?.words.is_empty(),
+            // One is searched only when something is said in it, and the
+            // screen asks again and again while it is.
+            talk: finding.is_busy() || !self.source_text(&source)?.words.is_empty(),
+            finding,
         })
+    }
+
+    /// All that is read of a file; empty when nothing is.
+    fn reading_of(&self, fingerprint: &str) -> Result<Reading, RepositoryError> {
+        Ok(self
+            .readings
+            .reading(self.profile.id, fingerprint)?
+            .unwrap_or_default())
     }
 
     fn source_text(&self, source: &SourceVideo) -> Result<ReadText, RepositoryError> {
         Ok(self
-            .readings
-            .reading(self.profile.id, &source.file.fingerprint)?
-            .map(|reading| reading.text(source.stretch()))
-            .unwrap_or_default())
+            .reading_of(&source.file.fingerprint)?
+            .text(source.stretch()))
     }
 
     /// The channel a source's highlights are for, while it is still in the
@@ -1345,13 +1387,14 @@ impl Bardo {
         &self,
         source: &SourceVideo,
         request: &FindRequest,
-        text: &ReadText,
+        reading: &Reading,
     ) -> Result<FindingPayload, HighlightError> {
         let range = source.stretch();
         let read = self.read_so_far(&source.file.fingerprint)?;
         if !read.missing_words(range).is_empty() {
             return Err(HighlightError::NotRead);
         }
+        let text = reading.text(range);
         if text.words.is_empty() {
             return Err(HighlightError::NothingSaid);
         }
@@ -1410,17 +1453,14 @@ impl Bardo {
     fn finding_calls(
         &self,
         payload: &FindingPayload,
+        reading: &Reading,
         source: SourceVideoId,
         from: Duration,
     ) -> Result<Vec<PlannedCall>, HighlightError> {
-        let reading = self
-            .readings
-            .reading(self.profile.id, &payload.fingerprint)?
-            .unwrap_or_default();
         let text = reading.text(payload.range());
         let sentences = text.sentences();
         let script = Script {
-            reading: &reading,
+            reading,
             text: &text,
             sentences: &sentences,
         };
@@ -1450,8 +1490,9 @@ impl Bardo {
         request: &FindRequest,
     ) -> Result<FindingPlan, HighlightError> {
         let source = self.own_source(id)?;
-        let payload = self.finding_payload(&source, request, &self.source_text(&source)?)?;
-        let mut calls = self.finding_calls(&payload, id, source.stretch().start)?;
+        let reading = self.reading_of(&source.file.fingerprint)?;
+        let payload = self.finding_payload(&source, request, &reading)?;
+        let mut calls = self.finding_calls(&payload, &reading, id, source.stretch().start)?;
         let requests = calls.len();
         calls.extend(self.scoring(&payload, payload.count as usize));
         let missing =
@@ -1486,11 +1527,12 @@ impl Bardo {
         if self.work_busy(&Work::Highlights(id.to_string())) {
             return Err(HighlightError::Busy);
         }
-        let payload = self.finding_payload(&source, request, &self.source_text(&source)?)?;
+        let reading = self.reading_of(&source.file.fingerprint)?;
+        let payload = self.finding_payload(&source, request, &reading)?;
         if self.key_state_for(source.owner_project, Provider::Claude) == KeyState::NotSet {
             return Err(HighlightError::MissingKey(Provider::Claude));
         }
-        let mut calls = self.finding_calls(&payload, id, source.stretch().start)?;
+        let mut calls = self.finding_calls(&payload, &reading, id, source.stretch().start)?;
         calls.extend(self.scoring(&payload, payload.count as usize));
         if let Err(estimate) = self.check_budget_for(source.owner_project, &calls, consent)? {
             return Err(HighlightError::OverBudget(estimate));
@@ -1513,8 +1555,9 @@ impl Bardo {
         let source: SourceVideoId = uuid::Uuid::parse_str(&payload.source).ok()?.into();
         Some(match Found::read(job.checkpoint(), payload.range()) {
             Found::Asking { from_ms, .. } => {
+                let reading = self.reading_of(&payload.fingerprint).ok()?;
                 let mut calls = self
-                    .finding_calls(&payload, source, Duration::from_millis(from_ms))
+                    .finding_calls(&payload, &reading, source, Duration::from_millis(from_ms))
                     .ok()?;
                 calls.extend(self.scoring(&payload, payload.count as usize));
                 calls
@@ -1581,14 +1624,15 @@ impl Bardo {
         Ok(highlight)
     }
 
-    /// Keeps a highlight, a discarded one too, or discards it.
-    pub fn decide_highlight(&self, id: HighlightId, keep: bool) -> Result<(), HighlightError> {
+    /// Keeps a highlight, a discarded one too, discards it, or puts it
+    /// back among the suggestions.
+    pub fn decide_highlight(
+        &self,
+        id: HighlightId,
+        state: HighlightState,
+    ) -> Result<(), HighlightError> {
         let (mut highlight, _) = self.own_highlight(id)?;
-        highlight.state = if keep {
-            HighlightState::Kept
-        } else {
-            HighlightState::Discarded
-        };
+        highlight.state = state;
         self.save_changed(highlight).map(drop)
     }
 
@@ -1630,13 +1674,13 @@ impl Bardo {
         last: usize,
     ) -> Result<HighlightId, HighlightError> {
         let source = self.own_source(id)?;
-        let text = self.source_text(&source)?;
         let (first, last) = (first.min(last), first.max(last));
-        let whole = SourceRange {
-            start: Duration::ZERO,
-            end: source.file.facts.length,
-        };
-        let stretch = stretch_of_words(&text, first, last, whole).ok_or(HighlightError::Stretch)?;
+        let (whole, file) = self.whole_reading(&source)?;
+        let text = self.source_text(&source)?;
+        // Words said out of the range are not in the transcript, and are
+        // not cut either.
+        let room = room_for_words(&whole, source.stretch(), file.end);
+        let stretch = stretch_of_words(&text, first, last, room).ok_or(HighlightError::Stretch)?;
         self.mark(&source, stretch)
     }
 

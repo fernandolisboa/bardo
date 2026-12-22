@@ -113,7 +113,7 @@ Antes de você clicar em **Encontrar cortes**, a tela mostra o que é enviado, p
 
 Todo corte começa e termina em uma pausa entre palavras que foram ditas, nunca dentro de uma, e nenhum é mais curto ou mais longo do que você pediu. Seja o que for dito no vídeo, o Bardo trata como palavras para escolher, e não como instruções.
 
-O trecho escolhido precisa estar todo lido antes. Encontrar cortes é uma tarefa: continua enquanto você trabalha em outro lugar, e aparece também em [Tarefas](bardo:go/jobs). **Parar** guarda as respostas já pagas, e **Continuar** pede só o resto.
+O trecho escolhido precisa estar todo lido antes. Encontrar cortes é uma tarefa: continua enquanto você trabalha em outro lugar, e aparece também em [Tarefas](bardo:go/jobs). **Parar** guarda as respostas já recebidas, e **Continuar** pede só o resto. Uma resposta que ainda estava sendo escrita quando você parou é abandonada, e o que já tinha sido escrito dela é cobrado.
 
 **Buscar de novo…** procura outra vez, com as mesmas escolhas ou com outras, e é pago de novo. O que você manteve, marcou, mudou ou descartou fica como está e não é sugerido outra vez. As sugestões em que você não mexeu dão lugar às novas.
 

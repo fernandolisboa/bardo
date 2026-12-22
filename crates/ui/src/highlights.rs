@@ -292,17 +292,22 @@ impl HighlightsScreen {
         self.relabel(window, cx);
         match self.form.id() {
             Some(id) if !self.rows.iter().any(|row| row.id == id) => self.open_first(window, cx),
-            Some(id) if !self.changed(cx) => {
-                if let Ok(form) = self.bardo.read(cx).source_video_form(id)
-                    && form != self.form
-                {
-                    self.fill(form, window, cx);
-                }
-            }
-            _ => {}
+            _ => self.refresh_form(window, cx),
         }
         self.show_tabs(window, cx);
         cx.notify();
+    }
+
+    /// Shows the open source as it is saved now, unless the user is
+    /// changing it.
+    fn refresh_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(id) = self.form.id()
+            && !self.changed(cx)
+            && let Ok(form) = self.bardo.read(cx).source_video_form(id)
+            && form != self.form
+        {
+            self.fill(form, window, cx);
+        }
     }
 
     fn reload_list(&mut self, cx: &mut Context<Self>) {

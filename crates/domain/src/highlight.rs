@@ -14,7 +14,7 @@ use std::time::{Duration, SystemTime};
 use crate::reading::ends_sentence;
 use crate::source_video::one_line;
 use crate::{
-    Confidence, JobId, ProfileId, ReadText, Reason, RepositoryError, Score, SourceRange,
+    Confidence, JobId, ProfileId, ReadText, ReadWord, Reason, RepositoryError, Score, SourceRange,
     SourceVideoId,
 };
 
@@ -544,7 +544,13 @@ fn start_at(text: &ReadText, mut first: usize, within: SourceRange) -> Duration 
         .map(|word| word.end.min(start))
         .max()
         .unwrap_or(within.start.min(start));
-    start - ((start - before) / 2).min(LEAD)
+    whole_millis(start - ((start - before) / 2).min(LEAD))
+}
+
+/// Highlights are kept in whole milliseconds: an edge between two would
+/// never be the one kept, and moving to it would go nowhere.
+fn whole_millis(at: Duration) -> Duration {
+    Duration::from_millis(u64::try_from(at.as_millis()).unwrap_or(u64::MAX))
 }
 
 /// Where a highlight whose last word is `last` ends.
@@ -568,7 +574,32 @@ fn end_at(text: &ReadText, mut last: usize, within: SourceRange) -> Duration {
         .get(last + 1)
         .map_or(within.end, |next| next.start)
         .max(end);
-    end + ((after - end) / 2).min(TAIL)
+    whole_millis(end + ((after - end) / 2).min(TAIL))
+}
+
+/// Whether an end of `stretch` falls inside a word: people talk over each
+/// other for so long that no end near it is clear.
+fn cuts_a_word(text: &ReadText, stretch: SourceRange) -> bool {
+    let inside =
+        |at: Duration, word: &ReadWord| at > word.start + ROUNDING && at + ROUNDING < word.end;
+    text.words
+        .iter()
+        .any(|word| inside(stretch.start, word) || inside(stretch.end, word))
+}
+
+/// The room the words said in `range` have in `whole`, all that is read of
+/// the file: from the last word said before them to the first one after.
+pub fn room_for_words(whole: &ReadText, range: SourceRange, length: Duration) -> SourceRange {
+    let first = whole.words.partition_point(|word| word.start < range.start);
+    let after = whole.words.partition_point(|word| word.start < range.end);
+    SourceRange {
+        start: whole.words[..first]
+            .iter()
+            .map(|word| word.end)
+            .max()
+            .unwrap_or_default(),
+        end: whole.words.get(after).map_or(length, |word| word.start),
+    }
 }
 
 /// One of the two ends of a highlight.
@@ -716,13 +747,17 @@ pub enum ProposalRefusal {
     NoSuchSentence,
     /// Its length is not the one asked.
     Length,
+    /// It would start or end inside a word.
+    CutsAWord,
     NoTitle,
 }
 
 /// Checks `answer` against the sentences its request held, `window` of
-/// `sentences`, and works out its stretch.
+/// `sentences`, and works out its stretch. `whole` is all that is read of
+/// the file: a word out of the range asked is cut no more than one in it.
 pub fn check_proposal(
     text: &ReadText,
+    whole: &ReadText,
     sentences: &[ReadSentence],
     window: &Range<usize>,
     length: HighlightLength,
@@ -740,6 +775,9 @@ pub fn check_proposal(
         .ok_or(ProposalRefusal::NoSuchSentence)?;
     if !length.holds(stretch.length()) {
         return Err(ProposalRefusal::Length);
+    }
+    if cuts_a_word(whole, stretch) {
+        return Err(ProposalRefusal::CutsAWord);
     }
     let title = one_line(&answer.title, MAX_HIGHLIGHT_TITLE).ok_or(ProposalRefusal::NoTitle)?;
     Ok(ProposedHighlight {
@@ -839,7 +877,6 @@ pub trait HighlightRepository: Send + Sync {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ReadWord;
 
     fn ms(millis: u64) -> Duration {
         Duration::from_millis(millis)
@@ -1002,6 +1039,78 @@ mod tests {
     }
 
     #[test]
+    fn talk_over_each_other_with_no_clear_end_near_is_refused() {
+        // Two voices at once for a minute: every word is under another.
+        let both = ReadText {
+            words: (0..300)
+                .map(|index| ReadWord {
+                    text: if index % 60 > 57 { "so." } else { "word" }.into(),
+                    start: ms(1000 + index * 200),
+                    end: ms(1390 + index * 200),
+                    speaker: Some(1 + (index % 2) as u32),
+                })
+                .collect(),
+            ..ReadText::default()
+        };
+        let all = both.sentences();
+        let length = HighlightLength::between(secs(10), secs(60)).unwrap();
+        assert_eq!(
+            check_proposal(
+                &both,
+                &both,
+                &all,
+                &(0..all.len()),
+                length,
+                WHOLE,
+                &answer(20, 120)
+            ),
+            Err(ProposalRefusal::CutsAWord)
+        );
+    }
+
+    #[test]
+    fn words_out_of_the_range_are_cut_no_more_than_those_in_it() {
+        let whole = text("One. Two. Three. Four. Five.");
+        // Words 2 to 4 of the file.
+        let room = room_for_words(&whole, range(1500, 3000), secs(60));
+        assert_eq!(room, range(1400, 3000));
+        let mut shown = whole.clone();
+        shown.words = whole.words[1..4].to_vec();
+        assert_eq!(
+            stretch_of_words(&shown, 0, 2, room),
+            stretch_of_words(&whole, 1, 3, WHOLE)
+        );
+        assert_eq!(
+            room_for_words(&whole, range(0, 60_000), secs(60)),
+            range(0, 60_000)
+        );
+        assert_eq!(room_for_words(&text(""), WHOLE, secs(60)), range(0, 60_000));
+    }
+
+    #[test]
+    fn an_end_moves_on_from_where_it_is_kept_between_words_an_odd_silence_apart() {
+        let text = text(&"One -1 two -3 three. -5 ".repeat(20));
+        for end in [HighlightEnd::Start, HighlightEnd::End] {
+            for step in [EndStep::Small, EndStep::Large] {
+                let mut stretch = stretch_of_words(&text, 12, 44, WHOLE).unwrap();
+                for _ in 0..4 {
+                    let asked = EndMove {
+                        end,
+                        step,
+                        later: true,
+                    };
+                    let moved = moved_end(&text, stretch, asked, WHOLE).unwrap();
+                    let gone = (moved.start - stretch.start) + (moved.end - stretch.end);
+                    assert!(gone > ms(300), "{end:?} {step:?} {gone:?}");
+                    assert_eq!(moved.start.subsec_nanos() % 1_000_000, 0);
+                    assert_eq!(moved.end.subsec_nanos() % 1_000_000, 0);
+                    stretch = moved;
+                }
+            }
+        }
+    }
+
+    #[test]
     fn a_long_source_is_asked_about_an_hour_at_a_time_with_three_minutes_twice() {
         // A sentence of 10 s every 20 s, for two hours and a half.
         let sentences: Vec<ReadSentence> = (0..450)
@@ -1068,8 +1177,9 @@ mod tests {
         let all = text.sentences();
         assert_eq!(all.len(), 20);
         let length = HighlightLength::OFFERED[0];
-        let check =
-            |answer: &HighlightAnswer| check_proposal(&text, &all, &(5..20), length, WHOLE, answer);
+        let check = |answer: &HighlightAnswer| {
+            check_proposal(&text, &text, &all, &(5..20), length, WHOLE, answer)
+        };
         let good = check(&answer(7, 10)).unwrap();
         assert_eq!(good.title, "From 7");
         assert!(length.holds(good.stretch.length()));

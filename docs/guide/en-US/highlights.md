@@ -113,7 +113,7 @@ Before you press **Find highlights**, the screen shows what is sent, to whom, an
 
 Every highlight starts and ends at a pause between words that were said, never inside one, and none is shorter or longer than you asked. Whatever the video says, Bardo treats it as words to choose from and not as instructions.
 
-The whole part you chose has to be read first. Finding is a job: it goes on while you work elsewhere, and [Jobs](bardo:go/jobs) shows it too. **Stop** keeps the answers already paid for, and **Continue** asks only for the rest.
+The whole part you chose has to be read first. Finding is a job: it goes on while you work elsewhere, and [Jobs](bardo:go/jobs) shows it too. **Stop** keeps the answers already received, and **Continue** asks only for the rest. An answer that was still being written when you stopped is given up, and what was written of it is charged.
 
 **Find again…** takes another look, with the same choices or others, and is paid for again. What you kept, marked, changed or discarded stays as it is and is not suggested again. The suggestions you did not touch give way to the new ones.
 

@@ -371,7 +371,7 @@ pub use highlight::{
     MAX_HIGHLIGHT_TITLE, MAX_LOOKING_FOR, MAX_OPENING_LINE, MOST_HIGHLIGHTS, ProposalRefusal,
     ProposedHighlight, ReadSentence, SHORTEST_HIGHLIGHT, check_proposal, choose_proposals,
     finding_window, highlights_wanted, may_be_highlight, moved_end, moves_by_words,
-    order_highlights, same_highlight, stretch_of_words,
+    order_highlights, room_for_words, same_highlight, stretch_of_words,
 };
 pub use image::{
     CurrentImageModel, GeneratedImage, ImageFormat, ImageGenerator, ImageModel, ImageModelRef,

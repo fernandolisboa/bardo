@@ -287,7 +287,7 @@ pub use help::{
 };
 pub use highlights::{
     FindRequest, FindingPlan, FindingState, HighlightDetail, HighlightError, HighlightsView,
-    highlight_length,
+    highlight_length, keeps_answers,
 };
 pub use i18n::{Catalog, Text, text_provider_name};
 pub use item_file::ItemFileError;

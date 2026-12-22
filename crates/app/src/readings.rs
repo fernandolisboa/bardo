@@ -631,6 +631,8 @@ pub fn sound_name(told: &str) -> Option<Text> {
 pub fn reading_failure(kind: JobFailureKind) -> Text {
     match kind {
         JobFailureKind::ProviderUnavailable => Text::ReadingUnreachable,
+        // The shared text tells when YouTube's quotas renew.
+        JobFailureKind::LimitReached => Text::ReadingLimit,
         kind => Text::JobFailureKindName(kind),
     }
 }

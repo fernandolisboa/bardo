@@ -6,6 +6,7 @@ use bardo_domain::{
 use super::*;
 use crate::LooseVideoDraft;
 use crate::ad_angles::testing::{TYPESAFE_KEY, channel};
+use crate::jobs::JobActionError;
 use crate::scenes::tests::Harness;
 use crate::source_videos::tests::{HOUR, Videos, add, project, secs};
 use crate::testing::arriving;
@@ -404,8 +405,12 @@ fn finding_again_leaves_what_the_user_had_a_hand_in() {
     ]));
     s.find(id);
     let of = |title: &str| s.named(id, title).id;
-    s.app.decide_highlight(of("Kept"), true).unwrap();
-    s.app.decide_highlight(of("Discarded"), false).unwrap();
+    s.app
+        .decide_highlight(of("Kept"), HighlightState::Kept)
+        .unwrap();
+    s.app
+        .decide_highlight(of("Discarded"), HighlightState::Discarded)
+        .unwrap();
     s.app
         .reword_highlight(of("Changed"), "Changed by hand", "Look")
         .unwrap();
@@ -507,7 +512,9 @@ fn a_search_that_broke_off_goes_on_from_what_is_paid_for() {
     assert_eq!(left[0].purpose, CostPurpose::HighlightRanking);
 
     // One is kept meanwhile: it is scored too.
-    s.app.decide_highlight(s.named(id, "One").id, true).unwrap();
+    s.app
+        .decide_highlight(s.named(id, "One").id, HighlightState::Kept)
+        .unwrap();
     *s.h.decisions.failure.lock().unwrap() = None;
     let last = arriving::retried(&s.app, job.id());
     assert_eq!(last.state(), JobState::Done);
@@ -547,12 +554,73 @@ fn a_search_stopped_while_an_answer_is_out_keeps_the_answer() {
     assert_eq!(s.h.text.requests().len(), 1);
     assert_eq!(s.costs(CostPurpose::HighlightFinding).len(), 1);
     assert!(matches!(s.view(id).finding, FindingState::Unfinished(_)));
+    assert!(keeps_answers(&job));
 
     s.answers(answer(&[]));
     s.answers(answer(&[]));
     assert_eq!(arriving::retried(&s.app, job.id()).state(), JobState::Done);
     assert_eq!(s.h.text.requests().len(), 3);
     assert_eq!(s.titles(id), ["One"]);
+}
+
+#[test]
+fn an_answer_given_up_by_a_stop_is_counted_and_asked_for_again_only_on_continue() {
+    let mut s = setup();
+    let id = s.talk(2 * HOUR);
+    s.h.text.hold();
+    let job = s.start(id);
+    arriving::wait_until("the first request is out", || {
+        s.h.text.requests().len() == 1
+    });
+    s.app.cancel_job(job).unwrap();
+    let job = arriving::ended(&s.app, job);
+    s.h.text.let_go();
+    assert_eq!(job.state(), JobState::Cancelled);
+    assert_eq!(s.h.text.requests().len(), 1);
+    assert!(!keeps_answers(&job));
+    // What was written of it is billed, so it is in the costs.
+    assert_eq!(s.costs(CostPurpose::HighlightFinding).len(), 1);
+    assert_eq!(s.app.finding_calls_left(&job).unwrap().len(), 4);
+
+    s.answers(answer(&[(1, 5, "One")]));
+    s.answers(answer(&[]));
+    s.answers(answer(&[]));
+    assert_eq!(arriving::retried(&s.app, job.id()).state(), JobState::Done);
+    assert_eq!(s.h.text.requests().len(), 4);
+    assert_eq!(s.titles(id), ["One"]);
+}
+
+#[test]
+fn a_search_a_later_one_came_after_does_not_run_again() {
+    let mut s = setup();
+    let id = s.talk(HOUR);
+    s.answers(serde_json::json!("nothing of use"));
+    let first = s.find(id);
+    assert_eq!(first.state(), JobState::Failed);
+    s.answers(answer(&[(1, 5, "Of the second")]));
+    assert_eq!(s.find(id).state(), JobState::Done);
+    assert!(matches!(
+        s.app.retry_job_with(first.id(), BudgetConsent::Confirmed),
+        Err(JobActionError::HighlightsMovedOn)
+    ));
+    assert_eq!(s.titles(id), ["Of the second"]);
+    assert_eq!(s.h.text.requests().len(), 2);
+}
+
+#[test]
+fn nothing_said_beside_the_range_is_cut() {
+    let mut s = setup();
+    let id = s.unread(HOUR);
+    // Words of a second with no silence between them.
+    let words = (0..600).map(|at| word("on", at, 1)).collect();
+    s.read(id, stretch(0, 600), words);
+    let mut form = s.app.source_video_form(id).unwrap();
+    form.range_start = "1:00".into();
+    form.range_end = "3:00".into();
+    s.app.save_source_video(&form).unwrap();
+    let marked = s.app.mark_words(id, 0, 119).unwrap();
+    let detail = s.app.highlight_detail(marked).unwrap();
+    assert_eq!(detail.highlight.stretch, stretch(60, 180));
 }
 
 #[test]

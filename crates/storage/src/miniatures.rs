@@ -151,10 +151,13 @@ impl Miniatures for LocalMiniatures {
     }
 }
 
+/// What a miniature is of: a picture, or a moment of a video.
+type Pictured = (MiniatureShelf, PathBuf, Option<Duration>);
+
 /// Miniatures in memory, for tests: one per picture path, made once.
 #[derive(Default)]
 pub struct MemoryMiniatures {
-    made: Mutex<HashMap<(MiniatureShelf, PathBuf, Option<Duration>), Vec<u8>>>,
+    made: Mutex<HashMap<Pictured, Vec<u8>>>,
 }
 
 impl MemoryMiniatures {

@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
-    HighlightEnd, HighlightId, JobState, Person, Piece, ReadStretches, ReadText, SourceRange,
+    HighlightEnd, HighlightId, Job, JobState, Person, Piece, ReadStretches, ReadText, SourceRange,
     SourceVideoId, may_be_highlight,
 };
 use bardo_app::{
@@ -18,6 +18,7 @@ use bardo_app::{
     ReadingPlan, ReadingStatus, SettingsTab, SourceReadingState, SourceTranscript, SpendEstimate,
     Text, TourAnchor, reading_failure, sound_name,
 };
+use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::spinner::Spinner;
@@ -28,8 +29,9 @@ use gpui_kit::component::{
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Context, Entity, HighlightStyle, ImageSource, InteractiveText,
-    ListAlignment, ListOffset, ListState, MouseButton, MouseDownEvent, MouseMoveEvent, ObjectFit,
-    RenderImage, SharedString, StyledText, Subscription, UnderlineStyle, Window, div, img, list,
+    ListAlignment, ListOffset, ListState, MouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, ObjectFit, RenderImage, SharedString, StyledText, Subscription, UnderlineStyle,
+    Window, div, img, list,
 };
 
 use super::HighlightsScreen;
@@ -58,12 +60,43 @@ const TALK_WIDTH: f32 = 52.;
 const SMALL: (f32, f32) = (72., 128.);
 const LARGE: (f32, f32) = (240., 427.);
 /// The small one in a narrow window, where the player keeps to one line.
-const NARROW: (f32, f32) = (50., 88.);
+const NARROW: (f32, f32) = (32., 57.);
 /// A window narrower than this is narrow for the player.
 const NARROW_WINDOW: f32 = 800.;
 /// The most of the window's height the picture takes: the words stay in
 /// sight in a small one.
 const PICTURE_SHARE: f32 = 0.25;
+
+pub(super) fn is_narrow(window: &Window) -> bool {
+    crate::appearance::measure(window.viewport_size().width) < NARROW_WINDOW
+}
+
+/// The seconds between the two times shown for a stretch, both without
+/// their fractions.
+pub(super) fn shown_length(stretch: SourceRange) -> u64 {
+    stretch.end.as_secs() - stretch.start.as_secs()
+}
+
+/// What stands over a job's progress: `usual`, or that it waits to try
+/// again.
+pub(super) fn how_it_goes(job: &Job, usual: Text) -> Text {
+    if job.state() == JobState::Queued && job.retry_at().is_some() {
+        Text::ReadingTryingAgain
+    } else {
+        usual
+    }
+}
+
+/// The way to the keys, for what a missing one holds back.
+pub(super) fn open_keys(
+    id: &'static str,
+    rank: impl Into<kit::Asked>,
+    bardo: &bardo_app::Bardo,
+) -> Button {
+    kit::button(id, tr(bardo, Text::ReadingOpenKeys), rank).on_click(|_, window, cx| {
+        guide::go(GuidePlace::Settings(SettingsTab::Keys), window, cx);
+    })
+}
 
 /// The source's tabs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -177,6 +210,9 @@ pub(super) struct Transcript {
     mark: Option<Mark>,
     /// The word clicked last: a mark by *Shift* starts there.
     clicked: Option<usize>,
+    /// The word the button went down on, while it is held: a drag that
+    /// began elsewhere, as on the seek line, marks nothing.
+    pressed: Option<usize>,
     /// The button went down on a word and picks to another: letting go
     /// is no click.
     picking: bool,
@@ -214,6 +250,7 @@ impl Transcript {
             until: None,
             mark: None,
             clicked: None,
+            pressed: None,
             picking: false,
             revision: 0,
             _searched: searched,
@@ -328,6 +365,7 @@ impl HighlightsScreen {
             tab.problem = None;
             tab.mark = None;
             tab.clicked = None;
+            tab.pressed = None;
             tab.hits.clear();
             tab.list.reset(1);
             tab.search
@@ -366,6 +404,7 @@ impl HighlightsScreen {
                     // The words it counted may be others now.
                     if text.text.words != tab.text.text.words {
                         tab.clicked = None;
+                        tab.pressed = None;
                         tab.mark = tab.mark.filter(|mark| matches!(mark, Mark::Points(..)));
                     }
                     tab.text = Rc::new(text);
@@ -404,7 +443,8 @@ impl HighlightsScreen {
                 .rows
                 .iter()
                 .any(|row| row.reading == SourceReadingState::Stopping)
-            || self.finding.is_stopping();
+            // So does a stopped search, of whichever source.
+            || self.rows.iter().any(|row| row.finding);
         // Out of sight nothing is asked: the first look back catches up.
         if (revision == self.transcript.revision && !stopping)
             || cx.try_global::<ShownPlace>() != Some(&ShownPlace(Destination::Highlights))
@@ -414,11 +454,14 @@ impl HighlightsScreen {
         self.transcript.revision = revision;
         self.refresh_rows(cx);
         self.load_transcript(false, cx);
-        self.load_finding(cx);
+        if self.finding_moved(cx) {
+            self.load_finding(cx);
+        }
         cx.notify();
     }
 
-    /// What each source's row says of its reading and its highlights.
+    /// What each source's row says of its reading, its highlights and its
+    /// credit, which a search may fill.
     pub(super) fn refresh_rows(&mut self, cx: &mut Context<Self>) {
         let now = self.bardo.read(cx).source_videos().unwrap_or_default();
         for row in &mut self.rows {
@@ -426,6 +469,9 @@ impl HighlightsScreen {
                 row.reading = now.reading;
                 row.finding = now.finding;
                 row.suggested = now.suggested;
+                row.title.clone_from(&now.title);
+                row.author.clone_from(&now.author);
+                row.credited = now.credited;
             }
         }
     }
@@ -729,18 +775,22 @@ impl HighlightsScreen {
         tab.picking = false;
         match tab.clicked.filter(|_| shift) {
             Some(from) => {
+                tab.pressed = Some(from);
                 tab.picking = true;
                 tab.mark = Some(Mark::Words(from, word));
                 cx.notify();
             }
-            None => tab.clicked = Some(word),
+            None => {
+                tab.pressed = Some(word);
+                tab.clicked = Some(word);
+            }
         }
     }
 
     /// The pointer moved to a word with the button down.
     fn word_dragged(&mut self, word: usize, cx: &mut Context<Self>) {
         let tab = &mut self.transcript;
-        let Some(from) = tab.clicked else {
+        let Some(from) = tab.pressed else {
             return;
         };
         if (tab.picking || word != from) && tab.mark != Some(Mark::Words(from, word)) {
@@ -930,7 +980,11 @@ impl HighlightsScreen {
         self.tab = tab;
         self.form_scroll.set_offset(Default::default());
         match tab {
-            SourceTab::Details => self.close_player(window, cx),
+            SourceTab::Details => {
+                self.close_player(window, cx);
+                // A search may have found whom to credit.
+                self.refresh_form(window, cx);
+            }
             SourceTab::Highlights | SourceTab::Transcript => self.show_tabs(window, cx),
         }
         cx.notify();
@@ -1085,7 +1139,7 @@ impl HighlightsScreen {
     fn reading_state(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let status = self.transcript.status.as_ref()?;
         if let SourceReadingState::Reading(progress) = status.state {
-            return Some(self.reading_progress(progress.percent(), cx));
+            return Some(self.reading_progress(status.job.as_ref(), progress.percent(), cx));
         }
         if status.state == SourceReadingState::Stopping {
             let text = tr(self.bardo.read(cx), Text::ReadingStopping);
@@ -1143,11 +1197,19 @@ impl HighlightsScreen {
         )
     }
 
-    fn reading_progress(&self, percent: u8, cx: &mut Context<Self>) -> AnyElement {
+    fn reading_progress(
+        &self,
+        job: Option<&Job>,
+        percent: u8,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let says = job.map_or(Text::ReadingWorking, |job| {
+            how_it_goes(job, Text::ReadingWorking)
+        });
         let bardo = self.bardo.read(cx);
         v_flex()
             .gap_1()
-            .child(div().text_body().child(tr(bardo, Text::ReadingWorking)))
+            .child(div().text_body().child(tr(bardo, says)))
             .child(
                 h_flex()
                     .gap_2()
@@ -1176,6 +1238,20 @@ impl HighlightsScreen {
             .into_any_element()
     }
 
+    /// The way out of a file that is not where it was.
+    pub(super) fn locate_button(&self, id: &'static str, cx: &Context<Self>) -> Button {
+        kit::button(
+            id,
+            tr(self.bardo.read(cx), Text::SourceLocate),
+            kit::lead_if(true, kit::Lead::Decision),
+        )
+        // What comes of it, or a question, shows in Details.
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+            this.pick_tab(SourceTab::Details, window, cx);
+            this.choose(window, cx);
+        }))
+    }
+
     /// The action, with what leaves the computer and what it costs; or
     /// what holds it back, with the way out.
     fn reading_offer(&self, plan: &ReadingPlan, cx: &mut Context<Self>) -> AnyElement {
@@ -1190,25 +1266,13 @@ impl HighlightsScreen {
         };
         let way_out = held.map(|_| {
             if missing_file {
-                kit::button(
-                    "locate-to-read",
-                    tr(bardo, Text::SourceLocate),
-                    kit::lead_if(true, kit::Lead::Decision),
-                )
-                // What comes of it, or a question, shows in Details.
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.pick_tab(SourceTab::Details, window, cx);
-                    this.choose(window, cx);
-                }))
+                self.locate_button("locate-to-read", cx)
             } else {
-                kit::button(
+                open_keys(
                     "open-keys-to-read",
-                    tr(bardo, Text::ReadingOpenKeys),
                     kit::lead_if(true, kit::Lead::Decision),
+                    bardo,
                 )
-                .on_click(|_, window, cx| {
-                    guide::go(GuidePlace::Settings(SettingsTab::Keys), window, cx);
-                })
             }
         });
         let sends = if plan.sound.is_zero() {
@@ -1598,13 +1662,18 @@ impl HighlightsScreen {
         let drag = cx.listener({
             let word_at = Rc::clone(&word_at);
             move |this, event: &MouseMoveEvent, _, cx| {
-                if event.pressed_button == Some(MouseButton::Left)
-                    && let Some(word) = word_at(event.position)
-                {
+                if event.pressed_button != Some(MouseButton::Left) {
+                    this.transcript.pressed = None;
+                } else if let Some(word) = word_at(event.position) {
                     this.word_dragged(word, cx);
                 }
             }
         });
+        // Wherever it is let go: over another passage, or out of the words.
+        let let_go = || {
+            cx.listener(|this: &mut Self, _: &MouseUpEvent, _, _| this.transcript.pressed = None)
+        };
+        let (up, up_out) = (let_go(), let_go());
         let play = cx.listener(move |this, event: &ClickEvent, _, cx| {
             if let Some(word) = word_at(event.position()) {
                 this.word_clicked(word, cx);
@@ -1638,6 +1707,8 @@ impl HighlightsScreen {
                     .cursor_pointer()
                     .on_mouse_down(MouseButton::Left, press)
                     .on_mouse_move(drag)
+                    .on_mouse_up(MouseButton::Left, up)
+                    .on_mouse_up_out(MouseButton::Left, up_out)
                     .on_click(play)
                     .child(body),
             )
@@ -1651,7 +1722,7 @@ impl HighlightsScreen {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        let mark = self.mark_bar(cx);
+        let mark = self.mark_bar(is_narrow(window), cx);
         let player = self.player_bar(window, cx);
         if mark.is_none() {
             return player;
@@ -1667,18 +1738,24 @@ impl HighlightsScreen {
     }
 
     /// What is marked so far, and the way to make a highlight of it.
-    fn mark_bar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    fn mark_bar(&self, narrow: bool, cx: &mut Context<Self>) -> Option<AnyElement> {
         let tab = &self.transcript;
         let mark = tab.mark?;
         let bardo = self.bardo.read(cx);
         let stretch = mark.stretch(&tab.text.text);
         let says = match (stretch, mark) {
+            // All of it on one line, over the words being marked.
+            (Some(stretch), _) if narrow => format!(
+                "{}–{}",
+                bardo.clock(stretch.start.as_secs()),
+                bardo.clock(stretch.end.as_secs())
+            ),
             (Some(stretch), _) => bardo.text_with(
                 Text::HighlightMarkRange,
                 &[
                     ("from", &bardo.clock(stretch.start.as_secs())),
                     ("to", &bardo.clock(stretch.end.as_secs())),
-                    ("length", &bardo.clock(stretch.length().as_secs())),
+                    ("length", &bardo.clock(shown_length(stretch))),
                 ],
             ),
             (None, Mark::Points(None, Some(to))) => {
@@ -1690,8 +1767,11 @@ impl HighlightsScreen {
             ),
             (None, _) => return None,
         };
-        let fits = stretch.is_some_and(|stretch| may_be_highlight(stretch));
-        let refused = (stretch.is_some() && !fits)
+        let fits = stretch.is_some_and(may_be_highlight);
+        let refused = stretch.is_some() && !fits;
+        let limits =
+            (refused && narrow).then(|| kit::field_note(tr(bardo, Text::HighlightMarkLimits), cx));
+        let why = (refused && !narrow)
             .then(|| kit::field_note(tr(bardo, Text::HighlightStretchRefused), cx));
         let playing = self.plays_stretch(None);
         let play = stretch.filter(|_| !self.is_missing()).map(|stretch| {
@@ -1706,10 +1786,15 @@ impl HighlightsScreen {
                 }),
             )
         });
-        let make = stretch.map(|_| {
+        let make = stretch.filter(|_| limits.is_none()).map(|_| {
+            let says = if narrow {
+                Text::HighlightMarkShort
+            } else {
+                Text::HighlightMark
+            };
             kit::button(
                 "mark-highlight",
-                tr(bardo, Text::HighlightMark),
+                tr(bardo, says),
                 kit::lead_if(fits, kit::Lead::Decision),
             )
             .disabled(!fits)
@@ -1729,16 +1814,22 @@ impl HighlightsScreen {
                 .gap_1()
                 .child(
                     h_flex()
-                        .flex_wrap()
                         .gap_2()
                         .items_center()
-                        .child(div().text_body().child(SharedString::from(says)))
+                        .child(
+                            div()
+                                .when(narrow, |says| says.flex_1())
+                                .min_w_0()
+                                .text_body()
+                                .child(SharedString::from(says)),
+                        )
                         .children(play)
-                        .child(div().flex_1())
+                        .when(!narrow, |bar| bar.child(div().flex_1()))
+                        .children(limits)
                         .children(make)
                         .child(clear),
                 )
-                .children(refused)
+                .children(why)
                 .into_any_element(),
         )
     }
@@ -1755,7 +1846,7 @@ impl HighlightsScreen {
         let tab = &self.transcript;
         let player = tab.player.as_ref();
         let facts = &self.pristine.file()?.facts;
-        let narrow = crate::appearance::measure(window.viewport_size().width) < NARROW_WINDOW;
+        let narrow = is_narrow(window);
         let (height, most) = match (tab.large, narrow) {
             (true, _) => LARGE,
             (false, false) => SMALL,
@@ -1881,26 +1972,40 @@ impl HighlightsScreen {
             h_flex().children(points),
         )
         .flex_none();
+        let line = tab
+            .seek
+            .as_ref()
+            .map(|seek| Slider::new(&seek.state).horizontal());
+        let above = h_flex()
+            .gap_2()
+            .items_center()
+            .child(toggle)
+            .child(time)
+            .child(div().flex_1());
+        // In a narrow window not all fit beside the picture: what is left
+        // over goes to the end of the seek line.
+        let (above, below) = if narrow {
+            (
+                above.child(marks),
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(div().flex_1().min_w_0().children(line))
+                    .children(silent)
+                    .child(size),
+            )
+        } else {
+            (
+                above.children(silent).child(marks).child(size),
+                h_flex().child(div().flex_1().min_w_0().children(line)),
+            )
+        };
         let controls = v_flex()
             .flex_1()
             .min_w_0()
             .gap_1()
-            .child(
-                h_flex()
-                    .gap_2()
-                    .items_center()
-                    .child(toggle)
-                    .child(time)
-                    .children(silent)
-                    .child(div().flex_1())
-                    .child(marks)
-                    .child(size),
-            )
-            .children(
-                tab.seek
-                    .as_ref()
-                    .map(|seek| Slider::new(&seek.state).horizontal()),
-            )
+            .child(above)
+            .child(below)
             .children(failed);
         // A large picture leaves no room beside it in a narrow window.
         let bar = if tab.large && narrow {
@@ -1909,7 +2014,13 @@ impl HighlightsScreen {
                 .child(screen)
                 .child(controls.w_full())
         } else {
-            h_flex().items_center().child(screen).child(controls)
+            // While words are marked in a narrow window, they are what
+            // there is to see.
+            let marking = narrow && tab.mark.is_some();
+            h_flex()
+                .items_center()
+                .when(!marking, |bar| bar.child(screen))
+                .child(controls)
         };
         Some(bar.w_full().gap_3().into_any_element())
     }
