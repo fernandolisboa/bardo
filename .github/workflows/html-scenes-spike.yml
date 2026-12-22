@@ -97,6 +97,11 @@ jobs:
           helium=$(find helium -name chrome.exe 2>/dev/null | head -1 || true)
           if [ -n "$helium" ]; then printf 'Helium\t%s\n' "$helium" >> results/browsers.txt; fi
           cat results/browsers.txt
+      # Ubuntu lets only named programs open the sandbox a browser needs, and Edge
+      # and Chromium are not named: they abort at start. The sandbox stays on.
+      - name: Let every browser open its own sandbox
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Film the stills and try the ways out in every browser
         run: |
           exe=spikes/html-scenes-probe/target/release/html-scenes-probe
