@@ -47,7 +47,7 @@ O orçamento não se repete embaixo de cada botão. Os orçamentos do mês a par
 **Orçamentos** ([mostrar](bardo:show/costs#costs-budgets)) lista cada provedor pago: quanto foi usado, quanto foi gasto e o orçamento dele. **Definir orçamento** dá ao provedor um limite mensal em dólares (numa janela estreita, é um **+**); **Alterar** e **Remover** mudam esse limite.
 
 - **A partir de 80%**: o provedor aparece aqui como **Perto do orçamento**, e as telas onde você gera o citam uma vez ([O custo ao lado de um passo pago](#cost-line)).
-- **Em 100%**: uma geração que atingiria o orçamento, ou qualquer uma depois que ele foi atingido, avisa ao lado do botão e pergunta **Gerar mesmo assim?** antes de começar. Nada começa além de um orçamento sem a sua confirmação, e nada em andamento é interrompido no meio.
+- **Em 100%**: um passo pago que atingiria o orçamento, ou qualquer um depois que ele foi atingido, avisa ao lado do botão e pergunta **Continuar mesmo assim?** antes de começar. Nada começa além de um orçamento sem a sua confirmação, e nada em andamento é interrompido no meio.
 
 Provedores gratuitos, como a YouTube Data API, têm uma cota diária em vez de preço, então não têm orçamento. O orçamento é mensal; o mês seguinte começa do zero.
 
@@ -63,7 +63,7 @@ Um projeto pode pagar um provedor com a [chave própria](project-keys.md) e ter 
 
 **Tarifas** é a tabela de preços que o Bardo usa quando o provedor não informa quanto a chamada custou: por milhão de tokens, por mil caracteres, por segundo de vídeo, por hora de áudio, por mil buscas na web ou por post. Uma [pesquisa de produto](products.md#research) é cobrada em quatro medidores de tokens e mais um: além dos tokens de entrada e de saída, o Claude cobra os tokens que grava no cache e os que lê de volta dele entre as etapas, cada um com a sua tarifa, e cada busca na web. O nome de um modelo vale para todos os modelos que começam com ele. **Editar** muda um preço, **Restaurar** traz de volta o preço do próprio Bardo, e **Adicionar tarifa** dá preço a um modelo que a tabela não tem. Um preço alterado vale para as próximas chamadas; os custos já registrados ficam como estão. Os clipes do [plano Higgsfield](api-keys.md#higgsfield-plan) são pagos em créditos: as tarifas deles estão em dólar a US$ 0,049 por crédito, o preço do plano Plus, então em outro plano edite-as para bater com o seu.
 
-Uma geração que chamaria um modelo sem preço pergunta antes de começar e diz qual modelo, com o título **Preço desconhecido** ou, quando um orçamento ou o teto do vídeo também é atingido, dentro dessa pergunta: o custo dela não pode ser estimado nem comparado a um orçamento ou ao teto de um vídeo. Quando um modelo rodou sem nenhum preço, as chamadas dele contam como zero, e o número **Chamadas sem preço** diz quais modelos. **Adicionar preço** abre o formulário de tarifa com esse modelo preenchido.
+Um passo pago que chamaria um modelo sem preço pergunta antes de começar e diz qual modelo, com o título **Preço desconhecido** ou, quando um orçamento ou o teto do vídeo também é atingido, dentro dessa pergunta: o custo dele não pode ser estimado nem comparado a um orçamento ou ao teto de um vídeo. Quando um modelo rodou sem nenhum preço, as chamadas dele contam como zero, e o número **Chamadas sem preço** diz quais modelos. **Adicionar preço** abre o formulário de tarifa com esse modelo preenchido.
 
 <a id="channels"></a>
 ## Gasto por canal

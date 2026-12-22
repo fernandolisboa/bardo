@@ -2083,25 +2083,23 @@ impl DossierPanel {
                 tr(bardo, Text::VideoMoreActions),
                 kit::Rank::Quiet,
             )
-            .with_button(|button| {
-                button
-                    // The menu opens inward, under the button's right edge.
-                    .dropdown_menu_with_anchor(Anchor::TopRight, move |mut menu, _, _| {
-                        for (action, label) in &items {
-                            let (panel, action) = (panel.clone(), *action);
-                            // What cannot be taken back stands apart.
-                            if action == EntryAction::Delete {
-                                menu = menu.separator();
-                            }
-                            menu = menu.item(kit::menu_item(label.clone()).on_click(
-                                move |_, window, cx| {
-                                    panel.update(cx, |this, cx| this.act(id, action, window, cx));
-                                },
-                            ));
-                        }
-                        menu
-                    })
-            });
+            .opening(move |mut menu, _, _| {
+                for (action, label) in &items {
+                    let (panel, action) = (panel.clone(), *action);
+                    // What cannot be taken back stands apart.
+                    if action == EntryAction::Delete {
+                        menu = menu.separator();
+                    }
+                    menu = menu.item(kit::menu_item(label.clone()).on_click(
+                        move |_, window, cx| {
+                            panel.update(cx, |this, cx| this.act(id, action, window, cx));
+                        },
+                    ));
+                }
+                menu
+            })
+            // The menu opens inward, under the button's right edge.
+            .anchor(Anchor::TopRight);
             h_flex()
                 .flex_none()
                 .gap_1()

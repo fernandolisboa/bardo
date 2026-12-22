@@ -2001,8 +2001,8 @@ crossing = "Com isto, {provider} passa do orçamento de {budget} ({spent} gastos
 notice = "Orçamentos do mês: {budgets}"
 notice_near = "{provider} {spent} de {budget} ({percent}%)"
 notice_over = "{provider} {spent} de {budget} (atingido: todo passo pago com esse provedor pergunta antes)"
-question = "Gerar mesmo assim?"
-confirm = "Gerar mesmo assim"
+question = "Continuar mesmo assim?"
+confirm = "Continuar mesmo assim"
 cancel = "Cancelar"
 
 [editor]

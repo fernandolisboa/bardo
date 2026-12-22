@@ -8229,7 +8229,7 @@ mod tests {
         assert_eq!(estimate.over_budget().count(), 0);
         assert!(h.clips.submissions().is_empty());
 
-        // One clip asks the same, and "generate anyway" sends it.
+        // One clip asks the same, and "continue anyway" sends it.
         assert!(matches!(
             app.generate_scene_clip(project.id, 0, BudgetConsent::Ask),
             Err(SceneError::OverBudget(_))
