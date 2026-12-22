@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><style>
+body{margin:0;width:1080px;height:1920px;background:#02060f;overflow:hidden}
+.world{position:absolute;left:0;top:0;width:1080px;height:5200px;background:linear-gradient(#5fb3e6 0,#1d6fae 700px,#0d2f57 1500px,#050d1f 3000px,#02060f);animation:dive 3s cubic-bezier(.5,0,.2,1) both;animation-delay:var(--w4)}
+@keyframes dive{to{transform:translateY(-3500px)}}
+svg{position:absolute;left:0;top:0}
+.d{font-family:Anton;font-size:120px;fill:var(--ink)}
+.l{font-family:Poppins;font-weight:700;font-size:42px;fill:var(--ink)}
+.s{font-family:Barlow;font-weight:600;font-size:36px;fill:var(--muted)}
+.ray{animation:ray 2s ease-in-out infinite alternate;animation-delay:0s}
+@keyframes ray{from{opacity:.12}to{opacity:.35}}
+.in{animation:in .4s both}@keyframes in{from{opacity:0}}
+</style></head><body><div class="world"><svg viewBox="0 0 1080 5200" width="1080" height="5200">
+<g class="ray" fill="#fff"><path d="M120 0H240L460 1100H160Z"/><path d="M480 0H560L820 1000H600Z"/><path d="M760 0H860L1080 800V1000Z"/></g>
+<path d="M0 900H1080" stroke="var(--ink)" stroke-width="5" stroke-dasharray="20 16"/>
+<text class="d in" x="76" y="860" style="animation-delay:var(--w3)">200 m</text><text class="l in" x="76" y="970" style="animation-delay:var(--w0)">Sunlight ends here</text>
+<g class="s"><text x="76" y="1700">1,000 m</text><text x="76" y="2500">2,000 m</text><text x="76" y="3300">3,000 m</text></g>
+<g stroke="var(--muted)" stroke-width="4"><path d="M240 1688H400M240 2488H400M240 3288H400"/></g>
+<g fill="#9fd8e8"><circle cx="700" cy="2100" r="8"/><circle cx="820" cy="2260" r="5"/><circle cx="600" cy="2800" r="6"/><circle cx="880" cy="3000" r="8"/></g>
+<text class="d" x="76" y="3860">3,800 m</text><text class="l" x="76" y="3930">Titanic</text>
+<path d="M0 4600Q300 4540 600 4580T1080 4560V5200H0Z" fill="#1a2233"/>
+<g transform="rotate(-5 500 4480)" fill="#43506b"><path d="M130 4430H880L820 4590H190Z"/><path d="M300 4430V4370H720V4430Z"/><path d="M350 4370V4270H400V4370ZM450 4370V4270H500V4370ZM550 4370V4270H600V4370Z"/><path d="M220 4430V4250h8V4430Z"/></g>
+</svg></div></body></html>

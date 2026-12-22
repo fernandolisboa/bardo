@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><style>
+body{margin:0;width:1080px;height:1920px;background:linear-gradient(var(--ground),var(--ground2))}
+svg{position:absolute;inset:0}
+.l{font-family:Poppins;font-weight:700;font-size:44px;fill:var(--ink)}
+.c{transform-origin:330px 720px;animation:open .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes open{from{transform:scale(0)}}
+.in{animation:in .4s both}
+@keyframes in{from{opacity:0;transform:translateX(-24px)}}
+.core{transform-origin:330px 720px;animation:pulse 1.2s ease-in-out infinite alternate;animation-delay:0s}
+@keyframes pulse{to{transform:scale(1.06)}}
+</style></head><body><svg viewBox="0 0 1080 1920" width="1080" height="1920">
+<defs><clipPath id="h"><path d="M330 200A520 520 0 0 1 330 1240Z"/></clipPath></defs>
+<text x="76" y="300" style="font-family:Anton;font-size:100px;fill:var(--ink)" class="in">POR DENTRO</text>
+<circle cx="330" cy="760" r="330" fill="#6b4a3a"/>
+<circle class="c" cx="330" cy="760" r="312" fill="#c2452d" style="animation-delay:var(--w5)"/>
+<circle class="c" cx="330" cy="760" r="190" fill="#f08a24" style="animation-delay:var(--w8)"/>
+<g class="core"><circle class="c" cx="330" cy="760" r="90" fill="#ffe08a" style="animation-delay:var(--w12)"/></g>
+<g stroke="var(--ink)" stroke-width="4">
+<path class="in" d="M560 520H680" style="animation-delay:var(--w2)"/><path class="in" d="M560 660H680" style="animation-delay:var(--w5)"/><path class="in" d="M480 780H680" style="animation-delay:var(--w9)"/><path class="in" d="M370 900H680" style="animation-delay:var(--w13)"/></g>
+<text class="l in" x="700" y="535" style="animation-delay:var(--w2)">Crosta</text>
+<text class="l in" x="700" y="675" style="animation-delay:var(--w5)">Manto</text>
+<text class="l in" x="700" y="795" style="animation-delay:var(--w9)">Líquido</text>
+<text class="l in" x="700" y="915" style="animation-delay:var(--w13);fill:#ffe08a">Ferro</text>
+</svg></body></html>
