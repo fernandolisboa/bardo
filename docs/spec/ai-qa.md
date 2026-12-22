@@ -247,6 +247,7 @@ What came later adds to it:
 | OpenAI and Google as providers | *Providers added after the audit*, below | US$ 4–7 |
 | References, drafts and finals, shot fixes, motion guides, OpenAI's video analysis | `since-the-audit.toml` | US$ 5.30–9.30 |
 | Highlights, with the golden highlights | `highlights.toml` | US$ 3.50–6.70 |
+| Clips: a cancelled request (out of what the next row sets aside) | `clips.toml` | US$ 0.10–0.60 |
 | Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |
 | **One capture run, everything in** | | **About US$ 36–64** |
 
