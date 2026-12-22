@@ -43,15 +43,15 @@ In Portuguese *corte* also names the point where the editor cuts. The two never 
 
 ## Where it lives
 
-- **A place, *Highlights*,** in the navigation after Videos, for the open project and for *No project*. It lists the source videos, each with its credit, length, state (*not read*, *reading*, *N suggested*, *N made*) and thumbnail. **New source video…** is its primary action; dropping a video file on the place does the same.
-- **A source, opened,** has two tabs: **Highlights** (suggested, kept, made, discarded) and **Transcript** (the words, searchable, with speakers, sounds and shot changes). A player for the source sits beside both.
+- **A place, *Highlights*,** in the navigation after Videos, for the open project and for *No project*. It lists the source videos, each with its credit, length, state (*not read*, *reading*, *partly read*, *read*, *N suggested*, *N made*) and thumbnail. **New source video…** is its primary action; dropping a video file on the place does the same.
+- **A source, opened,** has three tabs: **Details** (the form), **Highlights** (suggested, kept, made, discarded) and **Transcript** (the words, searchable, with speakers, sounds and shot changes). A player for the source sits with the last two.
 - **A highlight video** is in Videos with every other one, marked *highlight*. Its stages are **Highlight, Edit, Render, Publish**: no Dossier, Script, Narration, Scenes or Clips. The Highlight stage shows the source, the credit, the stretch with its words, and the options applied.
 - With *No project* open, highlight videos are loose videos: they export files and are never uploaded, and *Move to a project* works as for any loose video.
 
 ## A source video
 
 - **Adding one.** The form takes a **file** (required to make anything), an optional **link** to the original, and the **channel** its videos are for (none under *No project*). One line says that the user answers for the right to use the video. There is no checkbox.
-- **The file stays where it is.** Sources are large; Bardo records the path, the size and a fingerprint (made from the size and samples of the file, so a 20 GB file is known in a moment), and copies nothing. A file that moved shows *No file* in the list, and *File not found* with **Locate…** where it is opened, which accepts a file of the same fingerprint, or another file after saying that the reading may no longer match. Highlights already made have their own piece and never need the source again.
+- **The file stays where it is.** Sources are large; Bardo records the path, the size and a fingerprint (made from the size and samples of the file, so a 20 GB file is known in a moment), and copies nothing. A file that moved shows *No file* in the list, and *File not found* with **Locate…** where it is opened, which accepts a file of the same fingerprint, or another file after saying that what was read leaves with the old one. Highlights already made have their own piece and never need the source again.
 - **What is accepted.** Whatever the bundled ffmpeg reads, with picture and sound, from 1 minute to 4 hours. A picture without sound is accepted once *Moments seen* lands. A longer video is read in part: the user picks a range of at most 4 hours.
 - **The channel** is picked from the open project's; a project with one channel starts with it. A channel moved to another project since reads as none.
 - **Dropping** one file on the place starts a new source with it; several at once are refused with a line that says so. The same file may be added twice: two sources of it may differ in range, credit and channel.
@@ -85,7 +85,19 @@ One job, with progress, cancel and resume; the estimate is shown first.
 
 1. **Sound out.** The sidecar takes the range's sound as small mono audio, in parts of at most 60 minutes, each cut at a long pause near its mark. Only sound leaves the computer.
 2. **Words (paid).** Each part goes to the speech-to-text provider the user chose, through the existing port. Today both adapters ask for bare words and drop everything else; the request gains speakers and sounds as something the caller asks for, so captures and heard narrations send what they send now, and an adapter says whether it can answer them. Without speakers a reading still works; only what is offered per speaker is missing. An answer is kept before the next part is sent, so a lost answer costs one part. Speakers are numbered per part and may be named and merged by the user.
-3. **Shots (free).** Shot changes come from the sidecar's `scene` score.
+3. **Shots (free).** Shot changes come from the sidecar's `scene` score, looked for 10 minutes of video at a time, each kept as it is found.
+
+As built (#706):
+
+- **The parts kept are the checkpoint.** There is no other: what is missing is worked out from them each time, so stopping, failing, reading more and adding the file again are one case. The pause is looked for in the last 2 minutes of a part (or its last quarter, when a provider takes less than 8 minutes at once); with none, the part ends at its mark. A gap under a second counts as read.
+- **A lost answer** is counted at its estimate and never asked for again by itself: the job fails, and *Read what is missing* sends that part. A reading stopped while an answer is on its way still keeps it, and says *Stopping…* until it is in: it cannot be asked for again before that. A reading that failed is not tried again by itself, and its notice does not say it will be.
+- **The job holds what was agreed**: the range and the provider of the estimate, whatever changes meanwhile. One reading of a file runs at a time. A file that changed since it was added is not read. A reading with only shots missing needs no key and is free.
+- **Speakers** are numbered through the reading: each part's labels take the next numbers. ElevenLabs labels a part of an hour in one go, Google about 15 minutes at a time, so a long source lists a person several times; the user joins them, which changes no stored word and may be undone.
+- **What a provider cannot tell** is said where it would stand, before paying and in the transcript, by provider: Google tells no sounds.
+- **The range shown** is the source's: narrowing it hides words and keeps them.
+- **Removal.** The reading goes with the last source of its fingerprint, in any project. On import of a package, a reading already here wins.
+- **Costs** are recorded for the source's channel, or its project when it has none.
+- **The Transcript tab** draws passages as they are scrolled to. A click on a word or a time plays from it; the word heard is lit, and the text follows it until the user scrolls away. The search ignores case, accents and punctuation. What common sounds are called follows the interface language (laughter, applause, music, cheering, coughing, sighs); others stay as the provider told them. The player sits at the foot of the tab, small or large, with a line to seek by, and stops when the source is left. *Details*, the first tab, holds the form; *Highlights* joins them with #707.
 
 The reading belongs to the file's fingerprint and range: adding the same file again, or reading a range already read, pays nothing. Extending a range reads only what is new.
 

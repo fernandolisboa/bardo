@@ -1,9 +1,12 @@
 //! Highlights screen (#705, `docs/spec/highlights.md`): the source videos
 //! of the open project, or of *No project*, as a collection, and the
 //! picked one's file, range, channel, link and credit as its inspector.
+//! A saved one has a second tab, its transcript (#706).
 //! A video file dropped anywhere on the screen starts a new source. Files
 //! are read, and links' networks asked, on background tasks; how a source
 //! is checked, credited and kept lives in `bardo_app`.
+
+mod transcript;
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -14,8 +17,8 @@ use bardo_app::bardo_domain::{
     ChannelId, CreditField, CreditFound, LookupError, SourceFile, SourceLink, SourceVideoId,
 };
 use bardo_app::{
-    Bardo, Control, Destination, SourceField, SourceVideoError, SourceVideoForm, SourceVideoRow,
-    Text, TourAnchor, lookup_message, origin_text,
+    Bardo, Control, Destination, SourceField, SourceReadingState, SourceVideoError,
+    SourceVideoForm, SourceVideoRow, Text, TourAnchor, lookup_message, origin_text,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -39,11 +42,15 @@ use crate::parts::{
 };
 use crate::shell::tr;
 use crate::{guide, layout};
+use transcript::{SourceTab, Transcript};
 
 /// How long the link's field rests, while an address is typed letter by
 /// letter, before its network is asked: an address half typed may be
 /// another video's. A pasted one is asked about at once.
 const LINK_RESTS: Duration = Duration::from_millis(1500);
+
+/// How often a reading in progress is looked at.
+const POLL_EVERY: Duration = Duration::from_millis(250);
 
 /// The group a dropped file lights.
 const DROP_GROUP: &str = "source-drop";
@@ -145,6 +152,10 @@ pub struct HighlightsScreen {
     resting: Option<Task<()>>,
     /// The characters in the link's field when it was last looked at.
     link_length: usize,
+    /// The tab a saved source is shown on.
+    tab: SourceTab,
+    transcript: Transcript,
+    _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -193,6 +204,18 @@ impl HighlightsScreen {
                 }
             }));
         }
+        let transcript = Transcript::new(window, cx);
+        let poll = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(POLL_EVERY).await;
+                if this
+                    .update(cx, |this: &mut Self, cx| this.poll_reading(cx))
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        });
         let mut screen = Self {
             bardo,
             no_place: false,
@@ -225,6 +248,9 @@ impl HighlightsScreen {
             checking: Vec::new(),
             resting: None,
             link_length: 0,
+            tab: SourceTab::default(),
+            transcript,
+            _poll: poll,
             _subscriptions: subscriptions,
         };
         screen.reload_list(cx);
@@ -257,6 +283,7 @@ impl HighlightsScreen {
             }
             _ => {}
         }
+        self.show_transcript(window, cx);
         cx.notify();
     }
 
@@ -337,6 +364,7 @@ impl HighlightsScreen {
     fn relabel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let bardo = self.bardo.read(cx);
         let placeholder = tr(bardo, Text::SourceLinkPlaceholder);
+        let search = tr(bardo, Text::ReadingSearch);
         let mut channels = vec![ChannelChoice {
             value: None,
             title: tr(bardo, Text::SourceChannelNone),
@@ -352,6 +380,7 @@ impl HighlightsScreen {
                 input.set_placeholder(placeholder.clone(), window, cx)
             });
         }
+        self.transcript.relabel(search, window, cx);
         if channels != self.channels {
             let items = SearchableVec::new(channels.clone());
             let chosen = self.form.channel;
@@ -381,6 +410,7 @@ impl HighlightsScreen {
     }
 
     fn start_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.tab = SourceTab::Details;
         let form = self.bardo.read(cx).new_source_video();
         self.open_form(form, window, cx);
         cx.notify();
@@ -390,6 +420,7 @@ impl HighlightsScreen {
     /// longer lands here.
     fn open_form(&mut self, form: SourceVideoForm, window: &mut Window, cx: &mut Context<Self>) {
         self.fill(form, window, cx);
+        self.show_transcript(window, cx);
         self.lookups.retain(|lookup| lookup.source.is_some());
         self.answered = None;
         self.error = None;
@@ -660,6 +691,9 @@ impl HighlightsScreen {
                         self.show_form(window, cx);
                     }
                 }
+                // The player has the file it was opened with.
+                self.close_player(window, cx);
+                self.show_transcript(window, cx);
             }
             Err(SourceVideoError::AnotherFile) => self.another = Some(file),
             Err(error) => self.fail(error),
@@ -722,6 +756,7 @@ impl HighlightsScreen {
                     Ok(form) => self.fill(form, window, cx),
                     Err(error) => tracing::warn!("a saved source was not read: {error}"),
                 }
+                self.show_transcript(window, cx);
                 self.notice = Some(Notice::Done(if new {
                     Text::SourceAdded
                 } else {
@@ -795,12 +830,34 @@ impl HighlightsScreen {
                         .into_any_element()
                 });
                 let (tone, state) = if missing {
-                    (Tone::Warning, Text::SourceStateMissing)
+                    (Tone::Warning, tr(bardo, Text::SourceStateMissing))
                 } else {
-                    (Tone::Neutral, Text::SourceStateNotRead)
+                    match row.reading {
+                        SourceReadingState::NotRead => {
+                            (Tone::Neutral, tr(bardo, Text::SourceStateNotRead))
+                        }
+                        SourceReadingState::Reading(progress) => (
+                            Tone::Info,
+                            bardo
+                                .text_with(
+                                    Text::ReadingStateReading,
+                                    &[("percent", &format!("{}%", progress.percent()))],
+                                )
+                                .into(),
+                        ),
+                        SourceReadingState::Stopping => {
+                            (Tone::Neutral, tr(bardo, Text::ReadingStateStopping))
+                        }
+                        SourceReadingState::Partly => {
+                            (Tone::Neutral, tr(bardo, Text::ReadingStatePartly))
+                        }
+                        SourceReadingState::Read => {
+                            (Tone::Success, tr(bardo, Text::ReadingStateRead))
+                        }
+                    }
                 };
                 tile.attention = missing;
-                tile.status = Some(kit::chip(tone, tr(bardo, state), cx).into_any_element());
+                tile.status = Some(kit::chip(tone, state, cx).into_any_element());
                 tile
             })
             .collect();
@@ -1212,8 +1269,23 @@ impl HighlightsScreen {
 impl Render for HighlightsScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.check_files(cx);
+        // A lit control shows on the tab that holds it.
+        if let Some(TourAnchor::Control(control)) = self.bardo.read(cx).lit_anchor()
+            && let Some(tab) = SourceTab::holding(control)
+        {
+            self.pick_tab(tab, window, cx);
+        }
         let collection = self.collection(cx);
-        let form = self.form(window, cx);
+        let tabs = self.source_tabs(cx);
+        let mut inspector = if tabs.is_some() && self.tab == SourceTab::Transcript {
+            self.transcript_inspector(window, cx)
+        } else {
+            match self.form(window, cx) {
+                Some((form, bar)) => Inspector::of_form(form, Vec::new(), Some(bar)),
+                None => Inspector::new(Vec::new()),
+            }
+        };
+        inspector.title = tabs;
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Highlights, cx);
         header.help.explain(
@@ -1231,10 +1303,6 @@ impl Render for HighlightsScreen {
         );
         let mut parts = ScreenParts::new(header);
         parts.collection = Some(collection);
-        let mut inspector = match form {
-            Some((form, bar)) => Inspector::of_form(form, Vec::new(), Some(bar)),
-            None => Inspector::new(Vec::new()),
-        };
         inspector.scroll = Some(self.form_scroll.clone());
         parts.inspector = Some(inspector);
         parts.scroll = Some(self.form_scroll.clone());

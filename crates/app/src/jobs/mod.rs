@@ -4,7 +4,7 @@
 mod countdown;
 mod kept;
 mod queue;
-mod work;
+pub(crate) mod work;
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -90,6 +90,7 @@ pub(crate) struct BuiltInHandlers {
     pub(crate) media_review: crate::media_review::MediaReviewHandler,
     pub(crate) motion_guides: crate::motion_guides::MotionGuideHandler,
     pub(crate) scene_guides: crate::scene_guides::SceneGuideHandler,
+    pub(crate) readings: crate::readings::ReadingHandler,
 }
 
 /// The handler of every job kind Bardo ships.
@@ -146,6 +147,7 @@ pub(crate) fn built_in_handlers(
         media_review,
         motion_guides,
         scene_guides,
+        readings,
     } = built_in;
     let themes = Arc::new(themes);
     let mut handlers: HashMap<JobKind, Arc<dyn JobHandler>> = HashMap::new();
@@ -211,6 +213,7 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::MediaReview, Arc::new(media_review));
     handlers.insert(JobKind::MotionGuide, Arc::new(motion_guides));
     handlers.insert(JobKind::SceneGuide, Arc::new(scene_guides));
+    handlers.insert(JobKind::SourceReading, Arc::new(readings));
     handlers
 }
 
@@ -722,12 +725,14 @@ impl Bardo {
         // pay for is checked against the provider's budget alone. Nor do
         // a learned style's analyses; nor a product's ad angles (Claude's
         // proposal, when the job has yet to save one, and the ranking of
-        // what waits for it); nor a product's concept image (#280).
+        // what waits for it); nor the reading of a source video (#706);
+        // nor a product's concept image (#280).
         let project = job.origin().project;
         if let Some(calls) = self
             .sheet_calls_left(job)
             .or_else(|| self.learning_calls_left(job))
             .or_else(|| self.ad_angle_calls_left(job))
+            .or_else(|| self.reading_calls_left(job))
         {
             return Some((PaidAgainst::Budget(project), calls));
         }
@@ -3143,6 +3148,7 @@ mod tests {
             styles: Arc::clone(db) as _,
             reference_videos: Arc::clone(db) as _,
             source_videos: Arc::clone(db) as _,
+            readings: Arc::clone(db) as _,
             dossiers: Arc::clone(db) as _,
             provider_files: Arc::clone(db) as _,
             help: Arc::clone(db) as _,

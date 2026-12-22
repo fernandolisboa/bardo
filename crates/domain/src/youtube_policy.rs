@@ -84,7 +84,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 24: the policy says that the link the user pastes for a source
 /// video goes to its own network, YouTube, TikTok, X or Vimeo, which
 /// answers with the title and the author (#705).
-pub const PRIVACY_POLICY_VERSION: u32 = 24;
+/// Version 25: the policy says that reading a source video sends the sound
+/// of the part chosen, and nothing of its picture, to the transcription
+/// provider the user picked (#706).
+pub const PRIVACY_POLICY_VERSION: u32 = 25;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

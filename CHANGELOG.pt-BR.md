@@ -38,6 +38,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   você digita nunca é substituído. Um pacote de projeto leva os vídeos
   de origem com os créditos e sem os arquivos. Encontrar os cortes vem a seguir. A
   política de privacidade diz o que um link colado envia.
+- **Ler um vídeo de origem** (#706): um vídeo de origem tem a aba
+  Transcrição. Ler o vídeo escreve o que é dito e quem diz, anota risadas
+  e aplausos e encontra onde a câmera corta. Você vê quanto som é
+  enviado, para quem e quanto custa antes de qualquer coisa sair do
+  computador, e a imagem nunca sai. Um vídeo longo vai em partes,
+  guardadas assim que são respondidas: parar, uma resposta perdida ou ler
+  mais depois só paga o que falta, e o mesmo arquivo nunca é pago duas
+  vezes. Busque na transcrição inteira, clique em qualquer palavra para
+  reproduzir a partir dela, dê nome às pessoas e junte duas que são a
+  mesma. A leitura usa o provedor escolhido em Transcrição; o Google diz
+  quem fala e não diz os sons. A política de privacidade diz o que é
+  enviado.
 
 ### Backup
 

@@ -14,6 +14,7 @@ jiff.workspace = true
 # The online backup API copies the database while it is in use (#143).
 rusqlite = { workspace = true, features = ["backup"] }
 serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 toml.workspace = true

@@ -271,6 +271,8 @@ pub mod refs {
     pub const HIGHLIGHTS_RANGE: GuideRef = at("highlights", "range");
     pub const HIGHLIGHTS_CHANNEL: GuideRef = at("highlights", "channel");
     pub const HIGHLIGHTS_LINK: GuideRef = at("highlights", "link");
+    pub const HIGHLIGHTS_READING: GuideRef = at("highlights", "reading");
+    pub const HIGHLIGHTS_SPEAKERS: GuideRef = at("highlights", "speakers");
     pub const WORLD_CHARACTERS: GuideRef = at("world", "characters");
     pub const WORLD_APPEARANCE: GuideRef = at("world", "appearance");
     pub const WORLD_PICTURES: GuideRef = at("world", "pictures");
@@ -393,12 +395,14 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 210] = [
+    pub const ALL: [GuideRef; 212] = [
         HIGHLIGHTS_SOURCES,
         HIGHLIGHTS_FILE,
         HIGHLIGHTS_RANGE,
         HIGHLIGHTS_CHANNEL,
         HIGHLIGHTS_LINK,
+        HIGHLIGHTS_READING,
+        HIGHLIGHTS_SPEAKERS,
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,

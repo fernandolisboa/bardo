@@ -77,6 +77,9 @@ pub(crate) enum Work {
     /// The media review of the video's candidates (#441): one run at a
     /// time, so no thumbnail is paid for twice.
     MediaReview(String),
+    /// The reading of a file, by its fingerprint (#706): two sources of
+    /// one file would pay for the same words twice.
+    Reading(String),
 }
 
 /// The fields the payloads of these jobs name what they work on with.
@@ -106,6 +109,9 @@ struct WorksOn {
     /// The loose audience ad angles are written for (#692).
     #[serde(default)]
     audience: Option<String>,
+    /// The file a reading is of.
+    #[serde(default)]
+    fingerprint: Option<String>,
 }
 
 impl Work {
@@ -139,6 +145,7 @@ impl Work {
                 | JobKind::DossierResearch
                 | JobKind::DossierCheck
                 | JobKind::MediaReview
+                | JobKind::SourceReading
         ) {
             return None;
         }
@@ -185,6 +192,7 @@ impl Work {
             JobKind::HelpQuestion => Self::Help,
             JobKind::DossierResearch => Self::Dossier(on.project?),
             JobKind::MediaReview => Self::MediaReview(on.project?),
+            JobKind::SourceReading => Self::Reading(on.fingerprint?),
             _ => return None,
         })
     }
