@@ -153,6 +153,7 @@ fn samples(audio: &Path) -> Result<Vec<i16>> {
 
 pub fn run(ask: &Ask) -> Result<()> {
     let narration: Narration = serde_json::from_str(&fs::read_to_string(ask.narration)?)?;
+    ensure!(!narration.lines.is_empty(), "the narration has no lines");
     let mouths: Vec<Mouth> =
         serde_json::from_str(&fs::read_to_string(ask.mouths.join("mouths.json"))?)?;
     let levels = talk::loudness(&samples(ask.audio)?, RATE);
@@ -183,6 +184,15 @@ pub fn run(ask: &Ask) -> Result<()> {
                 .mouths
                 .join(format!("mouth-{}-{}.png", line.pose, shape.id()));
             let patch = image::open(file)?.to_rgba8();
+            let fits = patch.dimensions() == (found.mouth.width, found.mouth.height)
+                && found.mouth.x + found.mouth.width <= pose.width()
+                && found.mouth.y + found.mouth.height <= pose.height();
+            ensure!(
+                fits,
+                "the {} mouth of {} is not the size mouths.json says",
+                shape.id(),
+                line.pose
+            );
             let mut open = pose.clone();
             mouth::lay(&mut open, &patch, found.mouth);
             figures.insert((line.pose.clone(), shape), figure(&open));

@@ -442,6 +442,10 @@ pub fn run(plan: &Path, paid: &Path, out: &Path) -> Result<()> {
         paid.spent_before_usd + paid.budget_usd <= TOTAL_USD + 1e-9,
         "this run's budget would take the spike past US$ {TOTAL_USD}"
     );
+    ensure!(
+        !plan.poses.is_empty() && plan.mouths.len() >= 3,
+        "the plan needs a pose and three mouths"
+    );
     let stages = paid
         .stages
         .iter()

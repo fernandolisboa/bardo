@@ -12,12 +12,12 @@ Five characters were drawn in three of ADR-0032's visual styles: a history teach
 | --- | --- |
 | Verdict | **Pass.** All five characters keep their face, proportions and clothes across the six poses, in all three styles |
 | How to draw a sheet | **One request per pose, with the first pose as reference**, on Nano Banana 3 with a transparent ground. Every pose comes back at the same size and in the same place (within 3 pixels of 1,152), so poses swap in place with no alignment |
-| One request for the whole sheet | Also holds the character, and costs half as much, but the model does not keep to what each pose says (mouths open, heads turned away), and only Nano Banana 3 kept to the grid: the two other models drew seven and eight figures where six were asked. Kept as nothing more than a cheaper preview |
-| Smallest set that reads as a talking character | **Four poses** (at rest, explaining, pointing, thinking) with **two open mouths** (a little open, wide open) on the three the character speaks in: 10 pictures. The set tested here, six poses and three mouths, is 15 |
+| One request for the whole sheet | Also holds the character, and costs half as much, but the model does not keep to what each pose says (mouths open, heads turned away). Nano Banana 3 kept to the grid in 5 of 5; of the three sheets the two other models drew, two have seven and eight figures where six were asked. Not used |
+| Smallest set that reads as a talking character | **Four poses** (at rest, explaining, pointing, thinking) with **two open mouths** (a little open, wide open) on the three the character speaks in: 10 pictures. Six poses with three mouths on three of them is 15 |
 | Mouth shapes | A mouth is an **edit of a finished pose** ("this exact picture, except for the mouth"). The edit redraws the whole picture by a little, so Bardo keeps only the mouth's rectangle as a patch and lays it over the pose: nothing else moves |
 | Cutting out | **Not needed on Nano Banana 3**: it answers with a real alpha channel, clean on hair, fur and fingers. On the models that cannot, the cut-out on the computer (#300's model) cut 12 of 12 poses drawn on a plain ground cleanly, with a faint light rim on curls |
 | Driving the mouth | **Word timings choose when and which shape, loudness only tempers it.** Loudness alone opens the mouth on time but keeps it open through whole phrases and cannot round the lips; it is the fallback for a narration with no word timings |
-| Cost of a sheet | **About US$ 0.43** for the smallest set and **US$ 0.64** for the set tested (1K pictures, Nano Banana 3). Redoing one pose is **US$ 0.05**, plus US$ 0.04 for each of its mouths |
+| Cost of a sheet | **About US$ 0.43** for the smallest set and **US$ 0.64** for six poses with three mouths on three (1K pictures, Nano Banana 3). Redoing one pose is **US$ 0.05**, plus US$ 0.04 for each of its mouths. Counted from the tokens Google reported at its list prices, not read from a bill |
 | What was judged how | Consistency, edges and seams were judged on the pictures and on frames of the clips, by one viewer. How the mouth reads in motion is judged by eye on the sample clips: the spike's numbers describe the motion, they do not grade it |
 
 ## What was built
@@ -28,7 +28,7 @@ No app code. `spikes/pose-probe/` is a standalone crate with its own workspace a
 | --- | --- |
 | `plan.toml` | The characters, styles, poses and mouth shapes, and how every pose is framed |
 | `src/draw.rs`, `src/google.rs` | The paid part: draws the plan's stages through Google's Interactions API inside a budget, and writes a ledger of every request with the usage Google reported and its cost at list prices |
-| `paid-run.toml`, `.github/workflows/pose-spike.yml` | One paid run. The workflow spends only when a push changes that file, never twice for the same run number (it looks for the run's artifact first), never past the run's budget; the probe refuses a budget that would take the spike past US$ 10 in all |
+| `paid-run.toml`, `.github/workflows/pose-spike.yml` | One paid run. While the spike ran, a job of the workflow drew a run when a push changed that file, once per run number and never past the run's budget. That job was removed when the spike ended (it is in the file's history): the workflow now only builds and tests the probe, and the last run in `paid-run.toml` draws nothing |
 | `src/mouth.rs` | Finds the mouth in an edit (the region where it differs most from the pose) and cuts it as a patch laid over the pose with a soft edge |
 | `src/sheet.rs` | Cuts a transparent whole sheet into its figures (the islands of its alpha) |
 | `src/talk.rs` | Which mouth shape shows at a moment: from word timings, from loudness, or from both |
@@ -37,7 +37,7 @@ No app code. `spikes/pose-probe/` is a standalone crate with its own workspace a
 | `tools/cutout.py` | The cut-out on the computer, for pictures with a plain ground |
 | `tools/figures.py` | The pictures below |
 
-Run it, from `spikes/pose-probe` and with the paid run's artifact unpacked in `out`:
+Run it, from `spikes/pose-probe`, with the pictures of a paid run in `out` (they are not in the repository; the figures and clips below are what was made of them):
 
 ```
 cargo run --release -- mouths --poses out/nb3/teacher --out work/mouths/teacher
@@ -56,9 +56,9 @@ Prices and features were read on 2026-12-22 from Google's [pricing](https://ai.g
 | Nano Banana 2 (`gemini-3.1-flash-image`) | The default | US$ 0.067 | No |
 | Nano Banana Pro (`gemini-3-pro-image`) | Offered | US$ 0.134 | No |
 
-Google's pages describe the transparent ground only on the Interactions API (`POST /v1beta/interactions`), which is the request the probe sends. Bardo's adapter speaks `generateContent` (`crates/ai/src/gemini.rs`), so a sheet drawn by Bardo is a new request shape in that adapter. Nano Banana 3 thinks before it draws, billed as text output: 0.6 to 2.9 thousand tokens a request here, which puts a 1K picture at US$ 0.040 to 0.053 instead of the US$ 0.034 of the picture alone.
+Google's pages describe the transparent ground only on the Interactions API (`POST /v1beta/interactions`), which is the request the probe sends. Bardo's adapter speaks `generateContent` (`crates/ai/src/gemini.rs`), so a sheet drawn by Bardo is a new request shape in that adapter. Nano Banana 3 thinks before it draws, billed as text output: 0.6 to 2.9 thousand tokens a request here, which puts a 1K picture at US$ 0.038 to 0.053 instead of the US$ 0.034 of the picture alone.
 
-Google's content filter refused three harmless requests of 95 (`400`, `prohibited_content`), each time a prompt it took on the next try. The probe sends a refused request again; a refusal is not billed.
+Google's content filter refused three harmless requests of 95 (`400`, `prohibited_content`; counted in the runs' logs, since the ledgers keep only a request's last try), each time a prompt it took on the next try. The probe sends a refused request again; a refusal is not billed.
 
 ## Does the sheet hold the character
 
@@ -77,7 +77,7 @@ The first pose (at rest) is drawn from the style, the description and the framin
 - **What each pose says:** followed, down to "mouth closed" in every pose, which the mouth edits need.
 - **What drifts:** the fox's tail is on the other side in the pose drawn again; the storybook character's brush texture differs a little from pose to pose, as a painted style would.
 
-Nano Banana 2, Bardo's default, was asked the same for two characters on a plain gray ground. It also holds the character in 12 of 12 and keeps size and place within 1 pixel, but it does not keep to "mouth closed" (2 of 12 open), and its figures are smaller in the frame.
+Nano Banana 2, Bardo's default, was asked the same for two characters on a plain gray ground. It also holds the character in 12 of 12 and keeps size and place within 1 pixel, but it does not keep to "mouth closed" (2 of 12 open), one of its figures points with the other arm, and its figures are smaller in the frame.
 
 ### One request for the whole sheet
 
@@ -88,7 +88,7 @@ One 4K picture, the six poses in a grid of three by two:
 
 On Nano Banana 3 the grid came out as asked in 5 of 5, every figure cut out of the sheet by its alpha alone (`pose-probe sheet`), each about 1,350 pixels tall. The character holds within a sheet. But the poses are looser: mouths are open where the pose said closed, and heads turn to a profile when pointing, which leaves no room to lay a mouth patch drawn for a face seen from the front. And every figure sits where the model put it, so poses do not swap in place without aligning them.
 
-The two other models did not keep to the grid (top: Nano Banana 2 drew seven figures of two sizes; Nano Banana Pro drew the fox's six whole; bottom: Pro drew the sailor eight times):
+The two other models drew three sheets between them (a fourth was refused, see *What was spent*), too few to rank them. Top: Nano Banana 2 drew seven figures of two sizes; Nano Banana Pro drew the fox's six in the grid, but whole and pointing with the other arm. Bottom: Pro drew the sailor eight times:
 
 ![Whole sheets on the other two models](pose-sheets/sheets-other-models.jpg)
 
@@ -102,7 +102,9 @@ A mouth shape is an edit of a finished pose: "this exact picture again, unchange
 
 All 23 came back as the same character with the mouth asked for, in the picture's style. None came back identical elsewhere: every edit redraws the whole picture by a little (a mean difference of 0.5 to 1.3 of 255 outside the mouth), and the wide mouth usually raises the eyebrows too. Swapping whole pictures would make the character shimmer with every syllable.
 
-So `src/mouth.rs` keeps only the mouth: it takes the difference between the edit and the pose, blurs it, starts at its strongest point and grows over what changed with it. That found the mouth in 23 of 23 (rectangles of 80 to 200 pixels a side). The patch is laid over the pose with an 8-pixel soft edge; no seam shows in the clips' frames, on a beard, on fur or on the painted style.
+So `src/mouth.rs` keeps only the mouth: it takes the difference between the edit and the pose, blurs it, starts at its strongest point and grows over what changed with it. That found the mouth in 23 of 23 (rectangles of 75 to 200 pixels a side). The patch is laid over the pose with an 8-pixel soft edge; no seam shows in the clips' frames, on a beard, on fur or on the painted style.
+
+What this rests on: every character has its mouths on the pose at rest, and only the teacher and the scientist have them on two more poses (a little open and wide open on the explaining and pointing ones, eight edits). No mouth was tried on a head turned well away from the viewer.
 
 One request for a strip of four heads with four mouths also works and costs US$ 0.06 instead of US$ 0.13, but the heads come at another size and place than the pose, so each mouth would have to be aligned to it. Not followed.
 
@@ -114,7 +116,7 @@ Two things on Google's page were not tried and may make the patch step simpler: 
 
 Nano Banana 3's transparent pictures need no cut-out: the alpha is clean around curls, fur and fingers, and empty where the ground was (the pictures above are those, laid on a plain color).
 
-For the models with no transparent ground, the 12 poses Nano Banana 2 drew on a plain gray ground were cut on the computer with BiRefNet lite, the model #300 builds on (here the ready-made 1024 × 1024 export, 8 s a picture on the container's four cores; the app's own export is 768 × 768). All 12 are fit to use. Enlarged, a faint rim of the gray ground stays on the curls and around the fingers:
+For the models with no transparent ground, the 12 poses Nano Banana 2 drew on a plain gray ground were cut on the computer with BiRefNet lite, the model #300 builds on (here the ready-made 1024 × 1024 export, 8 s a picture on four cores of a 2.1 GHz Xeon; the app's own export is 768 × 768). All 12 are fit to use. Enlarged, a faint rim of the gray ground stays on the curls and around the fingers:
 
 ![The teacher's poses from Nano Banana 2, cut out on the computer](pose-sheets/cutout-teacher.jpg)
 ![Enlarged: curls and a hand](pose-sheets/cutout-zoom.jpg)
@@ -139,7 +141,7 @@ On the teacher's 15.5-second narration:
 | Both | 3 | 4.7 | 20 % | 3 % | 11 % |
 | Both | 2 | 3.4 | 20 % | 3 % | 0 % |
 
-Loudness alone is not enough for the look wanted: the mouth stays open through a phrase (closed for 3 % of the spoken time, wide open for nearly half the clip) and it cannot tell an `o` from an `a`. It does follow the voice with no word timings at all, so it is the fallback for a narration that has none. With word timings the rounded shape shows for 4 to 12 % of a clip: it is the first shape to leave out. With one open shape the mouth only opens and closes, 3.4 times a second.
+Loudness alone is not enough for the look wanted: the mouth stays open through a phrase (closed for 3 % of the spoken time, wide open for nearly half the clip) and it cannot tell an `o` from an `a`. It does follow the voice with no word timings at all, so it is the fallback for a narration that has none. With word timings the rounded shape shows for 4 to 12 % of a clip: it is the first shape to leave out. (A pose with no patch of the shape asked for shows the little-open one, and the table counts what was shown: the teacher has the rounded mouth on the pose at rest only.) With one open shape the mouth only opens and closes, 3.4 times a second.
 
 The clips, one per character, and the four drives side by side:
 
@@ -151,7 +153,7 @@ The narration is a stand-in spoken by `espeak-ng`, so nothing was paid for it. E
 
 ## What a sheet costs
 
-Measured on Nano Banana 3 at 1K (864 × 1,152 for a 3:4 pose), thinking included:
+Counted on Nano Banana 3 at 1K (864 × 1,152 for a 3:4 pose), thinking included, from the tokens each answer reported at the list prices. These are not amounts read from a bill:
 
 | Request | Cost | Time |
 | --- | --- | --- |
@@ -163,7 +165,7 @@ Measured on Nano Banana 3 at 1K (864 × 1,152 for a 3:4 pose), thinking included
 | Sheet | Pictures | Cost |
 | --- | --- | --- |
 | Smallest: 4 poses, 2 mouths on each of 3 | 10 | US$ 0.43 |
-| As tested: 6 poses, 3 mouths on each of 3 | 15 | US$ 0.64 |
+| 6 poses, 3 mouths on each of 3 | 15 | US$ 0.64 |
 | Every pose speaks: 6 poses, 3 mouths on each | 24 | US$ 1.02 |
 
 Redoing one pose is US$ 0.05, and its mouths must be drawn again with it (US$ 0.04 each), since a mouth is a patch of that exact picture. On Nano Banana 2 a pose is US$ 0.069 and the sheet needs the cut-out; on Nano Banana Pro a picture is US$ 0.134.
@@ -184,7 +186,7 @@ Open for #482's spec: whether the review shows the sheet before the mouths are p
 
 ## What was spent
 
-Google's image models, counted from the usage each answer reported at the list prices of 2026-12-22 (every request and its cost are in the runs' ledgers, kept in the workflow's artifacts):
+Google's image models, counted from the usage each answer reported at the list prices of 2026-12-22 (every request, its prompt, the usage reported and its cost are in the runs' ledgers, in [`pose-sheets/ledgers/`](pose-sheets/ledgers/)):
 
 | Run | What | Pictures | Cost |
 | --- | --- | --- | --- |
@@ -194,4 +196,6 @@ Google's image models, counted from the usage each answer reported at the list p
 | 5 | Poses, whole sheets, mouths, strips, redone poses; two characters on Nano Banana 2; two whole sheets on Pro | 83 | US$ 4.96 |
 | | | **91** | **US$ 5.41** |
 
-Run 2 failed before sending anything. The last request of run 5 (a whole sheet on Nano Banana 2) was refused with `429`: the project was "temporarily rate-limited to prevent exceeding its monthly spending cap". The cap set on the project was close to the spike's allowance of US$ 10, so either Google holds requests back before the cap is reached or the project had other spending that month. The spike's own count is the table above; what Google billed is on the project's billing page. No further run was made: the last paid run in the repository draws nothing, so starting the workflow by hand spends nothing.
+Run 2 failed before sending anything. The last request of run 5 (a whole sheet on Nano Banana 2) was refused with `429`: the project was "temporarily rate-limited to prevent exceeding its monthly spending cap". The cap set on the project was close to the spike's allowance of US$ 10, so either Google holds requests back before the cap is reached or the project had other spending that month. The spike's own count is the table above; what Google billed is on the project's billing page. That refusal is the only sign from the billing side, and it may mean the bill is higher than this count. No further run was made, and the workflow's paid job was removed.
+
+The probe's own limits, for whoever reuses it: a request that times out is sent again and counted once, and an answer that arrives but cannot be read is counted as free; neither happened in these runs.

@@ -1,32 +1,23 @@
 name: Pose spike
 
-# Issue #481: draws pose sheets of the plan's characters with Google's image
-# models, which cost money. The `Draw` job spends only when a push changes
-# `spikes/pose-probe/paid-run.toml` (or by hand), never twice for the same
-# `run` number, and never past the budget that file states; the probe itself
-# refuses a budget that would take the spike past its whole allowance. The
-# `Build` job costs nothing and runs when the spike changes.
+# Issue #481: builds and tests pose-probe when the spike changes. Costs
+# nothing. While the spike ran, a second job drew the plan's characters with
+# Google's paid image models when a push changed
+# `spikes/pose-probe/paid-run.toml`; it was removed when the spike ended, so
+# nothing here can spend (docs/spikes/pose-sheets.md, *What was spent*).
 
 on:
-  workflow_dispatch:
-  push:
-    branches:
-      - "claude/**"
-    paths:
-      - spikes/pose-probe/paid-run.toml
   pull_request:
     paths:
       - spikes/pose-probe/**
       - .github/workflows/pose-spike.yml
 
-# A paid run is never cancelled half way by the next push.
 concurrency:
-  group: pose-spike-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: pose-spike-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
-  actions: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -34,7 +25,6 @@ env:
 jobs:
   build:
     name: Build
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -51,60 +41,3 @@ jobs:
           cargo fmt --check
           cargo clippy --release --all-targets --locked -- -D warnings
           cargo test --release --locked
-
-  draw:
-    name: Draw (paid)
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Decide whether this run may spend
-        id: gate
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before }}
-        run: |
-          run=$(sed -n 's/^run *= *\([0-9][0-9]*\).*/\1/p' spikes/pose-probe/paid-run.toml)
-          [ -n "$run" ] || { echo "paid-run.toml names no run"; exit 1; }
-          echo "run=$run" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            case "$BEFORE" in ""|0000000*) BEFORE=$(git rev-parse HEAD~1) ;; esac
-            if ! git diff --name-only "$BEFORE" HEAD | grep -qx spikes/pose-probe/paid-run.toml; then
-              echo "This push did not change paid-run.toml: nothing is drawn."
-              echo "spend=no" >> "$GITHUB_OUTPUT"; exit 0
-            fi
-          fi
-          drawn=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=pose-run-$run" --jq .total_count)
-          if [ "$drawn" != 0 ]; then
-            echo "Run $run was drawn before (its artifact exists): nothing is drawn."
-            echo "spend=no" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          echo "spend=yes" >> "$GITHUB_OUTPUT"
-      - uses: dtolnay/rust-toolchain@stable
-        if: steps.gate.outputs.spend == 'yes'
-      - uses: Swatinem/rust-cache@v2
-        if: steps.gate.outputs.spend == 'yes'
-        with:
-          workspaces: spikes/pose-probe
-      - name: Build pose-probe
-        if: steps.gate.outputs.spend == 'yes'
-        working-directory: spikes/pose-probe
-        run: cargo build --release --locked
-      - name: Draw
-        if: steps.gate.outputs.spend == 'yes'
-        working-directory: spikes/pose-probe
-        env:
-          SPIKE_GEMINI_API_KEY: ${{ secrets.SPIKE_GEMINI_API_KEY }}
-        run: target/release/pose-probe draw --out out
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.gate.outputs.spend == 'yes'
-        with:
-          name: pose-run-${{ steps.gate.outputs.run }}
-          path: spikes/pose-probe/out
-          retention-days: 30
