@@ -49,6 +49,8 @@ const SHOT_MARK: &str = "│";
 const OVERDRAW: f32 = 400.;
 /// The widest a person's name field is.
 const NAME_WIDTH: f32 = 240.;
+/// How much of the accent lies under the words marked.
+const MARKED: f32 = 0.3;
 /// How wide the time a person speaks is.
 const TALK_WIDTH: f32 = 52.;
 /// The player's picture, at its two sizes: how high, and the most it is
@@ -1497,7 +1499,19 @@ impl HighlightsScreen {
         });
         let playing = self.is_playing().then_some(tab.heard).flatten();
         let mut styled = Vec::new();
+        let mut ended = None;
         let mut words = Vec::new();
+        // Clear of the word heard, which is the accent whole, and of what
+        // the search found, in every theme.
+        let marked = HighlightStyle {
+            background_color: Some(tokens.accent.opacity(MARKED)),
+            underline: Some(UnderlineStyle {
+                thickness: kit::fixed(1.),
+                color: Some(tokens.accent),
+                wavy: false,
+            }),
+            ..HighlightStyle::default()
+        };
         for (at, piece) in &pieces {
             let style = match piece {
                 Piece::Word(word) => {
@@ -1533,10 +1547,7 @@ impl HighlightsScreen {
                             }
                         })
                     } else if tab.mark.is_some_and(|mark| mark.holds(*word)) {
-                        Some(HighlightStyle {
-                            background_color: Some(cx.theme().selection),
-                            ..HighlightStyle::default()
-                        })
+                        Some(marked)
                     } else {
                         None
                     }
@@ -1545,6 +1556,16 @@ impl HighlightsScreen {
                     color: Some(muted),
                     ..HighlightStyle::default()
                 }),
+            };
+            // What is marked runs on over the spaces between its words.
+            if let (Some(before), Piece::Word(word)) = (ended, piece)
+                && tab.mark.is_some_and(|mark| mark.holds(*word))
+            {
+                styled.push((before..at.start, marked));
+            }
+            ended = match piece {
+                Piece::Word(word) if tab.mark.is_some_and(|mark| mark.holds(*word)) => Some(at.end),
+                _ => None,
             };
             styled.extend(style.map(|style| (at.clone(), style)));
         }

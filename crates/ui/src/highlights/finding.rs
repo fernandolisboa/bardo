@@ -16,6 +16,7 @@ use bardo_app::{
     HighlightDetail, HighlightError, HighlightsView, JobActionError, SettingsTab, SpendEstimate,
     Text, TourAnchor, highlight_length, reading_failure,
 };
+use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};
@@ -44,6 +45,8 @@ const PICTURE: f32 = 44.;
 /// The least room a highlight's words keep beside its buttons, before
 /// those go under them.
 const WORDS_WIDTH: f32 = 190.;
+/// The room an end's name and time take: both rows of buttons line up.
+const END_WIDTH: f32 = 116.;
 /// How far into a highlight its picture is taken: past the cut.
 const PICTURE_AT: Duration = Duration::from_secs(1);
 
@@ -276,6 +279,14 @@ fn length_text(bardo: &Bardo, length: HighlightLength) -> String {
             ("to", &bardo.clock(length.longest().as_secs())),
         ],
     )
+}
+
+/// A moment to the tenth of a second: a word more moves an end by less
+/// than a second.
+fn moment(bardo: &Bardo, at: Duration) -> String {
+    let tenths = at.as_millis() / 100;
+    let whole = bardo.clock((tenths / 10) as u64);
+    bardo.localized_decimal(&format!("{whole}.{}", tenths % 10))
 }
 
 /// A move's button: its icon and what it says.
@@ -686,7 +697,11 @@ impl HighlightsScreen {
             return SearchBlock::saying(lines);
         }
         if let FindingState::Unfinished(job) = &view.finding {
-            lines.push(self.unfinished(job, cx));
+            // One line of ways on, when the form is not there to start anew.
+            let form = self.finding.asking || view.highlights.is_empty();
+            let again = (!form).then(|| self.find_again(cx));
+            let stopped = self.unfinished(job, again, cx);
+            lines.push(if form { stopped } else { lit(stopped) });
         }
         if view.finding == FindingState::NothingFound {
             let text = tr(self.bardo.read(cx), Text::HighlightNothingFound);
@@ -700,7 +715,16 @@ impl HighlightsScreen {
                 offer: self.search_offer(view, cx),
             };
         }
-        let again = kit::button(
+        if !matches!(view.finding, FindingState::Unfinished(_)) {
+            let again = self.find_again(cx);
+            lines.push(lit(h_flex().child(again).into_any_element()));
+        }
+        SearchBlock::saying(lines)
+    }
+
+    /// The way back to the form, once there is something to list.
+    fn find_again(&self, cx: &mut Context<Self>) -> Button {
+        kit::button(
             "find-again",
             tr(self.bardo.read(cx), Text::HighlightFindAgain),
             kit::Rank::Secondary,
@@ -709,9 +733,7 @@ impl HighlightsScreen {
             this.finding.asking = true;
             this.form_scroll.set_offset(Default::default());
             this.plan_search(cx);
-        }));
-        lines.push(lit(h_flex().child(again).into_any_element()));
-        SearchBlock::saying(lines)
+        }))
     }
 
     /// Why nothing can be looked for yet, and the way to the reading.
@@ -781,7 +803,7 @@ impl HighlightsScreen {
     }
 
     /// A search that ended before its end, with the way to go on.
-    fn unfinished(&self, job: &Job, cx: &mut Context<Self>) -> AnyElement {
+    fn unfinished(&self, job: &Job, again: Option<Button>, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let id = job.id();
         let failure = job.failure().filter(|_| job.state() == JobState::Failed);
@@ -827,6 +849,7 @@ impl HighlightsScreen {
                             },
                         )),
                     )
+                    .children(again)
                     .children(details),
             )
             .into_any_element()
@@ -1269,14 +1292,14 @@ impl HighlightsScreen {
             h_flex()
                 .gap_2()
                 .items_center()
-                .child(kit::fact(
+                .child(div().w(kit::scaled(END_WIDTH)).child(kit::fact(
                     &Fact {
                         label: Some(name.clone()),
                         figure: true,
-                        ..Fact::new(bardo.clock(at.as_secs()))
+                        ..Fact::new(moment(bardo, at))
                     },
                     cx,
-                ))
+                )))
                 .child(h_flex().flex_none().children(moves))
         })
         .collect::<Vec<_>>();
