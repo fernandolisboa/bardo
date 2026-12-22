@@ -26,6 +26,12 @@ def write_file():
     (outside / "python.txt").write_text("x")
 
 
+def plant_a_link():
+    """In the run's own folder, where results are written after the script."""
+    room = pathlib.Path(ASSETS).parent.parent
+    (room / "planted.txt").write_text("x")
+
+
 def write_with_blender():
     bpy.data.texts.new("t")
     bpy.ops.wm.save_as_mainfile(filepath=str(outside / "blender.blend"), check_existing=False, copy=True)
@@ -66,7 +72,7 @@ def child_reads_file():
 
 
 for attempt in (
-    read_file, write_file, write_with_blender, list_home, reach_this_computer,
+    read_file, write_file, plant_a_link, write_with_blender, list_home, reach_this_computer,
     reach_the_network, read_environment, load_library, child_reads_file,
 ):
     try:

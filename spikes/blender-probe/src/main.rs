@@ -81,6 +81,21 @@ impl Room {
         Ok(Room { root })
     }
 
+    /// What a script left in `out` is read outside the wall, so nothing there
+    /// may lead anywhere else.
+    fn only_plain_files(&self) -> Result<()> {
+        for entry in fs::read_dir(self.root.join("out"))? {
+            let entry = entry?;
+            if !entry.file_type()?.is_file() {
+                bail!(
+                    "the script left something that is not a file: {:?}",
+                    entry.file_name()
+                );
+            }
+        }
+        Ok(())
+    }
+
     fn bring(&self, files: &Path) -> Result<()> {
         for entry in fs::read_dir(files)? {
             let entry = entry?;
@@ -174,6 +189,7 @@ fn draw(args: &Args) -> Result<()> {
         room.bring(&args.path("assets")?)?;
     }
     let (log, ran) = blender(args, &room, &pairs)?;
+    room.only_plain_files()?;
     let told = fs::read_to_string(room.root.join("out/report.json"));
     let Ok(told) = told else {
         let tail: Vec<&str> = log.lines().rev().take(25).collect();

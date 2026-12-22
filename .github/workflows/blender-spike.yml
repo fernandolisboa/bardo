@@ -100,6 +100,17 @@ jobs:
         run: |
           python $P/tools/bench.py times --probe $P/target/release/blender-probe --blender $B --assets assets \
             --out out --engines CYCLES
+      - name: The kit for a computer with a graphics card
+        if: runner.os == 'Windows'
+        run: |
+          mkdir -p kit
+          cp -r $P/target/release/blender-probe.exe $P/tools/check.cmd $P/scenes assets kit/
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: blender-probe-windows-kit
+          path: kit
+          retention-days: 90
       - uses: actions/upload-artifact@v4
         if: always()
         with:

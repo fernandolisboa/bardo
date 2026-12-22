@@ -21,8 +21,13 @@ pub fn open(exe: &Path, words: &[String]) -> Result<String> {
     Ok(log)
 }
 
-/// Only Blender's folder and the system's libraries to read, only `room` to
-/// write, no network, an environment of its own.
+/// The folders of a room a script may write. Never the room itself: what the
+/// probe writes there afterwards, outside the wall, could otherwise be turned
+/// into a link to any file of the user's.
+const OPEN: [&str; 2] = ["out", "tmp"];
+
+/// Blender's folder, the system's libraries and `room` to read, only the
+/// `OPEN` folders to write, no network, an environment of its own.
 #[cfg(not(windows))]
 pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
     let home = exe.parent().context("Blender's folder")?;
@@ -63,11 +68,13 @@ pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
         command.args(["--dev-bind-try", device, device]);
     }
     command.arg("--ro-bind").arg(home).arg(home);
-    command.arg("--bind").arg(room).arg(room);
-    command
-        .arg("--ro-bind")
-        .arg(room.join("in"))
-        .arg(room.join("in"));
+    command.arg("--ro-bind").arg(room).arg(room);
+    for folder in OPEN {
+        command
+            .arg("--bind")
+            .arg(room.join(folder))
+            .arg(room.join(folder));
+    }
     command.args(["--setenv", "PATH", "/usr/bin:/bin", "--setenv", "HOME"]);
     command
         .arg(room.join("tmp"))
@@ -88,6 +95,9 @@ pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
     use std::ffi::OsString;
     use std::io::Read;
 
+    /// FILE_GENERIC_READ | FILE_GENERIC_EXECUTE.
+    const READ: AccessMask = AccessMask(0x0012_00A9);
+
     let profile = AppContainerProfile::ensure(
         "Bardo.BlenderProbe",
         "Bardo Blender probe",
@@ -96,18 +106,16 @@ pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
     let sid = &profile.sid;
     let home = exe.parent().context("Blender's folder")?;
     // Programs installed in Program Files can already be read by every
-    // AppContainer; an unpacked zip has to be opened to this one. Read and
-    // execute: FILE_GENERIC_READ | FILE_GENERIC_EXECUTE.
-    grant_to_package(
-        ResourcePath::Directory(home.to_path_buf()),
-        sid,
-        AccessMask(0x0012_00A9),
-    )?;
-    grant_to_package(
-        ResourcePath::Directory(room.to_path_buf()),
-        sid,
-        AccessMask::GENERIC_ALL,
-    )?;
+    // AppContainer; an unpacked zip has to be opened to this one.
+    grant_to_package(ResourcePath::Directory(home.to_path_buf()), sid, READ)?;
+    grant_to_package(ResourcePath::Directory(room.to_path_buf()), sid, READ)?;
+    for folder in OPEN {
+        grant_to_package(
+            ResourcePath::Directory(room.join(folder)),
+            sid,
+            AccessMask::GENERIC_ALL,
+        )?;
+    }
     // No capability at all: no network, no loopback, no user library.
     let wall = SecurityCapabilitiesBuilder::new(sid).build()?;
     // Blender's own environment, not this program's.
@@ -141,7 +149,7 @@ pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
     let options = LaunchOptions {
         exe: exe.to_path_buf(),
         cmdline: Some(line.join(" ")),
-        cwd: Some(room.to_path_buf()),
+        cwd: Some(room.join("tmp")),
         env: Some(env),
         stdio: StdioConfig::Pipe,
         suspended: false,

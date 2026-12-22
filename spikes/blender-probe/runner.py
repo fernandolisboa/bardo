@@ -55,6 +55,9 @@ def settle(scene, frames, fps):
             cycles.get_devices()
             for one in cycles.devices:
                 one.use = one.type == device
+            if not any(one.use for one in cycles.devices):
+                # Cycles would quietly draw on the processor.
+                raise RuntimeError(f"Blender finds no {device} device from here")
             scene.cycles.device = "GPU"
         scene.cycles.samples = samples
         scene.cycles.use_adaptive_sampling = True
