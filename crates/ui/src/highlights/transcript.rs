@@ -39,10 +39,15 @@ const PEOPLE_SHOWN: usize = 4;
 const SHOT_MARK: &str = "│";
 /// How far past the screen passages are drawn, in pixels.
 const OVERDRAW: f32 = 400.;
+/// The widest a person's name field is.
+const NAME_WIDTH: f32 = 240.;
 /// The player's picture, at its two sizes: how high, and the most it is
 /// wide.
 const SMALL: (f32, f32) = (72., 128.);
 const LARGE: (f32, f32) = (240., 427.);
+/// The most of the window's height the picture takes: the words stay in
+/// sight in a small one.
+const PICTURE_SHARE: f32 = 0.25;
 
 /// The source's two tabs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -627,7 +632,7 @@ impl HighlightsScreen {
         } else {
             inspector.body.push(self.transcript_head(window, cx));
         }
-        inspector.pinned = self.player_bar(cx);
+        inspector.pinned = self.player_bar(window, cx);
         inspector
     }
 
@@ -966,16 +971,15 @@ impl HighlightsScreen {
         let bardo = self.bardo.read(cx);
         let number = person.number;
         let name = called(bardo, number, person.name.as_deref());
-        let mut said = bardo.clock(person.talk.as_secs());
-        if !person.joined.is_empty() {
+        let also = (!person.joined.is_empty()).then(|| {
             let joined: Vec<String> = person
                 .joined
                 .iter()
                 .map(|number| called(bardo, *number, None))
                 .collect();
-            said.push_str(" · ");
-            said.push_str(&bardo.text_with(Text::ReadingAlso, &[("names", &joined.join(", "))]));
-        }
+            let also = bardo.text_with(Text::ReadingAlso, &[("names", &joined.join(", "))]);
+            kit::field_note(also, cx)
+        });
         let screen = cx.entity().downgrade();
         let mut items: Vec<MoreItem> = people
             .iter()
@@ -1019,25 +1023,28 @@ impl HighlightsScreen {
                 items,
             })
         });
-        h_flex()
+        let row = h_flex()
             .gap_2()
             .items_center()
             .child(
                 div()
-                    .w(kit::scaled(200.))
-                    .flex_shrink_1()
+                    .flex_1()
                     .min_w_0()
+                    .max_w(kit::scaled(NAME_WIDTH))
                     .child(kit::input(input)),
             )
             .children(menu)
             .child(
                 div()
-                    .flex_1()
-                    .min_w_0()
+                    .flex_none()
                     .text_caption()
                     .text_color(cx.theme().muted_foreground)
-                    .child(SharedString::from(said)),
-            )
+                    .child(SharedString::from(bardo.clock(person.talk.as_secs()))),
+            );
+        v_flex()
+            .gap_1()
+            .child(row)
+            .children(also)
             .into_any_element()
     }
 
@@ -1102,16 +1109,20 @@ impl HighlightsScreen {
             .map(|(at, _)| at.clone())
             .collect();
         let shot_tip = tr(bardo, Text::ReadingShotMark);
-        let screen = cx.entity().downgrade();
-        let body = InteractiveText::new(
-            ("passage", ix),
-            StyledText::new(line).with_highlights(styled),
-        )
-        .on_click(words, move |word, _, cx| {
-            let at = starts[word];
-            let _ = screen.update(cx, |this, cx| this.play_from(at, cx));
-        })
-        .tooltip(move |at, window, cx| {
+        let body = StyledText::new(line).with_highlights(styled);
+        // A click is told from where it lands, not by `InteractiveText`,
+        // which misses one shorter than a frame: a tap, or a tool's.
+        let layout = body.layout().clone();
+        let play = cx.listener(move |this, event: &ClickEvent, _, cx| {
+            let word = layout
+                .index_for_position(event.position())
+                .ok()
+                .and_then(|at| words.iter().position(|word| word.contains(&at)));
+            if let Some(word) = word {
+                this.play_from(starts[word], cx);
+            }
+        });
+        let body = InteractiveText::new(("passage", ix), body).tooltip(move |at, window, cx| {
             shots
                 .iter()
                 .any(|shot| shot.contains(&at))
@@ -1132,12 +1143,19 @@ impl HighlightsScreen {
             .pb_4()
             .gap_1()
             .child(h_flex().gap_2().items_center().children(who).child(time))
-            .child(div().text_body().cursor_pointer().child(body))
+            .child(
+                div()
+                    .id(("passage-words", ix))
+                    .text_body()
+                    .cursor_pointer()
+                    .on_click(play)
+                    .child(body),
+            )
             .into_any_element()
     }
 
     /// The source's player: its picture, and what plays and stops it.
-    fn player_bar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    fn player_bar(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let source = self.transcript.source?;
         if self.is_missing() {
             return None;
@@ -1149,6 +1167,8 @@ impl HighlightsScreen {
         let player = tab.player.as_ref();
         let facts = &self.pristine.file()?.facts;
         let (height, most) = if tab.large { LARGE } else { SMALL };
+        let room = crate::appearance::measure(window.viewport_size().height);
+        let height = height.min(room * PICTURE_SHARE);
         let width = (height * facts.width as f32 / facts.height.max(1) as f32).min(most);
         // Before it plays, its row's picture stands in.
         let picture = match player.and_then(|player| player.frame.clone()) {
