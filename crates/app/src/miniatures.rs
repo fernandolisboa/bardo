@@ -10,10 +10,14 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 use bardo_domain::{MiniatureShelf, Miniatures, VideoProjectId};
 
 use crate::Bardo;
+
+/// The most bytes a video's frame takes on its way to its miniature.
+const FRAME_BYTES: u64 = 4 * 1024 * 1024;
 
 /// Makes and finds miniatures off the interface thread: a handle a
 /// background task owns.
@@ -21,6 +25,7 @@ use crate::Bardo;
 pub struct MiniatureWorker {
     cache: Arc<dyn Miniatures>,
     shelf: MiniatureShelf,
+    media: Arc<dyn bardo_media::MediaEngine>,
 }
 
 impl MiniatureWorker {
@@ -39,6 +44,28 @@ impl MiniatureWorker {
                 }
             },
         )
+    }
+
+    /// The miniature of the video file at `video` (#705): its frame at
+    /// `at`. As [`Self::miniature`], once for the file as it is.
+    pub fn video_miniature(&self, video: &Path, at: Duration) -> Option<PathBuf> {
+        self.cache.miniature(self.shelf, video, &|video| {
+            // The media tools write a file: one of our own, gone after.
+            let frame = std::env::temp_dir().join(format!("bardo-{}.jpg", uuid::Uuid::new_v4()));
+            let taken = self
+                .media
+                .board_still(video, at, bardo_media::MINIATURE_BOX.1, &frame, FRAME_BYTES)
+                .map_err(|error| error.to_string())
+                .and_then(|()| bardo_media::miniature(&frame).map_err(|error| error.to_string()));
+            let _ = std::fs::remove_file(&frame);
+            match taken {
+                Ok(bytes) => Some(bytes),
+                Err(error) => {
+                    tracing::debug!("no miniature of {}: {error}", video.display());
+                    None
+                }
+            }
+        })
     }
 
     /// Removes the miniatures nothing asked for in a month. For a
@@ -138,6 +165,7 @@ impl Bardo {
         MiniatureWorker {
             cache: Arc::clone(&self.miniatures),
             shelf: self.miniature_shelf(),
+            media: Arc::clone(&self.media),
         }
     }
 }
@@ -274,6 +302,7 @@ mod tests {
         let worker = MiniatureWorker {
             cache: cache as _,
             shelf: MiniatureShelf::Loose,
+            media: Arc::new(crate::editor::testing::FakeMedia::default()),
         };
         let made = worker.miniature(&picture).unwrap();
         assert!(made.starts_with(dir.path().join("local/cache/miniatures/loose")));

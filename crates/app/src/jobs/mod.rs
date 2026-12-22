@@ -3020,6 +3020,7 @@ mod tests {
             sharing: Arc::clone(db) as _,
             styles: Arc::clone(db) as _,
             reference_videos: Arc::clone(db) as _,
+            source_videos: Arc::clone(db) as _,
             dossiers: Arc::clone(db) as _,
             provider_files: Arc::clone(db) as _,
             help: Arc::clone(db) as _,

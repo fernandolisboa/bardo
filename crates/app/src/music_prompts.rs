@@ -444,6 +444,7 @@ mod tests {
                 analytics: Vec::new(),
                 post_insights: Vec::new(),
                 releases: Arc::new(crate::updates::testing::FakeReleases::default()),
+                credit_lookup: Arc::new(crate::source_videos::testing::FakeLookup::default()),
                 banks: Vec::new(),
                 custom_banks: crate::custom_banks::testing::none(),
             };

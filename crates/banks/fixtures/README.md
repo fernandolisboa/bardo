@@ -33,3 +33,7 @@ was used and nothing was paid.
   (one unmapped), one whose files are on a host the description does not
   list, one under a licence the description does not map, and one with no
   id. No real bank is described.
+- `oembed-youtube.json`, `oembed-vimeo.json`, `oembed-x.json`,
+  `oembed-tiktok.json`: each network's oEmbed answer, recorded 2026-12-22
+  as it came (laid out over lines). X names no title; TikTok names neither
+  title nor author, whatever the video.

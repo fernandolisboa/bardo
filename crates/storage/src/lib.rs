@@ -56,6 +56,7 @@ mod script;
 mod secrets;
 mod setup_choices;
 mod sharing;
+mod source_video;
 mod staging;
 mod template;
 mod theme;

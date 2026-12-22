@@ -1219,6 +1219,73 @@ fn a_styles_reference_videos_travel_with_it_without_where_their_files_were() {
 }
 
 #[test]
+fn a_source_video_travels_without_its_file_and_asks_for_it() {
+    let source = source();
+    let channel = source.seeded.channel.id.to_string();
+    let project = source.seeded.project.to_string();
+    let other = source.other.project.to_string();
+    for (id, owner, channel) in [
+        (
+            "11111111-1111-4111-8111-111111111111",
+            Some(&project),
+            Some(&channel),
+        ),
+        ("22222222-2222-4222-8222-222222222222", Some(&other), None),
+        ("33333333-3333-4333-8333-333333333333", None, None),
+    ] {
+        sql(
+            &source.db,
+            "INSERT INTO source_video (id, profile_id, owner_project_id, channel_id, path,
+                 file_name, size_bytes, fingerprint, length_ms, width, height, rate_num,
+                 rate_den, video_codec, audio_codec, sample_rate, audio_channels, author,
+                 author_origin, added_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, 'C:\\Users\\me\\talk.mp4', 'talk.mp4', 5000, 'abc', 3600000,
+                 1920, 1080, 30, 1, 'h264', 'aac', 48000, 2, 'Someone', 'typed', 7, 8)",
+            &[&id, &source.owner.to_string(), &owner, &channel],
+        );
+    }
+    let (package, _) = source.export();
+    let records = records_of(&package, &source.folder("records.db"));
+    // Only the project's own, with nothing of where it was.
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM source_video"), 1);
+    assert_eq!(
+        one(
+            &records,
+            "SELECT COUNT(*) FROM source_video WHERE path IS NOT NULL"
+        ),
+        0
+    );
+    assert!(
+        !entries(&package).iter().any(|entry| entry.contains("talk")),
+        "{:?}",
+        entries(&package)
+    );
+    drop(records);
+
+    let (db, imported) = import_into_clean(&source, package);
+    imported.unwrap();
+    let row: (Option<String>, String, String, String) = db
+        .conn()
+        .query_row(
+            "SELECT s.path, s.file_name, s.fingerprint, s.author FROM source_video s
+             JOIN project p ON p.id = s.owner_project_id
+             JOIN channel c ON c.id = s.channel_id AND c.owner_project_id = p.id",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        row,
+        (
+            None,
+            "talk.mp4".to_owned(),
+            "abc".to_owned(),
+            "Someone".to_owned()
+        )
+    );
+}
+
+#[test]
 fn a_frame_boards_stills_stay_on_this_computer() {
     let source = source();
     let own = style(

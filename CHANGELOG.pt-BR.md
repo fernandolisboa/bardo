@@ -30,10 +30,23 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Narrar com o Eleven v4** (#732): **Narração da ElevenLabs**, em
   Configurações › Chaves de API, escolhe o modelo com que as suas vozes da
   ElevenLabs leem. O **Eleven v4** é mais expressivo, pelo mesmo preço; ele
-  não tem **Exagero de estilo** nem **Velocidade**, e os dois
-  ficam desligados no formulário do narrador. O **Multilingual v2** continua sendo o padrão. Palavras
-  entre colchetes são lidas, nunca interpretadas, e as legendas mostram o
-  roteiro como você escreveu.
+  não tem **Exagero de estilo** nem **Velocidade**, e os dois ficam
+  desligados no formulário do narrador. O **Multilingual v2** continua
+  sendo o padrão. Palavras entre colchetes são lidas, nunca interpretadas,
+  e as legendas mostram o roteiro como você escreveu.
+
+### Cortes
+
+- **Vídeos de origem e seus créditos** (#705): um lugar novo, Cortes,
+  guarda os vídeos longos de onde você vai tirar cortes, no projeto
+  aberto e em Sem projeto. Escolha um arquivo de vídeo ou solte-o na
+  tela: o Bardo o reconhece em instantes e não copia nada, e o encontra
+  de novo com Localizar… quando ele muda de lugar. Cole o link do
+  original, e o autor e o título vêm do YouTube, TikTok, X ou Vimeo; as
+  marcações do próprio arquivo preenchem o que o link não traz, e o que
+  você digita nunca é substituído. Um pacote de projeto leva os vídeos
+  de origem com os créditos e sem os arquivos. Encontrar os cortes vem a seguir. A
+  política de privacidade diz o que um link colado envia.
 
 ### Backup
 

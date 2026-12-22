@@ -301,6 +301,14 @@ pub enum Control {
     WorldPictures,
     /// World: Save, Duplicate, Archive and Delete.
     WorldActions,
+    /// Highlights: a source video's file, *Locate…* and the part to read.
+    SourceFile,
+    /// Highlights: the original's link.
+    SourceLink,
+    /// Highlights: the credit, each field with where it came from.
+    SourceCredit,
+    /// Highlights: the source's menu, with *Remove…*.
+    SourceActions,
     /// Products: the brief, what the product is and who it is for.
     ProductBrief,
     /// Products: the facts the ad may state, one per line.
@@ -1266,6 +1274,34 @@ pub const WORLD: Tour = {
     }
 };
 
+/// Highlights: the source videos, then one source in the order its form
+/// shows it (#705).
+pub const HIGHLIGHTS: Tour = {
+    const AT: Destination = Destination::Highlights;
+    const PAGE: &str = "highlights";
+    const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
+    Tour {
+        id: TourId::Highlights,
+        version: 1,
+        place: Some(TourPlace::Screen(AT)),
+        steps: &[
+            on(AT, "list", TourAnchor::Collection).learn(PAGE, "sources"),
+            on(AT, "file", control(Control::SourceFile))
+                .missing(FORM)
+                .learn(PAGE, "file"),
+            on(AT, "link", control(Control::SourceLink))
+                .missing(FORM)
+                .learn(PAGE, "link"),
+            on(AT, "credit", control(Control::SourceCredit))
+                .missing(FORM)
+                .learn(PAGE, "credit"),
+            on(AT, "actions", control(Control::SourceActions))
+                .missing(FORM)
+                .learn(PAGE, "remove"),
+        ],
+    }
+};
+
 /// Styles: the two parts, the list, then a learned style tab by tab
 /// (#461): its text (name, render line, sections) and the Save bar under
 /// it, its reference videos, its use and sharing; then where a style is
@@ -2192,7 +2228,7 @@ pub const PROJECT_KEYS: Tour = {
 
 impl Tour {
     /// Every tour Bardo ships.
-    pub const ALL: [&'static Tour; 44] = [
+    pub const ALL: [&'static Tour; 45] = [
         &WELCOME,
         &OVERVIEW,
         &LIBRARY,
@@ -2210,6 +2246,7 @@ impl Tour {
         &CLIPS,
         &PERSONAS,
         &WORLD,
+        &HIGHLIGHTS,
         &STYLES,
         &PRODUCTS,
         &PRODUCT_SHEET,
@@ -2257,6 +2294,7 @@ impl Tour {
             TourId::Clips => &CLIPS,
             TourId::Personas => &PERSONAS,
             TourId::World => &WORLD,
+            TourId::Highlights => &HIGHLIGHTS,
             TourId::Styles => &STYLES,
             TourId::Products => &PRODUCTS,
             TourId::ProductSheet => &PRODUCT_SHEET,
@@ -3362,6 +3400,7 @@ mod tests {
             (Destination::Narrators, TourId::Personas),
             (Destination::Products, TourId::Products),
             (Destination::World, TourId::World),
+            (Destination::Highlights, TourId::Highlights),
             (Destination::Styles, TourId::Styles),
             (Destination::Templates, TourId::Templates),
             (Destination::Channels, TourId::Channels),

@@ -41,7 +41,7 @@ pub use encoders::{Encoders, VideoEncoder};
 pub use finish::TEST_CARD;
 pub use frames::{FramePoll, FrameSize, FrameStream, VideoFrame};
 pub use join::VideoPart;
-pub use probe::{AudioStream, MediaInfo, VideoStream};
+pub use probe::{AudioStream, FileTags, MediaInfo, VideoStream};
 pub use proxy::{ProxyCodec, ProxySettings};
 pub use reading::{READ_SOUND_RATE, wav};
 pub use render::{

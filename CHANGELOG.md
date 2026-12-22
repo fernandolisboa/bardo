@@ -34,6 +34,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   default. Words in square brackets are read, never acted out, and the
   captions show the script as you wrote it.
 
+### Highlights
+
+- **Source videos and their credit** (#705): a new place, Highlights,
+  keeps the long videos you will take highlights from, for the open
+  project and for No project. Choose a video file or drop it on the
+  screen: Bardo knows it in moments and copies nothing, and finds it
+  again with Locate… when it moves. Paste the original's link and the
+  author and title come from YouTube, TikTok, X or Vimeo; the file's own
+  tags fill what the link does not, and what you type is never
+  overwritten. A project package carries sources with their credit and
+  without their files. Finding the highlights comes next. The privacy
+  policy says what a pasted link sends.
+
 ### Backup
 
 - **A restore no longer waits for a job nobody runs** (#294): after Bardo

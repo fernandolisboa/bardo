@@ -1043,7 +1043,20 @@ fn the_bound_covers_the_largest_two_call_question_and_stays_under_the_quick_rate
             .filter(|unit| !sent.was_sent(&unit.source()) && unit.words <= MAX_LOOK_WORDS)
             .collect();
         fresh.sort_by_key(|unit| std::cmp::Reverse(unit.markdown.chars().count()));
-        let looked: Vec<_> = fresh.into_iter().take(MAX_LOOK_SECTIONS).collect();
+        // Held to what a look may add, as `answer` holds a reply's.
+        let mut room = MAX_LOOK_WORDS;
+        let looked: Vec<_> = fresh
+            .into_iter()
+            .filter(|unit| {
+                let fits = unit.words <= room;
+                if fits {
+                    room -= unit.words;
+                }
+                fits
+            })
+            .take(MAX_LOOK_SECTIONS)
+            .collect();
+        assert!(!looked.is_empty());
         let second = sent
             .with_look(&guide, &texts, looked)
             .request(&guide, HelpCall::Second);

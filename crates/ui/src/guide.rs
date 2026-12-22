@@ -266,6 +266,11 @@ pub mod refs {
     pub const STYLES_LEARNED_LOOK: GuideRef = at("styles", "learned-look");
     pub const ANALYSIS_LIMIT: GuideRef = at("api-keys", "analysis-limit");
     pub const NARRATION_DELIVERY: GuideRef = at("narration", "delivery-notes");
+    pub const HIGHLIGHTS_SOURCES: GuideRef = at("highlights", "sources");
+    pub const HIGHLIGHTS_FILE: GuideRef = at("highlights", "file");
+    pub const HIGHLIGHTS_RANGE: GuideRef = at("highlights", "range");
+    pub const HIGHLIGHTS_CHANNEL: GuideRef = at("highlights", "channel");
+    pub const HIGHLIGHTS_LINK: GuideRef = at("highlights", "link");
     pub const WORLD_CHARACTERS: GuideRef = at("world", "characters");
     pub const WORLD_APPEARANCE: GuideRef = at("world", "appearance");
     pub const WORLD_PICTURES: GuideRef = at("world", "pictures");
@@ -388,7 +393,12 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 205] = [
+    pub const ALL: [GuideRef; 210] = [
+        HIGHLIGHTS_SOURCES,
+        HIGHLIGHTS_FILE,
+        HIGHLIGHTS_RANGE,
+        HIGHLIGHTS_CHANNEL,
+        HIGHLIGHTS_LINK,
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
