@@ -328,7 +328,11 @@ try {
 } finally {
     Save-Screen "$Out\screens\last.png" | Out-Null
     Stop-BardoAll
-    Get-ChildItem $paths.Logs, "$devLocal\logs" -ErrorAction SilentlyContinue | Copy-Item -Destination $Out -ErrorAction SilentlyContinue
+    # A folder each: both copies name their logs bardo.log and agent.log.
+    foreach ($copy in @{ installed = $paths.Logs; source = "$devLocal\logs" }.GetEnumerator()) {
+        $folder = New-Item -ItemType Directory -Force (Join-Path $Out "logs\$($copy.Key)")
+        Get-ChildItem $copy.Value -ErrorAction SilentlyContinue | Copy-Item -Destination $folder -ErrorAction SilentlyContinue
+    }
 }
 $failed = Complete-Checks 'App' $Out
 # Explicit: Actions otherwise ends with the last native command's exit code.
