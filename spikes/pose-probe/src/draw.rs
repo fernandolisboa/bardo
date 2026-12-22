@@ -112,7 +112,7 @@ impl Stage {
     fn covers(&self, character: &str) -> bool {
         match &self.characters {
             Some(list) => list.iter().any(|id| id == character),
-            None => self.kind != "smoke" || character == "teacher",
+            None => !["smoke", "probe"].contains(&self.kind.as_str()) || character == "teacher",
         }
     }
 }
@@ -266,6 +266,30 @@ impl Shop<'_> {
                     who.description, rest.prompt, plan.framing
                 );
                 self.buy(stage, &who.id, "smoke.png", prompt, &[], "3:4", Size::K1)
+            }
+            // Which part of a prompt the provider refuses: the same request
+            // built up a part at a time. A refused request costs nothing.
+            "probe" => {
+                let rest = &plan.poses[0].prompt;
+                let who = &who.description;
+                let parts = [
+                    (
+                        "plain",
+                        "A friendly orange cartoon fox, isolated.".to_owned(),
+                    ),
+                    ("style", format!("{style}\nA history teacher.")),
+                    ("who", format!("{style}\n{who}")),
+                    ("pose", format!("{style}\n{who}\n{rest}")),
+                    (
+                        "framing",
+                        format!("{style}\nA history teacher.\n{}", plan.framing),
+                    ),
+                ];
+                for (name, prompt) in parts {
+                    let file = format!("probe-{name}.png");
+                    let _ = self.buy(stage, "teacher", &file, prompt, &[], "3:4", Size::K1);
+                }
+                Ok(())
             }
             "poses" => {
                 let rest = &plan.poses[0];
