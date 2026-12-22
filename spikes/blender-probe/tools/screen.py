@@ -154,11 +154,40 @@ def main():
     api(kernel, "GetExitCodeProcess", w.BOOL, P, P)
     api(kernel, "TerminateProcess", w.BOOL, P, w.UINT)
 
-    for less, desktop, limits, blind in [
-        (a, b, c, False) for a, b, c in itertools.product((False, True), ("", private), (False, True))
-    ] + [(False, "", False, True)]:
-        print(f"== lpac={less} desktop={'own' if desktop else 'Default'} ui_limits={limits} no_win32k={blind}", flush=True)
-        said = [(0x00020009, Capabilities(sid, None, 0, 0))]
+    print(subprocess.run(["icacls", python], capture_output=True, text=True).stdout)
+    derive = ctypes.WinDLL("kernelbase").DeriveCapabilitySidsFromName
+
+    def capability(name):
+        groups, sids, n, m = P(), P(), w.DWORD(), w.DWORD()
+        must(derive(ctypes.c_wchar_p(name), ctypes.byref(groups), ctypes.byref(n), ctypes.byref(sids), ctypes.byref(m)))
+        return ctypes.cast(sids, ctypes.POINTER(P))[0]
+
+    some = ["registryRead"]
+    many = some + ["lpacCom", "lpacAppExperience", "lpacInstrumentation", "lpacMedia", "lpacCryptoServices", "lpacIdentityServices"]
+    whoami = r"C:\Windows\System32\whoami.exe"
+    blender = sys.argv[2]
+    ask = [python, "-I", str(script), "child", *marks]
+    seen = script.with_name("seen.py")
+    seen.write_text("import sys\nsys.argv=['x','child']+%r\nexec(compile(open(%r).read(),'screen.py','exec'),{'__name__':'__main__'})\nimport bpy\nbpy.ops.mesh.primitive_cube_add()\nprint('  BUILT', len(bpy.data.objects), flush=True)\n" % (marks, str(script)))
+    build = [blender, "--background", "--factory-startup", "--offline-mode", "--python", str(seen)]
+    drawn = [blender, "--background", "--factory-startup", "--python-expr", "import bpy; s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=1; s.render.resolution_x=64; s.render.resolution_y=36; bpy.ops.render.render(); print('  DREW', len(bpy.data.images))"]
+    for less, desktop, names, blind, words in [
+        (True, "", [], False, [whoami]),
+        (True, private, [], False, [whoami]),
+        (True, private, some, False, [whoami]),
+        (True, private, many, False, [whoami]),
+        (True, "", some, False, ask),
+        (True, private, some, False, ask),
+        (True, private, many, False, ask),
+        (True, private, some, False, build),
+        (True, private, many, False, build),
+        (True, private, many, False, drawn),
+        (False, "", [], True, build),
+    ]:
+        limits = True
+        print(f"== lpac={less} desktop={'own' if desktop else 'Default'} capabilities={len(names)} no_win32k={blind} {os.path.basename(words[0])}", flush=True)
+        entries = (SidAttributes * max(1, len(names)))(*[SidAttributes(capability(n), 4) for n in names])
+        said = [(0x00020009, Capabilities(sid, ctypes.cast(entries, P) if names else None, len(names), 0))]
         if less:
             said.append((0x0002000F, w.DWORD(1)))
         if blind:
@@ -169,7 +198,7 @@ def main():
         must(kernel.InitializeProcThreadAttributeList(held, len(said), 0, ctypes.byref(size)))
         for key, value in said:
             must(kernel.UpdateProcThreadAttribute(held, 0, key, ctypes.byref(value), ctypes.sizeof(value), None, None))
-        log = open(room / "log.txt", "w+")
+        log = open(room / "log.txt", "w+", errors="replace")
         os.set_inheritable(log.fileno(), True)
         handle = msvcrt.get_osfhandle(log.fileno())
         os.set_handle_inheritable(handle, True)
@@ -178,15 +207,14 @@ def main():
         startup.stdout = startup.stderr = handle
         startup.desktop = desktop or None
         startup.attributes = ctypes.cast(held, P).value
-        words = [python, "-I", "-c", "print('  python starts', flush=True)"] if blind else [python, "-I", str(script), "child", *marks]
         line = ctypes.create_unicode_buffer(subprocess.list2cmdline(words))
-        must(kernel.CreateProcessW(python, line, None, None, True, 0x00080000 | 0x08000000 | 0x4, None, str(room), ctypes.byref(startup), ctypes.byref(process)))
+        must(kernel.CreateProcessW(words[0], line, None, None, True, 0x00080000 | 0x08000000 | 0x4, None, str(room), ctypes.byref(startup), ctypes.byref(process)))
         job = kernel.CreateJobObjectW(None, None)
         if limits:
             must(kernel.SetInformationJobObject(job, 4, ctypes.byref(w.DWORD(0xFF)), 4))
         must(kernel.AssignProcessToJobObject(job, process.process))
         kernel.ResumeThread(process.thread)
-        if kernel.WaitForSingleObject(process.process, 30000):
+        if kernel.WaitForSingleObject(process.process, 60000):
             print("   stuck")
             kernel.TerminateProcess(process.process, 1)
         code = w.DWORD()

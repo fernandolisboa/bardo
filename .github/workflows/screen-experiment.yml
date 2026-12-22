@@ -13,4 +13,8 @@ jobs:
       - shell: bash
         run: |
           cp -r "$pythonLocation" "/c/Program Files/Py" 2>/dev/null || cp -r "$(dirname "$(which python)")" "/c/Program Files/Py"
-          python spikes/blender-probe/tools/screen.py "C:\\Program Files\\Py\\python.exe"
+          curl -sSfLo b.zip https://download.blender.org/release/Blender5.2/blender-5.2.6-windows-x64.zip
+          echo "005457c5228eb777adadc3587a8d8eef864cac730b92001f6cffd1918c1f033e  b.zip" | sha256sum -c
+          7z x -y -ob b.zip > /dev/null
+          cp -r b/blender-5.2.6-windows-x64 "/c/Program Files/Blender"
+          python spikes/blender-probe/tools/screen.py "C:\\Program Files\\Py\\python.exe" "C:\\Program Files\\Blender\\blender.exe"
