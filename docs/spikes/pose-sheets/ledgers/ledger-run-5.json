@@ -1,0 +1,3127 @@
+{
+  "run": 5,
+  "stages": [
+    "poses:nb3",
+    "sheet:nb3",
+    "mouths:nb3",
+    "mouths2:nb3:teacher,scientist",
+    "strip:nb3",
+    "redo:nb3",
+    "poses:nb2:teacher,scientist",
+    "sheet:nb2:teacher,scientist",
+    "sheet:pro:fox,sailor"
+  ],
+  "budget_usd": 5.5,
+  "spent_before_usd": 0.45,
+  "spent_usd": 4.964745999999999,
+  "requests": [
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "fox",
+      "file": "pose-rest.png",
+      "size": "1K",
+      "references": 0,
+      "prompt": "2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA friendly orange fox who stands upright like a person: white muzzle and chest, black-tipped ears, a big bushy tail with a white tip, a blue scarf with white dots around the neck, no other clothes.\nStanding relaxed with both arms at the sides, a calm friendly look, mouth closed.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 8.989440386,
+      "cost_usd": 0.0418455,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2337,
+        "total_input_tokens": 147,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 147
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1070,
+        "initial_input_tokens": 147
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "pose-rest.png",
+      "size": "1K",
+      "references": 0,
+      "prompt": "3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nA scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers.\nStanding relaxed with both arms at the sides, a calm friendly look, mouth closed.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 10.469331825,
+      "cost_usd": 0.0419985,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2363,
+        "total_input_tokens": 154,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 154
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1089,
+        "initial_input_tokens": 154
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "detective",
+      "file": "pose-rest.png",
+      "size": "1K",
+      "references": 0,
+      "prompt": "Storybook illustration: soft hand-painted gouache textures, warm muted colors, gentle rounded shapes, visible brush strokes.\nA girl detective about twelve years old: two long red braids, pale skin with rosy cheeks, a dark green trench coat with the belt tied, a striped red and cream scarf, a small brown satchel worn across the body.\nStanding relaxed with both arms at the sides, a calm friendly look, mouth closed.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 11.269414712,
+      "cost_usd": 0.0428055,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2469,
+        "total_input_tokens": 152,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 152
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1197,
+        "initial_input_tokens": 152
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "sailor",
+      "file": "pose-rest.png",
+      "size": "1K",
+      "references": 0,
+      "prompt": "3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nAn old sailor: a full white beard, weathered tan skin, bushy white eyebrows, a navy blue knitted cap, a bright yellow raincoat buttoned to the neck with large black buttons, dark blue trousers.\nStanding relaxed with both arms at the sides, a calm friendly look, mouth closed.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 11.380855178000001,
+      "cost_usd": 0.042537,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2430,
+        "total_input_tokens": 148,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 148
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1162,
+        "initial_input_tokens": 148
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "pose-rest.png",
+      "size": "1K",
+      "references": 0,
+      "prompt": "2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nStanding relaxed with both arms at the sides, a calm friendly look, mouth closed.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 20.249177233,
+      "cost_usd": 0.0493725,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3339,
+        "total_input_tokens": 145,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 145
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 2074,
+        "initial_input_tokens": 145
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "fox",
+      "file": "pose-explain.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA friendly orange fox who stands upright like a person: white muzzle and chest, black-tipped ears, a big bushy tail with a white tip, a blue scarf with white dots around the neck, no other clothes.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 12.996790592,
+      "cost_usd": 0.0446775,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3653,
+        "total_input_tokens": 1320,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 200
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1213,
+        "initial_input_tokens": 1320
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "pose-explain.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nA scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 14.80392269,
+      "cost_usd": 0.0451005,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3715,
+        "total_input_tokens": 1327,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 207
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1268,
+        "initial_input_tokens": 1327
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "sailor",
+      "file": "pose-explain.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nAn old sailor: a full white beard, weathered tan skin, bushy white eyebrows, a navy blue knitted cap, a bright yellow raincoat buttoned to the neck with large black buttons, dark blue trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 17.190955898,
+      "cost_usd": 0.0463515,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3877,
+        "total_input_tokens": 1321,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 201
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1436,
+        "initial_input_tokens": 1321
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "pose-explain.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 10.804522078,
+      "cost_usd": 0.0419295,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3285,
+        "total_input_tokens": 1318,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 198
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 847,
+        "initial_input_tokens": 1318
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "detective",
+      "file": "pose-explain.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\nStorybook illustration: soft hand-painted gouache textures, warm muted colors, gentle rounded shapes, visible brush strokes.\nA girl detective about twelve years old: two long red braids, pale skin with rosy cheeks, a dark green trench coat with the belt tied, a striped red and cream scarf, a small brown satchel worn across the body.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 20.501465446,
+      "cost_usd": 0.048915,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 4222,
+        "total_input_tokens": 1325,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 205
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1777,
+        "initial_input_tokens": 1325
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "fox",
+      "file": "pose-point.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA friendly orange fox who stands upright like a person: white muzzle and chest, black-tipped ears, a big bushy tail with a white tip, a blue scarf with white dots around the neck, no other clothes.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 13.261260567,
+      "cost_usd": 0.044586,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3640,
+        "total_input_tokens": 1319,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 199
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1201,
+        "initial_input_tokens": 1319
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "pose-point.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nA scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 15.142701142,
+      "cost_usd": 0.047349,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 4014,
+        "total_input_tokens": 1326,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 206
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1568,
+        "initial_input_tokens": 1326
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "detective",
+      "file": "pose-point.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\nStorybook illustration: soft hand-painted gouache textures, warm muted colors, gentle rounded shapes, visible brush strokes.\nA girl detective about twelve years old: two long red braids, pale skin with rosy cheeks, a dark green trench coat with the belt tied, a striped red and cream scarf, a small brown satchel worn across the body.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 14.708756667,
+      "cost_usd": 0.0455685,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3775,
+        "total_input_tokens": 1324,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 204
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1331,
+        "initial_input_tokens": 1324
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "fox",
+      "file": "pose-think.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA friendly orange fox who stands upright like a person: white muzzle and chest, black-tipped ears, a big bushy tail with a white tip, a blue scarf with white dots around the neck, no other clothes.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 11.333721459,
+      "cost_usd": 0.04284,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3400,
+        "total_input_tokens": 1310,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 190
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 970,
+        "initial_input_tokens": 1310
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "sailor",
+      "file": "pose-point.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nAn old sailor: a full white beard, weathered tan skin, bushy white eyebrows, a navy blue knitted cap, a bright yellow raincoat buttoned to the neck with large black buttons, dark blue trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 18.31201703,
+      "cost_usd": 0.0495675,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 4305,
+        "total_input_tokens": 1320,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 200
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1865,
+        "initial_input_tokens": 1320
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "pose-think.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nA scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 10.922030958,
+      "cost_usd": 0.041673,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3250,
+        "total_input_tokens": 1317,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 197
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 813,
+        "initial_input_tokens": 1317
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "pose-point.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 20.781550817,
+      "cost_usd": 0.0532005,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 4787,
+        "total_input_tokens": 1317,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 197
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 2350,
+        "initial_input_tokens": 1317
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "fox",
+      "file": "pose-surprise.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA friendly orange fox who stands upright like a person: white muzzle and chest, black-tipped ears, a big bushy tail with a white tip, a blue scarf with white dots around the neck, no other clothes.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 10.794215732,
+      "cost_usd": 0.042198,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3316,
+        "total_input_tokens": 1312,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 192
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 884,
+        "initial_input_tokens": 1312
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "sailor",
+      "file": "pose-think.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nAn old sailor: a full white beard, weathered tan skin, bushy white eyebrows, a navy blue knitted cap, a bright yellow raincoat buttoned to the neck with large black buttons, dark blue trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 11.231402796,
+      "cost_usd": 0.042159,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3310,
+        "total_input_tokens": 1311,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 191
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 879,
+        "initial_input_tokens": 1311
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "detective",
+      "file": "pose-think.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\nStorybook illustration: soft hand-painted gouache textures, warm muted colors, gentle rounded shapes, visible brush strokes.\nA girl detective about twelve years old: two long red braids, pale skin with rosy cheeks, a dark green trench coat with the belt tied, a striped red and cream scarf, a small brown satchel worn across the body.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 12.796122531,
+      "cost_usd": 0.0417675,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3261,
+        "total_input_tokens": 1315,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 195
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 826,
+        "initial_input_tokens": 1315
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "pose-think.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 11.641548118,
+      "cost_usd": 0.0414195,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3209,
+        "total_input_tokens": 1308,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 188
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 781,
+        "initial_input_tokens": 1308
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "pose-surprise.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nA scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 12.500034129,
+      "cost_usd": 0.0421185,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3311,
+        "total_input_tokens": 1319,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 199
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 872,
+        "initial_input_tokens": 1319
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "sailor",
+      "file": "pose-surprise.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nAn old sailor: a full white beard, weathered tan skin, bushy white eyebrows, a navy blue knitted cap, a bright yellow raincoat buttoned to the neck with large black buttons, dark blue trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 10.893129508,
+      "cost_usd": 0.042117,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3306,
+        "total_input_tokens": 1313,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 193
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 873,
+        "initial_input_tokens": 1313
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "fox",
+      "file": "pose-doubt.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA friendly orange fox who stands upright like a person: white muzzle and chest, black-tipped ears, a big bushy tail with a white tip, a blue scarf with white dots around the neck, no other clothes.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 11.92768527,
+      "cost_usd": 0.0426795,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3385,
+        "total_input_tokens": 1318,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 198
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 947,
+        "initial_input_tokens": 1318
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "detective",
+      "file": "pose-surprise.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\nStorybook illustration: soft hand-painted gouache textures, warm muted colors, gentle rounded shapes, visible brush strokes.\nA girl detective about twelve years old: two long red braids, pale skin with rosy cheeks, a dark green trench coat with the belt tied, a striped red and cream scarf, a small brown satchel worn across the body.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 11.464234984,
+      "cost_usd": 0.0430305,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3431,
+        "total_input_tokens": 1317,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 197
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 994,
+        "initial_input_tokens": 1317
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "pose-doubt.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nA scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 11.319823687,
+      "cost_usd": 0.0424875,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3365,
+        "total_input_tokens": 1325,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 205
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 920,
+        "initial_input_tokens": 1325
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "pose-surprise.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 12.904624454,
+      "cost_usd": 0.044325,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3598,
+        "total_input_tokens": 1310,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 190
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1168,
+        "initial_input_tokens": 1310
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "sailor",
+      "file": "pose-doubt.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nAn old sailor: a full white beard, weathered tan skin, bushy white eyebrows, a navy blue knitted cap, a bright yellow raincoat buttoned to the neck with large black buttons, dark blue trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 14.342175386,
+      "cost_usd": 0.046551,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3902,
+        "total_input_tokens": 1319,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 199
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1463,
+        "initial_input_tokens": 1319
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "detective",
+      "file": "pose-doubt.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\nStorybook illustration: soft hand-painted gouache textures, warm muted colors, gentle rounded shapes, visible brush strokes.\nA girl detective about twelve years old: two long red braids, pale skin with rosy cheeks, a dark green trench coat with the belt tied, a striped red and cream scarf, a small brown satchel worn across the body.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 13.301451205,
+      "cost_usd": 0.0423345,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3343,
+        "total_input_tokens": 1323,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 203
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 900,
+        "initial_input_tokens": 1323
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "pose-doubt.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 12.538303045,
+      "cost_usd": 0.043119,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3442,
+        "total_input_tokens": 1316,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 196
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1006,
+        "initial_input_tokens": 1316
+      },
+      "error": null
+    },
+    {
+      "stage": "sheet:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "fox",
+      "file": "sheet.png",
+      "size": "4K",
+      "references": 0,
+      "prompt": "A pose sheet of one character: the same character drawn six times in a grid of three columns and two rows, at the same size in every cell, well apart from each other and never overlapping.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA friendly orange fox who stands upright like a person: white muzzle and chest, black-tipped ears, a big bushy tail with a white tip, a blue scarf with white dots around the neck, no other clothes.\nEach figure is shown from the knees up, facing the viewer. The six poses, left to right, top row first:\n1. Standing relaxed with both arms at the sides, a calm friendly look, mouth closed.\n2. Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\n3. Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n4. Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\n5. Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\n6. Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\nThe face, proportions, clothes and colors are identical in all six. No text, no numbers, no labels, no borders and no lines between the figures. ",
+      "seconds": 28.67970211,
+      "cost_usd": 0.128058,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 5992,
+        "total_input_tokens": 322,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 322
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 3780,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 3780
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1890,
+        "initial_input_tokens": 322
+      },
+      "error": null
+    },
+    {
+      "stage": "sheet:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "sheet.png",
+      "size": "4K",
+      "references": 0,
+      "prompt": "A pose sheet of one character: the same character drawn six times in a grid of three columns and two rows, at the same size in every cell, well apart from each other and never overlapping.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nA scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers.\nEach figure is shown from the knees up, facing the viewer. The six poses, left to right, top row first:\n1. Standing relaxed with both arms at the sides, a calm friendly look, mouth closed.\n2. Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\n3. Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n4. Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\n5. Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\n6. Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\nThe face, proportions, clothes and colors are identical in all six. No text, no numbers, no labels, no borders and no lines between the figures. ",
+      "seconds": 26.155740119,
+      "cost_usd": 0.124476,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 5520,
+        "total_input_tokens": 329,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 329
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 3780,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 3780
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1411,
+        "initial_input_tokens": 329
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "fox",
+      "file": "mouth-rest-small.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth a little open, as in the middle of a word. Change nothing else. ",
+      "seconds": 10.311178135,
+      "cost_usd": 0.0404085,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2959,
+        "total_input_tokens": 1164,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 44
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 675,
+        "initial_input_tokens": 1164
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "mouth-rest-small.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth a little open, as in the middle of a word. Change nothing else. ",
+      "seconds": 10.903725871,
+      "cost_usd": 0.040176,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2928,
+        "total_input_tokens": 1164,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 44
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 644,
+        "initial_input_tokens": 1164
+      },
+      "error": null
+    },
+    {
+      "stage": "sheet:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "sheet.png",
+      "size": "4K",
+      "references": 0,
+      "prompt": "A pose sheet of one character: the same character drawn six times in a grid of three columns and two rows, at the same size in every cell, well apart from each other and never overlapping.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nEach figure is shown from the knees up, facing the viewer. The six poses, left to right, top row first:\n1. Standing relaxed with both arms at the sides, a calm friendly look, mouth closed.\n2. Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\n3. Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n4. Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\n5. Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\n6. Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\nThe face, proportions, clothes and colors are identical in all six. No text, no numbers, no labels, no borders and no lines between the figures. ",
+      "seconds": 29.171705634,
+      "cost_usd": 0.1298175,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 6225,
+        "total_input_tokens": 320,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 320
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 3780,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 3780
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 2125,
+        "initial_input_tokens": 320
+      },
+      "error": null
+    },
+    {
+      "stage": "sheet:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "sailor",
+      "file": "sheet.png",
+      "size": "4K",
+      "references": 0,
+      "prompt": "A pose sheet of one character: the same character drawn six times in a grid of three columns and two rows, at the same size in every cell, well apart from each other and never overlapping.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nAn old sailor: a full white beard, weathered tan skin, bushy white eyebrows, a navy blue knitted cap, a bright yellow raincoat buttoned to the neck with large black buttons, dark blue trousers.\nEach figure is shown from the knees up, facing the viewer. The six poses, left to right, top row first:\n1. Standing relaxed with both arms at the sides, a calm friendly look, mouth closed.\n2. Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\n3. Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n4. Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\n5. Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\n6. Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\nThe face, proportions, clothes and colors are identical in all six. No text, no numbers, no labels, no borders and no lines between the figures. ",
+      "seconds": 39.331072297,
+      "cost_usd": 0.132492,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 6584,
+        "total_input_tokens": 323,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 323
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 3780,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 3780
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 2481,
+        "initial_input_tokens": 323
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "fox",
+      "file": "mouth-rest-wide.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth wide open, as on a loud 'ah'. Change nothing else. ",
+      "seconds": 14.578715976,
+      "cost_usd": 0.044208,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3464,
+        "total_input_tokens": 1162,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 42
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1182,
+        "initial_input_tokens": 1162
+      },
+      "error": null
+    },
+    {
+      "stage": "sheet:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "detective",
+      "file": "sheet.png",
+      "size": "4K",
+      "references": 0,
+      "prompt": "A pose sheet of one character: the same character drawn six times in a grid of three columns and two rows, at the same size in every cell, well apart from each other and never overlapping.\nStorybook illustration: soft hand-painted gouache textures, warm muted colors, gentle rounded shapes, visible brush strokes.\nA girl detective about twelve years old: two long red braids, pale skin with rosy cheeks, a dark green trench coat with the belt tied, a striped red and cream scarf, a small brown satchel worn across the body.\nEach figure is shown from the knees up, facing the viewer. The six poses, left to right, top row first:\n1. Standing relaxed with both arms at the sides, a calm friendly look, mouth closed.\n2. Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\n3. Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n4. Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\n5. Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\n6. Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\nThe face, proportions, clothes and colors are identical in all six. No text, no numbers, no labels, no borders and no lines between the figures. ",
+      "seconds": 41.662841844,
+      "cost_usd": 0.135453,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 6982,
+        "total_input_tokens": 327,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 327
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 3780,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 3780
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 2875,
+        "initial_input_tokens": 327
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "mouth-rest-wide.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth wide open, as on a loud 'ah'. Change nothing else. ",
+      "seconds": 16.356554012,
+      "cost_usd": 0.043818,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3412,
+        "total_input_tokens": 1162,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 42
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1130,
+        "initial_input_tokens": 1162
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "sailor",
+      "file": "mouth-rest-small.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth a little open, as in the middle of a word. Change nothing else. ",
+      "seconds": 12.555039191,
+      "cost_usd": 0.0413535,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3085,
+        "total_input_tokens": 1164,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 44
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 801,
+        "initial_input_tokens": 1164
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "fox",
+      "file": "mouth-rest-round.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the lips rounded into a small 'oh'. Change nothing else. ",
+      "seconds": 12.369285748,
+      "cost_usd": 0.042831,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3278,
+        "total_input_tokens": 1159,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 39
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 999,
+        "initial_input_tokens": 1159
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "detective",
+      "file": "mouth-rest-small.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth a little open, as in the middle of a word. Change nothing else. ",
+      "seconds": 12.272227871,
+      "cost_usd": 0.0414285,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3095,
+        "total_input_tokens": 1164,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 44
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 811,
+        "initial_input_tokens": 1164
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "mouth-rest-round.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the lips rounded into a small 'oh'. Change nothing else. ",
+      "seconds": 12.769268785,
+      "cost_usd": 0.0411135,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3049,
+        "total_input_tokens": 1159,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 39
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 770,
+        "initial_input_tokens": 1159
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "mouth-rest-small.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth a little open, as in the middle of a word. Change nothing else. ",
+      "seconds": 25.379197275,
+      "cost_usd": 0.040806,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3012,
+        "total_input_tokens": 1164,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 44
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 728,
+        "initial_input_tokens": 1164
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "detective",
+      "file": "mouth-rest-wide.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth wide open, as on a loud 'ah'. Change nothing else. ",
+      "seconds": 12.663630172,
+      "cost_usd": 0.040353,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2950,
+        "total_input_tokens": 1162,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 42
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 668,
+        "initial_input_tokens": 1162
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "sailor",
+      "file": "mouth-rest-wide.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth wide open, as on a loud 'ah'. Change nothing else. ",
+      "seconds": 15.486655075,
+      "cost_usd": 0.0446655,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3525,
+        "total_input_tokens": 1162,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 42
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1243,
+        "initial_input_tokens": 1162
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths2:nb3:teacher,scientist",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "mouth-explain-small.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth a little open, as in the middle of a word. Change nothing else. ",
+      "seconds": 10.861241273,
+      "cost_usd": 0.0397785,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2875,
+        "total_input_tokens": 1164,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 44
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 591,
+        "initial_input_tokens": 1164
+      },
+      "error": null
+    },
+    {
+      "stage": "strip:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "fox",
+      "file": "mouth-strip.png",
+      "size": "2K",
+      "references": 1,
+      "prompt": "The attached picture shows a character. Draw the character's head and shoulders four times side by side in one row, each copy identical to the attached picture in every detail and at the same size, except for the mouth. From left to right: 1. mouth closed. 2. the mouth a little open, as in the middle of a word. 3. the mouth wide open, as on a loud 'ah'. 4. the lips rounded into a small 'oh'. No text, no numbers, no borders. ",
+      "seconds": 20.250257423,
+      "cost_usd": 0.0600915,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3957,
+        "total_input_tokens": 1231,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 111
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1680,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1680
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1046,
+        "initial_input_tokens": 1231
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "mouth-rest-wide.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth wide open, as on a loud 'ah'. Change nothing else. ",
+      "seconds": 12.0841684,
+      "cost_usd": 0.0418755,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3153,
+        "total_input_tokens": 1162,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 42
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 871,
+        "initial_input_tokens": 1162
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "sailor",
+      "file": "mouth-rest-round.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the lips rounded into a small 'oh'. Change nothing else. ",
+      "seconds": 11.717206714,
+      "cost_usd": 0.0394935,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2833,
+        "total_input_tokens": 1159,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 39
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 554,
+        "initial_input_tokens": 1159
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "detective",
+      "file": "mouth-rest-round.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the lips rounded into a small 'oh'. Change nothing else. ",
+      "seconds": 11.999019683,
+      "cost_usd": 0.0405435,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2973,
+        "total_input_tokens": 1159,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 39
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 694,
+        "initial_input_tokens": 1159
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "mouth-rest-round.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the lips rounded into a small 'oh'. Change nothing else. ",
+      "seconds": 11.15084018,
+      "cost_usd": 0.0401385,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2919,
+        "total_input_tokens": 1159,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 39
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 640,
+        "initial_input_tokens": 1159
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths2:nb3:teacher,scientist",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "mouth-explain-wide.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth wide open, as on a loud 'ah'. Change nothing else. ",
+      "seconds": 15.80654613,
+      "cost_usd": 0.0438555,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3417,
+        "total_input_tokens": 1162,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 42
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1135,
+        "initial_input_tokens": 1162
+      },
+      "error": null
+    },
+    {
+      "stage": "redo:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "fox",
+      "file": "pose-point-redo.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA friendly orange fox who stands upright like a person: white muzzle and chest, black-tipped ears, a big bushy tail with a white tip, a blue scarf with white dots around the neck, no other clothes.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 20.573914476,
+      "cost_usd": 0.053031,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 4766,
+        "total_input_tokens": 1319,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 199
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 2327,
+        "initial_input_tokens": 1319
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths2:nb3:teacher,scientist",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "mouth-explain-small.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth a little open, as in the middle of a word. Change nothing else. ",
+      "seconds": 11.506949534,
+      "cost_usd": 0.0404685,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2967,
+        "total_input_tokens": 1164,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 44
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 683,
+        "initial_input_tokens": 1164
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths2:nb3:teacher,scientist",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "mouth-point-small.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth a little open, as in the middle of a word. Change nothing else. ",
+      "seconds": 12.384660608,
+      "cost_usd": 0.0411135,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3053,
+        "total_input_tokens": 1164,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 44
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 769,
+        "initial_input_tokens": 1164
+      },
+      "error": null
+    },
+    {
+      "stage": "strip:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "sailor",
+      "file": "mouth-strip.png",
+      "size": "2K",
+      "references": 1,
+      "prompt": "The attached picture shows a character. Draw the character's head and shoulders four times side by side in one row, each copy identical to the attached picture in every detail and at the same size, except for the mouth. From left to right: 1. mouth closed. 2. the mouth a little open, as in the middle of a word. 3. the mouth wide open, as on a loud 'ah'. 4. the lips rounded into a small 'oh'. No text, no numbers, no borders. ",
+      "seconds": 22.440188097,
+      "cost_usd": 0.0602265,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3975,
+        "total_input_tokens": 1231,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 111
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1680,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1680
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1064,
+        "initial_input_tokens": 1231
+      },
+      "error": null
+    },
+    {
+      "stage": "strip:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "detective",
+      "file": "mouth-strip.png",
+      "size": "2K",
+      "references": 1,
+      "prompt": "The attached picture shows a character. Draw the character's head and shoulders four times side by side in one row, each copy identical to the attached picture in every detail and at the same size, except for the mouth. From left to right: 1. mouth closed. 2. the mouth a little open, as in the middle of a word. 3. the mouth wide open, as on a loud 'ah'. 4. the lips rounded into a small 'oh'. No text, no numbers, no borders. ",
+      "seconds": 22.604787456,
+      "cost_usd": 0.0610665,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 4087,
+        "total_input_tokens": 1231,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 111
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1680,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1680
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1176,
+        "initial_input_tokens": 1231
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths2:nb3:teacher,scientist",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "mouth-point-wide.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth wide open, as on a loud 'ah'. Change nothing else. ",
+      "seconds": 12.985536461,
+      "cost_usd": 0.0422505,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3203,
+        "total_input_tokens": 1162,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 42
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 921,
+        "initial_input_tokens": 1162
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths2:nb3:teacher,scientist",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "mouth-explain-wide.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth wide open, as on a loud 'ah'. Change nothing else. ",
+      "seconds": 15.33657927,
+      "cost_usd": 0.043638,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3388,
+        "total_input_tokens": 1162,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 42
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1106,
+        "initial_input_tokens": 1162
+      },
+      "error": null
+    },
+    {
+      "stage": "redo:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "sailor",
+      "file": "pose-point-redo.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nAn old sailor: a full white beard, weathered tan skin, bushy white eyebrows, a navy blue knitted cap, a bright yellow raincoat buttoned to the neck with large black buttons, dark blue trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 13.131137515,
+      "cost_usd": 0.046335,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3874,
+        "total_input_tokens": 1320,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 200
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1434,
+        "initial_input_tokens": 1320
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths2:nb3:teacher,scientist",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "mouth-point-small.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth a little open, as in the middle of a word. Change nothing else. ",
+      "seconds": 11.994489745,
+      "cost_usd": 0.042006,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3172,
+        "total_input_tokens": 1164,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 44
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 888,
+        "initial_input_tokens": 1164
+      },
+      "error": null
+    },
+    {
+      "stage": "redo:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "detective",
+      "file": "pose-point-redo.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\nStorybook illustration: soft hand-painted gouache textures, warm muted colors, gentle rounded shapes, visible brush strokes.\nA girl detective about twelve years old: two long red braids, pale skin with rosy cheeks, a dark green trench coat with the belt tied, a striped red and cream scarf, a small brown satchel worn across the body.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 21.484355939,
+      "cost_usd": 0.0537585,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 4867,
+        "total_input_tokens": 1324,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 204
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 2423,
+        "initial_input_tokens": 1324
+      },
+      "error": null
+    },
+    {
+      "stage": "sheet:pro:fox,sailor",
+      "model": "gemini-3-pro-image",
+      "character": "fox",
+      "file": "sheet.png",
+      "size": "4K",
+      "references": 0,
+      "prompt": "A pose sheet of one character: the same character drawn six times in a grid of three columns and two rows, at the same size in every cell, well apart from each other and never overlapping.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA friendly orange fox who stands upright like a person: white muzzle and chest, black-tipped ears, a big bushy tail with a white tip, a blue scarf with white dots around the neck, no other clothes.\nEach figure is shown from the knees up, facing the viewer. The six poses, left to right, top row first:\n1. Standing relaxed with both arms at the sides, a calm friendly look, mouth closed.\n2. Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\n3. Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n4. Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\n5. Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\n6. Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\nThe face, proportions, clothes and colors are identical in all six. No text, no numbers, no labels, no borders and no lines between the figures. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 32.430304278,
+      "cost_usd": 0.248532,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2991,
+        "total_input_tokens": 336,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 336
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 2343,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 2000
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 312,
+        "initial_input_tokens": 336
+      },
+      "error": null
+    },
+    {
+      "stage": "strip:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "mouth-strip.png",
+      "size": "2K",
+      "references": 1,
+      "prompt": "The attached picture shows a character. Draw the character's head and shoulders four times side by side in one row, each copy identical to the attached picture in every detail and at the same size, except for the mouth. From left to right: 1. mouth closed. 2. the mouth a little open, as in the middle of a word. 3. the mouth wide open, as on a loud 'ah'. 4. the lips rounded into a small 'oh'. No text, no numbers, no borders. ",
+      "seconds": 18.63929559,
+      "cost_usd": 0.060279,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3982,
+        "total_input_tokens": 1231,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 111
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1680,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1680
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1071,
+        "initial_input_tokens": 1231
+      },
+      "error": null
+    },
+    {
+      "stage": "mouths2:nb3:teacher,scientist",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "mouth-point-wide.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "This exact picture again, unchanged in every detail, with the same pose, size and position, except for the mouth: the mouth wide open, as on a loud 'ah'. Change nothing else. ",
+      "seconds": 16.6792997,
+      "cost_usd": 0.0449205,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3559,
+        "total_input_tokens": 1162,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 42
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1277,
+        "initial_input_tokens": 1162
+      },
+      "error": null
+    },
+    {
+      "stage": "sheet:pro:fox,sailor",
+      "model": "gemini-3-pro-image",
+      "character": "sailor",
+      "file": "sheet.png",
+      "size": "4K",
+      "references": 0,
+      "prompt": "A pose sheet of one character: the same character drawn six times in a grid of three columns and two rows, at the same size in every cell, well apart from each other and never overlapping.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nAn old sailor: a full white beard, weathered tan skin, bushy white eyebrows, a navy blue knitted cap, a bright yellow raincoat buttoned to the neck with large black buttons, dark blue trousers.\nEach figure is shown from the knees up, facing the viewer. The six poses, left to right, top row first:\n1. Standing relaxed with both arms at the sides, a calm friendly look, mouth closed.\n2. Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\n3. Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n4. Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\n5. Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\n6. Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\nThe face, proportions, clothes and colors are identical in all six. No text, no numbers, no labels, no borders and no lines between the figures. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 27.702443134,
+      "cost_usd": 0.248654,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3002,
+        "total_input_tokens": 337,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 337
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 2300,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 2000
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 365,
+        "initial_input_tokens": 337
+      },
+      "error": null
+    },
+    {
+      "stage": "redo:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "scientist",
+      "file": "pose-point-redo.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nA scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 15.554068455,
+      "cost_usd": 0.048399,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 4154,
+        "total_input_tokens": 1326,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 206
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1708,
+        "initial_input_tokens": 1326
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb2:teacher,scientist",
+      "model": "gemini-3.1-flash-image",
+      "character": "scientist",
+      "file": "pose-rest.png",
+      "size": "1K",
+      "references": 0,
+      "prompt": "3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nA scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers.\nStanding relaxed with both arms at the sides, a calm friendly look, mouth closed.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 8.159467986,
+      "cost_usd": 0.068079,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 1553,
+        "total_input_tokens": 168,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 168
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1385,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 168
+      },
+      "error": null
+    },
+    {
+      "stage": "strip:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "mouth-strip.png",
+      "size": "2K",
+      "references": 1,
+      "prompt": "The attached picture shows a character. Draw the character's head and shoulders four times side by side in one row, each copy identical to the attached picture in every detail and at the same size, except for the mouth. From left to right: 1. mouth closed. 2. the mouth a little open, as in the middle of a word. 3. the mouth wide open, as on a loud 'ah'. 4. the lips rounded into a small 'oh'. No text, no numbers, no borders. ",
+      "seconds": 22.728849205,
+      "cost_usd": 0.063309,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 4386,
+        "total_input_tokens": 1231,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 111
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1680,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1680
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1475,
+        "initial_input_tokens": 1231
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb2:teacher,scientist",
+      "model": "gemini-3.1-flash-image",
+      "character": "scientist",
+      "file": "pose-explain.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nA scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 9.772729939,
+      "cost_usd": 0.0686505,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2721,
+        "total_input_tokens": 1341,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 221
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1380,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 1341
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb2:teacher,scientist",
+      "model": "gemini-3.1-flash-image",
+      "character": "scientist",
+      "file": "pose-point.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nA scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 9.779911508,
+      "cost_usd": 0.068674,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2728,
+        "total_input_tokens": 1340,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 220
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1388,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 1340
+      },
+      "error": null
+    },
+    {
+      "stage": "redo:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "pose-point-redo.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 17.567846462,
+      "cost_usd": 0.0473355,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 4005,
+        "total_input_tokens": 1317,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 197
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 1568,
+        "initial_input_tokens": 1317
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb2:teacher,scientist",
+      "model": "gemini-3.1-flash-image",
+      "character": "scientist",
+      "file": "pose-think.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nA scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 8.121843639,
+      "cost_usd": 0.0687505,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2746,
+        "total_input_tokens": 1331,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 211
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1415,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 1331
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb2:teacher,scientist",
+      "model": "gemini-3.1-flash-image",
+      "character": "teacher",
+      "file": "pose-rest.png",
+      "size": "1K",
+      "references": 0,
+      "prompt": "2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nStanding relaxed with both arms at the sides, a calm friendly look, mouth closed.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 9.46452157,
+      "cost_usd": 0.0678435,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 1467,
+        "total_input_tokens": 159,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 159
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1308,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 159
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb2:teacher,scientist",
+      "model": "gemini-3.1-flash-image",
+      "character": "scientist",
+      "file": "pose-surprise.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nA scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 11.35876624,
+      "cost_usd": 0.0687725,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2755,
+        "total_input_tokens": 1333,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 213
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1422,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 1333
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb2:teacher,scientist",
+      "model": "gemini-3.1-flash-image",
+      "character": "teacher",
+      "file": "pose-explain.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 7.792625621,
+      "cost_usd": 0.068634,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2708,
+        "total_input_tokens": 1332,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 212
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1376,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 1332
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb2:teacher,scientist",
+      "model": "gemini-3.1-flash-image",
+      "character": "scientist",
+      "file": "pose-doubt.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nA scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 8.764088046,
+      "cost_usd": 0.0687125,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2740,
+        "total_input_tokens": 1339,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 219
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1401,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 1339
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb2:teacher,scientist",
+      "model": "gemini-3.1-flash-image",
+      "character": "teacher",
+      "file": "pose-point.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 7.960783944,
+      "cost_usd": 0.0686845,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2724,
+        "total_input_tokens": 1331,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 211
+          },
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1393,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 1331
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb2:teacher,scientist",
+      "model": "gemini-3.1-flash-image",
+      "character": "teacher",
+      "file": "pose-think.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 6.671720861,
+      "cost_usd": 0.068749,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2738,
+        "total_input_tokens": 1322,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 202
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1416,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 1322
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb2:teacher,scientist",
+      "model": "gemini-3.1-flash-image",
+      "character": "teacher",
+      "file": "pose-surprise.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 9.109862575,
+      "cost_usd": 0.06872,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2730,
+        "total_input_tokens": 1324,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 204
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1406,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 1324
+      },
+      "error": null
+    },
+    {
+      "stage": "sheet:nb2:teacher,scientist",
+      "model": "gemini-3.1-flash-image",
+      "character": "scientist",
+      "file": "sheet.png",
+      "size": "4K",
+      "references": 0,
+      "prompt": "A pose sheet of one character: the same character drawn six times in a grid of three columns and two rows, at the same size in every cell, well apart from each other and never overlapping.\n3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering.\nA scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers.\nEach figure is shown from the knees up, facing the viewer. The six poses, left to right, top row first:\n1. Standing relaxed with both arms at the sides, a calm friendly look, mouth closed.\n2. Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\n3. Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n4. Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\n5. Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\n6. Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\nThe face, proportions, clothes and colors are identical in all six. No text, no numbers, no labels, no borders and no lines between the figures. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 22.114192242,
+      "cost_usd": 0.1526285,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 3282,
+        "total_input_tokens": 343,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 343
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 2939,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 2520
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 343
+      },
+      "error": null
+    },
+    {
+      "stage": "poses:nb2:teacher,scientist",
+      "model": "gemini-3.1-flash-image",
+      "character": "teacher",
+      "file": "pose-doubt.png",
+      "size": "1K",
+      "references": 1,
+      "prompt": "The attached picture shows the character. Draw the same character again, with the same face, proportions, clothes, colors and drawing style, at the same size and from the same distance, in a new pose: Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 9.557283758,
+      "cost_usd": 0.068666,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 2717,
+        "total_input_tokens": 1330,
+        "input_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          },
+          {
+            "modality": "text",
+            "tokens": 210
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1387,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 1330
+      },
+      "error": null
+    },
+    {
+      "stage": "sheet:nb2:teacher,scientist",
+      "model": "gemini-3.1-flash-image",
+      "character": "teacher",
+      "file": "sheet.png",
+      "size": "4K",
+      "references": 0,
+      "prompt": "A pose sheet of one character: the same character drawn six times in a grid of three columns and two rows, at the same size in every cell, well apart from each other and never overlapping.\n2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nEach figure is shown from the knees up, facing the viewer. The six poses, left to right, top row first:\n1. Standing relaxed with both arms at the sides, a calm friendly look, mouth closed.\n2. Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile.\n3. Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed.\n4. Thinking: one hand on the chin, eyes looking up to one side, mouth closed.\n5. Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight.\n6. Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side.\nThe face, proportions, clothes and colors are identical in all six. No text, no numbers, no labels, no borders and no lines between the figures. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 0.0,
+      "cost_usd": 0.0,
+      "cost_basis": "none",
+      "usage": null,
+      "error": "HTTP 429: {\"error\":{\"message\":\"Your project is temporarily rate-limited to prevent exceeding its monthly spending cap. Please raise your project spend cap or wait before retrying.\",\"code\":\"too_many_requests\"}}"
+    }
+  ]
+}
