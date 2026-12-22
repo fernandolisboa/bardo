@@ -94,8 +94,8 @@ jobs:
           fi
           exe=spikes/html-scenes-probe/target/release/html-scenes-probe
           "$exe" find | tr -d '\r' > results/browsers.txt
-          helium=$(find helium -name chrome.exe 2>/dev/null | head -1)
-          [ -n "$helium" ] && printf 'Helium\t%s\n' "$helium" >> results/browsers.txt
+          helium=$(find helium -name chrome.exe 2>/dev/null | head -1 || true)
+          if [ -n "$helium" ]; then printf 'Helium\t%s\n' "$helium" >> results/browsers.txt; fi
           cat results/browsers.txt
       - name: Film the stills and try the ways out in every browser
         run: |
