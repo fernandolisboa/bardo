@@ -78,7 +78,7 @@ why = "Windows' SmartScreen reacts to a file a person downloaded in a browser; t
 steps = [
   "Download `Bardo-Setup-<version>-x64.exe` from the latest release in your browser and open it.",
   "On the blue SmartScreen notice press **More info**, then **Run anyway**.",
-  "Go through the installer with its default choices, ticking **Publish even when Bardo is closed**.",
+  "Go through the installer with its default choices, ticking **Publish scheduled posts while Bardo is closed**.",
 ]
 expect = "The notice names the file and offers **Run anyway**; Bardo opens at the end. If Windows refuses with no way forward, write down the words it shows."
 covers = ["S1.01", "S1.13"]
@@ -123,7 +123,7 @@ steps = [
   "On **Render**, read the **Encoder** line of a network, render it, and play the file in the Windows player.",
   "Do the same once for an account set to HEVC.",
   "On **Clips** of a landscape video pick **Motion guide (C++)** and make a guide for one scene.",
-  "**Settings › Diagnostics › Export**, and open `system.txt` in the zip.",
+  "**Settings › About › Export diagnostics**, and open `system.txt` in the zip.",
 ]
 expect = "Playback starts within about a second and does not stutter at the cuts; panels are clean; the encoder names your card; both files play; the guide's job names your card, not *Microsoft Basic Render Driver*; `system.txt` names the card, its driver and `DirectX 11`."
 covers = ["S4.08", "S4.09", "S8.26", "S12.651", "S12.959", "S13.03", "S14.27"]
