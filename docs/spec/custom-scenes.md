@@ -38,7 +38,7 @@ Each slice adds its terms to `docs/CONTEXT.md` when it lands. The issues and the
 | **Subject** (custom scene) | What the scene must show, in the user's or the planner's words, at most 1,000 characters. On screen: *What it shows* / *O que mostra*. |
 | **Page contract** | The fixed English instructions a page is written under, with a version number kept on each page. Bardo's, not a template the user edits. |
 | **Frame check** | The step in which a model that reads pictures is shown frames of what its scene code made, with the subject and what the free checks found, and either accepts it or answers with a corrected scene code. Shared with 3D scenes. On screen: *Checking the frames* / *Conferindo os quadros*. |
-| **Correction** | A new scene code answered by a frame check, or by a page the free checks refused. At most two for each time the scene is written. Shared. |
+| **Correction** | A new scene code answered by a frame check, or after a page that was refused or could not be drawn. At most two for each time the scene is written. Shared. |
 | **Change note** | What the user asks to change in a scene made from scene code, in their own words. It starts a new writing from the current code. Shared. On screen: *Ask for a change* / *Pedir uma mudança*. |
 | **Filmer** | The part of `bardo-media` that films a page: it finds the browser, starts it behind the guards, holds the page's clock and hands frames to the sidecar. |
 | **Filmed clip** | The clip a filmer made from a page, with the **fingerprint** of what it was made from and the browser that filmed it. |
@@ -77,14 +77,14 @@ A custom scene:
 | --- | --- | --- |
 | *To write* | it has a subject and no page | *Write it*, or another kind |
 | *Writing* | its job runs: *Writing*, *Filming the frames*, *Checking the frames, correction 1 of 2* | cancel |
-| *Stopped* | a writing ended before its verdict: cancelled, its answer lost, the browser unable to run, or brought back by a backup | *Go on*, with what is left of the estimate; *Write from scratch*; or another kind |
-| *To film* | it has a page, and no clip or one whose fingerprint differs | nothing: filming is free and starts by itself; *Film now* after a stop or a failure |
+| *Stopped* | a writing ended before its verdict: cancelled, its answer lost, the browser unable to run, or brought back by a backup | *Go on*, with what is left of the estimate; *Write from scratch*; *Discard the change*, where the scene has a clip or another kind to go back to; or another kind |
+| *To film* | it has a page, and no clip or one whose fingerprint differs | nothing, or another kind: filming is free and starts by itself; *Film now* after a stop or a failure |
 | *Words changed* | the narration's words the page waits for are no longer the ones it was written on | *Film it with the new words*, *Ask for a change*, or another kind |
 | *Review* | a newer version waits beside the one in use | *Use new* or *Keep current* |
 | *Ready* | its clip is up to date | |
 | *Made by a newer Bardo* | its page is of a newer format or contract | its clip plays; nothing to edit |
 
-*To write*, *To film* and *Words changed* hold the Scenes stage and the render, as *To compose* does; so does *Stopped* on a scene with no clip in use yet. A scene whose change was stopped keeps its clip in the cut and holds nothing. *Write custom scenes (n)* takes the stopped ones up too, and never starts one over. When a clip cannot be filmed again (no browser passes on this computer, or the page no longer passes Bardo's own reading of it), the scene says why and offers **Keep this clip**: the clip is taken as it is for what the scene wants now, and holds nothing until something changes again.
+*To write*, *To film* and *Words changed* hold the Scenes stage and the render, as *To compose* does; so does *Stopped* on a scene whose kind is custom and that has no clip in use yet. A scene whose change was stopped keeps its clip in the cut and holds nothing. *Write custom scenes (n)* takes the stopped ones up too, never starts one over, and says how many of them lost an answer and may be charged twice. When a clip cannot be filmed again (no browser passes on this computer, the page no longer passes Bardo's own reading of it, or its clip takes too long on this computer), the scene says why and offers **Keep this clip**: the clip is taken as it is for what the scene wants now, and holds nothing until something changes again.
 
 ## Proposed by the planner
 
@@ -113,10 +113,10 @@ The answer is JSON by schema: either `cannot` with a reason, or `page` and `numb
 
 ## Writing it
 
-The writer is one state machine in `domain`, with no knowledge of what makes the pictures; a **maker** gives it three things, behind a port: read this scene code (or say why not), give me these frames and their faults, make the clip. A maker fails in two ways, and says which. **The code cannot be drawn** (too heavy, or an error of its own) is the code's fault and is treated as a refusal. **The maker cannot run** (no browser that passes, one that died twice) is not, costs nothing, and leaves the writing *Stopped* where it was. When a frame does not come, the filmer tells the two apart by filming the test page in the same browser: if that comes, the page is at fault. The filmer is the maker of custom scenes; Blender is the maker of 3D scenes.
+The writer is one state machine in `domain`, with no knowledge of what makes the pictures; a **maker** gives it three things, behind a port: read this scene code (or say why not), give me these frames and their faults, make the clip. A maker fails in two ways, and says which. **The code cannot be drawn** (too heavy, or an error of its own) is the code's fault and is treated as a refusal. **The maker cannot run** (no browser that passes) is not, costs nothing, and leaves the writing *Stopped* where it was. When a frame does not come, or the browser dies, twice, the filmer ends that browser, starts the same program afresh and films the test page alone: if that comes, the page is at fault, one that kills its browser included. The filmer is the maker of custom scenes; Blender is the maker of 3D scenes.
 
 1. **Write.** The model answers a page, or *cannot*. *Cannot* ends the writing with the reason; the call is paid.
-2. **Read.** Bardo parses the page and refuses what is not allowed (*Reading the page*). A refused page costs a correction: the reasons go back to the model with the page and with no frames. A page the browser cannot draw, or whose clip would take too long (*Limits of a page*), is refused the same way. An answer that does not read as the schema asks counts the same.
+2. **Read.** Bardo parses the page and refuses what is not allowed (*Reading the page*). A refused page costs a correction: the reasons go back to the model with the page and with no frames. A page the browser cannot draw, or whose clip would, by its six frames, take too long (*Limits of a page*), is refused the same way. An answer that does not read as the schema asks counts the same.
 3. **Take frames.** The filmer takes six, at 10%, 30%, 50%, 70%, 86% and 98% of the scene's length (the first never later than 0.5 s), each 1,024 pixels on its longest side, and runs the free checks. This is not the clip yet.
 4. **Check the frames.** The model gets the subject, the narration's words with their times, the page, the six frames each with its time, and what the free checks found. It answers `right`, or what is wrong and a corrected page with its `numbers`. It is asked first whether what is drawn is true (does the crank turn the piston, do the lines cross where they should), then whether everything is in its place, readable and on time. An answer of *right* beside a finding of the free checks is kept, and the finding is shown to the user.
 5. **Correct**, at most twice, back to step 2.
@@ -155,7 +155,7 @@ First guesses, at Claude Opus 5.6's US$ 4 in and US$ 20 out per million tokens, 
 
 A change note adds the six frames of the current clip to its first call, about US$ 0.04, so its highest figure is US$ 0.54.
 
-The panel shows both: *About US$ 0.32, at most US$ 0.50*. The whole-video estimate counts the usual figure for each scene *To write*; the spend cap and the budgets are read against the highest before each scene starts. As everywhere, going over asks the user first, with that figure, and halts a run ahead; asking before the first call keeps a scene from being left half made. As for a plan, the sizes are padded guesses and not limits a provider enforces. A plan request (Claude's, ChatGPT's) is recorded at US$ 0 with its value, as always. Cost purpose: *Custom scenes*, for every call of a writing.
+The panel shows both: *About US$ 0.32, at most US$ 0.50*. The whole-video estimate counts the usual figure for each scene *To write* and what is left for each one *Stopped*; the spend cap and the budgets are read against the highest before each scene starts. As everywhere, going over asks the user first, with that figure, and halts a run ahead; asking before the first call keeps a scene from being left half made. The spike's frames were full size; at 1,024 pixels they should take about half the tokens, so the figures err high. As for a plan, the sizes are padded guesses and not limits a provider enforces. A plan request (Claude's, ChatGPT's) is recorded at US$ 0 with its value, as always. Cost purpose: *Custom scenes*, for every call of a writing.
 
 ### Who writes
 
@@ -174,14 +174,14 @@ Bardo does not search the text for bad words; a page can be written around that.
 - **Attributes**: `class`, `id`, `style`, `lang` and the geometry and paint attributes of those SVG elements. No event handlers, no address of any kind.
 - **CSS**: `@keyframes` is the only at-rule. Properties and functions are allow-lists. `url()` takes `#id` of the page alone. No `@import`, `@font-face`, `@property`, `image-set`, `attr`, `element`, `env`, `:hover`, transitions, or scroll and view timelines. `content` is empty or refused.
 - **What is the filmer's to set**: a page that declares `--wN`, `--end` or a colour's variable, uses `!important` or `animation-play-state`, or changes `display` inside `@keyframes` is refused. Each would put its motion out of the filmer's hands: a word's time replaced, an animation running on, one born after the clock was taken.
-- **Selectors**: elements, classes, ids, `*`, descendants, children and siblings, `:root`, `:nth-child` and its like. No other pseudo-class, and of the pseudo-elements `::before` and `::after`.
+- **Selectors**: elements, classes, ids, `*`, descendants, children and siblings, `:root`, `:nth-child` and its like. No other pseudo-class, and of the pseudo-elements `::before` and `::after`, in either spelling.
 - **Words**: when a page first comes in, a `--wN` the narration does not have is refused, since its element would show from the start. From then on `--wN` is a **slot** of the page, kept with a map from each slot to a word of the scene (its index and folded text). Later readings hold the page to its map, not to the count of words.
 - **Text**: every character is one that all the contract's typefaces have; only the contract's families are named.
 - **Size**: 12,000 characters, 2,000 elements.
 
 ### Limits of a page
 
-What cannot be read is measured in the browser, on the six frames: more than 200 animations, or a clip that at the pace of those frames would take more than ten times its own length, and the page cannot be drawn. A clip that passes twice that while it films is stopped with the same reason: inside a writing that costs a correction, or ends it as *did not come out right* when none is left; when a clip already made is being filmed again, the scene keeps the one it has and says that it cannot be filmed again. `backdrop-filter` is refused outright, and `filter` and `mix-blend-mode` are counted within that pace. The browser runs under a memory limit where the Job Object can set one without unsafe code; #740 finds out, and writes here what holds if it cannot.
+What cannot be read is measured in the browser, on the six frames: more than 200 animations, or a clip that at the pace of those frames would take more than ten times its own length, and the page cannot be drawn. A clip that passes twice that while it films is stopped with the same reason: inside a writing, where the page was already accepted, that ends it as *did not come out right*, with no further call and only the reasons kept; when a clip already made is being filmed again, the scene keeps the one it has and says that it cannot be filmed again. `backdrop-filter` is refused outright, and `filter` and `mix-blend-mode` are counted within that pace. The browser runs under a memory limit where the Job Object can set one without unsafe code; #740 finds out, and writes here what holds if it cannot.
 
 An unknown name refuses the page with that name; nothing is silently dropped, because a page with a hole in it is worse than one refused. #740 fixes the lists so that the spike's twenty final pages pass, but for the counter in the password scene, and each hostile page of the spike does not.
 
@@ -210,7 +210,7 @@ A page states things about the world as a composition does, and Bardo can read i
 - **Offered only after it films the test page.** The page has text in Bardo's typefaces, a path that changes shape and an animation on a word, and Bardo compares pixels at three times, with a tolerance. The first page a browser opens may be given up once and opened again (Helium).
 - **What failed is said by step**: *did not start* (its sandbox cannot start is this one too; Bardo never turns the sandbox off to get through); *did not open its control port* (some workplaces switch remote debugging off by policy, which Bardo cannot change); *opened no page that answers*; *drew the page wrong*; *could not be kept off the network*; *took too long*.
 - **The network guard is tried, not assumed.** A browser ignores a flag it does not know without a word, and a computer's policy can overrule a proxy. So the test also opens a handful of the spike's hostile pages with only the first guard on, against a listener of Bardo's on the loopback address. One knock and the browser is not offered.
-- **Tested again** when its version is not the one that passed, before the next filming, by itself and for free. A clip already made is never outdated by a browser's update.
+- **Tested again** when its version is not the one that passed, and once each time Bardo runs, since a computer's policy can change without an update: before the next filming, by itself and for free. A clip already made is never outdated by a browser's update.
 - **When the chosen one fails**, the job stops with the step and a link to Settings. *Automatic* tries the next one found; a browser the user picked is never swapped for another.
 - **When none passes**, *Custom* stays in the list of kinds, disabled, with the reason and what to do (update Edge, or install Chrome); the planner is told nothing of custom scenes; nothing else in Bardo changes. Scenes already made keep playing.
 - The choice, the paths and the test results belong to the computer: never in the settings file, a backup or a package.
@@ -270,7 +270,7 @@ A writing under way travels with a backup only, and comes back *Stopped*. Deleti
 - A scene it wrote is **unseen**, with its findings and its flags beside it in the unseen list, until the user looks, edits or replaces it. This is what matters most here: the judge of the page was its writer.
 - A scene that did not come out right goes back to drawn, by the rule above, and the next step draws it. Its attempt is listed.
 - *To film* is waited for, since filming starts by itself; if it was stopped or failed, the run ahead starts it again once, for free. *Words changed*, which every version in another language arrives in, halts as *Yours to do*.
-- A writing that is *Stopped*, a lost answer included, halts it as *Job failed*; *Continue* does not press *Go on* for the user.
+- A writing that is *Stopped*, a lost answer included, halts it as *Job failed*. *Continue* does not press *Go on* for the user: a run ahead writes the scenes *To write* and passes over the *Stopped* ones, and while one of those holds the stage it halts as *Yours to do*.
 - It never writes a change note, never uses an attempt and never writes a scene again.
 
 ## Shared with 3D scenes
