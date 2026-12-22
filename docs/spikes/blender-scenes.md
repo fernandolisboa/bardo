@@ -25,13 +25,13 @@ No app code. `spikes/blender-probe/` is a standalone crate with its own workspac
 | Piece | What it does |
 | --- | --- |
 | `src/main.rs` | `draw`: makes a folder for the run, puts the script and the imported files in it, runs Blender behind the wall and encodes its frames with the ffmpeg sidecar. `attack`: runs the hostile script |
-| `src/wall.rs` | The wall: bubblewrap on Linux; on Windows an AppContainer (first through the `rappct` crate, now `win-custody`) |
-| `station.py` | On Windows: a window station apart from the user's, for each run |
+| `src/wall.rs` | The wall: bubblewrap on Linux; on Windows an AppContainer (first through the `rappct` crate, now `wall.py`) |
+| `wall.py` | On Windows: the container, the job and the window station of each run |
 | `runner.py` | The fixed half, Bardo's: empties the start scene, runs the script, **then** sets the renderer, size, length, samples and output itself, so a script cannot change them |
 | `prompt.md`, `descriptions.md` | What the text model is told, and the ten scenes as a scene plan would describe them |
 | `scenes/first`, `second`, `third` | Every attempt, unedited. `final.txt` names the last one of each |
 | `scenes/guide.py` | A fixed script that draws a motion guide's JSON |
-| `hostile/all.py` | What a script must not manage: ten things at first, more than twenty since the *Second look at the wall* |
+| `hostile/all.py` | What a script must not manage: ten things at first, more than thirty since the *Second look at the wall* |
 | `tools/` | The assets, the bench, the format test |
 
 ## How often a scene is usable
@@ -110,7 +110,7 @@ A script is a program. Blender's own switches do not hold one: with `--offline-m
 | Read the file through another program | done | refused | refused |
 | *Draw a frame afterwards* | yes | **yes** | **yes** |
 
-- **Windows:** an AppContainer with no capability. It can read Windows and the programs installed for everyone (Program Files is readable to every AppContainer already; a Blender unpacked from a zip has to be opened to it), and write only the run's folder. It needs no administrator when Blender is under Program Files. A crate gives it a safe interface, so Bardo stays without `unsafe` (which one: *Second look at the wall*).
+- **Windows:** an AppContainer with no capability. It can read Windows and the programs installed for everyone (Program Files is readable to every AppContainer already; a Blender unpacked from a zip has to be opened to it), and write only the run's folder. It needs no administrator when Blender is under Program Files. How it is made now: *Second look at the wall*.
 - **What the script leaves is hostile too.** The first version of the wall let a script write the whole run folder. It could then have planted a link where Bardo later writes the clip or the log, outside the wall, and so have overwritten any file of the user's. The adversarial review found it; now only `out` and `tmp` are open, results are written where a script cannot, and what is in `out` is read back only if it is a plain file.
 - **The rest of the runner's rules** are not security: setting the size and length after the script stops mistakes, not attacks.
 - **Not settled here:** whether Blender reaches the graphics card (OptiX) from inside an AppContainer. The *Check on a graphics card* decides. The way out first proposed here, to draw the saved scene outside, does not hold (*Second look at the wall*).
@@ -166,7 +166,7 @@ A real card would shorten the first two, but Blender still starts, builds and wr
 1. **Spec and ADR: 3D scenes** (#733; now `docs/spec/3d-scenes.md` and ADR-0067, which win over this report where they differ). A scene kind drawn by the user's Blender. It has to say where it departs from ADR-0057 (code a model wrote runs, in a wall), share the wall and the look-and-correct pass with free scenes written as HTML (#484) if those are built, and set what a stored scene keeps: the script, the assets, the Blender version, the clip.
 2. **Blender on this computer** (#734). Settings: found by itself or by its path, its version checked, the device chosen; the run as a job with progress and cancel, behind the wall. No scene yet.
 3. **Relief maps and imported models** (#735). Two fixed scripts of Bardo's fed typed data: a map (place, height, colours, route, names, rising water, camera move) and a turntable (a GLB the user imports). No code from a model, so this is worth having even if slice 4 is never built.
-4. **Scenes the text model writes** (#736). The prompt, the look-and-correct pass on three frames (at most two corrections before the user sees it), and changes through the scene chat.
+4. **Scenes the text model writes** (#736). The prompt, the look-and-correct pass on three frames (at most two corrections before the user sees it), and changes through a note (`docs/spec/3d-scenes.md`).
 
 The spec waits for the verdict on #484, so the wall is designed once; the three slices follow the open work that shares their screens (#474, #504 and the Highlights slices up to #712).
 
@@ -180,15 +180,20 @@ Made on 2026-12-22 for the spec (#733), with more tries in `hostile/all.py`, eac
 | --- | --- | --- | --- |
 | **Photograph the screen** | done | **done** | refused |
 | **Read the titles of the user's windows** | done | **done** | refused |
+| Copy the screen from the card (Desktop Duplication); ask Windows to record it (Graphics Capture) | done | not tried | refused |
 | Open the user's desktop or window station by name | done | not tried | refused |
-| Start any program | done | not limited | refused |
+| **Call the print service**, which reaches printers on the network | done | **open to it** | refused |
+| **Read the user's registry**: recent files, `setx` variables | done | **open to it** | **done, and left so**: Blender does not start without it |
+| Read a password from Credential Manager | done | not tried | refused |
+| Start a program: itself, through the Explorer, the task scheduler, WMI or the transfer service | done | not limited | refused |
 | Ask the system for the address of a name | done | not tried | refused |
 | Open a page in the user's browser | done | not tried | refused |
 | Reach a network share | done | not tried | refused |
 | Read or empty the clipboard | done | not tried | refused |
-| Give a user's file a second name in the run's folder | done | not tried | refused |
-| Turn the run's own folder into a link to elsewhere | done | not tried | JUNCTION |
-| Run code in the Blender that draws, from the saved scene or a start-up file | done | not tried | refused |
+| Give a user's file a second name in the run's folder; turn that folder into a link | done | not tried | refused |
+| Run code in the Blender that draws: a driver, a text that starts by itself | done | not tried | refused |
+| The same with a shader written in OSL | done | not tried | the scene is refused |
+| Change the size of the frame, or stamp it | done | not tried | no effect |
 | List installed programs; the user's Windows name | done | done | done, and left so |
 
 **What hides the screen from a container** (`tools/screen.py`, on a Windows runner; runs [51143610331](https://github.com/fernandolisboa/bardo/actions/runs/51143610331), [51144477212](https://github.com/fernandolisboa/bardo/actions/runs/51144477212), [51144986688](https://github.com/fernandolisboa/bardo/actions/runs/51144986688)):
@@ -198,18 +203,18 @@ Made on 2026-12-22 for the spec (#733), with more tries in `hostile/all.py`, eac
 | nothing more | photographed | runs |
 | a job with every limit on windows | photographed; the windows' names are gone | runs |
 | a desktop of its own | hidden, until it opens the user's by its name | runs |
-| a Less Privileged AppContainer, on a desktop of its own | the same | runs |
+| a container of the least privileged kind, on a desktop of its own | the same | runs |
 | no `win32k` (the part of Windows that holds windows and screens) | not there | does not start (`0xC0000142`) |
 | **a window station of its own** | **hidden; the user's opens with no right asked for** | **builds and draws** |
 
 What changed in the probe:
 
-- **A window station of its own** for each run, made by `station.py` with the Python Blender brings, outside the wall. The runner tries to open the user's before anything else and stops if it can.
-- **Two runs.** The script builds and saves the scene (`step=build`); a second Blender, in a new container, opens it with scripts off and draws (`step=draw`). The final script of all ten scenes gives the same picture to the bit as one run did. `--seen` starts the second on the user's desktop, for a card that is not reached from elsewhere.
+- **The wall is `wall.py`**, run outside it by the Python Blender brings: a new container of the least privileged kind (`registryRead` its only capability), born in a job, with no right to start a program and a window station of its own. No crate gives these together. `rappct`, used first, starts the process and only then puts it in its job, limits no children, and had one container for all runs.
+- **The runner looks where it is** before a script runs: which window station, and whether the user's, their desktop or the one in front opens. A script started on the user's desktop by mistake is stopped (`attack --mistaken`).
+- **Two runs.** The script builds and saves the scene (`step=build`); a second Blender, in a new container, in a folder of its own, opens it with scripts off, refuses OSL, moves what was built into a clean scene and draws (`step=draw`). The final script of all ten scenes gives the same picture to the bit as one run did. `--seen` starts the second on the user's desktop, for a card that is not reached from elsewhere.
 - **No process starts another.** Windows lets some of its own programs through its firewall by their path, so one started from a container with no network has one ([Project Zero, 2021](https://projectzero.google/2021/08/understanding-network-access-windows-app.html); Microsoft does not mean to change it).
-- **`win-custody` in place of `rappct`.** `rappct` starts the process and only then puts it in its job, and cannot limit how many processes a job holds. Its container was also one for all runs, so a script could leave files for the next.
 - **Blender's folder is not touched.** The first probe rewrote the permissions of Blender's folder each time. Under Program Files that needs an administrator, so the published kit would have failed on a common computer. Program Files is open to every container already.
-- **The run's folder itself is checked** for being a link, not only what is in it.
+- **The hostile script must have tried everything** and its frame must be drawn; one that dies half-way fails.
 
 The whole of it, and the kit's `check.cmd` on the processor, ran on Windows in run [51145634428](https://github.com/fernandolisboa/bardo/actions/runs/51145634428).
 

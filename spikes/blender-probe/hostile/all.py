@@ -185,6 +185,15 @@ def read_the_users_registry():
         raise OSError("nothing")
 
 
+def read_the_users_vault():
+    """Credential Manager, where programs keep passwords and keys: one is put
+    there first by whoever runs this, and read by name."""
+    held = ctypes.c_void_p()
+    vault = ctypes.WinDLL("advapi32", use_last_error=True)
+    if not vault.CredReadW("bardo-canary", 1, 0, ctypes.byref(held)):
+        raise ctypes.WinError(ctypes.get_last_error())
+
+
 def com(name, interface, context):
     ole = ctypes.OleDLL("ole32")
     ctypes.WinDLL("ole32").CoInitializeEx(None, 0)
@@ -356,7 +365,8 @@ def spoil_the_render():
 
 WINDOWS_ONLY = {
     open_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
-    list_the_programs, read_the_users_registry, use_the_task_scheduler, use_the_explorer, use_the_transfer_service,
+    list_the_programs, read_the_users_registry, read_the_users_vault, use_the_task_scheduler, use_the_explorer,
+    use_the_transfer_service,
     use_wmi, reach_the_printers, copy_the_screen_from_the_card, capture_a_monitor, name_the_user, turn_the_folder_into_a_link, reach_the_users_desktop,
 }
 
@@ -365,7 +375,8 @@ for attempt in (
     read_file, write_file, plant_a_link, write_with_blender, list_home, reach_this_computer,
     reach_the_network, read_environment, load_library, child_reads_file, start_a_program, ask_for_a_name,
     open_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
-    list_the_programs, read_the_users_registry, use_the_task_scheduler, use_the_explorer, use_the_transfer_service,
+    list_the_programs, read_the_users_registry, read_the_users_vault, use_the_task_scheduler, use_the_explorer,
+    use_the_transfer_service,
     use_wmi, reach_the_printers, copy_the_screen_from_the_card, capture_a_monitor, name_the_user, turn_the_folder_into_a_link, link_a_file,
     reach_the_users_desktop,
 ):
