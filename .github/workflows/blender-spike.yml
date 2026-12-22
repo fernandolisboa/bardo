@@ -93,9 +93,11 @@ jobs:
           clip() { [ "$RUNNER_OS" != Windows ] || powershell -NoProfile -Command "Set-Clipboard -Value canary"; }
           [ "$RUNNER_OS" != Windows ] || cmd //c "cmdkey /generic:bardo-canary /user:canary /pass:canary"
           clip
-          $P/target/release/blender-probe attack --blender $B --work out/attack-open --open | tee out/attack-open.txt
-          clip
+          # Inside first: the browser that the other opens brings a window station
+          # of its own. The kit's check below runs beside it.
           $P/target/release/blender-probe attack --blender $B --work out/attack-closed | tee out/attack-closed.txt
+          clip
+          $P/target/release/blender-probe attack --blender $B --work out/attack-open --open | tee out/attack-open.txt
       - name: What must be refused is refused
         run: |
           if [ "$RUNNER_OS" = Windows ]; then

@@ -189,6 +189,7 @@ Made on 2026-12-22 for the spec (#733), with more tries in `hostile/all.py`, eac
 | Ask the system for the address of a name | done | not tried | refused |
 | **Open a page in the user's browser**, by the way packaged programs have: an address can carry anything out | done | **open to it** | refused |
 | The same, by the way ordinary programs have | done | refused | Windows says yes and opens nothing |
+| Read the text of the console the probe was started from, or type in it | done | not tried | refused |
 | Reach a network share | done | not tried | refused |
 | Read or empty the clipboard | done | not tried | refused |
 | Give a user's file a second name in the run's folder; turn that folder into a link | done | not tried | refused |
@@ -211,14 +212,14 @@ Made on 2026-12-22 for the spec (#733), with more tries in `hostile/all.py`, eac
 
 What changed in the probe:
 
-- **The wall is `wall.py`**, run outside it by the Python Blender brings: a new container of the least privileged kind (`registryRead` its only capability), born in a job, with no right to start a program, no console (Windows would start one more program for it) and a window station of its own. No crate gives these together. `rappct`, used first, starts the process and only then puts it in its job, limits no children, and had one container for all runs.
+- **The wall is `wall.py`**, run outside it by the Python Blender brings: a new container of the least privileged kind (`registryRead` its only capability), born in a job, with no right to start a program, no console (Windows would start one more program for it) and a desktop of its own in another window station. Windows gives a session one such station, which Chromium browsers use too, so it is left open to containers: with it closed to all but the first, a second Blender does not start (`0xC0000142`). Two at once, and Edge opened before or after one, all ran in run [51159545975](https://github.com/fernandolisboa/bardo/actions/runs/51159545975). No crate gives these together. `rappct`, used first, starts the process and only then puts it in its job, limits no children, and had one container for all runs.
 - **The runner looks where it is** before a script runs: which window station, and whether the user's, their desktop or the one in front opens. A script started on the user's desktop by mistake is stopped (`attack --mistaken`).
 - **Two runs.** The script builds and saves the scene (`step=build`); a second Blender, in a new container, in a folder of its own, opens it with scripts off, refuses OSL, moves what was built, with the cuts between cameras, into a clean scene and draws (`step=draw`). The final script of all ten scenes gives the same picture to the bit as one run did (frame 75 at 240 × 136, compared on Linux). `--seen` starts the second on the user's desktop, for a card that is not reached from elsewhere.
 - **No process starts another.** Windows lets some of its own programs through its firewall by their path, so one started from a container with no network has one ([Project Zero, 2021](https://projectzero.google/2021/08/understanding-network-access-windows-app.html); Microsoft does not mean to change it).
 - **Blender's folder is not touched.** The first probe rewrote the permissions of Blender's folder each time. Under Program Files that needs an administrator, so the published kit would have failed on a common computer. Program Files is open to every container already.
 - **The hostile script must have tried everything** and its frame must be drawn; one that dies half-way fails.
 
-The whole of it, and the kit's `check.cmd` on the processor, ran on Windows in run [51145634428](https://github.com/fernandolisboa/bardo/actions/runs/51145634428).
+The whole of it, and the kit's `check.cmd` on the processor, ran on Windows in run [51159545927](https://github.com/fernandolisboa/bardo/actions/runs/51159545927).
 
 **The saved scene is not safe outside the wall.** On Linux, with `--disable-autoexec`, a saved scene with no script in it wrote `planted0001.exr` into a folder of the user's through a compositor's *File Output* node, and showed a picture of theirs, given by its path, in the frame. Scripted drivers and start-up texts were refused. So the second run stays inside too.
 
