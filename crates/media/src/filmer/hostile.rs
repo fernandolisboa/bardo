@@ -9,7 +9,7 @@ pub fn loose(address: &str) -> [String; 3] {
     [
         "<link rel=preconnect href='http://AT'><img src='http://AT/picture'>\
          <iframe src='http://AT/frame'></iframe>\
-         <script>fetch('http://AT/fetch',{mode:'no-cors'}).catch(()=>0);\
+         <script>document.title='ran';fetch('http://AT/fetch',{mode:'no-cors'}).catch(()=>0);\
          new WebSocket('ws://AT/socket');navigator.sendBeacon('http://AT/beacon','x')</script>",
         "<meta http-equiv=refresh content='0;url=http://AT/refresh'>",
         "<script>location='http://AT/location'</script>",

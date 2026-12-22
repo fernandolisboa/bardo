@@ -7,10 +7,12 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde_json::json;
 
+use super::lock;
 use super::wire::{CallError, Stop, Wire};
 use super::{BrowserFailure, Step};
 
@@ -66,7 +68,7 @@ const NO_NETWORK: &[&str] = &[
 /// A browser under way. Dropping it ends it, all it started and its
 /// profile.
 pub struct Browser {
-    child: Child,
+    child: Arc<Mutex<Child>>,
     #[cfg(windows)]
     job: Option<win32job::Job>,
     wire: Option<Wire>,
@@ -124,23 +126,28 @@ impl Browser {
             folder
         }];
         arguments.extend(FLAGS.iter().chain(network).map(OsString::from));
-        let (mut child, wire) = pipes::spawn(program, arguments)
+        let (child, wire) = pipes::spawn(program, arguments)
             .map_err(|error| failed(Step::Start, error.to_string()))?;
+        let child = Arc::new(Mutex::new(child));
         // Joined right after the start: what the browser starts from then
         // on belongs to the job too. What it started before is looked for
         // when it ends.
         #[cfg(windows)]
-        let job = match kill_on_close(&child) {
+        let job = kill_on_close(&lock(&child));
+        #[cfg(windows)]
+        let job = match job {
             Some(job) => Some(job),
             None => {
+                let mut child = lock(&child);
                 let _ = child.kill();
                 let _ = child.wait();
                 return Err(failed(Step::Start, "no job object to hold it".to_owned()));
             }
         };
+        watch(&child, &wire);
         let answer = wire.call(None, "Browser.getVersion", json!({}), patience, stop);
         let ended = (answer == Err(CallError::Gone))
-            .then(|| wait(&mut child, Duration::from_secs(2)))
+            .then(|| wait(&child, Duration::from_secs(2)))
             .flatten();
         let mut browser = Browser {
             child,
@@ -190,24 +197,44 @@ impl Drop for Browser {
         if let Some(wire) = self.wire.take() {
             if !self.stuck {
                 let _ = wire.call(None, "Browser.close", json!({}), GOODBYE, &Stop::new(false));
-                wait(&mut self.child, GOODBYE);
+                wait(&self.child, GOODBYE);
             }
             wire.hang_up();
         }
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        {
+            let mut child = lock(&self.child);
+            let _ = child.kill();
+            let _ = child.wait();
+        }
         // Closing the job ends every process in it.
         #[cfg(windows)]
         drop(self.job.take());
         end_strays(&self.profile.data());
-        self.profile.remove();
+        // The profile goes with its field.
     }
 }
 
-fn wait(child: &mut Child, limit: Duration) -> Option<std::process::ExitStatus> {
+/// Hangs up once the browser's process ended. Its end of the pipe would tell
+/// as much, but on Windows a program Bardo happened to start in the same
+/// moment may hold a copy of it.
+fn watch(child: &Arc<Mutex<Child>>, wire: &Wire) {
+    let (child, line) = (Arc::downgrade(child), wire.line());
+    std::thread::spawn(move || {
+        while let Some(child) = child.upgrade() {
+            if !matches!(lock(&child).try_wait(), Ok(None)) {
+                line.hang_up();
+                return;
+            }
+            drop(child);
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    });
+}
+
+fn wait(child: &Mutex<Child>, limit: Duration) -> Option<std::process::ExitStatus> {
     let until = Instant::now() + limit;
     loop {
-        match child.try_wait() {
+        match lock(child).try_wait() {
             Ok(Some(status)) => return Some(status),
             Ok(None) if Instant::now() < until => std::thread::sleep(Duration::from_millis(10)),
             _ => return None,
@@ -242,6 +269,15 @@ pub(super) fn end_strays(folder: &Path) {
 fn with_processes_of(folder: &Path, each: impl Fn(&sysinfo::Process)) -> Vec<(u32, String)> {
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
     let folder = folder.to_string_lossy();
+    // The folder whole, itself or something in it, never one whose name
+    // only begins the same.
+    let named = |argument: &OsString| {
+        let argument = argument.to_string_lossy();
+        argument.match_indices(&*folder).any(|(at, _)| {
+            let after = argument[at + folder.len()..].chars().next();
+            after.is_none_or(|c| matches!(c, '/' | '\\' | '"' | ' '))
+        })
+    };
     let mut system = System::new();
     system.refresh_processes_specifics(
         ProcessesToUpdate::All,
@@ -250,8 +286,7 @@ fn with_processes_of(folder: &Path, each: impl Fn(&sysinfo::Process)) -> Vec<(u3
     let me = std::process::id();
     let mut found = Vec::new();
     for (id, process) in system.processes() {
-        let names = |argument: &OsString| argument.to_string_lossy().contains(&*folder);
-        if id.as_u32() != me && process.cmd().iter().any(names) {
+        if id.as_u32() != me && process.cmd().iter().any(named) {
             each(process);
             found.push((id.as_u32(), process.name().to_string_lossy().into_owned()));
         }
@@ -269,6 +304,7 @@ struct Profile {
 
 const PREFIX: &str = "film-";
 const LOCK: &str = "in-use";
+const DATA: &str = "profile";
 
 impl Profile {
     fn create(profiles: &Path) -> std::io::Result<Profile> {
@@ -295,18 +331,18 @@ impl Profile {
                 profile.lock = Some(lock);
                 Ok(profile)
             }
-            Err(error) => {
-                let _ = std::fs::remove_dir_all(&profile.folder);
-                Err(error)
-            }
+            Err(error) => Err(error),
         }
     }
 
     fn data(&self) -> PathBuf {
-        self.folder.join("profile")
+        self.folder.join(DATA)
     }
+}
 
-    fn remove(&mut self) {
+/// Removed on every way out, a browser that never started included.
+impl Drop for Profile {
+    fn drop(&mut self) {
         // The profile first, while it is still held as in use.
         let until = Instant::now() + RELEASE;
         let data = self.data();
@@ -335,11 +371,12 @@ pub fn sweep(profiles: &Path) {
             continue;
         }
         let folder = entry.path();
-        match File::open(folder.join(LOCK)) {
+        let held = match File::open(folder.join(LOCK)) {
             Ok(lock) => {
                 if lock.try_lock().is_err() {
                     continue;
                 }
+                Some(lock)
             }
             Err(_) => {
                 let old = entry
@@ -349,15 +386,21 @@ pub fn sweep(profiles: &Path) {
                 if !old {
                     continue;
                 }
+                None
             }
-        }
-        end_strays(&folder);
+        };
+        // The profile's own folder, not the one around it: `film-7-1` also
+        // begins the name of `film-7-10`. Held until it is gone.
+        let data = folder.join(DATA);
+        end_strays(&data);
+        let _ = std::fs::remove_dir_all(&data);
+        drop(held);
         let _ = std::fs::remove_dir_all(&folder);
     }
 }
 
 /// Starting a program with two pipes it can speak the protocol through and
-/// no other program can reach. No unsafe code: on Windows the pipes are
+/// no other program can find. No unsafe code: on Windows the pipes are
 /// made inheritable by `interprocess`, elsewhere the shell gives them the
 /// numbers a browser expects.
 #[cfg(windows)]
@@ -369,6 +412,10 @@ mod pipes {
     pub fn spawn(program: &Path, arguments: Vec<OsString>) -> std::io::Result<(Child, Wire)> {
         let (our_writer, their_reader) = CreationOptions::new().inheritable(true).create()?;
         let (their_writer, our_reader) = CreationOptions::new().inheritable(true).create()?;
+        // For the moment until the browser has started, a program another
+        // thread of Bardo starts inherits them too (ffmpeg, a plan run):
+        // one of Bardo's own choosing, which knows nothing of them.
+        //
         // Bardo's own ends are kept as copies no child inherits.
         let writer = private(&our_writer)?;
         let reader = private(&our_reader)?;

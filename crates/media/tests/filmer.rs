@@ -77,8 +77,10 @@ fn a_browser_that_is_itself_passes() {
 fn a_browser_that_ends_at_once_did_not_start() {
     assert_eq!(failed("ends", usual()), Some(Step::Start));
     let folder = tempfile::tempdir().unwrap();
-    let filmer = Filmer::new(folder.path().join("profiles"));
+    let profiles = folder.path().join("profiles");
+    let filmer = Filmer::new(profiles.clone());
     let tried = filmer.test(&folder.path().join("no-such-browser"), &());
+    assert_eq!(std::fs::read_dir(profiles).unwrap().count(), 0);
     assert!(
         matches!(&tried, Err(FilmError::CannotRun(tried)) if tried[0].1.step == Step::Start),
         "{tried:?}"

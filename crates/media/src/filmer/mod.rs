@@ -296,7 +296,9 @@ impl Filmer {
                     sink()?,
                     &|| {
                         let written = written.fetch_add(1, Ordering::Relaxed) + 1;
-                        progress.store((written as f32 / frames).to_bits(), Ordering::Relaxed);
+                        // Never back, when filming starts over: the bits of
+                        // positive numbers are in their order.
+                        progress.fetch_max((written as f32 / frames).to_bits(), Ordering::Relaxed);
                     },
                     &self.patience,
                     stop,

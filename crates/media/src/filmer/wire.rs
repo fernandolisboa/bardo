@@ -149,6 +149,15 @@ impl Shared {
     }
 }
 
+/// Hangs up a [`Wire`] from elsewhere.
+pub struct Line(Arc<Shared>);
+
+impl Line {
+    pub fn hang_up(&self) {
+        self.0.hang_up();
+    }
+}
+
 /// The connection to one browser.
 pub struct Wire {
     shared: Arc<Shared>,
@@ -205,6 +214,11 @@ impl Wire {
     /// Ends every call under way and every later one.
     pub fn hang_up(&self) {
         self.shared.hang_up();
+    }
+
+    /// What ends the calls from another thread.
+    pub fn line(&self) -> Line {
+        Line(Arc::clone(&self.shared))
     }
 
     pub fn call(

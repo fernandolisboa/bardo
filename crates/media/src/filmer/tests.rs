@@ -553,7 +553,10 @@ fn a_typeface_that_is_not_bardos_is_told() {
 fn a_profile_left_by_a_killed_bardo_is_removed_and_one_in_use_stays() {
     let run = Run::new();
     let browser = run.browser();
-    let left = run.profiles().join("film-1-0");
+    // Its name begins as that of the one in use does, less the end.
+    let used = std::fs::read_dir(run.profiles()).unwrap().next().unwrap();
+    let used = used.unwrap().path().display().to_string();
+    let left = PathBuf::from(&used[..used.len() - 1]);
     std::fs::create_dir_all(left.join("profile/Default")).unwrap();
     std::fs::write(left.join("in-use"), "").unwrap();
     let other = run.profiles().join("mine");
@@ -597,6 +600,22 @@ fn the_next_browser_films_when_one_fails_and_an_updated_one_is_tested_again() {
         matches!(&none, Err(FilmError::CannotRun(tried)) if tried.len() == 1),
         "{none:?}"
     );
+}
+
+#[test]
+fn a_page_cannot_show_its_head() {
+    let run = Run::new();
+    let page = page(
+        "*{display:block}body{margin:0;background:var(--ground)}\
+         p{margin:300px;font:400 90px Anton;color:var(--ink)}",
+        "<p>Alone</p>",
+    );
+    let found = run
+        .filmer()
+        .stills(run.choice(), &scene(&page), &[SHOWN_BY], 512, &())
+        .unwrap()
+        .findings;
+    assert_eq!(found, []);
 }
 
 /// Six of the spike's pages, the times each is compared at in milliseconds,

@@ -40,7 +40,7 @@ sysinfo = { version = "0.31", default-features = false, features = ["system"] }
 # The Job Object that ends a filming browser and all it started (#740), as
 # a plan run's in `bardo-ai`, through a safe interface.
 win32job = "2.1"
-# The two pipes a browser is driven through, inherited by it alone: std
+# The two pipes a browser is driven through, which it inherits: std
 # makes no inheritable pipe beyond the three standard streams.
 interprocess = "2.4"
 

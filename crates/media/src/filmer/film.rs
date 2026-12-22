@@ -60,7 +60,8 @@ pub struct Scene<'a> {
 
 impl Scene<'_> {
     /// What the filmer puts first in the page's head: typefaces, colours,
-    /// word times, and every animation paused, so that none has run before
+    /// word times, the head kept off the screen whatever the page's own rules
+    /// show, and every animation paused, so that none has run before
     /// its clock is taken.
     fn style(&self) -> String {
         let colours = self.colours;
@@ -79,7 +80,7 @@ impl Scene<'_> {
         }
         let _ = write!(
             style,
-            "--end:{:.3}s}}html{{overflow:hidden!important;font-synthesis:none!important}}\
+            "--end:{:.3}s}}head,head *,style,title{{display:none!important}}html{{overflow:hidden!important;font-synthesis:none!important}}\
              *,*::before,*::after{{animation-play-state:paused!important}}",
             self.length.as_secs_f64()
         );

@@ -406,3 +406,18 @@ fn reasons_are_short_and_on_one_line() {
         assert!(text.len() < 250 && !text.contains('\n'), "{text}");
     }
 }
+
+#[test]
+fn what_is_allowed_is_written_as_it_was_meant() {
+    let page = allowed_page(&styled(
+        "p::before{content:none}li:nth-child(2N - 1){list-style:square inside}\
+         p{font:small-caps 700 x-large Anton}",
+    ));
+    let text = page.text();
+    assert!(text.contains("content:none"), "{text}");
+    assert!(text.contains("nth-child(2n - 1)"), "{text}");
+    for marker in ["cjk-decimal", "'x'", "var(--m)"] {
+        let refusals = refused(&styled(&format!("li{{list-style:{marker}}}")));
+        assert!(refusals.contains(&Refusal::Content), "{refusals:?}");
+    }
+}

@@ -180,11 +180,17 @@ fn keeps_in(browser: &Browser, patience: &Patience, stop: &Stop) -> Result<(), F
         }
     }
     let knock = listener.knocked(KNOCK, stop);
+    // Silence shows something only from a page that ran.
+    let ran = match (&knock, tabs.first()) {
+        (None, Some(tab)) => tab.eval("document.title", patience.answer, stop),
+        _ => Ok("ran".into()),
+    };
     tabs.into_iter().for_each(|tab| tab.close());
     match knock {
         Some(said) => failed(Step::Network, format!("a page reached Bardo: {said}")),
         None if stop.load(Ordering::Relaxed) => Err(Failed::Cancelled),
-        None => Ok(()),
+        None if ran == Ok("ran".into()) => Ok(()),
+        None => failed(Step::NoPage, "a page let loose never ran".to_owned()),
     }
 }
 

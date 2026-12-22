@@ -65,7 +65,7 @@
     const target = one.effect.target;
     if (Number.isFinite(ends)) {
       if (ends > settled + 1)
-        add("late", { animation: one.animationName, milliseconds: Math.round(ends) });
+        add("late", { animation: one.animationName, milliseconds: Math.round(Math.min(ends, 1e12)) });
     } else if (target && !one.effect.pseudoElement) {
       const [first] = written(target);
       if (first) add("endless", { animation: one.animationName, text: words(first) });

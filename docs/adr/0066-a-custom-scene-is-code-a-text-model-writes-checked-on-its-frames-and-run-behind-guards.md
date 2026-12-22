@@ -34,7 +34,7 @@ A second maker of the same shape waits behind this one: Blender, driven by a scr
 - The judge of a page is its writer. The spike's rate is the best case, some scenes will be wrong in ways the model does not see, and the user's eyes stay the last check. A second model as judge is the first thing to try if real use asks for it.
 - The feature depends on programs Bardo does not ship or control. An update may break one; the test finds it before a scene is made, and clips already made do not change.
 - `bardo-media` gains an HTML parser, a CSS parser and a small client of the browser's protocol, the Job Object that `bardo-ai` uses for plan runs, and the two text typefaces that ship in `ui`.
-- The browser is driven over pipes that it alone inherits, so no port is open while a job films (settled by #740; a port would have let any program on the computer drive the browser and read files through it). There is no limit on the browser's memory: safe code can set none that stops it.
+- The browser is driven over pipes it inherits, so no port is open while a job films (settled by #740; a port would have let any program on the computer drive the browser and read files through it). There is no limit on the browser's memory: safe code can set none that stops it.
 - Frames are not the same to the byte between systems, so tests compare with a tolerance.
 - `is_undrawn` no longer implies *free*; the estimates get a predicate of their own.
 - A page is laid out in pixels and in one language: another shape needs a new writing, and a version in another language a change.

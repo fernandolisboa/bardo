@@ -347,7 +347,7 @@ fn nth(pieces: &[Piece]) -> Option<String> {
     for piece in pieces {
         parts.push(match piece {
             Piece::Space => continue,
-            Piece::Number(text) => text.clone(),
+            Piece::Number(text) => text.to_ascii_lowercase(),
             Piece::Delim(sign @ ('+' | '-')) => sign.to_string(),
             Piece::Ident(name) => name.to_ascii_lowercase(),
             _ => return None,
@@ -434,21 +434,30 @@ fn word_digits(name: &str) -> Option<&str> {
 /// A property's value, held to what that property may hold.
 fn value_of(property: &str, pieces: &[Piece], found: &mut Found) -> String {
     if property == "content" {
-        let empty = match &pieces
+        let written = match &pieces
             .iter()
             .filter(|p| **p != Piece::Space)
             .collect::<Vec<_>>()[..]
         {
-            [Piece::Str(text)] => text.is_empty(),
-            [Piece::Ident(word)] => {
-                word.eq_ignore_ascii_case("none") || word.eq_ignore_ascii_case("normal")
+            [Piece::Str(text)] if text.is_empty() => "\"\"",
+            [Piece::Ident(word)] if word.eq_ignore_ascii_case("none") => "none",
+            [Piece::Ident(word)] if word.eq_ignore_ascii_case("normal") => "normal",
+            _ => {
+                found.refuse(Refusal::Content);
+                "none"
             }
-            _ => false,
         };
-        if !empty {
-            found.refuse(Refusal::Content);
-        }
-        return "\"\"".to_owned();
+        return written.to_owned();
+    }
+    // Other markers write characters no reading of the page's text sees.
+    if property.starts_with("list-style")
+        && !pieces.iter().all(|piece| match piece {
+            Piece::Space => true,
+            Piece::Ident(word) => MARKERS.iter().any(|known| known.eq_ignore_ascii_case(word)),
+            _ => false,
+        })
+    {
+        found.refuse(Refusal::Content);
     }
     if matches!(property, "font" | "font-family") {
         typefaces(pieces, found);
@@ -593,8 +602,39 @@ fn family(name: &str) -> Option<&'static str> {
 
 /// Words of the `font` shorthand that name no family.
 const FONT_WORDS: &[&str] = &[
-    "normal", "italic", "oblique", "bold", "bolder", "lighter", "inherit", "initial", "unset",
-    "small", "medium", "large", "larger", "smaller",
+    "normal",
+    "italic",
+    "oblique",
+    "bold",
+    "bolder",
+    "lighter",
+    "inherit",
+    "initial",
+    "unset",
+    "xx-small",
+    "x-small",
+    "small",
+    "medium",
+    "large",
+    "x-large",
+    "xx-large",
+    "xxx-large",
+    "larger",
+    "smaller",
+    "small-caps",
+    "ultra-condensed",
+    "extra-condensed",
+    "condensed",
+    "semi-condensed",
+    "semi-expanded",
+    "expanded",
+    "extra-expanded",
+    "ultra-expanded",
+];
+
+/// Marks of a list that every typeface has.
+const MARKERS: &[&str] = &[
+    "none", "disc", "circle", "square", "decimal", "inside", "outside",
 ];
 
 /// Refuses a typeface that is not the contract's, in `font` and
