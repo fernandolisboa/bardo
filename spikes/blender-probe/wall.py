@@ -17,7 +17,7 @@ What Blender prints goes to this program's error output, untouched.
   container can photograph the screen; from another desktop beside it, it can
   open the user's by its name; from another station, neither. Windows
   names that station after the user's session and gives everyone the same one,
-  the sandbox of their browser included, so it is as open as the user's own is.
+  the sandbox of their browser included, so it is open to every container.
   The desktop in it is this run's alone.
 - An environment of its own, and no handle but its log.
 
