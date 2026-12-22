@@ -2626,3 +2626,112 @@ fn stretches_of_videos_join_into_one_silent_clip() {
     assert!(!dir.join("joined.partial.mp4").exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A made talk: 100 seconds in three shots (cut at 30 and 70 s) whose
+/// sound starts a second and a half late: a tone with short breaths, and
+/// one long pause from 40 to 42 s of the file.
+fn made_talk(ffmpeg: &Ffmpeg, dir: &Path) -> PathBuf {
+    let talk = dir.join("talk.mp4");
+    let shot = |color: &str, length: u32| {
+        [
+            "-f".to_owned(),
+            "lavfi".to_owned(),
+            "-i".to_owned(),
+            format!("color=c={color}:s=320x180:r=10:d={length}"),
+        ]
+    };
+    let made = std::process::Command::new(ffmpeg.ffmpeg_path())
+        .args(["-hide_banner", "-loglevel", "error"])
+        .args(shot("red", 30))
+        .args(shot("blue", 40))
+        .args(shot("green", 30))
+        .args(["-itsoffset", "1.5", "-f", "lavfi", "-i"])
+        .arg(
+            "aevalsrc=0.5*sin(880*PI*t)*gt(mod(t\\,3)\\,0.4)*not(between(t\\,38.5\\,40.5))\
+             :s=44100:d=98.5",
+        )
+        .args(["-filter_complex", "[0:v][1:v][2:v]concat=n=3[v]"])
+        .args(["-map", "[v]", "-map", "3:a", "-c:v", "libopenh264"])
+        .args(["-c:a", "aac", "-metadata", "title=Private title"])
+        .arg(&talk)
+        .status()
+        .unwrap();
+    assert!(made.success());
+    talk
+}
+
+/// When the sound of a WAV of 16-bit mono at 16 kHz first gets loud.
+fn first_loud(wav: &[u8]) -> f64 {
+    let at = wav[44..]
+        .chunks_exact(2)
+        .position(|pair| i16::from_le_bytes([pair[0], pair[1]]).unsigned_abs() > 4000)
+        .expect("something is heard");
+    at as f64 / 16_000.0
+}
+
+#[test]
+fn a_long_sound_is_cut_at_its_pauses_and_its_times_map_back() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("reading");
+    let talk = made_talk(&ffmpeg, &dir);
+    // The mark falls in the middle of a word; the pause before it is cut.
+    let cut = ffmpeg.pause_before(&talk, secs(55.0), secs(25.0)).unwrap();
+    assert!(close(cut, 41.2, 0.35), "{cut:?}");
+
+    // The first part keeps the silence its sound starts with.
+    let first = dir.join("first.mp3");
+    ffmpeg
+        .sound_part(&talk, Duration::ZERO, cut, &first, &())
+        .unwrap();
+    let info = ffmpeg.probe(&first).unwrap();
+    assert!(info.video.is_none());
+    assert!(close(info.duration, cut.as_secs_f64(), 0.1), "{info:?}");
+    let audio = info.audio.unwrap();
+    assert_eq!((audio.channels, audio.sample_rate), (1, 24_000));
+    let bytes = std::fs::read(&first).unwrap();
+    assert!(bytes.len() < 400_000, "{}", bytes.len());
+    assert!(!bytes.windows(7).any(|window| window == b"Private"));
+    let heard = first_loud(&ffmpeg.read_sound(&first, Duration::ZERO, cut).unwrap());
+    assert!((heard - 1.9).abs() < 0.1, "{heard}");
+
+    // The second starts in the pause: what is heard in it, counted from
+    // the cut, is where the file has it.
+    let second = dir.join("second.mp3");
+    ffmpeg
+        .sound_part(&talk, cut, secs(100.0) - cut, &second, &())
+        .unwrap();
+    let heard = first_loud(
+        &ffmpeg
+            .read_sound(&second, Duration::ZERO, secs(20.0))
+            .unwrap(),
+    );
+    let there =
+        cut.as_secs_f64() + first_loud(&ffmpeg.read_sound(&talk, cut, cut + secs(20.0)).unwrap());
+    assert!(
+        (cut.as_secs_f64() + heard - there).abs() < 0.1,
+        "{heard} {there}"
+    );
+    assert!((there - 42.0).abs() < 0.5, "{there}");
+}
+
+#[test]
+fn shots_found_in_stretches_are_those_of_the_whole() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("reading-shots");
+    let talk = made_talk(&ffmpeg, &dir);
+    let notes = dir.join("notes");
+    let found = |start: f64, length: f64| -> Vec<Duration> {
+        ffmpeg
+            .shot_changes(&talk, secs(start), secs(length), &notes, &())
+            .unwrap()
+    };
+    let whole = found(0.0, 100.0);
+    assert_eq!(whole.len(), 2, "{whole:?}");
+    assert!(close(whole[0], 30.0, 0.1) && close(whole[1], 70.0, 0.1));
+    // A change right where a stretch starts belongs to it alone.
+    assert!(found(0.0, 30.0).is_empty());
+    let after = found(30.0, 40.0);
+    assert_eq!(after.len(), 1, "{after:?}");
+    assert!(close(after[0], 30.0, 0.1));
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+}

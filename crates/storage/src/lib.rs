@@ -46,6 +46,7 @@ mod project;
 mod project_folders;
 mod project_key;
 mod publication;
+mod reading;
 mod reference_video;
 mod removal;
 mod render;

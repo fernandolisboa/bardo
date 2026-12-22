@@ -34,9 +34,9 @@ use bardo_domain::{
     JobKind, JobRepository, MIN_SCRIPT_COVERAGE, Metered, Narration, NarrationId,
     NarrationRepository, NarrationSource, Persona, ProfileId, Progress, ProjectFiles, Provider,
     ProviderFailure, RecordingFacts, RepositoryError, ScriptText, SecretStore, SpeechAligner,
-    SpeechTranscriber, TakeMode, TakeSource, Takes, TranscriptionProvider, TranscriptionRequest,
-    VideoProjectId, VoiceChangeRequest, VoiceChanger, VoiceFlag, VoiceIsolator, VoiceRef,
-    WordTimings, audio_parts, script_coverage,
+    SpeechTranscriber, TakeMode, TakeSource, Takes, TranscriptionExtras, TranscriptionProvider,
+    TranscriptionRequest, VideoProjectId, VoiceChangeRequest, VoiceChanger, VoiceFlag,
+    VoiceIsolator, VoiceRef, WordTimings, audio_parts, script_coverage,
 };
 use bardo_media::ffmpeg::{MediaError, Monitor};
 use bardo_media::{MediaEngine, audio, mp3};
@@ -864,6 +864,7 @@ impl CaptureHandler {
                     audio: &sound,
                     file_name: &sound_name,
                     language: Some(&payload.language),
+                    extras: TranscriptionExtras::default(),
                 },
             );
             drop(paying);
@@ -1513,8 +1514,8 @@ pub(crate) mod testing {
 
     use bardo_domain::{
         ApiKey, ChangedSpeech, GenerationPresets, HeardWord, ProviderFailure, SpeechTranscriber,
-        Transcript, TranscriptionRequest, VoiceChangeRequest, VoiceChanger, VoiceIsolator,
-        VoiceRef,
+        Transcript, TranscriptionExtras, TranscriptionOffer, TranscriptionRequest,
+        VoiceChangeRequest, VoiceChanger, VoiceIsolator, VoiceRef,
     };
 
     use crate::testing::PART_AUDIO;
@@ -1570,6 +1571,16 @@ pub(crate) mod testing {
             }
         }
 
+        fn offer(&self) -> TranscriptionOffer {
+            TranscriptionOffer {
+                extras: TranscriptionExtras {
+                    speakers: true,
+                    sounds: !self.google,
+                },
+                longest: Duration::from_secs(if self.google { 870 } else { 3600 }),
+            }
+        }
+
         fn transcribe(
             &self,
             _key: &ApiKey,
@@ -1589,6 +1600,7 @@ pub(crate) mod testing {
                 } else {
                     "scribe_v2".into()
                 },
+                ..Transcript::default()
             })
         }
     }

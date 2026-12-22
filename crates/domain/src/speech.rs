@@ -390,6 +390,24 @@ impl<T: SpeechAligner + ?Sized> SpeechAligner for Arc<T> {
     }
 }
 
+/// What a transcription is asked for beside the words (#706). A capture's
+/// speech and a heard narration ask for neither.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct TranscriptionExtras {
+    /// Who says each word.
+    pub speakers: bool,
+    /// What is heard beside speech: laughter, applause, music.
+    pub sounds: bool,
+}
+
+/// What a transcriber can tell beside the words, and how long a recording
+/// it takes at once when asked for all of it (#706).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TranscriptionOffer {
+    pub extras: TranscriptionExtras,
+    pub longest: Duration,
+}
+
 /// A recording to transcribe.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TranscriptionRequest<'a> {
@@ -399,12 +417,29 @@ pub struct TranscriptionRequest<'a> {
     pub file_name: &'a str,
     /// The language spoken (ISO 639-1), when known.
     pub language: Option<&'a str>,
+    /// What to tell beside the words. One the transcriber does not offer
+    /// is left out of the answer, not refused.
+    pub extras: TranscriptionExtras,
+}
+
+/// A sound heard beside speech, in the provider's words ("laughter").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeardSound {
+    pub text: String,
+    pub start: Duration,
+    pub end: Duration,
 }
 
 /// What a recording says, word by word.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Transcript {
     pub words: Vec<HeardWord>,
+    /// Who says each word, as the provider labels them in this recording:
+    /// one for each of `words`, or none at all when it was not asked or
+    /// told.
+    pub speakers: Vec<Option<String>>,
+    /// What is heard beside speech; empty when not asked or told.
+    pub sounds: Vec<HeardSound>,
     /// The model that listened, as the provider names it.
     pub model: String,
 }
@@ -417,6 +452,9 @@ pub trait SpeechTranscriber: Send + Sync {
     /// The provider whose key it needs and whose prices it is billed at.
     fn provider(&self) -> Provider;
 
+    /// What it can tell beside the words.
+    fn offer(&self) -> TranscriptionOffer;
+
     fn transcribe(
         &self,
         key: &ApiKey,
@@ -427,6 +465,10 @@ pub trait SpeechTranscriber: Send + Sync {
 impl<T: SpeechTranscriber + ?Sized> SpeechTranscriber for Arc<T> {
     fn provider(&self) -> Provider {
         (**self).provider()
+    }
+
+    fn offer(&self) -> TranscriptionOffer {
+        (**self).offer()
     }
 
     fn transcribe(
