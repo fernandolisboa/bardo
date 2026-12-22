@@ -115,6 +115,7 @@ mod sheets;
 mod shortcuts;
 mod shot_looks;
 mod showcase;
+mod source_videos;
 mod speakers;
 mod stage_help;
 mod stages;
@@ -390,6 +391,10 @@ pub use sharing::{ItemSharing, PictureFollowing, SharingError};
 pub use sheets::{SHEET_THEMED_PLACES, Sheet};
 pub use shortcuts::{SHORTCUTS, Shortcut, ShortcutGroup};
 pub use showcase::{Bar, BarsSeen, HeaderTitle, Shot, ShotReady, ShotSize, ShowcasePlace};
+pub use source_videos::{
+    Located, SourceField, SourceVideoError, SourceVideoForm, SourceVideoRow, SourceWorker,
+    lookup_message, origin_text,
+};
 pub use stage_help::{CaptureShown, PublishShown, RenderShown, StageHelp, StagePage};
 pub use stages::{
     SceneState, Stage, StageNote, StageState, StageStatus, opening_stage, project_stages,
@@ -578,6 +583,8 @@ pub struct Repositories {
     pub styles: Arc<dyn bardo_domain::LearnedStyleRepository>,
     /// The reference videos learned styles were learned from (#384).
     pub reference_videos: Arc<dyn bardo_domain::ReferenceVideoRepository>,
+    /// The source videos highlights are taken from (#705).
+    pub source_videos: Arc<dyn bardo_domain::SourceVideoRepository>,
     /// Each video's dossier (#435). Shared with the job queue.
     pub dossiers: Arc<dyn bardo_domain::DossierRepository>,
     /// The files staged at a provider and not yet seen removed (#384).
@@ -735,6 +742,7 @@ impl Repositories {
             sharing: Arc::clone(&db) as _,
             styles: Arc::clone(&db) as _,
             reference_videos: Arc::clone(&db) as _,
+            source_videos: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,
@@ -861,6 +869,9 @@ pub struct Providers {
     /// The face mesh, depth and person mask models that analyze a
     /// capture's takes on the computer (ONNX Runtime).
     pub vision: Arc<dyn VisionModels>,
+    /// Says who made the video at a pasted link (#705): the networks'
+    /// oEmbed answers.
+    pub credit_lookup: Arc<dyn bardo_domain::CreditLookup>,
     /// The built-in media banks (#440), each through the one fetcher.
     pub banks: Vec<Arc<dyn bardo_domain::MediaBank>>,
     /// Makes a custom bank's adapter from its description (#443).
@@ -973,6 +984,7 @@ impl Providers {
             ],
             releases: Arc::new(live_releases()),
             vision: Arc::new(bardo_vision::OnnxVision::installed()),
+            credit_lookup: Arc::new(bardo_banks::OEmbed::https()),
             banks: bardo_banks::built_in(&fetcher, bank_cache.clone()),
             custom_banks: Arc::new(move |id, description| {
                 Arc::new(bardo_banks::Described::new(
@@ -1019,6 +1031,9 @@ pub struct Bardo {
     /// The learned styles (#382).
     styles: Arc<dyn bardo_domain::LearnedStyleRepository>,
     reference_videos: Arc<dyn bardo_domain::ReferenceVideoRepository>,
+    /// The source videos (#705), and who says who made one.
+    source_videos: Arc<dyn bardo_domain::SourceVideoRepository>,
+    credit_lookup: Arc<dyn bardo_domain::CreditLookup>,
     /// Each video's dossier (#435).
     dossiers: Arc<dyn bardo_domain::DossierRepository>,
     provider_files: Arc<dyn bardo_domain::ProviderFileRepository>,
@@ -1187,6 +1202,7 @@ impl Bardo {
             personas,
             styles,
             reference_videos,
+            source_videos,
             dossiers,
             provider_files,
             help,
@@ -1955,6 +1971,7 @@ impl Bardo {
             personas,
             styles,
             reference_videos,
+            source_videos,
             dossiers,
             provider_files,
             help: Arc::clone(&help),
@@ -2000,6 +2017,7 @@ impl Bardo {
             researcher: providers.researcher,
             analyst: providers.analyst,
             openai_analyst: providers.openai_analyst,
+            credit_lookup: providers.credit_lookup,
             market_data: providers.market_data,
             voices: providers.voices,
             clips: providers.clips,
@@ -5089,6 +5107,7 @@ pub(crate) mod testing {
             analytics: Vec::new(),
             post_insights: Vec::new(),
             releases: Arc::new(crate::updates::testing::FakeReleases::default()),
+            credit_lookup: Arc::new(crate::source_videos::testing::FakeLookup::default()),
             banks: Vec::new(),
             custom_banks: crate::custom_banks::testing::none(),
         }
@@ -5279,6 +5298,7 @@ mod tests {
             sharing: Arc::clone(&db) as _,
             styles: Arc::clone(&db) as _,
             reference_videos: Arc::clone(&db) as _,
+            source_videos: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,

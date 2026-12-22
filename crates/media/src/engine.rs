@@ -9,9 +9,9 @@ use crate::PcmStream;
 use bardo_domain::RgbFrame;
 
 use crate::ffmpeg::{
-    ControlOutput, Encoders, Ffmpeg, FrameSink, FrameSize, FrameSource, FrameStream, GrayDepth,
-    GraySink, GraySource, Loudness, LoudnessTarget, MediaError, MediaInfo, Monitor, Output,
-    ProxySettings, RenderPlan, ThumbnailSpec, VideoEncoder, VideoPart, VoiceCut, Waveform,
+    ControlOutput, Encoders, Ffmpeg, FileTags, FrameSink, FrameSize, FrameSource, FrameStream,
+    GrayDepth, GraySink, GraySource, Loudness, LoudnessTarget, MediaError, MediaInfo, Monitor,
+    Output, ProxySettings, RenderPlan, ThumbnailSpec, VideoEncoder, VideoPart, VoiceCut, Waveform,
 };
 
 /// The media work the editor and the render need: probing, proxies,
@@ -20,6 +20,9 @@ pub trait MediaEngine: Send + Sync {
     /// What a media file holds: its length and streams. Fails on a file
     /// that is not media ffmpeg reads.
     fn probe(&self, path: &Path) -> Result<MediaInfo, MediaError>;
+
+    /// [`Self::probe`], with what the file's own tags say (#705).
+    fn probe_tagged(&self, path: &Path) -> Result<(MediaInfo, FileTags), MediaError>;
 
     /// What a file downloaded from a media bank holds, read through the
     /// `file` protocol alone with `demuxer` forced (docs/spec/dossier.md
@@ -290,6 +293,10 @@ impl BundledFfmpeg {
 impl MediaEngine for BundledFfmpeg {
     fn probe(&self, path: &Path) -> Result<MediaInfo, MediaError> {
         self.ffmpeg()?.probe(path)
+    }
+
+    fn probe_tagged(&self, path: &Path) -> Result<(MediaInfo, FileTags), MediaError> {
+        self.ffmpeg()?.probe_tagged(path)
     }
 
     fn probe_downloaded(&self, path: &Path, demuxer: &str) -> Result<MediaInfo, MediaError> {

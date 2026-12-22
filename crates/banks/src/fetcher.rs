@@ -111,7 +111,7 @@ pub fn is_public(ip: IpAddr) -> bool {
 }
 
 /// Reads a whole body, failing past `limit` bytes.
-fn read_limited(mut body: impl Read, limit: u64) -> Result<Vec<u8>, BankError> {
+pub(crate) fn read_limited(mut body: impl Read, limit: u64) -> Result<Vec<u8>, BankError> {
     let mut bytes = Vec::new();
     (&mut body)
         .take(limit + 1)
@@ -470,6 +470,12 @@ pub struct UreqWire {
 
 impl UreqWire {
     pub fn new() -> Self {
+        // A large file on a slow line: the body may take long.
+        Self::waiting(Duration::from_secs(60 * 60))
+    }
+
+    /// One that waits at most `body` for an answer's body.
+    pub fn waiting(body: Duration) -> Self {
         let tls = ureq::tls::TlsConfig::builder()
             .root_certs(ureq::tls::RootCerts::PlatformVerifier)
             .build();
@@ -482,8 +488,7 @@ impl UreqWire {
             .timeout_connect(Some(Duration::from_secs(15)))
             .timeout_send_request(Some(Duration::from_secs(30)))
             .timeout_recv_response(Some(Duration::from_secs(30)))
-            // A large file on a slow line: the body may take long.
-            .timeout_recv_body(Some(Duration::from_secs(60 * 60)))
+            .timeout_recv_body(Some(body))
             .tls_config(tls)
             .build();
         let agent = ureq::Agent::with_parts(

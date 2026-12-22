@@ -82,6 +82,7 @@ pub fn destination(place: Destination) -> Lucide {
         Destination::Products => Lucide::Package,
         Destination::Performance => Lucide::TrendingUp,
         Destination::Videos => Lucide::Clapperboard,
+        Destination::Highlights => Lucide::Scissors,
         Destination::World => Lucide::Users,
         Destination::Styles => Lucide::Palette,
         Destination::Narrators => Lucide::User,

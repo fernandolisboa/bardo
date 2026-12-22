@@ -19,6 +19,8 @@
 //!   sheet its facts make, two ad angles for the first channel and the ad
 //!   project one of them started, waiting at its Brief stage; and an
 //!   archived product.
+//! - Three source videos on Highlights (#705): one credited from its link,
+//!   one with nobody credited yet, and one whose file is gone.
 //! - A saved question to Ask Bardo in each language, with steps that show
 //!   a place, for the Ask panel (#423).
 
@@ -181,6 +183,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
     media_pool(&db, &probe, &ffmpeg, now)?;
     custom_bank(&db, profile, now)?;
     styles(&db, profile, &space, &ffmpeg, now)?;
+    source_videos(bardo, &ffmpeg)?;
     help_questions(&db, profile, now)?;
     // A loose video under No project, from the channel's settings (#341).
     bardo
@@ -2068,6 +2071,82 @@ fn board_stills(
         },
     )?;
     Ok(())
+}
+
+/// The open project's source videos, added as the form does: a long talk
+/// credited to its channel, a recording nobody is credited for, and one
+/// whose file was moved since.
+fn source_videos(bardo: &mut Bardo, ffmpeg: &Path) -> anyhow::Result<()> {
+    let dir = bardo_storage::default_projects_dir()?
+        .parent()
+        .ok_or_else(|| anyhow!("the projects folder's parent"))?
+        .join("Source videos");
+    std::fs::create_dir_all(&dir)?;
+    // 45 minutes at a frame a second: long to Bardo, quick to make.
+    let talk = dir.join("night-sky-live-ep-12.mp4");
+    make(
+        ffmpeg,
+        &[
+            "-f",
+            "lavfi",
+            "-i",
+            "gradients=s=320x180:r=1:c0=0x1b2a41:c1=0xd98e4a:d=2712,\
+             drawbox=x=125:y=55:w=70:h=125:color=0x0d1520@1:t=fill",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=180:sample_rate=16000:duration=2712",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:v",
+            "mpeg4",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "24k",
+        ],
+        &talk,
+    )?;
+    let worker = bardo.source_worker();
+    let mut add = |file: &Path, link: &str, found: CreditFound| -> anyhow::Result<()> {
+        let mut form = bardo.new_source_video();
+        form.set_file(
+            worker
+                .inspect(file)
+                .map_err(|error| anyhow!("the source video: {error}"))?,
+        );
+        if let Some(link) = form.set_link(link) {
+            form.answered(&link, &found);
+        }
+        bardo
+            .save_source_video(&form)
+            .map_err(|error| anyhow!("the source video: {error}"))?;
+        Ok(())
+    };
+    let moved = dir.join("rooftop-interview.mp4");
+    std::fs::copy(&talk, &moved)?;
+    add(
+        &moved,
+        "https://vimeo.com/76979871",
+        CreditFound {
+            author: Some("Rooftop Observatory".into()),
+            title: Some("An hour with a telescope maker".into()),
+            address: None,
+        },
+    )?;
+    std::fs::remove_file(&moved)?;
+    let recording = dir.join("club-meeting-2026-11.mp4");
+    std::fs::copy(&talk, &recording)?;
+    add(&recording, "", CreditFound::default())?;
+    add(
+        &talk,
+        "https://www.youtube.com/watch?v=Q7xb2Lm4pZk",
+        CreditFound {
+            author: Some("Night Sky Live".into()),
+            title: Some("What we still hear from Voyager, with the people who listen".into()),
+            address: None,
+        },
+    )
 }
 
 /// The space channel's project world: a captain the probe video picked,

@@ -105,12 +105,14 @@ pub enum TourId {
     MediaBanks,
     /// Settings › Motion guides: the renderers and the default (#624).
     MotionGuideSettings,
+    /// The Highlights place: source videos and their credit (#705).
+    Highlights,
     /// Settings › This project: the open project's own keys and budgets.
     ProjectKeys,
 }
 
 impl TourId {
-    pub const ALL: [TourId; 44] = [
+    pub const ALL: [TourId; 45] = [
         TourId::Welcome,
         TourId::Overview,
         TourId::Library,
@@ -155,6 +157,7 @@ impl TourId {
         TourId::DossierMedia,
         TourId::MediaBanks,
         TourId::MotionGuideSettings,
+        TourId::Highlights,
     ];
 
     pub fn code(self) -> &'static str {
@@ -203,6 +206,7 @@ impl TourId {
             TourId::DossierMedia => "dossier-media",
             TourId::MediaBanks => "media-banks",
             TourId::MotionGuideSettings => "motion-guide-settings",
+            TourId::Highlights => "highlights",
         }
     }
 

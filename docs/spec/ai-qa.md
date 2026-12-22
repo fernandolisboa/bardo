@@ -139,7 +139,7 @@ What is open today and what each will bring:
 
 ### Highlights
 
-Fourteen slices take a long video to a scheduled batch of short ones (`docs/spec/highlights.md`). They are written into the plan before they are built: 77 checks in `e2e/qa/slices/highlights.toml`, each line `built = false` until its slice merges.
+Fourteen slices take a long video to a scheduled batch of short ones (`docs/spec/highlights.md`). They are written into the plan before they are built: 79 checks in `e2e/qa/slices/highlights.toml`, each line `built = false` until its slice merges.
 
 - **The made source.** Journeys use a video built by the bundled ffmpeg, 12 minutes long, with two voices taking turns, a clap at every second in one stretch (picture and sound are compared to the frame), and its reading as a written cassette. A second one is over 2 hours and mostly silence, for parts and lost answers.
 - **The golden highlights.** Beside the golden video the capture run makes three highlights from a real interview, up to *rendered with posts written*: two people on camera, 10 to 15 minutes, in the public domain (a work of a US government agency), named with its address, license and fingerprint in `e2e/qa/golden-highlights.toml`. Reviewers judge moment, start, end, framing, captions, sound, credit and text (Q711.09), and a person watches them once more (M18), because one poor choice repeats in a whole batch.

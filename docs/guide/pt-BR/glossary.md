@@ -90,6 +90,10 @@ As palavras que o Bardo usa, em termos simples.
 
 **Estilo aprendido**: um jeito de fazer vídeos escrito em texto, em seis seções (Visual, Ritmo, Roteiro, Música, Narração, Temas) e uma linha de renderização. Descreve técnica e não cita estúdio, marca nem artista ([Estilos](styles.md)).
 
+**Vídeo de origem**: um vídeo longo que você traz para tirar cortes dele. O Bardo guarda onde o arquivo está e nunca o copia nem o altera ([Cortes](highlights.md)).
+
+**Créditos da origem**: de quem é um vídeo de origem: autor, título e endereço, cada um com de onde veio (o link, o arquivo ou você).
+
 **Vídeo de referência**: um vídeo com que um estilo aprendido é aprendido: um arquivo de vídeo, seu ou que você pode usar desta forma, ou o link de um vídeo público do YouTube. O Bardo analisa um **trecho** dele, com no máximo o **limite de análise** (10 minutos por padrão), e guarda a **análise**, as **medidas** (ou, para um link, as **estimativas** do modelo) e os **momentos**, nunca o vídeo ([Vídeos de referência](styles.md#reference-videos), [Links do YouTube](styles.md#youtube-links)).
 
 **Mural**: o que o Bardo guarda para você lembrar de um vídeo de referência, só quando você marca **Fazer um mural**: imagens pequenas de um arquivo nos momentos dele, ou os momentos de um link para abrir no YouTube. Só para você ver: nunca é oferecido como imagem nem enviado a um modelo ([Murais](styles.md#boards)).

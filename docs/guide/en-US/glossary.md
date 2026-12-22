@@ -90,6 +90,10 @@ The words Bardo uses, in plain terms.
 
 **Learned style**: a way of making videos written down as text, in six sections (Visual, Pacing, Script, Music, Narration, Themes) and a render line. It describes technique and names no studio, brand or artist ([Styles](styles.md)).
 
+**Source video**: a long video you bring to take highlights from. Bardo keeps where its file is and never copies or changes it ([Highlights](highlights.md)).
+
+**Source credit**: whom a source video is credited to: author, title and address, each with where it came from (the link, the file or you).
+
 **Reference video**: a video a learned style is learned from: a video file, yours or one you may use this way, or a link to a public YouTube video. Bardo analyses an **excerpt** of it, at most the **analysis limit** long (10 minutes by default), and keeps its **analysis**, **measures** (or, for a link, the model's **estimates**) and **moments**, never the video ([Reference videos](styles.md#reference-videos), [YouTube links](styles.md#youtube-links)).
 
 **Board**: what Bardo keeps to remember a reference video by, only when you tick **Make a board**: small stills of a file at its moments, or a link's moments to open on YouTube. For your eyes only: never offered as a picture or sent to a model ([Boards](styles.md#boards)).
