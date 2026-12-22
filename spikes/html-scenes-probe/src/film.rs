@@ -95,7 +95,8 @@ pub fn frame(tab: &mut Connection, time: f64, picture: Picture) -> anyhow::Resul
         Picture::Png => json!({ "format": "png", "optimizeForSpeed": true }),
         Picture::Jpeg => json!({ "format": "jpeg", "quality": 95, "optimizeForSpeed": true }),
     };
-    let answer = tab.call("Page.captureScreenshot", params)?;
+    // About one clip in a hundred, a tab beside others never answered.
+    let answer = tab.insist("Page.captureScreenshot", params, Duration::from_secs(5))?;
     let data = answer["data"].as_str().context("a picture without data")?;
     Ok(base64::engine::general_purpose::STANDARD.decode(data)?)
 }

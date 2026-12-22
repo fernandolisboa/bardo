@@ -64,6 +64,22 @@ impl Connection {
         self.page = Some((html, headers));
     }
 
+    /// The same call again if it is not answered in `patience`.
+    pub fn insist(
+        &mut self,
+        method: &str,
+        params: Value,
+        patience: Duration,
+    ) -> anyhow::Result<Value> {
+        let usual = std::mem::replace(&mut self.patience, patience);
+        let first = self.call(method, params.clone());
+        self.patience = usual;
+        first.or_else(|error| {
+            eprintln!("asked again: {error}");
+            self.call(method, params)
+        })
+    }
+
     pub fn call(&mut self, method: &str, params: Value) -> anyhow::Result<Value> {
         let id = self.send(method, params)?;
         let deadline = Instant::now() + self.patience;

@@ -220,12 +220,13 @@ impl Browser {
         })
     }
 
-    /// A new tab, with a connection of its own so tabs can be driven from
+    /// A new tab in a window of its own, so none is behind another, with a connection of its own so tabs can be driven from
     /// several threads.
     pub fn tab(&mut self) -> anyhow::Result<Connection> {
-        let made = self
-            .root
-            .call("Target.createTarget", json!({ "url": "about:blank" }))?;
+        let made = self.root.call(
+            "Target.createTarget",
+            json!({ "url": "about:blank", "newWindow": true }),
+        )?;
         let id = made["targetId"].as_str().context("a tab without an id")?;
         Connection::open(self.port, &format!("/devtools/page/{id}"))
     }
