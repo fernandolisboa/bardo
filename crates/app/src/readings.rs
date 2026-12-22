@@ -698,7 +698,7 @@ impl Bardo {
             .collect())
     }
 
-    fn read_so_far(&self, fingerprint: &str) -> Result<ReadStretches, RepositoryError> {
+    pub(crate) fn read_so_far(&self, fingerprint: &str) -> Result<ReadStretches, RepositoryError> {
         Ok(self
             .readings
             .read_stretches(self.profile.id)?

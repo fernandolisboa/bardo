@@ -47,9 +47,9 @@ impl MiniatureWorker {
     }
 
     /// The miniature of the video file at `video` (#705): its frame at
-    /// `at`. As [`Self::miniature`], once for the file as it is.
+    /// `at`. As [`Self::miniature`], once for that moment of the file as it is.
     pub fn video_miniature(&self, video: &Path, at: Duration) -> Option<PathBuf> {
-        self.cache.miniature(self.shelf, video, &|video| {
+        self.cache.frame(self.shelf, video, Some(at), &|video| {
             // The media tools write a file: one of our own, gone after.
             let frame = std::env::temp_dir().join(format!("bardo-{}.jpg", uuid::Uuid::new_v4()));
             let taken = self
@@ -85,12 +85,15 @@ pub enum MiniatureSlot<'a> {
     Placeholder,
 }
 
+/// A picture a screen lists: an image file, or a moment of a video.
+pub type Pictured = (PathBuf, Option<Duration>);
+
 /// The miniatures a screen has asked for, by their picture: which are
 /// there, and which are being made. Pure: it never touches the disk.
 #[derive(Debug, Default)]
 pub struct MiniatureBook {
-    ready: HashMap<PathBuf, PathBuf>,
-    asked: HashSet<PathBuf>,
+    ready: HashMap<Pictured, PathBuf>,
+    asked: HashSet<Pictured>,
 }
 
 impl MiniatureBook {
@@ -98,7 +101,7 @@ impl MiniatureBook {
     /// hand to the worker, in order: every picture not already on its
     /// way. One already there is asked for again (the file may have
     /// changed under its name) and keeps showing meanwhile.
-    pub fn want(&mut self, pictures: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
+    pub fn want(&mut self, pictures: impl IntoIterator<Item = Pictured>) -> Vec<Pictured> {
         let mut wanted = Vec::new();
         for picture in pictures {
             if self.asked.insert(picture.clone()) {
@@ -109,11 +112,11 @@ impl MiniatureBook {
     }
 
     /// The worker's answer for `picture`.
-    pub fn made(&mut self, picture: &Path, miniature: Option<PathBuf>) {
+    pub fn made(&mut self, picture: &Pictured, miniature: Option<PathBuf>) {
         self.asked.remove(picture);
         match miniature {
             Some(miniature) => {
-                self.ready.insert(picture.to_path_buf(), miniature);
+                self.ready.insert(picture.clone(), miniature);
             }
             None => {
                 self.ready.remove(picture);
@@ -122,7 +125,7 @@ impl MiniatureBook {
     }
 
     /// What the slot of `picture` shows now.
-    pub fn slot(&self, picture: Option<&Path>) -> MiniatureSlot<'_> {
+    pub fn slot(&self, picture: Option<&Pictured>) -> MiniatureSlot<'_> {
         match picture.and_then(|picture| self.ready.get(picture)) {
             Some(miniature) => MiniatureSlot::Ready(miniature),
             None => MiniatureSlot::Placeholder,
@@ -247,7 +250,15 @@ mod tests {
     #[test]
     fn the_book_asks_for_each_picture_once_while_it_is_on_its_way() {
         let mut book = MiniatureBook::default();
-        let (a, b) = (PathBuf::from("a.png"), PathBuf::from("b.png"));
+        let (a, b) = (
+            (PathBuf::from("a.png"), None),
+            (PathBuf::from("b.mp4"), Some(Duration::from_secs(9))),
+        );
+        // Another moment of the same video is another picture.
+        assert_eq!(
+            book.slot(Some(&(b.0.clone(), None))),
+            MiniatureSlot::Placeholder
+        );
         assert_eq!(book.want([a.clone(), b.clone()]), [a.clone(), b.clone()]);
         // Listed again before the worker answered: nothing new to make.
         assert!(book.want([a.clone(), b.clone(), a.clone()]).is_empty());
@@ -269,7 +280,7 @@ mod tests {
     #[test]
     fn a_picture_listed_again_is_checked_again_and_keeps_showing_meanwhile() {
         let mut book = MiniatureBook::default();
-        let a = PathBuf::from("a.png");
+        let a = (PathBuf::from("a.png"), None);
         book.want([a.clone()]);
         book.made(&a, Some(PathBuf::from("cache/old.jpg")));
         // The screen reloads: the file may have changed under its name.

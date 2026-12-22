@@ -182,6 +182,20 @@ impl SourceCredit {
             .all(|field| self.get(field).is_none())
     }
 
+    /// The fields taken from what is said in the video.
+    pub fn said(&self) -> CreditFound {
+        let said = |field| {
+            self.get(field)
+                .filter(|held| held.origin == CreditOrigin::Said)
+                .map(|held| held.text.clone())
+        };
+        CreditFound {
+            author: said(CreditField::Author),
+            title: said(CreditField::Title),
+            address: said(CreditField::Address),
+        }
+    }
+
     /// Puts back a field as [`Self::stored`] gave it.
     pub fn restore(&mut self, field: CreditField, text: &str, origin: CreditOrigin) {
         *self.slot(field) = Some(CreditText {
@@ -253,9 +267,11 @@ impl SourceCredit {
         self.fill(CreditOrigin::File, tags);
     }
 
-    /// The file changed to one with `tags`.
+    /// The file changed to one with `tags`: what the old one's said, and
+    /// what was said in it, goes.
     pub fn follow_file(&mut self, tags: &CreditFound) {
         self.forget(CreditOrigin::File);
+        self.forget(CreditOrigin::Said);
         self.fill(CreditOrigin::File, tags);
     }
 }
@@ -435,6 +451,16 @@ pub trait SourceVideoRepository: Send + Sync {
         owner: ProfileId,
         project: Option<ProjectId>,
     ) -> Result<Vec<SourceVideo>, RepositoryError>;
+
+    /// Fills the credit of the source with what is said in its file, as
+    /// [`SourceCredit::fill`] does, and leaves the rest of it as it is.
+    /// Nothing changes once the source is gone or has another file.
+    fn fill_said_credit(
+        &self,
+        id: SourceVideoId,
+        fingerprint: &str,
+        found: &CreditFound,
+    ) -> Result<(), RepositoryError>;
 
     /// Removes the record. The file is not Bardo's to touch.
     fn delete_source_video(&self, id: SourceVideoId) -> Result<(), RepositoryError>;

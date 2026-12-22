@@ -44,6 +44,19 @@ as versões anteriores estão só no `CHANGELOG.md`.
   mesma. A leitura usa o provedor escolhido em Transcrição; o Google diz
   quem fala e não diz os sons. A política de privacidade diz o que é
   enviado.
+- **Encontrar os cortes** (#707): depois que um vídeo de origem é lido, a
+  aba nova Cortes sugere os melhores momentos dele. Diga quantos, de que
+  duração e o que procurar, e veja antes o que é enviado e quanto custa.
+  Todo corte começa e termina entre palavras que foram ditas, dentro da
+  duração pedida, e tem título, frase de abertura e por que foi
+  escolhido. O motor de decisão dá uma nota de 0 a 100 a cada um, e sem a
+  chave dele eles vêm sem nota. Reproduza cada um, mova o início e o fim
+  por uma palavra ou uma frase, e mantenha ou descarte. Buscar de novo
+  não mexe no que você manteve, mudou ou descartou. Você também pode
+  marcar um corte à mão, de graça e sem chave, sobre as palavras ou com o
+  player. Créditos ainda vazios recebem o programa ou as pessoas ouvidas.
+  Modelos tem um tipo novo para a busca, e a política de privacidade diz
+  o que é enviado.
 
 ### Backup
 

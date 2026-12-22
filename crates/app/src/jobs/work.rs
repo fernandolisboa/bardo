@@ -80,6 +80,9 @@ pub(crate) enum Work {
     /// The reading of a file, by its fingerprint (#706): two sources of
     /// one file would pay for the same words twice.
     Reading(String),
+    /// The search for highlights in a source video, by the source (#707):
+    /// each has its own request and its own list.
+    Highlights(String),
 }
 
 /// The fields the payloads of these jobs name what they work on with.
@@ -112,6 +115,9 @@ struct WorksOn {
     /// The file a reading is of.
     #[serde(default)]
     fingerprint: Option<String>,
+    /// The source video highlights are looked for in.
+    #[serde(default)]
+    source: Option<String>,
 }
 
 impl Work {
@@ -146,6 +152,7 @@ impl Work {
                 | JobKind::DossierCheck
                 | JobKind::MediaReview
                 | JobKind::SourceReading
+                | JobKind::HighlightFinding
         ) {
             return None;
         }
@@ -193,6 +200,7 @@ impl Work {
             JobKind::DossierResearch => Self::Dossier(on.project?),
             JobKind::MediaReview => Self::MediaReview(on.project?),
             JobKind::SourceReading => Self::Reading(on.fingerprint?),
+            JobKind::HighlightFinding => Self::Highlights(on.source?),
             _ => return None,
         })
     }
@@ -326,6 +334,16 @@ mod tests {
                 })
             );
         }
+        // Two sources of one file share its reading, not their highlights.
+        let source = serde_json::json!({"source": "s", "fingerprint": "f"});
+        assert_eq!(
+            work(JobKind::SourceReading, source.clone()),
+            Some(Work::Reading("f".into()))
+        );
+        assert_eq!(
+            work(JobKind::HighlightFinding, source),
+            Some(Work::Highlights("s".into()))
+        );
         // One reply at a time per scene, each scene on its own.
         assert_eq!(
             work(

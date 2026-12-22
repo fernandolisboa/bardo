@@ -117,6 +117,8 @@ fn a_source_is_kept_with_its_file_where_it_is() {
             length: secs(2 * HOUR),
             path: Some(path.clone()),
             reading: SourceReadingState::NotRead,
+            finding: false,
+            suggested: 0,
         }]
     );
     // Nothing was copied, changed or left beside it.

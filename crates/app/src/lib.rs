@@ -49,6 +49,7 @@ mod guide;
 mod guide_settings;
 mod guide_site;
 pub mod help;
+mod highlights;
 pub mod i18n;
 mod index_leads;
 mod item_file;
@@ -284,6 +285,10 @@ pub use help::{
     ProjectFacts, SentPlace, Situation, SourceView, StepView, SwitcherState, TurnView, VideoFacts,
     check_answer, folded_bar_edge,
 };
+pub use highlights::{
+    FindRequest, FindingPlan, FindingState, HighlightDetail, HighlightError, HighlightsView,
+    highlight_length,
+};
 pub use i18n::{Catalog, Text, text_provider_name};
 pub use item_file::ItemFileError;
 pub use jobs::{
@@ -304,7 +309,7 @@ pub use media_pool::{
     PoolItem, Standing, TEST_TERM, TestFound, TestResult, ThumbnailFetch,
 };
 pub use media_review::{LOOK_LINE_MAX, MediaReviewError, MediaReviewPlan};
-pub use miniatures::{MiniatureBook, MiniatureSlot, MiniatureWorker};
+pub use miniatures::{MiniatureBook, MiniatureSlot, MiniatureWorker, Pictured};
 pub use motion_guides::{GuideOrder, GuideOrderError};
 pub use music_prompts::{MusicPromptError, MusicPromptView};
 pub use music_tracks::{
@@ -592,6 +597,7 @@ pub struct Repositories {
     pub source_videos: Arc<dyn bardo_domain::SourceVideoRepository>,
     /// What is read of their files (#706). Shared with the job queue.
     pub readings: Arc<dyn bardo_domain::ReadingRepository>,
+    pub highlights: Arc<dyn bardo_domain::HighlightRepository>,
     /// Each video's dossier (#435). Shared with the job queue.
     pub dossiers: Arc<dyn bardo_domain::DossierRepository>,
     /// The files staged at a provider and not yet seen removed (#384).
@@ -751,6 +757,7 @@ impl Repositories {
             reference_videos: Arc::clone(&db) as _,
             source_videos: Arc::clone(&db) as _,
             readings: Arc::clone(&db) as _,
+            highlights: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,
@@ -1045,6 +1052,7 @@ pub struct Bardo {
     /// What is read of the source videos' files (#706), and who hears
     /// them.
     readings: Arc<dyn bardo_domain::ReadingRepository>,
+    highlights: Arc<dyn bardo_domain::HighlightRepository>,
     transcribers: Vec<Arc<dyn SpeechTranscriber>>,
     /// Each video's dossier (#435).
     dossiers: Arc<dyn bardo_domain::DossierRepository>,
@@ -1216,6 +1224,7 @@ impl Bardo {
             reference_videos,
             source_videos,
             readings,
+            highlights,
             dossiers,
             provider_files,
             help,
@@ -1508,6 +1517,16 @@ impl Bardo {
             readings: Arc::clone(&readings),
             media: Arc::clone(&providers.media),
             transcribers: providers.transcribers.clone(),
+            secrets: Arc::clone(&secrets),
+            costs: cost_book.clone(),
+        };
+        let finding_handler = crate::highlights::FindingHandler {
+            owner: profile.id,
+            sources: Arc::clone(&source_videos),
+            readings: Arc::clone(&readings),
+            highlights: Arc::clone(&highlights),
+            text: Arc::clone(&providers.text),
+            engines: decision_engines.clone(),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
@@ -1975,6 +1994,7 @@ impl Bardo {
                         costs: cost_book.clone(),
                     },
                     readings: reading_handler,
+                    highlights: finding_handler,
                 }),
                 &cost_book,
             ),
@@ -1996,6 +2016,7 @@ impl Bardo {
             reference_videos,
             source_videos,
             readings,
+            highlights,
             dossiers,
             provider_files,
             help: Arc::clone(&help),
@@ -5325,6 +5346,7 @@ mod tests {
             reference_videos: Arc::clone(&db) as _,
             source_videos: Arc::clone(&db) as _,
             readings: Arc::clone(&db) as _,
+            highlights: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,

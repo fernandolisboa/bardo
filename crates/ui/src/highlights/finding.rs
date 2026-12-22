@@ -1,0 +1,1328 @@
+//! The *Highlights* tab of a source video (#707): what finding them takes,
+//! how it goes, and the highlights themselves, to play, change, keep or
+//! discard. What is asked, checked and scored lives in `bardo_app`.
+
+use std::cell::Cell;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::time::Duration;
+
+use bardo_app::bardo_domain::{
+    EndMove, EndStep, Highlight, HighlightEnd, HighlightId, HighlightLength, HighlightState, Job,
+    JobState, MOST_HIGHLIGHTS, ReadingState, SourceVideoId, VideoFormat,
+};
+use bardo_app::{
+    Bardo, BudgetConsent, Control, FindRequest, FindingPlan, FindingState, GuidePlace,
+    HighlightDetail, HighlightError, HighlightsView, JobActionError, SettingsTab, SpendEstimate,
+    Text, TourAnchor, highlight_length, reading_failure,
+};
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
+use gpui_kit::component::select::{SelectEvent, SelectState};
+use gpui_kit::component::spinner::Spinner;
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
+};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Context, Entity, SharedString, Subscription, Window, div,
+};
+
+use super::HighlightsScreen;
+use super::transcript::SourceTab;
+use crate::guide;
+use crate::icons::Lucide;
+use crate::kit::TextRoles as _;
+use crate::kit::{self, Tone};
+use crate::miniatures::MiniatureLoader;
+use crate::parts::{Fact, Form, FormField, FormGroup, Inspector};
+use crate::shell::tr;
+use crate::spend::{budget_question, estimate_note};
+
+/// How high a highlight's picture is.
+const PICTURE: f32 = 44.;
+/// The least room a highlight's words keep beside its buttons, before
+/// those go under them.
+const WORDS_WIDTH: f32 = 190.;
+/// How far into a highlight its picture is taken: past the cut.
+const PICTURE_AT: Duration = Duration::from_secs(1);
+
+/// One choice of a picker.
+#[derive(Clone, PartialEq)]
+struct Choice<T> {
+    value: T,
+    title: SharedString,
+}
+
+impl<T: Clone + PartialEq + 'static> SearchableListItem for Choice<T> {
+    type Value = T;
+
+    fn title(&self) -> SharedString {
+        self.title.clone()
+    }
+
+    fn value(&self) -> &T {
+        &self.value
+    }
+}
+
+type Picker<T> = Entity<SelectState<SearchableVec<Choice<T>>>>;
+
+/// The highlight that is open, with its fields.
+struct Opened {
+    detail: HighlightDetail,
+    title: Entity<InputState>,
+    opening: Entity<InputState>,
+    _typed: [Subscription; 2],
+}
+
+pub(super) struct Finding {
+    source: Option<SourceVideoId>,
+    view: Option<HighlightsView>,
+    /// What a search with the form as it is would take, or why there is
+    /// none.
+    plan: Option<Result<FindingPlan, Text>>,
+    /// The form was asked for; it shows by itself while there is nothing
+    /// to list.
+    asking: bool,
+    count: Picker<Option<u32>>,
+    /// `None` is a range typed under it.
+    length: Picker<Option<HighlightLength>>,
+    shortest: Entity<InputState>,
+    longest: Entity<InputState>,
+    looking: Entity<InputState>,
+    chosen_count: Option<u32>,
+    chosen_length: Option<HighlightLength>,
+    ask: Option<Asked>,
+    problem: Option<Text>,
+    opened: Option<Opened>,
+    discarded: bool,
+    /// The highlight just opened from elsewhere scrolls into view.
+    reveal: Rc<Cell<bool>>,
+    pictures: MiniatureLoader,
+    /// The pictures listed last.
+    pictured: Vec<(PathBuf, Duration)>,
+    _changes: Vec<Subscription>,
+}
+
+/// What the tab says of the search, over the form, and what stands under
+/// it.
+#[derive(Default)]
+struct SearchBlock {
+    said: Vec<AnyElement>,
+    form: Option<Form>,
+    offer: Vec<AnyElement>,
+}
+
+impl SearchBlock {
+    fn saying(said: Vec<AnyElement>) -> Self {
+        Self {
+            said,
+            ..Self::default()
+        }
+    }
+}
+
+/// A search that would pass a budget, waiting for the user's answer.
+struct Asked {
+    estimate: SpendEstimate,
+    /// The search that goes on; `None` for a new one.
+    job: Option<bardo_app::bardo_domain::JobId>,
+}
+
+impl Finding {
+    pub(super) fn new(window: &mut Window, cx: &mut Context<HighlightsScreen>) -> Self {
+        let count = cx.new(|cx| SelectState::new(SearchableVec::new(Vec::new()), None, window, cx));
+        let length =
+            cx.new(|cx| SelectState::new(SearchableVec::new(Vec::new()), None, window, cx));
+        let usual = HighlightLength::default();
+        let [shortest, longest] = [usual.shortest(), usual.longest()].map(|length| {
+            let text = format!("{}:{:02}", length.as_secs() / 60, length.as_secs() % 60);
+            cx.new(|cx| InputState::new(window, cx).default_value(text))
+        });
+        let looking = cx.new(|cx| InputState::new(window, cx));
+        let mut changes = vec![
+            cx.subscribe(
+                &count,
+                |this, _, event: &SelectEvent<SearchableVec<Choice<Option<u32>>>>, cx| {
+                    let SelectEvent::Confirm(count) = event;
+                    this.finding.chosen_count = count.flatten();
+                    this.plan_search(cx);
+                },
+            ),
+            cx.subscribe(
+                &length,
+                |this,
+                 _,
+                 event: &SelectEvent<SearchableVec<Choice<Option<HighlightLength>>>>,
+                 cx| {
+                    let SelectEvent::Confirm(length) = event;
+                    this.finding.chosen_length = length.flatten();
+                    this.plan_search(cx);
+                },
+            ),
+        ];
+        for input in [&shortest, &longest] {
+            changes.push(cx.subscribe(input, |this, _, event, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.plan_search(cx);
+                }
+            }));
+        }
+        changes.push(cx.subscribe(&looking, |this, _, event, cx| {
+            // A few words change what it costs by next to nothing.
+            if matches!(event, InputEvent::Blur | InputEvent::PressEnter { .. }) {
+                this.plan_search(cx);
+            }
+        }));
+        Self {
+            source: None,
+            view: None,
+            plan: None,
+            asking: false,
+            count,
+            length,
+            shortest,
+            longest,
+            looking,
+            chosen_count: None,
+            chosen_length: Some(usual),
+            ask: None,
+            problem: None,
+            opened: None,
+            discarded: false,
+            reveal: Rc::default(),
+            pictures: MiniatureLoader::default(),
+            pictured: Vec::new(),
+            _changes: changes,
+        }
+    }
+
+    /// The pickers and placeholders follow the interface language.
+    pub(super) fn relabel(&self, bardo: &Entity<Bardo>, window: &mut Window, cx: &mut App) {
+        let bardo = bardo.read(cx);
+        let automatic = Choice {
+            value: None,
+            title: tr(bardo, Text::HighlightCountAuto),
+        };
+        let counts = (1..=MOST_HIGHLIGHTS as u32).map(|count| Choice {
+            value: Some(count),
+            title: count.to_string().into(),
+        });
+        let counts: Vec<_> = std::iter::once(automatic).chain(counts).collect();
+        let other = Choice {
+            value: None,
+            title: tr(bardo, Text::HighlightLengthOther),
+        };
+        let lengths: Vec<_> = HighlightLength::OFFERED
+            .into_iter()
+            .map(|length| Choice {
+                value: Some(length),
+                title: length_text(bardo, length).into(),
+            })
+            .chain([other])
+            .collect();
+        let looking = tr(bardo, Text::HighlightLookingPlaceholder);
+        let (count, length) = (self.chosen_count, self.chosen_length);
+        self.count.update(cx, |select, cx| {
+            select.set_items(SearchableVec::new(counts), window, cx);
+            select.set_selected_value(&count, window, cx);
+        });
+        self.length.update(cx, |select, cx| {
+            select.set_items(SearchableVec::new(lengths), window, cx);
+            select.set_selected_value(&length, window, cx);
+        });
+        self.looking
+            .update(cx, |input, cx| input.set_placeholder(looking, window, cx));
+    }
+
+    pub(super) fn say(&mut self, problem: Text) {
+        self.problem = Some(problem);
+    }
+
+    pub(super) fn is_stopping(&self) -> bool {
+        self.view
+            .as_ref()
+            .is_some_and(|view| view.finding == FindingState::Stopping)
+    }
+
+    fn request(&self, cx: &App) -> Result<FindRequest, Text> {
+        let length = match self.chosen_length {
+            Some(length) => length,
+            None => highlight_length(
+                &self.shortest.read(cx).value(),
+                &self.longest.read(cx).value(),
+            )?,
+        };
+        Ok(FindRequest {
+            count: self.chosen_count,
+            length,
+            looking_for: self.looking.read(cx).value().to_string(),
+        })
+    }
+
+    fn opened_id(&self) -> Option<HighlightId> {
+        self.opened
+            .as_ref()
+            .map(|opened| opened.detail.highlight.id)
+    }
+}
+
+fn length_text(bardo: &Bardo, length: HighlightLength) -> String {
+    bardo.text_with(
+        Text::HighlightLengthRange,
+        &[
+            ("from", &bardo.clock(length.shortest().as_secs())),
+            ("to", &bardo.clock(length.longest().as_secs())),
+        ],
+    )
+}
+
+/// A move's button: its icon and what it says.
+fn move_look(step: EndStep, later: bool, by_words: bool) -> (Lucide, Text) {
+    match (step, later, by_words) {
+        (EndStep::Large, false, true) => (Lucide::ChevronsLeft, Text::HighlightSentenceEarlier),
+        (EndStep::Small, false, true) => (Lucide::ChevronLeft, Text::HighlightWordEarlier),
+        (EndStep::Small, true, true) => (Lucide::ChevronRight, Text::HighlightWordLater),
+        (EndStep::Large, true, true) => (Lucide::ChevronsRight, Text::HighlightSentenceLater),
+        (EndStep::Large, false, false) => (Lucide::ChevronsLeft, Text::HighlightFiveEarlier),
+        (EndStep::Small, false, false) => (Lucide::ChevronLeft, Text::HighlightHalfEarlier),
+        (EndStep::Small, true, false) => (Lucide::ChevronRight, Text::HighlightHalfLater),
+        (EndStep::Large, true, false) => (Lucide::ChevronsRight, Text::HighlightFiveLater),
+    }
+}
+
+impl HighlightsScreen {
+    /// Shows what the open form's source has: another source, or none.
+    pub(super) fn show_finding(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let source = self.form.id();
+        if self.finding.source != source {
+            self.keep_words(cx);
+            let tab = &mut self.finding;
+            tab.source = source;
+            tab.view = None;
+            tab.plan = None;
+            tab.asking = false;
+            tab.ask = None;
+            tab.problem = None;
+            tab.opened = None;
+            tab.discarded = false;
+            tab.looking
+                .update(cx, |input, cx| input.set_value("", window, cx));
+        }
+        self.load_finding(cx);
+        if let Some(id) = self.finding.opened_id() {
+            self.open_highlight(Some(id), window, cx);
+        }
+    }
+
+    /// Asks again for the highlights and how a search of them goes.
+    pub(super) fn load_finding(&mut self, cx: &mut Context<Self>) {
+        let Some(source) = self.finding.source else {
+            return;
+        };
+        match self.bardo.read(cx).source_highlights(source) {
+            Ok(view) => self.finding.view = Some(view),
+            Err(error) => {
+                tracing::warn!("the highlights of a source were not read: {error}");
+                self.finding.problem = Some(Text::HighlightsNotLoaded);
+            }
+        }
+        // One that is gone closes: a new search took its place.
+        if let Some(id) = self.finding.opened_id()
+            && !self
+                .finding
+                .view
+                .as_ref()
+                .is_some_and(|view| view.highlights.iter().any(|held| held.id == id))
+        {
+            self.finding.opened = None;
+        }
+        self.plan_search(cx);
+    }
+
+    /// Works out what the form as it is would take.
+    fn plan_search(&mut self, cx: &mut Context<Self>) {
+        // Out of sight nothing is worked out: the transcript is long.
+        if self.tab != SourceTab::Highlights {
+            return;
+        }
+        let tab = &self.finding;
+        let shown = tab.source.zip(tab.view.as_ref()).filter(|(_, view)| {
+            view.reading == ReadingState::Read && view.talk && !view.finding.is_busy()
+        });
+        let plan = shown.map(|(source, _)| {
+            self.finding.request(cx).and_then(|request| {
+                self.bardo
+                    .read(cx)
+                    .finding_plan(source, &request)
+                    .map_err(|error| {
+                        tracing::info!("no search is offered: {error}");
+                        error.message()
+                    })
+            })
+        });
+        self.finding.plan = plan;
+        cx.notify();
+    }
+
+    fn find_highlights(&mut self, consent: BudgetConsent, cx: &mut Context<Self>) {
+        let Some(source) = self.finding.source else {
+            return;
+        };
+        let started = match self.finding.request(cx) {
+            Ok(request) => self
+                .bardo
+                .read(cx)
+                .find_highlights(source, &request, consent),
+            // The field says what is wrong with it.
+            Err(_) => return,
+        };
+        let tab = &mut self.finding;
+        tab.problem = None;
+        tab.ask = None;
+        match started {
+            Ok(_) => tab.asking = false,
+            Err(HighlightError::OverBudget(estimate)) => {
+                tab.ask = Some(Asked {
+                    estimate,
+                    job: None,
+                })
+            }
+            Err(error) => {
+                tracing::info!("no highlights are looked for: {error}");
+                tab.problem = Some(error.message());
+            }
+        }
+        self.poll_reading(cx);
+        cx.notify();
+    }
+
+    /// Runs a search that failed or was stopped from where it was.
+    fn go_on(
+        &mut self,
+        job: bardo_app::bardo_domain::JobId,
+        consent: BudgetConsent,
+        cx: &mut Context<Self>,
+    ) {
+        let again = self.bardo.read(cx).retry_job_with(job, consent);
+        let tab = &mut self.finding;
+        tab.problem = None;
+        tab.ask = None;
+        match again {
+            Ok(()) => {}
+            Err(JobActionError::OverBudget(estimate)) => {
+                tab.ask = Some(Asked {
+                    estimate: *estimate,
+                    job: Some(job),
+                })
+            }
+            Err(error) => {
+                tracing::info!("a search did not go on: {error}");
+                tab.problem = Some(error.message());
+            }
+        }
+        self.poll_reading(cx);
+        cx.notify();
+    }
+
+    fn stop_finding(&mut self, cx: &mut Context<Self>) {
+        let job = match self.finding.view.as_ref().map(|view| &view.finding) {
+            Some(FindingState::Working(job)) => job.id(),
+            _ => return,
+        };
+        if let Err(error) = self.bardo.read(cx).cancel_job(job) {
+            tracing::info!("a search was not stopped: {error}");
+        }
+        self.poll_reading(cx);
+        cx.notify();
+    }
+
+    // One highlight.
+
+    /// Opens a highlight with its fields, or closes the one that is open.
+    pub(super) fn open_highlight(
+        &mut self,
+        id: Option<HighlightId>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.keep_words(cx);
+        self.finding.opened = None;
+        cx.notify();
+        let Some(id) = id else {
+            return;
+        };
+        let detail = match self.bardo.read(cx).highlight_detail(id) {
+            Ok(detail) => detail,
+            Err(error) => {
+                self.finding.problem = Some(error.message());
+                return;
+            }
+        };
+        let [title, opening] = [&detail.highlight.title, &detail.highlight.opening].map(|text| {
+            let text = text.clone();
+            cx.new(|cx| InputState::new(window, cx).default_value(text))
+        });
+        let typed = [&title, &opening].map(|input| {
+            cx.subscribe(input, |this, _, event, cx| {
+                if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+                    this.keep_words(cx);
+                }
+            })
+        });
+        self.finding.opened = Some(Opened {
+            detail,
+            title,
+            opening,
+            _typed: typed,
+        });
+    }
+
+    /// Shows a highlight marked elsewhere: its tab, with it open.
+    pub(super) fn show_marked(
+        &mut self,
+        id: HighlightId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.pick_tab(SourceTab::Highlights, window, cx);
+        self.load_finding(cx);
+        self.open_highlight(Some(id), window, cx);
+        self.finding.reveal.set(true);
+        self.refresh_rows(cx);
+    }
+
+    /// The open highlight's stretch plays to its end as it is now.
+    fn follow_ends(&mut self) {
+        if let Some(opened) = self.finding.opened.as_ref() {
+            let held = &opened.detail.highlight;
+            self.transcript.end_moved(held.id, held.stretch.end);
+        }
+    }
+
+    /// Saves the open highlight's title and opening line, when they were
+    /// changed.
+    pub(super) fn keep_words(&mut self, cx: &mut Context<Self>) {
+        let Some(opened) = self.finding.opened.as_ref() else {
+            return;
+        };
+        let held = &opened.detail.highlight;
+        let (title, opening) = (
+            opened.title.read(cx).value(),
+            opened.opening.read(cx).value(),
+        );
+        if title.trim() == held.title && opening.trim() == held.opening {
+            return;
+        }
+        let saved = self
+            .bardo
+            .read(cx)
+            .reword_highlight(held.id, &title, &opening);
+        self.changed_highlight(saved.map(|saved| saved.id), cx);
+    }
+
+    /// Shows a change of a highlight, or why there was none.
+    fn changed_highlight(
+        &mut self,
+        changed: Result<HighlightId, HighlightError>,
+        cx: &mut Context<Self>,
+    ) {
+        self.finding.problem = changed.as_ref().err().map(|error| {
+            tracing::info!("a highlight was not changed: {error}");
+            error.message()
+        });
+        if let Ok(id) = changed
+            && let Some(opened) = self.finding.opened.as_mut()
+            && opened.detail.highlight.id == id
+            && let Ok(detail) = self.bardo.read(cx).highlight_detail(id)
+        {
+            opened.detail = detail;
+        }
+        self.follow_ends();
+        self.load_finding(cx);
+        self.refresh_rows(cx);
+        cx.notify();
+    }
+
+    fn decide(&mut self, id: HighlightId, keep: bool, cx: &mut Context<Self>) {
+        self.keep_words(cx);
+        let decided = self.bardo.read(cx).decide_highlight(id, keep).map(|()| id);
+        if !keep && self.finding.opened_id() == Some(id) {
+            self.finding.opened = None;
+        }
+        self.changed_highlight(decided, cx);
+    }
+
+    fn move_end(&mut self, id: HighlightId, asked: EndMove, cx: &mut Context<Self>) {
+        self.keep_words(cx);
+        let moved = self
+            .bardo
+            .read(cx)
+            .move_highlight(id, asked)
+            .map(|moved| moved.id);
+        self.changed_highlight(moved, cx);
+    }
+
+    /// Asks for the pictures of the highlights listed, once per list.
+    fn want_pictures(&mut self, cx: &mut Context<Self>) {
+        let Some(path) = self
+            .rows
+            .iter()
+            .find(|row| Some(row.id) == self.finding.source)
+            .and_then(|row| row.path.clone())
+            .filter(|_| !self.is_missing())
+        else {
+            return;
+        };
+        let listed: Vec<(PathBuf, Duration)> = self
+            .finding
+            .view
+            .iter()
+            .flat_map(|view| &view.highlights)
+            .map(|highlight| (path.clone(), highlight.stretch.start + PICTURE_AT))
+            .collect();
+        if listed == self.finding.pictured {
+            return;
+        }
+        self.finding.pictured = listed.clone();
+        let bardo = self.bardo.clone();
+        self.finding.pictures.want_frames(
+            listed,
+            &bardo,
+            |this: &mut Self| &mut this.finding.pictures,
+            cx,
+        );
+    }
+
+    // Drawing.
+
+    /// The *Highlights* tab, under the source's tabs.
+    pub(super) fn highlights_inspector(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Inspector {
+        self.advance_player(window, cx);
+        self.want_pictures(cx);
+        let mut inspector = Inspector::new(Vec::new());
+        let problem = self.finding.problem.map(|text| {
+            kit::notice(Tone::Danger, tr(self.bardo.read(cx), text), cx).into_any_element()
+        });
+        let ask = self.budget_ask(cx);
+        let search = self.search_block(window, cx);
+        let first = problem.into_iter().chain(ask).chain(search.said);
+        // The form comes before the body: what was said goes over it.
+        match search.form {
+            Some(mut form) => {
+                form.notices = first.collect();
+                inspector.form = Some(form);
+            }
+            None => inspector.body = first.collect(),
+        }
+        inspector.body.extend(search.offer);
+        inspector.body.extend(self.groups(cx));
+        inspector.pinned = self.player_foot(window, cx);
+        inspector
+    }
+
+    fn budget_ask(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let asked = self.finding.ask.as_ref()?;
+        let job = asked.job;
+        Some(
+            budget_question(
+                "finding-budget",
+                self.bardo.read(cx),
+                &asked.estimate,
+                cx,
+                cx.listener(move |this, _: &ClickEvent, _, cx| match job {
+                    Some(job) => this.go_on(job, BudgetConsent::Confirmed, cx),
+                    None => this.find_highlights(BudgetConsent::Confirmed, cx),
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.finding.ask = None;
+                    cx.notify();
+                }),
+            )
+            .into_any_element(),
+        )
+    }
+
+    /// The search: how it goes, what holds it back, or what to ask for.
+    fn search_block(&self, window: &Window, cx: &mut Context<Self>) -> SearchBlock {
+        let Some(view) = self.finding.view.as_ref() else {
+            return SearchBlock::default();
+        };
+        let lit = |element: AnyElement| {
+            kit::anchor(TourAnchor::Control(Control::SourceFind), element).into_any_element()
+        };
+        match &view.finding {
+            FindingState::Working(job) => {
+                return SearchBlock::saying(vec![lit(self.finding_progress(job, cx))]);
+            }
+            FindingState::Stopping => {
+                let line = h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(Spinner::new().small())
+                    .child(
+                        div()
+                            .text_body()
+                            .child(tr(self.bardo.read(cx), Text::ReadingStopping)),
+                    );
+                return SearchBlock::saying(vec![lit(line.into_any_element())]);
+            }
+            _ => {}
+        }
+        let mut lines = Vec::new();
+        if view.reading != ReadingState::Read {
+            lines.push(lit(self.unread(view, cx)));
+            return SearchBlock::saying(lines);
+        }
+        if !view.talk {
+            let text = tr(self.bardo.read(cx), Text::HighlightsNothingSaid);
+            let nobody = kit::notice(Tone::Neutral, text, cx);
+            lines.push(lit(nobody.into_any_element()));
+            return SearchBlock::saying(lines);
+        }
+        if let FindingState::Unfinished(job) = &view.finding {
+            lines.push(self.unfinished(job, cx));
+        }
+        if view.finding == FindingState::NothingFound {
+            let text = tr(self.bardo.read(cx), Text::HighlightNothingFound);
+            let nothing = kit::notice(Tone::Neutral, text, cx);
+            lines.push(nothing.into_any_element());
+        }
+        if self.finding.asking || view.highlights.is_empty() {
+            return SearchBlock {
+                said: lines,
+                form: Some(self.search_form(window, cx)),
+                offer: self.search_offer(view, cx),
+            };
+        }
+        let again = kit::button(
+            "find-again",
+            tr(self.bardo.read(cx), Text::HighlightFindAgain),
+            kit::Rank::Secondary,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.finding.asking = true;
+            this.form_scroll.set_offset(Default::default());
+            this.plan_search(cx);
+        }));
+        lines.push(lit(h_flex().child(again).into_any_element()));
+        SearchBlock::saying(lines)
+    }
+
+    /// Why nothing can be looked for yet, and the way to the reading.
+    fn unread(&self, view: &HighlightsView, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let why = match view.reading {
+            ReadingState::Partly => Text::HighlightsPartlyRead,
+            _ => Text::HighlightsNotRead,
+        };
+        let hint = view.highlights.is_empty().then(|| {
+            guide::note(
+                bardo,
+                "highlights-hint",
+                tr(bardo, Text::HighlightHint),
+                guide::refs::HIGHLIGHTS_FIND,
+                cx,
+            )
+        });
+        v_flex()
+            .gap_2()
+            .children(hint)
+            .child(kit::notice(Tone::Neutral, tr(bardo, why), cx))
+            .child(
+                h_flex().child(
+                    kit::button(
+                        "open-transcript",
+                        tr(bardo, Text::HighlightOpenTranscript),
+                        kit::lead_if(true, kit::Lead::Decision),
+                    )
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
+                            this.pick_tab(SourceTab::Transcript, window, cx)
+                        },
+                    )),
+                ),
+            )
+            .into_any_element()
+    }
+
+    fn finding_progress(&self, job: &Job, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let percent = job.progress().percent();
+        v_flex()
+            .gap_1()
+            .child(div().text_body().child(tr(bardo, Text::HighlightFinding)))
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(div().flex_1().child(kit::progress(
+                        "finding-progress",
+                        f32::from(percent),
+                        None,
+                        cx,
+                    )))
+                    .child(kit::field_note(format!("{percent}%"), cx).flex_none())
+                    .child(
+                        kit::button(
+                            "stop-finding",
+                            tr(bardo, Text::ReadingStop),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.stop_finding(cx))),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    /// A search that ended before its end, with the way to go on.
+    fn unfinished(&self, job: &Job, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let id = job.id();
+        let failure = job.failure().filter(|_| job.state() == JobState::Failed);
+        let said = [
+            Some(Text::HighlightFindFailed),
+            failure.map(|failure| reading_failure(failure.kind)),
+            Some(Text::HighlightFindKept),
+        ]
+        .into_iter()
+        .flatten()
+        .map(|text| bardo.text(text).into_owned())
+        .collect::<Vec<_>>()
+        .join(" ");
+        let tone = if failure.is_some() {
+            Tone::Danger
+        } else {
+            Tone::Neutral
+        };
+        let details = failure.map(|failure| {
+            kit::details(
+                "finding-failure",
+                tr(bardo, Text::Details),
+                vec![SharedString::from(failure.detail.clone())],
+            )
+        });
+        v_flex()
+            .gap_2()
+            .child(kit::notice(tone, SharedString::from(said), cx))
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        kit::button(
+                            "continue-finding",
+                            tr(bardo, Text::HighlightFindContinue),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(self.finding.ask.is_some())
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
+                                this.go_on(id, BudgetConsent::Ask, cx)
+                            },
+                        )),
+                    )
+                    .children(details),
+            )
+            .into_any_element()
+    }
+
+    fn search_form(&self, window: &Window, cx: &mut Context<Self>) -> Form {
+        let bardo = self.bardo.read(cx);
+        let tab = &self.finding;
+        let planned = tab.plan.as_ref().and_then(|plan| plan.as_ref().ok());
+        let most = planned.filter(|_| tab.chosen_count.is_none()).map(|plan| {
+            kit::field_note(
+                bardo.text_with(
+                    Text::HighlightCountNote,
+                    &[("count", &plan.count.to_string())],
+                ),
+                cx,
+            )
+        });
+        let mut group = FormGroup::unnamed()
+            .field(
+                FormField::new(tr(bardo, Text::HighlightCount), kit::select(&tab.count))
+                    .after(most),
+            )
+            .field(FormField::new(
+                tr(bardo, Text::HighlightLengthLabel),
+                kit::select(&tab.length),
+            ));
+        if tab.chosen_length.is_none() {
+            let wrong = tab.request(cx).err().map(|error| tr(bardo, error));
+            let typing = kit::holds_focus(&tab.shortest, window, cx)
+                || kit::holds_focus(&tab.longest, window, cx);
+            group = group
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::HighlightLengthFrom),
+                        kit::input(&tab.shortest),
+                    )
+                    .error(wrong)
+                    .hint(guide::hint(
+                        bardo,
+                        tr(bardo, Text::HighlightLengthHint),
+                        guide::refs::HIGHLIGHTS_FIND,
+                        typing,
+                    )),
+                )
+                .field(FormField::new(
+                    tr(bardo, Text::HighlightLengthTo),
+                    kit::input(&tab.longest),
+                ));
+        }
+        group = group.field(
+            FormField::new(tr(bardo, Text::HighlightLooking), kit::input(&tab.looking)).wide(),
+        );
+        Form {
+            heading: None,
+            notices: Vec::new(),
+            groups: vec![group.anchor(TourAnchor::Control(Control::SourceFind))],
+        }
+    }
+
+    /// What leaves the computer, what it costs, and the way to start; or
+    /// what holds it back.
+    fn search_offer(&self, view: &HighlightsView, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let tab = &self.finding;
+        let plan = match &tab.plan {
+            Some(Ok(plan)) => Some(plan),
+            // The field says it.
+            Some(Err(_)) if tab.request(cx).is_err() => None,
+            Some(Err(problem)) => {
+                return vec![
+                    kit::notice(Tone::Warning, tr(bardo, *problem), cx).into_any_element(),
+                ];
+            }
+            None => None,
+        };
+        let engine = bardo.text(Text::ProviderName(bardo.decision_engine().provider()));
+        let mut said = Vec::new();
+        if view.highlights.is_empty() {
+            said.push(
+                guide::note(
+                    bardo,
+                    "highlights-hint",
+                    tr(bardo, Text::HighlightHint),
+                    guide::refs::HIGHLIGHTS_FIND,
+                    cx,
+                )
+                .into_any_element(),
+            );
+        } else {
+            said.push(kit::field_note(tr(bardo, Text::HighlightKeeps), cx).into_any_element());
+        }
+        let sends = plan.map(|plan| {
+            let scores = if plan.scores {
+                Text::HighlightScores
+            } else {
+                Text::HighlightNoScores
+            };
+            format!(
+                "{} {}",
+                bardo.text(Text::HighlightSends),
+                bardo.text_with(scores, &[("provider", &engine)])
+            )
+        });
+        said.extend(sends.map(|text| kit::field_note(text, cx).into_any_element()));
+        let missing = plan.and_then(|plan| plan.missing_key);
+        let held = missing.map(|provider| {
+            let why = HighlightError::MissingKey(provider).message();
+            kit::notice(Tone::Warning, tr(bardo, why), cx)
+        });
+        let keys = missing.map(|_| {
+            kit::button(
+                "open-keys-to-find",
+                tr(bardo, Text::ReadingOpenKeys),
+                kit::lead_if(true, kit::Lead::Decision),
+            )
+            .on_click(|_, window, cx| {
+                guide::go(GuidePlace::Settings(SettingsTab::Keys), window, cx);
+            })
+        });
+        let ready = plan.is_some() && missing.is_none() && tab.ask.is_none();
+        let start = kit::button(
+            "find-highlights",
+            tr(bardo, Text::HighlightFindStart),
+            kit::lead_if(ready, kit::Lead::Decision),
+        )
+        .disabled(!ready)
+        .on_click(
+            cx.listener(|this, _: &ClickEvent, _, cx| this.find_highlights(BudgetConsent::Ask, cx)),
+        );
+        let close = tab.asking.then(|| {
+            kit::button(
+                "close-find",
+                tr(bardo, Text::SourceCancel),
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.finding.asking = false;
+                this.finding.ask = None;
+                cx.notify();
+            }))
+        });
+        let cost =
+            plan.and_then(|plan| estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx));
+        vec![
+            v_flex()
+                .gap_2()
+                .children(said)
+                .children(held)
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_2()
+                        .items_center()
+                        .children(keys)
+                        .child(start)
+                        .children(close)
+                        .children(cost),
+                )
+                .into_any_element(),
+        ]
+    }
+
+    /// The highlights: suggested, kept, and the discarded behind a link.
+    fn groups(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let view = self.finding.view.as_ref()?;
+        if view.highlights.is_empty() {
+            return None;
+        }
+        let groups = [
+            (HighlightState::Suggested, Text::HighlightSuggested),
+            (HighlightState::Kept, Text::HighlightKept),
+            (HighlightState::Discarded, Text::HighlightDiscarded),
+        ]
+        .into_iter()
+        .filter_map(|(state, name)| {
+            let count = view.count(state);
+            if count == 0 {
+                return None;
+            }
+            let folds = state == HighlightState::Discarded;
+            let title = format!("{} ({count})", self.bardo.read(cx).text(name));
+            let heading = if folds {
+                h_flex()
+                    .child(
+                        kit::link("discarded-highlights", title).on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
+                                this.finding.discarded = !this.finding.discarded;
+                                cx.notify();
+                            },
+                        )),
+                    )
+                    .into_any_element()
+            } else {
+                let hint = (state == HighlightState::Suggested).then(|| {
+                    let bardo = self.bardo.read(cx);
+                    guide::info(
+                        bardo,
+                        "highlights-review-info",
+                        tr(bardo, Text::HighlightReviewHint),
+                        guide::refs::HIGHLIGHTS_REVIEW,
+                    )
+                });
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(title))
+                    .children(hint)
+                    .into_any_element()
+            };
+            let rows: Vec<AnyElement> = view
+                .highlights
+                .iter()
+                .enumerate()
+                .filter(|(_, highlight)| highlight.state == state)
+                .filter(|_| !folds || self.finding.discarded)
+                .map(|(ix, highlight)| self.highlight_row(ix, highlight, cx))
+                .collect();
+            Some(v_flex().gap_1().child(heading).children(rows))
+        })
+        .collect::<Vec<_>>();
+        Some(
+            kit::anchor(
+                TourAnchor::Control(Control::SourceHighlights),
+                v_flex().gap_4().children(groups),
+            )
+            .into_any_element(),
+        )
+    }
+
+    /// A highlight: its picture, title, length, score and reason, and what
+    /// can be done with it; open, with its fields under it.
+    fn highlight_row(
+        &self,
+        ix: usize,
+        highlight: &Highlight,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let id = highlight.id;
+        let open = self.finding.opened_id() == Some(id);
+        let path = self
+            .rows
+            .iter()
+            .find(|row| Some(row.id) == self.finding.source)
+            .and_then(|row| row.path.as_deref());
+        let mut miniature = self.finding.pictures.miniature(None, VideoFormat::Long);
+        miniature.picture = self
+            .finding
+            .pictures
+            .ready_at(path, highlight.stretch.start + PICTURE_AT);
+        let mut facts = vec![Fact::new(bardo.clock(highlight.length().as_secs()))];
+        facts[0].figure = true;
+        match &highlight.ranking {
+            Some(ranking) => facts.push(Fact::new(bardo.text_with(
+                Text::HighlightScore,
+                &[("score", &ranking.score().value().to_string())],
+            ))),
+            None if highlight.found_by.is_some() => {
+                facts.push(Fact::new(tr(bardo, Text::HighlightNoScore)))
+            }
+            None => {}
+        }
+        facts.push(Fact::new(match highlight.kind {
+            Some(kind) => tr(bardo, Text::HighlightKindName(kind)),
+            None => tr(bardo, Text::HighlightMarked),
+        }));
+        let reason = (!open && !highlight.reason.is_empty())
+            .then(|| kit::field_note(highlight.reason.clone(), cx));
+        let words = v_flex()
+            .flex_1()
+            .min_w(kit::scaled(WORDS_WIDTH))
+            .gap_1()
+            .child(
+                div()
+                    .text_body()
+                    .font_semibold()
+                    .child(SharedString::from(highlight.title.clone())),
+            )
+            .child(kit::facts(&facts, cx))
+            .children(reason);
+        let playing = self.plays(id);
+        let away = self.is_missing();
+        let play = kit::icon_button(
+            ("play-highlight", ix),
+            if playing {
+                IconName::Pause
+            } else {
+                IconName::Play
+            },
+            tr(
+                bardo,
+                if playing {
+                    Text::ReadingPause
+                } else {
+                    Text::ReadingPlay
+                },
+            ),
+            kit::Rank::Quiet,
+        )
+        .disabled(away)
+        .on_click(cx.listener({
+            let stretch = highlight.stretch;
+            move |this, _: &ClickEvent, _, cx| {
+                cx.stop_propagation();
+                this.play_stretch(Some(id), stretch, cx);
+            }
+        }));
+        let keep = (highlight.state != HighlightState::Kept).then(|| {
+            kit::icon_button(
+                ("keep-highlight", ix),
+                IconName::Check,
+                tr(bardo, Text::HighlightKeep),
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                cx.stop_propagation();
+                this.decide(id, true, cx);
+            }))
+        });
+        let discard = (highlight.state != HighlightState::Discarded).then(|| {
+            kit::icon_button(
+                ("discard-highlight", ix),
+                IconName::Close,
+                tr(bardo, Text::HighlightDiscard),
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                cx.stop_propagation();
+                this.decide(id, false, cx);
+            }))
+        });
+        let toggle = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            this.open_highlight((!open).then_some(id), window, cx)
+        };
+        let more = kit::icon_button(
+            ("open-highlight", ix),
+            if open {
+                IconName::ChevronUp
+            } else {
+                IconName::ChevronDown
+            },
+            tr(bardo, Text::Details),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            cx.stop_propagation();
+            toggle(this, window, cx);
+        }));
+        let row = kit::list_row(("highlight", ix), open, cx)
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| toggle(this, window, cx)))
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .items_start()
+                    .child(kit::miniature(&miniature, PICTURE, cx))
+                    .child(words)
+                    .child(
+                        h_flex()
+                            .flex_none()
+                            .child(play)
+                            .children(keep)
+                            .children(discard)
+                            .child(more),
+                    ),
+            );
+        let detail = self
+            .finding
+            .opened
+            .as_ref()
+            .filter(|_| open)
+            .map(|opened| self.highlight_card(opened, cx));
+        let revealed = open
+            .then(|| kit::reveal_once(Rc::clone(&self.finding.reveal), Some(&self.form_scroll)));
+        v_flex()
+            .relative()
+            .gap_1()
+            .child(row)
+            .children(detail)
+            .children(revealed)
+            .into_any_element()
+    }
+
+    /// What the open highlight holds: its fields, its ends, what is said
+    /// in it and why it was suggested.
+    fn highlight_card(&self, opened: &Opened, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let detail = &opened.detail;
+        let highlight = &detail.highlight;
+        let id = highlight.id;
+        let field = |ix, field| kit::form_field(field, (0, ix), None, cx);
+        let title = field(
+            0,
+            FormField::new(tr(bardo, Text::HighlightTitle), kit::input(&opened.title)),
+        );
+        let opening = field(
+            1,
+            FormField::new(
+                tr(bardo, Text::HighlightOpening),
+                kit::input(&opened.opening),
+            )
+            .after([kit::field_note(tr(bardo, Text::HighlightOpeningHint), cx)]),
+        );
+        let ends = [
+            (
+                HighlightEnd::Start,
+                Text::HighlightStart,
+                highlight.stretch.start,
+            ),
+            (HighlightEnd::End, Text::HighlightEnd, highlight.stretch.end),
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(row, (end, name, at))| {
+            let name = tr(bardo, name);
+            let moves =
+                [
+                    (EndStep::Large, false),
+                    (EndStep::Small, false),
+                    (EndStep::Small, true),
+                    (EndStep::Large, true),
+                ]
+                .into_iter()
+                .enumerate()
+                .map(|(ix, (step, later))| {
+                    let asked = EndMove { end, step, later };
+                    let (icon, says) = move_look(step, later, detail.by_words);
+                    let says = bardo.text_with(
+                        Text::HighlightMoveAt,
+                        &[("end", &name), ("move", &bardo.text(says))],
+                    );
+                    kit::icon_button(("move-end", row * 4 + ix), icon, says, kit::Rank::Quiet)
+                        .disabled(!detail.can(asked))
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.move_end(id, asked, cx)
+                        }))
+                })
+                .collect::<Vec<_>>();
+            h_flex()
+                .gap_2()
+                .items_center()
+                .child(kit::fact(
+                    &Fact {
+                        label: Some(name.clone()),
+                        figure: true,
+                        ..Fact::new(bardo.clock(at.as_secs()))
+                    },
+                    cx,
+                ))
+                .child(h_flex().flex_none().children(moves))
+        })
+        .collect::<Vec<_>>();
+        let seconds =
+            (!detail.by_words).then(|| kit::field_note(tr(bardo, Text::HighlightBySeconds), cx));
+        let part = |name: Text, text: &str| {
+            (!text.is_empty()).then(|| {
+                v_flex()
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(tr(bardo, name)),
+                    )
+                    .child(div().text_body().child(SharedString::from(text.to_owned())))
+            })
+        };
+        let scores = highlight.ranking.as_ref().map(|ranking| {
+            let facts: Vec<Fact> = [
+                (Text::HighlightHook, Some(ranking.hook)),
+                (Text::HighlightStandsAlone, Some(ranking.stands_alone)),
+                (Text::HighlightPayoff, Some(ranking.payoff)),
+                (Text::HighlightFit, ranking.fit),
+            ]
+            .into_iter()
+            .filter_map(|(name, reason)| {
+                Some(Fact {
+                    label: Some(tr(bardo, name)),
+                    figure: true,
+                    ..Fact::new(reason?.score.value().to_string())
+                })
+            })
+            .collect();
+            kit::facts(&facts, cx)
+        });
+        kit::opened(cx)
+            .p_4()
+            .gap_3()
+            .child(title)
+            .child(opening)
+            .child(v_flex().gap_1().children(ends).children(seconds))
+            .children(part(Text::HighlightWords, &detail.words))
+            .children(part(Text::HighlightStrongest, &detail.strongest))
+            .children(part(Text::HighlightReason, &highlight.reason))
+            .children(scores)
+            .into_any_element()
+    }
+}

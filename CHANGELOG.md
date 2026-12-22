@@ -43,6 +43,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   people and join two that are the same. The reading uses the provider
   picked under Transcription; Google tells who speaks and not the sounds.
   The privacy policy says what is sent.
+- **Finding the highlights** (#707): once a source is read, its new
+  Highlights tab suggests its best moments. Say how many, how long and
+  what to look for, and see what is sent and what it costs first. Every
+  highlight starts and ends between words that were said, within the
+  length you asked for, and has a title, an opening line and why it was
+  chosen. The decision engine scores each one from 0 to 100, and without
+  its key they come unscored. Play each, move its start and end by a word
+  or a sentence, and keep or discard it. Looking again leaves alone what
+  you kept, changed or discarded. You can also mark a highlight by hand,
+  free and with no key, over the words or with the player. A credit still
+  empty is filled with the show or the people heard. Templates has a new
+  kind for the search, and the privacy policy says what is sent.
 
 ### Backup
 

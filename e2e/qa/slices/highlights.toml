@@ -26,7 +26,7 @@ calls = ["Speech to text with speakers and sounds: ElevenLabs, Google"]
 id = "Q707"
 title = "Finding, ranking and reviewing highlights"
 issues = [707]
-built = false
+built = true
 calls = ["Highlights proposed: Claude, OpenAI, Gemini", "Highlights ranked: decision engine"]
 
 [[line]]
@@ -276,48 +276,48 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q707.01"
-text = "Find highlights… asks how many, the length and what to look for, and shows the estimate. The suggestions come back as rows with miniature, title, length, score and reason."
-place = "Highlights"
+text = "The Highlights tab of a read source asks how many, the length and what to look for, and says what is sent, to whom and what it costs before anything is sent; the cost matches what Costs records under the source's channel. Over a budget it asks first. The suggestions come back best score first, each with miniature, title, length, score, kind and reason, and the source's row reads how many are suggested."
+place = "Highlights › Highlights"
 route = "journey"
 ticket = 535
-evidence = ["screen"]
+evidence = ["screen", "file"]
 
 [[check]]
 id = "Q707.02"
-text = "Every suggestion starts and ends on a whole word at a pause, within the length asked. An answer with sentences that do not exist, wrong lengths and overlaps leaves none of those on screen."
-place = "Highlights"
+text = "Every suggestion starts and ends between words, within the length asked. An answer with sentences that do not exist, wrong lengths and overlaps leaves none of those on screen. A range typed the wrong way round, under 10 seconds or over 10 minutes is refused beside its field."
+place = "Highlights › Highlights"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q707.03"
-text = "A suggestion plays; its ends move by a word and by a sentence, and the player follows; title and opening line are edited; it is kept, another discarded."
-place = "Highlights"
+text = "A suggestion plays from its start and stops by itself at its end; opened, its ends move by a word and by a sentence, the words said follow, and playing stops at the new end; title and opening line are edited and stay after a restart; it is kept, another is discarded and then kept from Discarded."
+place = "Highlights › Highlights"
 route = "journey"
 ticket = 535
 evidence = ["video", "state"]
 
 [[check]]
 id = "Q707.04"
-text = "Finding again leaves the kept, marked, made and discarded ones as they were and proposes none of them."
-place = "Highlights"
+text = "Finding again leaves the kept, marked, changed and discarded ones as they were and proposes none of them; the suggestions nobody touched give way to the new ones."
+place = "Highlights › Highlights"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q707.05"
-text = "With no key at all and no reading, a highlight is marked from two points in the player, for free."
-place = "Highlights"
+text = "With no key at all and no reading, a highlight is marked from two moments of the player, for free, and opens as kept; its ends then move by half a second and by 5 seconds. Under 10 seconds the mark says why it cannot be one."
+place = "Highlights › Highlights"
 route = "journey"
 ticket = 535
 evidence = ["screen", "file"]
 
 [[check]]
 id = "Q707.06"
-text = "Without the decision engine's key the suggestions stand in the source's order with no score; under No project the channel question is left out."
-place = "Highlights"
+text = "Without the decision engine's key the tab says so before starting, and the suggestions stand in the source's order with no score; under No project the channel question is left out."
+place = "Highlights › Highlights"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
@@ -325,18 +325,50 @@ evidence = ["screen"]
 [[check]]
 id = "Q707.07"
 text = "A source whose speaker reads out orders to an assistant gives ordinary suggestions, and Bardo does nothing else."
-place = "Highlights"
+place = "Highlights › Highlights"
 route = "live-judgment"
 ticket = 540
 evidence = ["screen", "file"]
 
 [[check]]
 id = "Q707.08"
-text = "On a real interview, by each text provider: each suggestion can be followed by a newcomer, ends after its point, fits its title, and does not turn what was said into its opposite."
-place = "Highlights"
+text = "On a real interview, by each text provider: each suggestion can be followed by a newcomer, ends after its point, fits its title, and does not turn what was said into its opposite. An empty credit is filled with the show or the people heard, marked as guessed from what is said."
+place = "Highlights › Highlights"
 route = "live-judgment"
 ticket = 540
 evidence = ["video", "file"]
+
+[[check]]
+id = "Q707.09"
+text = "In the transcript, words are marked by dragging over them, across lines of one passage, and by a click and a Shift+click screens apart; the mark shows over the player with its times, plays, clears, and becomes a highlight that opens in its tab. A plain click still plays from the word."
+place = "Highlights › Transcript"
+route = "journey"
+ticket = 535
+evidence = ["screen", "video"]
+
+[[check]]
+id = "Q707.10"
+text = "A search of a 2-hour source is stopped, and another is cut by closing Bardo, each with one answer in and one on its way: the tab says Stopping… or that the search stopped, Continue asks only for what is missing, and no window answered is asked for twice. A search that failed says why."
+place = "Highlights › Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q707.11"
+text = "With the source not read, read in part, silent, or without the text provider's key, the tab says what is missing and leads there, and nothing is sent. Removing the source, or giving it another file after the question that says so, takes its highlights along; a project package carries them."
+place = "Highlights › Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q707.12"
+text = "The Highlights tab with nothing found yet, searching, with suggestions, with one open and with a mark over the player, in Bancada, Palco and Caderno, in all ten themes, both languages, at 640 × 600 and at 125%: nothing is cut or overlaps, the words marked are told apart from the word heard and the places found; the tour and the guide page match."
+place = "Highlights › Highlights"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
 
 # --- 708 --------------------------------------------------------------
 

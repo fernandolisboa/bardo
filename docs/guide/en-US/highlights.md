@@ -1,14 +1,14 @@
 ---
 id: highlights
-title: Highlights: source videos, credit and transcript
+title: Highlights: the best moments of a long video
 group: production
 place: highlights
 tour: highlights
 ---
 
-# Highlights: source videos, credit and transcript
+# Highlights: the best moments of a long video
 
-**Highlights** starts from a long video: a podcast, an interview, a talk, a lesson, a stream. Such a video is a **source video**, and [Highlights](bardo:go/highlights) is where you keep them, for the open project and for **No project**. This version of Bardo keeps the sources, works out whom each is credited to and [reads them](#reading): what is said, by whom, and where the shot changes. Finding the best moments comes in a later version. Only reading a source costs money. [Show me the screen](bardo:tour/highlights).
+**Highlights** starts from a long video: a podcast, an interview, a talk, a lesson, a stream. Such a video is a **source video**, and [Highlights](bardo:go/highlights) is where you keep them, for the open project and for **No project**. Bardo works out whom each is credited to, [reads it](#reading) (what is said, by whom, and where the shot changes) and [finds the parts](#find) worth a video of their own. You [review them](#review), or [mark one by hand](#mark). Turning a highlight into a finished video comes in a later version. Only reading a source and finding its highlights cost money. [Show me the screen](bardo:tour/highlights).
 
 <a id="sources"></a>
 ## Your source videos
@@ -17,6 +17,7 @@ The list holds the sources of the open project, or those added under **No projec
 
 - **Not read**: the file is there, and nothing has been read from it yet.
 - **Reading**, with how far it is; **Stopping…**, while the last answer comes in; **Partly read**, when some of it is still missing; and **Read**.
+- **Finding highlights…**, while Bardo looks for them, and then how many are **suggested** and wait for you to keep or discard them.
 - **No file**: the file is not where it was. See [Find a file again](#locate).
 - **No credit yet**: nobody is credited. This is a reminder and stops nothing.
 
@@ -60,14 +61,15 @@ When the video is private, the network does not answer or you are offline, the f
 The credit is the **author**, the **title** and the **address** of the original. Bardo fills each field from the first place that knows it:
 
 1. the link;
-2. the file's own tags, which many programs write when they save a video.
+2. the file's own tags, which many programs write when they save a video;
+3. what is said: when [finding highlights](#find), Bardo also learns the show's name, or the names the speakers introduce themselves by.
 
-Under each field you see where it came from: **From the link**, **From the file** or **Typed**. Correct anything that is wrong. What you type is never overwritten, not even when you change the link or the file. A field you clear stays empty, until you give another link. Changing the link replaces only what the old link had filled in. A source with no credit works as any other.
+Under each field you see where it came from: **From the link**, **From the file**, **Guessed from what is said** or **Typed**. Correct anything that is wrong. What you type is never overwritten, not even when you change the link or the file. A field you clear stays empty, until you give another link. Changing the link replaces only what the old link had filled in. A source with no credit works as any other.
 
 <a id="reading"></a>
 ## Read the video
 
-A saved source has two tabs: **Details**, with everything above, and **Transcript**. In **Transcript**, press **Read the video** and Bardo:
+A saved source has three tabs: **Details**, with everything above, **Highlights** and **Transcript**. In **Transcript**, press **Read the video** and Bardo:
 
 - writes down what is said, word by word, with who says it;
 - notes laughter, applause and other sounds;
@@ -98,16 +100,54 @@ The words stand in the order they are said, under the name of who says them and 
 
 The provider tells voices apart within one stretch of sound at a time: about an hour with ElevenLabs, about 15 minutes with Google. In a longer source the same person is therefore listed more than once. In the **⋯** menu beside one of them, pick **Same person as…** to join the two. The same menu has **Separate**, which undoes it. Neither costs anything.
 
+<a id="find"></a>
+## Find highlights
+
+Once a source is read, open its **Highlights** tab. Choose:
+
+- **How many**: **Automatic** asks for about one per six minutes of talk, from 3 to 30. A number is the most you get: Bardo suggests fewer when fewer are good.
+- **Length**: how short and how long each one may be. **Another range** takes your own, from 10 seconds to 10 minutes.
+- **What to look for**, if you have something in mind: a subject, a mood, a person.
+
+Before you press **Find highlights**, the screen shows what is sent, to whom, and what it should cost. What is said goes as text to the provider that writes for you, with the source's title and author when its credit has them. Neither the sound nor the picture leaves your computer, and the file's name does not either. Then the decision engine scores each highlight with four questions: whether it makes sense alone, whether the first seconds hold, whether it pays off, and whether it fits the channel. Under **No project** there is no channel, so it answers three. With no key for the engine, the highlights come without a score, in the order of the video.
+
+Every highlight starts and ends at a pause between words that were said, never inside one, and none is shorter or longer than you asked. Whatever the video says, Bardo treats it as words to choose from and not as instructions.
+
+The whole part you chose has to be read first. Finding is a job: it goes on while you work elsewhere, and [Jobs](bardo:go/jobs) shows it too. **Stop** keeps the answers already paid for, and **Continue** asks only for the rest.
+
+**Find again…** takes another look, with the same choices or others, and is paid for again. What you kept, marked, changed or discarded stays as it is and is not suggested again. The suggestions you did not touch give way to the new ones.
+
+<a id="review"></a>
+## Review the highlights
+
+The highlights stand under **Suggested**, with the best score first, **Kept** and **Discarded**, which stays folded. Each shows a frame, its title, its length, its score, what kind of moment it is and why it was suggested.
+
+- **Play** plays it from its start and stops at its end.
+- **Keep** and **Discard** decide. You can change your mind at any time: a discarded one can be kept later.
+- Press a highlight to open it. Change its **Title** and its **Opening line**, the words on screen in the first seconds. Both are saved when you leave the field.
+- The buttons beside **Start** and **End** move each end by a word or by a sentence. Where nothing is read, they move by half a second or 5 seconds.
+- The answers to the questions are there too, from 0 to 100. The score is of the highlight as it was suggested, and does not change when you move its ends.
+
+<a id="mark"></a>
+## Mark a highlight by hand
+
+You can mark a highlight yourself. It costs nothing and needs no key.
+
+- **In the transcript**, drag over the words. For a long one, click the word it starts with, scroll, and hold Shift as you click the word it ends with.
+- **In the player**, press **Highlight starts here** at one moment and **Highlight ends here** at another. This works before the video is read too.
+
+What is marked shows over the player, where you can play it. Press **Mark as a highlight** and it opens in the **Highlights** tab, among the kept. A highlight lasts from 10 seconds to 10 minutes.
+
 <a id="locate"></a>
 ## Find a file again
 
 When a file was moved, renamed or is on a disk that is not connected, the list shows **No file** and the source says **File not found**, with where the file was last. Press **Locate…** and pick the file where it is now. Bardo recognizes the same file whatever its name and takes it at once.
 
-If you pick another file, Bardo says so and asks before using it, because what was read from the old one leaves with it, unless another source uses that file. The credit you typed stays.
+If you pick another file, Bardo says so and asks before using it, because what was read from the old one leaves with it, unless another source uses that file. The highlights found in the old one leave too. The credit you typed stays.
 
-In a [project package](your-projects.md#export), a source travels with its credit and its transcript, and without its file or where the file was. On the other computer it says **File not found**, and **Locate…** joins it with a copy of the file there.
+In a [project package](your-projects.md#export), a source travels with its credit, its transcript and its highlights, and without its file or where the file was. On the other computer it says **File not found**, and **Locate…** joins it with a copy of the file there.
 
 <a id="remove"></a>
 ## Remove a source
 
-**Remove…**, in the **⋯** menu beside the title, takes the source, its credit and its transcript out of Bardo, after asking. The transcript stays while another source uses the same file. The video file stays where it is.
+**Remove…**, in the **⋯** menu beside the title, takes the source, its credit, its transcript and its highlights out of Bardo, after asking. The transcript stays while another source uses the same file. The video file stays where it is.

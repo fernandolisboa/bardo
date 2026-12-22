@@ -9,7 +9,7 @@ use bardo_domain::{
     SourceCredit, SourceFacts, SourceFile, SourceLink, SourceRange, SourceVideo, SourceVideoId,
     SourceVideoRepository,
 };
-use rusqlite::{Row, named_params};
+use rusqlite::{OptionalExtension, Row, named_params};
 use uuid::Uuid;
 
 use crate::{Database, boxed, from_unix_millis, to_unix_millis};
@@ -248,6 +248,53 @@ impl SourceVideoRepository for Database {
         rows.into_iter().map(SourceRow::into_source).collect()
     }
 
+    fn fill_said_credit(
+        &self,
+        id: SourceVideoId,
+        fingerprint: &str,
+        found: &CreditFound,
+    ) -> Result<(), RepositoryError> {
+        let mut conn = self.conn();
+        // The credit read and written with nothing between: the user may
+        // be saving the form.
+        let transaction = conn.transaction().map_err(boxed)?;
+        let held = transaction
+            .query_row(
+                &format!("{SELECT_SOURCE} WHERE id = ?1 AND fingerprint = ?2"),
+                [&id.to_string(), fingerprint],
+                SourceRow::read,
+            )
+            .optional()
+            .map_err(boxed)?;
+        let Some(held) = held else {
+            return Ok(());
+        };
+        let mut credit = held.source.credit.clone();
+        credit.fill(CreditOrigin::Said, found);
+        if credit == held.source.credit {
+            return Ok(());
+        }
+        let text = |field| credit.stored(field).map(|held| held.text.as_str());
+        let origin = |field| credit.stored(field).map(|held| held.origin.code());
+        transaction
+            .execute(
+                "UPDATE source_video SET author = :author, author_origin = :author_origin,
+                     title = :title, title_origin = :title_origin, address = :address,
+                     address_origin = :address_origin WHERE id = :id",
+                named_params! {
+                    ":id": id.to_string(),
+                    ":author": text(CreditField::Author),
+                    ":author_origin": origin(CreditField::Author),
+                    ":title": text(CreditField::Title),
+                    ":title_origin": origin(CreditField::Title),
+                    ":address": text(CreditField::Address),
+                    ":address_origin": origin(CreditField::Address),
+                },
+            )
+            .map_err(boxed)?;
+        transaction.commit().map_err(boxed)
+    }
+
     fn delete_source_video(&self, id: SourceVideoId) -> Result<(), RepositoryError> {
         self.conn()
             .execute("DELETE FROM source_video WHERE id = ?1", [id.to_string()])
@@ -401,5 +448,33 @@ pub(crate) mod tests {
             read.credit.get(CreditField::Address).unwrap().origin,
             CreditOrigin::Typed
         );
+    }
+    #[test]
+    fn what_is_said_fills_an_empty_credit_and_nothing_else() {
+        let store = store();
+        let mut held = source(&store, None, 5);
+        held.credit = SourceCredit::default();
+        held.credit.type_in(CreditField::Title, "Mine");
+        store.db.save_source_video(&held).unwrap();
+        let said = CreditFound {
+            author: Some("The Show".into()),
+            title: Some("Another title".into()),
+            address: None,
+        };
+        store.db.fill_said_credit(held.id, "other", &said).unwrap();
+        assert_eq!(
+            store.db.source_video(held.id).unwrap().as_ref(),
+            Some(&held)
+        );
+        store.db.fill_said_credit(held.id, "abc", &said).unwrap();
+        let mut credited = held.clone();
+        credited.credit.fill(CreditOrigin::Said, &said);
+        assert_eq!(credited.credit.text(CreditField::Author), "The Show");
+        assert_eq!(credited.credit.text(CreditField::Title), "Mine");
+        assert_eq!(store.db.source_video(held.id).unwrap(), Some(credited));
+        store
+            .db
+            .fill_said_credit(SourceVideoId::new(), "abc", &said)
+            .unwrap();
     }
 }

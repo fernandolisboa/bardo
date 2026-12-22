@@ -25,6 +25,7 @@ mod files;
 mod folders;
 mod graphics;
 mod help_question;
+mod highlight;
 mod installers;
 mod job;
 mod learned_style;

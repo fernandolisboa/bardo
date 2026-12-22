@@ -68,10 +68,14 @@ pub enum TemplateKind {
     /// options, each with the English instruction or motion prompt it
     /// would send.
     SceneChat,
+    /// The highlights a text model proposes in what is read of a source
+    /// video (#707). What the source is and what is said in it are
+    /// quoted; the rules on that are Bardo's and follow the template's.
+    Highlights,
 }
 
 impl TemplateKind {
-    pub const ALL: [TemplateKind; 15] = [
+    pub const ALL: [TemplateKind; 16] = [
         TemplateKind::Script,
         TemplateKind::ImagePrompt,
         TemplateKind::MusicPrompt,
@@ -87,6 +91,7 @@ impl TemplateKind {
         TemplateKind::ConceptPrompt,
         TemplateKind::AdMetadata,
         TemplateKind::SceneChat,
+        TemplateKind::Highlights,
     ];
 
     /// Whether it writes for ads only: the angles, an ad's script, scene
@@ -121,6 +126,7 @@ impl TemplateKind {
             TemplateKind::ConceptPrompt => "concept_prompt",
             TemplateKind::AdMetadata => "ad_metadata",
             TemplateKind::SceneChat => "scene_chat",
+            TemplateKind::Highlights => "highlights",
         }
     }
 
@@ -285,6 +291,16 @@ impl TemplateKind {
                 TemplateVariable::SceneChatHistory,
                 TemplateVariable::SceneRequest,
                 TemplateVariable::ChatOptions,
+            ],
+            TemplateKind::Highlights => &[
+                TemplateVariable::ChannelName,
+                TemplateVariable::ChannelNiche,
+                TemplateVariable::SourceTitle,
+                TemplateVariable::HighlightCount,
+                TemplateVariable::HighlightLength,
+                TemplateVariable::LookingFor,
+                TemplateVariable::HighlightsToAvoid,
+                TemplateVariable::SourceSentences,
             ],
             TemplateKind::AdMetadata => &[
                 TemplateVariable::ChannelName,
@@ -473,10 +489,25 @@ pub enum TemplateVariable {
     /// with the rule on real people first. Added after the prompt under a
     /// heading when the template does not place it.
     Dossier,
+    /// The title and author of the source video highlights are looked for
+    /// in (#707).
+    SourceTitle,
+    /// What is said in the part of the source a request covers, in
+    /// numbered sentences with their times, speakers, sounds and pauses.
+    SourceSentences,
+    /// The most highlights the request asks for.
+    HighlightCount,
+    /// How long a highlight may be.
+    HighlightLength,
+    /// What to look for, in the user's words.
+    LookingFor,
+    /// The stretches of the source the user already kept, marked or
+    /// discarded, by their sentences' numbers.
+    HighlightsToAvoid,
 }
 
 impl TemplateVariable {
-    pub const ALL: [TemplateVariable; 58] = [
+    pub const ALL: [TemplateVariable; 64] = [
         TemplateVariable::ChannelName,
         TemplateVariable::ChannelNiche,
         TemplateVariable::ChannelThemes,
@@ -535,6 +566,12 @@ impl TemplateVariable {
         TemplateVariable::StyleMusic,
         TemplateVariable::StyleFraming,
         TemplateVariable::Dossier,
+        TemplateVariable::SourceTitle,
+        TemplateVariable::SourceSentences,
+        TemplateVariable::HighlightCount,
+        TemplateVariable::HighlightLength,
+        TemplateVariable::LookingFor,
+        TemplateVariable::HighlightsToAvoid,
     ];
 
     /// The name written between the braces.
@@ -598,6 +635,12 @@ impl TemplateVariable {
             TemplateVariable::StyleMusic => "style_music",
             TemplateVariable::StyleFraming => "style_framing",
             TemplateVariable::Dossier => "dossier",
+            TemplateVariable::SourceTitle => "source_title",
+            TemplateVariable::SourceSentences => "source_sentences",
+            TemplateVariable::HighlightCount => "highlight_count",
+            TemplateVariable::HighlightLength => "highlight_length",
+            TemplateVariable::LookingFor => "looking_for",
+            TemplateVariable::HighlightsToAvoid => "highlights_to_avoid",
         }
     }
 

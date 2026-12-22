@@ -91,6 +91,7 @@ pub(crate) struct BuiltInHandlers {
     pub(crate) motion_guides: crate::motion_guides::MotionGuideHandler,
     pub(crate) scene_guides: crate::scene_guides::SceneGuideHandler,
     pub(crate) readings: crate::readings::ReadingHandler,
+    pub(crate) highlights: crate::highlights::FindingHandler,
 }
 
 /// The handler of every job kind Bardo ships.
@@ -148,6 +149,7 @@ pub(crate) fn built_in_handlers(
         motion_guides,
         scene_guides,
         readings,
+        highlights,
     } = built_in;
     let themes = Arc::new(themes);
     let mut handlers: HashMap<JobKind, Arc<dyn JobHandler>> = HashMap::new();
@@ -214,6 +216,7 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::MotionGuide, Arc::new(motion_guides));
     handlers.insert(JobKind::SceneGuide, Arc::new(scene_guides));
     handlers.insert(JobKind::SourceReading, Arc::new(readings));
+    handlers.insert(JobKind::HighlightFinding, Arc::new(highlights));
     handlers
 }
 
@@ -725,7 +728,8 @@ impl Bardo {
         // pay for is checked against the provider's budget alone. Nor do
         // a learned style's analyses; nor a product's ad angles (Claude's
         // proposal, when the job has yet to save one, and the ranking of
-        // what waits for it); nor the reading of a source video (#706);
+        // what waits for it); nor the reading of a source video (#706)
+        // and the search for its highlights (#707);
         // nor a product's concept image (#280).
         let project = job.origin().project;
         if let Some(calls) = self
@@ -733,6 +737,7 @@ impl Bardo {
             .or_else(|| self.learning_calls_left(job))
             .or_else(|| self.ad_angle_calls_left(job))
             .or_else(|| self.reading_calls_left(job))
+            .or_else(|| self.finding_calls_left(job))
         {
             return Some((PaidAgainst::Budget(project), calls));
         }
@@ -3095,6 +3100,7 @@ mod tests {
             reference_videos: Arc::clone(db) as _,
             source_videos: Arc::clone(db) as _,
             readings: Arc::clone(db) as _,
+            highlights: Arc::clone(db) as _,
             dossiers: Arc::clone(db) as _,
             provider_files: Arc::clone(db) as _,
             help: Arc::clone(db) as _,

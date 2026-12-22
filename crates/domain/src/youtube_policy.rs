@@ -87,7 +87,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 25: the policy says that reading a source video sends the sound
 /// of the part chosen, and nothing of its picture, to the transcription
 /// provider the user picked (#706).
-pub const PRIVACY_POLICY_VERSION: u32 = 25;
+/// Version 26: the policy says that finding highlights sends what is said
+/// in a source video to the text provider, and each highlight's words to
+/// the decision engine (#707).
+pub const PRIVACY_POLICY_VERSION: u32 = 26;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

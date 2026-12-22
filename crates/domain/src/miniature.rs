@@ -3,6 +3,7 @@
 //! cache on this computer.
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use crate::ProjectId;
 
@@ -35,6 +36,18 @@ pub trait Miniatures: Send + Sync {
         &self,
         shelf: MiniatureShelf,
         picture: &Path,
+        make: MiniatureMaker<'_>,
+    ) -> Option<PathBuf> {
+        self.frame(shelf, picture, None, make)
+    }
+
+    /// As [`Self::miniature`], of the moment `at` of a video: one file has
+    /// a miniature for each of its moments asked for.
+    fn frame(
+        &self,
+        shelf: MiniatureShelf,
+        picture: &Path,
+        at: Option<Duration>,
         make: MiniatureMaker<'_>,
     ) -> Option<PathBuf>;
 

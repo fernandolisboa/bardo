@@ -273,6 +273,9 @@ pub mod refs {
     pub const HIGHLIGHTS_LINK: GuideRef = at("highlights", "link");
     pub const HIGHLIGHTS_READING: GuideRef = at("highlights", "reading");
     pub const HIGHLIGHTS_SPEAKERS: GuideRef = at("highlights", "speakers");
+    pub const HIGHLIGHTS_FIND: GuideRef = at("highlights", "find");
+    pub const HIGHLIGHTS_REVIEW: GuideRef = at("highlights", "review");
+    pub const HIGHLIGHTS_MARK: GuideRef = at("highlights", "mark");
     pub const WORLD_CHARACTERS: GuideRef = at("world", "characters");
     pub const WORLD_APPEARANCE: GuideRef = at("world", "appearance");
     pub const WORLD_PICTURES: GuideRef = at("world", "pictures");
@@ -403,6 +406,9 @@ pub mod refs {
         HIGHLIGHTS_LINK,
         HIGHLIGHTS_READING,
         HIGHLIGHTS_SPEAKERS,
+        HIGHLIGHTS_FIND,
+        HIGHLIGHTS_REVIEW,
+        HIGHLIGHTS_MARK,
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,

@@ -84,6 +84,7 @@ mod generation;
 mod graphics;
 mod guide_renderers;
 mod help_question;
+mod highlight;
 mod image;
 mod job;
 mod learned_style;
@@ -362,6 +363,15 @@ pub use guide_renderers::{GuideDefault, GuidePick, GuideRendererSettings};
 pub use help_question::{
     HelpConversationId, HelpConversationSummary, HelpModel, HelpQuestionId, HelpRepository,
     KEPT_HELP_CONVERSATIONS, SavedHelpQuestion, UnknownHelpModel,
+};
+pub use highlight::{
+    EndMove, EndStep, FINDING_OVERLAP, FINDING_WINDOW, Highlight, HighlightAnswer, HighlightEnd,
+    HighlightId, HighlightKind, HighlightLength, HighlightOrigin, HighlightRanking,
+    HighlightRepository, HighlightState, LONGEST_HIGHLIGHT, LengthRefusal, MAX_HIGHLIGHT_REASON,
+    MAX_HIGHLIGHT_TITLE, MAX_LOOKING_FOR, MAX_OPENING_LINE, MOST_HIGHLIGHTS, ProposalRefusal,
+    ProposedHighlight, ReadSentence, SHORTEST_HIGHLIGHT, check_proposal, choose_proposals,
+    finding_window, highlights_wanted, may_be_highlight, moved_end, moves_by_words,
+    order_highlights, same_highlight, stretch_of_words,
 };
 pub use image::{
     CurrentImageModel, GeneratedImage, ImageFormat, ImageGenerator, ImageModel, ImageModelRef,
