@@ -155,7 +155,7 @@ pub(crate) fn unknown_lines(bardo: &Bardo, estimate: &SpendEstimate) -> Vec<Shar
 
 /// Asks before starting a job that would reach a budget or pass its
 /// video's cap, or that calls a model without a rate: the budgets it
-/// reaches, the cap and the models whose price is unknown, then "generate
+/// reaches, the cap and the models whose price is unknown, then "continue
 /// anyway" and "cancel".
 pub(crate) fn budget_question(
     id: impl Into<SharedString>,

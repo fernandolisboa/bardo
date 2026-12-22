@@ -47,7 +47,7 @@ A budget is not repeated under every button. The month's budgets from 80% on are
 **Budgets** ([show me](bardo:show/costs#costs-budgets)) lists each paid provider: what was used, what was spent, and its budget. **Set budget** gives a provider a monthly limit in US dollars (in a narrow window it is a **+**); **Change** and **Remove** edit it.
 
 - **From 80%**: the provider shows **Near budget** here, and the screens where you generate name it once ([The cost beside a paid step](#cost-line)).
-- **At 100%**: a generation that would reach the budget, or any one after it was reached, says so beside its button and asks **Generate anyway?** before it starts. Nothing starts past a budget without your confirmation, and nothing running is ever cut off midway.
+- **At 100%**: a paid step that would reach the budget, or any one after it was reached, says so beside its button and asks **Continue anyway?** before it starts. Nothing starts past a budget without your confirmation, and nothing running is ever cut off midway.
 
 Free providers, like the YouTube Data API, have a daily quota instead of a price, so they take no budget. A budget is per month; the next month starts from zero.
 

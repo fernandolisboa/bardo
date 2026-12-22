@@ -1980,8 +1980,8 @@ crossing = "This takes {provider} past its {budget} budget ({spent} spent this m
 notice = "This month's budgets: {budgets}"
 notice_near = "{provider} {spent} of {budget} ({percent}%)"
 notice_over = "{provider} {spent} of {budget} (reached: every paid step with this provider asks first)"
-question = "Generate anyway?"
-confirm = "Generate anyway"
+question = "Continue anyway?"
+confirm = "Continue anyway"
 cancel = "Cancel"
 
 [editor]

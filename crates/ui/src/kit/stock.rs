@@ -68,7 +68,11 @@ pub fn text_area(state: &Entity<TextareaState>) -> Textarea {
 /// cannot be given a size, so every tooltip is attached through here.
 pub fn tip(text: impl Into<SharedString>) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     let text = text.into();
-    move |window, cx| Tooltip::new(text.clone()).text_caption().build(window, cx)
+    move |window, cx| {
+        #[cfg(test)]
+        super::tests::note_tip(&text);
+        Tooltip::new(text.clone()).text_caption().build(window, cx)
+    }
 }
 
 /// Attaches tooltips to elements that cannot carry one of the kit's (a

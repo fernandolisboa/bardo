@@ -32,7 +32,6 @@ use bardo_app::{
     opening_stage, project_stages, voice_provider_name,
 };
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
-use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::spinner::Spinner;
@@ -2379,27 +2378,25 @@ impl ProjectsScreen {
             tr(bardo, Text::ProjectSwitch),
             kit::Rank::Quiet,
         )
-        .with_button(|button| {
-            button.dropdown_menu(move |menu, _, _| {
-                projects
-                    .iter()
-                    .fold(menu.scrollable(true), |menu, (id, title)| {
-                        let id = *id;
-                        let screen = screen.clone();
-                        menu.item(
-                            kit::menu_item(title.clone())
-                                .checked(id == current)
-                                .on_click(move |_, window, cx| {
-                                    let _ = screen.update(cx, |this, cx| {
-                                        if this.project != Some(id) {
-                                            this.bardo.read(cx).video_opened(id);
-                                            this.select_project(Some(id), window, cx);
-                                        }
-                                    });
-                                }),
-                        )
-                    })
-            })
+        .opening(move |menu, _, _| {
+            projects
+                .iter()
+                .fold(menu.scrollable(true), |menu, (id, title)| {
+                    let id = *id;
+                    let screen = screen.clone();
+                    menu.item(
+                        kit::menu_item(title.clone())
+                            .checked(id == current)
+                            .on_click(move |_, window, cx| {
+                                let _ = screen.update(cx, |this, cx| {
+                                    if this.project != Some(id) {
+                                        this.bardo.read(cx).video_opened(id);
+                                        this.select_project(Some(id), window, cx);
+                                    }
+                                });
+                            }),
+                    )
+                })
         });
         let mut header = Header::new(
             kit::anchor(

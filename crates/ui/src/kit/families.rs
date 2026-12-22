@@ -296,22 +296,19 @@ pub fn segmented_menu<S: Into<Segment>>(
     let name = chosen.map_or_else(SharedString::default, |segment| segment.label.clone());
     let on_pick = Rc::new(on_pick);
     super::icon_button(id, icon, name, Rank::Secondary)
-        .with_button(move |button| {
-            use gpui_kit::component::menu::DropdownMenu as _;
-            button.dropdown_menu(move |menu, _, _| {
-                segments
-                    .iter()
-                    .enumerate()
-                    .fold(menu, |menu, (ix, segment)| {
-                        let on_pick = Rc::clone(&on_pick);
-                        menu.item(
-                            super::menu_item(segment.label.clone())
-                                .checked(selected == Some(ix))
-                                .disabled(segment.disabled)
-                                .on_click(move |_, window, cx| on_pick(&ix, window, cx)),
-                        )
-                    })
-            })
+        .opening(move |menu, _, _| {
+            segments
+                .iter()
+                .enumerate()
+                .fold(menu, |menu, (ix, segment)| {
+                    let on_pick = Rc::clone(&on_pick);
+                    menu.item(
+                        super::menu_item(segment.label.clone())
+                            .checked(selected == Some(ix))
+                            .disabled(segment.disabled)
+                            .on_click(move |_, window, cx| on_pick(&ix, window, cx)),
+                    )
+                })
         })
         .into_any_element()
 }

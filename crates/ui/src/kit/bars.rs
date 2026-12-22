@@ -307,27 +307,24 @@ pub fn more_menu(more: More) -> AnyElement {
     // A pointer to a row lights the button that opens the menu (#698).
     let anchors: Vec<TourAnchor> = items.iter().filter_map(|item| item.anchor).collect();
     let mut menu = super::icon_button(id, IconName::Ellipsis, name, super::Rank::Quiet)
-        .with_button(|button| {
-            use gpui_kit::component::menu::DropdownMenu as _;
-            button.dropdown_menu(move |menu, _, _| {
-                items.iter().fold(menu, |menu, item| {
-                    let on_click = Rc::clone(&item.on_click);
-                    let mut row = match item.disabled.clone() {
-                        // A row that cannot run says why on a line of its own.
-                        Some(reason) => super::menu_item_held(item.label.clone(), reason),
-                        None => super::menu_item(item.label.clone()),
-                    }
-                    .checked(item.checked);
-                    if let Some(icon) = item.icon.clone() {
-                        row = row.icon(icon);
-                    }
-                    let menu = if item.separated {
-                        menu.separator()
-                    } else {
-                        menu
-                    };
-                    menu.item(row.on_click(move |_, window, cx| on_click(window, cx)))
-                })
+        .opening(move |menu, _, _| {
+            items.iter().fold(menu, |menu, item| {
+                let on_click = Rc::clone(&item.on_click);
+                let mut row = match item.disabled.clone() {
+                    // A row that cannot run says why on a line of its own.
+                    Some(reason) => super::menu_item_held(item.label.clone(), reason),
+                    None => super::menu_item(item.label.clone()),
+                }
+                .checked(item.checked);
+                if let Some(icon) = item.icon.clone() {
+                    row = row.icon(icon);
+                }
+                let menu = if item.separated {
+                    menu.separator()
+                } else {
+                    menu
+                };
+                menu.item(row.on_click(move |_, window, cx| on_click(window, cx)))
             })
         })
         .into_any_element();
@@ -414,16 +411,13 @@ pub fn tab_row_with(tabs: Tabs, end: Vec<AnyElement>, cx: &App) -> Div {
                 more,
                 super::Rank::Quiet,
             )
-            .with_button(|button| {
-                use gpui_kit::component::menu::DropdownMenu as _;
-                button.dropdown_menu(move |menu, _, _| {
-                    hidden.iter().fold(menu, |menu, (ix, label)| {
-                        let (ix, on_pick) = (*ix, Rc::clone(&on_pick));
-                        menu.item(
-                            super::menu_item(label.clone())
-                                .on_click(move |_, window, cx| on_pick(ix, window, cx)),
-                        )
-                    })
+            .opening(move |menu, _, _| {
+                hidden.iter().fold(menu, |menu, (ix, label)| {
+                    let (ix, on_pick) = (*ix, Rc::clone(&on_pick));
+                    menu.item(
+                        super::menu_item(label.clone())
+                            .on_click(move |_, window, cx| on_pick(ix, window, cx)),
+                    )
                 })
             });
             pieces.push(Piece::whole(menu));

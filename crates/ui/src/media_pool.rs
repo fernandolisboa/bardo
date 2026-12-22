@@ -23,7 +23,6 @@ use bardo_app::{
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::input::InputState;
-use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, IconName, Selectable as _, Sizable as _, h_flex, v_flex,
@@ -1086,31 +1085,27 @@ impl MediaPoolPanel {
             tr(bardo, Text::VideoMoreActions),
             kit::Rank::Quiet,
         )
-        .with_button(|button| {
-            button.dropdown_menu(move |menu, _, _| {
-                let (previewing, editing) = (panel.clone(), panel.clone());
-                let mut menu =
-                    menu.item(kit::menu_item(preview.clone()).on_click(move |_, _, cx| {
-                        previewing.update(cx, |this, cx| this.open_preview(id, cx));
-                    }));
-                if has_page {
-                    let page = page.clone();
-                    menu = menu.item(
-                        kit::menu_item(open_page.clone())
-                            .on_click(move |_, _, cx| cx.open_url(&page)),
-                    );
-                }
-                if reviewed {
-                    menu = menu.item(
-                        kit::menu_item(edit_look.clone())
-                            .disabled(look_busy)
-                            .on_click(move |_, window, cx| {
-                                editing.update(cx, |this, cx| this.edit_look(id, window, cx));
-                            }),
-                    );
-                }
-                menu
-            })
+        .opening(move |menu, _, _| {
+            let (previewing, editing) = (panel.clone(), panel.clone());
+            let mut menu = menu.item(kit::menu_item(preview.clone()).on_click(move |_, _, cx| {
+                previewing.update(cx, |this, cx| this.open_preview(id, cx));
+            }));
+            if has_page {
+                let page = page.clone();
+                menu = menu.item(
+                    kit::menu_item(open_page.clone()).on_click(move |_, _, cx| cx.open_url(&page)),
+                );
+            }
+            if reviewed {
+                menu = menu.item(
+                    kit::menu_item(edit_look.clone())
+                        .disabled(look_busy)
+                        .on_click(move |_, window, cx| {
+                            editing.update(cx, |this, cx| this.edit_look(id, window, cx));
+                        }),
+                );
+            }
+            menu
         });
         let row = h_flex()
             .flex_wrap()
