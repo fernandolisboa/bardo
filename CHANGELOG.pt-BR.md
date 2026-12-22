@@ -28,6 +28,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   principalmente num disco lento ou de rede. O pacote continua sendo
   conferido inteiro antes de ser gravado.
 
+### Configurações
+
+- **Os passos da chave da ElevenLabs dizem o que a gravação de você
+  precisa** (#226): o cartão e o guia listavam só as permissões da
+  narração e da música, então uma chave feita por eles era recusada na
+  transcrição e na voz de uma captura. Agora também falam de Speech to
+  Text, Speech to Speech e Audio Isolation.
+
 ## 0.9.0
 
 ### Clipes

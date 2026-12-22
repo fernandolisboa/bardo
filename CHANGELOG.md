@@ -28,6 +28,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   network drive. The package is still checked whole before it is
   written.
 
+### Settings
+
+- **ElevenLabs' key steps name what recording yourself needs** (#226):
+  the card and the guide listed only the permissions of narration and
+  music, so a key made by following them was refused at a capture's
+  transcription and voice. They now name Speech to Text, Speech to
+  Speech and Audio Isolation too.
+
 ## 0.9.0
 
 ### Clips
