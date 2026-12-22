@@ -147,7 +147,7 @@ So, whatever the route and the switches say: a research is sent only with a save
 ## Testing
 
 - Adapter tests run a stand-in `claude` (a small test binary in the workspace) that replays recorded event streams: success, JSON answer, pictures, partial text, limit warning, limit refusal, expired sign-in, old version, research with its tool calls, a run that dies.
-- No real plan runs per slice. What needs a signed-in plan goes on the real-account session of the regression pass (#233) as checks; what needs Windows goes on #239.
+- No real plan runs per slice. What needs a signed-in plan went on the regression pass (#233, #239) as checks; new ones go in `e2e/qa/slices/`, and what needs a person's own plan in `e2e/qa/manual.toml` (`docs/spec/ai-qa.md`).
 
 ## Slices
 

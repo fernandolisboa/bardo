@@ -21,11 +21,20 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   default, at about half of Nano Banana 2's price. Google has
   deprecated Nano Banana 2 and names Nano Banana 3 in its place: a choice
   of it now draws with Nano Banana 3. **Gemini Helium** is also a new main
-  model for text, at half of Gemini 4 Neon's price. The built-in prices follow the providers' pages of 2026-12-22;
-  prices you changed, and costs already recorded, stay as they are.
+  model for text, at half of Gemini 4 Neon's price. The built-in prices
+  follow the providers' pages of 2026-12-22; prices you changed, and costs
+  already recorded, stay as they are.
 - **The Claude plan needs Claude Code 2.1.354** (#729): the first version
   that knows Opus 5.6. On an older one the check says to run
   `claude update`.
+
+### Backup
+
+- **A restore no longer waits for a job nobody runs** (#294): after Bardo
+  closed in the middle of a job, a restore could be refused for up to 30
+  seconds because of that job, though nothing was running it any more. It
+  now starts at once. The weekly automatic backup no longer holds a
+  restore back either.
 
 ### Projects
 
