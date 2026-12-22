@@ -284,7 +284,7 @@ why = "BytePlus only turns on with US$ 30 of credit, so it is out of the capture
 steps = [
   "Only if you decide to fund it: **Settings › API keys › BytePlus ModelArk › Step by step**, then **Test key**.",
   "Make one 4 s performed take as a draft, approve it and make its final.",
-  "Make one clip of a scene with a drawn person on **Seedance 2.5 Flash 720p**, and one of 4 seconds on **Seedance 2.6 Flash 720p** (activate **Dreamina Seedance 2.6 flash** first).",
+  "Make one clip of a scene with a drawn person on **Seedance 2.5 Flash 720p**, and one of 4 seconds on **Seedance 2.6 Flash 1080p** (activate **Dreamina Seedance 2.6 flash** first); play the second in **Edit**.",
   "Ask for another clip and cancel its job at once in **Jobs**, then look at the task in the ModelArk console.",
   "Look at the bucket's `bardo/takes/` folder while the take runs and after it.",
 ]

@@ -239,7 +239,7 @@ Estimated cost of one capture run, from `crates/app/data/rates.toml` (each provi
 | Kling (direct) | One clip and one motion control take at 720p | About US$ 0.60 (trial package) |
 | TypeSafe (JEV) | Theme ranking, cut suggestions | Under US$ 0.10 |
 | YouTube Data and Analytics, media banks, GitHub releases | Search, stats, bank search and downloads, release feed | Free |
-| BytePlus ModelArk | One 4-second take and one 4-second clip on Seedance 2.6 Flash 720p (US$ 0.41) | About US$ 4.50, but needs a US$ 30 credit top-up; **left out** unless credit is already there (its fixtures stay written) |
+| BytePlus ModelArk | One 4-second take and one 4-second clip on Seedance 2.6 Flash 1080p (US$ 0.82) | About US$ 5, but needs a US$ 30 credit top-up; **left out** unless credit is already there (its fixtures stay written) |
 | Live-judgment extras | The calls the *live-judgment* checks make on top: a full 10-minute plan and narration, 5 minutes of music, a few more clips to judge cast and look variety | US$ 5–10 |
 | The golden video | A 45-second Short end to end, plus its pt-BR narration | US$ 5–8 |
 | **The calls the audit counted** | | **About US$ 20–33** |
