@@ -62,12 +62,12 @@ Um trabalho de imagem nunca troca de modelo sozinho. Ele desenha com o modelo em
 <a id="transcription"></a>
 ## Transcrição
 
-**Transcrição** ([mostrar](bardo:show/settings/keys#transcription-provider)) escolhe quem escreve o que uma [captura](capture.md) diz, palavra por palavra com o tempo de cada uma, para conferir se ela segue o roteiro antes de a voz ser paga:
+**Transcrição** ([mostrar](bardo:show/settings/keys#transcription-provider)) escolhe quem escreve o que uma [captura](capture.md) diz, palavra por palavra com o tempo de cada uma, para conferir se ela segue o roteiro antes de a voz ser paga. Também escolhe quem [lê um vídeo de origem](highlights.md#reading):
 
-- **ElevenLabs**, o padrão, com a sua chave da ElevenLabs.
-- **Google**, com o Gemini Transcribe na sua chave do Gemini (cerca de US$ 0,19 por hora de som). Dá para escolher depois que a chave do Gemini é salva.
+- **ElevenLabs**, o padrão, com a sua chave da ElevenLabs. Em um vídeo de origem, também diz quem fala, e risadas, aplausos e outros sons.
+- **Google**, com o Gemini Transcribe na sua chave do Gemini (cerca de US$ 0,19 por hora de som). Dá para escolher depois que a chave do Gemini é salva. Em um vídeo de origem, também diz quem fala, e não diz os sons.
 
-A voz de uma captura, a limpeza dela e o tempo das palavras ficam com a ElevenLabs, seja qual for a escolha. Uma captura que já está sendo importada fica com o provedor com que começou, e a estimativa antes de importar calcula com o que está valendo.
+A voz de uma captura, a limpeza dela e o tempo das palavras ficam com a ElevenLabs, seja qual for a escolha. Uma captura que já está sendo importada fica com o provedor com que começou, e a estimativa antes de importar calcula com o que está valendo. O mesmo vale para um vídeo de origem sendo lido, e o que já foi lido continua quando você muda a escolha.
 
 <a id="narration-model"></a>
 ## Narração da ElevenLabs

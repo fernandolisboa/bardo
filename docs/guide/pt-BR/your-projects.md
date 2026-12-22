@@ -63,7 +63,7 @@ Arquivar e excluir são recusados enquanto algo está pendente, e o diálogo lis
 
 - os canais, ideias, vídeos, mundo, narradores, produtos e modelos do projeto, com as publicações como histórico;
 - cópias dos narradores, produtos, personagens e modelos globais que o projeto usa, para ele abrir completo em outro lugar;
-- os [vídeos de origem](highlights.md) dele com os créditos, sem os arquivos e sem o lugar deles neste computador: aberto em outro lugar, cada um pede para ser localizado;
+- os [vídeos de origem](highlights.md) dele com os créditos e a transcrição, sem os arquivos e sem o lugar deles neste computador: aberto em outro lugar, cada um pede para ser localizado;
 - a mídia dos vídeos e do mundo dele.
 
 Ele nunca leva chaves de API, credenciais de app, logins nas redes ou tokens, custos, tarefas não terminadas, nem os números que o YouTube deixa os apps guardarem só por um tempo ([Dados e chaves](data-and-keys.md#credentials)). Exporte para levar um projeto a outro computador ou perfil, ou para guardar a cópia de um projeto à parte de um [backup](backup.md) completo.

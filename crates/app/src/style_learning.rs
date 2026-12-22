@@ -74,7 +74,7 @@ const COPY_MIME: &str = "video/mp4";
 /// A folder of analysis copies a run left behind (Bardo was killed) goes
 /// once it is this old: no learning job runs that long.
 const LEFT_BEHIND: Duration = Duration::from_secs(24 * 60 * 60);
-const COPY_FOLDER_PREFIX: &str = "bardo-analysis-";
+pub(crate) const COPY_FOLDER_PREFIX: &str = "bardo-analysis-";
 
 /// How the names of the folders of `job`'s analysis copies start.
 fn copy_folder_prefix(job: JobId) -> String {

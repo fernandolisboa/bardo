@@ -1122,11 +1122,15 @@ const AUDIO_PATIENCE: Duration = Duration::from_secs(1);
 
 /// The largest picture the review player shows a control video at.
 const PLAYER_LONG_SIDE: u32 = 540;
+/// The nearest to its end a player starts.
+const LAST_FRAMES: Duration = Duration::from_millis(100);
 
 struct Playing {
     frames: FrameStream,
     pending: Option<VideoFrame>,
     audio: Option<Box<dyn StreamPlayback>>,
+    /// Where in the video it began.
+    from: Duration,
     asked_at: Instant,
     started_at: Option<Instant>,
 }
@@ -1134,7 +1138,7 @@ struct Playing {
 /// Plays a control video with its sound, from the start, for its review:
 /// playing as soon as it is made. It also plays a take model's draft or
 /// final, with the control video's sound (the take's voice) in place of
-/// the provider's.
+/// the provider's; and a source video (#706), from any moment of it.
 pub struct ControlPlayer {
     media: Arc<dyn MediaEngine>,
     audio: Arc<dyn AudioOutput>,
@@ -1149,6 +1153,8 @@ pub struct ControlPlayer {
     playing: Option<Playing>,
     /// Where playing got to.
     position: Duration,
+    /// Where playing starts, unless told otherwise.
+    start: Duration,
     error: Option<Text>,
 }
 
@@ -1173,9 +1179,45 @@ impl ControlPlayer {
         (picture_duration, sound_duration): (Duration, Duration),
         (width, height): (u32, u32),
     ) -> ControlPlayer {
+        let mut player = Self::at_rest(
+            media,
+            audio,
+            (path, sound),
+            (picture_duration, sound_duration),
+            (width, height),
+        );
+        player.play();
+        player
+    }
+
+    /// Plays the video at `path` once told to, from `start` or wherever it
+    /// is asked for.
+    pub(crate) fn waiting(
+        media: Arc<dyn MediaEngine>,
+        audio: Arc<dyn AudioOutput>,
+        path: PathBuf,
+        duration: Duration,
+        size: (u32, u32),
+        start: Duration,
+    ) -> ControlPlayer {
+        let files = (path.clone(), path);
+        ControlPlayer {
+            position: start,
+            start,
+            ..Self::at_rest(media, audio, files, (duration, duration), size)
+        }
+    }
+
+    fn at_rest(
+        media: Arc<dyn MediaEngine>,
+        audio: Arc<dyn AudioOutput>,
+        (path, sound): (PathBuf, PathBuf),
+        (picture_duration, sound_duration): (Duration, Duration),
+        (width, height): (u32, u32),
+    ) -> ControlPlayer {
         let scale = (f64::from(PLAYER_LONG_SIDE) / f64::from(width.max(height).max(1))).min(1.0);
         let side = |side: u32| (((f64::from(side) * scale) as u32) & !1).max(2);
-        let mut player = ControlPlayer {
+        ControlPlayer {
             media,
             audio,
             path,
@@ -1186,10 +1228,9 @@ impl ControlPlayer {
             size: FrameSize::new(side(width), side(height)),
             playing: None,
             position: Duration::ZERO,
+            start: Duration::ZERO,
             error: None,
-        };
-        player.play();
-        player
+        }
     }
 
     pub fn path(&self) -> &Path {
@@ -1257,16 +1298,26 @@ impl ControlPlayer {
 
     /// Plays from the start.
     pub fn play(&mut self) {
-        if self.playing.is_some() {
-            return;
+        if self.playing.is_none() {
+            self.play_from(self.start);
         }
+    }
+
+    /// Plays from where it stopped, or from the start once it ended.
+    pub fn resume(&mut self) {
+        let ended = self.position >= self.duration;
+        self.play_from(if ended { self.start } else { self.position });
+    }
+
+    /// Plays from `at`, also while it plays from somewhere else.
+    pub fn play_from(&mut self, at: Duration) {
+        self.playing = None;
         self.error = None;
-        self.position = Duration::ZERO;
+        // Its last frame at least, so there is something to show.
+        let at = at.min(self.duration.saturating_sub(LAST_FRAMES));
+        self.position = at;
         let plan = self.plan();
-        let frames = match self
-            .media
-            .preview(&plan, Duration::ZERO, self.size, (FPS, 1))
-        {
+        let frames = match self.media.preview(&plan, at, self.size, (FPS, 1)) {
             Ok(frames) => frames,
             Err(_) => {
                 self.error = Some(Text::ControlCannotPlay);
@@ -1276,7 +1327,7 @@ impl ControlPlayer {
         // Without sound it still plays, on the wall clock.
         let audio = self
             .media
-            .preview_audio(&plan, Duration::ZERO)
+            .preview_audio(&plan, at)
             .ok()
             .and_then(|stream| self.audio.stream(stream).ok());
         if audio.is_none() {
@@ -1286,6 +1337,7 @@ impl ControlPlayer {
             frames,
             pending: None,
             audio,
+            from: at,
             asked_at: Instant::now(),
             started_at: None,
         });
@@ -1340,7 +1392,7 @@ impl ControlPlayer {
             Some(audio) if !audio.has_ended() => audio.position(),
             _ => now.duration_since(started_at),
         };
-        let time = elapsed.min(duration);
+        let time = (playing.from + elapsed).min(duration);
         self.position = time;
         let mut newest = None;
         while let Some(frame) =

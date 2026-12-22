@@ -127,6 +127,7 @@ mod project;
 mod project_key;
 mod provider_key;
 mod publication;
+mod reading;
 mod redaction;
 mod reel;
 mod reference_index;
@@ -543,6 +544,10 @@ pub use publication::{
     PublicationRepository, STATS_BATCH, ScheduleReading, UnknownMetricsSync, VideoStatistics,
     VideoStats, channel_history, latest_of_each, sync_quota_units,
 };
+pub use reading::{
+    MAX_SPEAKER_NAME, Passage, Person, Piece, ReadStretches, ReadText, ReadWord, Reading,
+    ReadingPart, ReadingRepository, ReadingShots, ReadingState, Speaker,
+};
 pub use redaction::Redactor;
 pub use reel::{
     Container, LIMIT_RECHECK, Mp4Layout, NextTry, PublishingLimit, REEL_FPS, REEL_MAX_BYTES,
@@ -627,10 +632,10 @@ pub use source_video::{
     SourceRefusal, SourceVideo, SourceVideoId, SourceVideoRepository,
 };
 pub use speech::{
-    AlignedSpeech, Alignment, AlignmentRequest, ChangedSpeech, CharTiming, ReadSpeech, Speech,
-    SpeechAligner, SpeechRequest, SpeechSynthesizer, SpeechTranscriber, Transcript,
-    TranscriptionRequest, VoiceChangeRequest, VoiceChanger, VoiceIsolator, VoiceReader,
-    align_heard, split_for_speech,
+    AlignedSpeech, Alignment, AlignmentRequest, ChangedSpeech, CharTiming, HeardSound, ReadSpeech,
+    Speech, SpeechAligner, SpeechRequest, SpeechSynthesizer, SpeechTranscriber, Transcript,
+    TranscriptionExtras, TranscriptionOffer, TranscriptionRequest, VoiceChangeRequest,
+    VoiceChanger, VoiceIsolator, VoiceReader, align_heard, split_for_speech,
 };
 pub use staging::{StagedUpload, StagingRepository};
 pub use style_use::{StyleInUse, StyleSwitches, VideoStyle, can_act};

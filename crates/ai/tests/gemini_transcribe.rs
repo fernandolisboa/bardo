@@ -13,7 +13,8 @@ use bardo_ai::gemini_transcribe::{
 use bardo_ai::google_clips::{API_URL, UPLOAD_URL};
 use bardo_ai::http::Method;
 use bardo_domain::{
-    ApiKey, Provider, ProviderFailureKind, SpeechTranscriber, TranscriptionRequest,
+    ApiKey, Provider, ProviderFailureKind, SpeechTranscriber, TranscriptionExtras,
+    TranscriptionRequest,
 };
 use base64::Engine as _;
 use common::{Scripted, fixture, recording_sleeper};
@@ -50,6 +51,7 @@ fn request(audio: &[u8]) -> TranscriptionRequest<'_> {
         audio,
         file_name: "capture-1.wav",
         language: Some("pt"),
+        extras: TranscriptionExtras::default(),
     }
 }
 
@@ -100,6 +102,44 @@ fn a_recording_is_heard_word_by_word_with_its_times() {
             },
         })
     );
+}
+
+#[test]
+fn a_source_is_heard_with_who_says_each_word() {
+    let adapter = transcriber(&["speakers"]);
+    let offer = adapter.offer();
+    assert!(offer.extras.speakers);
+    assert!(!offer.extras.sounds);
+    assert!(offer.longest < Duration::from_secs(15 * 60));
+    let transcript = adapter
+        .transcribe(
+            &key(),
+            &TranscriptionRequest {
+                extras: TranscriptionExtras {
+                    speakers: true,
+                    // Not offered, so not asked and not refused.
+                    sounds: true,
+                },
+                ..request(AUDIO)
+            },
+        )
+        .unwrap();
+    assert_eq!(
+        adapter.transport().sent()[0].body["generation_config"]["transcription_config"]["mode"],
+        json!({
+            "type": "verbatim",
+            "diarization_mode": "speaker",
+            "timestamp_granularities": ["word"],
+        })
+    );
+    let speakers: Vec<Option<&str>> = transcript.speakers.iter().map(Option::as_deref).collect();
+    assert_eq!(
+        speakers,
+        [Some("spk:0"), Some("spk:0"), Some("spk:1"), Some("spk:1")]
+    );
+    assert_eq!(transcript.words[2].text, "Tudo");
+    assert_eq!(transcript.words[3].end, ms(2_950));
+    assert!(transcript.sounds.is_empty());
 }
 
 #[test]

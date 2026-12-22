@@ -120,7 +120,7 @@ impl CreditFound {
 
 /// One line of at most `limit` characters, from text a network, a file
 /// or the user gave. `None` when nothing is left of it.
-fn one_line(text: &str, limit: usize) -> Option<String> {
+pub(crate) fn one_line(text: &str, limit: usize) -> Option<String> {
     let spaced: String = text
         .chars()
         .map(|c| if c.is_control() { ' ' } else { c })
@@ -267,6 +267,12 @@ pub struct SourceRange {
     pub end: Duration,
 }
 
+impl SourceRange {
+    pub fn length(&self) -> Duration {
+        self.end.saturating_sub(self.start)
+    }
+}
+
 /// Why a file, or a range of it, cannot be a source.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum SourceRefusal {
@@ -389,6 +395,14 @@ impl SourceVideo {
             "" => &self.file.name,
             title => title,
         }
+    }
+
+    /// The stretch of the file that is read: the range, or all of it.
+    pub fn stretch(&self) -> SourceRange {
+        self.range.unwrap_or(SourceRange {
+            start: Duration::ZERO,
+            end: self.file.facts.length,
+        })
     }
 
     /// Takes `file` in place of the one it had. The credit follows the new

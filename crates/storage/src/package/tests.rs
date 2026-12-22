@@ -1285,6 +1285,149 @@ fn a_source_video_travels_without_its_file_and_asks_for_it() {
     );
 }
 
+/// A reading of the file `fingerprint`, one part and one speaker.
+fn read_file(db: &Database, owner: &str, id: &str, fingerprint: &str, said: &str) {
+    sql(
+        db,
+        "INSERT INTO reading (id, profile_id, fingerprint, created_at) VALUES (?1, ?2, ?3, 7)",
+        &[&id, &owner, &fingerprint],
+    );
+    sql(
+        db,
+        "INSERT INTO reading_part (reading_id, start_ms, end_ms, provider, model,
+             tells_speakers, tells_sounds, words, sounds)
+         VALUES (?1, 0, 60000, 'elevenlabs', 'scribe', 1, 1, ?2, '[]')",
+        &[&id, &said],
+    );
+    sql(
+        db,
+        "INSERT INTO reading_shots (reading_id, start_ms, end_ms, changes)
+         VALUES (?1, 0, 60000, '[1500]')",
+        &[&id],
+    );
+    sql(
+        db,
+        "INSERT INTO reading_speaker (reading_id, number, name) VALUES (?1, 1, 'Ana')",
+        &[&id],
+    );
+}
+
+fn add_source(db: &Database, owner: &str, id: &str, project: Option<&str>, fingerprint: &str) {
+    sql(
+        db,
+        "INSERT INTO source_video (id, profile_id, owner_project_id, path, file_name,
+             size_bytes, fingerprint, length_ms, width, height, rate_num, rate_den,
+             video_codec, audio_codec, sample_rate, audio_channels, added_at, updated_at)
+         VALUES (?1, ?2, ?3, '/talk.mp4', 'talk.mp4', 5000, ?4, 3600000, 1920, 1080, 30, 1,
+             'h264', 'aac', 48000, 2, 7, 8)",
+        &[&id, &owner, &project, &fingerprint],
+    );
+}
+
+#[test]
+fn a_reading_travels_with_the_project_whose_source_it_is_of() {
+    let source = source();
+    let owner = source.owner.to_string();
+    let project = source.seeded.project.to_string();
+    let other = source.other.project.to_string();
+    let ids = [
+        "11111111-1111-4111-8111-111111111111",
+        "22222222-2222-4222-8222-222222222222",
+        "33333333-3333-4333-8333-333333333333",
+        "44444444-4444-4444-8444-444444444444",
+    ];
+    add_source(&source.db, &owner, ids[0], Some(&project), "mine");
+    add_source(&source.db, &owner, ids[1], Some(&other), "theirs");
+    read_file(&source.db, &owner, ids[2], "mine", r#"[["Hi",0,400,1]]"#);
+    read_file(&source.db, &owner, ids[3], "theirs", "[]");
+
+    let (package, _) = source.export();
+    let records = records_of(&package, &source.folder("records.db"));
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM reading"), 1);
+    for table in ["reading_part", "reading_shots", "reading_speaker"] {
+        assert_eq!(
+            one(
+                &records,
+                &format!(
+                    "SELECT COUNT(*) FROM {table} JOIN reading ON id = reading_id
+                     WHERE fingerprint = 'mine'"
+                )
+            ),
+            1,
+            "{table}"
+        );
+        assert_eq!(
+            one(&records, &format!("SELECT COUNT(*) FROM {table}")),
+            1,
+            "{table}"
+        );
+    }
+    drop(records);
+
+    let (db, imported) = import_into_clean(&source, package);
+    imported.unwrap();
+    let said: (String, String) = db
+        .conn()
+        .query_row(
+            "SELECT p.words, k.name FROM reading r
+             JOIN source_video s ON s.fingerprint = r.fingerprint
+                 AND s.profile_id = r.profile_id
+             JOIN reading_part p ON p.reading_id = r.id
+             JOIN reading_shots h ON h.reading_id = r.id
+             JOIN reading_speaker k ON k.reading_id = r.id",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(said, (r#"[["Hi",0,400,1]]"#.to_owned(), "Ana".to_owned()));
+}
+
+#[test]
+fn a_file_read_here_already_stays_as_it_is_read_here() {
+    let source = source();
+    let owner = source.owner.to_string();
+    let project = source.seeded.project.to_string();
+    let ids = [
+        "11111111-1111-4111-8111-111111111111",
+        "33333333-3333-4333-8333-333333333333",
+    ];
+    add_source(&source.db, &owner, ids[0], Some(&project), "mine");
+    read_file(&source.db, &owner, ids[1], "mine", r#"[["Hi",0,400,1]]"#);
+    let (package, _) = source.export();
+    // Named since.
+    sql(
+        &source.db,
+        "UPDATE reading_speaker SET name = 'Ana Maria'",
+        &[],
+    );
+    LocalPackages::new(Arc::clone(&source.db))
+        .import(
+            &PackageImport {
+                package,
+                owner: source.owner,
+                project: ProjectId::new(),
+                name: "Bakery".into(),
+                color: ProjectColor::Teal,
+                folder: source.folder("Bakery 2"),
+                data_home: "Bardo".into(),
+                templates: Vec::new(),
+            },
+            &mut |_, _| true,
+        )
+        .unwrap();
+    let db = &source.db;
+    assert_eq!(one(&db.conn(), "SELECT COUNT(*) FROM source_video"), 2);
+    assert_eq!(one(&db.conn(), "SELECT COUNT(*) FROM reading"), 1);
+    assert_eq!(one(&db.conn(), "SELECT COUNT(*) FROM reading_part"), 1);
+    assert_eq!(
+        one(
+            &db.conn(),
+            "SELECT COUNT(*) FROM reading_speaker WHERE name = 'Ana Maria'"
+        ),
+        1
+    );
+}
+
 #[test]
 fn a_frame_boards_stills_stay_on_this_computer() {
     let source = source();
