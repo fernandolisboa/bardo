@@ -129,8 +129,8 @@ impl SourceVideoRepository for Database {
     fn save_source_video(&self, source: &SourceVideo) -> Result<(), RepositoryError> {
         let file = &source.file;
         let facts = &file.facts;
-        let credit = |field| source.credit.get(field).map(|held| held.text.as_str());
-        let origin = |field| source.credit.get(field).map(|held| held.origin.code());
+        let credit = |field| source.credit.stored(field).map(|held| held.text.as_str());
+        let origin = |field| source.credit.stored(field).map(|held| held.origin.code());
         self.conn()
             .execute(
                 "INSERT INTO source_video (id, profile_id, owner_project_id, channel_id, path,

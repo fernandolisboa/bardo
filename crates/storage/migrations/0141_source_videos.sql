@@ -36,7 +36,8 @@ CREATE TABLE source_video (
     range_end_ms     INTEGER,
     -- The original's address, as Bardo rebuilt it.
     link             TEXT,
-    -- The credit; each origin is link, file, said or typed.
+    -- The credit; each origin is link, file, said or typed. An empty text
+    -- is one the user cleared.
     author           TEXT,
     author_origin    TEXT,
     title            TEXT,

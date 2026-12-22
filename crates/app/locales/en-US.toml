@@ -7966,7 +7966,7 @@ remove_ask = "The source leaves Bardo with its credit. The video file stays wher
 remove_confirm = "Remove"
 removed = "Removed. The file is still where it was."
 cancel = "Cancel"
-add_credit = "Add the credit"
+add_credit = "No credit yet"
 one_at_a_time = "Drop one video at a time."
 dialog = "Choose a video"
 
@@ -7978,6 +7978,7 @@ typed = "Typed"
 
 [source_video.state]
 not_read = "Not read"
+missing = "No file"
 
 [source_video.error]
 not_found = "This source is no longer there."

@@ -16,8 +16,8 @@ tour: highlights
 The list holds the sources of the open project, or those added under **No project**, the newest first. Each row shows a frame of the video, its title (the file's name until it has one), whom it is credited to and its length. It also shows its state:
 
 - **Not read**: the file is there, and nothing has been read from it yet.
-- **File not found**: the file is not where it was. See [Find a file again](#locate).
-- **Add the credit**: nobody is credited yet. This is a reminder and stops nothing.
+- **No file**: the file is not where it was. See [Find a file again](#locate).
+- **No credit yet**: nobody is credited. This is a reminder and stops nothing.
 
 **New source video…** opens an empty form. Dropping a video file on the screen opens it with that file. Drop one video at a time.
 
@@ -61,12 +61,12 @@ The credit is the **author**, the **title** and the **address** of the original.
 1. the link;
 2. the file's own tags, which many programs write when they save a video.
 
-Under each field you see where it came from: **From the link**, **From the file** or **Typed**. Correct anything that is wrong. What you type is never overwritten, not even when you change the link or the file. Changing the link replaces only what the old link had filled in. A source with no credit works as any other.
+Under each field you see where it came from: **From the link**, **From the file** or **Typed**. Correct anything that is wrong. What you type is never overwritten, not even when you change the link or the file. A field you clear stays empty, until you give another link. Changing the link replaces only what the old link had filled in. A source with no credit works as any other.
 
 <a id="locate"></a>
 ## Find a file again
 
-When a file was moved, renamed or is on a disk that is not connected, its source says **File not found**. Press **Locate…** and pick the file where it is now. Bardo recognizes the same file whatever its name and takes it at once.
+When a file was moved, renamed or is on a disk that is not connected, the list shows **No file** and the source says **File not found**, with where the file was last. Press **Locate…** and pick the file where it is now. Bardo recognizes the same file whatever its name and takes it at once.
 
 If you pick another file, Bardo says so and asks before using it, because what was read from the old one may no longer match. The credit you typed stays.
 

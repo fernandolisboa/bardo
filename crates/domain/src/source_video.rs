@@ -18,8 +18,10 @@ uuid_id!(
 pub const SHORTEST_SOURCE: Duration = Duration::from_secs(60);
 /// The longest stretch that is read. A longer video needs a range.
 pub const LONGEST_SOURCE_RANGE: Duration = Duration::from_secs(4 * 60 * 60);
-/// The most characters a credit's field, or a link, holds.
+/// The most characters a credit's author or title holds.
 pub const MAX_CREDIT_CHARS: usize = 500;
+/// The most characters a link, or a credit's address, holds.
+pub const MAX_LINK_CHARS: usize = 2_000;
 
 /// A field of a source's credit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -31,6 +33,17 @@ pub enum CreditField {
 
 impl CreditField {
     pub const ALL: [CreditField; 3] = [Self::Author, Self::Title, Self::Address];
+
+    /// `text` as this field holds it.
+    fn line(self, text: &str) -> Option<String> {
+        one_line(
+            text,
+            match self {
+                Self::Author | Self::Title => MAX_CREDIT_CHARS,
+                Self::Address => MAX_LINK_CHARS,
+            },
+        )
+    }
 }
 
 /// Where a field of the credit came from.
@@ -105,9 +118,9 @@ impl CreditFound {
     }
 }
 
-/// One line of at most [`MAX_CREDIT_CHARS`], from text a network, a file
+/// One line of at most `limit` characters, from text a network, a file
 /// or the user gave. `None` when nothing is left of it.
-fn one_line(text: &str) -> Option<String> {
+fn one_line(text: &str, limit: usize) -> Option<String> {
     let spaced: String = text
         .chars()
         .map(|c| if c.is_control() { ' ' } else { c })
@@ -116,12 +129,17 @@ fn one_line(text: &str) -> Option<String> {
         .filter(|c| !matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'))
         .collect();
     let line = spaced.split_whitespace().collect::<Vec<_>>().join(" ");
-    let line: String = line.chars().take(MAX_CREDIT_CHARS).collect();
+    let line: String = line.chars().take(limit).collect();
     let line = line.trim_end();
     (!line.is_empty()).then(|| line.to_owned())
 }
 
 /// Whom a source is credited to, each field with where it came from.
+///
+/// A field the user cleared is kept as cleared, an empty text of
+/// [`CreditOrigin::Typed`]: what they took out does not come back by
+/// itself. Another link may fill it again; the file it was cleared of may
+/// not, which the origin [`CreditOrigin::File`] with no text says.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SourceCredit {
     author: Option<CreditText>,
@@ -130,7 +148,15 @@ pub struct SourceCredit {
 }
 
 impl SourceCredit {
+    /// What the field says and where it came from; `None` when it says
+    /// nothing.
     pub fn get(&self, field: CreditField) -> Option<&CreditText> {
+        self.stored(field).filter(|held| !held.text.is_empty())
+    }
+
+    /// The field as it is kept: as [`Self::get`], and with no text when
+    /// the user cleared it.
+    pub fn stored(&self, field: CreditField) -> Option<&CreditText> {
         match field {
             CreditField::Author => self.author.as_ref(),
             CreditField::Title => self.title.as_ref(),
@@ -156,19 +182,22 @@ impl SourceCredit {
             .all(|field| self.get(field).is_none())
     }
 
-    /// Puts back a field as stored.
+    /// Puts back a field as [`Self::stored`] gave it.
     pub fn restore(&mut self, field: CreditField, text: &str, origin: CreditOrigin) {
-        *self.slot(field) = one_line(text).map(|text| CreditText { text, origin });
+        *self.slot(field) = Some(CreditText {
+            text: field.line(text).unwrap_or_default(),
+            origin,
+        });
     }
 
     /// The user's text for `field`. Text equal to what is there leaves
-    /// where it came from alone; clearing it leaves nothing.
+    /// where it came from alone; clearing it keeps it empty.
     pub fn type_in(&mut self, field: CreditField, text: &str) {
-        let text = one_line(text);
-        if text.as_deref() == self.get(field).map(|held| held.text.as_str()) {
+        let text = field.line(text).unwrap_or_default();
+        if text == self.text(field) {
             return;
         }
-        *self.slot(field) = text.map(|text| CreditText {
+        *self.slot(field) = Some(CreditText {
             text,
             origin: CreditOrigin::Typed,
         });
@@ -177,16 +206,19 @@ impl SourceCredit {
     /// Takes in what `origin` knows. Each field is filled on its own: when
     /// it is empty, or holds something from the same place or one that
     /// counts for less (the link before the file, the file before what is
-    /// said). What the user typed stays.
+    /// said). What the user typed stays, and so does what they cleared.
     pub fn fill(&mut self, origin: CreditOrigin, found: &CreditFound) {
         for field in CreditField::ALL {
-            let Some(text) = found.get(field).and_then(one_line) else {
+            let Some(text) = found.get(field).and_then(|text| field.line(text)) else {
                 continue;
             };
             let held = self.slot(field);
-            if held.as_ref().is_none_or(|held| {
-                held.origin != CreditOrigin::Typed && held.origin.rank() <= origin.rank()
-            }) {
+            let takes = held.as_ref().is_none_or(|held| match held.origin {
+                CreditOrigin::Typed => false,
+                _ if held.text.is_empty() => held.origin.rank() < origin.rank(),
+                _ => held.origin.rank() <= origin.rank(),
+            });
+            if takes {
                 *held = Some(CreditText { text, origin });
             }
         }
@@ -204,10 +236,18 @@ impl SourceCredit {
     }
 
     /// The link changed to `link`: what the old one filled goes, and what
-    /// the new one says by itself, then the file's tags, take its place.
+    /// the new one says by itself, then the file's tags, take its place. A
+    /// field the user cleared is the new link's to fill.
     pub fn follow_link(&mut self, link: Option<&SourceLink>, tags: &CreditFound) {
         self.forget(CreditOrigin::Link);
         if let Some(link) = link {
+            for field in CreditField::ALL {
+                if let Some(cleared) = self.slot(field)
+                    && cleared.text.is_empty()
+                {
+                    cleared.origin = CreditOrigin::File;
+                }
+            }
             self.fill(CreditOrigin::Link, &link.says());
         }
         self.fill(CreditOrigin::File, tags);
@@ -355,7 +395,9 @@ impl SourceVideo {
     /// file's tags, and a range that no longer fits goes back to what a
     /// new source starts with. Returns whether the range changed.
     pub fn replace_file(&mut self, file: SourceFile) -> bool {
-        self.credit.follow_file(&file.tags);
+        if file.fingerprint != self.file.fingerprint {
+            self.credit.follow_file(&file.tags);
+        }
         let before = self.range;
         if file.facts.check_range(self.range).is_err() {
             self.range = file.facts.default_range();
@@ -476,6 +518,40 @@ mod tests {
     }
 
     #[test]
+    fn what_the_user_cleared_stays_out_until_another_link() {
+        let found = |author: &str| CreditFound {
+            author: Some(author.into()),
+            ..CreditFound::default()
+        };
+        let mut credit = SourceCredit::default();
+        credit.fill(CreditOrigin::File, &found("Encoder 5"));
+        credit.type_in(CreditField::Author, "");
+        assert!(credit.is_empty());
+        assert_eq!(credit.get(CreditField::Author), None);
+        // Neither the file, nor the answer about the link that was there.
+        credit.fill(CreditOrigin::File, &found("Encoder 5"));
+        credit.fill(CreditOrigin::Link, &found("Someone"));
+        assert!(credit.is_empty());
+
+        // It reads back as cleared.
+        let held = credit.stored(CreditField::Author).unwrap().clone();
+        let mut again = SourceCredit::default();
+        again.restore(CreditField::Author, &held.text, held.origin);
+        assert_eq!(again, credit);
+
+        // Another link says who made it; the file still does not.
+        let link = SourceLink::parse("https://vimeo.com/2").unwrap();
+        credit.follow_link(Some(&link), &found("Encoder 5"));
+        assert_eq!(credit.text(CreditField::Author), "");
+        credit.fill(CreditOrigin::Link, &found("Someone"));
+        assert_eq!(credit.text(CreditField::Author), "Someone");
+        // A field nothing ever filled is not one the user cleared.
+        let mut empty = SourceCredit::default();
+        empty.type_in(CreditField::Title, " ");
+        assert_eq!(empty, SourceCredit::default());
+    }
+
+    #[test]
     fn saving_a_field_as_it_was_keeps_where_it_came_from() {
         let mut credit = SourceCredit::default();
         credit.fill(CreditOrigin::Link, &found("Someone", "", ""));
@@ -582,7 +658,7 @@ mod tests {
             path: Some(PathBuf::from("/videos/a.mp4")),
             name: "a.mp4".into(),
             size: 5,
-            fingerprint: "f".into(),
+            fingerprint: format!("{length} {title}"),
             facts: facts(length),
             tags: found("", title, ""),
         };
@@ -601,6 +677,11 @@ mod tests {
         assert_eq!(source.title(), "a.mp4");
         source.credit.follow_file(&source.file.tags.clone());
         assert_eq!(source.title(), "Old");
+        // The same file, found again, brings back nothing the user cleared.
+        let mut cleared = source.clone();
+        cleared.credit.type_in(CreditField::Title, "");
+        assert!(!cleared.replace_file(file(3600, "Old")));
+        assert_eq!(cleared.title(), "a.mp4");
         assert!(!source.replace_file(file(3600, "New")));
         assert_eq!(source.title(), "New");
         assert_eq!(source.range, range(600, 3000));

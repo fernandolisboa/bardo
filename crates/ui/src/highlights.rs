@@ -21,7 +21,9 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
+};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, ExternalPaths, ObjectFit, PathPromptOptions, ScrollHandle,
@@ -38,9 +40,10 @@ use crate::parts::{
 use crate::shell::tr;
 use crate::{guide, layout};
 
-/// How long the link's field rests before its network is asked: a pasted
-/// address is asked about once, and so is one typed letter by letter.
-const LINK_RESTS: Duration = Duration::from_millis(700);
+/// How long the link's field rests, while an address is typed letter by
+/// letter, before its network is asked: an address half typed may be
+/// another video's. A pasted one is asked about at once.
+const LINK_RESTS: Duration = Duration::from_millis(1500);
 
 /// The group a dropped file lights.
 const DROP_GROUP: &str = "source-drop";
@@ -75,6 +78,8 @@ type ChannelSelect = Entity<SelectState<SearchableVec<ChannelChoice>>>;
 
 /// A link whose network is being asked.
 struct Lookup {
+    /// Two may be about the same link: a saved source's and the form's.
+    id: u64,
     link: SourceLink,
     /// The saved source it is for; `None` while its form is not saved.
     source: Option<SourceVideoId>,
@@ -123,6 +128,8 @@ pub struct HighlightsScreen {
     channel: ChannelSelect,
     channels: Vec<ChannelChoice>,
     lookups: Vec<Lookup>,
+    /// How many lookups there have been.
+    asked: u64,
     answered: Option<Answered>,
     error: Option<SourceVideoError>,
     notice: Option<Notice>,
@@ -133,9 +140,11 @@ pub struct HighlightsScreen {
     /// The file dialog, or the file being read after it.
     dialog: Option<Task<()>>,
     reading: bool,
-    checking: Option<Task<()>>,
-    /// The link's field was changed and rests.
+    checking: Vec<Task<()>>,
+    /// The link's field was changed and rests: it is ahead of the form.
     resting: Option<Task<()>>,
+    /// The characters in the link's field when it was last looked at.
+    link_length: usize,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -205,6 +214,7 @@ impl HighlightsScreen {
             channel,
             channels: Vec::new(),
             lookups: Vec::new(),
+            asked: 0,
             answered: None,
             error: None,
             notice: None,
@@ -212,8 +222,9 @@ impl HighlightsScreen {
             confirm_remove: false,
             dialog: None,
             reading: false,
-            checking: None,
+            checking: Vec::new(),
             resting: None,
+            link_length: 0,
             _subscriptions: subscriptions,
         };
         screen.reload_list(cx);
@@ -273,11 +284,6 @@ impl HighlightsScreen {
         if !std::mem::take(&mut self.unchecked) {
             return;
         }
-        let files: Vec<(SourceVideoId, Option<PathBuf>)> = self
-            .rows
-            .iter()
-            .map(|row| (row.id, row.path.clone()))
-            .collect();
         let pictures: Vec<(PathBuf, Duration)> = self
             .rows
             .iter()
@@ -287,16 +293,33 @@ impl HighlightsScreen {
         self.miniatures
             .want_frames(pictures, &bardo, |this: &mut Self| &mut this.miniatures, cx);
         let worker = bardo.read(cx).source_worker();
-        self.checking = Some(cx.spawn(async move |this, cx| {
-            let missing = cx
-                .background_executor()
-                .spawn(async move { worker.missing(&files) })
-                .await;
-            let _ = this.update(cx, |this, cx| {
-                this.missing = missing.into_iter().collect();
-                cx.notify();
-            });
-        }));
+        self.missing
+            .retain(|id| self.rows.iter().any(|row| row.id == *id));
+        // Each on its own: one on a disk that does not answer holds back
+        // no other.
+        self.checking = self
+            .rows
+            .iter()
+            .map(|row| {
+                let (id, path, worker) = (row.id, row.path.clone(), worker.clone());
+                cx.spawn(async move |this, cx| {
+                    let missing = cx
+                        .background_executor()
+                        .spawn(async move { worker.is_missing(path.as_deref()) })
+                        .await;
+                    let _ = this.update(cx, |this, cx| {
+                        let changed = if missing {
+                            this.missing.insert(id)
+                        } else {
+                            this.missing.remove(&id)
+                        };
+                        if changed {
+                            cx.notify();
+                        }
+                    });
+                })
+            })
+            .collect();
     }
 
     /// Whether there are sources to show: the screen offers its tour only
@@ -390,11 +413,18 @@ impl HighlightsScreen {
     }
 
     /// Puts what the form holds in its fields, leaving alone the ones
-    /// that say it already: the user may be typing in one.
+    /// that say it already: the user may be typing in one. A link the form
+    /// has not taken yet stays as it is.
     fn show_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let credit = self.form.credit();
+        let link = if self.resting.is_some() {
+            self.link.read(cx).value()
+        } else {
+            SharedString::from(self.form.link_text().to_owned())
+        };
+        self.link_length = link.chars().count();
         let texts = [
-            (&self.link, self.form.link_text()),
+            (&self.link, link.as_str()),
             (&self.author, credit.text(CreditField::Author)),
             (&self.title, credit.text(CreditField::Title)),
             (&self.address, credit.text(CreditField::Address)),
@@ -433,12 +463,19 @@ impl HighlightsScreen {
         match event {
             InputEvent::Change => {
                 self.touched(Some(SourceField::Link), cx);
+                let length = self.link.read(cx).value().chars().count();
+                let pasted = length > self.link_length + 1;
+                self.link_length = length;
+                if pasted {
+                    self.take_link(window, cx);
+                    return;
+                }
                 self.resting = Some(cx.spawn_in(window, async move |this, cx| {
                     cx.background_executor().timer(LINK_RESTS).await;
                     let _ = this.update_in(cx, |this, window, cx| this.take_link(window, cx));
                 }));
             }
-            InputEvent::PressEnter { .. } => self.take_link(window, cx),
+            InputEvent::PressEnter { .. } | InputEvent::Blur => self.take_link(window, cx),
             _ => {}
         }
     }
@@ -467,21 +504,23 @@ impl HighlightsScreen {
     fn ask(&mut self, link: SourceLink, window: &mut Window, cx: &mut Context<Self>) {
         let worker = self.bardo.read(cx).source_worker();
         self.answered = None;
-        self.lookups.retain(|lookup| lookup.link != link);
+        // One about the same link for a source saved meanwhile goes on.
+        self.lookups
+            .retain(|lookup| lookup.source.is_some() || lookup.link != link);
+        self.asked += 1;
+        let id = self.asked;
         let asked = link.clone();
         let task = cx.spawn_in(window, async move |this, cx| {
             let answer = cx
                 .background_executor()
-                .spawn({
-                    let asked = asked.clone();
-                    async move { worker.look_up(&asked) }
-                })
+                .spawn(async move { worker.look_up(&asked) })
                 .await;
             let _ = this.update_in(cx, |this, window, cx| {
-                this.link_answered(&asked, answer, window, cx)
+                this.link_answered(id, answer, window, cx)
             });
         });
         self.lookups.push(Lookup {
+            id,
             link,
             source: None,
             _task: task,
@@ -490,15 +529,16 @@ impl HighlightsScreen {
 
     fn link_answered(
         &mut self,
-        link: &SourceLink,
+        asked: u64,
         answer: Result<CreditFound, LookupError>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(at) = self.lookups.iter().position(|lookup| lookup.link == *link) else {
+        let Some(at) = self.lookups.iter().position(|lookup| lookup.id == asked) else {
             return;
         };
         let lookup = self.lookups.swap_remove(at);
+        let link = &lookup.link;
         if let (Some(id), Ok(found)) = (lookup.source, &answer) {
             // Saved before the answer came.
             let saved = self
@@ -603,6 +643,7 @@ impl HighlightsScreen {
         match located {
             Ok(located) => {
                 self.error = None;
+                self.missing.remove(&id);
                 self.notice = Some(Notice::Done(match (accepts, located.range_changed) {
                     (false, _) => Text::SourceLocated,
                     (true, false) => Text::SourceReplaced,
@@ -657,6 +698,10 @@ impl HighlightsScreen {
     }
 
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // What the file being read is, is not known yet.
+        if self.reading {
+            return;
+        }
         self.take_link(window, cx);
         self.confirm_remove = false;
         let new = self.form.id().is_none();
@@ -732,6 +777,7 @@ impl HighlightsScreen {
                     })),
                 );
                 tile.selected = self.form.id() == Some(id);
+                tile.title_one_line = true;
                 tile.title = Some(row.title.clone().into());
                 tile.time = Some(bardo.clock(row.length.as_secs()).into());
                 tile.text = Some(if !row.author.is_empty() {
@@ -749,7 +795,7 @@ impl HighlightsScreen {
                         .into_any_element()
                 });
                 let (tone, state) = if missing {
-                    (Tone::Warning, Text::SourceFileMissing)
+                    (Tone::Warning, Text::SourceStateMissing)
                 } else {
                     (Tone::Neutral, Text::SourceStateNotRead)
                 };
@@ -836,7 +882,6 @@ impl HighlightsScreen {
         let where_it_is = self
             .form
             .file()
-            .filter(|_| !missing)
             .and_then(|file| file.path.as_ref())
             .map(|path| {
                 kit::field_note(path.display().to_string(), cx)
@@ -877,7 +922,10 @@ impl HighlightsScreen {
         };
         let say =
             |text: Text| SharedString::from(bardo.text_with(text, &[("network", network.name())]));
-        if self.lookups.iter().any(|lookup| lookup.link == *link) {
+        let asking = |lookup: &Lookup| {
+            lookup.link == *link && (lookup.source.is_none() || lookup.source == self.form.id())
+        };
+        if self.lookups.iter().any(asking) {
             return Some(
                 h_flex()
                     .gap_2()
@@ -892,17 +940,13 @@ impl HighlightsScreen {
             .as_ref()
             .filter(|answered| answered.link == *link)?;
         Some(match &answered.whole {
-            Ok(whole) => kit::field_note(
-                say(if *whole {
-                    Text::SourceLinkAnswered
-                } else {
-                    Text::SourceLinkPartly
-                }),
-                cx,
-            )
-            .into_any_element(),
+            Ok(true) => kit::field_note(say(Text::SourceLinkAnswered), cx).into_any_element(),
+            // Something is left for the user to type.
+            Ok(false) => {
+                kit::notice(Tone::Warning, say(Text::SourceLinkPartly), cx).into_any_element()
+            }
             Err(error) => {
-                let note = kit::field_note(say(lookup_message(error)), cx);
+                let note = kit::notice(Tone::Warning, say(lookup_message(error)), cx);
                 let link = link.clone();
                 h_flex()
                     .flex_wrap()
@@ -1151,6 +1195,7 @@ impl HighlightsScreen {
             tr(bardo, action),
             kit::lead_if(changed && self.form.file().is_some(), kit::Lead::Decision),
         )
+        .disabled(self.reading)
         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.save(window, cx)));
         let bar = kit::save_bar(asks, save, notice, None).into_any_element();
         Some((

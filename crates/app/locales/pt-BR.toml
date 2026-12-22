@@ -7924,13 +7924,13 @@ file_hint = "Um arquivo de vídeo no seu computador, com som e pelo menos 1 minu
 file_facts = "{length} · {width} × {height} · {size}"
 file_reading = "Lendo o arquivo…"
 file_missing = "Arquivo não encontrado"
-file_missing_hint = "Ele pode ter mudado de lugar, ou esta origem veio de outro computador. O resto continua guardado aqui."
+file_missing_hint = "Ele pode ter mudado de lugar, ou este vídeo de origem veio de outro computador. O resto continua guardado aqui."
 locate = "Localizar…"
 located = "Arquivo encontrado."
-replaced = "A origem agora usa o outro arquivo."
-replaced_range = "A origem agora usa o outro arquivo. O trecho a ler não cabia nele e foi redefinido."
+replaced = "O vídeo de origem agora usa o outro arquivo."
+replaced_range = "O vídeo de origem agora usa o outro arquivo. O trecho a ler não cabia nele e foi redefinido."
 other_title = "Este é outro arquivo"
-other_ask = "{name} não é o arquivo que esta origem tinha. O que foi lido do antigo pode não corresponder mais."
+other_ask = "{name} não é o arquivo que este vídeo de origem tinha. O que foi lido do antigo pode não corresponder mais."
 other_use = "Usar este arquivo"
 channel = "Canal"
 channel_none = "Nenhum ainda"
@@ -7955,17 +7955,17 @@ credit = "Créditos"
 author = "Autor"
 title = "Título"
 address = "Endereço"
-add = "Adicionar a origem"
+add = "Adicionar o vídeo"
 save = "Salvar"
 added = "Adicionado."
 saved = "Salvo."
 remove = "Remover…"
 remove_title = "Remover {title}?"
-remove_ask = "A origem sai do Bardo com os créditos. O arquivo do vídeo continua onde está."
+remove_ask = "O vídeo de origem sai do Bardo com os créditos. O arquivo do vídeo continua onde está."
 remove_confirm = "Remover"
 removed = "Removido. O arquivo continua onde estava."
 cancel = "Cancelar"
-add_credit = "Adicionar os créditos"
+add_credit = "Sem créditos ainda"
 one_at_a_time = "Solte um vídeo por vez."
 dialog = "Escolha um vídeo"
 
@@ -7977,9 +7977,10 @@ typed = "Digitado"
 
 [source_video.state]
 not_read = "Não lido"
+missing = "Sem arquivo"
 
 [source_video.error]
-not_found = "Esta origem não existe mais."
+not_found = "Este vídeo de origem não existe mais."
 no_project = "Abra antes um projeto, ou Sem projeto."
 no_file = "Escolha o arquivo do vídeo."
 unreadable = "Não foi possível abrir o arquivo."
@@ -7997,7 +7998,7 @@ range_times = "Escreva os tempos como h:mm:ss, por exemplo 1:05:00."
 link = "Isto não é um endereço da web. Corrija ou apague."
 channel = "Este canal não está mais no projeto."
 another_file = "Este é outro arquivo."
-not_saved = "Não foi possível salvar a origem. Tente de novo."
+not_saved = "Não foi possível salvar o vídeo de origem. Tente de novo."
 
 [tour.highlights]
 name = "Tour de Cortes"
@@ -8008,7 +8009,7 @@ body = "Vídeos longos de onde saem os cortes: um podcast, uma palestra, uma liv
 
 [tour.highlights.file]
 title = "O arquivo"
-body = "Escolha um arquivo de vídeo no seu computador. O Bardo lê o que ele tem em um instante e não copia nada. Se o arquivo mudar de lugar, esta origem avisa e Localizar… o encontra de novo. Os tempos limitam o que é lido de um vídeo longo."
+body = "Escolha um arquivo de vídeo no seu computador. O Bardo lê o que ele tem em um instante e não copia nada. Se o arquivo mudar de lugar, o vídeo de origem avisa e Localizar… o encontra de novo. Os tempos limitam o que é lido de um vídeo longo."
 
 [tour.highlights.link]
 title = "O link do original"
@@ -8016,8 +8017,8 @@ body = "Opcional. Cole o endereço de um vídeo no YouTube, TikTok, X ou Vimeo e
 
 [tour.highlights.credit]
 title = "Os créditos"
-body = "De quem é o vídeo, com a origem de cada campo. Corrija o que estiver errado: o que você digita nunca é substituído."
+body = "De quem é o vídeo, com o lugar de onde veio cada campo. Corrija o que estiver errado: o que você digita nunca é substituído."
 
 [tour.highlights.actions]
-title = "O menu da origem"
-body = "Remover… tira a origem do Bardo. O arquivo continua onde está."
+title = "O menu do vídeo de origem"
+body = "Remover… tira o vídeo de origem do Bardo. O arquivo continua onde está."

@@ -166,7 +166,13 @@ impl SourceWorker {
         }
         let (info, tags) = self.media.probe_tagged(path).map_err(|error| match error {
             MediaError::NotFound { .. } => SourceVideoError::NoMediaTools,
-            error => SourceVideoError::NotAVideo(error.to_string()),
+            // What the tools say names the file, and errors reach the log,
+            // which the user may share: where their files are stays out.
+            error => SourceVideoError::NotAVideo(
+                error
+                    .to_string()
+                    .replace(&*path.to_string_lossy(), "the file"),
+            ),
         })?;
         let video = info.video.ok_or(SourceRefusal::NoPicture)?;
         // A picture has no length.
@@ -212,13 +218,10 @@ impl SourceWorker {
         self.lookup.look_up(link)
     }
 
-    /// The sources whose files are not where they were.
-    pub fn missing(&self, files: &[(SourceVideoId, Option<PathBuf>)]) -> Vec<SourceVideoId> {
-        files
-            .iter()
-            .filter(|(_, path)| !path.as_deref().is_some_and(Path::is_file))
-            .map(|(id, _)| *id)
-            .collect()
+    /// Whether a source's file is not where it was. A disk that does not
+    /// answer takes its time.
+    pub fn is_missing(&self, path: Option<&Path>) -> bool {
+        !path.is_some_and(Path::is_file)
     }
 }
 
@@ -312,8 +315,11 @@ impl SourceVideoForm {
     /// Takes the file the user chose: its tags fill what the link does
     /// not, and a video longer than four hours starts with a range.
     pub fn set_file(&mut self, file: SourceFile) {
-        self.credit.follow_file(&file.tags);
-        let kept = parse_range(&self.range_start, &self.range_end, file.facts.length)
+        // The same file, found again, has nothing new to say.
+        if self.file.as_ref().map(|file| &file.fingerprint) != Some(&file.fingerprint) {
+            self.credit.follow_file(&file.tags);
+        }
+        let kept = parse_range(&self.range_start, &self.range_end, &file.facts)
             .is_ok_and(|range| file.facts.check_range(range).is_ok());
         if !kept {
             (self.range_start, self.range_end) = range_text(file.facts.default_range());
@@ -358,7 +364,7 @@ impl SourceVideoForm {
 
     /// The range to read; `None` for the whole video.
     fn range(&self, facts: &SourceFacts) -> Result<Option<SourceRange>, SourceVideoError> {
-        let range = parse_range(&self.range_start, &self.range_end, facts.length)?;
+        let range = parse_range(&self.range_start, &self.range_end, facts)?;
         facts.check_range(range)?;
         Ok(range)
     }
@@ -382,33 +388,36 @@ fn long_clock(at: Duration) -> String {
     )
 }
 
-/// The range typed in the form's two fields, for a video of `length`. An
+/// The range typed in the form's two fields, for a video with `facts`. An
 /// empty start is the video's, and an empty end too.
 fn parse_range(
     start: &str,
     end: &str,
-    length: Duration,
+    facts: &SourceFacts,
 ) -> Result<Option<SourceRange>, SourceVideoError> {
     if start.trim().is_empty() && end.trim().is_empty() {
         return Ok(None);
     }
+    let length = facts.length;
     let start = excerpt_start(start).ok_or(SourceVideoError::RangeTimes)?;
-    let end = if end.trim().is_empty() {
-        length
-    } else {
-        let end = excerpt_start(end).ok_or(SourceVideoError::RangeTimes)?;
-        // The length shows in whole seconds, so its last one, or the one
-        // it is rounded up to, is the video's end.
-        if end.as_secs() == length.as_secs()
-            || end.saturating_sub(length) < Duration::from_secs(1) && end > length
-        {
-            length
-        } else {
-            end
-        }
+    let until = |end: Duration| {
+        let whole = start.is_zero() && end == length;
+        (!whole).then_some(SourceRange { start, end })
     };
-    let whole = start.is_zero() && end == length;
-    Ok((!whole).then_some(SourceRange { start, end }))
+    if end.trim().is_empty() {
+        return Ok(until(length));
+    }
+    let end = excerpt_start(end).ok_or(SourceVideoError::RangeTimes)?;
+    // The length shows in whole seconds, so its last one, or the one it is
+    // rounded up to, is the video's end; unless the part of a second past
+    // it is what makes the range too long.
+    if end.abs_diff(length) < Duration::from_secs(1)
+        && let to_the_end = until(length)
+        && (end > length || facts.check_range(to_the_end).is_ok())
+    {
+        return Ok(to_the_end);
+    }
+    Ok(until(end))
 }
 
 /// What *Locate…* did.

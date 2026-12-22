@@ -174,6 +174,38 @@ fn each_project_and_no_project_list_their_own() {
 }
 
 #[test]
+fn a_credit_the_user_cleared_does_not_come_back() {
+    let h = Harness::new();
+    let mut app = h.start();
+    let files = Videos::new();
+    project(&app, "Space");
+    let path = files.file(&h, "talk.mp4", "a talk", HOUR);
+    tag(&h, &path, "Encoder output 1", "Someone");
+    let worker = app.source_worker();
+    let mut form = app.new_source_video();
+    form.set_file(worker.inspect(&path).unwrap());
+    form.type_credit(CreditField::Title, "");
+    let id = app.save_source_video(&form).unwrap();
+    // The list falls back to the file's name.
+    assert_eq!(app.source_videos().unwrap()[0].title, "talk.mp4");
+
+    let mut again = app.source_video_form(id).unwrap();
+    assert_eq!(again.credit(), form.credit());
+    again.set_file(worker.inspect(&path).unwrap());
+    assert_eq!(origin(&again, CreditField::Title), None);
+    app.locate_source_video(id, worker.inspect(&path).unwrap(), true)
+        .unwrap();
+    assert_eq!(app.source_videos().unwrap()[0].title, "talk.mp4");
+    // A link given after is asked, and may name it.
+    let link = again.set_link(LINK).unwrap();
+    again.answered(&link, &found("Another", "The talk"));
+    assert_eq!(
+        origin(&again, CreditField::Title),
+        Some(("The talk", CreditOrigin::Link))
+    );
+}
+
+#[test]
 fn a_file_that_cannot_be_a_source_says_why() {
     let h = Harness::new();
     let app = h.start();
@@ -196,6 +228,9 @@ fn a_file_that_cannot_be_a_source_says_why() {
     let text = files.0.path().join("notes.txt");
     std::fs::write(&text, "notes").unwrap();
     assert_eq!(message(&text), Text::SourceNotAVideo);
+    // Errors reach the log: they do not say where the file is.
+    let error = worker.inspect(&text).unwrap_err().to_string();
+    assert!(!error.contains(&*text.to_string_lossy()), "{error}");
     assert_eq!(message(files.0.path()), Text::SourceNotAVideo);
     assert_eq!(
         message(&files.0.path().join("gone.mp4")),
@@ -421,6 +456,49 @@ fn a_video_longer_than_four_hours_starts_with_a_range() {
 }
 
 #[test]
+fn a_part_of_a_second_past_the_hour_refuses_no_range() {
+    let h = Harness::new();
+    let mut app = h.start();
+    let files = Videos::new();
+    project(&app, "Space");
+    let mut saved = |millis: u64, range: Option<(&str, &str)>| {
+        let path = files.file(&h, "talk.mp4", &format!("{millis}"), 60);
+        h.media
+            .reference_videos
+            .lock()
+            .unwrap()
+            .get_mut(&path)
+            .unwrap()
+            .duration = Duration::from_millis(millis);
+        let mut form = app.new_source_video();
+        form.set_file(app.source_worker().inspect(&path).unwrap());
+        if let Some((start, end)) = range {
+            form.range_start = start.into();
+            form.range_end = end.into();
+        }
+        let id = app.save_source_video(&form).unwrap();
+        bardo_domain::SourceVideoRepository::source_video(&*h.db, id)
+            .unwrap()
+            .unwrap()
+            .range
+            .map(|range| (range.start.as_millis(), range.end.as_millis()))
+    };
+    let hour = 3_600_000;
+    // As the form fills it by itself.
+    assert_eq!(saved(4 * hour + 400, None), Some((0, 14_400_000)));
+    assert_eq!(
+        saved(5 * hour + 500, Some(("1:00:00", "5:00:00"))),
+        Some((3_600_000, 18_000_000))
+    );
+    // To the end, where it fits.
+    assert_eq!(
+        saved(2 * hour + 500, Some(("1:00:00", "2:00:00"))),
+        Some((3_600_000, 7_200_500))
+    );
+    assert_eq!(saved(2 * hour + 500, Some(("0:00", "2:00:01"))), None);
+}
+
+#[test]
 fn a_moved_file_is_found_again_and_another_only_after_the_warning() {
     let h = Harness::new();
     let mut app = h.start();
@@ -434,26 +512,20 @@ fn a_moved_file_is_found_again_and_another_only_after_the_warning() {
     form.type_credit(CreditField::Author, "Typed");
     let id = app.save_source_video(&form).unwrap();
     let worker = app.source_worker();
-    let known = |app: &Bardo| -> Vec<(SourceVideoId, Option<PathBuf>)> {
-        app.source_videos()
-            .unwrap()
-            .into_iter()
-            .map(|row| (row.id, row.path))
-            .collect()
-    };
-    assert!(worker.missing(&known(&app)).is_empty());
+    let missing = |app: &Bardo| worker.is_missing(app.source_videos().unwrap()[0].path.as_deref());
+    assert!(!missing(&app));
 
     let moved = files.0.path().join("renamed.mp4");
     std::fs::rename(&path, &moved).unwrap();
     files.known(&h, &moved, |_| {}, 2 * HOUR);
-    assert_eq!(worker.missing(&known(&app)), [id]);
+    assert!(missing(&app));
     // The same file, under another name and place: taken at once, with
     // the credit as it was.
     let located = app
         .locate_source_video(id, worker.inspect(&moved).unwrap(), false)
         .unwrap();
     assert!(!located.range_changed);
-    assert!(worker.missing(&known(&app)).is_empty());
+    assert!(!missing(&app));
     let form = app.source_video_form(id).unwrap();
     assert_eq!(form.file().unwrap().name, "renamed.mp4");
     assert_eq!(
@@ -492,7 +564,7 @@ fn a_source_from_a_package_asks_for_its_file() {
     held.file.path = None;
     h.db.save_source_video(&held).unwrap();
     let worker = app.source_worker();
-    assert_eq!(worker.missing(&[(id, None)]), [id]);
+    assert!(worker.is_missing(None));
     app.locate_source_video(id, worker.inspect(&path).unwrap(), false)
         .unwrap();
     assert_eq!(app.source_videos().unwrap()[0].path, Some(path));

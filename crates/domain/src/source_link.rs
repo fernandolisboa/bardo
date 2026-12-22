@@ -10,7 +10,7 @@
 use std::fmt;
 
 use crate::YouTubeVideo;
-use crate::source_video::{CreditFound, MAX_CREDIT_CHARS};
+use crate::source_video::{CreditFound, MAX_LINK_CHARS};
 
 /// The networks that say who made a video, with no key (oEmbed).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -63,7 +63,7 @@ impl SourceLink {
     pub fn parse(typed: &str) -> Option<Self> {
         let typed = typed.trim();
         if typed.is_empty()
-            || typed.chars().count() > MAX_CREDIT_CHARS
+            || typed.chars().count() > MAX_LINK_CHARS
             || typed
                 .chars()
                 .any(|c| c.is_whitespace() || c.is_control() || c == '\\')
@@ -155,7 +155,12 @@ struct Parts<'a> {
 
 impl<'a> Parts<'a> {
     fn of(typed: &'a str) -> Option<Self> {
-        let (scheme, rest) = match typed.split_once("://") {
+        // A scheme comes before anything else: `://` further on is part of
+        // the path or of the query.
+        let scheme = typed
+            .split_once("://")
+            .filter(|(scheme, _)| !scheme.contains(['/', '?', '#']));
+        let (scheme, rest) = match scheme {
             Some((scheme, rest)) if scheme.eq_ignore_ascii_case("https") => ("https", rest),
             Some((scheme, rest)) if scheme.eq_ignore_ascii_case("http") => ("http", rest),
             Some(_) => return None,
@@ -346,6 +351,10 @@ mod tests {
                 "https://example.com/talk?id=4",
             ),
             ("example.com/talk", "https://example.com/talk"),
+            (
+                "example.com/open?to=https://vimeo.com/76979871",
+                "https://example.com/open?to=https://vimeo.com/76979871",
+            ),
             ("http://example.com:8080/a", "http://example.com:8080/a"),
             // Look-alikes, and pages of a network that are no video.
             (

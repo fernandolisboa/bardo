@@ -623,8 +623,8 @@ pub use shot_look::{
 pub use source_link::{CreditLookup, LinkNetwork, LookupError, SourceLink};
 pub use source_video::{
     CreditField, CreditFound, CreditOrigin, CreditText, LONGEST_SOURCE_RANGE, MAX_CREDIT_CHARS,
-    SHORTEST_SOURCE, SourceCredit, SourceFacts, SourceFile, SourceRange, SourceRefusal,
-    SourceVideo, SourceVideoId, SourceVideoRepository,
+    MAX_LINK_CHARS, SHORTEST_SOURCE, SourceCredit, SourceFacts, SourceFile, SourceRange,
+    SourceRefusal, SourceVideo, SourceVideoId, SourceVideoRepository,
 };
 pub use speech::{
     AlignedSpeech, Alignment, AlignmentRequest, ChangedSpeech, CharTiming, ReadSpeech, Speech,
