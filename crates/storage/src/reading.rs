@@ -2,7 +2,7 @@
 //! by profile and file fingerprint.
 
 use std::collections::HashMap;
-use std::time::{Duration, SystemTime};
+use std::time::SystemTime;
 
 use bardo_domain::{
     HeardSound, ProfileId, Provider, ReadStretches, ReadWord, Reading, ReadingPart,
@@ -308,6 +308,8 @@ impl ReadingRepository for Database {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use bardo_domain::{RemovalRepository, SourceVideoId, SourceVideoRepository};
 
     use super::*;

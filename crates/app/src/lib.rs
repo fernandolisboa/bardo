@@ -96,6 +96,7 @@ mod projects;
 mod provider_keys;
 mod proxies;
 mod publications;
+mod readings;
 mod removal;
 mod render;
 mod research;
@@ -361,6 +362,9 @@ pub use publications::{
     ChannelMetricsView, ChannelPost, MetricsError, MetricsStatus, OwnerAccess, PublicationError,
     PublishedPost,
 };
+pub use readings::{
+    ReadingError, ReadingPlan, ReadingStatus, SourceReadingState, SourceTranscript, Untold,
+};
 pub use removal::{ArchivedProject, DeletePreview, DeletedName, Deletion, Removable, RemovalError};
 pub use render::{
     CheckFound, RenderChecks, RenderError, RenderReview, RenderSummary, RenderTarget,
@@ -585,6 +589,8 @@ pub struct Repositories {
     pub reference_videos: Arc<dyn bardo_domain::ReferenceVideoRepository>,
     /// The source videos highlights are taken from (#705).
     pub source_videos: Arc<dyn bardo_domain::SourceVideoRepository>,
+    /// What is read of their files (#706). Shared with the job queue.
+    pub readings: Arc<dyn bardo_domain::ReadingRepository>,
     /// Each video's dossier (#435). Shared with the job queue.
     pub dossiers: Arc<dyn bardo_domain::DossierRepository>,
     /// The files staged at a provider and not yet seen removed (#384).
@@ -743,6 +749,7 @@ impl Repositories {
             styles: Arc::clone(&db) as _,
             reference_videos: Arc::clone(&db) as _,
             source_videos: Arc::clone(&db) as _,
+            readings: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,
@@ -1034,6 +1041,10 @@ pub struct Bardo {
     /// The source videos (#705), and who says who made one.
     source_videos: Arc<dyn bardo_domain::SourceVideoRepository>,
     credit_lookup: Arc<dyn bardo_domain::CreditLookup>,
+    /// What is read of the source videos' files (#706), and who hears
+    /// them.
+    readings: Arc<dyn bardo_domain::ReadingRepository>,
+    transcribers: Vec<Arc<dyn SpeechTranscriber>>,
     /// Each video's dossier (#435).
     dossiers: Arc<dyn bardo_domain::DossierRepository>,
     provider_files: Arc<dyn bardo_domain::ProviderFileRepository>,
@@ -1203,6 +1214,7 @@ impl Bardo {
             styles,
             reference_videos,
             source_videos,
+            readings,
             dossiers,
             provider_files,
             help,
@@ -1488,6 +1500,15 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
             jobs: Arc::clone(&jobs),
+        };
+        let reading_handler = crate::readings::ReadingHandler {
+            owner: profile.id,
+            sources: Arc::clone(&source_videos),
+            readings: Arc::clone(&readings),
+            media: Arc::clone(&providers.media),
+            transcribers: providers.transcribers.clone(),
+            secrets: Arc::clone(&secrets),
+            costs: cost_book.clone(),
         };
         let analysis_handler = crate::take_analysis::TakeAnalysisHandler {
             owner: profile.id,
@@ -1952,6 +1973,7 @@ impl Bardo {
                         secrets: Arc::clone(&secrets),
                         costs: cost_book.clone(),
                     },
+                    readings: reading_handler,
                 }),
                 &cost_book,
             ),
@@ -1972,6 +1994,7 @@ impl Bardo {
             styles,
             reference_videos,
             source_videos,
+            readings,
             dossiers,
             provider_files,
             help: Arc::clone(&help),
@@ -2009,6 +2032,7 @@ impl Bardo {
             files,
             voice_samples,
             audio: providers.audio,
+            transcribers: providers.transcribers,
             speech: speakers,
             music: providers.music,
             previews: providers.previews,
@@ -5221,6 +5245,7 @@ mod tests {
             styles: Arc::clone(&db) as _,
             reference_videos: Arc::clone(&db) as _,
             source_videos: Arc::clone(&db) as _,
+            readings: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,

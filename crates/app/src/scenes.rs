@@ -4177,6 +4177,9 @@ pub(crate) mod tests {
         pub(crate) installer_runner: Arc<dyn bardo_domain::InstallerRunner>,
         /// Who says who made a pasted link's video (#705).
         pub(crate) credit_lookup: Arc<crate::source_videos::testing::FakeLookup>,
+        /// Who hears source videos (#706) in place of the fakes of both
+        /// providers.
+        pub(crate) transcribers: Option<Vec<Arc<dyn bardo_domain::SpeechTranscriber>>>,
         /// The media banks (#440); none unless a test adds one.
         pub(crate) banks: Vec<Arc<dyn bardo_domain::MediaBank>>,
         /// The custom banks' fakes, made as their descriptions are added
@@ -4226,6 +4229,7 @@ pub(crate) mod tests {
                 world_files: Arc::default(),
                 installer_runner: Arc::new(bardo_storage::MemoryInstallerRunner::default()),
                 credit_lookup: Arc::default(),
+                transcribers: None,
                 banks: Vec::new(),
                 custom_fakes: Default::default(),
             }
@@ -4377,7 +4381,10 @@ pub(crate) mod tests {
                 speech: Arc::clone(&self.speech) as _,
                 previews: Arc::new(crate::testing::NoPreviews),
                 aligner: Arc::new(crate::narration_import::testing::FakeAligner::default()),
-                transcribers: crate::captures::testing::FakeTranscriber::both(),
+                transcribers: self
+                    .transcribers
+                    .clone()
+                    .unwrap_or_else(crate::captures::testing::FakeTranscriber::both),
                 voice_changer: Arc::new(crate::captures::testing::FakeVoiceChanger::default()),
                 voice_isolator: Arc::new(crate::captures::testing::FakeVoiceIsolator::default()),
                 vision: Arc::new(crate::take_analysis::testing::FakeVision::default()),

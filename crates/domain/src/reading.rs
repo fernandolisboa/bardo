@@ -194,19 +194,6 @@ fn uncovered(range: SourceRange, covered: &[SourceRange]) -> Vec<SourceRange> {
     missing
 }
 
-/// How many requests hearing `missing` takes, none longer than `longest`.
-/// The cuts fall at pauses a little before each mark, so a stretch just
-/// under a whole number of parts may take one more.
-pub fn parts_needed(missing: &[SourceRange], longest: Duration) -> u32 {
-    let longest = longest.as_millis().max(1);
-    missing
-        .iter()
-        .map(|stretch| stretch.length().as_millis().div_ceil(longest))
-        .sum::<u128>()
-        .try_into()
-        .unwrap_or(u32::MAX)
-}
-
 /// What Bardo knows of a file's sound and shots.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Reading {
@@ -762,15 +749,6 @@ mod tests {
         };
         assert_eq!(read.missing_words(range(0, 60)), []);
         assert_eq!(read.state(range(0, 60)), ReadingState::Read);
-    }
-
-    #[test]
-    fn the_requests_are_counted_by_the_longest_a_provider_takes() {
-        let hour = Duration::from_secs(3600);
-        assert_eq!(parts_needed(&[], hour), 0);
-        assert_eq!(parts_needed(&[range(0, 3600)], hour), 1);
-        assert_eq!(parts_needed(&[range(0, 3601)], hour), 2);
-        assert_eq!(parts_needed(&[range(0, 60), range(4000, 4060)], hour), 2);
     }
 
     #[test]

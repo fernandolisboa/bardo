@@ -241,12 +241,12 @@ impl ChosenCapture {
     }
 }
 
-fn billed_seconds(duration: Duration) -> u64 {
+pub(crate) fn billed_seconds(duration: Duration) -> u64 {
     duration.as_millis().div_ceil(1_000) as u64
 }
 
 /// The model that writes down a capture's words for `provider`.
-fn transcription_model(provider: TranscriptionProvider) -> &'static str {
+pub(crate) fn transcription_model(provider: TranscriptionProvider) -> &'static str {
     match provider {
         TranscriptionProvider::ElevenLabs => bardo_ai::elevenlabs::TRANSCRIPTION_MODEL,
         TranscriptionProvider::Google => bardo_ai::gemini_transcribe::MODEL,
@@ -254,7 +254,12 @@ fn transcription_model(provider: TranscriptionProvider) -> &'static str {
 }
 
 /// The paid call over `sound`, as planned before it is sent.
-fn planned(provider: Provider, purpose: CostPurpose, model: &str, sound: Duration) -> PlannedCall {
+pub(crate) fn planned(
+    provider: Provider,
+    purpose: CostPurpose,
+    model: &str,
+    sound: Duration,
+) -> PlannedCall {
     PlannedCall::new(provider, purpose, 1)
         .with_model(model)
         .with_audio_seconds(billed_seconds(sound))
@@ -473,7 +478,7 @@ fn unexpected(error: impl std::fmt::Display) -> JobFailure {
     JobFailure::unexpected(error.to_string())
 }
 
-fn provider_failure(provider: Provider, failure: ProviderFailure) -> JobFailure {
+pub(crate) fn provider_failure(provider: Provider, failure: ProviderFailure) -> JobFailure {
     let name = match provider {
         Provider::Gemini => "Google",
         _ => "ElevenLabs",

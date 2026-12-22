@@ -546,7 +546,7 @@ pub use publication::{
 };
 pub use reading::{
     MAX_SPEAKER_NAME, Passage, Person, Piece, ReadStretches, ReadText, ReadWord, Reading,
-    ReadingPart, ReadingRepository, ReadingShots, ReadingState, Speaker, parts_needed,
+    ReadingPart, ReadingRepository, ReadingShots, ReadingState, Speaker,
 };
 pub use redaction::Redactor;
 pub use reel::{
