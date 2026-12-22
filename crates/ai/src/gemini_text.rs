@@ -86,7 +86,8 @@ pub const EFFORT: &str = "medium";
 pub const CAREFUL_EFFORT: &str = "high";
 /// Room for that thinking on top of the answer.
 pub const CAREFUL_MAX_TOKENS: u32 = 32_000;
-/// The least thinking the Gemini 4 models take (`minimal` is not theirs).
+/// The least thinking asked of the main models. The Gemini 4 ones do not
+/// take `minimal`; Helium does, and is asked for the same as they are.
 pub const LOWEST_EFFORT: &str = "low";
 /// The least thinking the quick model takes, near none.
 pub const QUICK_LOWEST_EFFORT: &str = "minimal";

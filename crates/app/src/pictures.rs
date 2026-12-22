@@ -29,7 +29,7 @@ use crate::costs::PlannedCall;
 
 /// Every picture provider's generator, as one: the models of all of them
 /// (the first provider's default first, so the catalog's default is Nano
-/// Banana 2), and each request sent to the provider of its model.
+/// Banana 3), and each request sent to the provider of its model.
 pub struct PictureCatalog {
     generators: Vec<Arc<dyn ImageGenerator>>,
 }
