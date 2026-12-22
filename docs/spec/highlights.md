@@ -74,14 +74,14 @@ The form shows each field with where it came from (*from the link*, *from the fi
 | **On screen**, a short line (*Video: @author*) in a corner clear of the captions, for the first 5 seconds or the whole video | On, 5 seconds |
 | **At the end**, as a card | Off |
 
-It uses the attribution block and the on-screen credit that found media have (#442), with one difference: a highlight whose credit is on screen gets no closing card on TikTok and Kick, where the card is otherwise added because the text cannot carry the credit. Turning every place off makes a video with no credit; Bardo does not object.
+It uses the attribution block and the on-screen credit that found media have (#442), with one difference: a highlight's on-screen credit counts as a place of its own. So wherever the text cannot carry the block (TikTok and Kick always, X when the post is long) a highlight with its credit on screen gets no closing card, and its upload is not refused for a missing one. With the on-screen credit off, the rules of #442 apply. Turning every place off makes a video with no credit; Bardo does not object.
 
 ## Reading a source
 
 One job, with progress, cancel and resume; the estimate is shown first.
 
 1. **Sound out.** The sidecar takes the range's sound as small mono audio, in parts of at most 60 minutes, each cut at a long pause near its mark. Only sound leaves the computer.
-2. **Words (paid).** Each part goes to the speech-to-text provider the user chose, through the existing port, asked for speakers and sounds where the provider has them. An answer is kept before the next part is sent, so a lost answer costs one part. Speakers are numbered per part and may be named and merged by the user.
+2. **Words (paid).** Each part goes to the speech-to-text provider the user chose, through the existing port. Today both adapters ask for bare words and drop everything else; the request gains speakers and sounds as something the caller asks for, so captures and heard narrations send what they send now, and an adapter says whether it can answer them. Without speakers a reading still works; only what is offered per speaker is missing. An answer is kept before the next part is sent, so a lost answer costs one part. Speakers are numbered per part and may be named and merged by the user.
 3. **Shots (free).** Shot changes come from the sidecar's `scene` score.
 
 The reading belongs to the file's fingerprint and range: adding the same file again, or reading a range already read, pays nothing. Extending a range reads only what is new.
@@ -119,6 +119,7 @@ The rough cut of every other video is built from a scene plan and a narration. A
 
 - **Tied picture and sound.** A stretch of the piece on the video track plays its own sound; the voice track follows from the picture and is not edited apart from it. Splitting, trimming, removing or reordering a stretch moves both. So lips never drift, and undo has one thing to undo. Where two stretches meet the sound crosses over a few milliseconds, so a removed pause makes no click.
 - **The voice file.** The piece's sound is kept beside it as one audio file, which the voice track plays. A cleaned, changed or dubbed voice is another file with the same timing that takes its place, so choosing it or going back never touches the cut.
+- **What is not the piece.** An opening or a closing is an item of the picture track with a sound of its own, the narrator's, and its own words for the captions; it moves whole. Imported media placed between two stretches are silent, as everywhere, and the voice waits for them.
 - **Words are the narration's.** Captions, the spoken word highlight, word snapping and ducking read the highlight's words as they read a narration's. A caption's text is corrected as today; a highlight has no script to go out of date.
 - **The spare seconds** let the user lengthen either end in the editor without the source.
 - Music, effects, imported media, transitions and finish work as in any cut. Covering the picture while the voice goes on (a picture over the talk) is not in the first version.
@@ -131,7 +132,7 @@ Applied when made, changed later in the Highlight stage or the editor. A channel
 **Frame**
 
 - **Shape**: 9:16 (default) or 16:9.
-- **Follow who speaks** (default in 9:16): local face detection over the piece picks, shot by shot, the window with the face that is speaking (the one whose mouth moves with the words); when one shot holds a person who moves, the window glides after them. The user picks another face or places the window by hand per shot. With no face it stays centred.
+- **Follow who speaks** (default in 9:16): local face detection over the piece picks, shot by shot, the window with the face that is speaking (the one whose mouth moves with the words); when one shot holds a person who moves, the window glides after them. The user picks another face or places the window by hand per shot. With no face it stays centred. The face tracker of performance capture follows one face and only counts the others, so it learns to follow several, each with its own track, without changing what a take's analysis gives.
 - **Whole picture over a blur of itself**, instead of bars.
 - **Two people stacked**, one above the other; **screen and camera**, for a stream or a lesson.
 - **Closer on strong lines**: a small zoom on the sentences that carry the highlight.
@@ -153,7 +154,7 @@ Applied when made, changed later in the Highlight stage or the editor. A channel
 
 - **Soundtrack**: an imported or generated track (paid when generated) under the voice, with ducking. One track may serve every highlight of a making.
 - **Clean the voice** (paid): keeps the voice and removes music, noise and room.
-- **Change the voice** (paid): the speech in a narrator's voice, keeping its timing; for everyone or for one speaker, whose stretches alone are converted.
+- **Change the voice** (paid): the speech in a narrator's voice, keeping its timing; for everyone or, when the reading has speakers, for one of them, whose stretches alone are converted. Longer speech goes in parts cut at pauses, as a capture's does.
 - **Level**: every highlight leaves at its network's loudness, as every render does.
 
 **The channel's own part**
@@ -218,7 +219,7 @@ Paid calls follow ADR-0030, text jobs on the same source ADR-0036, budgets and p
 | Highlight | source, stretch, title, opening line, strongest sentence, kind, reason, score, state, its video | removed, except as copied into its video |
 | Highlight video | the video, its piece, words, credit, options | stays |
 
-- A **project package** carries highlight videos whole, and the project's sources with their readings and highlights; not the sources' files: opened elsewhere, a source asks to be located. The **settings file** carries saved options and word lists. **Backups** carry the records, as for every video.
+- A **project package** carries highlight videos whole, and the project's sources with their readings and highlights; neither the sources' files nor where they are on this computer (a path names the user's folders): opened elsewhere, a source asks to be located. The **settings file** carries saved options and word lists. **Backups** carry the records, as for every video.
 - **Privacy.** The policy's version rises with the slice that first sends each: a source's sound (to speech to text), its transcript (to the text provider and the decision engine), a pasted link (to the network it names, for the author). What oEmbed answers fills the credit and is not kept apart from it.
 
 ## With the interface styles, the guide and Ask Bardo
