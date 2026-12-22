@@ -1022,6 +1022,16 @@ impl JobQueue {
         self.shared.state().elsewhere.contains(&id)
     }
 
+    /// Jobs a closed Bardo left running with their lease still live: its
+    /// process went before their handlers returned. Empty when storage
+    /// cannot say.
+    pub(crate) fn left_behind(&self) -> HashSet<JobId> {
+        self.shared
+            .repository
+            .left_behind(self.shared.owner, SystemTime::now())
+            .unwrap_or_default()
+    }
+
     /// Whether another of Bardo's windows runs jobs on the same data now
     /// (its presence is live), whichever opened first.
     pub(crate) fn other_window_up(&self) -> bool {

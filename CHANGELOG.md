@@ -22,6 +22,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   without their files. Finding the highlights comes next. The privacy
   policy says what a pasted link sends.
 
+### Backup
+
+- **A restore no longer waits for a job nobody runs** (#294): after Bardo
+  closed in the middle of a job, a restore could be refused for up to 30
+  seconds because of that job, though nothing was running it any more. It
+  now starts at once. The weekly automatic backup no longer holds a
+  restore back either.
+
 ### Projects
 
 - **Faster project export and import** (#702): writing a project's

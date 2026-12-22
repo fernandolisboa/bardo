@@ -17,9 +17,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   de novo com Localizar… quando ele muda de lugar. Cole o link do
   original, e o autor e o título vêm do YouTube, TikTok, X ou Vimeo; as
   marcações do próprio arquivo preenchem o que o link não traz, e o que
-  você digita nunca é substituído. Um pacote de projeto leva as origens
-  com os créditos e sem os arquivos. Encontrar os cortes vem a seguir. A
+  você digita nunca é substituído. Um pacote de projeto leva os vídeos
+  de origem com os créditos e sem os arquivos. Encontrar os cortes vem a seguir. A
   política de privacidade diz o que um link colado envia.
+
+### Backup
+
+- **A restauração não espera mais por uma tarefa parada** (#294): depois
+  de o Bardo fechar no meio de uma tarefa, a restauração podia ser
+  recusada por até 30 segundos por causa dela, embora nada mais a
+  executasse. Agora ela começa na hora. O backup automático semanal também
+  não segura mais uma restauração.
 
 ### Projetos
 
