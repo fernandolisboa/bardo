@@ -1,0 +1,94 @@
+# Clips (#291 cancel, #297 reuse, #494 extend): the checks of its slices.
+# Guarded by `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q291"
+title = "Cancelling a clip at its provider"
+issues = [291]
+built = true
+calls = ["A clip request cancelled: Higgsfield, BytePlus ModelArk"]
+
+[[check]]
+id = "Q291.01"
+text = "Two clips are sent and waiting at a provider that cancels (Higgsfield): **Cancel** on the job asks first and says 2 were sent, that the ones not started cost nothing and that any started are billed; **Cancel the job** ends it, both requests are cancelled once each at the provider, and Costs shows nothing for them."
+place = "Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q291.02"
+text = "One of the two is already being made when the job is cancelled: only its cost stays in Costs; **Retry** sends the other scene anew and asks about this one, which arrives without a second request."
+place = "Jobs, Clips, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q291.03"
+text = "With clips at Kling, Google or the Higgsfield plan the question says the provider cannot cancel them; no cancel is sent and both costs stay. With Higgsfield and Kling in one job it says how many cannot be cancelled."
+place = "Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q291.04"
+text = "**Keep it going** closes the question and the job goes on. A question left open follows the job: it goes away by itself once the last clip has arrived."
+place = "Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q291.05"
+text = "The provider is down when the job is cancelled: the job ends cancelled, both costs stay, and **Retry** picks both requests up without sending them again."
+place = "Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q291.06"
+text = "Bardo is closed with clips out: nothing is cancelled, and after reopening they arrive with one request and one cost each. A job cancelled while it waits to retry cancels its requests too."
+place = "Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q291.07"
+text = "**Stop waiting** on a performed take still in the queue cancels it at the provider: no **Check again** shows and the take can be made anew. One already being made keeps **Check again**, which picks up the same request. A bridge's job behaves as a clip's."
+place = "Capture, Edit, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q291.08"
+text = "The question in Bancada, Palco and Caderno, in a light, a dark and a terminal theme, in both languages: at 640 × 600 the panel scrolls so that its two buttons show at once, with no text cut."
+place = "Jobs"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q291.09"
+text = "A real clip on Higgsfield's API cancelled within seconds of being sent: when it was still queued Higgsfield accepts the cancel, Costs has no line for it and it goes into the table of what should not be billed; when it had started, its cost stays and Retry brings it."
+place = "Jobs, Costs"
+route = "capture"
+ticket = 540
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q291.10"
+text = "A real Seedance clip on BytePlus ModelArk cancelled within seconds: the console lists the task as cancelled when it was queued, with no charge; a task already running is still listed, and Retry brings its clip."
+place = "Jobs, Costs"
+route = "real-account"
+ticket = 539
+evidence = ["screen"]
+
+[[capture]]
+account = "higgsfield"
+what = "A 3 s clip cancelled right after it is sent; billed only if it had started"
+estimate_usd = [0.1, 0.6]

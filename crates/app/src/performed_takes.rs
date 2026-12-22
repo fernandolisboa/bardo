@@ -42,12 +42,12 @@ use bardo_domain::{
     MAX_TAKE_PROMPT, MIN_TAKE_CAP, MediaAsset, MediaAssetId, MediaAssetRepository, MediaKind,
     Metered, Money, Outbound, PerformedClip, PersonaId, PersonaLook, PersonaRepository,
     PictureSize, Preflight, PreflightOverride, ProfileId, ProjectFiles, Provider, ProviderFailure,
-    ProviderFailureKind, RepositoryError, SecretStore, StagedFile, StagedUpload, StagingRepository,
-    TakeGenerator, TakeInput, TakeMode, TakeModel, TakePrompt, TakePromptError, TakeRequest,
-    TakeResult, TakeSpend, TakeStatus, TakeStep, TakeStretch, TemplateKind, TemplateUsed,
-    TemplateValues, TemplateVariable, TemplateVersionId, TextEffort, TextFormat, TextGenerator,
-    TextImage, TextRequest, ThemeRepository, VideoProject, VideoProjectId, preflight,
-    take_model_of, take_prompt_text,
+    ProviderFailureKind, RepositoryError, RequestCancel, SecretStore, StagedFile, StagedUpload,
+    StagingRepository, TakeGenerator, TakeInput, TakeMode, TakeModel, TakePrompt, TakePromptError,
+    TakeRequest, TakeResult, TakeSpend, TakeStatus, TakeStep, TakeStretch, TemplateKind,
+    TemplateUsed, TemplateValues, TemplateVariable, TemplateVersionId, TextEffort, TextFormat,
+    TextGenerator, TextImage, TextRequest, ThemeRepository, VideoProject, VideoProjectId,
+    preflight, take_model_of, take_prompt_text,
 };
 use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
@@ -1029,6 +1029,14 @@ impl PerformedTakeHandler {
 }
 
 impl JobHandler for PerformedTakeHandler {
+    /// A take cancelled while it waited (for a retry, say) still asks the
+    /// provider to cancel what it sent (#291).
+    fn undoes_on_cancel(&self, external_handle: Option<&str>) -> bool {
+        external_handle
+            .and_then(|saved| serde_json::from_str::<TakeState>(saved).ok())
+            .is_some_and(|state| state.request.is_some())
+    }
+
     fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
         let payload: TakePayload = parse(payload)?;
         let project: VideoProjectId = id(&payload.project)?;
@@ -1124,6 +1132,7 @@ impl JobHandler for PerformedTakeHandler {
         // Files given up earlier go first, and what this run gave up after.
         run.sweep();
         let made = run.run(cx);
+        run.cancel_request(cx);
         run.sweep();
         made
     }
@@ -1178,6 +1187,29 @@ impl TakeRun<'_> {
                 return Ok(());
             }
             polls += 1;
+        }
+    }
+
+    /// Asks the provider to cancel the take's request, once the user
+    /// stopped the job (#291). Confirmed, the request is forgotten and what
+    /// was staged for it given up: nothing is billed or left to check, and
+    /// the take can be made anew. Otherwise it stays pending, as before:
+    /// checking again picks it up.
+    fn cancel_request(&mut self, cx: &mut JobContext) {
+        let Some(request) = self.state.request.clone() else {
+            return;
+        };
+        if self.state.recorded || !self.generator.cancels_requests() || !cx.stays_cancelled() {
+            return;
+        }
+        match self.generator.cancel(&self.key, &ClipHandle(request)) {
+            Ok(RequestCancel::Cancelled) => {
+                if let Err(failure) = self.restart(cx) {
+                    tracing::warn!("could not note a cancelled take: {}", failure.detail);
+                }
+            }
+            Ok(RequestCancel::Kept) => tracing::info!("the provider still makes this take"),
+            Err(failure) => tracing::warn!("could not cancel a take: {}", failure.detail),
         }
     }
 
@@ -3692,6 +3724,57 @@ mod tests {
         assert_eq!(submissions.len(), 2);
         assert!(submissions[0].ends_with("-1"));
         assert!(submissions[1].ends_with("-2"));
+    }
+
+    /// Final take of scene 0 sent, its job stopped by the user while the
+    /// provider answers a cancel with `answer` (#291).
+    fn stopped_with(answer: bardo_domain::RequestCancel) -> (Setup, VideoProjectId, JobId) {
+        let (s, project, _) = ready();
+        with_look(&s);
+        s.app.approve_control_video(project, 0).unwrap();
+        prompt_written(&s, project, 0, "The host speaks.");
+        test_passed(&s, project, 0);
+        s.h.takes.hold(true);
+        *s.h.takes.cancel.lock().unwrap() = Some(answer);
+        let id = s
+            .app
+            .make_performed_take(project, 0, TakeStep::Final, BudgetConsent::Ask)
+            .unwrap();
+        crate::testing::arriving::wait_until("the take was asked about", || {
+            !s.h.takes.polls.lock().unwrap().is_empty()
+        });
+        s.app.cancel_job(id).unwrap();
+        crate::testing::arriving::wait_until("the cancelled run returned", || {
+            !s.app.job_runs_here(id)
+        });
+        assert_eq!(*s.h.takes.cancel_asks.lock().unwrap(), ["take-0"]);
+        assert_eq!(wait_done(&s.app, id).state(), JobState::Cancelled);
+        (s, project, id)
+    }
+
+    #[test]
+    fn a_take_cancelled_at_the_provider_can_be_made_anew() {
+        let (s, project, _) = stopped_with(bardo_domain::RequestCancel::Cancelled);
+        assert!(!view(&s, project, 0).pending, "nothing to check again");
+
+        s.h.takes.hold(false);
+        let again = s
+            .app
+            .make_performed_take(project, 0, TakeStep::Final, BudgetConsent::Ask)
+            .unwrap();
+        assert_eq!(wait_done(&s.app, again).state(), JobState::Done);
+        assert_eq!(s.h.takes.requests.lock().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_take_too_late_to_cancel_is_still_there_to_check() {
+        let (s, project, id) = stopped_with(bardo_domain::RequestCancel::Kept);
+        assert!(view(&s, project, 0).pending);
+
+        s.h.takes.hold(false);
+        s.app.check_take_again(project, 0).unwrap();
+        assert_eq!(wait_done(&s.app, id).state(), JobState::Done);
+        assert_eq!(s.h.takes.requests.lock().unwrap().len(), 1, "paid once");
     }
 
     #[test]

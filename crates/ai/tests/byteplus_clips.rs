@@ -13,8 +13,8 @@ use bardo_ai::http::{Method, TransportError};
 use bardo_domain::{
     ApiKey, AspectRatio, BytePlusCredentials, ClipDurations, ClipFinalRequest, ClipGenerator,
     ClipHandle, ClipImage, ClipReference, ClipReferenceJob, ClipReferenceLimits, ClipRequest,
-    ClipStatus, DraftFinal, ImageFormat, LastFrame, Provider, ProviderFailureKind, StagedImage,
-    StagedVideo,
+    ClipStatus, DraftFinal, ImageFormat, LastFrame, Provider, ProviderFailureKind, RequestCancel,
+    StagedImage, StagedVideo,
 };
 use base64::Engine as _;
 use common::{Scripted, fixture, recording_sleeper};
@@ -522,5 +522,95 @@ fn a_picture_past_modelarks_size_is_never_sent() {
     big.references[0].picture = Some(picture(&vec![1u8; 30_000_000], ImageFormat::Jpeg));
     let refused = adapter.submit(&key(), &big, "41-2-1").unwrap_err();
     assert_eq!(refused.kind, ProviderFailureKind::NotAllowed);
+    assert!(adapter.transport().sent().is_empty());
+}
+
+/// The methods sent while cancelling the task with `answers`, and what
+/// came of it.
+fn cancelled(answers: &[&str]) -> (Vec<Method>, RequestCancel) {
+    let adapter = clips(answers);
+    let answer = adapter.cancel(&key(), &ClipHandle(TASK.into())).unwrap();
+    let sent = adapter.transport().sent();
+    assert!(
+        sent.iter()
+            .all(|sent| sent.url == format!("{API_URL}/contents/generations/tasks/{TASK}"))
+    );
+    (sent.iter().map(|sent| sent.method).collect(), answer)
+}
+
+#[test]
+fn a_queued_task_is_cancelled_and_its_status_confirms_it() {
+    assert!(clips(&[]).cancels_requests());
+    assert_eq!(
+        cancelled(&["status-queued", "cancel-accepted", "status-cancelled"]),
+        (
+            vec![Method::Get, Method::Delete, Method::Get],
+            RequestCancel::Cancelled
+        )
+    );
+    // It started between the look and the cancel.
+    assert_eq!(
+        cancelled(&["status-queued", "cancel-started", "status-running"]).1,
+        RequestCancel::Kept
+    );
+}
+
+#[test]
+fn a_task_that_is_not_queued_is_never_deleted() {
+    // Deleting a finished task deletes its record and the video paid for.
+    for status in [
+        "status-running",
+        "status-succeeded",
+        "status-expired",
+        "status-unknown",
+    ] {
+        assert_eq!(
+            cancelled(&[status]),
+            (vec![Method::Get], RequestCancel::Kept),
+            "{status}"
+        );
+    }
+    assert_eq!(
+        cancelled(&["status-cancelled"]),
+        (vec![Method::Get], RequestCancel::Cancelled)
+    );
+}
+
+#[test]
+fn a_cancel_without_an_answer_is_sent_once_and_the_status_decides() {
+    let adapter = adapter_with(Scripted::with_answers(vec![
+        Ok(fixture("byteplus-clips", "status-queued")),
+        Err(TransportError::unanswered("timeout: global")),
+        Ok(fixture("byteplus-clips", "status-cancelled")),
+    ]));
+    let answer = adapter.cancel(&key(), &ClipHandle(TASK.into())).unwrap();
+    assert_eq!(answer, RequestCancel::Cancelled);
+    let deletes = adapter
+        .transport()
+        .sent()
+        .iter()
+        .filter(|sent| sent.method == Method::Delete)
+        .count();
+    assert_eq!(deletes, 1);
+}
+
+#[test]
+fn an_outage_leaves_a_cancel_undecided() {
+    let adapter = adapter_with(Scripted::offline());
+    assert_eq!(
+        adapter
+            .cancel(&key(), &ClipHandle(TASK.into()))
+            .unwrap_err()
+            .kind,
+        ProviderFailureKind::Unreachable
+    );
+    // Not a task id: nothing is sent.
+    let adapter = clips(&[]);
+    assert_eq!(
+        adapter
+            .cancel(&key(), &ClipHandle("../../etc".into()))
+            .unwrap(),
+        RequestCancel::Kept
+    );
     assert!(adapter.transport().sent().is_empty());
 }

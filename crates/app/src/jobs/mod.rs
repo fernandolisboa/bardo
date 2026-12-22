@@ -1075,6 +1075,71 @@ mod tests {
         assert_eq!(stored(&db, owner, id).state(), JobState::Cancelled);
     }
 
+    /// A handler with something to undo outside Bardo once cancelled
+    /// (#291). Its first run waits for `go`, and learns of a cancel only
+    /// when `listens`, any later one unless `deaf`; `heard` notes what each run learned.
+    #[derive(Default)]
+    struct Undoing {
+        listens: bool,
+        deaf: bool,
+        started: AtomicBool,
+        go: AtomicBool,
+        heard: Mutex<Vec<bool>>,
+    }
+
+    impl JobHandler for Undoing {
+        fn undoes_on_cancel(&self, _external_handle: Option<&str>) -> bool {
+            true
+        }
+
+        fn run(&self, _payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
+            let first = !self.started.swap(true, Ordering::SeqCst);
+            while first && !self.go.load(Ordering::SeqCst) {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            let heard = (if first { self.listens } else { !self.deaf }) && cx.cancelled();
+            self.heard.lock().unwrap().push(heard);
+            Err(JobFailure::unexpected("ended"))
+        }
+    }
+
+    /// What each run of a job cancelled during its first one learned.
+    fn heard_when_cancelled(listens: bool, deaf: bool) -> Vec<bool> {
+        let (db, owner) = memory_db();
+        let handler = Arc::new(Undoing {
+            listens,
+            deaf,
+            ..Undoing::default()
+        });
+        let mut handlers: HashMap<JobKind, Arc<dyn JobHandler>> = HashMap::new();
+        handlers.insert(JobKind::Countdown, Arc::clone(&handler) as _);
+        let q = queue(&db, owner, handlers, settings());
+        let id = enqueue(&q, owner);
+        wait_for(|| q.jobs(), id, |_| handler.started.load(Ordering::SeqCst));
+        q.cancel(id).unwrap();
+        handler.go.store(true, Ordering::SeqCst);
+        wait_for(
+            || q.jobs(),
+            id,
+            |_| !handler.heard.lock().unwrap().is_empty() && !q.runs_here(id),
+        );
+        let job = q.jobs().into_iter().find(|job| job.id() == id).unwrap();
+        assert_eq!(job.state(), JobState::Cancelled);
+        handler.heard.lock().unwrap().clone()
+    }
+
+    #[test]
+    fn a_run_that_learns_of_its_cancel_is_the_only_one() {
+        assert_eq!(heard_when_cancelled(true, false), [true]);
+    }
+
+    #[test]
+    fn a_job_cancelled_as_its_run_ends_runs_once_more_to_undo_what_it_sent() {
+        assert_eq!(heard_when_cancelled(false, false), [false, true]);
+        // Once, also when that run fails before it looks.
+        assert_eq!(heard_when_cancelled(false, true), [false, false]);
+    }
+
     #[test]
     fn a_handler_can_tell_a_cancel_from_the_app_closing() {
         // A cancelled job runs again only when the user asks, and a paid

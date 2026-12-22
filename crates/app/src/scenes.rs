@@ -4144,6 +4144,8 @@ pub(crate) mod tests {
         /// How long a closing app waits for its handlers
         /// (`JobSettings::closing_wait`); the default when `None`.
         pub(crate) closing_wait: Option<Duration>,
+        /// How long a job waits before its retry; a moment when `None`.
+        pub(crate) retry_delay: Option<Duration>,
         /// Plans signed in to instead of a key (ADR-0028).
         pub(crate) plans: Vec<Arc<dyn bardo_domain::PlanSignIn>>,
         pub(crate) secrets: Arc<MemorySecretStore>,
@@ -4212,6 +4214,7 @@ pub(crate) mod tests {
                 clips: Arc::default(),
                 more_clips: Vec::new(),
                 closing_wait: None,
+                retry_delay: None,
                 plans: Vec::new(),
                 secrets: Arc::default(),
                 stats: Arc::default(),
@@ -4326,11 +4329,17 @@ pub(crate) mod tests {
                 world_files: Arc::clone(&self.world_files) as _,
                 ..repositories
             };
+            let mut retry = Self::job_settings().retry;
+            if let Some(delay) = self.retry_delay {
+                retry.first_delay = delay;
+                retry.max_delay = delay;
+            }
             let mut app = Bardo::start_with(
                 repositories,
                 self.providers(),
                 Some("en-US"),
                 JobSettings {
+                    retry,
                     closing_wait: self
                         .closing_wait
                         .unwrap_or(JobSettings::default().closing_wait),

@@ -566,6 +566,9 @@ impl<T: Transport> KlingClips<T> {
     }
 }
 
+/// Requests are not cancelled at Kling (`cancels_requests` stays false):
+/// its API reference documents creating and querying tasks, and no cancel
+/// (read on 2026-12-22).
 impl<T: Transport> ClipGenerator for KlingClips<T> {
     fn provider(&self) -> Provider {
         Provider::Kling

@@ -1035,6 +1035,9 @@ impl<T: Transport> PlanSignIn for HiggsfieldPlan<T> {
     }
 }
 
+/// Requests are not cancelled on the plan (`cancels_requests` stays
+/// false): the server's tools cancel ad runs and rented GPU jobs, not a
+/// video generation (its tool list, read on 2026-12-22).
 impl<T: Transport> ClipGenerator for HiggsfieldPlan<T> {
     fn provider(&self) -> Provider {
         Provider::HiggsfieldPlan

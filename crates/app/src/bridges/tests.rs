@@ -353,6 +353,29 @@ fn a_bridge_whose_cut_changes_while_it_is_made_is_discarded_by_cancelling_its_jo
 }
 
 #[test]
+fn cancelling_a_bridge_cancels_its_request_and_it_costs_nothing() {
+    let h = Harness::new();
+    let app = h.start();
+    let (_, mut editor) = opened(&h, &app);
+    h.clips.cancel_unless(&[]);
+    h.clips.hold(true);
+    app.make_bridge(&mut editor, ask(1, 3, ""), BudgetConsent::Ask)
+        .unwrap();
+    let job = editor.view().bridges[0].job;
+    crate::testing::arriving::wait_until("the bridge was asked about", || {
+        !h.clips.polls.lock().unwrap().is_empty()
+    });
+    let sent = app.clips_sent(job).unwrap();
+    assert_eq!((sent.sent, sent.cancellable), (1, 1));
+    assert_eq!(bridge_costs(&h, &app).len(), 1);
+
+    app.cancel_job(job).unwrap();
+    crate::testing::arriving::wait_until("the cancelled run returned", || !app.job_runs_here(job));
+    assert_eq!(h.clips.cancel_asks(), ["req-0"]);
+    assert!(bridge_costs(&h, &app).is_empty());
+}
+
+#[test]
 fn a_bridge_over_another_bridges_stretch_is_refused() {
     let h = Harness::new();
     let app = h.start();
