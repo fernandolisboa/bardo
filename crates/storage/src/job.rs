@@ -89,6 +89,37 @@ impl JobRow {
     }
 }
 
+impl Database {
+    /// The owner's jobs another runner's live lease holds at `now`, that
+    /// meet `also` (SQL on `job`).
+    fn held_by_others(
+        &self,
+        owner: ProfileId,
+        now: SystemTime,
+        also: &str,
+    ) -> Result<HashSet<JobId>, RepositoryError> {
+        let ids = self
+            .conn()
+            .prepare(&format!(
+                "SELECT id FROM job
+                 WHERE profile_id = ?1 AND leased_by IS NOT NULL AND leased_by <> ?2
+                   AND leased_until > ?3 {also}"
+            ))
+            .and_then(|mut statement| {
+                statement
+                    .query_map(
+                        params![owner.to_string(), self.runner(), to_unix_millis(now)],
+                        |row| row.get::<_, String>(0),
+                    )?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .map_err(boxed)?;
+        ids.iter()
+            .map(|id| Ok(JobId::from(Uuid::parse_str(id).map_err(boxed)?)))
+            .collect()
+    }
+}
+
 impl JobRepository for Database {
     fn list(&self, owner: ProfileId) -> Result<Vec<Job>, RepositoryError> {
         let rows = self
@@ -246,25 +277,21 @@ impl JobRepository for Database {
         owner: ProfileId,
         now: SystemTime,
     ) -> Result<HashSet<JobId>, RepositoryError> {
-        let ids = self
-            .conn()
-            .prepare(
-                "SELECT id FROM job
-                 WHERE profile_id = ?1 AND leased_by IS NOT NULL AND leased_by <> ?2
-                   AND leased_until > ?3",
-            )
-            .and_then(|mut statement| {
-                statement
-                    .query_map(
-                        params![owner.to_string(), self.runner(), to_unix_millis(now)],
-                        |row| row.get::<_, String>(0),
-                    )?
-                    .collect::<rusqlite::Result<Vec<_>>>()
-            })
-            .map_err(boxed)?;
-        ids.iter()
-            .map(|id| Ok(JobId::from(Uuid::parse_str(id).map_err(boxed)?)))
-            .collect()
+        self.held_by_others(owner, now, "")
+    }
+
+    fn left_behind(
+        &self,
+        owner: ProfileId,
+        now: SystemTime,
+    ) -> Result<HashSet<JobId>, RepositoryError> {
+        // A runner has its row from its start until it leaves; one that
+        // died without leaving keeps it, and is not known to be gone.
+        self.held_by_others(
+            owner,
+            now,
+            "AND NOT EXISTS (SELECT 1 FROM job_runner WHERE id = job.leased_by)",
+        )
     }
 
     fn heartbeat(
@@ -519,6 +546,26 @@ mod tests {
         assert!(agent.lease(id, at(32_000), at(62_000)).unwrap());
         assert_eq!(app.renew(&[id], at(70_000)).unwrap(), [id], "lost");
         assert!(agent.renew(&[id], at(70_000)).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_held_job_is_left_behind_once_its_runner_leaves() {
+        let (app, owner) = database_with_profile();
+        let closing = app.other_runner();
+        let saved = job(owner);
+        JobRepository::save(&app, &saved).unwrap();
+        let id = saved.id();
+        closing.heartbeat(RunnerRole::App, at(0), at(0)).unwrap();
+        assert!(closing.lease(id, at(0), at(30_000)).unwrap());
+        assert!(app.left_behind(owner, at(1_000)).unwrap().is_empty(), "up");
+
+        closing.leave().unwrap();
+        assert_eq!(app.left_behind(owner, at(1_000)).unwrap(), [id].into());
+        assert_eq!(app.held_elsewhere(owner, at(1_000)).unwrap(), [id].into());
+        assert!(
+            app.left_behind(owner, at(30_000)).unwrap().is_empty(),
+            "run out"
+        );
     }
 
     #[test]

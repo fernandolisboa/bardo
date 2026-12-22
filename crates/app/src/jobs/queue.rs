@@ -1065,6 +1065,16 @@ impl JobQueue {
         self.shared.state().elsewhere.contains(&id)
     }
 
+    /// Jobs a closed Bardo left running with their lease still live: its
+    /// process went before their handlers returned. Empty when storage
+    /// cannot say.
+    pub(crate) fn left_behind(&self) -> HashSet<JobId> {
+        self.shared
+            .repository
+            .left_behind(self.shared.owner, SystemTime::now())
+            .unwrap_or_default()
+    }
+
     /// Whether another of Bardo's windows runs jobs on the same data now
     /// (its presence is live), whichever opened first.
     pub(crate) fn other_window_up(&self) -> bool {
@@ -1354,8 +1364,8 @@ fn start_due(shared: &Arc<Shared>, state: &mut MutexGuard<'_, State>, now: Syste
 }
 
 /// Runs the handler of a job just cancelled while no run of it was going
-/// (or one that ended without learning of it), when it has something to undo outside Bardo
-/// (`JobHandler::undoes_on_cancel`). It goes at once, whatever the limit of
+/// (or one that ended without learning of it), when it has something to
+/// undo outside Bardo (`JobHandler::undoes_on_cancel`). It goes at once, whatever the limit of
 /// running jobs: what it undoes is about to start. The run is a cancelled
 /// one from its first moment, so the job stays as it is but for what the
 /// handler saves. Best effort: a job that cannot be leased is left alone.

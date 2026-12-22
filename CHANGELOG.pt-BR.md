@@ -20,6 +20,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   cobrado. As pontes funcionam do mesmo jeito, e **Parar de esperar**
   numa tomada também.
 
+### Backup
+
+- **A restauração não espera mais por uma tarefa parada** (#294): depois
+  de o Bardo fechar no meio de uma tarefa, a restauração podia ser
+  recusada por até 30 segundos por causa dela, embora nada mais a
+  executasse. Agora ela começa na hora. O backup automático semanal também
+  não segura mais uma restauração.
+
 ### Projetos
 
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
