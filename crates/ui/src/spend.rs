@@ -192,8 +192,7 @@ pub(crate) fn budget_question(
         .children(unknown)
         .child(div().text_body().child(tr(bardo, Text::BudgetQuestion)))
         .child(
-            h_flex()
-                .gap_2()
+            kit::buttons()
                 .child(
                     kit::button(
                         ElementId::Name(format!("{id}-confirm").into()),
