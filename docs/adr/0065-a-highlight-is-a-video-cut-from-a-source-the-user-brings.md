@@ -34,6 +34,7 @@ Channels that post the best moments of long videos need the opposite of what Bar
 
 - Bardo can now publish other people's videos with nothing on record about the right to do so. A strike, a claim or lost monetization falls on the user's channel; the guide says so once, plainly.
 - Users will ask why a link is not enough. The form answers beside the field: the link is for the credit; choose the file.
+- YouTube's policies also say an API client must not *encourage or require others* to download its videos. A form that takes a YouTube link and then asks for the file comes closer to that line than anything Bardo does today. The link stays optional, the field says it is for the credit, the file is asked for as *a video file on your computer*, and the guide names the ways that are the author's to offer (their own download in YouTube Studio, the original file). If YouTube objects, the link field is what goes, not the feature.
 - YouTube's policies do not mention oEmbed. Read strictly, an author's name from it could fall under the 30-day rule of ADR-0012; Bardo keeps it only as the text of the user's credit, as if typed.
 - oEmbed is a public service with no promise to apps; if a network closes it, credits fall back to the file's tags, the transcript or typing.
 - An author guessed from the transcript can be wrong and reach a post when the user does not look. It is marked as a guess in the source, in the results and in the posting review.
