@@ -125,6 +125,9 @@ pub struct ReadingPlan {
 pub struct ReadingStatus {
     pub range: SourceRange,
     pub state: SourceReadingState,
+    /// What of the file is read: a transcript shown is out of date once
+    /// this moves.
+    pub read: ReadStretches,
     /// The file's reading at work, or the last one while it is failed or
     /// was stopped and something is still missing.
     pub job: Option<Job>,
@@ -193,6 +196,13 @@ impl SourceTranscript {
             .iter()
             .find(|person| person.number == number)
             .and_then(|person| person.name.as_deref())
+    }
+
+    /// The people heard, whoever speaks the longest first.
+    pub fn by_talk(&self) -> Vec<&Person> {
+        let mut people: Vec<&Person> = self.people.iter().collect();
+        people.sort_by_key(|person| std::cmp::Reverse(person.talk));
+        people
     }
 }
 
@@ -670,6 +680,7 @@ impl Bardo {
             return Ok(ReadingStatus {
                 range,
                 state: SourceReadingState::Reading(job.progress()),
+                read,
                 job: latest,
                 plan: None,
             });
@@ -678,6 +689,7 @@ impl Bardo {
             return Ok(ReadingStatus {
                 range,
                 state: state.into(),
+                read,
                 job: None,
                 plan: None,
             });
@@ -691,6 +703,7 @@ impl Bardo {
         Ok(ReadingStatus {
             range,
             state: state.into(),
+            read,
             job: latest,
             plan: Some(ReadingPlan {
                 estimate: self

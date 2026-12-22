@@ -93,6 +93,18 @@ impl PlaceAnchor {
 /// control no tour step lights; the screen tags it with `kit::anchor`.
 const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     (
+        GuidePlace::Screen(Destination::Highlights),
+        Control::SourceRead,
+    ),
+    (
+        GuidePlace::Screen(Destination::Highlights),
+        Control::SourcePeople,
+    ),
+    (
+        GuidePlace::Screen(Destination::Highlights),
+        Control::SourceSearch,
+    ),
+    (
         GuidePlace::Screen(Destination::Products),
         Control::NewProduct,
     ),
@@ -461,7 +473,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 253] = [
+    pub const ALL: [Control; 257] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -570,6 +582,10 @@ impl Control {
         Control::SourceLink,
         Control::SourceCredit,
         Control::SourceActions,
+        Control::SourceTabs,
+        Control::SourceRead,
+        Control::SourcePeople,
+        Control::SourceSearch,
         Control::ProductBrief,
         Control::ProductFacts,
         Control::ProductOwnership,
@@ -830,6 +846,10 @@ impl Control {
             Control::SourceLink => "source-link",
             Control::SourceCredit => "source-credit",
             Control::SourceActions => "source-actions",
+            Control::SourceTabs => "source-tabs",
+            Control::SourceRead => "source-read",
+            Control::SourcePeople => "source-people",
+            Control::SourceSearch => "source-search",
             Control::ProductBrief => "product-brief",
             Control::ProductFacts => "product-facts",
             Control::ProductOwnership => "product-ownership",

@@ -582,6 +582,9 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
             let pinned = inspector
                 .as_mut()
                 .and_then(|inspector| inspector.pinned.take());
+            let fill = inspector
+                .as_mut()
+                .and_then(|inspector| inspector.fill.take());
             h_flex()
                 .flex_1()
                 .min_h_0()
@@ -597,13 +600,16 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                                 .id("screen-record")
                                 .flex_1()
                                 .min_h_0()
-                                .overflow_y_scroll()
+                                .when(fill.is_none(), |record| record.overflow_y_scroll())
                                 .when_some(scroll, |record, scroll| record.track_scroll(&scroll))
                                 .child(
                                     v_flex()
                                         .max_w(kit::scaled(fit.measure()))
                                         .p_6()
                                         .gap_4()
+                                        .when(fill.is_some(), |record| {
+                                            record.w_full().flex_1().min_h_0().pb_0()
+                                        })
                                         .children(lead)
                                         .children(noticed(notices, true))
                                         .children(
@@ -612,7 +618,10 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                                             }),
                                         )
                                         .children(content)
-                                        .children(aside_under),
+                                        .children(aside_under)
+                                        .children(
+                                            fill.map(|fill| div().flex_1().min_h_0().child(fill)),
+                                        ),
                                 ),
                         )
                         .children(pinned.map(|pinned| {

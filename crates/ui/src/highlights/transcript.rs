@@ -1,0 +1,1296 @@
+//! The *Transcript* tab of a source video (#706): what reading it takes,
+//! its progress, who speaks, and the words, searched and played from. A
+//! transcript may run for hours, so its passages are drawn as they are
+//! scrolled to; the source's player stays at the foot.
+
+use std::collections::HashMap;
+use std::ops::Range;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use bardo_app::bardo_domain::{JobState, Person, Piece, ReadStretches, SourceRange, SourceVideoId};
+use bardo_app::{
+    Bardo, BudgetConsent, Control, ControlPlayer, ReadingError, ReadingPlan, ReadingStatus,
+    SourceReadingState, SourceTranscript, SpendEstimate, Text, TourAnchor,
+};
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, IconName, StyledExt as _, h_flex, v_flex,
+};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Context, Entity, HighlightStyle, ImageSource, InteractiveText,
+    ListAlignment, ListOffset, ListState, ObjectFit, RenderImage, SharedString, StyledText,
+    Subscription, UnderlineStyle, Window, div, img, list,
+};
+
+use super::HighlightsScreen;
+use crate::kit::TextRoles as _;
+use crate::kit::{self, Tone};
+use crate::parts::{Inspector, More, MoreItem};
+use crate::shell::tr;
+use crate::spend::{budget_question, estimate_note};
+use crate::{guide, kit::Tabs};
+
+/// How many people are listed before the rest wait behind a link.
+const PEOPLE_SHOWN: usize = 4;
+/// What stands in the words where the shot changes.
+const SHOT_MARK: &str = "│";
+/// How far past the screen passages are drawn, in pixels.
+const OVERDRAW: f32 = 400.;
+/// The player's picture, at its two sizes: how high, and the most it is
+/// wide.
+const SMALL: (f32, f32) = (72., 128.);
+const LARGE: (f32, f32) = (240., 427.);
+
+/// The source's two tabs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(super) enum SourceTab {
+    #[default]
+    Details,
+    Transcript,
+}
+
+impl SourceTab {
+    /// The tab a control is on; `None` for one both show.
+    pub(super) fn holding(control: Control) -> Option<Self> {
+        match control {
+            Control::SourceFile
+            | Control::SourceLink
+            | Control::SourceCredit
+            | Control::SourceActions => Some(Self::Details),
+            Control::SourceRead | Control::SourcePeople | Control::SourceSearch => {
+                Some(Self::Transcript)
+            }
+            _ => None,
+        }
+    }
+}
+
+struct Player {
+    player: ControlPlayer,
+    frame: Option<Arc<RenderImage>>,
+}
+
+/// A person's name field.
+struct NameField {
+    input: Entity<InputState>,
+    _typed: Subscription,
+}
+
+pub(super) struct Transcript {
+    source: Option<SourceVideoId>,
+    status: Option<ReadingStatus>,
+    /// What the text below was read at.
+    seen: Option<(SourceRange, ReadStretches)>,
+    text: Rc<SourceTranscript>,
+    /// The head, then a passage per item.
+    list: ListState,
+    search: Entity<InputState>,
+    /// Where what is searched for is said, as ranges of words.
+    hits: Vec<Range<usize>>,
+    /// The one shown.
+    hit: usize,
+    names: HashMap<u32, NameField>,
+    all_people: bool,
+    ask: Option<SpendEstimate>,
+    problem: Option<Text>,
+    player: Option<Player>,
+    large: bool,
+    /// The word last heard while playing.
+    heard: Option<usize>,
+    revision: u64,
+    _searched: Subscription,
+}
+
+impl Transcript {
+    pub(super) fn new(window: &mut Window, cx: &mut Context<HighlightsScreen>) -> Self {
+        let search = cx.new(|cx| InputState::new(window, cx));
+        let searched = cx.subscribe_in(&search, window, |this, _, event, _, cx| match event {
+            InputEvent::Change => this.search_changed(cx),
+            InputEvent::PressEnter { secondary, .. } => {
+                this.step_hit(if *secondary { -1 } else { 1 }, cx)
+            }
+            _ => {}
+        });
+        Self {
+            source: None,
+            status: None,
+            seen: None,
+            text: Rc::default(),
+            list: ListState::new(1, ListAlignment::Top, kit::fixed(OVERDRAW)),
+            search,
+            hits: Vec::new(),
+            hit: 0,
+            names: HashMap::new(),
+            all_people: false,
+            ask: None,
+            problem: None,
+            player: None,
+            large: false,
+            heard: None,
+            revision: 0,
+            _searched: searched,
+        }
+    }
+
+    /// The search field's placeholder follows the interface language.
+    pub(super) fn relabel(&self, placeholder: SharedString, window: &mut Window, cx: &mut App) {
+        self.search.update(cx, |search, cx| {
+            search.set_placeholder(placeholder, window, cx)
+        });
+    }
+
+    /// Whether a word is on screen to show.
+    fn has_text(&self) -> bool {
+        !self.text.text.passages.is_empty()
+    }
+}
+
+/// A passage as one run of text, and where each of its pieces is in it.
+fn passage_line(text: &SourceTranscript, passage: usize) -> (String, Vec<(Range<usize>, Piece)>) {
+    let mut line = String::new();
+    let mut pieces = Vec::new();
+    for piece in &text.text.passages[passage].pieces {
+        if !line.is_empty() {
+            line.push(' ');
+        }
+        let start = line.len();
+        match piece {
+            Piece::Word(index) => line.push_str(text.text.words[*index].text.trim()),
+            Piece::Sound(index) => {
+                line.push('[');
+                line.push_str(text.text.sounds[*index].text.trim());
+                line.push(']');
+            }
+            Piece::Shot(_) => line.push_str(SHOT_MARK),
+        }
+        pieces.push((start..line.len(), *piece));
+    }
+    (line, pieces)
+}
+
+/// Whether `item` is on screen, `whole` or some of it. The list measures
+/// an item only once it was near the screen, so what it says of one is
+/// only so when all between it and the top were measured too.
+fn in_sight(list: &ListState, item: usize, whole: bool) -> bool {
+    let top = list.logical_scroll_top().item_ix;
+    if item < top || !(top..item).all(|ix| list.bounds_for_item(ix).is_some()) {
+        return false;
+    }
+    let screen = list.viewport_bounds();
+    list.bounds_for_item(item).is_some_and(|item| {
+        if whole {
+            item.top() >= screen.top() && item.bottom() <= screen.bottom()
+        } else {
+            item.top() < screen.bottom() && item.bottom() > screen.top()
+        }
+    })
+}
+
+/// Scrolls to `item`, unless all of it is on screen.
+fn reveal(list: &ListState, item: usize) {
+    if !in_sight(list, item, true) {
+        list.scroll_to(ListOffset {
+            item_ix: item,
+            offset_in_item: kit::fixed(0.),
+        });
+    }
+}
+
+/// How a person is called: by the name given, or by number.
+fn called(bardo: &Bardo, number: u32, name: Option<&str>) -> String {
+    match name {
+        Some(name) => name.to_owned(),
+        None => bardo.text_with(Text::ReadingSpeaker, &[("number", &number.to_string())]),
+    }
+}
+
+impl HighlightsScreen {
+    /// Shows what the open form's source has: another source, or none.
+    pub(super) fn show_transcript(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let source = self.form.id();
+        if self.transcript.source != source {
+            self.close_player(window, cx);
+            let tab = &mut self.transcript;
+            tab.source = source;
+            tab.status = None;
+            tab.seen = None;
+            tab.text = Rc::default();
+            tab.names.clear();
+            tab.all_people = false;
+            tab.ask = None;
+            tab.problem = None;
+            tab.hits.clear();
+            tab.list.reset(1);
+            tab.search
+                .update(cx, |search, cx| search.set_value("", window, cx));
+        }
+        self.load_transcript(false, cx);
+    }
+
+    /// Asks again how the reading stands, and for the words when more of
+    /// them are read, or `anew`.
+    fn load_transcript(&mut self, anew: bool, cx: &mut Context<Self>) {
+        let bardo = self.bardo.read(cx);
+        self.transcript.revision = bardo.jobs_revision();
+        let Some(source) = self.transcript.source else {
+            return;
+        };
+        let status = match bardo.reading_status(source) {
+            Ok(status) => status,
+            Err(error) => {
+                tracing::warn!("the reading of a source was not read: {error}");
+                self.transcript.problem = Some(Text::ReadingNotLoaded);
+                return;
+            }
+        };
+        let seen = Some((status.range, status.read.clone()));
+        let load = anew || self.transcript.seen != seen;
+        self.transcript.status = Some(status);
+        if load {
+            match bardo.source_transcript(source) {
+                Ok(text) => {
+                    let tab = &mut self.transcript;
+                    let before = tab.text.text.passages.len();
+                    let after = text.text.passages.len();
+                    tab.text = Rc::new(text);
+                    tab.seen = seen;
+                    // More of it was read: where the user reads stays.
+                    if before == after {
+                        tab.list.remeasure();
+                    } else {
+                        let at = tab.list.logical_scroll_top();
+                        tab.list.reset(after + 1);
+                        tab.list.scroll_to(at);
+                    }
+                    self.find(cx);
+                }
+                Err(error) => {
+                    tracing::warn!("a transcript was not read: {error}");
+                    self.transcript.problem = Some(Text::ReadingNotLoaded);
+                }
+            }
+        } else {
+            self.transcript.list.remeasure_items(0..1);
+        }
+    }
+
+    /// Follows the jobs: a reading that moved shows how far it is and what
+    /// it added, and so does its source's row.
+    pub(super) fn poll_reading(&mut self, cx: &mut Context<Self>) {
+        let revision = self.bardo.read(cx).jobs_revision();
+        if revision == self.transcript.revision {
+            return;
+        }
+        self.transcript.revision = revision;
+        let states: Vec<SourceReadingState> = self
+            .bardo
+            .read(cx)
+            .source_videos()
+            .unwrap_or_default()
+            .iter()
+            .map(|row| row.reading)
+            .collect();
+        if states.len() == self.rows.len() {
+            for (row, state) in self.rows.iter_mut().zip(states) {
+                row.reading = state;
+            }
+        }
+        self.load_transcript(false, cx);
+        cx.notify();
+    }
+
+    fn read_source(&mut self, consent: BudgetConsent, cx: &mut Context<Self>) {
+        let Some(source) = self.transcript.source else {
+            return;
+        };
+        let started = self.bardo.read(cx).read_source(source, consent);
+        let tab = &mut self.transcript;
+        tab.problem = None;
+        tab.ask = None;
+        match started {
+            Ok(_) => {}
+            Err(ReadingError::OverBudget(estimate)) => tab.ask = Some(estimate),
+            Err(error) => {
+                tracing::info!("a source is not read: {error}");
+                tab.problem = Some(error.message());
+            }
+        }
+        self.poll_reading(cx);
+        self.transcript.list.remeasure_items(0..1);
+        cx.notify();
+    }
+
+    fn stop_reading(&mut self, cx: &mut Context<Self>) {
+        let job = self
+            .transcript
+            .status
+            .as_ref()
+            .and_then(|status| status.job.as_ref())
+            .map(|job| job.id());
+        if let Some(job) = job
+            && let Err(error) = self.bardo.read(cx).cancel_job(job)
+        {
+            tracing::info!("a reading was not stopped: {error}");
+        }
+        self.poll_reading(cx);
+        cx.notify();
+    }
+
+    // Who speaks.
+
+    /// A name field per person, made as they are first shown.
+    fn name_field(
+        &mut self,
+        person: &Person,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<InputState> {
+        let number = person.number;
+        if let Some(field) = self.transcript.names.get(&number) {
+            return field.input.clone();
+        }
+        let name = person.name.clone().unwrap_or_default();
+        let input = cx.new(|cx| InputState::new(window, cx).default_value(name));
+        let typed = cx.subscribe_in(&input, window, move |this, _, event, _, cx| {
+            if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+                this.name_person(number, cx);
+            }
+        });
+        self.transcript.names.insert(
+            number,
+            NameField {
+                input: input.clone(),
+                _typed: typed,
+            },
+        );
+        input
+    }
+
+    fn name_person(&mut self, number: u32, cx: &mut Context<Self>) {
+        let (Some(source), Some(field)) =
+            (self.transcript.source, self.transcript.names.get(&number))
+        else {
+            return;
+        };
+        let name = field.input.read(cx).value();
+        if name.trim() == self.transcript.text.name(number).unwrap_or_default() {
+            return;
+        }
+        let named = self.bardo.read(cx).name_speaker(source, number, &name);
+        self.speakers_changed(named, cx);
+    }
+
+    fn speakers_changed(&mut self, changed: Result<(), ReadingError>, cx: &mut Context<Self>) {
+        self.transcript.problem = changed.err().map(|error| {
+            tracing::info!("a speaker was not changed: {error}");
+            error.message()
+        });
+        self.load_transcript(true, cx);
+        cx.notify();
+    }
+
+    fn join_people(&mut self, number: u32, other: u32, cx: &mut Context<Self>) {
+        let Some(source) = self.transcript.source else {
+            return;
+        };
+        let joined = self.bardo.read(cx).join_speakers(source, number, other);
+        // Either may have another name now: their fields are made again.
+        self.transcript.names.remove(&number);
+        self.transcript.names.remove(&other);
+        self.speakers_changed(joined, cx);
+    }
+
+    fn separate_person(&mut self, number: u32, cx: &mut Context<Self>) {
+        let Some(source) = self.transcript.source else {
+            return;
+        };
+        let separated = self.bardo.read(cx).separate_speaker(source, number);
+        self.transcript.names.remove(&number);
+        self.speakers_changed(separated, cx);
+    }
+
+    // Searching.
+
+    fn find(&mut self, cx: &App) {
+        let asked = self.transcript.search.read(cx).value();
+        let tab = &mut self.transcript;
+        tab.hits = tab.text.text.find(&asked);
+        tab.hit = tab.hit.min(tab.hits.len().saturating_sub(1));
+    }
+
+    fn search_changed(&mut self, cx: &mut Context<Self>) {
+        self.transcript.hit = 0;
+        self.find(cx);
+        self.show_hit();
+        cx.notify();
+    }
+
+    fn step_hit(&mut self, by: isize, cx: &mut Context<Self>) {
+        let count = self.transcript.hits.len() as isize;
+        if count == 0 {
+            return;
+        }
+        self.transcript.hit = (self.transcript.hit as isize + by).rem_euclid(count) as usize;
+        self.show_hit();
+        cx.notify();
+    }
+
+    fn show_hit(&mut self) {
+        let tab = &self.transcript;
+        if let Some(passage) = tab
+            .hits
+            .get(tab.hit)
+            .and_then(|hit| tab.text.text.passage_of(hit.start))
+        {
+            reveal(&tab.list, passage + 1);
+        }
+    }
+
+    // Playing.
+
+    /// Frees the player with its picture, and stops its sound.
+    pub(super) fn close_player(&mut self, window: &mut Window, cx: &mut App) {
+        if let Some(player) = self.transcript.player.take()
+            && let Some(frame) = player.frame
+        {
+            cx.drop_image(frame, Some(window));
+        }
+        self.transcript.heard = None;
+    }
+
+    /// Stops the sound when nobody sees the player any more.
+    pub fn stop_playing(&mut self) {
+        if let Some(player) = self.transcript.player.as_mut() {
+            player.player.stop();
+        }
+    }
+
+    pub fn is_playing(&self) -> bool {
+        self.transcript
+            .player
+            .as_ref()
+            .is_some_and(|player| player.player.is_playing())
+    }
+
+    fn with_player(&mut self, cx: &mut Context<Self>, act: impl FnOnce(&mut ControlPlayer)) {
+        let Some(source) = self.transcript.source else {
+            return;
+        };
+        if self.transcript.player.is_none() {
+            match self.bardo.read(cx).source_player(source) {
+                Ok(player) => {
+                    self.transcript.player = Some(Player {
+                        player,
+                        frame: None,
+                    });
+                }
+                Err(error) => {
+                    self.transcript.problem = Some(error.message());
+                    cx.notify();
+                    return;
+                }
+            }
+        }
+        if let Some(player) = self.transcript.player.as_mut() {
+            act(&mut player.player);
+        }
+        cx.notify();
+    }
+
+    fn play_from(&mut self, at: Duration, cx: &mut Context<Self>) {
+        self.with_player(cx, |player| player.play_from(at));
+    }
+
+    fn toggle_playing(&mut self, cx: &mut Context<Self>) {
+        self.with_player(cx, |player| {
+            if player.is_playing() {
+                player.stop();
+            } else {
+                player.resume();
+            }
+        });
+    }
+
+    /// Moves the player on, swaps in a new picture when one is due, and
+    /// keeps the passage being heard in sight while the user follows it.
+    fn advance_player(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(player) = self.transcript.player.as_mut() else {
+            return;
+        };
+        if !player.player.needs_ticks() {
+            return;
+        }
+        if let Some(frame) = player.player.tick(Instant::now()) {
+            let size = frame.size;
+            // RenderImage holds BGRA in an RGBA-typed buffer; no swizzle.
+            if let Some(buffer) = image::RgbaImage::from_raw(size.width, size.height, frame.bgra) {
+                let next = Arc::new(RenderImage::new(vec![image::Frame::new(buffer)]));
+                if let Some(old) = player.frame.replace(next) {
+                    cx.drop_image(old, Some(window));
+                }
+            }
+        }
+        let tab = &mut self.transcript;
+        let heard = tab
+            .player
+            .as_ref()
+            .and_then(|player| tab.text.text.word_at(player.player.position()));
+        if heard != tab.heard {
+            let passage =
+                |word: Option<usize>| word.and_then(|word| tab.text.text.passage_of(word));
+            let (from, to) = (passage(tab.heard), passage(heard));
+            if from != to
+                && let Some(to) = to
+                && from.is_none_or(|from| in_sight(&tab.list, from + 1, false))
+            {
+                reveal(&tab.list, to + 1);
+            }
+            tab.heard = heard;
+        }
+        window.request_animation_frame();
+    }
+
+    // Drawing.
+
+    /// The source's tabs; none while a source is being added.
+    pub(super) fn source_tabs(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        self.form.id()?;
+        let bardo = self.bardo.read(cx);
+        let screen = cx.entity().downgrade();
+        let tabs = Tabs {
+            id: "source-tabs",
+            labels: vec![
+                tr(bardo, Text::ReadingTabDetails),
+                tr(bardo, Text::ReadingTabTranscript),
+            ],
+            selected: self.tab as usize,
+            on_pick: Rc::new(move |ix, window, cx| {
+                let _ = screen.update(cx, |this, cx| {
+                    let tab = match ix {
+                        0 => SourceTab::Details,
+                        _ => SourceTab::Transcript,
+                    };
+                    this.pick_tab(tab, window, cx);
+                });
+            }),
+            more: tr(bardo, Text::TabsMore),
+        };
+        Some(
+            kit::anchor_in(
+                TourAnchor::Control(Control::SourceTabs),
+                kit::tab_row(tabs, cx),
+                None,
+            )
+            .into_any_element(),
+        )
+    }
+
+    pub(super) fn pick_tab(&mut self, tab: SourceTab, window: &mut Window, cx: &mut Context<Self>) {
+        if self.tab == tab {
+            return;
+        }
+        self.tab = tab;
+        self.form_scroll.set_offset(Default::default());
+        match tab {
+            SourceTab::Details => self.close_player(window, cx),
+            SourceTab::Transcript => self.show_transcript(window, cx),
+        }
+        cx.notify();
+    }
+
+    /// The *Transcript* tab, under the source's tabs.
+    pub(super) fn transcript_inspector(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Inspector {
+        self.advance_player(window, cx);
+        let has_text = self.transcript.has_text();
+        let search = has_text.then(|| self.search_row(cx));
+        let mut inspector = Inspector::new(search.into_iter().collect());
+        if has_text {
+            // The head scrolls away with the words.
+            let items = list(
+                self.transcript.list.clone(),
+                cx.processor(|this, ix: usize, window, cx| match ix {
+                    0 => div()
+                        .pb_4()
+                        .child(this.transcript_head(window, cx))
+                        .into_any_element(),
+                    ix => this.passage(ix - 1, cx),
+                }),
+            );
+            inspector.fill = Some(items.size_full().into_any_element());
+        } else {
+            inspector.body.push(self.transcript_head(window, cx));
+        }
+        inspector.pinned = self.player_bar(cx);
+        inspector
+    }
+
+    fn search_row(&self, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let tab = &self.transcript;
+        let asked = !tab.search.read(cx).value().trim().is_empty();
+        let found = asked.then(|| {
+            let text = if tab.hits.is_empty() {
+                tr(bardo, Text::ReadingNotFound)
+            } else {
+                SharedString::from(bardo.text_with(
+                    Text::ReadingFound,
+                    &[
+                        ("at", &(tab.hit + 1).to_string()),
+                        ("count", &tab.hits.len().to_string()),
+                    ],
+                ))
+            };
+            div()
+                .flex_none()
+                .text_caption()
+                .text_color(cx.theme().muted_foreground)
+                .child(text)
+        });
+        let step = |id: &'static str, icon, name, by: isize| {
+            kit::icon_button(id, icon, tr(bardo, name), kit::Rank::Quiet)
+                .disabled(tab.hits.is_empty())
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.step_hit(by, cx)))
+        };
+        kit::anchor(
+            TourAnchor::Control(Control::SourceSearch),
+            h_flex()
+                .gap_2()
+                .items_center()
+                .child(div().flex_1().min_w_0().child(kit::input(&tab.search)))
+                .children(found)
+                .child(step(
+                    "previous-hit",
+                    IconName::ChevronUp,
+                    Text::ReadingPrevious,
+                    -1,
+                ))
+                .child(step(
+                    "next-hit",
+                    IconName::ChevronDown,
+                    Text::ReadingNext,
+                    1,
+                )),
+        )
+        .into_any_element()
+    }
+
+    /// What reading the source takes or how it is going, and who speaks.
+    fn transcript_head(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let reading = self.reading_state(cx);
+        let ask = self.transcript.ask.as_ref().map(|estimate| {
+            budget_question(
+                "reading-budget",
+                self.bardo.read(cx),
+                estimate,
+                cx,
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.read_source(BudgetConsent::Confirmed, cx)
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.transcript.ask = None;
+                    this.transcript.list.remeasure_items(0..1);
+                    cx.notify();
+                }),
+            )
+        });
+        let people = self.people(window, cx);
+        let bardo = self.bardo.read(cx);
+        let problem = self
+            .transcript
+            .problem
+            .map(|text| kit::notice(Tone::Danger, tr(bardo, text), cx));
+        let text = &self.transcript.text;
+        let nobody = (text.heard && text.text.words.is_empty())
+            .then(|| kit::notice(Tone::Neutral, tr(bardo, Text::ReadingNobody), cx));
+        let untold = text
+            .untold
+            .iter()
+            .flat_map(|untold| {
+                [
+                    (untold.speakers, Text::ReadingNoSpeakers),
+                    (untold.sounds, Text::ReadingNoSounds),
+                ]
+                .into_iter()
+                .filter(|(missing, _)| *missing)
+                .map(|(_, text)| {
+                    bardo.text_with(
+                        text,
+                        &[("provider", &bardo.text(Text::ProviderName(untold.provider)))],
+                    )
+                })
+            })
+            .map(|note| kit::field_note(note, cx));
+        v_flex()
+            .gap_4()
+            .children(problem)
+            .children(ask)
+            .children(reading)
+            .children(nobody)
+            .children(people)
+            .children(untold)
+            .into_any_element()
+    }
+
+    fn reading_state(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let status = self.transcript.status.as_ref()?;
+        if let SourceReadingState::Reading(progress) = status.state {
+            return Some(self.reading_progress(progress.percent(), cx));
+        }
+        let plan = status.plan.as_ref()?;
+        let bardo = self.bardo.read(cx);
+        let failed = status
+            .job
+            .as_ref()
+            .filter(|job| job.state() == JobState::Failed)
+            .and_then(|job| job.failure())
+            .map(|failure| {
+                v_flex()
+                    .gap_1()
+                    .child(kit::notice(
+                        Tone::Danger,
+                        SharedString::from(format!(
+                            "{} {}",
+                            bardo.text(Text::ReadingFailed),
+                            bardo.text(Text::JobFailureKindName(failure.kind))
+                        )),
+                        cx,
+                    ))
+                    .child(kit::details(
+                        "reading-failure",
+                        tr(bardo, Text::Details),
+                        vec![SharedString::from(failure.detail.clone())],
+                    ))
+            });
+        Some(
+            v_flex()
+                .gap_3()
+                .children(failed)
+                .child(kit::anchor(
+                    TourAnchor::Control(Control::SourceRead),
+                    self.reading_offer(plan, cx),
+                ))
+                .into_any_element(),
+        )
+    }
+
+    fn reading_progress(&self, percent: u8, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        v_flex()
+            .gap_1()
+            .child(div().text_body().child(tr(bardo, Text::ReadingWorking)))
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(div().flex_1().child(kit::progress(
+                        "reading-progress",
+                        f32::from(percent),
+                        None,
+                        cx,
+                    )))
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(SharedString::from(format!("{percent}%"))),
+                    )
+                    .child(
+                        kit::button(
+                            "stop-reading",
+                            tr(bardo, Text::ReadingStop),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.stop_reading(cx))),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    /// The action, with what leaves the computer and what it costs.
+    fn reading_offer(&self, plan: &ReadingPlan, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let provider = bardo.text(Text::ProviderName(plan.provider));
+        let first = !plan.extends;
+        let hint = first.then(|| {
+            guide::note(
+                bardo,
+                "reading-hint",
+                tr(bardo, Text::ReadingHint),
+                guide::refs::HIGHLIGHTS_READING,
+                cx,
+            )
+        });
+        let sends = if plan.sound.is_zero() {
+            bardo.text(Text::ReadingSendsNothing).into_owned()
+        } else {
+            let mut sends = bardo.text_with(
+                Text::ReadingSends,
+                &[
+                    ("length", &bardo.clock(plan.sound.as_secs())),
+                    ("provider", &provider),
+                ],
+            );
+            if plan.extends {
+                sends.push(' ');
+                sends.push_str(&bardo.text(Text::ReadingExtends));
+            }
+            sends
+        };
+        let cannot = [
+            (!plan.tells.speakers, Text::ReadingNoSpeakers),
+            (!plan.tells.sounds, Text::ReadingNoSounds),
+        ]
+        .into_iter()
+        .filter(|(missing, _)| *missing && !plan.sound.is_zero())
+        .map(|(_, text)| {
+            kit::field_note(bardo.text_with(text, &[("provider", &provider)]), cx)
+                .into_any_element()
+        });
+        let missing_key = plan
+            .missing_key
+            .map(|provider| ReadingError::MissingKey(provider).message());
+        let missing_file = self.is_missing().then_some(Text::ReadingFileMissing);
+        let held = missing_file.or(missing_key);
+        let label = if first {
+            Text::ReadingStart
+        } else {
+            Text::ReadingStartMore
+        };
+        let start = kit::button(
+            "read-source",
+            tr(bardo, label),
+            kit::lead_if(
+                held.is_none() && self.transcript.ask.is_none(),
+                kit::Lead::Decision,
+            ),
+        )
+        .disabled(held.is_some() || self.transcript.ask.is_some())
+        .on_click(
+            cx.listener(|this, _: &ClickEvent, _, cx| this.read_source(BudgetConsent::Ask, cx)),
+        );
+        v_flex()
+            .gap_2()
+            .children(hint)
+            .child(kit::field_note(sends, cx))
+            .children(cannot)
+            .children(held.map(|text| kit::notice(Tone::Warning, tr(bardo, text), cx)))
+            .child(h_flex().child(start))
+            .children(
+                (!plan.sound.is_zero())
+                    .then(|| estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx))
+                    .flatten(),
+            )
+            .into_any_element()
+    }
+
+    /// Who speaks, whoever speaks the most first: a name to type, and who
+    /// is the same person.
+    fn people(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let text = Rc::clone(&self.transcript.text);
+        let people = text.by_talk();
+        if people.is_empty() {
+            return None;
+        }
+        let shown = if self.transcript.all_people {
+            people.len()
+        } else {
+            people.len().min(PEOPLE_SHOWN)
+        };
+        let rows: Vec<AnyElement> = people[..shown]
+            .iter()
+            .map(|person| {
+                let input = self.name_field(person, window, cx);
+                let placeholder = called(self.bardo.read(cx), person.number, None);
+                input.update(cx, |input, cx| {
+                    input.set_placeholder(placeholder, window, cx)
+                });
+                self.person_row(person, &people, &input, cx)
+            })
+            .collect();
+        let bardo = self.bardo.read(cx);
+        let fold = (people.len() > PEOPLE_SHOWN).then(|| {
+            let label = if self.transcript.all_people {
+                tr(bardo, Text::ReadingFewerPeople)
+            } else {
+                SharedString::from(bardo.text_with(
+                    Text::ReadingAllPeople,
+                    &[("count", &people.len().to_string())],
+                ))
+            };
+            h_flex().child(kit::link("all-people", label).on_click(cx.listener(
+                |this, _: &ClickEvent, _, cx| {
+                    this.transcript.all_people = !this.transcript.all_people;
+                    this.transcript.list.remeasure_items(0..1);
+                    cx.notify();
+                },
+            )))
+        });
+        Some(
+            kit::anchor(
+                TourAnchor::Control(Control::SourcePeople),
+                v_flex()
+                    .gap_2()
+                    .child(
+                        h_flex()
+                            .gap_1()
+                            .items_center()
+                            .child(kit::section_heading(tr(bardo, Text::ReadingPeople)))
+                            .child(guide::info(
+                                bardo,
+                                "reading-people-info",
+                                tr(bardo, Text::ReadingPeopleHint),
+                                guide::refs::HIGHLIGHTS_SPEAKERS,
+                            )),
+                    )
+                    .children(rows)
+                    .children(fold),
+            )
+            .into_any_element(),
+        )
+    }
+
+    fn person_row(
+        &self,
+        person: &Person,
+        people: &[&Person],
+        input: &Entity<InputState>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let number = person.number;
+        let name = called(bardo, number, person.name.as_deref());
+        let mut said = bardo.clock(person.talk.as_secs());
+        if !person.joined.is_empty() {
+            let joined: Vec<String> = person
+                .joined
+                .iter()
+                .map(|number| called(bardo, *number, None))
+                .collect();
+            said.push_str(" · ");
+            said.push_str(&bardo.text_with(Text::ReadingAlso, &[("names", &joined.join(", "))]));
+        }
+        let screen = cx.entity().downgrade();
+        let mut items: Vec<MoreItem> = people
+            .iter()
+            .filter(|other| other.number != number)
+            .map(|other| {
+                let (screen, other) = (screen.clone(), *other);
+                let into = other.number;
+                MoreItem::new(
+                    bardo.text_with(
+                        Text::ReadingSamePerson,
+                        &[("name", &called(bardo, into, other.name.as_deref()))],
+                    ),
+                    None,
+                    move |_, cx| {
+                        let _ = screen.update(cx, |this, cx| this.join_people(number, into, cx));
+                    },
+                )
+            })
+            .collect();
+        for (ix, joined) in person.joined.iter().copied().enumerate() {
+            let screen = screen.clone();
+            let mut item = MoreItem::new(
+                bardo.text_with(
+                    Text::ReadingSeparate,
+                    &[("name", &called(bardo, joined, None))],
+                ),
+                None,
+                move |_, cx| {
+                    let _ = screen.update(cx, |this, cx| this.separate_person(joined, cx));
+                },
+            );
+            item.separated = ix == 0 && people.len() > 1;
+            items.push(item);
+        }
+        let menu = (!items.is_empty()).then(|| {
+            kit::more_menu(More {
+                id: ("person-more", number as usize).into(),
+                name: bardo
+                    .text_with(Text::ReadingSpeakerMenu, &[("name", &name)])
+                    .into(),
+                items,
+            })
+        });
+        h_flex()
+            .gap_2()
+            .items_center()
+            .child(
+                div()
+                    .w(kit::scaled(200.))
+                    .flex_shrink_1()
+                    .min_w_0()
+                    .child(kit::input(input)),
+            )
+            .children(menu)
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .text_caption()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(SharedString::from(said)),
+            )
+            .into_any_element()
+    }
+
+    /// What one person says in one go: when, who, and the words, each a
+    /// place to play from.
+    fn passage(&self, ix: usize, cx: &mut Context<Self>) -> AnyElement {
+        let tab = &self.transcript;
+        let text = Rc::clone(&tab.text);
+        let Some(passage) = text.text.passages.get(ix) else {
+            return div().into_any_element();
+        };
+        let bardo = self.bardo.read(cx);
+        let tokens = crate::appearance::look(cx).tokens;
+        let muted = cx.theme().muted_foreground;
+        let (line, pieces) = passage_line(&text, ix);
+        let playing = self.is_playing().then_some(tab.heard).flatten();
+        let mut styled = Vec::new();
+        let mut words = Vec::new();
+        let mut starts = Vec::new();
+        for (at, piece) in &pieces {
+            let style = match piece {
+                Piece::Word(word) => {
+                    words.push(at.clone());
+                    starts.push(text.text.words[*word].start);
+                    let hit = tab.hits.partition_point(|hit| hit.end <= *word);
+                    let found = tab.hits.get(hit).is_some_and(|range| range.contains(word));
+                    if playing == Some(*word) {
+                        Some(HighlightStyle {
+                            color: Some(tokens.on_accent),
+                            background_color: Some(tokens.accent),
+                            ..HighlightStyle::default()
+                        })
+                    } else if found {
+                        let current = hit == tab.hit;
+                        Some(HighlightStyle {
+                            background_color: Some(if current {
+                                tokens.warning_bg
+                            } else {
+                                tokens.selected
+                            }),
+                            underline: Some(UnderlineStyle {
+                                thickness: kit::fixed(if current { 2. } else { 1. }),
+                                color: Some(if current { tokens.warning } else { muted }),
+                                wavy: false,
+                            }),
+                            ..HighlightStyle::default()
+                        })
+                    } else {
+                        None
+                    }
+                }
+                Piece::Sound(_) | Piece::Shot(_) => Some(HighlightStyle {
+                    color: Some(muted),
+                    ..HighlightStyle::default()
+                }),
+            };
+            styled.extend(style.map(|style| (at.clone(), style)));
+        }
+        let shots: Vec<Range<usize>> = pieces
+            .iter()
+            .filter(|(_, piece)| matches!(piece, Piece::Shot(_)))
+            .map(|(at, _)| at.clone())
+            .collect();
+        let shot_tip = tr(bardo, Text::ReadingShotMark);
+        let screen = cx.entity().downgrade();
+        let body = InteractiveText::new(
+            ("passage", ix),
+            StyledText::new(line).with_highlights(styled),
+        )
+        .on_click(words, move |word, _, cx| {
+            let at = starts[word];
+            let _ = screen.update(cx, |this, cx| this.play_from(at, cx));
+        })
+        .tooltip(move |at, window, cx| {
+            shots
+                .iter()
+                .any(|shot| shot.contains(&at))
+                .then(|| kit::tip(shot_tip.clone())(window, cx))
+        });
+        let start = passage.start;
+        let time = kit::link(("play-passage", ix), bardo.clock(start.as_secs()))
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.play_from(start, cx)));
+        let who = passage.speaker.map(|number| {
+            div()
+                .min_w_0()
+                .truncate()
+                .text_body()
+                .font_semibold()
+                .child(SharedString::from(called(bardo, number, text.name(number))))
+        });
+        v_flex()
+            .pb_4()
+            .gap_1()
+            .child(h_flex().gap_2().items_center().children(who).child(time))
+            .child(div().text_body().cursor_pointer().child(body))
+            .into_any_element()
+    }
+
+    /// The source's player: its picture, and what plays and stops it.
+    fn player_bar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let source = self.transcript.source?;
+        if self.is_missing() {
+            return None;
+        }
+        let row = self.rows.iter().find(|row| row.id == source)?;
+        let status = self.transcript.status.as_ref()?;
+        let bardo = self.bardo.read(cx);
+        let tab = &self.transcript;
+        let player = tab.player.as_ref();
+        let facts = &self.pristine.file()?.facts;
+        let (height, most) = if tab.large { LARGE } else { SMALL };
+        let width = (height * facts.width as f32 / facts.height.max(1) as f32).min(most);
+        // Before it plays, its row's picture stands in.
+        let picture = match player.and_then(|player| player.frame.clone()) {
+            Some(frame) => Some(ImageSource::Render(frame)),
+            None => self
+                .miniatures
+                .ready(row.path.as_deref())
+                .map(ImageSource::from),
+        };
+        let screen = div()
+            .flex_none()
+            .w(kit::scaled(width))
+            .h(kit::scaled(height))
+            .max_w_full()
+            .bg(gpui_kit::black())
+            .rounded_md()
+            .overflow_hidden()
+            .children(
+                picture.map(|picture| img(picture).size_full().object_fit(ObjectFit::Contain)),
+            );
+        let playing = self.is_playing();
+        let toggle = kit::icon_button(
+            "play-source",
+            if playing {
+                IconName::Pause
+            } else {
+                IconName::Play
+            },
+            tr(
+                bardo,
+                if playing {
+                    Text::ReadingPause
+                } else {
+                    Text::ReadingPlay
+                },
+            ),
+            kit::Rank::Secondary,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_playing(cx)));
+        let size = kit::icon_button(
+            "source-picture-size",
+            if tab.large {
+                IconName::Minimize
+            } else {
+                IconName::Maximize
+            },
+            tr(
+                bardo,
+                if tab.large {
+                    Text::ReadingSmaller
+                } else {
+                    Text::ReadingLarger
+                },
+            ),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.transcript.large = !this.transcript.large;
+            cx.notify();
+        }));
+        let position = player.map_or(status.range.start, |player| player.player.position());
+        let time = div()
+            .text_caption()
+            .text_color(cx.theme().muted_foreground)
+            .child(SharedString::from(format!(
+                "{} / {}",
+                bardo.clock(position.as_secs()),
+                bardo.clock(row.length.as_secs())
+            )));
+        let error = player
+            .and_then(|player| player.player.error())
+            .map(|error| match error {
+                Text::ControlCannotPlay => Text::ReadingCannotPlay,
+                other => *other,
+            })
+            .map(|text| kit::field_note(tr(bardo, text), cx));
+        Some(
+            h_flex()
+                .flex_wrap()
+                .gap_3()
+                .items_center()
+                .child(screen)
+                .child(
+                    v_flex()
+                        .gap_1()
+                        .min_w_0()
+                        .child(
+                            h_flex()
+                                .gap_2()
+                                .items_center()
+                                .child(toggle)
+                                .child(time)
+                                .child(size),
+                        )
+                        .children(error),
+                )
+                .into_any_element(),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bardo_app::bardo_domain::{HeardSound, Passage, ReadText, ReadWord};
+
+    use super::*;
+
+    #[test]
+    fn a_passage_reads_with_what_is_heard_and_seen_in_its_place() {
+        let at = Duration::from_secs;
+        let word = |text: &str, start| ReadWord {
+            text: text.into(),
+            start: at(start),
+            end: at(start + 1),
+            speaker: Some(1),
+        };
+        let text = SourceTranscript {
+            text: ReadText {
+                words: vec![word("Olá,", 0), word("você!", 1)],
+                sounds: vec![HeardSound {
+                    text: "laughter".into(),
+                    start: at(2),
+                    end: at(3),
+                }],
+                shots: vec![at(1)],
+                passages: vec![Passage {
+                    start: at(0),
+                    end: at(3),
+                    speaker: Some(1),
+                    pieces: vec![
+                        Piece::Word(0),
+                        Piece::Shot(at(1)),
+                        Piece::Word(1),
+                        Piece::Sound(0),
+                    ],
+                }],
+            },
+            ..SourceTranscript::default()
+        };
+        let (line, pieces) = passage_line(&text, 0);
+        assert_eq!(line, "Olá, │ você! [laughter]");
+        let shown: Vec<&str> = pieces.iter().map(|(at, _)| &line[at.clone()]).collect();
+        assert_eq!(shown, ["Olá,", "│", "você!", "[laughter]"]);
+    }
+}

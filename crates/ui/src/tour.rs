@@ -748,6 +748,7 @@ mod tests {
         include_str!("products.rs"),
         include_str!("world.rs"),
         include_str!("highlights.rs"),
+        include_str!("highlights/transcript.rs"),
         include_str!("styles.rs"),
         include_str!("style_reference.rs"),
         include_str!("who_appears.rs"),
