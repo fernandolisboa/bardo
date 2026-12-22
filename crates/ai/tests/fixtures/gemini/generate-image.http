@@ -50,6 +50,6 @@ server: scaffolding on HTTPServer2
       }
     ]
   },
-  "modelVersion": "gemini-3.1-flash-image",
+  "modelVersion": "gemini-nano-banana-3",
   "responseId": "Xq7eaPK8Ndb3nsEPq9XcmAQ"
 }

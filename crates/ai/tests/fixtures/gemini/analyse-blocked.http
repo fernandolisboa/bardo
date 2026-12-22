@@ -9,6 +9,6 @@ content-type: application/json; charset=UTF-8
     "promptTokenCount": 6712,
     "totalTokenCount": 6712
   },
-  "modelVersion": "gemini-3.8-flash",
+  "modelVersion": "gemini-helium",
   "responseId": "v3"
 }

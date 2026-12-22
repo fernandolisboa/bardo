@@ -15,7 +15,7 @@ These choices are in [Settings › API keys](bardo:go/settings/keys), under **Wh
 
 **Text** ([show me](bardo:show/settings/keys#text-provider)) picks who writes every text task:
 
-- **Claude**, the default, by the [Claude route](claude-plan.md#route): your Claude key, or your Claude plan.
+- **Claude**, the default, by the [Claude route](claude-plan.md#route): your Claude key, or your Claude plan. Its model, Claude Opus 5.6, is only for accounts that let Anthropic keep requests for 30 days, so the key of an organization with zero data retention is refused.
 - **OpenAI**, the GPT models, by the [OpenAI route](chatgpt-plan.md#route): paid in dollars from your [OpenAI key](get-api-keys.md#openai), or your ChatGPT plan.
 - **Gemini**, Google's Gemini models, by the [Google route](google-plan.md#route): paid in dollars from your [Gemini key](get-api-keys.md#gemini), the same key that draws your scene images, or your Google AI plan.
 
@@ -31,9 +31,9 @@ With OpenAI or Gemini, **Main model** picks the model every text task is written
 | Provider | Main model (default first) | Quick model |
 | --- | --- | --- |
 | OpenAI | GPT-6.2 Sol, GPT-6.3 Astra | GPT-6 Luna |
-| Gemini | Gemini 4 Neon, Gemini 4 Carbon | Gemini 3.5 Flash-Lite |
+| Gemini | Gemini 4 Neon, Gemini 4 Carbon, Gemini Helium | Gemini 3.5 Flash-Lite |
 
-The quick model answers the short questions of Ask Bardo when you picked the quick one there. The stronger model costs more: the estimate before each job shows its price, and [Costs](costs.md) records each answer under the provider and model that wrote it.
+The quick model answers the short questions of Ask Bardo when you picked the quick one there. The stronger model costs more, and Gemini Helium half of what Gemini 4 Neon does, for simpler videos: the estimate before each job shows its price, and [Costs](costs.md) records each answer under the provider and model that wrote it.
 
 <a id="research"></a>
 ## Research on the web
@@ -51,8 +51,8 @@ Choosing who writes never changes who researches, and the other way round. A dos
 
 **Picture model** ([show me](bardo:show/settings/keys#picture-model)) picks the model that draws every picture: scene images and the cast's portraits, world pictures, thumbnails' backgrounds, product backdrops and concepts, and narrators' looks.
 
-- **Nano Banana 2**, Google's, is the default, paid from your [Gemini key](get-api-keys.md#gemini).
-- Google's other **Nano Banana** models (3, and Pro, which reads up to 14 reference pictures) are paid from the same key.
+- **Nano Banana 3**, Google's, is the default, paid from your [Gemini key](get-api-keys.md#gemini).
+- **Nano Banana Pro**, also Google's, thinks the most before it draws and costs the most; it is paid from the same key. Google has deprecated Nano Banana 2 and names Nano Banana 3 in its place, so a choice of it draws with Nano Banana 3.
 - OpenAI's **GPT Image** models, at standard or fine quality, are paid from your [OpenAI key](get-api-keys.md#openai).
 
 The menu shows what one scene picture costs with each model. A model whose provider's key is not saved is listed and can't be picked: it says which key to save. A [channel](channels.md#defaults) can pick its own model, which its videos draw with instead of this one.

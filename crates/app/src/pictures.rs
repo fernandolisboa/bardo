@@ -5,7 +5,7 @@
 //! with the **picture model in force**: the channel's own choice when the
 //! picture is for a video of a channel that has one, else the user's
 //! default (Settings › API keys › *Who does the AI work*), else the
-//! catalog's default, Nano Banana 2. A saved choice its provider retired
+//! catalog's default, Nano Banana 3. A saved choice its provider retired
 //! reads as the model the provider names in its place; a choice no
 //! provider offers stops the job with that reason, and nothing is drawn
 //! with another model by itself. The key the picture is paid with is the
@@ -29,7 +29,7 @@ use crate::costs::PlannedCall;
 
 /// Every picture provider's generator, as one: the models of all of them
 /// (the first provider's default first, so the catalog's default is Nano
-/// Banana 2), and each request sent to the provider of its model.
+/// Banana 3), and each request sent to the provider of its model.
 pub struct PictureCatalog {
     generators: Vec<Arc<dyn ImageGenerator>>,
 }
@@ -330,7 +330,7 @@ pub(crate) fn provider_name(provider: Provider) -> &'static str {
     }
 }
 
-/// The catalog's default picture model, Nano Banana 2.
+/// The catalog's default picture model, Nano Banana 3.
 pub(crate) fn default_picture() -> ImageModelRef {
     ImageModelRef::new(Provider::Gemini, bardo_ai::gemini::IMAGE_MODEL).expect("a valid model")
 }
@@ -510,8 +510,6 @@ pub(crate) fn first_picture(provider: Provider, model: &str) -> Metered {
         ..Metered::default()
     };
     match (provider, model) {
-        // Nano Banana 3 thinks before it draws, billed as text output.
-        (Provider::Gemini, bardo_ai::gemini::NANO_BANANA_3) => picture(40, 1_000, 1_680),
         // Nano Banana Pro: 1,120 image tokens at 2K and about 1,300 of
         // thought.
         (Provider::Gemini, bardo_ai::gemini::NANO_BANANA_PRO) => picture(40, 1_300, 1_120),
@@ -520,8 +518,9 @@ pub(crate) fn first_picture(provider: Provider, model: &str) -> Metered {
         // 4,000 at fine. All input is recorded at the picture rate.
         (Provider::OpenAi, model) if model.ends_with("/high") => picture(60, 0, 4_000),
         (Provider::OpenAi, _) => picture(60, 0, 3_300),
-        // Nano Banana 2, the default: 1,680 image tokens at 2K.
-        _ => picture(40, 250, 1_680),
+        // Nano Banana 3, the default, thinks before it draws, billed as
+        // text output: 1,680 image tokens at 2K.
+        _ => picture(40, 1_000, 1_680),
     }
 }
 
@@ -600,8 +599,8 @@ mod tests {
             bardo_ai::gemini::NANO_BANANA_PRO,
             bardo_ai::gemini::IMAGE_MODEL
         ));
-        let nb2 = ImageModelRef::new(Provider::Gemini, bardo_ai::gemini::IMAGE_MODEL).unwrap();
-        assert_eq!(drawn_by(&nb2, ""), bardo_ai::gemini::IMAGE_MODEL);
+        let default = ImageModelRef::new(Provider::Gemini, bardo_ai::gemini::IMAGE_MODEL).unwrap();
+        assert_eq!(drawn_by(&default, ""), bardo_ai::gemini::IMAGE_MODEL);
     }
 
     #[test]

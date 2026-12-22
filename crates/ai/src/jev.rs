@@ -21,10 +21,12 @@ use crate::key_check::failure;
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
 pub const SYSTEM_ONE_URL: &str = "https://api.typesafe.ai/v1/systemone";
-/// The latest stable JEV. Rankings are weighed in code, not thresholded on
-/// a version's calibration, so following the alias is safe; each answer
-/// records the version that gave it.
-pub const MODEL: &str = "jev-latest";
+/// JEV 1.16, pinned: TypeSafe's first long-term support release (kept until
+/// December 2028 at least), which `jev-latest` does not point to yet (read
+/// on 2026-12-22). A pinned version keeps the same probabilities for the
+/// same question from one day to the next; each answer records the version
+/// that gave it.
+pub const MODEL: &str = "jev-1.16.0";
 
 /// Longest part of an invalid-request answer passed on.
 const MAX_DETAIL_CHARS: usize = 300;

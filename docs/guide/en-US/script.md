@@ -93,7 +93,7 @@ Below the script, **Generate music prompt** asks Claude for a prompt for the vid
 Under the prompt, pick who composes beside **Composed by**, each with what a track costs, then **Generate music**:
 
 - **ElevenLabs Music**, the default, composes an instrumental track from the prompt as saved, as long as the narration (from 3 seconds up to 10 minutes). It needs an ElevenLabs key with the **Music** permission on a paid ElevenLabs plan ([Getting each API key](get-api-keys.md#elevenlabs)), and is priced per minute of music.
-- **Lyria (Google)** composes from the prompt on your Gemini key, at US$ 0.08 a track whatever its length. Lyria makes songs of up to about three minutes, so it is offered only for a narration of three minutes or less (every Short); for a longer one it is shown greyed out with that reason. Lyria takes the length and "instrumental" from the prompt rather than from a setting, so Bardo asks for both in words.
+- **Lyria (Google)** composes from the prompt on your Gemini key, at US$ 0.10 a track whatever its length. Lyria makes songs of about 45 seconds to 5 minutes, so it is offered only for a narration of up to 4 minutes and 45 seconds (every Short); for a longer one it is shown greyed out with that reason. For a narration under 45 seconds Bardo asks for a 45-second song and ends it with the video, with a fade. Lyria takes the length and "instrumental" from the prompt rather than from a setting, so Bardo asks for both in words.
 
 Make the narration first. It runs as a job, and a track that would go past the provider's budget asks you first ([Costs](costs.md)).
 
