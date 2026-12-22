@@ -4,7 +4,8 @@ python.exe -I wall.py <room> <apart: 0 or 1> <GB of memory> <blender.exe> <its a
 
 Bardo's own, run outside the wall with the Python that Blender brings, and with
 nothing of a model's in it. Windows has every part of this, but no crate gives
-them together through a safe interface. It says `RAN <exit code>` at the end.
+them together through a safe interface. It says `RAN <exit code>` at the end,
+and whether the user's clipboard is as it was.
 What Blender prints goes to this program's error output, untouched.
 
 - A container of its own (AppContainer) with no way to the network, to the
@@ -18,7 +19,7 @@ What Blender prints goes to this program's error output, untouched.
   open the user's by its name; from another station, neither. Windows
   names that station after the user's session and gives everyone the same one,
   the sandbox of their browser included, so it is open to every container.
-  The desktop in it is this run's alone.
+  The desktop in it is this run's alone. Its clipboard is not the user's.
 - An environment of its own, and no handle but its log.
 
 Only `out` and `tmp` in the room can be written, and nothing else on the
@@ -177,6 +178,9 @@ def main():
     # A new one each time: what a run keeps in its container's own folder or
     # registry must not be there for the next.
     name = f"Bardo.BlenderProbe.{time.time_ns()}"
+    # How often the user's clipboard changed: read without looking at it.
+    copies = ctypes.WinDLL("user32").GetClipboardSequenceNumber
+    before = copies()
     sid, text = container(name)
     try:
         for folder, right in ((room, "RX"), (room / "out", "M"), (room / "tmp", "M")):
@@ -184,7 +188,7 @@ def main():
         code = run(sid, station(text, name) if apart else None, memory, words, room)
     finally:
         ctypes.OleDLL("userenv").DeleteAppContainerProfile(Text(name))
-    print("RAN", hex(code), flush=True)
+    print("RAN", hex(code), "CLIPBOARD", "as it was" if copies() == before else "changed", flush=True)
 
 
 main()

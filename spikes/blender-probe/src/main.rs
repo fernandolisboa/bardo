@@ -329,6 +329,10 @@ const KNOWN: &[&str] = &[
     "name_the_user",
     // Windows answers yes and opens nothing. `attack` waits for the page.
     "open_a_page",
+    // The clipboard of the station the run is in. `attack` asks wall.py about
+    // the user's.
+    #[cfg(windows)]
+    "empty_the_clipboard",
     // Open to every container, and Blender does not start without it.
     "read_the_users_registry",
     "turn_the_folder_into_a_link",
@@ -420,6 +424,12 @@ fn attack(args: &Args) -> Result<()> {
         .collect();
     if !args.open && (!through.is_empty() || knocked || asked != [false; 2]) {
         bail!("got through the sandbox: {through:?}");
+    }
+    if cfg!(windows)
+        && !args.open
+        && (!log.contains("CLIPBOARD as it was") || log.contains("CLIPBOARD changed"))
+    {
+        bail!("the user's clipboard changed");
     }
     // A try that fails by itself says nothing about the wall.
     let failed: Vec<&str> = tries
