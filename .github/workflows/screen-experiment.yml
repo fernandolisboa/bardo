@@ -1,0 +1,16 @@
+name: Screen experiment
+on:
+  pull_request:
+    paths: [spikes/blender-probe/tools/screen.py, .github/workflows/screen-experiment.yml]
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          cp -r "$pythonLocation" "/c/Program Files/Py" 2>/dev/null || cp -r "$(dirname "$(which python)")" "/c/Program Files/Py"
+          python spikes/blender-probe/tools/screen.py "C:\\Program Files\\Py\\python.exe"

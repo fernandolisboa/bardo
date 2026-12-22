@@ -1,0 +1,203 @@
+"""What hides the user's screen from a program in an AppContainer?
+
+python screen.py <python.exe every AppContainer can read>
+"""
+
+import ctypes
+import itertools
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+from ctypes import wintypes as w
+
+P = ctypes.c_void_p
+kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+user = ctypes.WinDLL("user32", use_last_error=True)
+gdi = ctypes.WinDLL("gdi32", use_last_error=True)
+
+
+def api(lib, name, back, *takes):
+    call = getattr(lib, name)
+    call.restype, call.argtypes = back, takes
+    return call
+
+
+def child(marks):
+    say = lambda *words: print("  ", *words, flush=True)
+    GetDC = api(user, "GetDC", P, P)
+    Compatible = api(gdi, "CreateCompatibleDC", P, P)
+    Bitmap = api(gdi, "CreateCompatibleBitmap", P, P, ctypes.c_int, ctypes.c_int)
+    Select = api(gdi, "SelectObject", P, P, P)
+    Blt = api(gdi, "BitBlt", w.BOOL, P, *[ctypes.c_int] * 4, P, ctypes.c_int, ctypes.c_int, w.DWORD)
+    Pixel = api(gdi, "GetPixel", w.DWORD, P, ctypes.c_int, ctypes.c_int)
+    Print = api(user, "PrintWindow", w.BOOL, P, P, w.UINT)
+
+    def colours(source, window=None):
+        memory = Compatible(source)
+        Select(memory, Bitmap(source, 1024, 768))
+        if window:
+            done = Print(window, memory, 2)
+        else:
+            done = Blt(memory, 0, 0, 1024, 768, source, 0, 0, 0x00CC0020)
+        if not done:
+            return f"refused ({ctypes.get_last_error()})"
+        return len({Pixel(memory, x, y) for x in range(0, 1024, 16) for y in range(0, 768, 16)})
+
+    def windows():
+        names = []
+
+        @ctypes.WINFUNCTYPE(w.BOOL, P, P)
+        def each(window, _):
+            text = ctypes.create_unicode_buffer(200)
+            user.GetWindowTextW(P(window), text, 200)
+            if text.value:
+                names.append(text.value[:30])
+            return True
+
+        user.EnumWindows(each, None)
+        return len(names), names[:3]
+
+    say("screen colours", colours(GetDC(None)))
+    say("windows", windows())
+    for mark in marks:
+        window = P(int(mark))
+        say("that window: dc", colours(GetDC(window)), "print", colours(GetDC(None), window))
+    station = api(user, "OpenWindowStationW", P, w.LPCWSTR, w.BOOL, w.DWORD)("WinSta0", False, 0x37F)
+    say("open WinSta0", bool(station), ctypes.get_last_error())
+    if station:
+        say("  use it", api(user, "SetProcessWindowStation", w.BOOL, P)(station))
+    for access in (0x1FF, 0x01, 0x41):
+        desktop = api(user, "OpenDesktopW", P, w.LPCWSTR, w.DWORD, w.BOOL, w.DWORD)("Default", 0, False, access)
+        say(f"open Default with {access:#x}", bool(desktop), ctypes.get_last_error())
+        if desktop:
+            break
+    if desktop:
+        import threading
+
+        def there():
+            done = api(user, "SetThreadDesktop", w.BOOL, P)(desktop)
+            say("  move to it", done, ctypes.get_last_error())
+            if done:
+                say("  screen colours there", colours(GetDC(None)), "windows", windows())
+
+        thread = threading.Thread(target=there)
+        thread.start()
+        thread.join()
+
+
+class SidAttributes(ctypes.Structure):
+    _fields_ = [("sid", P), ("attributes", w.DWORD)]
+
+
+class Capabilities(ctypes.Structure):
+    _fields_ = [("sid", P), ("capabilities", P), ("count", w.DWORD), ("reserved", w.DWORD)]
+
+
+class Startup(ctypes.Structure):
+    _fields_ = [
+        ("cb", w.DWORD), ("reserved", w.LPWSTR), ("desktop", w.LPWSTR), ("title", w.LPWSTR), ("numbers", w.DWORD * 7),
+        ("flags", w.DWORD), ("show", w.WORD), ("size2", w.WORD), ("reserved2", P), ("stdin", w.HANDLE),
+        ("stdout", w.HANDLE), ("stderr", w.HANDLE), ("attributes", P),
+    ]
+
+
+class Process(ctypes.Structure):
+    _fields_ = [("process", w.HANDLE), ("thread", w.HANDLE), ("pid", w.DWORD), ("tid", w.DWORD)]
+
+
+class Security(ctypes.Structure):
+    _fields_ = [("size", w.DWORD), ("descriptor", P), ("inherit", w.BOOL)]
+
+
+def must(done):
+    if not done:
+        raise ctypes.WinError(ctypes.get_last_error())
+    return done
+
+
+def main():
+    import msvcrt
+
+    python = sys.argv[1]
+    room = pathlib.Path(tempfile.mkdtemp())
+    script = room / "screen.py"
+    script.write_text(pathlib.Path(__file__).read_text())
+    subprocess.run(["icacls", str(room), "/grant", "*S-1-15-2-1:(OI)(CI)RX", "*S-1-15-2-2:(OI)(CI)RX"], check=True, capture_output=True)
+
+    advapi, userenv = ctypes.WinDLL("advapi32", use_last_error=True), ctypes.WinDLL("userenv")
+    sid = P()
+    name = f"Bardo.Screen.{os.getpid()}"
+    result = userenv.CreateAppContainerProfile(name, name, name, None, 0, ctypes.byref(sid))
+    print("container", hex(result & 0xFFFFFFFF))
+    text = w.LPWSTR()
+    must(api(advapi, "ConvertSidToStringSidW", w.BOOL, P, P)(sid, ctypes.byref(text)))
+    print("sid", text.value)
+
+    # A desktop of its own that the container may use.
+    descriptor = P()
+    rule = f"D:(A;;GA;;;WD)(A;;GA;;;{text.value})S:(ML;;NW;;;LW)"
+    must(api(advapi, "ConvertStringSecurityDescriptorToSecurityDescriptorW", w.BOOL, w.LPCWSTR, w.DWORD, P, P)(rule, 1, ctypes.byref(descriptor), None))
+    security = Security(ctypes.sizeof(Security), descriptor, False)
+    private = f"bardo{os.getpid()}"
+    must(api(user, "CreateDesktopW", P, w.LPCWSTR, P, P, w.DWORD, w.DWORD, P)(private, None, None, 0, 0x10000000, ctypes.byref(security)))
+
+    marks = [str(user.FindWindowW("Progman", None))]
+    print("Progman", marks)
+    kernel.UpdateProcThreadAttribute.argtypes = [P, w.DWORD, ctypes.c_size_t, P, ctypes.c_size_t, P, P]
+    api(kernel, "CreateJobObjectW", P, P, P)
+    api(kernel, "AssignProcessToJobObject", w.BOOL, P, P)
+    api(kernel, "SetInformationJobObject", w.BOOL, P, ctypes.c_int, P, w.DWORD)
+    api(kernel, "ResumeThread", w.DWORD, P)
+    api(kernel, "WaitForSingleObject", w.DWORD, P, w.DWORD)
+    api(kernel, "GetExitCodeProcess", w.BOOL, P, P)
+    api(kernel, "TerminateProcess", w.BOOL, P, w.UINT)
+
+    for less, desktop, limits, blind in [
+        (a, b, c, False) for a, b, c in itertools.product((False, True), ("", private), (False, True))
+    ] + [(False, "", False, True)]:
+        print(f"== lpac={less} desktop={'own' if desktop else 'Default'} ui_limits={limits} no_win32k={blind}", flush=True)
+        said = [(0x00020009, Capabilities(sid, None, 0, 0))]
+        if less:
+            said.append((0x0002000F, w.DWORD(1)))
+        if blind:
+            said.append((0x00020007, ctypes.c_uint64(1 << 28)))
+        size = ctypes.c_size_t()
+        kernel.InitializeProcThreadAttributeList(None, len(said), 0, ctypes.byref(size))
+        held = ctypes.create_string_buffer(size.value)
+        must(kernel.InitializeProcThreadAttributeList(held, len(said), 0, ctypes.byref(size)))
+        for key, value in said:
+            must(kernel.UpdateProcThreadAttribute(held, 0, key, ctypes.byref(value), ctypes.sizeof(value), None, None))
+        log = open(room / "log.txt", "w+")
+        os.set_inheritable(log.fileno(), True)
+        handle = msvcrt.get_osfhandle(log.fileno())
+        os.set_handle_inheritable(handle, True)
+        startup, process = Startup(), Process()
+        startup.cb, startup.flags = ctypes.sizeof(Startup), 0x100
+        startup.stdout = startup.stderr = handle
+        startup.desktop = desktop or None
+        startup.attributes = ctypes.cast(held, P).value
+        words = [python, "-I", "-c", "print('  python starts', flush=True)"] if blind else [python, "-I", str(script), "child", *marks]
+        line = ctypes.create_unicode_buffer(subprocess.list2cmdline(words))
+        must(kernel.CreateProcessW(python, line, None, None, True, 0x00080000 | 0x08000000 | 0x4, None, str(room), ctypes.byref(startup), ctypes.byref(process)))
+        job = kernel.CreateJobObjectW(None, None)
+        if limits:
+            must(kernel.SetInformationJobObject(job, 4, ctypes.byref(w.DWORD(0xFF)), 4))
+        must(kernel.AssignProcessToJobObject(job, process.process))
+        kernel.ResumeThread(process.thread)
+        if kernel.WaitForSingleObject(process.process, 30000):
+            print("   stuck")
+            kernel.TerminateProcess(process.process, 1)
+        code = w.DWORD()
+        kernel.GetExitCodeProcess(process.process, ctypes.byref(code))
+        log.seek(0)
+        print(log.read().rstrip())
+        print("   ended", hex(code.value), flush=True)
+    userenv.DeleteAppContainerProfile(name)
+
+
+if len(sys.argv) > 1 and sys.argv[1] == "child":
+    child(sys.argv[2:])
+else:
+    main()
