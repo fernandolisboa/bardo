@@ -93,9 +93,9 @@ pub fn closed(
     Ok(log)
 }
 
-/// An AppContainer of its own for this run, with no capability, in a job that
-/// ends with this program. Blender is started in it by `launcher.py`, which
-/// refuses it any child for good and, when `blind`, win32k, and then ends.
+/// An AppContainer of its own for this run, with no capability, holding one
+/// process: born in a job that ends with this program, refused any child, and
+/// when `blind` in a window station of its own, away from the user's screen.
 #[cfg(windows)]
 pub fn closed(
     exe: &Path,
@@ -104,11 +104,10 @@ pub fn closed(
     open: [&str; 2],
     blind: bool,
 ) -> Result<String> {
-    use std::sync::mpsc;
     use std::time::{SystemTime, UNIX_EPOCH};
     use win_custody::{
-        AppContainerAccess, AppContainerProfile, Job, JobLimits, Launch, anonymous_pipe,
-        read_to_end_bounded,
+        AppContainerAccess, AppContainerProfile, Job, JobLimits, Launch, WaitOutcome,
+        anonymous_pipe, read_to_end_bounded,
     };
 
     const LOG_LIMIT: usize = 1024 * 1024;
@@ -133,16 +132,20 @@ pub fn closed(
         &JobLimits::new()
             .kill_on_close(true)
             .die_on_unhandled_exception(true)
-            .active_processes(2)
+            .active_processes(1)
             .job_memory(12 * 1024 * 1024 * 1024),
     )?;
     let (output, child_output) = anonymous_pipe()?;
-    let mut launch = Launch::new(python(home)?);
+    let station = if blind {
+        Some(Station::new(home, &profile.sid_string()?)?)
+    } else {
+        None
+    };
+    let mut launch = Launch::new(exe);
+    if let Some(station) = &station {
+        launch.desktop(&station.name);
+    }
     launch
-        .arg("-I")
-        .arg(room.join("in/launcher.py"))
-        .arg(if blind { "1" } else { "0" })
-        .arg(exe)
         .args(words)
         .current_dir(room.join(open[1]))
         .stdout(&child_output)
@@ -165,20 +168,57 @@ pub fn closed(
     ] {
         launch.env(name, room.join(open[1]));
     }
-    let launcher = launch.spawn_in_job(&job)?;
+    let child = launch.spawn_in_job(&job)?;
     drop(launch);
     drop(child_output);
-    // The launcher ends at once; the log ends when Blender does.
-    let (sender, receiver) = mpsc::channel();
-    std::thread::spawn(move || sender.send(read_to_end_bounded(&output, LOG_LIMIT)));
-    let bytes = receiver.recv_timeout(LIMIT);
-    job.terminate(1)?;
-    let bytes = bytes.context("the clock ran out")??;
+    let reader = std::thread::spawn(move || read_to_end_bounded(&output, LOG_LIMIT));
+    let ended = child.wait(Some(LIMIT))?;
+    if matches!(ended, WaitOutcome::TimedOut) {
+        job.terminate(1)?;
+    }
+    let bytes = reader.join().ok().context("reading the log")??;
     let mut log = String::from_utf8_lossy(&bytes).into_owned();
-    log.push_str(&format!("\nlauncher ended: {:?}\n", launcher.exit_code()?));
+    log.push_str(&format!("\nended: {ended:?} {:?}\n", child.exit_code()?));
     drop(job);
     profile.delete()?;
     Ok(log)
+}
+
+/// `station.py` at work, outside the sandbox. It ends when this is dropped.
+#[cfg(windows)]
+struct Station {
+    name: String,
+    keeper: std::process::Child,
+}
+
+#[cfg(windows)]
+impl Station {
+    fn new(home: &Path, sandbox: &str) -> Result<Station> {
+        use std::io::{BufRead, BufReader};
+        use std::process::Stdio;
+
+        let mut keeper = Command::new(python(home)?)
+            .args(["-I", "-c", include_str!("../station.py"), sandbox])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .context("starting station.py")?;
+        let mut name = String::new();
+        let told = keeper.stdout.take().context("station.py's answer")?;
+        BufReader::new(told).read_line(&mut name)?;
+        let name = name.trim().to_owned();
+        let station = Station { name, keeper };
+        anyhow::ensure!(!station.name.is_empty(), "no window station");
+        Ok(station)
+    }
+}
+
+#[cfg(windows)]
+impl Drop for Station {
+    fn drop(&mut self) {
+        drop(self.keeper.stdin.take());
+        let _ = self.keeper.wait();
+    }
 }
 
 /// The Python that comes with Blender, in the folder named by its version.

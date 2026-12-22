@@ -11,13 +11,13 @@ Two runs, each a Blender of its own:
   everything about the render itself, so a script cannot change the size, the
   length or where the frames go, and draws. No code of the model runs here.
 
-Drawing on a card needs the part of Windows that also shows the screen, and a
-sandbox does not hide the screen from a program that has it. So the script
-runs without it (`blind=1`), and what has it runs no script.
+The script never has the card, and what has it runs no script. On Windows both
+runs start where the user's screen cannot be seen; a card that is not reached
+from there is used from the user's desktop, by the second run alone.
 
 Keys: step, scene (a .py file), built (the saved scene), out (folder for
-frames), assets (folder), blind (in the sandbox: 1 without win32k, 0 with
-it), engine (CYCLES, EEVEE,
+frames), assets (folder), blind (1 where the screen
+must be out of reach), engine (CYCLES, EEVEE,
 WORKBENCH), device (CPU, OPTIX, CUDA), size (WxH), frames, fps, samples, only
 (frames to draw, comma separated; all when left out), report (JSON).
 """
@@ -81,26 +81,17 @@ def settle(scene, frames, fps):
 
 
 def make_sure():
-    """In the sandbox on Windows, `launcher.py` says what this process may
-    never do. A script runs only where both hold and the launcher is gone,
-    since a script could take over the launcher, which may still do them."""
-    if os.name != "nt" or "blind" not in ARGS:
+    """On Windows, nothing runs before the user's window station was found
+    closed to this process, whatever right is asked of it."""
+    if os.name != "nt" or ARGS.get("blind") != "1":
         return
-    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel.GetCurrentProcess.restype = kernel.OpenProcess.restype = ctypes.c_void_p
-    kernel.GetProcessMitigationPolicy.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_size_t]
-    kernel.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
-    launcher = kernel.OpenProcess(0x00100000, False, os.getppid())
-    if launcher and kernel.WaitForSingleObject(launcher, 10_000) != 0:
-        raise SystemExit("the launcher is still there")
-    system_call_disable, child_process = 4, 13
-    for policy in [child_process] + [system_call_disable] * (ARGS["blind"] == "1"):
-        flags = ctypes.c_uint32()
-        if not kernel.GetProcessMitigationPolicy(kernel.GetCurrentProcess(), policy, ctypes.byref(flags), 4):
-            raise ctypes.WinError(ctypes.get_last_error())
-        if not flags.value & 1:
-            raise SystemExit(f"policy {policy} does not hold")
-        print("HELD policy", policy, flush=True)
+    user = ctypes.WinDLL("user32", use_last_error=True)
+    user.OpenWindowStationW.restype = ctypes.c_void_p
+    user.OpenWindowStationW.argtypes = [ctypes.c_wchar_p, ctypes.c_int, ctypes.c_uint32]
+    rights = [1 << bit for bit in range(10)] + [0x20000, 0x40000, 0x2000000]
+    if any(user.OpenWindowStationW("WinSta0", False, right) for right in rights):
+        raise SystemExit("the user's screen can be reached from here")
+    print("HELD the user's window station is closed", flush=True)
 
 
 def build(frames, fps):

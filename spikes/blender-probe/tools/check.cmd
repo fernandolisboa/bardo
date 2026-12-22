@@ -25,25 +25,28 @@ echo Leave the computer alone until it says Finished.
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader >> results.txt 2>&1
 ver >> results.txt
 
-echo 1 of 7: a hostile script in the sandbox
+echo 1 of 8: a hostile script in the sandbox
 >> results.txt echo == attack
 blender-probe.exe attack --blender "%BLENDER%" --work "%OUT%\attack" >> results.txt 2>&1
-echo 2 of 7: a map
+echo 2 of 8: a map
 >> results.txt echo == canyon, sandbox
 blender-probe.exe draw --blender "%BLENDER%" --scene scenes\first\canyon.py --assets assets --work "%OUT%\canyon" %HOW% >> results.txt 2>&1
-echo 3 of 7: an imported model
+echo 3 of 8: an imported model
 >> results.txt echo == camera, sandbox
 blender-probe.exe draw --blender "%BLENDER%" --scene scenes\second\camera.py --assets assets --work "%OUT%\camera" %HOW% >> results.txt 2>&1
-echo 4 of 7: a corridor
+echo 4 of 8: a corridor
 >> results.txt echo == corridor, sandbox
 blender-probe.exe draw --blender "%BLENDER%" --scene scenes\first\corridor.py --assets assets --work "%OUT%\corridor" %HOW% >> results.txt 2>&1
-echo 5 of 7: a city, the slowest scene
+echo 5 of 8: a city, the slowest scene
 >> results.txt echo == city, sandbox
 blender-probe.exe draw --blender "%BLENDER%" --scene scenes\third\city.py --assets assets --work "%OUT%\city" %HOW% >> results.txt 2>&1
-echo 6 of 7: the map again, without the sandbox
+echo 6 of 8: the map again, from the user's desktop
+>> results.txt echo == canyon, sandbox, on the user's desktop
+blender-probe.exe draw --blender "%BLENDER%" --scene scenes\first\canyon.py --assets assets --work "%OUT%\canyon-seen" --seen %HOW% >> results.txt 2>&1
+echo 7 of 8: the map again, without the sandbox
 >> results.txt echo == canyon, open
 blender-probe.exe draw --blender "%BLENDER%" --scene scenes\first\canyon.py --assets assets --work "%OUT%\canyon-open" --open %HOW% >> results.txt 2>&1
-echo 7 of 7: the map with EEVEE
+echo 8 of 8: the map with EEVEE
 >> results.txt echo == canyon, EEVEE, sandbox
 blender-probe.exe draw --blender "%BLENDER%" --scene scenes\first\canyon.py --assets assets --work "%OUT%\canyon-eevee" engine=EEVEE size=%CHECK_SIZE% only=%CHECK_FRAMES% >> results.txt 2>&1
 

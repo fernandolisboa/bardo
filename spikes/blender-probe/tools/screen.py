@@ -1,6 +1,11 @@
 """What hides the user's screen from a program in an AppContainer?
 
-python screen.py <python.exe every AppContainer can read>
+python screen.py <python.exe every AppContainer can read> <blender.exe>
+
+Throwaway: it answered the question of docs/spikes/blender-scenes.md, *Second
+look at the wall*, on a Windows runner (run 51144986688) and is kept to ask it
+again of another Windows. Its two earlier rounds, in the runs named there, also
+tried the limits of a job, a Less Privileged AppContainer and no win32k.
 """
 
 import ctypes

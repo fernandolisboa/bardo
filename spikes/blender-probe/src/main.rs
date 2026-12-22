@@ -2,10 +2,11 @@
 //! sandbox that has no network and sees only Blender and the scene's folder.
 //!
 //! blender-probe draw --blender <exe> --scene <file.py|file.json> --work <dir>
-//!     [--assets <dir>] [--ffmpeg <exe>] [--open] [key=value ...]
+//!     [--assets <dir>] [--ffmpeg <exe>] [--open | --seen] [key=value ...]
 //! blender-probe attack --blender <exe> --work <dir> [--open]
 //!
-//! `--open` runs Blender without the sandbox. The `key=value` pairs go to
+//! `--open` runs Blender without the sandbox. `--seen`, on Windows, lets the
+//! run that draws start on the user's desktop, still in the sandbox. The `key=value` pairs go to
 //! `runner.py` (engine, size, samples, frames, fps, only, device).
 
 mod wall;
@@ -20,7 +21,6 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 
-const LAUNCHER: &str = include_str!("../launcher.py");
 const RUNNER: &str = include_str!("../runner.py");
 const GUIDE: &str = include_str!("../scenes/guide.py");
 const HOSTILE: &str = include_str!("../hostile/all.py");
@@ -29,6 +29,7 @@ struct Args {
     flags: BTreeMap<String, String>,
     pairs: Vec<(String, String)>,
     open: bool,
+    seen: bool,
 }
 
 impl Args {
@@ -37,11 +38,14 @@ impl Args {
             flags: BTreeMap::new(),
             pairs: Vec::new(),
             open: false,
+            seen: false,
         };
         let mut words = words.peekable();
         while let Some(word) = words.next() {
             if word == "--open" {
                 args.open = true;
+            } else if word == "--seen" {
+                args.seen = true;
             } else if let Some(name) = word.strip_prefix("--") {
                 let value = words
                     .next()
@@ -82,7 +86,6 @@ impl Room {
             fs::create_dir_all(root.join(folder))?;
         }
         fs::write(root.join("in/runner.py"), RUNNER)?;
-        fs::write(root.join("in/launcher.py"), LAUNCHER)?;
         Ok(Room { root })
     }
 
@@ -162,14 +165,9 @@ fn blender(
         words.push(format!("assets={}", text("in/assets")));
         words.push(format!("out={}", text("out")));
         words.push(format!("report={}", text("out/report.json")));
-        // A card is reached through the part of Windows that also shows the
-        // screen; the script never needs it, and the processor neither.
-        let asks = |key: &str, plain: &str| {
-            pairs
-                .iter()
-                .any(|(k, value)| k == key && value.as_str() != plain)
-        };
-        let blind = step == "build" || !(asks("device", "CPU") || asks("engine", "CYCLES"));
+        // `--seen` lets the second run, which has no script, start on the
+        // user's desktop: for a card that is not reached from elsewhere.
+        let blind = step == "build" || !args.seen;
         if !args.open {
             words.push(format!("blind={}", u8::from(blind)));
         }
@@ -276,6 +274,7 @@ fn draw(args: &Args) -> Result<()> {
     }
     report["scene"] = json!(scene.file_stem().map(|s| s.to_string_lossy().into_owned()));
     report["sandbox"] = json!(!args.open);
+    report["apart"] = json!(!args.open && !args.seen);
     fs::write(room.root.join("report.json"), format!("{report}\n"))?;
     println!("{report}");
     Ok(())
