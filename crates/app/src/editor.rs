@@ -2592,6 +2592,10 @@ pub(crate) mod testing {
         pub(crate) analysis_copies: Mutex<Vec<AnalysisCopy>>,
         /// Where an analysis copy says the shot changes.
         pub(crate) shot_changes: Mutex<Vec<Duration>>,
+        /// The stretches of source videos (#706) whose sound was written,
+        /// and whose shots were looked for.
+        pub(crate) sound_parts: Mutex<Vec<(Duration, Duration)>>,
+        pub(crate) shot_looks: Mutex<Vec<(Duration, Duration)>>,
         /// Holds analysis copies (they wait to be cancelled) while set.
         pub(crate) copy_hold: AtomicBool,
         /// How loud an excerpt measures; no sound unless set.
@@ -3373,6 +3377,59 @@ pub(crate) mod testing {
             }
             monitor.progress(1.0);
             Ok(self.shot_changes.lock().unwrap().clone())
+        }
+
+        /// Writes which stretch it is of, in milliseconds.
+        fn sound_part(
+            &self,
+            source: &Path,
+            start: Duration,
+            length: Duration,
+            destination: &Path,
+            monitor: &dyn Monitor,
+        ) -> Result<(), MediaError> {
+            self.check(source)?;
+            self.sound_parts.lock().unwrap().push((start, length));
+            monitor.progress(1.0);
+            Ok(std::fs::write(
+                destination,
+                format!("{} {}", start.as_millis(), (start + length).as_millis()),
+            )?)
+        }
+
+        /// The pause is ten seconds before the mark.
+        fn pause_before(
+            &self,
+            source: &Path,
+            mark: Duration,
+            _window: Duration,
+        ) -> Result<Duration, MediaError> {
+            self.check(source)?;
+            Ok(mark - Duration::from_secs(10))
+        }
+
+        /// A shot changes every minute.
+        fn shot_changes(
+            &self,
+            source: &Path,
+            start: Duration,
+            length: Duration,
+            _notes: &Path,
+            monitor: &dyn Monitor,
+        ) -> Result<Vec<Duration>, MediaError> {
+            self.check(source)?;
+            self.shot_looks.lock().unwrap().push((start, length));
+            while self.copy_hold.load(Ordering::SeqCst) {
+                if monitor.should_stop() {
+                    return Err(MediaError::Cancelled);
+                }
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            Ok((1..)
+                .map(|minute| Duration::from_secs(60 * minute))
+                .skip_while(|at| *at < start)
+                .take_while(|at| *at < start + length)
+                .collect())
         }
 
         fn excerpt_loudness(

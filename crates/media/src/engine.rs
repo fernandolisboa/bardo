@@ -266,6 +266,38 @@ pub trait MediaEngine: Send + Sync {
         length: Duration,
         monitor: &dyn Monitor,
     ) -> Result<Option<Loudness>, MediaError>;
+
+    /// Writes the sound of `length` of `source` from `start` to
+    /// `destination` as a small mono MP3 (#706).
+    fn sound_part(
+        &self,
+        source: &Path,
+        start: Duration,
+        length: Duration,
+        destination: &Path,
+        monitor: &dyn Monitor,
+    ) -> Result<(), MediaError>;
+
+    /// The middle of the longest pause in the `window` before `mark` of
+    /// `source`'s sound (#706).
+    fn pause_before(
+        &self,
+        source: &Path,
+        mark: Duration,
+        window: Duration,
+    ) -> Result<Duration, MediaError>;
+
+    /// When the picture of `length` of `source` from `start` changes shot,
+    /// counted from the start of the file (#706). `notes` is a file to
+    /// write to meanwhile.
+    fn shot_changes(
+        &self,
+        source: &Path,
+        start: Duration,
+        length: Duration,
+        notes: &Path,
+        monitor: &dyn Monitor,
+    ) -> Result<Vec<Duration>, MediaError>;
 }
 
 /// The bundled ffmpeg, located the first time it is needed. A failed
@@ -566,6 +598,39 @@ impl MediaEngine for BundledFfmpeg {
     ) -> Result<Option<Loudness>, MediaError> {
         self.ffmpeg()?
             .excerpt_loudness(source, start, length, monitor)
+    }
+
+    fn sound_part(
+        &self,
+        source: &Path,
+        start: Duration,
+        length: Duration,
+        destination: &Path,
+        monitor: &dyn Monitor,
+    ) -> Result<(), MediaError> {
+        self.ffmpeg()?
+            .sound_part(source, start, length, destination, monitor)
+    }
+
+    fn pause_before(
+        &self,
+        source: &Path,
+        mark: Duration,
+        window: Duration,
+    ) -> Result<Duration, MediaError> {
+        self.ffmpeg()?.pause_before(source, mark, window)
+    }
+
+    fn shot_changes(
+        &self,
+        source: &Path,
+        start: Duration,
+        length: Duration,
+        notes: &Path,
+        monitor: &dyn Monitor,
+    ) -> Result<Vec<Duration>, MediaError> {
+        self.ffmpeg()?
+            .shot_changes(source, start, length, notes, monitor)
     }
 }
 

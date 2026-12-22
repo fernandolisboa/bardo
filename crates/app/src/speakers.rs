@@ -22,8 +22,8 @@ use std::time::Duration;
 
 use bardo_domain::{
     Alignment, ApiKey, BilledUse, Metered, Provider, ProviderFailure, ProviderFailureKind, Speech,
-    SpeechRequest, SpeechSynthesizer, SpeechTranscriber, TranscriptionRequest, VoiceReader,
-    align_heard,
+    SpeechRequest, SpeechSynthesizer, SpeechTranscriber, TranscriptionExtras, TranscriptionRequest,
+    VoiceReader, align_heard,
 };
 use bardo_media::MediaEngine;
 
@@ -195,6 +195,7 @@ impl GoogleNarration {
                 audio,
                 file_name: HEARD_FILE,
                 language: None,
+                extras: TranscriptionExtras::default(),
             },
         )?;
         let listened = heard(&transcript.model, length);

@@ -183,7 +183,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
     media_pool(&db, &probe, &ffmpeg, now)?;
     custom_bank(&db, profile, now)?;
     styles(&db, profile, &space, &ffmpeg, now)?;
-    source_videos(bardo, &ffmpeg)?;
+    source_videos(bardo, &db, &ffmpeg)?;
     help_questions(&db, profile, now)?;
     // A loose video under No project, from the channel's settings (#341).
     bardo
@@ -2074,9 +2074,9 @@ fn board_stills(
 }
 
 /// The open project's source videos, added as the form does: a long talk
-/// credited to its channel, a recording nobody is credited for, and one
-/// whose file was moved since.
-fn source_videos(bardo: &mut Bardo, ffmpeg: &Path) -> anyhow::Result<()> {
+/// credited to its channel and already read, a recording nobody is
+/// credited for, and one whose file was moved since.
+fn source_videos(bardo: &mut Bardo, db: &Database, ffmpeg: &Path) -> anyhow::Result<()> {
     let dir = bardo_storage::default_projects_dir()?
         .parent()
         .ok_or_else(|| anyhow!("the projects folder's parent"))?
@@ -2123,8 +2123,14 @@ fn source_videos(bardo: &mut Bardo, ffmpeg: &Path) -> anyhow::Result<()> {
             .map_err(|error| anyhow!("the source video: {error}"))?;
         Ok(())
     };
+    // Shorter than the talk: a file is known by what it holds, and each
+    // is read on its own.
+    let shorter = |seconds: &str, to: &Path| {
+        let talk = talk.display().to_string();
+        make(ffmpeg, &["-i", &talk, "-t", seconds, "-c", "copy"], to)
+    };
     let moved = dir.join("rooftop-interview.mp4");
-    std::fs::copy(&talk, &moved)?;
+    shorter("2400", &moved)?;
     add(
         &moved,
         "https://vimeo.com/76979871",
@@ -2136,7 +2142,7 @@ fn source_videos(bardo: &mut Bardo, ffmpeg: &Path) -> anyhow::Result<()> {
     )?;
     std::fs::remove_file(&moved)?;
     let recording = dir.join("club-meeting-2026-11.mp4");
-    std::fs::copy(&talk, &recording)?;
+    shorter("1500", &recording)?;
     add(&recording, "", CreditFound::default())?;
     add(
         &talk,
@@ -2146,7 +2152,126 @@ fn source_videos(bardo: &mut Bardo, ffmpeg: &Path) -> anyhow::Result<()> {
             title: Some("What we still hear from Voyager, with the people who listen".into()),
             address: None,
         },
-    )
+    )?;
+    let read = bardo.source_worker().inspect(&talk)?;
+    read_talk(db, bardo.profile().id, &read)
+}
+
+/// What is said in the talk, by three people, as a provider that tells
+/// speakers and sounds would have heard it.
+fn read_talk(db: &Database, owner: ProfileId, file: &SourceFile) -> anyhow::Result<()> {
+    const LINES: [(u32, &str); 12] = [
+        (
+            1,
+            "Welcome back to Night Sky Live. Tonight we talk about a machine that left home in 1977 and still calls every day.",
+        ),
+        (
+            2,
+            "Thank you. It does call, but the call is very faint by the time it gets here. We listen with a dish seventy meters wide.",
+        ),
+        (1, "How faint is faint?"),
+        (
+            2,
+            "The transmitter on Voyager uses about as much power as the bulb in your fridge. What reaches the dish is billions of times weaker than what runs a watch.",
+        ),
+        (
+            3,
+            "And people always ask me why we do not just turn it up. You cannot turn up what you cannot find first.",
+        ),
+        (1, "So how do you find it?"),
+        (
+            3,
+            "You know where to look, to a small fraction of a degree, and you know what it should sound like. Then you wait almost a day for the answer.",
+        ),
+        (
+            2,
+            "The longest conversation of my career had four sentences in it. It took a week.",
+        ),
+        (1, "Was there a day you thought it was over?"),
+        (
+            2,
+            "In November of 2023 it started to send the same pattern again and again. It was talking, but it made no sense.",
+        ),
+        (
+            3,
+            "One chip had failed, with a small piece of code on it. We moved the code somewhere else, a few words at a time, from twenty-four billion kilometers away.",
+        ),
+        (
+            1,
+            "And then the data came back, and everybody in the room stood up.",
+        ),
+    ];
+    let range = SourceRange {
+        start: Duration::ZERO,
+        end: file.facts.length,
+    };
+    let mut at = Duration::from_secs(4);
+    let mut words = Vec::new();
+    let mut sounds = Vec::new();
+    for (ix, (speaker, line)) in LINES.iter().cycle().enumerate() {
+        if at + Duration::from_secs(20) > range.end {
+            break;
+        }
+        for word in line.split_whitespace() {
+            let lasts = Duration::from_millis(180 + 30 * word.len() as u64);
+            words.push(ReadWord {
+                text: word.into(),
+                start: at,
+                end: at + lasts,
+                speaker: Some(*speaker),
+            });
+            at += lasts + Duration::from_millis(60);
+        }
+        let sound = match ix % LINES.len() {
+            4 => Some("laughter"),
+            11 => Some("applause"),
+            _ => None,
+        };
+        if let Some(sound) = sound {
+            sounds.push(HeardSound {
+                text: sound.into(),
+                start: at,
+                end: at + Duration::from_secs(2),
+            });
+            at += Duration::from_secs(2);
+        }
+        at += Duration::from_millis(900);
+    }
+    let part = ReadingPart {
+        range,
+        provider: Provider::ElevenLabs,
+        model: "scribe_v2".into(),
+        told: TranscriptionExtras {
+            speakers: true,
+            sounds: true,
+        },
+        words,
+        sounds,
+    };
+    let shots = ReadingShots {
+        range,
+        changes: (1..)
+            .map(|nth| Duration::from_millis(17_300 * nth))
+            .take_while(|at| *at < range.end)
+            .collect(),
+    };
+    let speaker = |number, name: Option<&str>| Speaker {
+        number,
+        name: name.map(Into::into),
+        same_as: None,
+    };
+    db.save_reading_part(owner, &file.fingerprint, &part)?;
+    db.save_reading_shots(owner, &file.fingerprint, &shots)?;
+    db.save_speakers(
+        owner,
+        &file.fingerprint,
+        &[
+            speaker(1, Some("Mara Teles")),
+            speaker(2, None),
+            speaker(3, None),
+        ],
+    )?;
+    Ok(())
 }
 
 /// The space channel's project world: a captain the probe video picked,

@@ -7,14 +7,14 @@ use bardo_media::ffmpeg::{AudioStream, FileTags, MediaInfo, VideoStream};
 use super::*;
 use crate::scenes::tests::Harness;
 
-const HOUR: u64 = 3600;
+pub(crate) const HOUR: u64 = 3600;
 const LINK: &str = "https://vimeo.com/76979871";
 
-fn secs(seconds: u64) -> Duration {
+pub(crate) fn secs(seconds: u64) -> Duration {
     Duration::from_secs(seconds)
 }
 
-fn project(app: &Bardo, name: &str) -> ProjectId {
+pub(crate) fn project(app: &Bardo, name: &str) -> ProjectId {
     app.create_project(ProjectDraft {
         name: name.into(),
         color: ProjectColor::Teal,
@@ -32,16 +32,16 @@ fn found(author: &str, title: &str) -> CreditFound {
 }
 
 /// Video files on this computer, removed with the folder they are in.
-struct Videos(tempfile::TempDir);
+pub(crate) struct Videos(tempfile::TempDir);
 
 impl Videos {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self(tempfile::tempdir().unwrap())
     }
 
     /// A file holding `contents` that probes as a video of `length`
     /// seconds.
-    fn file(&self, h: &Harness, name: &str, contents: &str, length: u64) -> PathBuf {
+    pub(crate) fn file(&self, h: &Harness, name: &str, contents: &str, length: u64) -> PathBuf {
         let path = self.0.path().join(name);
         std::fs::write(&path, contents).unwrap();
         self.known(h, &path, |_| {}, length);
@@ -84,7 +84,7 @@ fn tag(h: &Harness, path: &Path, title: &str, artist: &str) {
 }
 
 /// Adds the file at `path` as a source, as the form does.
-fn add(app: &mut Bardo, path: &Path) -> SourceVideoId {
+pub(crate) fn add(app: &mut Bardo, path: &Path) -> SourceVideoId {
     let mut form = app.new_source_video();
     form.set_file(app.source_worker().inspect(path).unwrap());
     app.save_source_video(&form).unwrap()
@@ -116,6 +116,7 @@ fn a_source_is_kept_with_its_file_where_it_is() {
             credited: false,
             length: secs(2 * HOUR),
             path: Some(path.clone()),
+            reading: SourceReadingState::NotRead,
         }]
     );
     // Nothing was copied, changed or left beside it.

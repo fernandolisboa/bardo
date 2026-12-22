@@ -32,29 +32,36 @@ const SHOT_LINES: u32 = 180;
 const SAME_CHANGE: Duration = Duration::from_millis(250);
 
 /// The file the run writes the shot changes to, next to the copy.
-fn notes_path(destination: &Path) -> PathBuf {
+pub(super) fn notes_path(destination: &Path) -> PathBuf {
     destination.with_extension("shots")
 }
 
-/// The filter graph of an analysis copy: one decoded picture, split into
-/// the copy and the frames where the shot changes.
-fn graph(notes: &Path) -> String {
+/// The filters that find the frames where the shot changes and write their
+/// times to `notes`.
+pub(super) fn look(notes: &Path) -> String {
     let select = escape_graph(&format!("gt(scene,{SHOT_CHANGE})"));
     let print = escape_graph(&format!(
         "mode=print:file={}",
         escape_option(&path_option(notes))
     ));
+    format!("scale=-2:{SHOT_LINES}:flags=fast_bilinear,select={select},metadata={print}")
+}
+
+/// The filter graph of an analysis copy: one decoded picture, split into
+/// the copy and the frames where the shot changes.
+fn graph(notes: &Path) -> String {
+    let look = look(notes);
     format!(
         "[0:v:0]split=2[copy][look];\
          [copy]fps={ANALYSIS_FPS},scale=-2:{ANALYSIS_LINES}:flags=bilinear,setsar=1[small];\
-         [look]scale=-2:{SHOT_LINES}:flags=fast_bilinear,select={select},metadata={print}[shots]"
+         [look]{look}[shots]"
     )
 }
 
 /// Reads the times of the frames ffmpeg's `metadata` filter printed
 /// (`frame:0 pts:23040 pts_time:1.5`), in order, changes too close to the
 /// one before left out.
-fn parse_shot_changes(notes: &str) -> Vec<Duration> {
+pub(super) fn parse_shot_changes(notes: &str) -> Vec<Duration> {
     let mut changes: Vec<Duration> = Vec::new();
     let times = notes
         .lines()

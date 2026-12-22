@@ -71,6 +71,9 @@ with a real key):
 
 - `stt-words.http`: "Hi, you. It is 1969." as words, with the spacing
   entries and a sound event (`audio_event`) between them.
+- `stt-speakers.http`: an answer to `diarize` and `tag_audio_events`
+  (#706; read on 2026-12-22): a `speaker_id` for each word, sound events
+  between them, one with no end and one with no time.
 - `voice-changer-audio.http`, `isolation-audio.http`: a text body standing
   in for the MP3 bytes.
 - `voice-changer-voice-not-found.http`.

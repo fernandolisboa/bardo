@@ -20,11 +20,11 @@ const SELECT_SOURCE: &str = "SELECT id, profile_id, owner_project_id, channel_id
      range_start_ms, range_end_ms, link, author, author_origin, title, title_origin, address, \
      address_origin, added_at, updated_at FROM source_video";
 
-fn millis(duration: Duration) -> i64 {
+pub(crate) fn millis(duration: Duration) -> i64 {
     i64::try_from(duration.as_millis()).unwrap_or(i64::MAX)
 }
 
-fn duration(millis: i64) -> Duration {
+pub(crate) fn duration(millis: i64) -> Duration {
     Duration::from_millis(u64::try_from(millis).unwrap_or(0))
 }
 
@@ -257,7 +257,7 @@ impl SourceVideoRepository for Database {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::time::SystemTime;
 
     use bardo_domain::{
@@ -267,13 +267,13 @@ mod tests {
 
     use super::*;
 
-    struct Store {
-        db: Database,
-        owner: ProfileId,
-        project: ProjectId,
+    pub(crate) struct Store {
+        pub(crate) db: Database,
+        pub(crate) owner: ProfileId,
+        pub(crate) project: ProjectId,
     }
 
-    fn store() -> Store {
+    pub(crate) fn store() -> Store {
         let db = Database::open_in_memory().unwrap();
         let profile = UserProfile::new(UiLanguage::EnUs);
         ProfileRepository::save(&db, &profile).unwrap();
@@ -294,7 +294,7 @@ mod tests {
         }
     }
 
-    fn source(store: &Store, project: Option<ProjectId>, added: u64) -> SourceVideo {
+    pub(crate) fn source(store: &Store, project: Option<ProjectId>, added: u64) -> SourceVideo {
         let link = SourceLink::parse("https://vimeo.com/76979871").unwrap();
         let mut credit = SourceCredit::default();
         credit.follow_link(Some(&link), &CreditFound::default());

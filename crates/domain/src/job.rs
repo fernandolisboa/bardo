@@ -185,6 +185,11 @@ pub enum JobKind {
     /// provider, analysed and removed there. Each answer is kept before
     /// the next call, so a resumed job pays for no analysis twice.
     StyleLearning,
+    /// Reads a source video for its highlights (#706): hears its range in
+    /// parts, each kept as it is answered, then looks for shot changes.
+    /// What is kept is never asked for again, so a resumed reading pays
+    /// only for the parts still missing.
+    SourceReading,
     /// Writes a video project's export package: one folder per chosen
     /// network with its rendered file and metadata. Networks already
     /// written are not written again on resume.
@@ -283,7 +288,7 @@ pub enum JobKind {
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 58] = [
+    pub const ALL: [JobKind; 59] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -342,6 +347,7 @@ impl JobKind {
         JobKind::MediaReview,
         JobKind::MotionGuide,
         JobKind::SceneGuide,
+        JobKind::SourceReading,
     ];
 
     /// Stable name stored in the database.
@@ -397,6 +403,7 @@ impl JobKind {
             JobKind::ProjectImport => "project_import",
             JobKind::SceneChat => "scene_chat",
             JobKind::StyleLearning => "style_learning",
+            JobKind::SourceReading => "source_reading",
             JobKind::HelpQuestion => "help_question",
             JobKind::DossierResearch => "dossier_research",
             JobKind::DossierCheck => "dossier_check",
