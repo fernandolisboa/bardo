@@ -460,12 +460,12 @@ mod tests {
                 }
             });
             let (patience, stop) = (Duration::from_secs(20), Stop::new(false));
-            let tab = wire.tab(patience, &stop).unwrap();
-            let failed = tab
-                .call("Page.captureScreenshot", json!({}), patience, &stop)
-                .unwrap_err();
+            let answer = wire
+                .tab(patience, &stop)
+                .and_then(|tab| tab.call("Page.captureScreenshot", json!({}), patience, &stop));
+            // Before anything can fail here, or the other thread never ends.
             wire.hang_up();
-            failed
+            answer.unwrap_err()
         })
     }
 
