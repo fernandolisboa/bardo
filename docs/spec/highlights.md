@@ -53,6 +53,8 @@ In Portuguese *corte* also names the point where the editor cuts. The two never 
 - **Adding one.** The form takes a **file** (required to make anything), an optional **link** to the original, and the **channel** its videos are for (none under *No project*). One line says that the user answers for the right to use the video. There is no checkbox.
 - **The file stays where it is.** Sources are large; Bardo records the path, the size and a fingerprint (made from the size and samples of the file, so a 20 GB file is known in a moment), and copies nothing. A file that moved shows *File not found* with **Locate…**, which accepts a file of the same fingerprint, or another file after saying that the reading may no longer match. Highlights already made have their own piece and never need the source again.
 - **What is accepted.** Whatever the bundled ffmpeg reads, with picture and sound, from 1 minute to 4 hours. A picture without sound is accepted once *Moments seen* lands. A longer video is read in part: the user picks a range of at most 4 hours.
+- **The channel** is picked from the open project's; a project with one channel starts with it. A channel moved to another project since reads as none.
+- **Dropping** one file on the place starts a new source with it; several at once are refused with a line that says so. The same file may be added twice: two sources of it may differ in range, credit and channel.
 - **Range.** The user may limit the reading to a range (skip an intro, read only the second hour), which lowers the cost.
 
 ### Credit
@@ -61,6 +63,7 @@ Bardo fills the credit in this order and stops at the first that answers:
 
 1. **The link.** YouTube, TikTok, X and Vimeo answer an oEmbed request with the title, the author's name and page, with no key. Bardo asks only when the user pastes a link and only for these hosts, checked on the parsed address; it reads the JSON fields and never the embed code, the thumbnail or the video.
 2. **The file's own tags** (title, artist, address), when it has them.
+   Each field is filled on its own, from the first place that knows it: a link that gives an author and no title leaves the title to the tags. What each network answers (checked 2026-12-22): YouTube and Vimeo give title and author, X the author alone, TikTok neither, so its author is the `@name` of the address. The credit's address is the video's own, rebuilt from its id, and not the author's page. An address on another host is kept as the credit's address and asks nothing. Changing the link takes away only what the old link filled. Opening a saved source asks nothing again.
 3. **The transcript**, once read: the call that finds highlights also returns who the speakers say they are and the show's name, when they say it.
 4. Nothing: the credit is empty and the source shows *Add the credit*, which stops nothing.
 

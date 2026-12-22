@@ -1,5 +1,6 @@
 //! What a media file holds, from `ffprobe`'s JSON.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
@@ -38,7 +39,26 @@ pub struct AudioStream {
     pub channels: u32,
 }
 
+/// What a file's own tags say of the video, as they were written.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FileTags {
+    pub title: Option<String>,
+    pub artist: Option<String>,
+    /// The web address of the original, when a tag is one.
+    pub address: Option<String>,
+}
+
 impl Ffmpeg {
+    /// [`Self::probe`], with the file's tags.
+    pub fn probe_tagged(&self, path: &Path) -> Result<(MediaInfo, FileTags), MediaError> {
+        let mut command = self.ffprobe();
+        command
+            .args(["-print_format", "json", "-show_format", "-show_streams"])
+            .arg(path_arg(path));
+        let json = process::output(command)?;
+        Ok((parse(&json)?, parse_tags(&json)?))
+    }
+
     /// Reads duration and streams. Fast: ffprobe reads headers, not frames.
     pub fn probe(&self, path: &Path) -> Result<MediaInfo, MediaError> {
         let mut command = self.ffprobe();
@@ -97,6 +117,9 @@ struct Disposition {
 struct Format {
     format_name: Option<String>,
     duration: Option<String>,
+    /// Names in any case: Matroska writes them in capitals.
+    #[serde(default)]
+    tags: BTreeMap<String, String>,
 }
 
 impl Format {
@@ -162,6 +185,34 @@ fn parse(json: &[u8]) -> Result<MediaInfo, MediaError> {
     })
 }
 
+fn parse_tags(json: &[u8]) -> Result<FileTags, MediaError> {
+    let probe: Probe =
+        serde_json::from_slice(json).map_err(|error| MediaError::Parse(error.to_string()))?;
+    let tags = &probe.format.tags;
+    // The first of `names` that says something.
+    let tag = |names: &[&str]| {
+        names.iter().find_map(|name| {
+            tags.iter()
+                .find(|(held, value)| held.eq_ignore_ascii_case(name) && !value.trim().is_empty())
+                .map(|(_, value)| value.trim().to_owned())
+        })
+    };
+    // Files saved from the web keep where they came from in one of these;
+    // a comment counts only when it is an address and nothing else.
+    let address = ["purl", "url", "comment"].iter().find_map(|name| {
+        tag(&[name]).filter(|value| {
+            let lower = value.to_ascii_lowercase();
+            (lower.starts_with("https://") || lower.starts_with("http://"))
+                && !value.contains(char::is_whitespace)
+        })
+    });
+    Ok(FileTags {
+        title: tag(&["title"]),
+        artist: tag(&["artist", "author", "album_artist"]),
+        address,
+    })
+}
+
 /// "30000/1001" → (30000, 1001); "0/0" (unknown) → None.
 fn fraction(text: &str) -> Option<(u32, u32)> {
     let (numerator, denominator) = text.split_once('/')?;
@@ -197,6 +248,33 @@ mod tests {
             (audio.codec.as_str(), audio.sample_rate, audio.channels),
             ("aac", 48000, 2)
         );
+    }
+
+    #[test]
+    fn reads_the_files_tags_whatever_their_case() {
+        let tags = |tags: &str| {
+            parse_tags(format!(r#"{{"format": {{"duration": "1", "tags": {tags}}}}}"#).as_bytes())
+                .unwrap()
+        };
+        assert_eq!(
+            tags(
+                r#"{"TITLE": " A talk ", "ARTIST": "Someone", "encoder": "x",
+                    "COMMENT": "https://example.com/talk"}"#
+            ),
+            FileTags {
+                title: Some("A talk".into()),
+                artist: Some("Someone".into()),
+                address: Some("https://example.com/talk".into()),
+            }
+        );
+        assert_eq!(
+            tags(r#"{"title": "", "comment": "see https://example.com", "album_artist": "Band"}"#),
+            FileTags {
+                artist: Some("Band".into()),
+                ..FileTags::default()
+            }
+        );
+        assert_eq!(parse_tags(CLIP.as_bytes()).unwrap(), FileTags::default());
     }
 
     #[test]

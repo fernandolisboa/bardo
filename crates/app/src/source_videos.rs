@@ -1,0 +1,641 @@
+//! Source videos (#705, `docs/spec/highlights.md`, ADR-0065): the long
+//! videos the user brings to take highlights from, listed on *Highlights*
+//! for the open project and for *No project*.
+//!
+//! The file stays where it is: a [`SourceWorker`] reads what it holds on a
+//! background thread, and Bardo keeps where it is and what identifies it.
+//! The credit is a [`SourceVideoForm`]'s to work out, field by field: the
+//! link counts before the file's tags, and what the user typed is never
+//! overwritten. A link's network is asked only from [`SourceVideoForm::set_link`],
+//! which says when: a link the user has just given, of a network Bardo
+//! knows.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{Duration, SystemTime};
+
+use bardo_domain::{
+    ChannelId, CreditField, CreditFound, CreditLookup, CreditOrigin, LookupError, ProjectId,
+    RepositoryError, SourceCredit, SourceFacts, SourceFile, SourceLink, SourceRange, SourceRefusal,
+    SourceVideo, SourceVideoId,
+};
+use bardo_media::MediaEngine;
+use bardo_media::ffmpeg::MediaError;
+
+use crate::style_learning::excerpt_start;
+use crate::{AppError, Bardo, Text};
+
+/// Why a source video was not read, saved or found.
+#[derive(Debug, thiserror::Error)]
+pub enum SourceVideoError {
+    #[error("source video not found")]
+    NotFound,
+    /// Neither a project nor *No project* is open.
+    #[error("no project open")]
+    NoProject,
+    #[error("no file chosen")]
+    NoFile,
+    /// The file is gone, or cannot be opened.
+    #[error("the file cannot be read: {0}")]
+    Unreadable(String),
+    #[error("not a video: {0}")]
+    NotAVideo(String),
+    /// The media sidecar is not there.
+    #[error("the media tools are missing")]
+    NoMediaTools,
+    #[error(transparent)]
+    Refused(#[from] SourceRefusal),
+    /// A time of the range is not one.
+    #[error("the range's times cannot be read")]
+    RangeTimes,
+    /// The link is no web address.
+    #[error("the link is no web address")]
+    Link,
+    /// The channel is gone, or another project's.
+    #[error("channel not found")]
+    ChannelNotFound,
+    /// *Locate…* found a file that is not the one the source had.
+    #[error("another file")]
+    AnotherFile,
+    #[error(transparent)]
+    Repository(#[from] RepositoryError),
+}
+
+impl From<AppError> for SourceVideoError {
+    fn from(error: AppError) -> Self {
+        match error {
+            AppError::Repository(error) => Self::Repository(error),
+        }
+    }
+}
+
+impl SourceVideoError {
+    /// What the screen says.
+    pub fn message(&self) -> Text {
+        match self {
+            Self::NotFound => Text::SourceNotFound,
+            Self::NoProject => Text::SourceNoProject,
+            Self::NoFile => Text::SourceNoFile,
+            Self::Unreadable(_) => Text::SourceUnreadable,
+            Self::NotAVideo(_) => Text::SourceNotAVideo,
+            Self::NoMediaTools => Text::SourceNoMediaTools,
+            Self::Refused(refusal) => match refusal {
+                SourceRefusal::NoPicture => Text::SourceNoPicture,
+                SourceRefusal::NoSound => Text::SourceNoSound,
+                SourceRefusal::TooShort => Text::SourceTooShort,
+                SourceRefusal::RangeNeeded => Text::SourceRangeNeeded,
+                SourceRefusal::RangeBackwards => Text::SourceRangeBackwards,
+                SourceRefusal::RangeOutside => Text::SourceRangeOutside,
+                SourceRefusal::RangeTooShort => Text::SourceRangeTooShort,
+                SourceRefusal::RangeTooLong => Text::SourceRangeTooLong,
+            },
+            Self::RangeTimes => Text::SourceRangeTimes,
+            Self::Link => Text::SourceLinkUnreadable,
+            Self::ChannelNotFound => Text::SourceChannelNotFound,
+            Self::AnotherFile => Text::SourceAnotherFile,
+            Self::Repository(_) => Text::SourceNotSaved,
+        }
+    }
+
+    /// The part of the form the problem is in, for the error to stand
+    /// beside it.
+    pub fn field(&self) -> Option<SourceField> {
+        match self {
+            Self::NoFile
+            | Self::Unreadable(_)
+            | Self::NotAVideo(_)
+            | Self::NoMediaTools
+            | Self::Refused(
+                SourceRefusal::NoPicture | SourceRefusal::NoSound | SourceRefusal::TooShort,
+            ) => Some(SourceField::File),
+            Self::Refused(_) | Self::RangeTimes => Some(SourceField::Range),
+            Self::Link => Some(SourceField::Link),
+            Self::ChannelNotFound => Some(SourceField::Channel),
+            _ => None,
+        }
+    }
+}
+
+/// A part of the form.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SourceField {
+    File,
+    Range,
+    Link,
+    Channel,
+}
+
+/// What the form says when a link's network did not answer who made the
+/// video. Nothing waits on it.
+pub fn lookup_message(error: &LookupError) -> Text {
+    match error {
+        LookupError::NotAsked => Text::SourceLinkOther,
+        LookupError::Refused(_) => Text::SourceLinkRefused,
+        LookupError::Wait => Text::SourceLinkWait,
+        LookupError::Unreachable(_) => Text::SourceLinkUnreachable,
+        LookupError::Answer(_) => Text::SourceLinkAnswer,
+    }
+}
+
+/// Where a field of the credit came from, as the form says beside it.
+pub fn origin_text(origin: CreditOrigin) -> Text {
+    match origin {
+        CreditOrigin::Link => Text::SourceFromLink,
+        CreditOrigin::File => Text::SourceFromFile,
+        CreditOrigin::Said => Text::SourceFromSaid,
+        CreditOrigin::Typed => Text::SourceTyped,
+    }
+}
+
+/// Reads files and asks about links off the interface thread: a handle a
+/// background task owns.
+#[derive(Clone)]
+pub struct SourceWorker {
+    media: Arc<dyn MediaEngine>,
+    lookup: Arc<dyn CreditLookup>,
+}
+
+impl SourceWorker {
+    /// What the file at `path` is, when it can be a source. Reads its
+    /// headers and samples of it, never the whole of it, and changes
+    /// nothing.
+    pub fn inspect(&self, path: &Path) -> Result<SourceFile, SourceVideoError> {
+        let unreadable = |error: std::io::Error| SourceVideoError::Unreadable(error.to_string());
+        if !std::fs::metadata(path).map_err(unreadable)?.is_file() {
+            return Err(SourceVideoError::NotAVideo("not a file".into()));
+        }
+        let (info, tags) = self.media.probe_tagged(path).map_err(|error| match error {
+            MediaError::NotFound { .. } => SourceVideoError::NoMediaTools,
+            error => SourceVideoError::NotAVideo(error.to_string()),
+        })?;
+        let video = info.video.ok_or(SourceRefusal::NoPicture)?;
+        // A picture has no length.
+        if info.duration.is_zero() {
+            return Err(SourceVideoError::NotAVideo("no moving picture".into()));
+        }
+        let audio = info.audio.ok_or(SourceRefusal::NoSound)?;
+        let facts = SourceFacts {
+            length: info.duration,
+            width: video.width,
+            height: video.height,
+            frame_rate: video.frame_rate,
+            video_codec: video.codec,
+            audio_codec: audio.codec,
+            sample_rate: audio.sample_rate,
+            audio_channels: audio.channels,
+        };
+        facts.check()?;
+        let known = bardo_media::fingerprint(path).map_err(unreadable)?;
+        Ok(SourceFile {
+            path: Some(path.to_owned()),
+            name: path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            size: known.size,
+            fingerprint: known.code,
+            facts,
+            tags: CreditFound {
+                author: tags.artist,
+                title: tags.title,
+                // Rebuilt as a pasted link is.
+                address: tags
+                    .address
+                    .and_then(|address| SourceLink::parse(&address))
+                    .map(|link| link.address().to_owned()),
+            },
+        })
+    }
+
+    /// Asks the link's network who made the video.
+    pub fn look_up(&self, link: &SourceLink) -> Result<CreditFound, LookupError> {
+        self.lookup.look_up(link)
+    }
+
+    /// The sources whose files are not where they were.
+    pub fn missing(&self, files: &[(SourceVideoId, Option<PathBuf>)]) -> Vec<SourceVideoId> {
+        files
+            .iter()
+            .filter(|(_, path)| !path.as_deref().is_some_and(Path::is_file))
+            .map(|(id, _)| *id)
+            .collect()
+    }
+}
+
+/// A source video as the list shows it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SourceVideoRow {
+    pub id: SourceVideoId,
+    /// The credit's title, or the file's name.
+    pub title: String,
+    /// Whom it is credited to; empty when nobody is yet.
+    pub author: String,
+    /// Whether the credit says anything at all.
+    pub credited: bool,
+    pub length: Duration,
+    /// Where the file was last known to be.
+    pub path: Option<PathBuf>,
+}
+
+impl SourceVideoRow {
+    /// The moment of the video its miniature shows: past an opening's
+    /// black or title card.
+    pub fn miniature_at(&self) -> Duration {
+        miniature_at(self.length)
+    }
+}
+
+pub(crate) fn miniature_at(length: Duration) -> Duration {
+    (length / 10).min(Duration::from_secs(5 * 60))
+}
+
+/// A source video being added or changed: what its form holds, and how
+/// its credit follows the file and the link.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SourceVideoForm {
+    id: Option<SourceVideoId>,
+    file: Option<SourceFile>,
+    pub channel: Option<ChannelId>,
+    /// `h:mm:ss`, as typed; both empty for the whole video.
+    pub range_start: String,
+    pub range_end: String,
+    link_text: String,
+    link: Option<SourceLink>,
+    credit: SourceCredit,
+}
+
+impl SourceVideoForm {
+    fn of(source: SourceVideo) -> Self {
+        let (range_start, range_end) = range_text(source.range);
+        Self {
+            id: Some(source.id),
+            file: Some(source.file),
+            channel: source.channel,
+            range_start,
+            range_end,
+            link_text: source
+                .link
+                .as_ref()
+                .map(|link| link.address().to_owned())
+                .unwrap_or_default(),
+            link: source.link,
+            credit: source.credit,
+        }
+    }
+
+    /// The source it changes; `None` for a new one.
+    pub fn id(&self) -> Option<SourceVideoId> {
+        self.id
+    }
+
+    pub fn file(&self) -> Option<&SourceFile> {
+        self.file.as_ref()
+    }
+
+    pub fn link_text(&self) -> &str {
+        &self.link_text
+    }
+
+    pub fn link(&self) -> Option<&SourceLink> {
+        self.link.as_ref()
+    }
+
+    /// Whether the text in the link's field is no web address.
+    pub fn link_unreadable(&self) -> bool {
+        self.link.is_none() && !self.link_text.trim().is_empty()
+    }
+
+    pub fn credit(&self) -> &SourceCredit {
+        &self.credit
+    }
+
+    /// Takes the file the user chose: its tags fill what the link does
+    /// not, and a video longer than four hours starts with a range.
+    pub fn set_file(&mut self, file: SourceFile) {
+        self.credit.follow_file(&file.tags);
+        let kept = parse_range(&self.range_start, &self.range_end, file.facts.length)
+            .is_ok_and(|range| file.facts.check_range(range).is_ok());
+        if !kept {
+            (self.range_start, self.range_end) = range_text(file.facts.default_range());
+        }
+        self.file = Some(file);
+    }
+
+    /// Takes the text of the link's field. What the link before it filled
+    /// goes; the link's address becomes the credit's. Returns the link to
+    /// ask about: a new one, of a network that says who made a video.
+    pub fn set_link(&mut self, text: &str) -> Option<SourceLink> {
+        self.link_text = text.to_owned();
+        let link = SourceLink::parse(text);
+        if link == self.link {
+            return None;
+        }
+        let tags = self
+            .file
+            .as_ref()
+            .map(|file| file.tags.clone())
+            .unwrap_or_default();
+        self.credit.follow_link(link.as_ref(), &tags);
+        self.link = link.clone();
+        link.filter(|link| link.network().is_some())
+    }
+
+    /// Takes in what the network said of `link`. An answer about a link
+    /// that is no longer the form's is left out. Returns whether it was
+    /// taken.
+    pub fn answered(&mut self, link: &SourceLink, found: &CreditFound) -> bool {
+        if self.link.as_ref() != Some(link) {
+            return false;
+        }
+        self.credit.fill(CreditOrigin::Link, found);
+        true
+    }
+
+    /// The user's text for a field of the credit.
+    pub fn type_credit(&mut self, field: CreditField, text: &str) {
+        self.credit.type_in(field, text);
+    }
+
+    /// The range to read; `None` for the whole video.
+    fn range(&self, facts: &SourceFacts) -> Result<Option<SourceRange>, SourceVideoError> {
+        let range = parse_range(&self.range_start, &self.range_end, facts.length)?;
+        facts.check_range(range)?;
+        Ok(range)
+    }
+}
+
+/// A range as the form's two fields hold it.
+fn range_text(range: Option<SourceRange>) -> (String, String) {
+    range.map_or_else(Default::default, |range| {
+        (long_clock(range.start), long_clock(range.end))
+    })
+}
+
+/// `h:mm:ss`.
+fn long_clock(at: Duration) -> String {
+    let seconds = at.as_secs();
+    format!(
+        "{}:{:02}:{:02}",
+        seconds / 3600,
+        seconds / 60 % 60,
+        seconds % 60
+    )
+}
+
+/// The range typed in the form's two fields, for a video of `length`. An
+/// empty start is the video's, and an empty end too.
+fn parse_range(
+    start: &str,
+    end: &str,
+    length: Duration,
+) -> Result<Option<SourceRange>, SourceVideoError> {
+    if start.trim().is_empty() && end.trim().is_empty() {
+        return Ok(None);
+    }
+    let start = excerpt_start(start).ok_or(SourceVideoError::RangeTimes)?;
+    let end = if end.trim().is_empty() {
+        length
+    } else {
+        let end = excerpt_start(end).ok_or(SourceVideoError::RangeTimes)?;
+        // The length shows in whole seconds, so its last one, or the one
+        // it is rounded up to, is the video's end.
+        if end.as_secs() == length.as_secs()
+            || end.saturating_sub(length) < Duration::from_secs(1) && end > length
+        {
+            length
+        } else {
+            end
+        }
+    };
+    let whole = start.is_zero() && end == length;
+    Ok((!whole).then_some(SourceRange { start, end }))
+}
+
+/// What *Locate…* did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Located {
+    /// The range no longer fitted the other file and went back to what a
+    /// new source starts with.
+    pub range_changed: bool,
+}
+
+impl Bardo {
+    /// The project new sources belong to: the open one, or none under *No
+    /// project*.
+    fn source_place(&self) -> Result<Option<ProjectId>, SourceVideoError> {
+        match self.open_project_id()? {
+            Some(project) => Ok(Some(project)),
+            None if self.loose_open() => Ok(None),
+            None => Err(SourceVideoError::NoProject),
+        }
+    }
+
+    fn own_source(&self, id: SourceVideoId) -> Result<SourceVideo, SourceVideoError> {
+        self.source_videos
+            .source_video(id)?
+            .filter(|source| source.owner == self.profile.id)
+            .ok_or(SourceVideoError::NotFound)
+    }
+
+    /// The source videos of the open project, or of *No project*, the
+    /// newest first. Empty while neither is open.
+    pub fn source_videos(&self) -> Result<Vec<SourceVideoRow>, SourceVideoError> {
+        let place = match self.source_place() {
+            Ok(place) => place,
+            Err(SourceVideoError::NoProject) => return Ok(Vec::new()),
+            Err(error) => return Err(error),
+        };
+        Ok(self
+            .source_videos
+            .source_videos(self.profile.id, place)?
+            .into_iter()
+            .map(|source| SourceVideoRow {
+                id: source.id,
+                title: source.title().to_owned(),
+                author: source.credit.text(CreditField::Author).to_owned(),
+                credited: !source.credit.is_empty(),
+                length: source.file.facts.length,
+                path: source.file.path,
+            })
+            .collect())
+    }
+
+    /// The channels a source's highlights may be for: the open project's.
+    /// None under *No project*.
+    pub fn source_channels(&self) -> Result<Vec<(ChannelId, String)>, SourceVideoError> {
+        Ok(self
+            .channels()?
+            .into_iter()
+            .map(|channel| (channel.id, channel.details.name().to_owned()))
+            .collect())
+    }
+
+    /// An empty form. A project with one channel starts with it.
+    pub fn new_source_video(&self) -> SourceVideoForm {
+        let channels = self.source_channels().unwrap_or_default();
+        SourceVideoForm {
+            channel: match &channels[..] {
+                [(only, _)] => Some(*only),
+                _ => None,
+            },
+            ..SourceVideoForm::default()
+        }
+    }
+
+    /// The form of a source as it is saved.
+    pub fn source_video_form(
+        &self,
+        id: SourceVideoId,
+    ) -> Result<SourceVideoForm, SourceVideoError> {
+        let mut source = self.own_source(id)?;
+        // A channel may have moved to another project since.
+        if let Some(channel) = source.channel
+            && !self
+                .channels
+                .get(channel)?
+                .is_some_and(|channel| Some(channel.project) == source.owner_project)
+        {
+            source.channel = None;
+        }
+        Ok(SourceVideoForm::of(source))
+    }
+
+    /// Saves what the form holds: a new source in the open project or
+    /// *No project*, or the one it changes. Asks no network anything, and
+    /// never touches the file.
+    pub fn save_source_video(
+        &mut self,
+        form: &SourceVideoForm,
+    ) -> Result<SourceVideoId, SourceVideoError> {
+        let file = form.file.clone().ok_or(SourceVideoError::NoFile)?;
+        if form.link_unreadable() {
+            return Err(SourceVideoError::Link);
+        }
+        let range = form.range(&file.facts)?;
+        let now = SystemTime::now();
+        let mut source = match form.id {
+            Some(id) => self.own_source(id)?,
+            None => SourceVideo {
+                id: SourceVideoId::new(),
+                owner: self.profile.id,
+                owner_project: self.source_place()?,
+                channel: None,
+                file: file.clone(),
+                range: None,
+                link: None,
+                credit: SourceCredit::default(),
+                added_at: now,
+                updated_at: now,
+            },
+        };
+        if let Some(channel) = form.channel
+            && !self
+                .channels
+                .get(channel)?
+                .is_some_and(|channel| Some(channel.project) == source.owner_project)
+        {
+            return Err(SourceVideoError::ChannelNotFound);
+        }
+        source.file = file;
+        source.channel = form.channel;
+        source.range = range;
+        source.link = form.link.clone();
+        source.credit = form.credit.clone();
+        source.updated_at = now;
+        self.source_videos.save_source_video(&source)?;
+        Ok(source.id)
+    }
+
+    /// Fills the credit of a saved source with what the network said of
+    /// `link`, asked before the source was saved. Nothing changes when the
+    /// source has another link by now. Returns whether it was filled.
+    pub fn credit_answered(
+        &mut self,
+        id: SourceVideoId,
+        link: &SourceLink,
+        found: &CreditFound,
+    ) -> Result<bool, SourceVideoError> {
+        let mut source = self.own_source(id)?;
+        if source.link.as_ref() != Some(link) {
+            return Ok(false);
+        }
+        let before = source.credit.clone();
+        source.credit.fill(CreditOrigin::Link, found);
+        if source.credit == before {
+            return Ok(false);
+        }
+        source.updated_at = SystemTime::now();
+        self.source_videos.save_source_video(&source)?;
+        Ok(true)
+    }
+
+    /// Takes `file` as the source's: the one it had, wherever it is now.
+    /// Another file is taken only when the user `accepts` it after the
+    /// warning.
+    pub fn locate_source_video(
+        &mut self,
+        id: SourceVideoId,
+        file: SourceFile,
+        accepts: bool,
+    ) -> Result<Located, SourceVideoError> {
+        let mut source = self.own_source(id)?;
+        let range_changed = if file.fingerprint == source.file.fingerprint {
+            source.file.path = file.path;
+            source.file.name = file.name;
+            false
+        } else if accepts {
+            source.replace_file(file)
+        } else {
+            return Err(SourceVideoError::AnotherFile);
+        };
+        source.updated_at = SystemTime::now();
+        self.source_videos.save_source_video(&source)?;
+        Ok(Located { range_changed })
+    }
+
+    /// Removes the source from Bardo. Its file stays as it is.
+    pub fn remove_source_video(&mut self, id: SourceVideoId) -> Result<(), SourceVideoError> {
+        self.own_source(id)?;
+        self.source_videos.delete_source_video(id)?;
+        Ok(())
+    }
+
+    /// A handle that reads files and asks about links on a background
+    /// thread.
+    pub fn source_worker(&self) -> SourceWorker {
+        SourceWorker {
+            media: Arc::clone(&self.media),
+            lookup: Arc::clone(&self.credit_lookup),
+        }
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod testing {
+    //! A network that answers from memory.
+
+    use std::sync::Mutex;
+
+    use super::*;
+
+    /// Answers every link with `answer`, or says it has no connection.
+    #[derive(Default)]
+    pub(crate) struct FakeLookup {
+        pub(crate) answer: Mutex<Option<CreditFound>>,
+        pub(crate) asked: Mutex<Vec<String>>,
+    }
+
+    impl CreditLookup for FakeLookup {
+        fn look_up(&self, link: &SourceLink) -> Result<CreditFound, LookupError> {
+            self.asked.lock().unwrap().push(link.address().to_owned());
+            self.answer
+                .lock()
+                .unwrap()
+                .clone()
+                .ok_or_else(|| LookupError::Unreachable("no connection".into()))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

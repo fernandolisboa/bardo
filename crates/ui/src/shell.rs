@@ -31,6 +31,7 @@ use crate::costs::CostsScreen;
 use crate::editor::{EditorEvent, EditorScreen};
 use crate::guide::{Guide, GuideEvent, GuideHooks};
 use crate::guide_screen::{AskBardo, GuideScreen, GuideScreenEvent, OpenGuide, TourThisScreen};
+use crate::highlights::HighlightsScreen;
 use crate::jobs::JobsPanel;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::layout;
@@ -79,6 +80,8 @@ pub struct Shell {
     global_personas: Entity<PersonasScreen>,
     global_products: Entity<ProductsScreen>,
     global_templates: Entity<TemplatesScreen>,
+    /// The source videos of the open project or of *No project* (#705).
+    highlights: Entity<HighlightsScreen>,
     /// The open project's world, on World.
     world: Entity<WorldScreen>,
     /// The global library's world, on its World tab.
@@ -155,6 +158,7 @@ impl Shell {
             cx.new(|cx| PersonasScreen::new(bardo.clone(), LibraryScope::Global, window, cx));
         let global_products =
             cx.new(|cx| ProductsScreen::new(bardo.clone(), LibraryScope::Global, window, cx));
+        let highlights = cx.new(|cx| HighlightsScreen::new(bardo.clone(), window, cx));
         let world = cx.new(|cx| WorldScreen::new(bardo.clone(), WorldScope::Project, window, cx));
         let global_world =
             cx.new(|cx| WorldScreen::new(bardo.clone(), WorldScope::Global, window, cx));
@@ -457,6 +461,7 @@ impl Shell {
             global_personas,
             global_products,
             global_templates,
+            highlights,
             world,
             global_world,
             styles,
@@ -531,6 +536,8 @@ impl Shell {
             .update(cx, |personas, cx| personas.reload(window, cx));
         self.global_products
             .update(cx, |products, cx| products.reload(window, cx));
+        self.highlights
+            .update(cx, |highlights, cx| highlights.project_switched(window, cx));
         self.world.update(cx, |world, cx| world.reload(window, cx));
         // The global world's looks are the open project's channels'.
         self.global_world
@@ -638,6 +645,9 @@ impl Shell {
                 Destination::Products => self
                     .products
                     .update(cx, |products, cx| products.reload(window, cx)),
+                Destination::Highlights => self
+                    .highlights
+                    .update(cx, |highlights, cx| highlights.reload(window, cx)),
                 Destination::World => self.world.update(cx, |world, cx| world.reload(window, cx)),
                 Destination::Styles => self
                     .styles
@@ -1382,6 +1392,7 @@ impl Shell {
             Destination::Videos => self.projects.read(cx).has_content(),
             Destination::Narrators => self.personas.read(cx).has_content(),
             Destination::Products => self.products.read(cx).has_content(),
+            Destination::Highlights => self.highlights.read(cx).has_content(),
             Destination::World => self.world.read(cx).has_content(),
             Destination::Styles => self.styles.read(cx).has_content(),
             Destination::Templates => self.templates.read(cx).has_content(),
@@ -2219,6 +2230,7 @@ impl Shell {
             Destination::Accounts => self.accounts.clone().into_any_element(),
             Destination::Narrators => self.personas.clone().into_any_element(),
             Destination::Products => self.products.clone().into_any_element(),
+            Destination::Highlights => self.highlights.clone().into_any_element(),
             Destination::World => self.world.clone().into_any_element(),
             Destination::Styles => self.styles.clone().into_any_element(),
             Destination::Research => self.research.clone().into_any_element(),

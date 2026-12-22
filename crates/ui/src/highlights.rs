@@ -1,0 +1,1216 @@
+//! Highlights screen (#705, `docs/spec/highlights.md`): the source videos
+//! of the open project, or of *No project*, as a collection, and the
+//! picked one's file, range, channel, link and credit as its inspector.
+//! A video file dropped anywhere on the screen starts a new source. Files
+//! are read, and links' networks asked, on background tasks; how a source
+//! is checked, credited and kept lives in `bardo_app`.
+
+use std::collections::HashSet;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::time::Duration;
+
+use bardo_app::bardo_domain::{
+    ChannelId, CreditField, CreditFound, LookupError, SourceFile, SourceLink, SourceVideoId,
+};
+use bardo_app::{
+    Bardo, Control, Destination, SourceField, SourceVideoError, SourceVideoForm, SourceVideoRow,
+    Text, TourAnchor, lookup_message, origin_text,
+};
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
+use gpui_kit::component::select::{SelectEvent, SelectState};
+use gpui_kit::component::spinner::Spinner;
+use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Entity, ExternalPaths, ObjectFit, PathPromptOptions, ScrollHandle,
+    SharedString, Subscription, Task, Window, div, img,
+};
+
+use crate::kit::TextRoles as _;
+use crate::kit::{self, Tone};
+use crate::miniatures::MiniatureLoader;
+use crate::parts::{
+    Action, Collection, CollectionKind, Form, FormField, FormGroup, FormHeading, Header, Inspector,
+    More, MoreItem, ScreenParts, Tile,
+};
+use crate::shell::tr;
+use crate::{guide, layout};
+
+/// How long the link's field rests before its network is asked: a pasted
+/// address is asked about once, and so is one typed letter by letter.
+const LINK_RESTS: Duration = Duration::from_millis(700);
+
+/// The group a dropped file lights.
+const DROP_GROUP: &str = "source-drop";
+
+/// What the form footer says after the last action.
+enum Notice {
+    Done(Text),
+    Quiet(Text),
+    Problem(Text),
+}
+
+/// One channel of the picker, or none yet.
+#[derive(Clone, PartialEq)]
+struct ChannelChoice {
+    value: Option<ChannelId>,
+    title: SharedString,
+}
+
+impl SearchableListItem for ChannelChoice {
+    type Value = Option<ChannelId>;
+
+    fn title(&self) -> SharedString {
+        self.title.clone()
+    }
+
+    fn value(&self) -> &Option<ChannelId> {
+        &self.value
+    }
+}
+
+type ChannelSelect = Entity<SelectState<SearchableVec<ChannelChoice>>>;
+
+/// A link whose network is being asked.
+struct Lookup {
+    link: SourceLink,
+    /// The saved source it is for; `None` while its form is not saved.
+    source: Option<SourceVideoId>,
+    _task: Task<()>,
+}
+
+/// What a link's network said last.
+struct Answered {
+    link: SourceLink,
+    /// Whether every field came, or why none did.
+    whole: Result<bool, LookupError>,
+}
+
+/// A file being read, and what it is for.
+enum Reading {
+    /// The form's file, taken when the form is saved.
+    Form,
+    /// The file of a saved source, taken at once when it is the same one.
+    Locate(SourceVideoId),
+}
+
+pub struct HighlightsScreen {
+    bardo: Entity<Bardo>,
+    /// Neither a project nor *No project* is open: nothing to show.
+    no_place: bool,
+    /// Whether the screen shows a project's sources: they may have a
+    /// channel.
+    in_project: bool,
+    rows: Vec<SourceVideoRow>,
+    load_failed: bool,
+    /// The list was read again: its files are looked for, and its
+    /// miniatures asked for, when it is next drawn.
+    unchecked: bool,
+    missing: HashSet<SourceVideoId>,
+    miniatures: MiniatureLoader,
+    form: SourceVideoForm,
+    /// The form as it was filled.
+    pristine: SourceVideoForm,
+    form_scroll: ScrollHandle,
+    link: Entity<InputState>,
+    author: Entity<InputState>,
+    title: Entity<InputState>,
+    address: Entity<InputState>,
+    range_start: Entity<InputState>,
+    range_end: Entity<InputState>,
+    channel: ChannelSelect,
+    channels: Vec<ChannelChoice>,
+    lookups: Vec<Lookup>,
+    answered: Option<Answered>,
+    error: Option<SourceVideoError>,
+    notice: Option<Notice>,
+    /// A file that is not the one the source had, waiting for the user's
+    /// answer.
+    another: Option<SourceFile>,
+    confirm_remove: bool,
+    /// The file dialog, or the file being read after it.
+    dialog: Option<Task<()>>,
+    reading: bool,
+    checking: Option<Task<()>>,
+    /// The link's field was changed and rests.
+    resting: Option<Task<()>>,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl HighlightsScreen {
+    pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let [link, author, title, address, range_start, range_end] =
+            std::array::from_fn(|_| cx.new(|cx| InputState::new(window, cx)));
+        let channel = cx.new(|cx| {
+            SelectState::new(SearchableVec::new(Vec::new()), None, window, cx).searchable(true)
+        });
+        let mut subscriptions = vec![
+            cx.subscribe_in(&link, window, |this, _, event, window, cx| {
+                this.link_typed(event, window, cx)
+            }),
+            cx.subscribe(
+                &channel,
+                |this, _, event: &SelectEvent<SearchableVec<ChannelChoice>>, cx| {
+                    let SelectEvent::Confirm(channel) = event;
+                    this.form.channel = channel.flatten();
+                    this.touched(Some(SourceField::Channel), cx);
+                },
+            ),
+            cx.observe_in(&bardo, window, |this, _, window, cx| {
+                this.relabel(window, cx)
+            }),
+        ];
+        for (input, field) in [
+            (&author, CreditField::Author),
+            (&title, CreditField::Title),
+            (&address, CreditField::Address),
+        ] {
+            subscriptions.push(cx.subscribe(input, move |this, input, event, cx| {
+                if matches!(event, InputEvent::Change) {
+                    let text = input.read(cx).value();
+                    this.form.type_credit(field, &text);
+                    this.touched(None, cx);
+                }
+            }));
+        }
+        for input in [&range_start, &range_end] {
+            subscriptions.push(cx.subscribe(input, |this, _, event, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.form.range_start = this.range_start.read(cx).value().to_string();
+                    this.form.range_end = this.range_end.read(cx).value().to_string();
+                    this.touched(Some(SourceField::Range), cx);
+                }
+            }));
+        }
+        let mut screen = Self {
+            bardo,
+            no_place: false,
+            in_project: false,
+            rows: Vec::new(),
+            load_failed: false,
+            unchecked: true,
+            missing: HashSet::new(),
+            miniatures: MiniatureLoader::default(),
+            form: SourceVideoForm::default(),
+            pristine: SourceVideoForm::default(),
+            form_scroll: ScrollHandle::new(),
+            link,
+            author,
+            title,
+            address,
+            range_start,
+            range_end,
+            channel,
+            channels: Vec::new(),
+            lookups: Vec::new(),
+            answered: None,
+            error: None,
+            notice: None,
+            another: None,
+            confirm_remove: false,
+            dialog: None,
+            reading: false,
+            checking: None,
+            resting: None,
+            _subscriptions: subscriptions,
+        };
+        screen.reload_list(cx);
+        screen.relabel(window, cx);
+        screen.open_first(window, cx);
+        screen
+    }
+
+    /// Another project may be open: its sources, and the first one.
+    pub fn project_switched(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.reload_list(cx);
+        self.relabel(window, cx);
+        self.open_first(window, cx);
+        cx.notify();
+    }
+
+    /// Re-reads the sources and looks for their files again. What is
+    /// being typed stays.
+    pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.reload_list(cx);
+        self.relabel(window, cx);
+        match self.form.id() {
+            Some(id) if !self.rows.iter().any(|row| row.id == id) => self.open_first(window, cx),
+            Some(id) if !self.changed(cx) => {
+                if let Ok(form) = self.bardo.read(cx).source_video_form(id)
+                    && form != self.form
+                {
+                    self.fill(form, window, cx);
+                }
+            }
+            _ => {}
+        }
+        cx.notify();
+    }
+
+    fn reload_list(&mut self, cx: &mut Context<Self>) {
+        let bardo = self.bardo.read(cx);
+        self.in_project = bardo.open_project().ok().flatten().is_some();
+        self.no_place = !self.in_project && !bardo.loose_open();
+        match bardo.source_videos() {
+            Ok(rows) => {
+                self.rows = rows;
+                self.load_failed = false;
+            }
+            Err(error) => {
+                tracing::warn!("the source videos were not read: {error}");
+                self.rows.clear();
+                self.load_failed = true;
+            }
+        }
+        self.unchecked = true;
+    }
+
+    /// Looks for the listed files and asks for their miniatures, in the
+    /// background: a file may be on a disk that takes its time.
+    fn check_files(&mut self, cx: &mut Context<Self>) {
+        if !std::mem::take(&mut self.unchecked) {
+            return;
+        }
+        let files: Vec<(SourceVideoId, Option<PathBuf>)> = self
+            .rows
+            .iter()
+            .map(|row| (row.id, row.path.clone()))
+            .collect();
+        let pictures: Vec<(PathBuf, Duration)> = self
+            .rows
+            .iter()
+            .filter_map(|row| Some((row.path.clone()?, row.miniature_at())))
+            .collect();
+        let bardo = self.bardo.clone();
+        self.miniatures
+            .want_frames(pictures, &bardo, |this: &mut Self| &mut this.miniatures, cx);
+        let worker = bardo.read(cx).source_worker();
+        self.checking = Some(cx.spawn(async move |this, cx| {
+            let missing = cx
+                .background_executor()
+                .spawn(async move { worker.missing(&files) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.missing = missing.into_iter().collect();
+                cx.notify();
+            });
+        }));
+    }
+
+    /// Whether there are sources to show: the screen offers its tour only
+    /// then.
+    pub fn has_content(&self) -> bool {
+        !self.load_failed && !self.rows.is_empty()
+    }
+
+    fn is_missing(&self) -> bool {
+        self.form.id().is_some_and(|id| self.missing.contains(&id))
+    }
+
+    /// Placeholders and the channels follow the interface language and
+    /// the open project.
+    fn relabel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let bardo = self.bardo.read(cx);
+        let placeholder = tr(bardo, Text::SourceLinkPlaceholder);
+        let mut channels = vec![ChannelChoice {
+            value: None,
+            title: tr(bardo, Text::SourceChannelNone),
+        }];
+        channels.extend(bardo.source_channels().unwrap_or_default().into_iter().map(
+            |(id, name)| ChannelChoice {
+                value: Some(id),
+                title: name.into(),
+            },
+        ));
+        for input in [&self.link, &self.address] {
+            input.update(cx, |input, cx| {
+                input.set_placeholder(placeholder.clone(), window, cx)
+            });
+        }
+        if channels != self.channels {
+            let items = SearchableVec::new(channels.clone());
+            let chosen = self.form.channel;
+            self.channel.update(cx, |select, cx| {
+                select.set_items(items, window, cx);
+                select.set_selected_value(&chosen, window, cx);
+            });
+            self.channels = channels;
+        }
+        cx.notify();
+    }
+
+    fn open_first(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match self.rows.first() {
+            Some(first) => self.edit(first.id, window, cx),
+            None => self.start_new(window, cx),
+        }
+    }
+
+    fn edit(&mut self, id: SourceVideoId, window: &mut Window, cx: &mut Context<Self>) {
+        let form = self.bardo.read(cx).source_video_form(id);
+        match form {
+            Ok(form) => self.open_form(form, window, cx),
+            Err(error) => self.notice = Some(Notice::Problem(error.message())),
+        }
+        cx.notify();
+    }
+
+    fn start_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let form = self.bardo.read(cx).new_source_video();
+        self.open_form(form, window, cx);
+        cx.notify();
+    }
+
+    /// Shows another form: what the one before it was waiting for no
+    /// longer lands here.
+    fn open_form(&mut self, form: SourceVideoForm, window: &mut Window, cx: &mut Context<Self>) {
+        self.fill(form, window, cx);
+        self.lookups.retain(|lookup| lookup.source.is_some());
+        self.answered = None;
+        self.error = None;
+        self.notice = None;
+        self.another = None;
+        self.confirm_remove = false;
+        self.dialog = None;
+        self.reading = false;
+        self.form_scroll.set_offset(Default::default());
+    }
+
+    fn fill(&mut self, form: SourceVideoForm, window: &mut Window, cx: &mut Context<Self>) {
+        self.resting = None;
+        self.pristine = form.clone();
+        self.form = form;
+        self.show_form(window, cx);
+        let channel = self.form.channel;
+        self.channel.update(cx, |select, cx| {
+            select.set_selected_value(&channel, window, cx)
+        });
+    }
+
+    /// Puts what the form holds in its fields, leaving alone the ones
+    /// that say it already: the user may be typing in one.
+    fn show_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let credit = self.form.credit();
+        let texts = [
+            (&self.link, self.form.link_text()),
+            (&self.author, credit.text(CreditField::Author)),
+            (&self.title, credit.text(CreditField::Title)),
+            (&self.address, credit.text(CreditField::Address)),
+            (&self.range_start, self.form.range_start.as_str()),
+            (&self.range_end, self.form.range_end.as_str()),
+        ]
+        .map(|(input, text)| (input.clone(), text.to_owned()));
+        for (input, text) in texts {
+            input.update(cx, |input, cx| {
+                if input.value().trim() != text.trim() {
+                    input.set_value(text, window, cx);
+                }
+            });
+        }
+    }
+
+    /// Something in the form changed: what was said about it goes.
+    fn touched(&mut self, field: Option<SourceField>, cx: &mut Context<Self>) {
+        if field.is_some() && self.error.as_ref().and_then(SourceVideoError::field) == field {
+            self.error = None;
+        }
+        self.notice = None;
+        self.confirm_remove = false;
+        cx.notify();
+    }
+
+    /// Whether the form holds something the saved source does not.
+    fn changed(&self, cx: &App) -> bool {
+        self.form != self.pristine
+            || self.link.read(cx).value().trim() != self.form.link_text().trim()
+    }
+
+    // The link.
+
+    fn link_typed(&mut self, event: &InputEvent, window: &mut Window, cx: &mut Context<Self>) {
+        match event {
+            InputEvent::Change => {
+                self.touched(Some(SourceField::Link), cx);
+                self.resting = Some(cx.spawn_in(window, async move |this, cx| {
+                    cx.background_executor().timer(LINK_RESTS).await;
+                    let _ = this.update_in(cx, |this, window, cx| this.take_link(window, cx));
+                }));
+            }
+            InputEvent::PressEnter { .. } => self.take_link(window, cx),
+            _ => {}
+        }
+    }
+
+    /// Takes the text of the link's field into the form, and asks its
+    /// network when it is a new link of one Bardo knows.
+    fn take_link(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.resting = None;
+        let text = self.link.read(cx).value();
+        if text.trim() == self.form.link_text().trim() {
+            return;
+        }
+        let before = self.form.link().cloned();
+        let ask = self.form.set_link(&text);
+        if self.form.link() != before.as_ref() {
+            self.answered = None;
+            self.lookups.retain(|lookup| lookup.source.is_some());
+        }
+        if let Some(link) = ask {
+            self.ask(link, window, cx);
+        }
+        self.show_form(window, cx);
+        cx.notify();
+    }
+
+    fn ask(&mut self, link: SourceLink, window: &mut Window, cx: &mut Context<Self>) {
+        let worker = self.bardo.read(cx).source_worker();
+        self.answered = None;
+        self.lookups.retain(|lookup| lookup.link != link);
+        let asked = link.clone();
+        let task = cx.spawn_in(window, async move |this, cx| {
+            let answer = cx
+                .background_executor()
+                .spawn({
+                    let asked = asked.clone();
+                    async move { worker.look_up(&asked) }
+                })
+                .await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                this.link_answered(&asked, answer, window, cx)
+            });
+        });
+        self.lookups.push(Lookup {
+            link,
+            source: None,
+            _task: task,
+        });
+    }
+
+    fn link_answered(
+        &mut self,
+        link: &SourceLink,
+        answer: Result<CreditFound, LookupError>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(at) = self.lookups.iter().position(|lookup| lookup.link == *link) else {
+            return;
+        };
+        let lookup = self.lookups.swap_remove(at);
+        if let (Some(id), Ok(found)) = (lookup.source, &answer) {
+            // Saved before the answer came.
+            let saved = self
+                .bardo
+                .update(cx, |bardo, _| bardo.credit_answered(id, link, found));
+            match saved {
+                Ok(true) => self.reload_list(cx),
+                Ok(false) => {}
+                Err(error) => tracing::warn!("a source's credit was not filled in: {error}"),
+            }
+            if self.form.id() == Some(id) {
+                self.pristine.answered(link, found);
+            }
+        }
+        if (lookup.source.is_none() || lookup.source == self.form.id())
+            && self.form.link() == Some(link)
+        {
+            if let Ok(found) = &answer {
+                self.form.answered(link, found);
+                self.show_form(window, cx);
+            }
+            let whole = answer.map(|found| found.author.is_some() && found.title.is_some());
+            self.answered = Some(Answered {
+                link: link.clone(),
+                whole,
+            });
+        }
+        cx.notify();
+    }
+
+    // The file.
+
+    /// Opens the file dialog, for the form's file or for a saved source's.
+    fn choose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let chosen = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(tr(self.bardo.read(cx), Text::SourceDialog)),
+        });
+        self.touched(Some(SourceField::File), cx);
+        self.dialog = Some(cx.spawn_in(window, async move |this, cx| {
+            let Ok(Ok(Some(paths))) = chosen.await else {
+                return;
+            };
+            let Some(path) = paths.into_iter().next() else {
+                return;
+            };
+            let _ = this.update_in(cx, |this, window, cx| this.read(path, window, cx));
+        }));
+    }
+
+    /// Reads the file at `path` in the background, for what the form is
+    /// about.
+    fn read(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        let reading = match self.form.id() {
+            Some(id) => Reading::Locate(id),
+            None => Reading::Form,
+        };
+        let worker = self.bardo.read(cx).source_worker();
+        self.reading = true;
+        self.another = None;
+        self.touched(Some(SourceField::File), cx);
+        self.dialog = Some(cx.spawn_in(window, async move |this, cx| {
+            let file = cx
+                .background_executor()
+                .spawn(async move { worker.inspect(&path) })
+                .await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                this.reading = false;
+                match (file, reading) {
+                    (Ok(file), Reading::Form) => {
+                        this.form.set_file(file);
+                        this.error = None;
+                        this.show_form(window, cx);
+                    }
+                    (Ok(file), Reading::Locate(id)) => this.locate(id, file, false, window, cx),
+                    (Err(error), _) => {
+                        tracing::info!("the chosen file is no source: {error}");
+                        this.error = Some(error);
+                    }
+                }
+                cx.notify();
+            });
+        }));
+    }
+
+    /// Gives the saved source its file: at once when it is the one it had,
+    /// after the user's answer otherwise.
+    fn locate(
+        &mut self,
+        id: SourceVideoId,
+        file: SourceFile,
+        accepts: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let untouched = !self.changed(cx);
+        let located = self.bardo.update(cx, |bardo, _| {
+            bardo.locate_source_video(id, file.clone(), accepts)
+        });
+        match located {
+            Ok(located) => {
+                self.error = None;
+                self.notice = Some(Notice::Done(match (accepts, located.range_changed) {
+                    (false, _) => Text::SourceLocated,
+                    (true, false) => Text::SourceReplaced,
+                    (true, true) => Text::SourceReplacedRange,
+                }));
+                self.reload_list(cx);
+                if let Ok(saved) = self.bardo.read(cx).source_video_form(id) {
+                    if untouched {
+                        self.fill(saved, window, cx);
+                    } else {
+                        // What was being typed stays, over the new file.
+                        self.pristine = saved;
+                        self.form.set_file(file);
+                        self.show_form(window, cx);
+                    }
+                }
+            }
+            Err(SourceVideoError::AnotherFile) => self.another = Some(file),
+            Err(error) => self.fail(error),
+        }
+        cx.notify();
+    }
+
+    /// Files dropped on the screen: one starts a new source, or is the
+    /// file of the one being added.
+    fn dropped(&mut self, paths: &ExternalPaths, window: &mut Window, cx: &mut Context<Self>) {
+        if self.no_place {
+            return;
+        }
+        let [path] = paths.paths() else {
+            self.notice = Some(Notice::Problem(Text::SourceOneAtATime));
+            cx.notify();
+            return;
+        };
+        let path = path.clone();
+        if self.form.id().is_some() {
+            self.start_new(window, cx);
+        }
+        self.read(path, window, cx);
+    }
+
+    // Saving and removing.
+
+    fn fail(&mut self, error: SourceVideoError) {
+        if error.field().is_none() {
+            self.notice = Some(Notice::Problem(error.message()));
+            self.error = None;
+        } else {
+            self.notice = None;
+            self.error = Some(error);
+        }
+    }
+
+    fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.take_link(window, cx);
+        self.confirm_remove = false;
+        let new = self.form.id().is_none();
+        let form = self.form.clone();
+        let saved = self
+            .bardo
+            .update(cx, |bardo, _| bardo.save_source_video(&form));
+        match saved {
+            Ok(id) => {
+                for lookup in &mut self.lookups {
+                    if lookup.source.is_none() {
+                        lookup.source = Some(id);
+                    }
+                }
+                self.error = None;
+                self.reload_list(cx);
+                match self.bardo.read(cx).source_video_form(id) {
+                    Ok(form) => self.fill(form, window, cx),
+                    Err(error) => tracing::warn!("a saved source was not read: {error}"),
+                }
+                self.notice = Some(Notice::Done(if new {
+                    Text::SourceAdded
+                } else {
+                    Text::SourceSaved
+                }));
+            }
+            Err(error) => {
+                tracing::info!("the source was not saved: {error}");
+                self.fail(error);
+            }
+        }
+        cx.notify();
+    }
+
+    fn remove(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.form.id() else {
+            return;
+        };
+        let removed = self
+            .bardo
+            .update(cx, |bardo, _| bardo.remove_source_video(id));
+        match removed {
+            Ok(()) => {
+                self.lookups.retain(|lookup| lookup.source != Some(id));
+                self.reload_list(cx);
+                self.open_first(window, cx);
+                self.notice = Some(Notice::Quiet(Text::SourceRemoved));
+            }
+            Err(error) => {
+                self.confirm_remove = false;
+                self.fail(error);
+            }
+        }
+        cx.notify();
+    }
+
+    // Drawing.
+
+    fn collection(&self, cx: &mut Context<Self>) -> Collection {
+        let mut collection = Collection::new(CollectionKind::List, "source-list");
+        let bardo = self.bardo.read(cx);
+        collection.tiles = self
+            .rows
+            .iter()
+            .enumerate()
+            .map(|(ix, row)| {
+                let id = row.id;
+                let missing = self.missing.contains(&id);
+                let mut tile = Tile::new(
+                    ("source", ix),
+                    Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        this.edit(id, window, cx)
+                    })),
+                );
+                tile.selected = self.form.id() == Some(id);
+                tile.title = Some(row.title.clone().into());
+                tile.time = Some(bardo.clock(row.length.as_secs()).into());
+                tile.text = Some(if !row.author.is_empty() {
+                    row.author.clone().into()
+                } else if row.credited {
+                    SharedString::default()
+                } else {
+                    tr(bardo, Text::SourceAddCredit)
+                })
+                .filter(|text| !text.is_empty());
+                tile.picture = self.miniatures.ready(row.path.as_deref()).map(|picture| {
+                    img(picture)
+                        .size_full()
+                        .object_fit(ObjectFit::Cover)
+                        .into_any_element()
+                });
+                let (tone, state) = if missing {
+                    (Tone::Warning, Text::SourceFileMissing)
+                } else {
+                    (Tone::Neutral, Text::SourceStateNotRead)
+                };
+                tile.attention = missing;
+                tile.status = Some(kit::chip(tone, tr(bardo, state), cx).into_any_element());
+                tile
+            })
+            .collect();
+        collection.empty = Some(if self.load_failed {
+            kit::notice(Tone::Danger, tr(bardo, Text::SourceNotLoaded), cx).into_any_element()
+        } else {
+            let text = if self.no_place {
+                Text::SourceOpenProject
+            } else {
+                Text::SourceEmpty
+            };
+            div()
+                .text_body()
+                .text_color(cx.theme().muted_foreground)
+                .child(tr(bardo, text))
+                .into_any_element()
+        });
+        collection
+    }
+
+    fn error_in(&self, field: SourceField, bardo: &Bardo) -> Option<SharedString> {
+        self.error
+            .as_ref()
+            .filter(|error| error.field() == Some(field))
+            .map(|error| tr(bardo, error.message()))
+    }
+
+    fn file_field(&self, cx: &mut Context<Self>) -> FormField {
+        let bardo = self.bardo.read(cx);
+        let missing = self.is_missing();
+        let choose = match (self.form.file(), missing) {
+            (None, _) => Text::SourceChoose,
+            (Some(_), true) => Text::SourceLocate,
+            (Some(_), false) => Text::SourceChooseAnother,
+        };
+        let button = kit::button(
+            "choose-source-file",
+            tr(bardo, choose),
+            kit::lead_if(self.form.file().is_none() || missing, kit::Lead::Decision),
+        )
+        .loading(self.reading)
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.choose(window, cx)));
+        let described = self.form.file().map(|file| {
+            let facts = bardo.text_with(
+                Text::SourceFileFacts,
+                &[
+                    ("length", &bardo.clock(file.facts.length.as_secs())),
+                    ("width", &file.facts.width.to_string()),
+                    ("height", &file.facts.height.to_string()),
+                    ("size", &bardo.size_text(file.size)),
+                ],
+            );
+            v_flex()
+                .min_w_0()
+                .child(
+                    div()
+                        .text_body()
+                        .min_w_0()
+                        .truncate()
+                        .child(SharedString::from(file.name.clone())),
+                )
+                .child(kit::field_note(facts, cx))
+        });
+        let reading = self
+            .reading
+            .then(|| kit::field_note(tr(bardo, Text::SourceFileReading), cx).into_any_element());
+        let lost = missing.then(|| {
+            kit::notice(
+                Tone::Warning,
+                SharedString::from(format!(
+                    "{}. {}",
+                    bardo.text(Text::SourceFileMissing),
+                    bardo.text(Text::SourceFileMissingHint)
+                )),
+                cx,
+            )
+            .into_any_element()
+        });
+        let where_it_is = self
+            .form
+            .file()
+            .filter(|_| !missing)
+            .and_then(|file| file.path.as_ref())
+            .map(|path| {
+                kit::field_note(path.display().to_string(), cx)
+                    .truncate()
+                    .into_any_element()
+            });
+        let mut field = FormField::new(
+            tr(bardo, Text::SourceFile),
+            v_flex()
+                .min_w_0()
+                .gap_2()
+                .children(described)
+                .children(where_it_is)
+                .child(h_flex().child(button)),
+        )
+        .error(self.error_in(SourceField::File, bardo))
+        .after(reading.into_iter().chain(lost))
+        .wide()
+        .anchor(TourAnchor::Control(Control::SourceFile));
+        if self.form.file().is_none() {
+            field = field.hint(guide::hint(
+                bardo,
+                tr(bardo, Text::SourceFileHint),
+                guide::refs::HIGHLIGHTS_FILE,
+                true,
+            ));
+        }
+        field
+    }
+
+    /// What is happening with the link: its network being asked, what it
+    /// said, or what is left to type.
+    fn link_status(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let link = self.form.link()?;
+        let bardo = self.bardo.read(cx);
+        let Some(network) = link.network() else {
+            return Some(kit::field_note(tr(bardo, Text::SourceLinkOther), cx).into_any_element());
+        };
+        let say =
+            |text: Text| SharedString::from(bardo.text_with(text, &[("network", network.name())]));
+        if self.lookups.iter().any(|lookup| lookup.link == *link) {
+            return Some(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(Spinner::new().small())
+                    .child(kit::field_note(say(Text::SourceLinkAsking), cx))
+                    .into_any_element(),
+            );
+        }
+        let answered = self
+            .answered
+            .as_ref()
+            .filter(|answered| answered.link == *link)?;
+        Some(match &answered.whole {
+            Ok(whole) => kit::field_note(
+                say(if *whole {
+                    Text::SourceLinkAnswered
+                } else {
+                    Text::SourceLinkPartly
+                }),
+                cx,
+            )
+            .into_any_element(),
+            Err(error) => {
+                let note = kit::field_note(say(lookup_message(error)), cx);
+                let link = link.clone();
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .items_center()
+                    .child(note)
+                    .child(
+                        kit::link("ask-source-link-again", tr(bardo, Text::SourceLinkAgain))
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.ask(link.clone(), window, cx);
+                                cx.notify();
+                            })),
+                    )
+                    .into_any_element()
+            }
+        })
+    }
+
+    fn credit_field(
+        &self,
+        field: CreditField,
+        label: Text,
+        input: &Entity<InputState>,
+        cx: &App,
+    ) -> FormField {
+        let bardo = self.bardo.read(cx);
+        let origin = self
+            .form
+            .credit()
+            .get(field)
+            .map(|held| kit::field_note(tr(bardo, origin_text(held.origin)), cx));
+        FormField::new(tr(bardo, label), kit::input(input)).after(origin)
+    }
+
+    /// A question over *Save*: its title, what follows from it, and the
+    /// two answers.
+    fn question(
+        &self,
+        tone: gpui_kit::Hsla,
+        title: String,
+        text: String,
+        answers: [AnyElement; 2],
+        cx: &App,
+    ) -> AnyElement {
+        kit::card(cx)
+            .p_4()
+            .gap_2()
+            .border_color(tone)
+            .child(div().font_semibold().child(SharedString::from(title)))
+            .child(
+                div()
+                    .text_body()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(SharedString::from(text)),
+            )
+            .child(h_flex().flex_wrap().gap_2().pt_1().children(answers))
+            .into_any_element()
+    }
+
+    fn ask_another(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let file = self.another.clone()?;
+        let id = self.form.id()?;
+        let bardo = self.bardo.read(cx);
+        let title = bardo.text(Text::SourceOtherTitle).into_owned();
+        let text = bardo.text_with(Text::SourceOtherAsk, &[("name", &file.name)]);
+        let answers = [
+            kit::button(
+                "use-another-file",
+                tr(bardo, Text::SourceOtherUse),
+                kit::Rank::Secondary,
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.another = None;
+                this.locate(id, file.clone(), true, window, cx);
+            }))
+            .into_any_element(),
+            kit::button(
+                "keep-source-file",
+                tr(bardo, Text::SourceCancel),
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.another = None;
+                cx.notify();
+            }))
+            .into_any_element(),
+        ];
+        Some(self.question(cx.theme().warning, title, text, answers, cx))
+    }
+
+    fn ask_remove(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if !self.confirm_remove {
+            return None;
+        }
+        let row = self
+            .rows
+            .iter()
+            .find(|row| Some(row.id) == self.form.id())?;
+        let bardo = self.bardo.read(cx);
+        let title = bardo.text_with(Text::SourceRemoveTitle, &[("title", &row.title)]);
+        let text = bardo.text(Text::SourceRemoveAsk).into_owned();
+        let answers = [
+            kit::button(
+                "confirm-remove-source",
+                tr(bardo, Text::SourceRemoveConfirm),
+                kit::Rank::Danger,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.remove(window, cx)))
+            .into_any_element(),
+            kit::button(
+                "cancel-remove-source",
+                tr(bardo, Text::SourceCancel),
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.confirm_remove = false;
+                cx.notify();
+            }))
+            .into_any_element(),
+        ];
+        Some(self.question(cx.theme().danger, title, text, answers, cx))
+    }
+
+    /// The source's own actions, behind its *more* button.
+    fn more(&self, cx: &mut Context<Self>) -> Option<More> {
+        self.form.id()?;
+        let screen = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        Some(More {
+            id: "source-more".into(),
+            name: tr(bardo, Text::FormItemActions),
+            items: vec![MoreItem::new(
+                tr(bardo, Text::SourceRemove),
+                None,
+                // Asks first: the question shows over *Save*.
+                move |_, cx| {
+                    let _ = screen.update(cx, |this, cx| {
+                        this.confirm_remove = true;
+                        this.another = None;
+                        this.notice = None;
+                        cx.notify();
+                    });
+                },
+            )],
+        })
+    }
+
+    /// The form in groups and the bar that keeps *Save* in sight; `None`
+    /// with nothing open, where the list says to open a project.
+    fn form(&self, window: &Window, cx: &mut Context<Self>) -> Option<(Form, AnyElement)> {
+        if self.no_place {
+            return None;
+        }
+        let asks: Vec<AnyElement> = self
+            .ask_another(cx)
+            .into_iter()
+            .chain(self.ask_remove(cx))
+            .collect();
+        let file = self.file_field(cx);
+        let link_status = self.link_status(cx);
+        let more = self.more(cx);
+        let changed = self.changed(cx);
+        let [on_link, on_channel, on_range] = [
+            kit::holds_focus(&self.link, window, cx),
+            kit::holds_focus(&self.channel, window, cx),
+            kit::holds_focus(&self.range_start, window, cx)
+                || kit::holds_focus(&self.range_end, window, cx),
+        ];
+        let [author, title, address] = [
+            (CreditField::Author, Text::SourceAuthor, &self.author),
+            (CreditField::Title, Text::SourceTitle, &self.title),
+            (CreditField::Address, Text::SourceAddress, &self.address),
+        ]
+        .map(|(field, label, input)| self.credit_field(field, label, input, cx));
+        let bardo = self.bardo.read(cx);
+        let (heading, action) = match self.form.id() {
+            Some(_) => (Text::SourceEditTitle, Text::SourceSave),
+            None => (Text::SourceNewTitle, Text::SourceAdd),
+        };
+        let heading = FormHeading::new(tr(bardo, heading))
+            .note(tr(bardo, Text::SourceRights))
+            .more(more, Some(TourAnchor::Control(Control::SourceActions)));
+        let mut first = FormGroup::unnamed().field(file).field(
+            FormField::new(tr(bardo, Text::SourceLink), kit::input(&self.link))
+                .error(self.error_in(SourceField::Link, bardo).or_else(|| {
+                    self.form
+                        .link_unreadable()
+                        .then(|| tr(bardo, Text::SourceLinkUnreadable))
+                }))
+                .hint(guide::hint(
+                    bardo,
+                    tr(bardo, Text::SourceLinkHint),
+                    guide::refs::HIGHLIGHTS_LINK,
+                    on_link,
+                ))
+                .after(link_status)
+                .wide()
+                .anchor(TourAnchor::Control(Control::SourceLink)),
+        );
+        if self.in_project {
+            first = first.field(
+                FormField::new(tr(bardo, Text::SourceChannel), kit::select(&self.channel))
+                    .error(self.error_in(SourceField::Channel, bardo))
+                    .hint(guide::hint(
+                        bardo,
+                        tr(bardo, Text::SourceChannelHint),
+                        guide::refs::HIGHLIGHTS_CHANNEL,
+                        on_channel,
+                    ))
+                    .wide(),
+            );
+        }
+        let credit = FormGroup::new(tr(bardo, Text::SourceCreditGroup))
+            .field(author)
+            .field(title)
+            .field(address.wide())
+            .anchor(TourAnchor::Control(Control::SourceCredit));
+        let range = FormGroup::new(tr(bardo, Text::SourceRangeGroup))
+            .field(
+                FormField::new(
+                    tr(bardo, Text::SourceRangeStart),
+                    kit::input(&self.range_start),
+                )
+                .error(self.error_in(SourceField::Range, bardo))
+                .hint(guide::hint(
+                    bardo,
+                    tr(bardo, Text::SourceRangeHint),
+                    guide::refs::HIGHLIGHTS_RANGE,
+                    on_range,
+                )),
+            )
+            .field(FormField::new(
+                tr(bardo, Text::SourceRangeEnd),
+                kit::input(&self.range_end),
+            ));
+        let notice = self.notice.as_ref().map(|notice| {
+            let (tone, text) = match notice {
+                Notice::Done(text) => (Tone::Success, *text),
+                Notice::Quiet(text) => (Tone::Neutral, *text),
+                Notice::Problem(text) => (Tone::Danger, *text),
+            };
+            kit::notice(tone, tr(bardo, text), cx).into_any_element()
+        });
+        let save = kit::button(
+            "save-source",
+            tr(bardo, action),
+            kit::lead_if(changed && self.form.file().is_some(), kit::Lead::Decision),
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.save(window, cx)));
+        let bar = kit::save_bar(asks, save, notice, None).into_any_element();
+        Some((
+            Form {
+                heading: Some(heading),
+                notices: Vec::new(),
+                groups: vec![first, credit, range],
+            },
+            bar,
+        ))
+    }
+}
+
+impl Render for HighlightsScreen {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.check_files(cx);
+        let collection = self.collection(cx);
+        let form = self.form(window, cx);
+        let bardo = self.bardo.read(cx);
+        let mut header = Header::place(bardo, Destination::Highlights, cx);
+        header.help.explain(
+            tr(bardo, Text::HighlightsHint),
+            Some(guide::refs::HIGHLIGHTS_SOURCES),
+        );
+        header.actions.push(
+            Action::on(
+                "new-source",
+                tr(bardo, Text::SourceNew),
+                kit::Lead::Create,
+                cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
+            )
+            .held(self.no_place),
+        );
+        let mut parts = ScreenParts::new(header);
+        parts.collection = Some(collection);
+        let mut inspector = match form {
+            Some((form, bar)) => Inspector::of_form(form, Vec::new(), Some(bar)),
+            None => Inspector::new(Vec::new()),
+        };
+        inspector.scroll = Some(self.form_scroll.clone());
+        parts.inspector = Some(inspector);
+        parts.scroll = Some(self.form_scroll.clone());
+        div()
+            .group(DROP_GROUP)
+            .relative()
+            .size_full()
+            .on_drop(cx.listener(|this, paths: &ExternalPaths, window, cx| {
+                this.dropped(paths, window, cx)
+            }))
+            .child(layout::screen(parts, cx))
+            // Lit while a file is held over the screen.
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .invisible()
+                    .border_2()
+                    .border_color(cx.theme().ring)
+                    .bg(cx.theme().ring.opacity(0.08))
+                    .group_drag_over::<ExternalPaths>(DROP_GROUP, |style| style.visible()),
+            )
+    }
+}

@@ -4175,6 +4175,8 @@ pub(crate) mod tests {
         /// Downloaded updates' installers, kept across starts.
         pub(crate) installers: Arc<dyn bardo_domain::InstallerStore>,
         pub(crate) installer_runner: Arc<dyn bardo_domain::InstallerRunner>,
+        /// Who says who made a pasted link's video (#705).
+        pub(crate) credit_lookup: Arc<crate::source_videos::testing::FakeLookup>,
         /// The media banks (#440); none unless a test adds one.
         pub(crate) banks: Vec<Arc<dyn bardo_domain::MediaBank>>,
         /// The custom banks' fakes, made as their descriptions are added
@@ -4223,6 +4225,7 @@ pub(crate) mod tests {
                 installers: Arc::new(bardo_storage::MemoryInstallers::default()),
                 world_files: Arc::default(),
                 installer_runner: Arc::new(bardo_storage::MemoryInstallerRunner::default()),
+                credit_lookup: Arc::default(),
                 banks: Vec::new(),
                 custom_fakes: Default::default(),
             }
@@ -4403,6 +4406,7 @@ pub(crate) mod tests {
                     Arc::clone(&self.tiktok_insights) as _,
                 ],
                 releases: Arc::clone(&self.releases) as _,
+                credit_lookup: Arc::clone(&self.credit_lookup) as _,
                 banks: self.banks.clone(),
                 custom_banks: crate::custom_banks::testing::fakes(&self.custom_fakes),
             }
