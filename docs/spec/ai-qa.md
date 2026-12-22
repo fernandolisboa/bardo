@@ -135,7 +135,8 @@ What is open today and what each will bring:
 | Footage map and excerpts | #477 to #479 | Journeys in the editor on the readings of Highlights; no new call |
 | Posed characters | #481, #482 | Journeys on Scenes; pictures judged for the same face (up to US$ 1) |
 | Run ahead | #506 to #512 | A whole video run ahead on recordings, stopped at each gate, over its budget, and closed half-way; the golden video is then made by a run ahead |
-| Spikes | #483, #484 | Nothing, unless they add issues |
+| 3D scenes through Blender | #734 to #736 | Journeys on Settings and Scenes with a real Blender on the runner; its time on the graphics card joins the hardware kit (M03); no paid call before #736, whose texts are captured |
+| Spikes | #484 | Nothing, unless it adds issues |
 
 ### Highlights
 
