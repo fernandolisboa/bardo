@@ -92,7 +92,7 @@ impl Stage {
         let kind = parts.next().unwrap_or_default().to_owned();
         ensure!(
             [
-                "smoke", "poses", "sheet", "mouths", "mouths2", "strip", "redo"
+                "smoke", "probe", "poses", "sheet", "mouths", "mouths2", "strip", "redo"
             ]
             .contains(&kind.as_str()),
             "no stage called {kind}"
