@@ -121,22 +121,36 @@ fn stills(options: &Options) -> anyhow::Result<()> {
     save(&out, "stills.json", &results)
 }
 
+/// Films the scene, and once more in a new browser if this one stopped
+/// answering, which it does now and then.
+fn patiently(
+    program: &Path,
+    browser: &mut Browser,
+    scene: &Scene,
+    tabs: usize,
+    picture: Picture,
+    encode: Option<(&Path, &Path)>,
+) -> anyhow::Result<film::Filmed> {
+    film::film(browser, scene, tabs, picture, encode).or_else(|error| {
+        println!("{} filmed again in a new browser: {error}", scene.id);
+        browser.kill();
+        *browser = Browser::start(program, Guards::ALL)?;
+        film::film(browser, scene, tabs, picture, encode)
+    })
+}
+
 fn clips(options: &Options) -> anyhow::Result<()> {
     let out = options.path("--out")?;
     std::fs::create_dir_all(&out)?;
+    let program = options.path("--browser")?;
     let ffmpeg = options.path("--ffmpeg")?;
     let tabs: usize = options.get("--tabs").unwrap_or("4").parse()?;
-    let mut browser = Browser::start(&options.path("--browser")?, Guards::ALL)?;
+    let mut browser = Browser::start(&program, Guards::ALL)?;
     let mut results = Vec::new();
     for scene in scenes(options)? {
         let clip = out.join(format!("{}.mp4", scene.id));
-        let filmed = film::film(
-            &mut browser,
-            &scene,
-            tabs,
-            Picture::Jpeg,
-            Some((&ffmpeg, &clip)),
-        )?;
+        let encode = Some((ffmpeg.as_path(), clip.as_path()));
+        let filmed = patiently(&program, &mut browser, &scene, tabs, Picture::Jpeg, encode)?;
         println!("{} {:.2} s", scene.id, filmed.total.as_secs_f64());
         results.push(json!({ "scene": scene.id, "shape": scene.shape,
             "seconds": filmed.total.as_secs_f64(), "opening": filmed.opening.as_secs_f64(),
@@ -149,18 +163,19 @@ fn clips(options: &Options) -> anyhow::Result<()> {
 fn bench(options: &Options) -> anyhow::Result<()> {
     let out = options.path("--out")?;
     std::fs::create_dir_all(&out)?;
+    let program = options.path("--browser")?;
     let ffmpeg = options.path("--ffmpeg")?;
     let started = Instant::now();
-    let mut browser = Browser::start(&options.path("--browser")?, Guards::ALL)?;
+    let mut browser = Browser::start(&program, Guards::ALL)?;
     let first = started.elapsed();
     let mut results = Vec::new();
     for scene in scenes(options)? {
         for (name, picture) in [("png", Picture::Png), ("jpeg", Picture::Jpeg)] {
             for tabs in [1, 2, 4] {
                 let clip = out.join("bench.mp4");
-                let taken = film::film(&mut browser, &scene, tabs, picture, None)?;
-                let clipped =
-                    film::film(&mut browser, &scene, tabs, picture, Some((&ffmpeg, &clip)))?;
+                let encode = Some((ffmpeg.as_path(), clip.as_path()));
+                let taken = patiently(&program, &mut browser, &scene, tabs, picture, None)?;
+                let clipped = patiently(&program, &mut browser, &scene, tabs, picture, encode)?;
                 println!(
                     "{} {name} {tabs} tabs: pictures {:.2} s, clip {:.2} s",
                     scene.id,

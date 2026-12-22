@@ -103,7 +103,7 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Film the stills and try the ways out in every browser
-        timeout-minutes: 40
+        timeout-minutes: 50
         run: |
           exe=spikes/html-scenes-probe/target/release/html-scenes-probe
           while IFS=$'\t' read -r name path; do
@@ -113,9 +113,14 @@ jobs:
             for what in stills hostile jumps; do
               log="results/$name-$what.txt"
               only=(); [ "$what" = jumps ] && only=(--only 01,05,16,18,20)
-              timeout --kill-after=10 240 "$exe" "$what" --browser "$path" --out "results/$name" "${only[@]}" < /dev/null > "$log" 2>&1 \
-                || echo "ended with $?" >> "$log"
+              # A browser stops answering now and then; the log keeps both tries.
+              for _ in 1 2; do
+                timeout --kill-after=10 240 "$exe" "$what" --browser "$path" --out "results/$name" "${only[@]}" < /dev/null >> "$log" 2>&1 && break
+                echo "ended with $?" >> "$log"
+              done
               date -u +%T; cat "$log"
+              # What cannot film cannot be measured either.
+              test -f "results/$name/stills.json" || break
             done
             echo "::endgroup::"
           done < results/browsers.txt
