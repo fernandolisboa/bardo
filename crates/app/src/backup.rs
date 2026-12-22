@@ -61,6 +61,13 @@ struct RestorePayload {
     from: PathBuf,
 }
 
+/// Whether `job` is the weekly backup Bardo makes by itself.
+fn is_automatic_backup(job: &Job) -> bool {
+    job.kind() == JobKind::Backup
+        && serde_json::from_str::<BackupPayload>(job.payload())
+            .is_ok_and(|payload| payload.automatic)
+}
+
 fn codes<T: std::str::FromStr>(codes: &[String]) -> Vec<T> {
     codes.iter().filter_map(|code| code.parse().ok()).collect()
 }
@@ -259,6 +266,8 @@ pub struct BackupJob {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RestoreBlock {
     /// Jobs are running; a restore starts once they end or are cancelled.
+    /// The weekly automatic backup and jobs a closed Bardo left behind do
+    /// not count.
     JobsRunning(usize),
     /// A restore is under way, or waiting for Bardo to restart.
     Restoring,
@@ -549,9 +558,22 @@ impl Bardo {
         {
             return Some(RestoreBlock::Restoring);
         }
-        let running = jobs
+        // Two kinds of running job do not count (#294). Bardo's own weekly
+        // backup: it only reads the database, nobody asked for it, and the
+        // user would have to guess what to wait for. And a job a closed
+        // Bardo left behind: no process runs it, though its lease lives on
+        // for up to `JOB_LEASE`.
+        let running: Vec<&Job> = jobs
             .iter()
-            .filter(|job| job.state() == JobState::Running)
+            .filter(|job| job.state() == JobState::Running && !is_automatic_backup(job))
+            .collect();
+        if running.is_empty() {
+            return None;
+        }
+        let left_behind = self.jobs.left_behind();
+        let running = running
+            .iter()
+            .filter(|job| !left_behind.contains(&job.id()))
             .count();
         (running > 0).then_some(RestoreBlock::JobsRunning(running))
     }
@@ -619,12 +641,10 @@ impl Bardo {
         if self.role != RunnerRole::App || !self.profile.auto_backup {
             return;
         }
-        let pending = self.jobs().iter().any(|job| {
-            job.kind() == JobKind::Backup
-                && job.state().is_active()
-                && serde_json::from_str::<BackupPayload>(job.payload())
-                    .is_ok_and(|payload| payload.automatic)
-        });
+        let pending = self
+            .jobs()
+            .iter()
+            .any(|job| job.state().is_active() && is_automatic_backup(job));
         if pending {
             return;
         }
@@ -1269,6 +1289,65 @@ mod tests {
         drop(app);
         let app = h.start();
         assert!(!app.backup_view().auto_backup, "remembered");
+    }
+
+    /// Bardo opened on a database where `runner` runs a `kind` job, as
+    /// another process would.
+    fn opened_beside_a_running(
+        h: &Harness,
+        runner: &Database,
+        kind: JobKind,
+        payload: &str,
+    ) -> Bardo {
+        let owner = h.start().profile().id;
+        let now = SystemTime::now();
+        let mut job = Job::new(owner, kind, payload);
+        job.start(now).unwrap();
+        runner.heartbeat(RunnerRole::App, now, now).unwrap();
+        JobRepository::save(runner, &job).unwrap();
+        assert!(
+            runner
+                .lease(job.id(), now, now + Duration::from_secs(600))
+                .unwrap()
+        );
+        let app = h.start();
+        assert!(app.job_runs_elsewhere(job.id()));
+        assert_eq!(job_of(&app, job.id()).state(), JobState::Running);
+        app
+    }
+
+    #[test]
+    fn a_job_a_closed_bardo_left_behind_does_not_hold_a_restore_back() {
+        let h = Harness::new();
+        let closing = h.db.other_runner();
+        let app = opened_beside_a_running(&h, &closing, JobKind::Countdown, "{}");
+        assert_eq!(
+            app.backup_view().restore_block,
+            Some(RestoreBlock::JobsRunning(1)),
+            "its process is up"
+        );
+
+        // It closed before the job's handler returned: the lease stays.
+        closing.leave().unwrap();
+        assert_eq!(app.backup_view().restore_block, None);
+        app.take_restore_hold().unwrap();
+    }
+
+    #[test]
+    fn a_restore_does_not_wait_for_the_automatic_backup() {
+        for (automatic, block) in [(true, None), (false, Some(RestoreBlock::JobsRunning(1)))] {
+            let h = Harness::new();
+            let payload = to_json(&BackupPayload {
+                to: PathBuf::from("backup.zip"),
+                media: false,
+                automatic,
+                saved_keys: Vec::new(),
+                saved_credentials: Vec::new(),
+            });
+            let runner = h.db.other_runner();
+            let app = opened_beside_a_running(&h, &runner, JobKind::Backup, &payload);
+            assert_eq!(app.backup_view().restore_block, block, "{automatic}");
+        }
     }
 
     #[test]

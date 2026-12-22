@@ -1474,6 +1474,17 @@ pub trait JobRepository: Send + Sync {
         Ok(HashSet::new())
     }
 
+    /// Of `held_elsewhere`, the jobs whose runner said it was leaving
+    /// (`leave`) with its handler still busy: that process is gone or on
+    /// its way out, and the lease only waits to run out.
+    fn left_behind(
+        &self,
+        _owner: ProfileId,
+        _now: SystemTime,
+    ) -> Result<HashSet<JobId>, RepositoryError> {
+        Ok(HashSet::new())
+    }
+
     /// Says this runner is up, as `role`, since `started_at`.
     fn heartbeat(
         &self,

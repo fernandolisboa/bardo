@@ -27,14 +27,21 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **O plano Claude precisa do Claude Code 2.1.354** (#729): a primeira
   versão que conhece o Opus 5.6. Numa mais antiga, a verificação diz para
   rodar `claude update`.
-
 - **Narrar com o Eleven v4** (#732): **Narração da ElevenLabs**, em
   Configurações › Chaves de API, escolhe o modelo com que as suas vozes da
   ElevenLabs leem. O **Eleven v4** é mais expressivo, pelo mesmo preço; ele
-  não tem **Exagero de estilo** nem **Velocidade**, e o formulário do
-  narrador avisa. O **Multilingual v2** continua sendo o padrão. Palavras
+  não tem **Exagero de estilo** nem **Velocidade**, e os dois
+  ficam desligados no formulário do narrador. O **Multilingual v2** continua sendo o padrão. Palavras
   entre colchetes são lidas, nunca interpretadas, e as legendas mostram o
   roteiro como você escreveu.
+
+### Backup
+
+- **A restauração não espera mais por uma tarefa parada** (#294): depois
+  de o Bardo fechar no meio de uma tarefa, a restauração podia ser
+  recusada por até 30 segundos por causa dela, embora nada mais a
+  executasse. Agora ela começa na hora. O backup automático semanal também
+  não segura mais uma restauração.
 
 ### Projetos
 
