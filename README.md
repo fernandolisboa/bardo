@@ -31,7 +31,7 @@ cargo xtask package       # the installed layout in target/package/Bardo and, wi
                           # Inno Setup 6 and cargo-about installed, the installer
 ```
 
-`cargo xtask package` needs [Inno Setup 6](https://jrsoftware.org/isdl.php) and `cargo install cargo-about --locked --features cli`. The Release workflow runs it on Windows: a manual run gives an installer to test, a `v*` tag drafts a release.
+`cargo xtask package` needs [Inno Setup 6](https://jrsoftware.org/isdl.php) and `cargo install cargo-about --locked --features cli`. The Windows end to end workflow runs it, and its `bardo-build` artifact holds an installer to test. How a version is released is in [`docs/releasing.md`](docs/releasing.md).
 
 Workspace layout follows [ADR-0001](docs/adr/0001-architecture-and-stack.md): `crates/{domain,media,ai,publish,storage,app,ui}`, plus `xtask` for repository checks. The local profile and its settings live in `%APPDATA%\Bardo\bardo.db`.
 

@@ -4,9 +4,13 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The Release workflow runs these checks on the commit it publishes.
+  workflow_call:
 
+# Called by Release, `github.workflow` is Release: a release's checks have
+# a group of their own, so the next merge does not cancel them.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow == 'Release' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 env:

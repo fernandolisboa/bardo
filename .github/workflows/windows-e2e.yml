@@ -10,12 +10,17 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # The Release workflow runs these checks on the commit it publishes, and
+  # publishes the installer they tested.
+  workflow_call:
 
 permissions:
   contents: read
 
+# Called by Release, `github.workflow` is Release: a release's checks have
+# a group of their own, so the next merge does not take their place.
 concurrency:
-  group: windows-e2e-${{ github.ref }}
+  group: windows-e2e-${{ github.workflow == 'Release' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -64,6 +69,7 @@ jobs:
           name: bardo-build
           path: |
             target/package/Bardo-Setup-*.exe
+            target/package/Bardo-Setup-*.exe.sha256
             target/package/Bardo/bardo.exe
             target/package/bardo-e2e.exe
             target/package/showcase/bardo.exe
