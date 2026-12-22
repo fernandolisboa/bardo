@@ -58,7 +58,7 @@ By kind: objects 1, 2 and 1 never; sets 1, 1 and 1 on the third; relief maps 1 a
 - **What it draws well:** places from real elevation data, machines, diagrams, architecture, anything built from repeated or regular shapes, and models the user brings.
 - **What it does not draw:** faces, people, animals, anything sculpted. Those need an imported model or the clip models Bardo already has.
 - **The look is clean 3D**, nearer to a documentary graphic than to filmed footage.
-- **The clips are steady**: no shimmer from the noise filter to see in them at the samples used.
+- **The clips are steady**: no shimmer from the noise filter to see in their frames, and where the camera comes to rest (city) the picture does too. Judged on frames and on the change from one to the next, not by watching.
 
 The evidence is weak in one direction: one model, ten scenes, and the same session wrote, judged and corrected. The rate for a user with their own descriptions will be lower.
 
@@ -79,13 +79,13 @@ Frames 1 and 75 of every final script at 1920 × 1080, 32 samples with the noise
 | strait | 80 s | 3.3 h | 44 s | 1.8 h |
 | flood | 82 s | 3.4 h | 45 s | 1.9 h |
 
-Launching Blender and building the scene takes 1 to 10 s; the rest is drawing. The ten clips delivered with the spike were drawn whole at 960 × 540 with 24 samples, in twenty minutes to an hour and a half each (run [51074250863](https://github.com/fernandolisboa/bardo/actions/runs/51074250863)).
+Launching Blender and building the scene takes 1 to 10 s; the rest is drawing. The ten clips delivered with the spike were drawn whole at 960 × 540 with 24 samples, in 17 to 103 minutes each (run [51074250863](https://github.com/fernandolisboa/bardo/actions/runs/51074250863)).
 
 **On a graphics card this is an estimate, not a measure.** [Blender Open Data](https://opendata.blender.org/) has a median score of 4,923 for the RTX 3080 Ti (OptiX, Blender 5.2) and 1,182 for a 64-core EPYC 7763, which puts a 4-thread runner near 37: the card is about 130 times as fast. Applied to the table, and with half a second to a second a frame for moving the scene to the card and writing the picture, a clip takes **about 2 to 7 minutes**. The runners' processors are newer than the one scored, so the true figure may be somewhat higher.
 
 ### Renderers
 
-Cycles traces light and runs on any processor or card. EEVEE and Workbench draw as a game does and **need a graphics card**: on a Windows runner, which has none, both crashed at the start (an OpenGL driver without the extensions Blender asks for). On Linux they fell back to a software driver, at 10 to 30 s for a frame of 640 × 360, which says nothing about a real card.
+Cycles traces light and runs on any processor or card. EEVEE and Workbench draw as a game does and **need a graphics card**: on a Windows runner, which has none, both crashed at the start, inside the wall and outside it (an OpenGL driver without the extensions Blender asks for). On Linux they fell back to a software driver, at 10 to 30 s for a frame of 640 × 360, which says nothing about a real card.
 
 ![EEVEE above, Cycles below](blender-scenes/eevee.jpg)
 

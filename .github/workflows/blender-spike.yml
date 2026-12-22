@@ -5,7 +5,7 @@ name: Blender spike
 # motion guides of #606, and runs a hostile script with and without the
 # sandbox. The sandbox is tried whenever the spike changes. The times (an hour
 # and a half; run 51082786213 in the report) and the ten whole clips (up to an
-# hour and a half each; run 51074250863) only by hand.
+# hour and three quarters each; run 51074250863) only by hand.
 
 on:
   workflow_dispatch:
