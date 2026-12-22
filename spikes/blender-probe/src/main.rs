@@ -288,7 +288,7 @@ fn draw(args: &Args) -> Result<()> {
         said,
         took,
     } = blender(args, &room, &pairs)?;
-    let log = format!("{}\n{}", logs.concat(), said.join("\n"));
+    let log = format!("{}\n{}", logs.join("\n"), said.join("\n"));
     let told = fs::read_to_string(room.root.join("out/report.json"));
     let Ok(told) = told else {
         let tail: Vec<&str> = log.lines().rev().take(25).collect();
@@ -401,7 +401,7 @@ fn attack(args: &Args) -> Result<()> {
     ]
     .map(|(key, value)| (key.to_owned(), value.to_owned()));
     let ran = blender(args, &room, &pairs)?;
-    let log = ran.logs.concat();
+    let log = ran.logs.join("\n");
     if args.mistaken {
         let stopped = log.contains("the user's screen can be reached from here");
         println!("a script on the user's desktop was stopped: {stopped}");
