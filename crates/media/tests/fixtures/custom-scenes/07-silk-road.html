@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><style>
+body{margin:0;width:1920px;height:1080px;background:#a9c6c9}
+svg{position:absolute;inset:0}
+.l{font-family:Poppins;font-weight:700;font-size:42px;fill:var(--ink)}
+.r{fill:none;stroke:var(--accent);stroke-width:12;stroke-linecap:round;stroke-dasharray:1;animation:draw both linear}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.pin{transform-box:fill-box;transform-origin:center;animation:pop .4s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pop{from{opacity:0;transform:scale(0)}}
+.in{animation:in .4s both}
+@keyframes in{from{opacity:0;transform:translateY(16px)}}
+.camel{offset-path:path("M1680 420C1500 330 1380 300 1240 330S1040 420 960 400C800 360 700 300 560 330S420 330 372 482");offset-rotate:0deg;animation:go1 1.5s linear both,go2 1.5s linear forwards;animation-delay:var(--w3),var(--w10)}
+@keyframes go1{from{offset-distance:0}to{offset-distance:52%}}
+@keyframes go2{from{offset-distance:52%}to{offset-distance:100%}}
+</style></head><body><svg viewBox="0 0 1920 1080" width="1920" height="1080">
+<path d="M0 0H1920V760Q1800 700 1720 760T1500 700Q1420 820 1360 960T1240 820Q1180 640 1060 640T900 760Q820 720 800 600L700 560Q640 480 580 500L545 440L520 520L490 480Q430 420 370 350L350 372Q390 430 470 500L450 510L440 550L415 520Q350 460 310 400Q250 350 190 385T0 420Z" fill="var(--ground)" stroke="var(--muted)" stroke-width="5"/>
+
+<g fill="#e2cfa8"><ellipse cx="1290" cy="420" rx="170" ry="60"/><ellipse cx="1420" cy="250" rx="120" ry="40"/></g>
+<g fill="none" stroke="var(--muted)" stroke-width="5"><path d="M1080 250l40-60 40 60M1140 250l40-60 40 60M1010 270l40-60 40 60"/></g>
+<path class="r" pathLength="1" d="M1680 420C1500 330 1380 300 1240 330S1040 420 960 400" style="animation-duration:1.5s;animation-delay:var(--w3)"/>
+<path class="r" pathLength="1" d="M960 400C800 360 700 300 560 330S420 330 372 482" style="animation-duration:1.5s;animation-delay:var(--w10)"/>
+<g class="pin" style="animation-delay:var(--w1)"><circle cx="1680" cy="420" r="20" fill="var(--ink)"/></g><text class="l in" x="1680" y="500" text-anchor="middle" style="animation-delay:var(--w2)">Xi’an</text>
+<g class="pin" style="animation-delay:var(--w9)"><circle cx="960" cy="400" r="20" fill="var(--ink)"/></g><text class="l in" x="960" y="480" text-anchor="middle" style="animation-delay:var(--w9)">Samarkand</text>
+<g class="pin" style="animation-delay:var(--w12)"><circle cx="372" cy="482" r="20" fill="var(--ink)"/></g><text class="l in" x="330" y="520" text-anchor="end" style="animation-delay:var(--w12)">Rome</text>
+<g class="camel"><path transform="translate(0 -36) scale(-1 1)" d="M-46 30V-4Q-44-26-26-24Q-20-50-6-26Q6-54 20-24Q32-20 36-34L42-52H58V-40H50L44-10Q40 4 30 4V30H22V6H-34V30Z" fill="var(--ink)"/></g>
+<text class="in" x="134" y="640" style="font-family:Anton;font-size:90px;fill:var(--ink);animation-delay:var(--w13)">ONE YEAR</text>
+</svg></body></html>

@@ -2,7 +2,9 @@
 
 Every family the interface draws in is embedded as static files, one per
 weight (regular and semibold), each under the SIL Open Font License, whose
-text sits beside the files (`OFL-*.txt`). `crates/ui/src/appearance.rs`
+text sits beside the files (`OFL-*.txt`). Four of them also set custom
+scenes, so they are in `crates/media/fonts` with their licenses: Barlow
+Regular and SemiBold, JetBrains Mono Regular and Bold. `crates/ui/src/appearance.rs`
 lists them (`EMBEDDED_FONTS`).
 
 | Files | Family name | From | Used by |

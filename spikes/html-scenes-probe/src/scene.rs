@@ -34,22 +34,22 @@ const FONTS: &[(&str, u32, &[u8])] = &[
     (
         "Barlow",
         400,
-        include_bytes!("../../../crates/ui/fonts/Barlow-Regular.ttf"),
+        include_bytes!("../../../crates/media/fonts/Barlow-Regular.ttf"),
     ),
     (
         "Barlow",
         600,
-        include_bytes!("../../../crates/ui/fonts/Barlow-SemiBold.ttf"),
+        include_bytes!("../../../crates/media/fonts/Barlow-SemiBold.ttf"),
     ),
     (
         "JetBrains Mono",
         400,
-        include_bytes!("../../../crates/ui/fonts/JetBrainsMono-Regular.ttf"),
+        include_bytes!("../../../crates/media/fonts/JetBrainsMono-Regular.ttf"),
     ),
     (
         "JetBrains Mono",
         700,
-        include_bytes!("../../../crates/ui/fonts/JetBrainsMono-Bold.ttf"),
+        include_bytes!("../../../crates/media/fonts/JetBrainsMono-Bold.ttf"),
     ),
 ];
 

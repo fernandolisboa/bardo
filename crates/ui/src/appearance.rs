@@ -26,7 +26,8 @@ use gpui_kit::{
 /// The families Bardo embeds so they render the same on every machine,
 /// each as static files, one per weight: a variable file's weight is not
 /// applied by the text system GPUI uses on Linux (#394). All under the SIL
-/// Open Font License, whose text sits beside the files in `fonts/`.
+/// Open Font License, whose text sits beside the files in `fonts/` (and in
+/// `bardo-media`'s, for those that also set custom scenes).
 ///
 /// - JetBrains Mono: what terminal themes draw their interface in.
 /// - Geist: Bancada's text, regular and semibold, the type scale's two
@@ -42,16 +43,16 @@ use gpui_kit::{
 ///   place of the proportional ones, under a family name of its own
 ///   (`fonts/README.md`): a family is all a screen names for a figure.
 const EMBEDDED_FONTS: [&[u8]; 16] = [
-    include_bytes!("../fonts/JetBrainsMono-Regular.ttf"),
+    include_bytes!("../../media/fonts/JetBrainsMono-Regular.ttf"),
     include_bytes!("../fonts/JetBrainsMono-Medium.ttf"),
     include_bytes!("../fonts/JetBrainsMono-SemiBold.ttf"),
-    include_bytes!("../fonts/JetBrainsMono-Bold.ttf"),
+    include_bytes!("../../media/fonts/JetBrainsMono-Bold.ttf"),
     include_bytes!("../fonts/Geist-Regular.ttf"),
     include_bytes!("../fonts/Geist-SemiBold.ttf"),
     include_bytes!("../fonts/GeistTabular-Regular.ttf"),
     include_bytes!("../fonts/GeistTabular-SemiBold.ttf"),
-    include_bytes!("../fonts/Barlow-Regular.ttf"),
-    include_bytes!("../fonts/Barlow-SemiBold.ttf"),
+    include_bytes!("../../media/fonts/Barlow-Regular.ttf"),
+    include_bytes!("../../media/fonts/Barlow-SemiBold.ttf"),
     include_bytes!("../fonts/BarlowTitling-Regular.ttf"),
     include_bytes!("../fonts/BarlowTitling-SemiBold.ttf"),
     include_bytes!("../fonts/InstrumentSans-Regular.ttf"),

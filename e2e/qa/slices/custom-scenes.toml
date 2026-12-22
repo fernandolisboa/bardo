@@ -1,0 +1,70 @@
+# Custom scenes (docs/spec/custom-scenes.md, ADR-0066): scenes a text model
+# writes as a page and a browser on the computer films. The pull request of
+# a slice sets `built = true` on its line and writes its checks. Guarded by
+# `qa_plan` in crates/e2e.
+#
+# The filmer (#740) has no screen of its own: its checks run from the Scenes
+# stage and Settings that #742 draws, on written recordings. What needs no
+# screen is held on every pull request by `crates/media`: every way out of a
+# page, each step of a browser's test and six stored pages, with the
+# runner's Edge.
+
+[[line]]
+id = "Q740"
+title = "The filmer"
+issues = [740]
+built = true
+
+[[line]]
+id = "Q742"
+title = "Custom scenes on screen, and the browser in Settings"
+issues = [742]
+built = false
+
+[[check]]
+id = "Q740.01"
+text = "A custom scene is filmed with the runner's Edge: its clip plays in the Scenes stage and in the cut with its text sharp, in the colours of the video's graphics, each part entering on its word. No window of Edge shows while it films, an Edge already open keeps its tabs, and the look holds in the three styles."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "video"]
+
+[[check]]
+id = "Q740.02"
+text = "Filming cancelled half-way, and Bardo ended half-way and opened again: the scene reads To film, and no msedge process that Bardo started and no folder of a browser's profile is left."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q740.03"
+text = "A package whose custom scene's page holds a script, a link or a picture from an address is imported and filmed: the page is refused with the name of what is not allowed, no browser opens, and nothing on the network was asked."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q740.04"
+text = "With Edge kept from remote debugging by policy and no other browser, filming stops and says that Edge did not open its control channel; with the policy gone it films without a restart."
+place = "Settings, Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q740.05"
+text = "On a person's own computer, a custom scene of five seconds is filmed in at most 15 seconds, and typing in Bardo does not stutter meanwhile."
+place = "Scenes"
+route = "person-hardware"
+ticket = 543
+evidence = ["screen"]
+
+[[check]]
+id = "Q742.01"
+text = "Settings, Custom scenes lists the browsers of this computer, each with the result of its test: Edge passes. Another program chosen by its path says at which step it failed, and Opera is left out by name."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
