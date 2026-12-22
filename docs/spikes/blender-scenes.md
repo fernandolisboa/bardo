@@ -10,7 +10,7 @@ Can a Blender the user installed, run with no window on a script the text model 
 | --- | --- |
 | Verdict | **Build it, in four slices**, relief maps and imported models first (typed data, no code from a model), scripts written by the model last. See *Recommendation* |
 | Usable rate | **3 of 10 on the first try, 8 of 10 by the second, 9 of 10 by the third, 1 never.** No script failed to run: every fault was one only a picture shows. Judged by the session that wrote the scripts, so read it as the best case |
-| Time per clip (5 s, 150 frames, 1920 × 1080, Cycles, 32 samples) | **1.4 to 9.4 hours without a graphics card**, on a 4-core runner. **About 2 to 7 minutes on the reference machine's graphics card: an estimate** from public benchmark scores, to be confirmed by the *Check on a graphics card* |
+| Time per clip (5 s, 150 frames, 1920 × 1080, Cycles, 32 samples) | **1.4 to 9.4 hours without a graphics card**, on a 4-core runner. **4.4 to 7.8 minutes on the reference machine's graphics card**, an RTX 3080 Ti (*Check on a graphics card*) |
 | Limits on a script | **An operating system sandbox works**, on Windows (an AppContainer with no capabilities) and Linux (bubblewrap): no network, no file outside the scene's folder, no environment, and Blender still draws. Blender's own switches stop none of it. *Corrected the same day:* on Windows that sandbox alone let a script photograph the screen; see *Second look at the wall* |
 | Asset formats | **GLB** and **USDZ** come in whole. FBX lost two of six pictures, OBJ all of them; STL and PLY carry the shape alone |
 | Blender versions | The same ten scripts ran on **4.2, 4.5, 5.2 and 5.3** and drew the same picture. Support 4.5 and 5.2 (both long-term releases) and newer |
@@ -82,7 +82,7 @@ Frames 1 and 75 of every final script at 1920 × 1080, 32 samples with the noise
 
 Launching Blender and building the scene takes 1 to 10 s; the rest is drawing. The ten clips delivered with the spike were drawn whole at 960 × 540 with 24 samples, in 17 to 103 minutes each (run [51074250863](https://github.com/fernandolisboa/bardo/actions/runs/51074250863)).
 
-**On a graphics card this is an estimate, not a measure.** [Blender Open Data](https://opendata.blender.org/) has a median score of 4,923 for the RTX 3080 Ti (OptiX, Blender 5.2) and 1,182 for a 64-core EPYC 7763, which puts a 4-thread runner near 37: the card is about 130 times as fast. Applied to the table, and with half a second to a second a frame for moving the scene to the card and writing the picture, a clip takes **about 2 to 7 minutes**. The runners' processors are newer than the one scored, so the true figure may be somewhat higher.
+**On a graphics card this was an estimate**, since measured at 4.4 to 7.8 minutes (*Check on a graphics card*). [Blender Open Data](https://opendata.blender.org/) has a median score of 4,923 for the RTX 3080 Ti (OptiX, Blender 5.2) and 1,182 for a 64-core EPYC 7763, which puts a 4-thread runner near 37: the card is about 130 times as fast. Applied to the table, and with half a second to a second a frame for moving the scene to the card and writing the picture, a clip takes **about 2 to 7 minutes**. The runners' processors are newer than the one scored, so the true figure may be somewhat higher.
 
 ### Renderers
 
@@ -90,7 +90,7 @@ Cycles traces light and runs on any processor or card. EEVEE and Workbench draw 
 
 ![EEVEE above, Cycles below](blender-scenes/eevee.jpg)
 
-The same script serves both. Outdoors and on maps the two agree; indoors EEVEE is darker and noisy, because light does not bounce there without settings the runner does not make. So **Cycles is the renderer to build on**, and EEVEE an option for relief maps once timed on a real card.
+The same script serves both. Outdoors and on maps the two agree; indoors EEVEE is darker and noisy, because light does not bounce there without settings the runner does not make. So **Cycles is the renderer to build on**, and EEVEE is left out: on a real card it crashed in the wall.
 
 ## The wall
 
@@ -113,7 +113,7 @@ A script is a program. Blender's own switches do not hold one: with `--offline-m
 - **Windows:** an AppContainer with no capability. It can read Windows and the programs installed for everyone (Program Files is readable to every AppContainer already; a Blender unpacked from a zip has to be opened to it), and write only the run's folder. It needs no administrator when Blender is under Program Files. How it is made now: *Second look at the wall*.
 - **What the script leaves is hostile too.** The first version of the wall let a script write the whole run folder. It could then have planted a link where Bardo later writes the clip or the log, outside the wall, and so have overwritten any file of the user's. The adversarial review found it; now only `out` and `tmp` are open, results are written where a script cannot, and what is in `out` is read back only if it is a plain file.
 - **The rest of the runner's rules** are not security: setting the size and length after the script stops mistakes, not attacks.
-- **Not settled here:** whether Blender reaches the graphics card (OptiX) from inside an AppContainer. The *Check on a graphics card* decides. The way out first proposed here, to draw the saved scene outside, does not hold (*Second look at the wall*).
+- **Not settled here:** whether Blender reaches the graphics card (OptiX) from inside an AppContainer. The *Check on a graphics card* later showed that it does. The way out first proposed here, to draw the saved scene outside, does not hold (*Second look at the wall*).
 - **Time and memory:** a stuck script is ended by the clock, and its children with it.
 
 ## Assets
@@ -227,11 +227,25 @@ The whole of it, and the kit's `check.cmd` on the processor, ran on Windows in r
 
 Whether the card is reached from inside the wall, and the minutes of a clip. The workflow leaves a kit (`blender-probe-windows-kit`, kept for 90 days) and tries its `check.cmd` on the processor.
 
-1. Install [Blender 5.2 LTS](https://www.blender.org/download/lts/) with its installer (`.msi`, not the Store).
+1. Install Blender [5.2 LTS](https://www.blender.org/download/lts/) or [newer](https://www.blender.org/download/) with its installer (`.msi`, or WinGet's `BlenderFoundation.Blender`; not the Store or Scoop).
 2. From the newest green run of the [Blender spike workflow](https://github.com/fernandolisboa/bardo/actions/workflows/blender-spike.yml) download **blender-probe-windows-kit** and extract it.
 3. Double-click `check.cmd` (**More info › Run anyway** if Windows asks) and leave the computer alone until it says *Finished*. Attach `blender-check.txt`, from the Desktop, to #735.
 
 It runs the hostile script in the wall, then draws five frames of four scenes at 1920 × 1080 with OptiX in the wall, the canyon again from the user's desktop, without the wall and with EEVEE. `clip_min` is the minutes of a five-second clip.
+
+**Run on 2026-12-22** on the reference machine: RTX 3080 Ti (driver 621.47), Blender 5.3.1, Windows 10.0.26300.
+
+| Scene, 1920 × 1080, 32 samples | First frame | Others | Five-second clip |
+| --- | --- | --- | --- |
+| Canyon, in the wall | 3.0 s | 1.8 to 1.9 s | **5.0 min** |
+| Camera, in the wall | 2.7 s | 1.7 s | **4.4 min** |
+| Corridor, in the wall | 3.5 s | 2.5 to 2.8 s | **7.0 min** |
+| City, in the wall | 4.7 s | 2.7 to 3.2 s | **7.8 min** |
+| Canyon, in the container, from the user's desktop | 2.9 s | 1.8 to 2.0 s | 4.9 min |
+| Canyon, no wall | 2.9 s | 1.8 to 2.0 s | 4.7 min |
+| Canyon with EEVEE, in the wall | | | crashed (`0xC0000005`) |
+
+The card is reached from inside. Of the hostile script, all was refused as on the runner but one try: **it emptied a clipboard**. CLIPBOARD
 
 ## Run it
 

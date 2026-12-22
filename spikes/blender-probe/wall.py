@@ -35,6 +35,8 @@ from ctypes import wintypes as w
 
 Handle, Size, Text, Number = ctypes.c_void_p, ctypes.c_size_t, w.LPCWSTR, w.DWORD
 GENERIC_ALL, MAKE_DESKTOPS = 0x10000000, 0x80000000 | 0x8
+# Read its permissions; list desktops, read attributes, atoms, enumerate.
+START_THERE = hex(0x20000 | 0x1 | 0x2 | 0x20 | 0x100)
 HANDLE_LIST, CAPABILITIES, JOB_LIST, CHILD_PROCESS, EVERY_PACKAGE = 0x20002, 0x20009, 0x2000D, 0x2000E, 0x2000F
 EXTENDED_STARTUPINFO, UNICODE_ENVIRONMENT, NO_CONSOLE = 0x80000, 0x400, 0x8
 ACTIVE_PROCESS, JOB_MEMORY, DIE_ON_EXCEPTION, KILL_ON_CLOSE = 0x8, 0x200, 0x400, 0x2000
@@ -94,17 +96,19 @@ def station(sid, desktop):
     """The two names, as a process is given them. They end with this program."""
     describe = api("advapi32", "ConvertStringSecurityDescriptorToSecurityDescriptorW", w.BOOL, Text, Number, Handle, Handle)
 
-    def security(*who):
-        """All rights to these alone, also from a program of low integrity."""
-        descriptor, grants = Handle(), "".join(f"(A;;GA;;;{one})" for one in who)
+    def security(**who):
+        """These rights to these alone, also from a program of low integrity."""
+        descriptor, grants = Handle(), "".join(f"(A;;{rights};;;{one})" for one, rights in who.items())
         describe(f"D:P{grants}S:(ML;;NW;;;LW)", 1, ctypes.byref(descriptor), None)
         return ctypes.byref(Security(ctypes.sizeof(Security), descriptor, False))
 
-    # Everyone, restricted programs, and containers of both kinds.
-    shared = security("WD", "RC", "AC", "S-1-15-2-2")
+    # Everyone and restricted programs, as Windows does; and containers of both
+    # kinds, with only what a program needs to start there: not the station's
+    # clipboard, nor changing its permissions, nor ending the session.
+    shared = security(**{"WD": "GA", "RC": "GA", "AC": START_THERE, "S-1-15-2-2": START_THERE})
     # People signed in to this computer and this container, which must pass as
     # both.
-    own = security("IU", sid)
+    own = security(**{"IU": "GA", sid: "GA"})
     move_to = api("user32", "SetProcessWindowStation", w.BOOL, Handle)
     before = api("user32", "GetProcessWindowStation", Handle)()
     made = api("user32", "CreateWindowStationW", Handle, Text, Number, Number, Handle)(None, 0, MAKE_DESKTOPS, shared)

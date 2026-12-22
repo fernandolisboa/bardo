@@ -137,7 +137,7 @@ First guesses, at US$ 4 in and US$ 20 out per million tokens as in the custom sc
 - **4.5 LTS, and 5.2 LTS or newer.** Others are refused with the reason. A version Bardo does not know yet is offered once it passes the test.
 - **Its folder must already be readable to the wall**, as anything under Program Files is. Bardo changes no permission of a folder it did not make: a Blender unpacked elsewhere, or from the Microsoft Store, is refused with *Install Blender with its installer*.
 - **The device**: *Automatic* takes the first that passes of OptiX, CUDA, HIP, oneAPI, then the processor. Asked for a card and finding none, a run fails and says so; it never falls back to the processor in silence, which would turn minutes into hours.
-- **Cycles** draws everything. EEVEE crashes with no card and darkens interiors; for maps it is decided by the check on a card.
+- **Cycles** draws everything. EEVEE crashes with no card, crashed in the wall with one too, and darkens interiors: it is not used.
 - **The test**, on *Test*, on the first use, and again when the version of Blender, Windows or the driver is not the one that passed:
   1. the version, read inside the wall;
   2. the **hostile script** in the wall (*The wall*): it must say it made every try, each must fail, nothing may have knocked on Bardo's listener, and its frame must be drawn at the size asked. A script that dies half-way is a failure, not a pass;
@@ -177,7 +177,7 @@ A Blender script is a program. Blender's own switches stop none of it. The wall 
 
 - **The size of the render** (1920 × 1080, 1080 × 1920), 30 frames a second, 32 samples with the noise filter, for the scene's length and half a second more.
 - **One at a time**, at low priority, in the queue. *Draw 3D scenes* takes them in the scenes' order.
-- **Time, said before.** Bardo times a frame when it makes the preview, and corrects its guess by what this computer took before and by the first frames drawn. *About 4 min*; on a processor, *About 3 h*, in the same words. A 5-second clip took 1.4 to 9.4 hours on a four-processor runner; two to seven minutes on the reference machine's card is an estimate.
+- **Time, said before.** Bardo times a frame when it makes the preview, and corrects its guess by what this computer took before and by the first frames drawn. *About 4 min*; on a processor, *About 3 h*, in the same words. A 5-second clip took 1.4 to 9.4 hours on a four-processor runner; 4.4 to 7.8 minutes on the reference machine's card (*The check on a graphics card*).
 - **Resumed by frame.** Each frame Bardo accepted is kept. After a cancel, a crash or a restart, the last one kept is drawn again: if it is the same within a tolerance, the rest follows; if not, the clip starts over. A frame is given up after ten times what the slowest one took, the first after ten minutes on a card and two hours on a processor, and tried once more.
 - **When it fails**, Bardo draws the test map: if that comes, the scene is at fault, else Blender is, and the scene says which.
 - Frames go raw to the sidecar and are encoded as a composed clip is. A map's plate is kept at 40 Mb/s; other frames are deleted once the clip is made.
@@ -249,15 +249,15 @@ Whichever of #507 and #735 lands second adds the row to the run ahead's table.
 
 ## The check on a graphics card
 
+**Run on 2026-12-22, and passed**: an RTX 3080 Ti with Blender 5.3.1. The card is reached with OptiX in the wall, from the station apart from the user's. A five-second clip at 1920 × 1080 takes 5.0 minutes for the canyon, 4.4 for the camera, 7.0 for the corridor and 7.8 for the city; the canyon takes 4.7 with no wall, so the wall costs next to nothing. EEVEE crashed there. Of the hostile script one try got through, emptying a clipboard: that of the station made for the run, not the user's, and no longer open to it (`docs/spikes/blender-scenes.md`, *Check on a graphics card*). **#735 and #736 are built as written here.** What follows is kept for another card, Blender or Windows.
+
 What no runner can answer: whether the card is reached from inside the wall, and how long a clip takes. It needs a person with an NVIDIA card for about ten minutes, most of them waiting, and nobody else on their computer:
 
-1. Install [Blender 5.2 LTS](https://www.blender.org/download/lts/) with its installer (`.msi`, not the Store).
+1. Install Blender [5.2 LTS](https://www.blender.org/download/lts/) or [newer](https://www.blender.org/download/) with its installer (`.msi`, or WinGet's `BlenderFoundation.Blender`; not the Store or Scoop, whose folders the wall cannot read).
 2. From the newest green run of the [Blender spike workflow](https://github.com/fernandolisboa/bardo/actions/workflows/blender-spike.yml) download **blender-probe-windows-kit** and extract it.
-3. Double-click `check.cmd` in it (**More info › Run anyway** if Windows asks). When it says *Finished*, attach `blender-check.txt`, now on the Desktop, to #735.
+3. Double-click `check.cmd` in it (**More info › Run anyway** if Windows asks). When it says *Finished*, attach `blender-check.txt`, now on the Desktop, to #735 (the same report is `results.txt` in the kit's folder).
 
 The kit finds Blender, runs the hostile script in the wall, draws five frames of four scenes with OptiX in the wall, one of them again from the user's desktop, without the wall and with EEVEE, and works out a clip's minutes from each. The workflow runs the same file on the processor, so a kit that starts is what is downloaded.
-
-**It holds back #735, not #734.** #734 finds, tests and holds Blender, which a runner proves on the processor. It is better run before #734 all the same, since one answer below stops the feature; nothing waits for it there.
 
 The report holds versions, times and what was refused. The kit takes the user's name and their folder's out of it, and writes how many windows or letters were seen, never which.
 
@@ -309,5 +309,5 @@ This decides what is built. On each user's computer it is the test in Settings t
 In order, one fresh thread each, each a sub-issue of #468.
 
 1. **#734 Blender on this computer** (after #712 and #742; needs no card): finding, versions, devices; the wall with its two runs, tried in Settings and on CI; the test and its report; the run as a job with its frames, cancel, resume and clock; reading results; Settings › 3D scenes, switched off by a constant in released builds until #735 gives it something to draw. No kind of scene.
-2. **#735 Relief maps and 3D models** (after #734, #504 and **the check on a graphics card**): the kind, its states, fingerprint, quick version and travel; the list of names, the ground and its credits; previews, names over the plate, value check; declared 3D models; *Propose relief maps*; *Draw 3D scenes*; the privacy policy.
+2. **#735 Relief maps and 3D models** (after #734 and #504): the kind, its states, fingerprint, quick version and travel; the list of names, the ground and its credits; previews, names over the plate, value check; declared 3D models; *Propose relief maps*; *Draw 3D scenes*; the privacy policy.
 3. **#736 Written scenes** (after #735 and #741, and only if the check allows it): the second maker; contract, cues, free checks; costs; the privacy policy; the real-key check.
