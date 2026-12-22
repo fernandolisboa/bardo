@@ -22,14 +22,18 @@
 //!
 //! `cargo xtask mirror-ffmpeg <dir>`: the pinned ffmpeg archives and their
 //! source, for the release that mirrors them.
+//!
+//! `cargo xtask release-plan` and `cargo xtask publish-release`: the two
+//! halves of a release, run by the Release workflow (ADR-0069).
 
-#[cfg(test)]
 mod changelog;
 mod deps;
 mod ffmpeg;
+mod github;
 mod models;
 mod motion_guide;
 mod package;
+mod release;
 mod sizes;
 
 use std::process::ExitCode;
@@ -40,8 +44,11 @@ use cargo_metadata::{CargoOpt, MetadataCommand};
 const USAGE: &str = "usage: cargo xtask <lint-deps | lint-sizes [--list] [--record] | \
                      fetch-ffmpeg [--archive <path>] | \
                      fetch-models [--dir <path>] | build-motion-guide | \
-                     package [--no-build] [--no-installer] [--tag <vX.Y.Z>] | \
-                     mirror-ffmpeg <dir>>";
+                     package [--no-build] [--no-installer] | \
+                     mirror-ffmpeg <dir> | \
+                     release-plan --commit <sha> [--base <sha>] --notes <path> | \
+                     publish-release --version <x.y.z> --dir <dir> --notes <path> \
+                     [--commit <sha>] [--rehearsal]>";
 
 fn main() -> anyhow::Result<ExitCode> {
     let task = std::env::args().nth(1);
@@ -61,6 +68,16 @@ fn main() -> anyhow::Result<ExitCode> {
         }
         Some("build-motion-guide") => {
             motion_guide::build(workspace)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Some("release-plan") => {
+            let args: Vec<String> = std::env::args().skip(2).collect();
+            release::run_plan(workspace, &args)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Some("publish-release") => {
+            let args: Vec<String> = std::env::args().skip(2).collect();
+            release::run_publish(&args)?;
             Ok(ExitCode::SUCCESS)
         }
         Some("mirror-ffmpeg") => {

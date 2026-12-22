@@ -194,6 +194,63 @@ const CATALOG: &[Spec] = &[
             with_frames: true,
         }),
     },
+    // Seedance 2.6 and 2.6 Flash (#730), as the server's `models_explore`
+    // documents them (read on 2026-12-22): 4 to 30 seconds, frames and
+    // references together as Seedance 2.5 takes them, and no draft.
+    // Pictures: at most 30 across references and frames; Flash states 10
+    // references, and its frames are counted among them to be safe.
+    Spec {
+        id: "seedance_2_6/720p",
+        model: "seedance_2_6",
+        name: ["Seedance", "2.6", "720p"],
+        durations: || ClipDurations::Range { min: 4, max: 30 },
+        fixed: || json!({ "mode": "omni_reference", "resolution": "720p", "generate_audio": false }),
+        ends_on_frame: true,
+        draft: None,
+        references: Some(ClipReferenceLimits {
+            images: 30,
+            with_frames: true,
+        }),
+    },
+    Spec {
+        id: "seedance_2_6/1080p",
+        model: "seedance_2_6",
+        name: ["Seedance", "2.6", "1080p"],
+        durations: || ClipDurations::Range { min: 4, max: 30 },
+        fixed: || json!({ "mode": "omni_reference", "resolution": "1080p", "generate_audio": false }),
+        ends_on_frame: true,
+        draft: None,
+        references: Some(ClipReferenceLimits {
+            images: 30,
+            with_frames: true,
+        }),
+    },
+    Spec {
+        id: "seedance_2_6_flash/720p",
+        model: "seedance_2_6_flash",
+        name: ["Seedance", "2.6 Flash", "720p"],
+        durations: || ClipDurations::Range { min: 4, max: 30 },
+        fixed: || json!({ "mode": "omni_reference", "resolution": "720p", "generate_audio": false }),
+        ends_on_frame: true,
+        draft: None,
+        references: Some(ClipReferenceLimits {
+            images: 10,
+            with_frames: true,
+        }),
+    },
+    Spec {
+        id: "seedance_2_6_flash/1080p",
+        model: "seedance_2_6_flash",
+        name: ["Seedance", "2.6 Flash", "1080p"],
+        durations: || ClipDurations::Range { min: 4, max: 30 },
+        fixed: || json!({ "mode": "omni_reference", "resolution": "1080p", "generate_audio": false }),
+        ends_on_frame: true,
+        draft: None,
+        references: Some(ClipReferenceLimits {
+            images: 10,
+            with_frames: true,
+        }),
+    },
     // Seedance 2.0's budget variant (#605): 480p or 720p, 10 credits for
     // 10 seconds at 720p (the server's estimate on 2026-12-15), the same
     // references as Seedance 2.0.
@@ -294,14 +351,14 @@ pub fn models() -> Vec<ClipModel> {
 /// How a model of the plan takes reference videos (#625), as
 /// `models_explore` documents its `video_references` role (read on
 /// 2026-12-16): Seedance 2.0 and its Mini take clips of 2 to 15 seconds;
-/// Happy Wan up to 45 seconds in all; Seedance 2.5 states no length, so
-/// its own longest clip, 30 seconds, is taken as the bound. Every other
-/// model takes none.
+/// Happy Wan up to 45 seconds in all; Seedance 2.5 and the 2.6 series
+/// (read on 2026-12-22) state no length, so their own longest clip, 30
+/// seconds, is taken as the bound. Every other model takes none.
 pub fn video_limits(model: &str) -> Option<VideoReferenceLimits> {
     let (spec, _) = request_spec(model)?;
     let (shortest, longest) = match spec.model {
         "seedance_2_0" | "seedance_2_0_mini" => (2, 15),
-        "seedance_2_5" => (2, 30),
+        "seedance_2_5" | "seedance_2_6" | "seedance_2_6_flash" => (2, 30),
         "happy_wan" => (2, 45),
         _ => return None,
     };

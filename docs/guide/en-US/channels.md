@@ -96,7 +96,7 @@ Models that take any length in a range are not affected: their clips are made as
 <a id="clip-drafts"></a>
 ## Drafts first
 
-**Scene clips** chooses how the channel's scene clips are paid for. With **A 480p draft first**, a scene whose video model has a draft tier (Seedance 2.0 and 2.5 on the Higgsfield plan) gets a cheap 480p draft first, about a quarter of the 1080p price, and its final only once you approved the draft. The final keeps that draft: Seedance 2.5 finishes it, Seedance 2.0's is upscaled; a new generation happens only when you ask for **Full resolution instead**. Models without a draft tier make their clips as before, and clips already made stay as they are ([Drafts and finals](clips.md#drafts)).
+**Scene clips** chooses how the channel's scene clips are paid for. With **A 480p draft first**, a scene whose video model has a draft tier (Seedance 2.0 and 2.5 on the Higgsfield plan, 2.5 on BytePlus ModelArk) gets a cheap 480p draft first, about a quarter of the 1080p price, and its final only once you approved the draft. The final keeps that draft: Seedance 2.5 finishes it, Seedance 2.0's is upscaled; a new generation happens only when you ask for **Full resolution instead**. Models without a draft tier make their clips as before, and clips already made stay as they are ([Drafts and finals](clips.md#drafts)).
 
 <a id="default-style"></a>
 ## Default style

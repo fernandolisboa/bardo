@@ -1,0 +1,24 @@
+# Pieces many screens share: the checks of the slices that change one.
+# Guarded by `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q748"
+title = "A menu under its button, and the question past a budget"
+issues = [748]
+built = true
+
+[[check]]
+id = "Q748.01"
+text = "In each interface style, with the pointer kept on the button for two seconds after opening its menu: no tooltip covers the menu of a video's **⋯**, of an item in Styles, of a dossier entry, of the video switcher, of the tabs that do not fit at 640 x 600 and of where a scene's chat shows. With the menu closed, the tooltip is back on hover."
+place = "Every place"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q748.02"
+text = "Past a budget, reading a source video, drawing a scene and posting to X each ask **Continue anyway?** (**Continuar mesmo assim?** in Portuguese), with the same words on the button; **Cancel** sends nothing."
+place = "Highlights, Scenes, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]

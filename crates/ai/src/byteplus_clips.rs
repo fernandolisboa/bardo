@@ -1,6 +1,6 @@
-//! Scene clips straight from BytePlus ModelArk (#679): Seedance 2.5,
-//! 2.5 Flash and 2.0, with the BytePlus key the performed takes already
-//! use (ADR-0025).
+//! Scene clips straight from BytePlus ModelArk (#679): Seedance 2.6 and
+//! 2.6 Flash (#730), 2.5, 2.5 Flash and 2.0, with the BytePlus key the
+//! performed takes already use (ADR-0025).
 //!
 //! ModelArk makes a clip either from frames (`first_frame`, and
 //! `last_frame` for a clip that ends on one) or from reference pictures
@@ -21,7 +21,9 @@
 //!
 //! Seedance 2.5 has a draft mode (#604): a 480p draft made with
 //! `draft: true`, whose final names only the draft's task and is made at
-//! 1080p from the draft's own prompt, pictures and seed.
+//! 1080p from the draft's own prompt, pictures and seed. The 2.6 series
+//! and 2.5 Flash have none (the 2.6 and 2.5 series tutorial, read on
+//! 2026-12-22), so they make full clips.
 //!
 //! ModelArk quotes nothing before a clip: the rate table prices it, per
 //! second at the clip's resolution, from ModelArk's token rates without
@@ -85,17 +87,74 @@ struct Spec {
     durations: fn() -> ClipDurations,
     references: ClipReferenceLimits,
     /// Whether it states its task type (`omni_reference_task_type`): the
-    /// 2.5 series only.
+    /// 2.6 and 2.5 series only.
     task_type: bool,
     /// Its 480p draft tier, by Bardo's id, for a model with draft mode.
     draft: Option<&'static str>,
 }
 
 const SEEDANCE_2_5: &str = "dreamina-seedance-2-5-260628";
+const SEEDANCE_2_6: &str = "dreamina-seedance-2-6-261215";
+const SEEDANCE_2_6_FLASH: &str = "dreamina-seedance-2-6-flash-261215";
 
-/// The provider's default first: Seedance 2.5 Flash at 720p, the
-/// cheapest of the three (US$ 0.15 a second).
+/// The provider's default first: Seedance 2.6 Flash at 720p, the
+/// cheapest of them (US$ 0.10 a second). The 2.6 series was added on
+/// 2026-12-22 (#730) without its 4K, which Bardo renders nothing at.
+/// Seedance 2.5 stays for its drafts, and 2.5 Flash because ModelArk
+/// still serves it to the channels and scenes that chose it.
 const CATALOG: &[Spec] = &[
+    Spec {
+        id: "seedance-2-6-flash/720p",
+        model: SEEDANCE_2_6_FLASH,
+        resolution: "720p",
+        name: ["Seedance", "2.6 Flash", "720p"],
+        durations: || ClipDurations::Range { min: 4, max: 30 },
+        references: ClipReferenceLimits {
+            images: 10,
+            with_frames: false,
+        },
+        task_type: true,
+        draft: None,
+    },
+    Spec {
+        id: "seedance-2-6-flash/1080p",
+        model: SEEDANCE_2_6_FLASH,
+        resolution: "1080p",
+        name: ["Seedance", "2.6 Flash", "1080p"],
+        durations: || ClipDurations::Range { min: 4, max: 30 },
+        references: ClipReferenceLimits {
+            images: 10,
+            with_frames: false,
+        },
+        task_type: true,
+        draft: None,
+    },
+    Spec {
+        id: "seedance-2-6/720p",
+        model: SEEDANCE_2_6,
+        resolution: "720p",
+        name: ["Seedance", "2.6", "720p"],
+        durations: || ClipDurations::Range { min: 4, max: 30 },
+        references: ClipReferenceLimits {
+            images: 30,
+            with_frames: false,
+        },
+        task_type: true,
+        draft: None,
+    },
+    Spec {
+        id: "seedance-2-6/1080p",
+        model: SEEDANCE_2_6,
+        resolution: "1080p",
+        name: ["Seedance", "2.6", "1080p"],
+        durations: || ClipDurations::Range { min: 4, max: 30 },
+        references: ClipReferenceLimits {
+            images: 30,
+            with_frames: false,
+        },
+        task_type: true,
+        draft: None,
+    },
     Spec {
         id: "seedance-2-5-flash/720p",
         model: "dreamina-seedance-2-5-flash-261115",

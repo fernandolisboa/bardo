@@ -119,6 +119,25 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   **Speed**, so both are off in the narrator form. **Multilingual v2** stays the
   default. Words in square brackets are read, never acted out, and the
   captions show the script as you wrote it.
+- **Seedance 2.6 and 2.6 Flash for scene clips** (#730): both at 720p and
+  1080p, for clips of 4 to 30 seconds, straight from BytePlus ModelArk
+  and on the Higgsfield plan. They take the scene's references, and on
+  the plan its motion guide too. **2.6 Flash** makes 1080p for about a
+  third of what Seedance 2.5 costs on ModelArk, and 720p for two thirds
+  of 2.5 Flash. Neither makes drafts: Seedance 2.5 stays for those, and
+  every model you already chose stays as it is. Higgsfield's API does
+  not offer them yet.
+
+### Appearance
+
+- **An open menu is never covered, and one question fits every paid step**
+  (#748): the ⋯ button's tooltip was drawn over the first row of its own
+  menu; it now stays away while the menu is open, and so do the ones of
+  the video switcher, of the menus of tabs and views and of where a
+  scene's chat shows. Past a budget or
+  a video's cap, or without a known price, Bardo asks **Continue anyway?**
+  in place of *Generate anyway?*, since what waits may be a reading, a
+  check or a post.
 
 ## 0.9.0
 

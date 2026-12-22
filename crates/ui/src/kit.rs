@@ -67,6 +67,7 @@ use gpui_kit::component::IndexPath;
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::component::popover::Popover;
 use gpui_kit::component::searchable_list::{
     SearchableListDelegate, SearchableListItem, SearchableVec,
@@ -75,8 +76,8 @@ use gpui_kit::component::select::{Select, SelectState};
 use gpui_kit::component::{Icon, IconName, Sizable as _, Size, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, BoxShadow, Div, ElementId, Entity, Hsla, Pixels, Rems, ScrollHandle,
-    SharedString, Stateful, Window, div, rems,
+    Anchor, AnyElement, App, BoxShadow, Context, Div, ElementId, Entity, Hsla, Pixels, Rems,
+    ScrollHandle, SharedString, Stateful, Window, div, rems,
 };
 pub use held::{buttons, text_width, with_mark};
 pub use lead::{Asked, Leading, lead_if};
@@ -307,12 +308,13 @@ pub fn icon_button(
 }
 
 /// What [`icon_button`] builds: the button in the box that shows its
-/// tooltip. It takes what a screen sets on an icon button; what turns the
-/// button into something else (a menu's trigger) goes through
-/// [`IconButton::with_button`], and the box still shows the tooltip.
+/// tooltip. It takes what a screen sets on an icon button; one that opens
+/// a menu goes through [`IconButton::opening`], and any other change to
+/// the button through [`IconButton::with_button`], where the box still
+/// shows the tooltip.
 #[derive(IntoElement)]
-pub struct IconButton<E: IntoElement + 'static = Button> {
-    button: E,
+pub struct IconButton {
+    button: Button,
     id: ElementId,
     name: SharedString,
 }
@@ -337,26 +339,94 @@ impl IconButton {
         self
     }
 
-    /// The button changed by `change`: a menu opened from it.
-    pub fn with_button<F: IntoElement + 'static>(
+    /// The button as a menu's trigger: a click opens the menu `build`
+    /// makes, under the button's left edge.
+    pub fn opening(
         self,
-        change: impl FnOnce(Button) -> F,
-    ) -> IconButton<F> {
-        IconButton {
-            button: change(self.button),
-            id: self.id,
-            name: self.name,
-        }
+        build: impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static,
+    ) -> MenuButton {
+        menu_button(self.button, self.id, self.name, build)
+    }
+
+    /// The button changed by `change`.
+    pub fn with_button(mut self, change: impl FnOnce(Button) -> Button) -> Self {
+        self.button = change(self.button);
+        self
     }
 }
 
-impl<E: IntoElement + 'static> RenderOnce for IconButton<E> {
+impl RenderOnce for IconButton {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .id((self.id, "tip"))
             .flex_none()
             .child(self.button)
             .tooltip(tip(self.name))
+    }
+}
+
+/// What makes a menu's rows when it opens.
+type BuildMenu = Box<dyn Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu>;
+
+/// `button` as the trigger of the menu `build` makes, with a tooltip
+/// saying `tip`: for a button that shows its own label. `id` is the
+/// button's. One that shows an icon alone goes through
+/// [`IconButton::opening`].
+pub fn menu_button(
+    button: Button,
+    id: impl Into<ElementId>,
+    tip: impl Into<SharedString>,
+    build: impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static,
+) -> MenuButton {
+    MenuButton {
+        button,
+        id: id.into(),
+        tip: tip.into(),
+        anchor: Anchor::TopLeft,
+        build: Box::new(build),
+    }
+}
+
+/// What [`menu_button`] builds: the button, its menu and the box
+/// that shows its tooltip while the menu is closed. A tooltip is drawn
+/// over everything, so over an open menu it would cover its first rows
+/// (#748).
+#[derive(IntoElement)]
+pub struct MenuButton {
+    button: Button,
+    id: ElementId,
+    tip: SharedString,
+    anchor: Anchor,
+    build: BuildMenu,
+}
+
+impl MenuButton {
+    /// The menu's corner that meets the button, in place of its top left.
+    pub fn anchor(mut self, anchor: Anchor) -> Self {
+        self.anchor = anchor;
+        self
+    }
+}
+
+impl RenderOnce for MenuButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        use gpui_kit::component::menu::DropdownMenu as _;
+        let open = window.use_keyed_state((self.id.clone(), "menu-open"), cx, |_, _| false);
+        let is_open = *open.read(cx);
+        let menu = self
+            .button
+            .dropdown_menu_with_anchor(self.anchor, self.build)
+            .on_open_change(move |now, _, cx| {
+                open.update(cx, |open, cx| {
+                    *open = *now;
+                    cx.notify();
+                });
+            });
+        div()
+            .id((self.id, "tip"))
+            .flex_none()
+            .child(menu)
+            .when(!is_open, |boxed| boxed.tooltip(tip(self.tip)))
     }
 }
 
@@ -875,6 +945,13 @@ mod tests {
         static SHEET: RefCell<BTreeMap<String, f32>> = const { RefCell::new(BTreeMap::new()) };
         /// The rank each button was last built with, by its id.
         static RANKS: RefCell<BTreeMap<String, Rank>> = const { RefCell::new(BTreeMap::new()) };
+        /// What each tooltip shown so far said, in order.
+        static TIPS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// Notes a tooltip as it comes on screen.
+    pub(super) fn note_tip(text: &str) {
+        TIPS.with_borrow_mut(|tips| tips.push(text.to_owned()));
     }
 
     /// Notes the rank a button was built with.
@@ -1365,6 +1442,49 @@ mod tests {
             // A chip is a state, not a control: no density moves it.
             assert_eq!(read("chip"), 20., "chip at {density}");
         }
+    }
+
+    /// A screen with one *more* menu, at its top left.
+    struct WithMenu;
+
+    impl Render for WithMenu {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().size_full().child(more_menu(crate::parts::More {
+                id: "more".into(),
+                name: "More actions".into(),
+                items: vec![crate::parts::MoreItem::new("Rename", None, |_, _| {})],
+            }))
+        }
+    }
+
+    /// Issue #748: a tooltip is drawn over everything, so the button of an
+    /// open menu shows none; it comes back once the menu closes.
+    #[gpui_kit::test]
+    fn an_open_menus_button_shows_no_tooltip(cx: &mut TestAppContext) {
+        init(cx);
+        let (_, cx) = cx.add_window_view(|_, _| WithMenu);
+        let shown = |cx: &mut gpui_kit::VisualTestContext, at: f32| {
+            TIPS.with_borrow_mut(Vec::clear);
+            // Away from the button and back, then still for a while.
+            for x in [400., at] {
+                let to = gpui_kit::point(fixed(x), fixed(10.));
+                cx.simulate_mouse_move(to, None, gpui_kit::Modifiers::default());
+                cx.run_until_parked();
+            }
+            cx.executor()
+                .advance_clock(std::time::Duration::from_secs(2));
+            cx.run_until_parked();
+            TIPS.take()
+        };
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        assert_eq!(shown(cx, 10.), ["More actions"]);
+        cx.simulate_click(
+            gpui_kit::point(fixed(10.), fixed(10.)),
+            gpui_kit::Modifiers::default(),
+        );
+        assert!(shown(cx, 11.).is_empty(), "over the open menu");
+        cx.simulate_keystrokes("escape");
+        assert_eq!(shown(cx, 10.), ["More actions"], "the menu closed");
     }
 
     #[test]

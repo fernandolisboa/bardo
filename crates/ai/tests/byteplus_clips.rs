@@ -21,6 +21,10 @@ use common::{Scripted, fixture, recording_sleeper};
 
 const API_KEY: &str = "0b6c2f6e-5a1d-4f3e-9d2a-7c8b9e0f1a2b";
 const TASK: &str = "cgt-20261218120000-c1p0a";
+const FLASH_2_6: &str = "seedance-2-6-flash/720p";
+const FLASH_2_6_FULL: &str = "seedance-2-6-flash/1080p";
+const SEEDANCE_2_6: &str = "seedance-2-6/720p";
+const SEEDANCE_2_6_FULL: &str = "seedance-2-6/1080p";
 const FLASH: &str = "seedance-2-5-flash/720p";
 const SEEDANCE_2_5: &str = "seedance-2-5/1080p";
 const SEEDANCE_2_0: &str = "seedance-2-0/1080p";
@@ -102,19 +106,33 @@ fn inline(bytes: &[u8], mime: &str) -> String {
 }
 
 #[test]
-fn the_catalog_offers_three_seedance_models_flash_first() {
+fn the_catalog_offers_the_seedance_models_the_cheapest_first() {
     let adapter = clips(&[]);
     assert_eq!(adapter.provider(), Provider::BytePlus);
     let models = adapter.models();
     let ids: Vec<&str> = models.iter().map(|model| model.id.model()).collect();
-    assert_eq!(ids, [FLASH, SEEDANCE_2_5, SEEDANCE_2_0]);
-    assert_eq!(models[0].name, "Seedance 2.5 Flash 720p");
     assert_eq!(
-        models[0].durations,
-        ClipDurations::Range { min: 4, max: 30 }
+        ids,
+        [
+            FLASH_2_6,
+            FLASH_2_6_FULL,
+            SEEDANCE_2_6,
+            SEEDANCE_2_6_FULL,
+            FLASH,
+            SEEDANCE_2_5,
+            SEEDANCE_2_0
+        ]
+    );
+    assert_eq!(models[0].name, "Seedance 2.6 Flash 720p");
+    assert_eq!(models[3].name, "Seedance 2.6 1080p");
+    assert_eq!(models[4].name, "Seedance 2.5 Flash 720p");
+    assert!(
+        models[..6]
+            .iter()
+            .all(|model| model.durations == ClipDurations::Range { min: 4, max: 30 })
     );
     assert_eq!(
-        models[2].durations,
+        models[6].durations,
         ClipDurations::Range { min: 4, max: 15 }
     );
     let limits: Vec<ClipReferenceLimits> = models
@@ -123,7 +141,7 @@ fn the_catalog_offers_three_seedance_models_flash_first() {
         .collect();
     assert_eq!(
         limits.iter().map(|l| l.images).collect::<Vec<_>>(),
-        [10, 30, 9]
+        [10, 10, 30, 30, 10, 30, 9]
     );
     assert!(
         limits.iter().all(|l| !l.with_frames),
@@ -131,12 +149,15 @@ fn the_catalog_offers_three_seedance_models_flash_first() {
     );
     assert!(models.iter().all(|model| model.ends_on_frame));
     // Only Seedance 2.5 has a draft mode, finished by the model itself.
-    let draft = models[1].draft.as_ref().unwrap();
+    let draft = models[5].draft.as_ref().unwrap();
     assert_eq!(draft.model.model(), DRAFT_ID);
     assert_eq!(draft.final_way, DraftFinal::Finishes);
     assert_eq!(draft.final_model.model(), SEEDANCE_2_5);
     assert_eq!(draft.lifetime.unwrap().as_secs(), 14 * 24 * 3600);
-    assert!(models[0].draft.is_none() && models[2].draft.is_none());
+    assert_eq!(
+        models.iter().filter(|model| model.draft.is_some()).count(),
+        1
+    );
     assert!(adapter.reference_videos(SEEDANCE_2_5).is_none());
 }
 
@@ -252,6 +273,53 @@ fn references_go_after_the_scene_picture_each_named_in_the_prompt() {
 }
 
 #[test]
+fn seedance_2_6_is_asked_as_2_5_is_each_at_its_resolution() {
+    let every = [
+        (FLASH_2_6, "dreamina-seedance-2-6-flash-261215", "720p"),
+        (
+            FLASH_2_6_FULL,
+            "dreamina-seedance-2-6-flash-261215",
+            "1080p",
+        ),
+        (SEEDANCE_2_6, "dreamina-seedance-2-6-261215", "720p"),
+        (SEEDANCE_2_6_FULL, "dreamina-seedance-2-6-261215", "1080p"),
+    ];
+    for (id, model, resolution) in every {
+        let adapter = clips(&["submit-submitted", "submit-submitted"]);
+        let framed = ClipRequest {
+            seconds: 30,
+            last: Some(LastFrame {
+                image: StagedImage("inline-last".into()),
+                frame: picture(b"last-jpeg", ImageFormat::Jpeg),
+            }),
+            ..request(id)
+        };
+        adapter.submit(&key(), &framed, "41-2-1").unwrap();
+        adapter
+            .submit(&key(), &with_references(id), "41-2-2")
+            .unwrap();
+        let sent = adapter.transport().sent();
+        for sent in &sent {
+            assert_eq!(sent.body["model"], model, "{id}");
+            assert_eq!(sent.body["resolution"], resolution, "{id}");
+            assert_eq!(sent.body["generate_audio"], false, "{id}");
+            assert!(sent.body.get("draft").is_none(), "{id}: no draft mode");
+        }
+        let framed = &sent[0].body;
+        assert_eq!(framed["duration"], 30, "{id}");
+        assert_eq!(framed["ratio"], "adaptive", "{id}: all that frames take");
+        assert_eq!(framed["content"][1]["role"], "first_frame", "{id}");
+        assert_eq!(framed["content"][2]["role"], "last_frame", "{id}");
+        // The task type is a hint for reference tasks alone.
+        assert!(framed.get("omni_reference_task_type").is_none(), "{id}");
+        let referenced = &sent[1].body;
+        assert_eq!(referenced["omni_reference_task_type"], "reference", "{id}");
+        assert_eq!(referenced["ratio"], "9:16", "{id}");
+        assert_eq!(referenced["content"][1]["role"], "reference_image", "{id}");
+    }
+}
+
+#[test]
 fn a_draft_of_seedance_2_5_is_made_at_480p_and_its_final_names_only_the_draft() {
     let adapter = clips(&["submit-submitted", "submit-final"]);
     adapter
@@ -291,7 +359,15 @@ fn a_draft_of_seedance_2_5_is_made_at_480p_and_its_final_names_only_the_draft() 
 #[test]
 fn models_without_draft_mode_make_no_finals() {
     let adapter = clips(&[]);
-    for model in [FLASH, SEEDANCE_2_0, DRAFT_ID] {
+    for model in [
+        FLASH_2_6,
+        FLASH_2_6_FULL,
+        SEEDANCE_2_6,
+        SEEDANCE_2_6_FULL,
+        FLASH,
+        SEEDANCE_2_0,
+        DRAFT_ID,
+    ] {
         let refused = adapter
             .submit_final(
                 &key(),

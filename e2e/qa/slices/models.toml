@@ -148,3 +148,75 @@ evidence = ["file", "state"]
 account = "elevenlabs"
 what = "Two parts of narration and a cloned voice's sentence on Eleven v4"
 estimate_usd = [0.5, 0.7]
+
+[[line]]
+id = "Q730"
+title = "Seedance 2.6 and 2.6 Flash for scene clips"
+built = true
+issues = [730]
+calls = ["Seedance 2.6 and 2.6 Flash clips: BytePlus ModelArk, the Higgsfield plan"]
+why = "Seedance 2.5's requests on models no recording was made with. No capture row: the plan is its owner's, and BytePlus is out of the capture run unless its credit is there."
+
+[[check]]
+id = "Q730.01"
+text = "**Video model** on a scene, and the clip model on Channels: BytePlus ModelArk and Higgsfield plan both list Seedance **2.6** and **2.6 Flash**, each in 720p and 1080p, and Higgsfield (the API) lists neither. The price under a scene follows each choice: on BytePlus the clip's seconds times US$ 0.2527, 0.6221, 0.1015 and 0.2041. The picker reads whole in the three styles, in both languages."
+place = "Channels, Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q730.02"
+text = "A scene drawn with a cast portrait, animated on Seedance 2.6 Flash 1080p from BytePlus on recordings: one request goes out, the clip waits for review, **References** lists the portrait, and Costs has one line for it at the price shown before. A follow-on scene on the same model goes with its frames and says its references stayed out."
+place = "Clips, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q730.03"
+text = "With **A 480p draft first** on the channel, a scene on Seedance 2.6 offers **Animate**, never **Animate as a draft**; one on Seedance 2.5 still makes its draft and its final."
+place = "Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q730.04"
+text = "A profile saved before the change with Seedance 2.5 Flash on a channel and Seedance 2.5 on a scene: both keep their model and price, with no notice of a change."
+place = "Channels, Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q730.05"
+text = "BytePlus refuses Seedance 2.6 because the account has not activated it, on a recording: the scene says the key lacks access, with BytePlus's own reason under **Details**, nothing is added to Costs, and the clip in place stays."
+place = "Clips, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q730.06"
+text = "Bardo is closed while a Seedance 2.6 clip is being made by BytePlus, on recordings, then opened again: the clip arrives with one request and one cost. Cancelled while it was queued instead, its cost leaves Costs."
+place = "Clips, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q730.07"
+text = "A real 4-second clip of a scene with a drawn person on **Seedance 2.6 Flash 1080p** from BytePlus: ModelArk takes the scene's image and the portrait as references, the person looks like the portrait, the clip (10-bit HEVC) plays in the editor, and the usage page's charge is the price shown before, or 20% under it while ModelArk's launch discount lasts."
+place = "Clips, Costs"
+route = "real-account"
+ticket = 539
+evidence = ["screen"]
+
+[[check]]
+id = "Q730.08"
+text = "A real clip on **Seedance 2.6 Flash 720p** on the Higgsfield plan: it is accepted with the scene's image as its first frame and the portrait beside it, and the credits charged are 3 a second, the list price Costs counts, or about 1.5 while Higgsfield's launch discount lasts. Write down which."
+place = "Clips, Costs"
+route = "real-account"
+ticket = 539
+evidence = ["screen"]

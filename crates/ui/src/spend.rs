@@ -5,7 +5,7 @@
 
 use bardo_app::bardo_domain::{BudgetLevel, Money};
 use bardo_app::{Bardo, BudgetAlert, CostLine, ProviderEstimate, SpendEstimate, Text};
-use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, StyledExt as _, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, ElementId, Entity, SharedString, Window, div};
 
@@ -155,7 +155,7 @@ pub(crate) fn unknown_lines(bardo: &Bardo, estimate: &SpendEstimate) -> Vec<Shar
 
 /// Asks before starting a job that would reach a budget or pass its
 /// video's cap, or that calls a model without a rate: the budgets it
-/// reaches, the cap and the models whose price is unknown, then "generate
+/// reaches, the cap and the models whose price is unknown, then "continue
 /// anyway" and "cancel".
 pub(crate) fn budget_question(
     id: impl Into<SharedString>,
@@ -206,8 +206,7 @@ pub(crate) fn budget_question_about(
         .children(about.map(|about| div().text_body().child(about)))
         .child(div().text_body().child(tr(bardo, Text::BudgetQuestion)))
         .child(
-            h_flex()
-                .gap_2()
+            kit::buttons()
                 .child(
                     kit::button(
                         ElementId::Name(format!("{id}-confirm").into()),
