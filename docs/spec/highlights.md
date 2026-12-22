@@ -117,7 +117,7 @@ The source's *Highlights* tab shows the results side by side as they arrive, to 
 
 The rough cut of every other video is built from a scene plan and a narration. A highlight's is built from its piece and words:
 
-- **Tied picture and sound.** A stretch of the piece on the video track plays its own sound; the voice track follows from the picture and is not edited apart from it. Splitting, trimming, removing or reordering a stretch moves both. So lips never drift, and undo has one thing to undo.
+- **Tied picture and sound.** A stretch of the piece on the video track plays its own sound; the voice track follows from the picture and is not edited apart from it. Splitting, trimming, removing or reordering a stretch moves both. So lips never drift, and undo has one thing to undo. Where two stretches meet the sound crosses over a few milliseconds, so a removed pause makes no click.
 - **The voice file.** The piece's sound is kept beside it as one audio file, which the voice track plays. A cleaned, changed or dubbed voice is another file with the same timing that takes its place, so choosing it or going back never touches the cut.
 - **Words are the narration's.** Captions, the spoken word highlight, word snapping and ducking read the highlight's words as they read a narration's. A caption's text is corrected as today; a highlight has no script to go out of date.
 - **The spare seconds** let the user lengthen either end in the editor without the source.
@@ -257,17 +257,17 @@ Every screen works in every interface style, all ten themes and the narrow windo
 
 In order; most share the source's tables and screens, so one runs at a time. The first eight make the whole path, from file to scheduled batch; the rest are extras and may be reordered.
 
-1. **Source videos and their credit**: the place, the form, file, range, link and tags, *Locate…*.
-2. **Reading a source**: sound out, words with speakers and sounds, shots, the Transcript tab with search; shared with #477.
-3. **Finding and reviewing highlights**: proposing, checking, ranking, the Highlights tab, marking by hand.
-4. **The cut of a highlight**: the piece, tied picture and sound, the cut from words; no new screen.
-5. **A highlight as a video**: its stages, editor, render, posts and credit, one at a time.
-6. **Following who speaks**: faces, windows per shot, the gliding window, the whole picture over a blur.
-7. **Making a batch**: options per channel, one estimate, how far to go, results side by side.
-8. **Posting a batch**: the calendar and the one review.
-9. **Text and rhythm**: opening line, pauses, fillers, strongest line first, bleep, progress bar, channel mark, end card.
-10. **Sound**: soundtrack for a batch, clean voice, changed voice per speaker.
-11. **The channel's own part**: narrated opening and closing.
-12. **Moments seen**: the video analyst on a file and on a YouTube link.
-13. **More frames**: two people stacked, screen and camera, closer on strong lines.
-14. **Other languages**: translated captions, then dubbing.
+1. #705 **Source videos and their credit**: the place, the form, file, range, link and tags, *Locate…*.
+2. #706 **Reading a source**: sound out, words with speakers and sounds, shots, the Transcript tab with search; shared with #477.
+3. #707 **Finding and reviewing highlights**: proposing, checking, ranking, the Highlights tab, marking by hand.
+4. #708 **The cut of a highlight**: the piece, tied picture and sound, the cut from words; no new screen.
+5. #709 **A highlight as a video**: its stages, editor, render, posts and credit, one at a time.
+6. #710 **Following who speaks**: faces, windows per shot, the gliding window, the whole picture over a blur.
+7. #711 **Making a batch**: options per channel, one estimate, how far to go, results side by side.
+8. #712 **Posting a batch**: the calendar and the one review.
+9. #713 **Text and rhythm**: opening line, pauses, fillers, strongest line first, bleep, progress bar, channel mark, end card.
+10. #714 **Sound**: soundtrack for a batch, clean voice, changed voice per speaker.
+11. #715 **The channel's own part**: narrated opening and closing.
+12. #716 **Moments seen**: the video analyst on a file and on a YouTube link.
+13. #717 **More frames**: two people stacked, screen and camera, closer on strong lines.
+14. #718 **Other languages**: translated captions, then dubbing.
