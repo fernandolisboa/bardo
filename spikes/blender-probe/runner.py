@@ -16,7 +16,8 @@ sandbox does not hide the screen from a program that has it. So the script
 runs without it (`blind=1`), and what has it runs no script.
 
 Keys: step, scene (a .py file), built (the saved scene), out (folder for
-frames), assets (folder), blind (1 in the sandbox), engine (CYCLES, EEVEE,
+frames), assets (folder), blind (in the sandbox: 1 without win32k, 0 with
+it), engine (CYCLES, EEVEE,
 WORKBENCH), device (CPU, OPTIX, CUDA), size (WxH), frames, fps, samples, only
 (frames to draw, comma separated; all when left out), report (JSON).
 """
@@ -79,16 +80,27 @@ def settle(scene, frames, fps):
         scene.eevee.taa_render_samples = samples
 
 
-def go_blind():
-    """Gives up win32k (windows, screen, clipboard, input) for good: Windows
-    has no way back for the process."""
-    if os.name != "nt":
+def make_sure():
+    """In the sandbox on Windows, `launcher.py` says what this process may
+    never do. A script runs only where both hold and the launcher is gone,
+    since a script could take over the launcher, which may still do them."""
+    if os.name != "nt" or "blind" not in ARGS:
         return
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    no_win32k, system_call_disable = ctypes.c_uint32(1), 4
-    if not kernel.SetProcessMitigationPolicy(system_call_disable, ctypes.byref(no_win32k), ctypes.c_size_t(4)):
-        raise ctypes.WinError(ctypes.get_last_error())
-    print("BLIND", flush=True)
+    kernel.GetCurrentProcess.restype = kernel.OpenProcess.restype = ctypes.c_void_p
+    kernel.GetProcessMitigationPolicy.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_size_t]
+    kernel.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    launcher = kernel.OpenProcess(0x00100000, False, os.getppid())
+    if launcher and kernel.WaitForSingleObject(launcher, 10_000) != 0:
+        raise SystemExit("the launcher is still there")
+    system_call_disable, child_process = 4, 13
+    for policy in [child_process] + [system_call_disable] * (ARGS["blind"] == "1"):
+        flags = ctypes.c_uint32()
+        if not kernel.GetProcessMitigationPolicy(kernel.GetCurrentProcess(), policy, ctypes.byref(flags), 4):
+            raise ctypes.WinError(ctypes.get_last_error())
+        if not flags.value & 1:
+            raise SystemExit(f"policy {policy} does not hold")
+        print("HELD policy", policy, flush=True)
 
 
 def build(frames, fps):
@@ -101,8 +113,7 @@ def build(frames, fps):
 
     path = pathlib.Path(ARGS["scene"])
     code = compile(path.read_text(encoding="utf-8"), path.name, "exec")
-    if "blind" in ARGS:
-        go_blind()
+    make_sure()
     exec(code, {"__name__": "scene", "FRAMES": frames, "FPS": fps, "ASSETS": ARGS.get("assets", "")})
     if bpy.context.scene.camera is None:
         raise SystemExit("the script made no camera")
@@ -110,6 +121,7 @@ def build(frames, fps):
 
 
 def draw(frames, fps):
+    make_sure()
     out = pathlib.Path(ARGS["out"])
     bpy.ops.wm.open_mainfile(filepath=ARGS["built"], load_ui=False, use_scripts=False)
     scene = bpy.context.scene

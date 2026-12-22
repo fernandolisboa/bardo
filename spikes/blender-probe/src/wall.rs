@@ -26,8 +26,16 @@ pub fn open(exe: &Path, words: &[String]) -> Result<String> {
 /// network, an environment of its own. Never the room itself: what the probe
 /// writes there afterwards, outside the wall, could otherwise be turned into a
 /// link to any file of the user's.
+///
+/// `blind` is for Windows: here the display is not in the sandbox at all.
 #[cfg(not(windows))]
-pub fn closed(exe: &Path, words: &[String], room: &Path, open: [&str; 2]) -> Result<String> {
+pub fn closed(
+    exe: &Path,
+    words: &[String],
+    room: &Path,
+    open: [&str; 2],
+    _blind: bool,
+) -> Result<String> {
     let home = exe.parent().context("Blender's folder")?;
     let mut command = Command::new("timeout");
     command.arg(LIMIT.as_secs().to_string()).arg("bwrap");
@@ -85,14 +93,22 @@ pub fn closed(exe: &Path, words: &[String], room: &Path, open: [&str; 2]) -> Res
     Ok(log)
 }
 
-/// An AppContainer of its own for this run, with no capability, holding one
-/// process: born in a job that ends with this program, refused any child.
+/// An AppContainer of its own for this run, with no capability, in a job that
+/// ends with this program. Blender is started in it by `launcher.py`, which
+/// refuses it any child for good and, when `blind`, win32k, and then ends.
 #[cfg(windows)]
-pub fn closed(exe: &Path, words: &[String], room: &Path, open: [&str; 2]) -> Result<String> {
+pub fn closed(
+    exe: &Path,
+    words: &[String],
+    room: &Path,
+    open: [&str; 2],
+    blind: bool,
+) -> Result<String> {
+    use std::sync::mpsc;
     use std::time::{SystemTime, UNIX_EPOCH};
     use win_custody::{
-        AppContainerAccess, AppContainerProfile, Job, JobLimits, Launch, WaitOutcome,
-        anonymous_pipe, read_to_end_bounded,
+        AppContainerAccess, AppContainerProfile, Job, JobLimits, Launch, anonymous_pipe,
+        read_to_end_bounded,
     };
 
     const LOG_LIMIT: usize = 1024 * 1024;
@@ -117,12 +133,16 @@ pub fn closed(exe: &Path, words: &[String], room: &Path, open: [&str; 2]) -> Res
         &JobLimits::new()
             .kill_on_close(true)
             .die_on_unhandled_exception(true)
-            .active_processes(1)
+            .active_processes(2)
             .job_memory(12 * 1024 * 1024 * 1024),
     )?;
     let (output, child_output) = anonymous_pipe()?;
-    let mut launch = Launch::new(exe);
+    let mut launch = Launch::new(python(home)?);
     launch
+        .arg("-I")
+        .arg(room.join("in/launcher.py"))
+        .arg(if blind { "1" } else { "0" })
+        .arg(exe)
         .args(words)
         .current_dir(room.join(open[1]))
         .stdout(&child_output)
@@ -145,18 +165,27 @@ pub fn closed(exe: &Path, words: &[String], room: &Path, open: [&str; 2]) -> Res
     ] {
         launch.env(name, room.join(open[1]));
     }
-    let child = launch.spawn_in_job(&job)?;
+    let launcher = launch.spawn_in_job(&job)?;
     drop(launch);
     drop(child_output);
-    let reader = std::thread::spawn(move || read_to_end_bounded(&output, LOG_LIMIT));
-    let ended = child.wait(Some(LIMIT))?;
-    if matches!(ended, WaitOutcome::TimedOut) {
-        job.terminate(1)?;
-    }
-    let bytes = reader.join().ok().context("reading the log")??;
+    // The launcher ends at once; the log ends when Blender does.
+    let (sender, receiver) = mpsc::channel();
+    std::thread::spawn(move || sender.send(read_to_end_bounded(&output, LOG_LIMIT)));
+    let bytes = receiver.recv_timeout(LIMIT);
+    job.terminate(1)?;
+    let bytes = bytes.context("the clock ran out")??;
     let mut log = String::from_utf8_lossy(&bytes).into_owned();
-    log.push_str(&format!("\nended: {ended:?}\n"));
+    log.push_str(&format!("\nlauncher ended: {:?}\n", launcher.exit_code()?));
     drop(job);
     profile.delete()?;
     Ok(log)
+}
+
+/// The Python that comes with Blender, in the folder named by its version.
+#[cfg(windows)]
+fn python(home: &Path) -> Result<std::path::PathBuf> {
+    std::fs::read_dir(home)?
+        .filter_map(|entry| Some(entry.ok()?.path().join("python/bin/python.exe")))
+        .find(|path| path.is_file())
+        .context("Blender's own Python")
 }

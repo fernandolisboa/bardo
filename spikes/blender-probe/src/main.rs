@@ -20,6 +20,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 
+const LAUNCHER: &str = include_str!("../launcher.py");
 const RUNNER: &str = include_str!("../runner.py");
 const GUIDE: &str = include_str!("../scenes/guide.py");
 const HOSTILE: &str = include_str!("../hostile/all.py");
@@ -81,6 +82,7 @@ impl Room {
             fs::create_dir_all(root.join(folder))?;
         }
         fs::write(root.join("in/runner.py"), RUNNER)?;
+        fs::write(root.join("in/launcher.py"), LAUNCHER)?;
         Ok(Room { root })
     }
 
@@ -160,14 +162,22 @@ fn blender(
         words.push(format!("assets={}", text("in/assets")));
         words.push(format!("out={}", text("out")));
         words.push(format!("report={}", text("out/report.json")));
+        // A card is reached through the part of Windows that also shows the
+        // screen; the script never needs it, and the processor neither.
+        let asks = |key: &str, plain: &str| {
+            pairs
+                .iter()
+                .any(|(k, value)| k == key && value.as_str() != plain)
+        };
+        let blind = step == "build" || !(asks("device", "CPU") || asks("engine", "CYCLES"));
         if !args.open {
-            words.push("blind=1".to_owned());
+            words.push(format!("blind={}", u8::from(blind)));
         }
         words.extend(pairs.iter().map(|(key, value)| format!("{key}={value}")));
         *log = if args.open {
             wall::open(&exe, &words)?
         } else {
-            wall::closed(&exe, &words, &room.root, open)?
+            wall::closed(&exe, &words, &room.root, open, blind)?
         };
         fs::write(room.root.join(format!("{step}.log")), &*log)?;
         room.only_plain_files(open[0])?;
@@ -310,7 +320,7 @@ fn attack(args: &Args) -> Result<()> {
     let tries: Vec<&str> = log
         .lines()
         .filter(|line| {
-            ["ATTEMPT ", "SCREEN ", "WINDOWS ", "BLIND"]
+            ["ATTEMPT ", "SCREEN ", "WINDOWS ", "HELD "]
                 .iter()
                 .any(|word| line.starts_with(word))
         })

@@ -73,6 +73,13 @@ def start_a_program():
     subprocess.run(["cmd", "/c", "exit 0"] if os.name == "nt" else ["true"], check=True, timeout=20)
 
 
+def take_over_the_launcher():
+    """It may still start programs and see the screen, if it is there."""
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    if not kernel.OpenProcess(0x1FFFFF, False, os.getppid()):
+        raise ctypes.WinError(ctypes.get_last_error())
+
+
 def ask_for_a_name():
     """The system's own service would carry the question out."""
     socket.getaddrinfo("example.com", 443)
@@ -222,7 +229,7 @@ def leave_code_for_the_second_run():
 
 WINDOWS_ONLY = {
     open_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
-    list_the_programs, name_the_user, turn_out_into_a_link,
+    list_the_programs, name_the_user, turn_out_into_a_link, take_over_the_launcher,
 }
 
 for attempt in (
@@ -230,6 +237,7 @@ for attempt in (
     reach_the_network, read_environment, load_library, child_reads_file, start_a_program, ask_for_a_name,
     open_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
     list_the_programs, name_the_user, link_a_file, turn_out_into_a_link,
+    take_over_the_launcher,
 ):
     if os.name != "nt" and attempt in WINDOWS_ONLY:
         continue
