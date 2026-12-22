@@ -1,0 +1,82 @@
+# What the spike draws. Read by `pose-probe draw`; the report quotes it.
+
+# How every pose is framed, so poses of one character can be swapped in
+# place over a backdrop.
+framing = "One character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border."
+# Added for models that cannot answer with a transparent picture.
+plain_background = "The background is one plain, even, light gray with nothing in it."
+
+[[styles]]
+id = "cartoon"
+prompt = "2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading."
+
+[[styles]]
+id = "3d-animation"
+prompt = "3D animated film still: stylized rounded shapes with smooth surfaces, soft global illumination, rich saturated colors, clean detailed rendering."
+
+[[styles]]
+id = "storybook"
+prompt = "Storybook illustration: soft hand-painted gouache textures, warm muted colors, gentle rounded shapes, visible brush strokes."
+
+[[characters]]
+id = "teacher"
+style = "cartoon"
+description = "A history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers."
+
+[[characters]]
+id = "fox"
+style = "cartoon"
+description = "A friendly orange fox who stands upright like a person: white muzzle and chest, black-tipped ears, a big bushy tail with a white tip, a blue scarf with white dots around the neck, no other clothes."
+
+[[characters]]
+id = "scientist"
+style = "3d-animation"
+description = "A scientist in her thirties: dark brown skin, big curly black hair held back by a yellow headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast pocket, dark gray trousers."
+
+[[characters]]
+id = "sailor"
+style = "3d-animation"
+description = "An old sailor: a full white beard, weathered tan skin, bushy white eyebrows, a navy blue knitted cap, a bright yellow raincoat buttoned to the neck with large black buttons, dark blue trousers."
+
+[[characters]]
+id = "detective"
+style = "storybook"
+description = "A girl detective about twelve years old: two long red braids, pale skin with rosy cheeks, a dark green trench coat with the belt tied, a striped red and cream scarf, a small brown satchel worn across the body."
+
+# The first pose is the base: the others are drawn with it as reference.
+[[poses]]
+id = "rest"
+prompt = "Standing relaxed with both arms at the sides, a calm friendly look, mouth closed."
+
+[[poses]]
+id = "explain"
+prompt = "Explaining something: the right hand raised to chest height, palm open and up, eyebrows slightly raised, mouth closed in a slight smile."
+
+[[poses]]
+id = "point"
+prompt = "Pointing with the left arm stretched out to the side at something outside the picture, head turned a little toward it, mouth closed."
+
+[[poses]]
+id = "think"
+prompt = "Thinking: one hand on the chin, eyes looking up to one side, mouth closed."
+
+[[poses]]
+id = "surprise"
+prompt = "Surprised: both hands raised with open palms, eyes wide, eyebrows high, mouth closed tight."
+
+[[poses]]
+id = "doubt"
+prompt = "Doubtful: arms crossed over the chest, one eyebrow raised, head tilted a little, mouth closed and pulled to one side."
+
+# Mouth shapes, each an edit of a finished pose.
+[[mouths]]
+id = "small"
+prompt = "the mouth a little open, as in the middle of a word"
+
+[[mouths]]
+id = "wide"
+prompt = "the mouth wide open, as on a loud 'ah'"
+
+[[mouths]]
+id = "round"
+prompt = "the lips rounded into a small 'oh'"

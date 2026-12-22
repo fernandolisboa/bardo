@@ -1,0 +1,35 @@
+# Spike for issue #481: does the image model draw a pose sheet (a fixed set
+# of poses with mouth shapes) consistent enough to pass for one character,
+# and how does the mouth read on the narration's word timings. `draw` calls
+# the paid image models and runs only in the pose-spike workflow; the other
+# commands work on what it drew. Not part of the app: it has its own
+# workspace and lock file so `cargo test` at the root never builds it.
+# Results and the recommendation: docs/spikes/pose-sheets.md.
+[package]
+name = "pose-probe"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.92"
+license = "UNLICENSED"
+publish = false
+
+[workspace]
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+toml = "0.9"
+ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+too_many_arguments = "allow"
+
+[profile.release]
+debug = "line-tables-only"
