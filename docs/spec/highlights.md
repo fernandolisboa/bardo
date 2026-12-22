@@ -271,7 +271,7 @@ Every screen works in every interface style, all ten themes and the narrow windo
 - Live streams while they run; watching a channel for new videos; making highlights on their own when a source is added.
 - Joining stretches of several sources in one video (a compilation).
 - Putting pictures over the talk on the cut (candidate for later, with composed scenes).
-- Excerpts of other works inside a narrated video: that is *excerpts for commentary* (#478, #479), which keeps its declared basis because it mixes them with the channel's own film. It reads the same readings.
+- Excerpts of other works inside a narrated video: that is *excerpts for commentary* (`docs/spec/dossier.md`, #479), which keeps its declared basis because it mixes them with the channel's own film. It reads the same readings.
 
 ## Acceptance
 

@@ -134,11 +134,11 @@ What is open today and what each will bring:
 | Narration on Eleven v4 | #732 | `models.toml`: the choice, what each preset still does, a narration closed half-way; two parts and a clone in the capture run |
 | Pacing and variety | #475, #476 | Journeys in the editor; the golden video judges both |
 | Depth motion | #480 | A journey on the processor; its speed on the graphics card joins the hardware kit (M03) |
-| Footage map and excerpts | #477 to #479 | Journeys in the editor on the readings of Highlights; no new call |
+| Footage map and excerpts | #477, #479, #752 | Journeys in the editor on the readings of Highlights; no new call |
 | Posed characters | #481, #482 | Journeys on Scenes; pictures judged for the same face (up to US$ 1) |
 | Run ahead | #506 to #512 | A whole video run ahead on recordings, stopped at each gate, over its budget, and closed half-way; the golden video is then made by a run ahead |
 | Custom scenes | #740 to #742 | `custom-scenes.toml`: journeys film with the runner's Edge and write on recordings; one writing on each text provider in the capture run (about US$ 1); the spike's twenty briefs on all three (about US$ 20) are a row of their own, off unless approved by name |
-| 3D scenes through Blender | #734 to #736 | Journeys on Settings and Scenes with a real Blender on the runner; its time on the graphics card joins the hardware kit (M03); no paid call before #736, whose texts are captured |
+| 3D scenes through Blender | #734 to #736 | `3d-scenes.toml`: journeys on Settings and Scenes with a real Blender on the runner's processor, the hostile script among them; its time on the graphics card joins the hardware kit (M03); no paid call before #736, whose texts are captured; its twelve subjects on all three providers (about US$ 20) are a row of their own, off unless approved by name |
 
 ### Highlights
 
@@ -311,7 +311,7 @@ One coordinator session runs a pass: it starts the QA workflow (a workflow dispa
 
 ### What stays with a person
 
-One guided list replaces the fourteen sessions: `e2e/qa/manual.toml`, printed on **#226**. It holds 35 items in six sittings, about eight hours in all, each with its steps, what is right, and why it is a person's:
+One guided list replaces the fourteen sessions: `e2e/qa/manual.toml`, printed on **#226**. It holds 36 items in six sittings, about eight hours in all, each with its steps, what is right, and why it is a person's:
 
 | Sitting | Items | Why a person |
 | --- | ---: | --- |

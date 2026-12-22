@@ -5,7 +5,7 @@
 - Parent issue: #433 (part of the PRD, #4)
 - Builds on: web research behind a port and reviewed before use (ADR-0037), the claims check of ad scripts (#276), paid calls sent once (ADR-0030), streamed answers (ADR-0031), a stopped job gives up its request (ADR-0034), text jobs at work on the same thing (ADR-0036), visual styles applied by Bardo (ADR-0032), the storyboard plan (ADR-0029), stretched clips (ADR-0033), scene kinds of ads (ADR-0040), AI bridges (ADR-0050), clip edits (ADR-0051), clip models that end on a given frame (#362), imported media, the World (#337, #338), learned styles (ADR-0052), the settings file (ADR-0014), projects and packages (ADR-0047, ADR-0048), YouTube data retention and the privacy policy (ADR-0012), costs and budgets
 - Decision records: ADR-0055 (`docs/adr/0055-a-dossiers-entries-are-marked-sourced-and-reviewed-and-the-script-is-checked-against-them.md`), ADR-0056 (`docs/adr/0056-found-media-come-from-media-banks-with-a-known-licence-and-carry-it-to-every-post.md`)
-- Amended by: ADR-0065 (`docs/spec/highlights.md`): a highlight's source is neither found media nor a declared import
+- Amended by: ADR-0065 (`docs/spec/highlights.md`): a highlight's source is neither found media nor a declared import; ADR-0068 (2026-12-22, #478): the *commentary or criticism* basis and its excerpts, in *Excerpts for commentary*
 
 ## Goal
 
@@ -23,7 +23,7 @@ The scene plan then mixes **found scenes** (a picture or a stretch of footage fr
 
 - **Sourced, marked and reviewed.** Every entry of a dossier is a **fact**, a **myth** or **fiction**, and says so wherever it goes. A fact or a myth a model wrote names a page the research read; fiction names none. No entry a model wrote reaches a script or plan prompt before the user confirms it (ADR-0037, ADR-0055); the questions a planning call writes only steer what later passes search for, and the user sees and edits them.
 - **Facts are stated as facts, myths as myths.** The script is checked against the confirmed entries: a statement no entry backs, or a myth told as true, is shown where the user decides. The check locks nothing, as the claims check of ads.
-- **Only media the video may use.** Found media come only from media banks, under a licence Bardo knows and allows; never from a page the research read, never from a social network, and never under a licence Bardo does not recognise. Bardo never assumes fair use (ADR-0056).
+- **Only media the video may use.** Found media come only from media banks, under a licence Bardo knows and allows; never from a page the research read, never from a social network, and never under a licence Bardo does not recognise. Bardo never assumes fair use (ADR-0056); footage shown to be commented on is the user's to bring and to declare (ADR-0068).
 - **Every licence travels with its media.** A found picture or clip, and every clip a model made from it, carries its licence record into the project, its credit into every post that shows it, and its conditions into the review before publishing.
 - **The user's own material, declared.** What no bank offers (gameplay, a press kit, a publisher's trailer) comes in as an import with the basis the user declares. Bardo keeps the declaration and shows what it asks for; it does not judge it.
 - **AI-assisted, never automatic.** Bardo lists and recommends; the user picks. Research again adds and never overwrites what the user reviewed. A video the user runs ahead is the one exception (ADR-0058): it may research, write the bible and confirm the waiting entries its own research or bible wrote, each *unseen*.
@@ -57,9 +57,9 @@ Each slice adds its terms to `docs/CONTEXT.md` when it lands. The names avoid wo
 | **Warning** | Something to look at before using a candidate: a watermark, text on the picture, a logo or trademark, an identifiable person, a minor, or a restriction the bank states (Wikimedia Commons's personality rights or trademark notices). Warnings are advice from a model or a bank; the user's approval is the gate, and a rule that depends on a warning holds only for a reviewed candidate (an unreviewed one counts as warned). A candidate warned of a watermark is hidden unless the user shows hidden ones. |
 | **Found media** | A media asset whose source is **found**: an approved candidate, downloaded into the project folder, with its **licence record**. A found picture is an asset of the new media kind *picture*. |
 | **Licence record** | What Bardo keeps about a found asset or a declared import, unchanged after it is made: the bank, the result's id, page and the bank's raw licence metadata, title, author and author's page, the licence code (and, for a custom bank, the description's name and version that mapped it and the raw value), the credit line, the conditions, when it was found and downloaded, and the file's size and checksum. |
-| **Declared import** | A file the user brings in for a dossier with a **basis**: *the publisher's content rules* (with their address), *a press kit* (with its address), *permission granted* (by whom, typed), *my own* or *other* (typed). It carries a credit line and a **notice** the user types (such as "Not endorsed by …"). Only *my own* may be changed by a model. A file imported the way it is today is *my own* unless the user declares another basis for it on the Media tab. |
+| **Declared import** | A file the user brings in for a dossier with a **basis**: *the publisher's content rules* (with their address), *a press kit* (with its address), *permission granted* (by whom, typed), *my own*, *other* (typed) or, for footage, *commentary or criticism* (the work it comes from, typed; *Excerpts for commentary*). It carries a credit line and a **notice** the user types (such as "Not endorsed by …"). Only *my own* may be changed by a model. A file imported the way it is today is *my own* unless the user declares another basis for it on the Media tab. |
 | **Derived clip** | A clip a video model made from a found frame: an AI bridge (ADR-0050) or a follow-on clip that starts or ends on one. It carries a link to the licence record of each found asset it was made from. |
-| **Found scene** | A scene of a plan whose picture is found media or a declared import instead of a drawing: a still with motion, or a stretch of footage from an **in point**. A **scene kind** (ADR-0040), offered beside *drawn* in any plan whose dossier has approved media. |
+| **Found scene** | A scene of a plan whose picture is found media or a declared import (one for *commentary or criticism* excepted) instead of a drawing: a still with motion, or a stretch of footage from an **in point**. A **scene kind** (ADR-0040), offered beside *drawn* in any plan whose dossier has approved media. |
 | **Reconstruction** | A scene that shows a real event or a real person, as the planner marks it and the user may change. |
 | **Finish** | How every picture of a cut is graded at render and in the proxies, drawn and found alike: *None* (as today), *Neutral* (conformed only), *Documentary*, *Aged*, *Cinematic* or *Vivid*. A channel default and a per-video override; a clip may be kept as it is. |
 | **Follow-on clip** | A scene's clip made from the last frame the viewer sees of the scene before it, instead of from the scene's own image, and, with a model that ends on a frame, ending on the scene's image. |
@@ -384,7 +384,7 @@ Settled in the ninth slice (#443):
 
 ## Found scenes in the plan
 
-ADR-0056 extends the scene kinds of ADR-0040 beyond ads: **found** is offered in any plan whose dossier has approved media or declared imports, beside *drawn*. A plan of a video without them sends what it sends today.
+ADR-0056 extends the scene kinds of ADR-0040 beyond ads: **found** is offered in any plan whose dossier has approved media or declared imports, beside *drawn*; a file declared for *commentary or criticism* never is (*Excerpts for commentary*). A plan of a video without them sends what it sends today.
 
 - **The planner's choice.** The job's payload carries the approved pool, numbered, with what each shows, its kind, its length and the entries it illustrates, so a plan taken up again reads the same numbers. The planner may give a scene a candidate number instead of an image prompt. A number the pool does not hold makes a drawn scene, as an unknown kind does (ADR-0040 point 4).
 - **The user's choice.** Any scene turns from drawn to found (picking from the pool) or back; a drawn scene keeps the drawing it had, and a found scene keeps its media while it is drawn (ADR-0040 point 8).
@@ -396,7 +396,7 @@ ADR-0056 extends the scene kinds of ADR-0040 beyond ads: **found** is offered in
 
 Settled in the tenth slice (#444):
 
-- **The request.** The pool reaches the plan as a fixed block after the rendered prompt, not a template variable: `Found media:` and a `<found_media>` list, one numbered line per piece (*a picture* or *footage, N seconds*, its size, what it shows, and `(illustrates: …)` with the names of the confirmed entries the review tied it to), then the rules for found scenes, which say the list is data. What a piece shows is the media review's summary, or its title at the bank before a review, or a declared import's file name (tags and invisible characters out); every piece is one line of at most 200 characters with `<` escaped. The list holds the approved candidates with a downloaded file and the declared imports, pictures and footage only, at most 60 in the order they were added, and only for a video with a dossier. When the dossier uses *Real facts* and holds a confirmed fact, a rule on reconstructions follows, so a dossier with nothing confirmed still changes no prompt (the Scenes stage offers the mark by hand as soon as *Real facts* is ticked). The answer schema gains a scene's `found` (a number, 0 to draw) and `reconstruction` only when the list or the rule is sent, so any other plan's request and schema are byte for byte as before. The job's payload keeps the list (asset, file and footage length), the channel's stretch limit and whether reconstructions were asked, so a plan taken up again reads the same numbers; a listed piece removed while the plan was asked makes a drawn scene. An ad's plan never offers *found* (it has no dossier).
+- **The request.** The pool reaches the plan as a fixed block after the rendered prompt, not a template variable: `Found media:` and a `<found_media>` list, one numbered line per piece (*a picture* or *footage, N seconds*, its size, what it shows, and `(illustrates: …)` with the names of the confirmed entries the review tied it to), then the rules for found scenes, which say the list is data. What a piece shows is the media review's summary, or its title at the bank before a review, or a declared import's file name (tags and invisible characters out); every piece is one line of at most 200 characters with `<` escaped. The list holds the approved candidates with a downloaded file and the declared imports (but those for *commentary or criticism*), pictures and footage only, at most 60 in the order they were added, and only for a video with a dossier. When the dossier uses *Real facts* and holds a confirmed fact, a rule on reconstructions follows, so a dossier with nothing confirmed still changes no prompt (the Scenes stage offers the mark by hand as soon as *Real facts* is ticked). The answer schema gains a scene's `found` (a number, 0 to draw) and `reconstruction` only when the list or the rule is sent, so any other plan's request and schema are byte for byte as before. The job's payload keeps the list (asset, file and footage length), the channel's stretch limit and whether reconstructions were asked, so a plan taken up again reads the same numbers; a listed piece removed while the plan was asked makes a drawn scene. An ad's plan never offers *found* (it has no dossier).
 - **The scene.** A found scene keeps its asset (no reference: one whose asset is gone, or of another project, reads as drawn), the in point, and the channel's stretch limit when the footage was placed under *stretch* (`NULL` under *cover*). It keeps its drawing and clips while it shows media, and its media while it is drawn (migration 0109). Picking footage again keeps its in point. A scene turns found or drawn, has its in point moved, its neighbour switch or its reconstruction mark changed only while no scene or clip job runs on the video. It counts as done on the Scenes and Clips stages, has no scene chat, and the Clips stage says it is never animated.
 - **Footage in the cut.** The clip plays from the in point (`offset` on the media side, left out of the edit list when zero so earlier fingerprints stand). Footage shorter than its scene is slowed up to the limit kept on the scene, then holds its last frame; the inspector says which.
 - **Neighbours.** The look line is the candidate's usable look (the review's line, left out when it names a real person); a declared import has none, so its neighbours get no line. *Match the look of the neighbouring found media* is on for every scene until the user turns it off, and offered only next to media with a look line. A scene being edited by hand shows no line. An image drawn with the line is no reference for other scenes at all: not their look, not their place's shot, not the shot they continue from.
@@ -415,7 +415,7 @@ Settled in #445:
 - **Proxies** are always deinterlaced, whatever the finish, so the preview under *None* differs from the render only on an interlaced file's combing. Proxies built before #445 stay as they were built.
 - **Where it is kept.** The cut holds its finish and each clip's *Keep as it is*; a new cut, or one that starts over, takes the finish the saved cut had, else the video's settings' (the channel's, or a loose video's own). Two pieces of a split clip join only when both are kept the same way, so a kept clip shows its switch under any finish, and the others only while the finish grades. A finish code a newer Bardo wrote reads as *None*, and a render plan with no finish is written as before, so renders made before finishes are not marked stale.
 - **The suggestion** shows on the Dossier stage once the video has a scene plan with found scenes and a narration (so a cut exists to grade), while that cut, or the cut it would start with, has *None*; *Use Documentary* grades the cut and saves it; a saved cut that no longer fits its plan or narration only has its finish changed, and starts over (keeping it) when the editor opens, which says so.
-- **Travel.** A version copies the cut's finish and each scene's *Keep as it is*; the settings file carries a channel's finish (missing or unknown: *None*); a backup carries it with the database, and a project package, which carries no cut, none.
+- **Travel.** A version copies the cut's finish and each scene's *Keep as it is*; the settings file carries a channel's finish (missing or unknown: *None*); a backup carries it with the database, and so does a project package, which carries the cut (ADR-0048).
 
 ## Follow-on clips
 
@@ -441,9 +441,208 @@ Settled in #446:
 - **Travel.** A version for another language copies the switches and the follow-on clips that are not stale, with the frame each started from. Migration 0111; privacy policy version 13. No ADR.
 - **Extend.** No model Bardo offers extends a video at a known price: Gemini Omni Flash extends an uploaded video, but its price is undocumented and it refuses uploads in the EEA, Switzerland and the UK; Kling extends only its v1.x models; Seedance only through resellers. Follow-up issue #494.
 
+## Excerpts for commentary
+
+- Status: Proposed, 2026-12-22 (#478, ADR-0068). Built by #479, then by #752 for an excerpt's own sound.
+- Builds on: declared imports (#439), attribution (#442), the reuse share (#444), covering part of the video track with one undoable edit (#193), the reading of a file (#706, `docs/spec/highlights.md`, *Reading a source*), the footage map (#477), localized versions (ADR-0023), project packages (ADR-0048), run ahead (ADR-0058)
+
+A video that criticises a film, reviews a game or takes an advertisement apart has to show it. The bases of a declared import do not say that: the user has no permission and no press kit, and *other* tells nobody what the footage is there for. An **excerpt** does: a stretch of someone else's footage, on the cut because the narration comments on it, that names the sentences that do and what it is for.
+
+It is there for the video that needs it, and it is not the usual way to make one. Bardo never proposes an excerpt, never places one by itself and never says whether a use is fair. It keeps what the user declared, measures what can be measured, and shows both before the video goes out.
+
+### Terms
+
+| Term | On screen (pt-BR) | Meaning |
+| --- | --- | --- |
+| **Commentary excerpt** (*excerpt* on this feature's screens and in this section) | *Trecho citado* | A stretch of footage declared as *commentary or criticism*, with its purpose and the sentences that comment on it. Always in full in code and in `docs/CONTEXT.md`, since a reference video's *excerpt* is the part that is analysed. |
+| **The work** | *Obra* | What the footage comes from, as the user types it: title, author, year (*Nosferatu, F. W. Murnau, 1922*). |
+| **Tied sentence** | *Frase ligada* | A sentence of the narration that the user says comments on the excerpt. |
+| **Purpose** | *Finalidade* | What the excerpt is for: one of three kinds or *another*, and the user's own words. |
+| **Commentary time** | *Tempo de comentário* | The time of the cut in which the narration speaks over an excerpt or within 10 seconds of one. |
+| **Excerpt record** | *Registro dos trechos* | The file that lists every excerpt a render shows. |
+
+*Piece*, *passage*, *stretch*, *highlight* and *clip* keep the meanings they have.
+
+### The basis
+
+A sixth basis, `commentary`: **Commentary or criticism**. It is declared as the other five are: the user ticks *I declare I may use this file on this basis*, and Bardo keeps the declaration with its time and judges nothing.
+
+- What is typed beside it is **the work**, required, at most 200 characters (what a credit line takes). The credit line is required as for every basis but *my own*, and starts as the work's text until the user types another.
+- It takes **footage** only. A picture (a poster, a page of a comic) has no stretch to pick; it is declared as *other*, as today.
+- The form asks for a file on the computer. It has no field for where the file came from and says nothing about it (ADR-0052). An address typed in the work is text: never opened, never fetched.
+- *Declare another basis* and *Change the basis* offer it for footage already in the video, on the cut included. Nothing on the cut moves: each clip of the file becomes an excerpt of its own with nothing said yet, and warns so. The cut is saved with them and the editor's undo history starts anew there, since the steps before it hold clips that name no excerpt. Changed to another basis, the footage is ordinary declared footage again; what was said of its excerpts, and which clip plays which, is kept and shows again if the basis comes back, when clips placed meanwhile get theirs.
+- It is refused while a **found scene** shows the file, naming the scene: a scene plays footage from an in point for as long as the scene lasts, and an excerpt is as long as the user picked it.
+- For the same reason a file with this basis is left out of the found media a scene may show: neither the Scenes stage's picker nor the plan's request lists it, so the planner never proposes one and its name is not sent. A plan that was being made when the basis was declared had the file in its request: its answer draws that scene, as it does for a file removed meanwhile.
+
+The other rules of a declared import stand: credited in every post that shows it, its notice after the credits, *Credit on screen while it plays* offered, counted in the reuse share, removable only while the cut does not use it. *Remove* says how many excerpts go with it.
+
+### Picking one
+
+The excerpt comes from the file's **footage map** (#477), opened from the media bin, where the file shows *Pick an excerpt…*, or from the declared import on the dossier's Media tab, which opens the editor there.
+
+- The user marks where it starts and ends: by words, by shot changes, or with two points in the map's player. **Two points need no reading**, so an excerpt can be picked with nothing sent and nothing paid. Reading the file is the footage map's, with its estimate, and only sound leaves the computer.
+- The declared import is a copy of the file, so it has the same fingerprint: a film already read as a source of highlights is not read, or paid for, again, for as long as Bardo keeps its reading. Today a reading goes with the last *source video* of its file; #477 makes footage in a video keep it too, and a package carry it.
+- The whole file never goes on the cut in one gesture. Dragging it from the bin opens its map. This holds for this basis alone.
+- There is no longest excerpt. The map shows the length and the share of the file while the user marks, and says when they pass the limits below.
+
+### What an excerpt says
+
+A short form opens as it is placed, and again from the editor's inspector:
+
+- **Sentences.** The narration's sentences, as the scene plan reads them, to tick any number of. Those heard over the excerpt and the ones right before and after it are listed first, as suggestions. None is ticked by Bardo: a tie Bardo made would say nothing.
+- **Purpose.** *What is being criticised*, *an illustration of the argument*, *a historical sequence* or *another*, and a line in the user's own words, at most 300 characters.
+
+Both may be left for later and changed at any time. Neither is part of the cut, so changing them does not touch undo or make a render out of date.
+
+**A tie holds on to the words.** It keeps the sentence's text and its place among the sentences. In a new narration it is the sentence with the same words (ignoring case, accents, punctuation and spaces), the nearest to that place when several have them. When there is none the tie is *lost*: the form shows the old words, and the excerpt counts as having no sentence until the user ticks one again. A sentence the cut no longer plays counts as lost too, while it is out.
+
+### On the cut
+
+Two ways to place one, each a single undoable edit:
+
+- **Over the voice** (the default): it covers the pictures from the spot for its length, cutting the ones at both ends, as a performed clip does. The voice and everything after stay where they are.
+- **In a pause**: the voice stops for it. The spot moves to the nearest end of a sentence, or to the start of the cut when that is nearer, and then to the nearest frame. The picture and the voice are cut at that same time, the excerpt goes in, and everything on the voice, music and effects tracks that starts at the spot or later moves later by its length. A music or effects item playing across the spot is not cut and plays on. Captions follow the voice, as always.
+
+The spot is the playhead, or, for an excerpt put back, the start of the first of its tied sentences the cut plays, to the nearest frame. In a pause it goes right there, before the sentence, with no search for a nearer end.
+
+Afterwards it is a clip like the others: split, trimmed, reordered, framed. The map is only where it enters; a trim may show more of the file than was picked, and the measures count what plays. Every clip of a file on this basis names the excerpt it plays. Both halves of a split name the same one, and two clips join only when they do.
+
+**An excerpt with no voice under it keeps the tracks together.** While no voice item plays under any of a clip that names an excerpt, whatever changes its length or takes it away (a trim, *Delete*, *Take off the cut*) moves everything that starts at its end or later, on every track, by the same amount. So its pause stays as long as it is, and closes with it. This is read from the cut each time, not remembered from how it was placed, and *under* and *at its end or later* are compared in whole frames, since words fall between them. When time is taken out:
+
+- a music or effects item that started in the part removed moves to where that part began;
+- on each track an item that would then run into the next ends where the next starts, and one with nothing left goes.
+
+Over the voice, a trim and *Delete* do what they do to any clip. A reorder does so anywhere: the voice stays where it is, and so does a pause the excerpt was moved out of. All of this, and *Take off the cut*, hold while the file is on this basis.
+
+**Take off the cut**, in the inspector, takes off every clip of the excerpt in one edit. Clips of it that touch are one stretch. The stretches go from the last to the first, each by what is under it:
+
+- **Some voice**: its time goes to the picture right before it, which plays on, or else to the one right after it, which starts earlier in its source where it has room and is otherwise held at its end. A picture that is itself an excerpt, or a performed clip, is passed over; when there is no other, the picture of the scene the voice speaks there takes the time, as a rough cut has it. The pictures it covered whole do not come back: undo brings them.
+- **No voice**: the gap closes, by the rule above.
+
+Each of these edits has an exact inverse, which undo uses: *Take off* is not itself the undo of placing.
+
+**An excerpt outlives the cut.** It belongs to the video, with its file, its **stretches** (start and end in the file, in the order they play), purpose, ties and the way it was placed. A new scene plan or narration starts a new cut, and its excerpts are then *not on the cut*. Whenever a cut is saved, an excerpt it plays takes its stretches from its clips, those that play on from each other as one. **Put back on the cut** does it for one, or for all that are off it in one edit: each at its first tied sentence, the way it was last placed, its stretches one after another, after another excerpt already there. What was cut out of it stays out; clips that sat in different places of the old cut come back together. One with no sentence the cut plays stays off, and is named. *Remove* forgets an excerpt that is not on the cut; an undo that would bring it back is refused, as for a file that was removed.
+
+### Its own sound
+
+Footage plays without its sound in Bardo, and slice #479 leaves it so: an excerpt in a pause plays over silence, or over the music. That is not enough for criticism of dialogue, a song or a performance, so #752 adds it, on what the cut of a highlight brings (#708: an item of the picture track with a sound of its own):
+
+- **Play its sound**, per excerpt: on for one placed in a pause, off for one over the voice, and the user's to change.
+- The sound belongs to the clip: a split, a trim, a move and an undo change both. It fades over a few milliseconds at its ends.
+- One level for all of them in the mix, with mute, and one adjustment per excerpt. Music ducks under it as under the voice; the voice does not. The render's loudness counts it.
+- It makes no captions. The record says whether it is heard.
+
+### Measures
+
+Shown, never enforced. They are worked out on the computer, free: from the cut at Edit and in the render review, and from what the render kept in the upload and export reviews, which speak of a file already made.
+
+| Measure | What it is | Limit, as it starts | Setting |
+| --- | --- | --- | --- |
+| **Length** of each excerpt | The time its clips play on the cut | 15 seconds | 5 to 120 seconds, in steps of 5, or no limit |
+| **Share of its source** | For each file, how much of it the cut plays, each second once, over the file's length. Two excerpts of one file share it | 10% | 5% to 50%, in steps of 5, or no limit |
+| **Commentary time** | As a share of the video, beside the share of the video the excerpts take | At least as long as the excerpts (100% of their time) | 50% to 300%, in steps of 50, or no limit |
+| **Works** | How many different works the excerpts come from: files whose work reads the same (ignoring case, accents and spaces) count once | none: a count | none |
+
+- **Speaking** means the narration's words where the cut plays them; words less than a second apart are one stretch, so a breath is not silence. Commentary time counts each second once, however many excerpts are near.
+- **The video's length**, for both shares, is its picture time, as in the reuse share: every item of the video track, before any attribution card. Commentary time is counted within it.
+- A clip held on its last frame past the file's end counts its whole time in *Length* and adds nothing to the share of the file; its end in the file is the file's end. The frames a transition borrows beyond a clip's ends are in no measure and not in the record.
+- With no excerpt on the cut there are no measures. With no narration, commentary time is zero.
+- Commentary time counts any narration, tied or not: it says how much the video talks around what it shows. What ties an excerpt to its comment is its sentences.
+- The share is of the **file** the user has, which may itself be a part of the work; the screen says *of the file*.
+- A limit is compared with the figure as shown, rounded, so a warning never contradicts it.
+- The limits are Bardo's rules of thumb. No network and no law gives such a number, and the settings say so. They live in Settings › Dossier, in a group *Excerpts* after the reuse threshold, and travel in the settings file.
+
+### Warnings
+
+One list, each line leading to its excerpt:
+
+- *No sentence comments on it*, or *Its sentence changed*, with the old words;
+- *Its purpose is not said*;
+- *Longer than 15 s*; *More than 10% of the file is shown*;
+- for the whole video, *Commentary is 80% of the excerpts' time; your limit is 100%*.
+
+They never block, ask for no tick and stop nothing: not the render, the upload, the export or a run ahead. They say what is so and not what it means: no text of Bardo calls a use fair or unfair, safe or risky.
+
+### Where it shows
+
+- **Edit**, under the reuse share: one line, *Excerpts: 3, from 2 works · 24 s, 9% of the video · commentary 21%*, with the number of warnings. It opens the list: each excerpt with its picture, work, times, share, purpose, sentences and warnings, on the cut first, then those that are not, with *Put back on the cut*.
+- **The render review, the upload review and the export review**, beside the reuse share: the same line and the warnings, of the cut in the first and of the rendered file in the other two. The reuse share goes on counting excerpts as it counts every declared import; its notice and threshold do not change.
+- A video with no footage of this basis shows none of it.
+
+### The record
+
+Every render whose cut plays excerpts keeps what the record needs: for each excerpt its clips (where on the video, from where in the file, how long, whether heard) and the sentences the cut speaks, with their times; the work as it read then and the ties that held; and for the whole, the picture time, the commentary time, and each file's name and length. That is enough for the measures and the record without the cut, the narration or the file. So the record tells what the file shows, whatever happens to the cut later. The work, credit line, notice, declaration, purpose and ties are read when it is written, as the attribution block is, so finishing them after a render does not ask for another. When the narration is no longer the one the file speaks (the render keeps which it was), the ties the render kept are listed instead. An excerpt or a file removed since is listed with its times and *removed since*, a file by its name and the work it had.
+
+What a render keeps lives as long as anything points to that rendered file: the render, a post or an export.
+
+A render also keeps which files it showed on this basis. When a file has since been changed to this basis or from it, the render is out of date and says why, even where nothing in the picture changed: only a new render can say what it shows. An upload already made from it stays as it is; its record lists what the render kept, each with its basis as it is now, and there is none for a render that kept no excerpt.
+
+It is one text file, `excerpts.txt`, beside `metadata.txt` in each network's export folder (UTF-8, Windows line ends, labels in the interface's language):
+
+```
+Excerpts in this video
+Video: Why the shadow on the stairs still works
+File: why-the-shadow-on-the-stairs-still-works.mp4 (YouTube), 4:12
+Written by Bardo 0.10.0 on 2027-01-15
+
+Excerpts: 2, from 1 work, 0:17 in all (7% of the video)
+Commentary over or within 10 seconds of them: 0:49 (19% of the video)
+
+1. Nosferatu, F. W. Murnau, 1922
+   Credit: Nosferatu (1922), directed by F. W. Murnau
+   Basis: commentary or criticism, declared on 2027-01-12 at 14:05
+   In the video: 1:02.0 to 1:11.0
+   In the file: 1:18:20.4 to 1:18:29.4 (0:09; 0.3% of the file with the others)
+   Sound: not heard
+   Purpose: what is being criticised. The shadow arrives before the man does.
+   Commented on by:
+   - 1:00.4 "Murnau never shows the hand touch the door."
+   - 1:09.8 "The shadow does it for him."
+
+2. …
+
+The basis, the purposes and the sentences are what the author of the video declared.
+```
+
+- An excerpt in several clips lists each under *In the video* and *In the file*. What is missing is written as such (*No sentence*, *Not said*).
+- Every text the user typed goes on one line, as it was typed: this is a file for the user, not a post.
+- The export is out of date when what its record says changed (its content, not the date, Bardo's version or the interface's language); one with no excerpts keeps the stamp it has today, and its folder gets no such file (one left by an earlier export is removed).
+- An upload sends the record nowhere. *Save the record…* in the Publish stage's *Credits* section writes it for any rendered network, for a video that is uploaded and never exported. Where the file posted and the last one rendered differ, it asks which.
+
+### Never to a model that draws
+
+Nothing is added to what a declared import other than *my own* may do: its frames are never a reference, a portrait, a place picture, a scene chat image, a take's input, a thumbnail's background, or the start or end of a bridge, a follow-on clip or a clip edit (*Found scenes in the plan*). Drawn neighbours get no look line from it. Two things leave the computer: the file's sound, to the speech-to-text provider, when the user reads the file; and its credit line and notice, in the posts. The privacy policy already says both for a source's sound and a post's credits; #477 extends the first to footage in a video.
+
+### With the rest of Bardo
+
+- **A version in another language** copies the declaration and the excerpts with their purposes. A tie follows its sentence through the adaptation, which goes sentence by sentence; one that cannot be followed is lost. The version's cut is made new, as today, so its excerpts start *not on the cut*, one *Put back on the cut* away. A sound placed in the pause of an excerpt goes to the end of the sentence before it, and may need moving once the excerpt is back. A scene an excerpt covered whole shows in the version as in a rough cut, as one under a performed clip does.
+- **A project package** and **a backup** carry declarations, excerpts and what renders kept of them. A package carries the cut too, so its excerpts arrive on it, each clip naming its own under the new ids. Deleting a video deletes them.
+- **Run ahead** never declares, picks or places one.
+- **Ads** have no dossier and no declared imports. **Highlight videos** ask no basis of their source (ADR-0065) and have no excerpts.
+- **Ask Bardo** and the tours: the form, the list and the settings group join the place catalog.
+
+### What the guide says
+
+*Bases*, on the page *Dossier*:
+
+> **Commentary or criticism**: footage of someone else's work that your narration comments on, criticises or analyses; type the work. You put it on the cut in excerpts, and say which sentences comment on each and what it is for.
+
+> **Comentário ou crítica**: um vídeo de obra de outra pessoa que a sua narração comenta, critica ou analisa; digite a obra. Ele entra no corte em trechos citados, e você diz quais frases comentam cada um e para que ele serve.
+
+The line under the bases:
+
+> Bardo never assumes fair use or any other exception: the basis is your declaration, and whether it holds is yours to judge.
+
+> O Bardo nunca presume uso justo (*fair use*) nem qualquer outra exceção: a base é uma declaração sua, e cabe a você julgar se ela se sustenta.
+
+A page section, *Excerpts for commentary* (*Trechos citados*), says how to pick, place and describe one, what each measure counts, and that the limits are Bardo's own. Under *What the networks say*, dated, and read again on the day the slice is built (as read on 2026-12-22):
+
+- YouTube says that courts decide fair use case by case and that it cannot; that crediting the owner, or a phrase that disclaims infringement, does not make a use fair by itself; and that small portions are likelier to be fair than large ones, though the heart of a work may not be.
+- Its reused content policy is separate from copyright, and applies even with permission. It accepts clips used for a critical review, and wants viewers to see a meaningful difference from the original.
+
 ## Originality and disclosure
 
-- **Reuse share.** The Edit stage, the render review and the upload review (and the export's review) show the reuse share. Above the threshold a notice says that YouTube's reused content policy and its inauthentic content policy (which looks at whole channels of templated, mass-made videos), and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's material and how much is made for it; that the narration, the editing and the variety between videos are what make it the channel's own; and that 40% is Bardo's rule of thumb. It never blocks.
+- **Reuse share.** The Edit stage, the render review and the upload review (and the export's review) show the reuse share. Above the threshold a notice says that YouTube's reused content policy and its inauthentic content policy (which looks at whole channels of templated, mass-made videos), and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's material and how much is made for it; that the narration, the editing and the variety between videos are what make it the channel's own; and that 40% is Bardo's rule of thumb. It never blocks. Excerpts for commentary count in it as every declared import does, and have measures of their own beside it (*Excerpts for commentary*, *Measures*).
 - **Synthetic content.** In a video whose dossier uses *Real facts*, the synthetic-content disclosure is turned on in the upload review, with the reason, when the cut shows a reconstruction or any drawn scene in a photographic look (a catalog style that `is_photographic`, a learned look, or a look from the channel's notes), or a derived clip. The user may turn it off and sees why it was on. The Dossier stage, when *Real facts* is ticked and the look is photographic, suggests a style that does not read as a photograph for reconstructions; the user decides.
 - **Attribution.** Every post's text gets the attribution block for what its render shows that is not the user's own: a line per asset in the order they first appear (title, author, the licence's name and address, *changed* for every licence that allows changes since Bardo always changes the picture, *adapted from* for a derived clip, the copyright notice when the bank gives one, the page's address), then the notices: each licence's conditions that apply to a post, each declared import's notice, the dramatized notice and the ShareAlike note. The export metadata file always carries the full block.
 - **The attribution card.** A network's render ends with an attribution card (composed by Bardo from a design, as the end card of ads, after the last word) whenever the block is not empty and that network's text cannot carry it whole: always on Kick, which takes no text, and on TikTok, whose caption the user finishes in the TikTok app; on YouTube, Instagram and X when the block does not fit with the rest of the text. So a dramatized video with no found media still gets a card on Kick and TikTok. The card shows each credit line in a short form (title, author, the licence's short name and short address, such as `creativecommons.org/licenses/by/4.0`, and *changed*) and each notice, at a fixed minimum text size, on as many pages as it needs, each long enough to read (at least 3 seconds, and 1 second per two lines); the text then says *Credits at the end of the video* where there is text. Its seconds count in the network's duration limits before the render is offered. The upload review and the export refuse a render whose attribution block is not empty and that has neither. A per-asset *Credit on screen while it plays* is offered, off by default.
@@ -456,7 +655,7 @@ Settled in the eighth slice (#442):
 - **Card or text, decided at render time.** The card is drawn before the post's text may be written, so the render decides: always on Kick and TikTok (and any network that takes no text); on YouTube, Instagram and X when the block would take more than half of the network's text limit, or does not fit the text written when the render starts. The render keeps the card's text (its fingerprint) and its length (`render.card`, `render.card_length_ns`). At upload and export the post's place is read again: *card* when the render's card shows today's block, *text* when the block fits after the footer, otherwise *missing*, which refuses the upload (*credits*) and the export (*Credits don't fit*) until the text is shortened or the video rendered again. A block that changed since the render (a record or a declaration changed, the video's language changed) no longer matches the card, and the render reads out of date.
 - **The card.** Black pages of white text in Poppins, drawn by libass over a black clip appended after the last frame. Letters are 4% of the frame's short side, lines 1.5 letters apart, 8% margins at the sides and 10% at the top; a page holds as many lines as fit, wrapped at an average 0.62 letter width, and lasts 1 second for every two lines, at least 3 seconds. The card's length counts in the render's gates (`output_gates_with_card`) and in the file's duration. Where the card is used and the text has room, the text ends with the pointer line (*Credits at the end of the video*).
 - **Credit on screen while it plays** is stored per asset (`credit_on_screen`, off unless a row exists) for found footage and declared imports other than *my own*, on the dossier's Media tab under *Credits on screen*. It draws the short credit line in the top-left corner, clear of the captions (2.6% letters on a dark band), for each span the clip plays; turning it on or off outdates the render. A version in another language copies it.
-- **The bin.** Found footage and every declared import now reach the media bin and the timeline; pictures still wait for found scenes (#444). A basis other than *my own* may be declared for footage on the cut: its credit follows.
+- **The bin.** Found footage and every declared import now reach the media bin and the timeline (since #479, one for *commentary or criticism* only as excerpts); pictures still wait for found scenes (#444). A basis other than *my own* may be declared for footage on the cut: its credit follows.
 - **The page re-check** is *Check the pages again* in the Publish stage's *Credits* section, run when the user asks so the stage asks no bank on its own. It asks each built-in bank for the result by its id (`MediaBank::look_up`: Openverse's `/v1/images/{id}/`, NASA's `search?nasa_id=`, Commons's `pageids`, Pexels's `photos/{id}` and `videos/videos/{id}`, Pixabay's `id=`), for the records the project's renders credit, and lists each as unchanged, gone, under another licence (with *Open the page*) or not checked (no key, the bank's limit, no connection, a bank switched off). Only banks switched on are asked; an id that is not in the bank's own form (a UUID for Openverse, digits for Commons, Pexels and Pixabay, a NASA id) is refused before anything is sent, and *Open the page* opens only an `https` page that is not on a local network. Checking another video, or leaving Bardo, stops a check that is running. It never blocks. The privacy policy (version 10) says that it sends the results' ids and, for Pexels and Pixabay, the key.
 
 ## Jobs, costs and limits
@@ -485,9 +684,9 @@ Settled in the eighth slice (#442):
 | A version in another language (ADR-0023) | copied | copied | copied | copied | no |
 | A project package | yes | yes (records only) | yes | yes | no |
 | A backup | yes | yes | yes | yes | no |
-| The settings file | the default research depth, the review model, the banks' switches, custom descriptions (switched off), ShareAlike, the reuse threshold, a channel's depth and finish; bank keys only as ticked keys | | | | |
+| The settings file | the default research depth, the review model, the banks' switches, custom descriptions (switched off), ShareAlike, the reuse threshold, the excerpts' limits, a channel's depth and finish; bank keys only as ticked keys | | | | |
 
-A version's attribution block is in its own language; the entries stay as they are (the version's script is adapted from the source's, ADR-0023). Deleting a video deletes its dossier and its found files; a found asset a cut uses is not removed from the pool while the cut uses it.
+Excerpts for commentary travel with their declared import: copied into a version, off its cut; in a package and a backup. A version's attribution block is in its own language; the entries stay as they are (the version's script is adapted from the source's, ADR-0023). Deleting a video deletes its dossier and its found files; a found asset a cut uses is not removed from the pool while the cut uses it.
 
 ## Privacy
 
@@ -516,12 +715,14 @@ Each new place (the Dossier stage and its tabs, Settings › Media banks, Settin
 - **Media**: each finish's filters on a test card in both frame shapes; the conform of interlaced and odd-rate footage; a found clip's in point, stretch and hold; a follow-on's first frame equals the previous scene's last frame; the sidecar refuses a playlist or a remote input in a downloaded file.
 - **Real key** (the regression pass's real-key session): a Full dossier on a game franchise and on a space mission in each language, judged for sources that say what the entry says and for pages read twice across passes; a review batch billed against its ceiling; the attribution on each network.
 - **Windows** (the regression pass's Windows session): a pool of 200 thumbnails scrolling smoothly; a 1 GB footage download with a stop and resume; the render with each finish and an attribution card.
+- **Excerpts** (#479, #752). *Domain*: the measures on built cuts (two excerpts of one file, a second played twice, a split, a held last frame, a cut with no narration under an excerpt); ties across a changed script, a repeated sentence and a sentence cut out; both placements, a trim and a *Delete* in a pause (the middle of three, one with music across it), and *Take off the cut* (split, trimmed, beside another excerpt, with an effect under it, at the start of the cut) with their undo, every later word under the same picture after each (property test); stretches taken from a saved cut and put back; the record's text. *App*: a basis declared for footage already on the cut and changed back; putting all back after a new narration; a plan under way when the basis is declared; a package's cut naming its excerpts; the picker, the plan's request and every model's input without the file; the record of a render after its excerpt was removed; a render whose file changed basis; reviews of a render whose cut has since lost its excerpts.
 
 ## Not in this feature
 
 - Found audio (sound effects or music from banks). Music stays generated or imported.
 - Media taken from any social network, or from a page the research read.
-- Fair use, NonCommercial, NoDerivatives or unknown licences.
+- Found media under a NonCommercial, NoDerivatives or unknown licence, or offered on the ground of fair use: what a bank brings needs a licence Bardo knows. The user's own declaration of *commentary or criticism* is another matter (*Excerpts for commentary*, ADR-0068).
+- Saying whether an excerpt is fair use, or how likely a claim is; blocking on a measure of excerpts; finding or proposing excerpts; stills with the *commentary or criticism* basis; captions of what an excerpt says.
 - A bank that needs a sign-in, or a bank description that runs code.
 - Real people saved to the World, drawn from their photos, or named in a prompt for a model that draws or animates.
 - Found media as a thumbnail's background.
@@ -539,7 +740,7 @@ Each new place (the Dossier stage and its tabs, Settings › Media banks, Settin
 - The dossier check marks a statement no entry backs and a myth framed as true, leaves fiction alone when the video uses it, and locks nothing.
 - A step whose result a run holds is never paid again; what a run records never exceeds the ceiling shown, PDFs aside as in ADR-0037.
 - No candidate under a refused or unknown licence, or pointing at a social network, is ever shown; with *Allow ShareAlike licences* off, no ShareAlike candidate is shown; a Pixabay candidate is approved only once reviewed and not warned of a logo.
-- No picture reaches a cut until found scenes (#444); found footage and declared imports reach it with their credits in every post.
+- No picture reaches a cut until found scenes (#444); found footage and declared imports reach it with their credits in every post, those for *commentary or criticism* as excerpts only.
 - A file is downloaded only after the user approved its candidate, only through the fetcher, and is kept with its licence record; a private address, an IP literal, a redirect out of the bank's hosts, an oversized file or a refused kind fails it.
 - No found picture or frame reaches an image model; a found frame reaches a video model only for a bridge or a follow-on, under a licence that allows changes, not from a declared import other than *my own*, and only once reviewed and not warned of an identifiable person or a minor.
 - Every post of a video whose attribution block is not empty carries it in its text or on an attribution card, always on a card for Kick and TikTok; every CC BY or BY-SA line, on the card too, names the licence's address and that the picture was changed; the export metadata file carries the whole block; the upload review and the export refuse a render with neither.
@@ -549,6 +750,10 @@ Each new place (the Dossier stage and its tabs, Settings › Media banks, Settin
 - A bank description pointing at a social network's host, an IP literal, an `http` address, a literal key or a licence code that does not exist is refused when added; an imported description arrives switched off.
 - The privacy page describes what a dossier sends and to whom, and the policy's version was raised.
 - Guide pages and tours updated in the same PR as each screen change (coverage test in `crates/app/src/guide.rs`); pt-BR and en-US; new terms in `docs/CONTEXT.md`.
+- Footage declared as *commentary or criticism* reaches the cut only as excerpts; no scene shows it, no plan's request names it, and no frame of it reaches a model.
+- An excerpt with no sentence, a lost one, one past a limit or a cut with less commentary than excerpts warns at Edit and in the three reviews, and nothing is ever blocked by it.
+- A video with no such footage shows, sends, renders and exports exactly what it did before.
+- The excerpt record says what the rendered file shows, whatever the cut became since.
 
 ## Slices
 
@@ -566,3 +771,8 @@ In order where they share migrations, the stage list, templates and i18n; one fr
 10. **#444 Found scenes** (after #441 and #442): the *found* scene kind beyond ads, the planner's choice from the approved pool, in points, stretch and hold, drawn neighbours' look line, the rules on what found media may reach, bridges next to found scenes as derived clips, reconstructions, the reuse share and its notice, the synthetic-content rule.
 11. **#445 The finish** (independent; draws its picker): the finishes and the conform in proxies and render, the channel default and video override, *Keep as it is*, the test card.
 12. **#446 Follow-on clips** (after #444 for found scenes; the drawn-only part may start after #445): the option, its suggestion, ending on the scene's image, order and stale chains, the licence and warning rules, derived follow-ons, and the check of models that extend a video.
+
+Excerpts for commentary, sub-issues of #468, after the slices above:
+
+13. **#479 Excerpts for commentary** (after #477): the basis, picking on the footage map, purposes and tied sentences, both placements, *Take off the cut* and *Put back on the cut*, the measures and their settings, the warnings at Edit and in the reviews, what a render keeps, the record and its export, travel rules, guide and tour.
+14. **#752 Their own sound** (after #479 and #708): *Play its sound*, its level, ducking and loudness.

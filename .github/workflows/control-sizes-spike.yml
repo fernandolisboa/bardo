@@ -15,6 +15,7 @@ on:
       # What walk.ps1 and tools/fonts.py read from the app.
       - e2e/windows/Window.psm1
       - crates/ui/fonts/JetBrainsMono-*.ttf
+      - crates/media/fonts/JetBrainsMono-*.ttf
 
 concurrency:
   group: control-sizes-spike-${{ github.ref }}

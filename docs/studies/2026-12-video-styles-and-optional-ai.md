@@ -177,6 +177,8 @@ By itself it changes nothing in what may enter a video: it reads the user's own 
 
 ### E. Excerpts for commentary
 
+Specified on 2026-12-22 in `docs/spec/dossier.md`, section *Excerpts for commentary*, with ADR-0068; where they differ from what follows, they win.
+
 Decided on 2026-12-09: Bardo offers excerpts of other works for commentary and criticism as an option the user turns to when a video needs it. It amends the dossier spec (§ Not in this feature) and ADR-0056, in a spec amendment and an ADR of its own, before code.
 
 - **A sixth basis** for a declared import: *commentary or criticism*. Like every basis it is the user's declaration, confirmed and timed; Bardo still assumes nothing, and the guide keeps saying so. The file is one the user has: Bardo downloads nothing from a network (ADR-0052 stands).
@@ -194,7 +196,7 @@ A recurring character that never changes face, at no cost per video. Not a rig w
 
 Blender installed by the user, its path set in Settings (found on the path when it is there), run by Bardo with no window and a script that builds a scene and renders a clip; never bundled. Assets are files the user imports, bought or free, each with its declared basis as any import. The model proposes the script from the scene's description; the user sees the render and corrects it through the scene chat, as with any scene. The spike builds ten scenes of three kinds (an object turning, a set with a camera move, a relief map) and reports how many are usable on the first or second try, the render time per clip on the reference machine, and what a script may be allowed to do (no network, no files outside the scene's folder). Those numbers size the feature or drop it.
 
-**Outcome (2026-12-22, #483): build it, in four slices.** Three scenes of ten were usable as first written, eight after one correction and nine after two; the tenth, a face, never was. Places from real elevation data, machines, diagrams, architecture and imported models come out well; faces and anything sculpted do not. An operating system sandbox holds the script on Windows and Linux while Blender still draws. A clip takes hours without a graphics card and an estimated 2 to 7 minutes with the reference machine's, which the first step of #734 confirms. As a motion guide renderer it is far slower than Bardo's own and stays out. Order: spec and ADR (#733), Blender on this computer (#734), relief maps and imported models from typed data (#735), scenes the text model writes (#736). Report: [`docs/spikes/blender-scenes.md`](../spikes/blender-scenes.md).
+**Outcome (2026-12-22, #483): build it, in four slices.** Three scenes of ten were usable as first written, eight after one correction and nine after two; the tenth, a face, never was. Places from real elevation data, machines, diagrams, architecture and imported models come out well; faces and anything sculpted do not. An operating system sandbox holds the script on Windows and Linux while Blender still draws. A clip takes hours without a graphics card and an estimated 2 to 7 minutes with the reference machine's, which a check on it confirms before #735. As a motion guide renderer it is far slower than Bardo's own and stays out. Order: spec and ADR (#733), Blender on this computer (#734), relief maps and imported models from typed data (#735), scenes the text model writes (#736). Report: [`docs/spikes/blender-scenes.md`](../spikes/blender-scenes.md). Spec: [`docs/spec/3d-scenes.md`](../spec/3d-scenes.md), ADR-0067.
 
 ### Spike: free scenes written as HTML
 
