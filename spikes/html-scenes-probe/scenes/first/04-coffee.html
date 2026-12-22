@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><style>
+body{margin:0;width:1080px;height:1920px;background:var(--ground)}
+svg{position:absolute;inset:0}
+.t{font-family:Anton;font-size:150px;fill:var(--ink)}
+.l{font-family:Poppins;font-weight:700;font-size:40px}
+.fill{transform-box:fill-box;transform-origin:bottom;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{transform:scaleY(0)}}
+.in{animation:in .4s ease-out both}
+@keyframes in{from{opacity:0;transform:translateY(24px)}}
+.steam{stroke-dasharray:60 200;animation:steam 2.4s linear infinite;animation-delay:0s}
+@keyframes steam{from{stroke-dashoffset:260}to{stroke-dashoffset:0}}
+</style></head><body><svg viewBox="0 0 1080 1920" width="1080" height="1920">
+<defs><clipPath id="cup"><path d="M200 500H760L700 1130Q696 1160 660 1160H300Q264 1160 260 1130Z"/></clipPath></defs>
+<text class="t in" x="76" y="330" style="animation-delay:var(--w2)">$4.00</text>
+<g fill="none" stroke="var(--muted)" stroke-width="10" stroke-linecap="round"><path class="steam" d="M560 470q-40-50 0-100t0-100"/><path class="steam" d="M660 470q-40-50 0-100t0-100" style="animation-delay:-1.2s"/></g>
+<g clip-path="url(#cup)"><rect x="180" y="500" width="620" height="660" fill="#fffaf0"/>
+<rect class="fill" x="180" y="1080" width="620" height="80" fill="#4b2e1e" style="animation-delay:var(--w6)"/>
+<rect class="fill" x="180" y="560" width="620" height="520" fill="var(--accent)" style="animation-delay:var(--w10)"/></g>
+<path d="M200 500H760L700 1130Q696 1160 660 1160H300Q264 1160 260 1130Z" fill="none" stroke="var(--ink)" stroke-width="14" stroke-linejoin="round"/>
+<path d="M746 620H800Q900 620 900 740T780 860H724" fill="none" stroke="var(--ink)" stroke-width="14"/>
+<g class="in" style="animation-delay:var(--w8)"><text class="l" x="480" y="1135" text-anchor="middle" fill="#fff">Beans $0.30</text></g>
+<g class="in" style="animation-delay:var(--w12)"><text class="l" x="480" y="800" text-anchor="middle" fill="#fff" style="font-size:52px">Rent and wages</text><text class="l" x="480" y="870" text-anchor="middle" fill="#fff">most of it</text></g>
+</svg></body></html>

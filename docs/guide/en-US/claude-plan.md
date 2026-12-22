@@ -64,7 +64,7 @@ The **Claude plan** field shows the plan's limit as Claude Code last reported it
 
 1. Open **Windows Terminal** or **PowerShell**.
 2. Install Claude Code with the command on Anthropic's setup page ([code.claude.com/docs/en/setup](https://code.claude.com/docs/en/setup)). The native installer puts `claude.exe` in `%USERPROFILE%\.local\bin`.
-3. Run `claude --version`. Bardo needs version **2.1.318** or later; on an older one, run `claude update`.
+3. Run `claude --version`. Bardo needs version **2.1.354** or later; on an older one, run `claude update`.
 4. In Bardo, open [Settings › API keys](bardo:go/settings/keys): the **Claude plan** field says where it found Claude Code.
 
 Bardo looks on `PATH` (for `claude.exe`, then `claude.cmd`) and in `%USERPROFILE%\.local\bin`, and uses the first one it finds.

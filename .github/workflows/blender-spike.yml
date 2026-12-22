@@ -1,0 +1,167 @@
+name: Blender spike
+
+# Issue #483: draws the spike's ten scenes with an unmodified Blender behind
+# blender-probe's sandbox, times them on Linux and Windows runners, draws the
+# motion guides of #606, and runs a hostile script with and without the
+# sandbox. The sandbox is tried whenever the spike changes. The times (an hour
+# and a half; run 51082786213 in the report) and the ten whole clips (up to an
+# hour and three quarters each; run 51074250863) only by hand.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - spikes/blender-probe/**
+      - .github/workflows/blender-spike.yml
+
+concurrency:
+  group: blender-spike-measure-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  BLENDER: 5.2.6
+  BLENDER_SHA_LINUX: "cb46b4a3f2cb033e4a1813d024ca5b184bd8738194e5aca8e6d313cd8a4cde4e"
+  BLENDER_SHA_WINDOWS: "005457c5228eb777adadc3587a8d8eef864cac730b92001f6cffd1918c1f033e"
+  # Must not be seen from inside the sandbox.
+  BARDO_CANARY: canary
+  P: spikes/blender-probe
+
+jobs:
+  measure:
+    name: Measure (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            spikes/blender-probe
+      - name: Build blender-probe
+        working-directory: spikes/blender-probe
+        run: |
+          cargo fmt --check
+          cargo clippy --release --all-targets --locked -- -D warnings
+          cargo test --release --locked
+          cargo build --release --locked
+      - name: Fetch the pinned ffmpeg
+        run: cargo xtask fetch-ffmpeg
+      - name: Fetch Blender and the assets
+        run: |
+          python -m pip install -q numpy pillow || python3 -m pip install -q --break-system-packages numpy pillow
+          mkdir -p b out
+          base=https://download.blender.org/release/Blender${BLENDER%.*}/blender-$BLENDER
+          if [ "$RUNNER_OS" = Windows ]; then
+            curl -sSfLo b.zip $base-windows-x64.zip
+            echo "$BLENDER_SHA_WINDOWS  b.zip" | sha256sum -c
+            7z x -y -ob b.zip > /dev/null
+            echo "B=b/blender-$BLENDER-windows-x64/blender.exe" >> "$GITHUB_ENV"
+            echo "FF=.ffmpeg/bin/ffmpeg.exe" >> "$GITHUB_ENV"
+            powershell -NoProfile -Command "(Get-CimInstance Win32_Processor).Name" > out/cpu.txt
+          else
+            curl -sSfLo b.tar.xz $base-linux-x64.tar.xz
+            echo "$BLENDER_SHA_LINUX  b.tar.xz" | sha256sum -c
+            tar xf b.tar.xz -C b
+            echo "B=b/blender-$BLENDER-linux-x64/blender" >> "$GITHUB_ENV"
+            echo "FF=.ffmpeg/bin/ffmpeg" >> "$GITHUB_ENV"
+            sudo apt-get update -q
+            sudo apt-get install -y -q bubblewrap libegl1 libgl1 libxi6 libxkbcommon0 libsm6 libxrender1 libxxf86vm1 libxfixes3 libgl1-mesa-dri
+            # Ubuntu 24.04 keeps user namespaces from unlisted programs.
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+            grep -m1 'model name' /proc/cpuinfo > out/cpu.txt
+          fi
+          python $P/tools/assets.py assets
+      - name: The hostile script, without and with the sandbox
+        run: |
+          $P/target/release/blender-probe attack --blender $B --work out/attack-open --open | tee out/attack-open.txt
+          $P/target/release/blender-probe attack --blender $B --work out/attack-closed | tee out/attack-closed.txt
+      - name: The kit for a computer with a graphics card
+        if: runner.os == 'Windows'
+        run: |
+          mkdir -p kit
+          cp -r $P/target/release/blender-probe.exe $P/tools/check.cmd $P/scenes assets kit/
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: blender-probe-windows-kit
+          path: kit
+          retention-days: 90
+      - name: Does Workbench start without a graphics card
+        # On Windows it does not; without the sandbox, to know which is to blame.
+        run: |
+          mkdir -p one-guide && cp spikes/motion-guide-probe/scenes/alpine.json one-guide/
+          python $P/tools/bench.py guides --probe $P/target/release/blender-probe --blender $B --ffmpeg $FF \
+            --guides one-guide --out out/no-card --engines WORKBENCH --open
+      - name: The guides of the motion guide spike
+        if: github.event_name == 'workflow_dispatch' && !cancelled()
+        run: |
+          python $P/tools/bench.py guides --probe $P/target/release/blender-probe --blender $B --ffmpeg $FF \
+            --guides spikes/motion-guide-probe/scenes --out out --engines WORKBENCH,EEVEE,CYCLES
+      - name: Two frames of every scene at 1920 x 1080
+        if: github.event_name == 'workflow_dispatch' && !cancelled()
+        run: |
+          python $P/tools/bench.py times --probe $P/target/release/blender-probe --blender $B --assets assets \
+            --out out --engines CYCLES
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blender-measures-${{ runner.os }}
+          path: |
+            out/*.json
+            out/*.txt
+            out/no-card/guides.json
+            out/guide-*/clip.mp4
+            out/*/blender.log
+          retention-days: 30
+
+  clip:
+    name: Clip (${{ matrix.scene }})
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        scene: [third/coin, second/gears, first/dna, second/camera, first/corridor, second/vault, third/city, first/canyon, second/strait, second/flood]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Fetch Blender and the assets
+        run: |
+          python3 -m pip install -q --break-system-packages numpy pillow
+          curl -sSfLo b.tar.xz https://download.blender.org/release/Blender${BLENDER%.*}/blender-$BLENDER-linux-x64.tar.xz
+          echo "$BLENDER_SHA_LINUX  b.tar.xz" | sha256sum -c
+          mkdir b && tar xf b.tar.xz -C b --strip-components 1
+          python3 $P/tools/assets.py assets
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap ffmpeg libegl1 libgl1 libxi6 libxkbcommon0 libsm6 libxrender1 libxxf86vm1 libxfixes3
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: The whole clip, 960 x 540
+        run: |
+          cargo build --release --locked --manifest-path $P/Cargo.toml
+          $P/target/release/blender-probe draw --blender b/blender --scene $P/scenes/${{ matrix.scene }}.py \
+            --assets assets --work out --ffmpeg /usr/bin/ffmpeg engine=CYCLES size=960x540 samples=24
+          echo "name=$(basename ${{ matrix.scene }})" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blender-clip-${{ env.name }}
+          path: |
+            out/clip.mp4
+            out/report.json
+          retention-days: 30

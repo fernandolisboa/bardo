@@ -1472,7 +1472,7 @@ mod tests {
             .lock()
             .unwrap()
             .push(Some(plan_limit().billed(
-                "claude-opus-5-5",
+                "claude-opus-5-6",
                 bardo_domain::Metered {
                     input_tokens: 10,
                     output_tokens: 5,

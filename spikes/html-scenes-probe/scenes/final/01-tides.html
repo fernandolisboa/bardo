@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><style>
+body{margin:0;width:1080px;height:1920px;background:linear-gradient(var(--ground),var(--ground2))}
+svg{position:absolute;inset:0}
+.t{font-family:Anton;font-size:110px;fill:var(--ink)}
+.l{font-family:Poppins;font-weight:700;font-size:40px;fill:var(--ink)}
+.in{animation:in .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes in{from{opacity:0;transform:translateY(30px)}}
+.ocean{transform-box:fill-box;transform-origin:center;animation:stretch .9s cubic-bezier(.3,1.3,.5,1) both;animation-delay:var(--w6)}
+@keyframes stretch{from{transform:scale(.7,1.06)}}
+.moon{animation:moon 1s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--w1)}
+@keyframes moon{from{transform:translate(260px,-120px);opacity:0}}
+.pull{stroke-dasharray:12 13;animation:pull 1.2s linear infinite,fade .4s both;animation-delay:var(--w2)}
+@keyframes pull{to{stroke-dashoffset:-50}}
+@keyframes fade{from{opacity:0}}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin 20s linear infinite;animation-delay:0s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.star{animation:tw 2s ease-in-out infinite alternate;animation-delay:0s}
+@keyframes tw{from{opacity:.3}to{opacity:.9}}
+</style></head><body><svg viewBox="0 0 1080 1920" width="1080" height="1920">
+<g fill="var(--ink)"><g class="star"><circle cx="120" cy="420" r="3"/><circle cx="860" cy="1080" r="4"/><circle cx="300" cy="1300" r="3"/><circle cx="960" cy="260" r="3"/></g>
+<g class="star" style="animation-direction:alternate-reverse"><circle cx="640" cy="120" r="4"/><circle cx="90" cy="980" r="3"/><circle cx="780" cy="1420" r="3"/><circle cx="420" cy="1620" r="4"/></g></g>
+<text class="t in" x="76" y="290" style="animation-delay:var(--w7)">DUAS MARÉS</text>
+<text class="l in" x="76" y="356" style="animation-delay:var(--w9);fill:var(--muted)">ao mesmo tempo</text>
+<g stroke="var(--accent)" stroke-width="6" fill="none"><path class="pull" d="M728 700H790"/><path class="pull" d="M740 750H790"/><path class="pull" d="M728 800H790"/></g>
+<ellipse class="ocean" cx="430" cy="750" rx="300" ry="205" fill="#3f8fd6" opacity=".85"/>
+<g class="spin"><circle cx="430" cy="750" r="185" fill="#2c6e49"/><path d="M330 640q70-50 130 0t60 90q-60 40-120 10t-70-100zM350 830q60-30 110 20t-20 70q-70-20-90-90z" fill="#7fb069"/></g>
+<g class="moon"><circle cx="858" cy="750" r="58" fill="#d9d7cf"/><circle cx="838" cy="732" r="12" fill="#b9b6ab"/><circle cx="874" cy="768" r="16" fill="#b9b6ab"/><text class="l" x="858" y="860" text-anchor="middle">Lua</text></g>
+<g class="in" style="animation-delay:var(--w12)"><path d="M160 960V1010" stroke="var(--accent)" stroke-width="6"/><text class="l" x="76" y="1060">maré alta</text></g>
+<g class="in" style="animation-delay:var(--w14)"><path d="M700 960V1010" stroke="var(--accent)" stroke-width="6"/><text class="l" x="700" y="1060" text-anchor="middle">maré alta</text></g>
+</svg></body></html>

@@ -10,8 +10,8 @@
 //! **removed** by a call of its own; Google removes it by itself after 48
 //! hours in any case.
 //!
-//! Checked against the Gemini API documentation on 2026-12-03: the model
-//! is `gemini-3.8-flash`, a second of video is about 100 tokens at the
+//! Checked against the Gemini API documentation on 2026-12-22: the model
+//! is `gemini-helium`, a second of video is about 100 tokens at the
 //! default resolution (66 for its frame at one frame a second, 32 for its
 //! sound, and metadata), and `maxOutputTokens` bounds thinking and answer
 //! together.
@@ -46,7 +46,7 @@ const API_URL: &str = "https://generativelanguage.googleapis.com/v1beta";
 pub const UPLOAD_URL: &str = "https://generativelanguage.googleapis.com/upload/v1beta/files";
 pub const MODELS_URL: &str = "https://generativelanguage.googleapis.com/v1beta/models";
 /// The analysis model.
-pub const ANALYSIS_MODEL: &str = "gemini-3.8-flash";
+pub const ANALYSIS_MODEL: &str = "gemini-helium";
 /// The size of one chunk of an upload, unless the API asks for another
 /// granularity.
 pub const CHUNK_BYTES: u64 = 8 * 1024 * 1024;
@@ -191,6 +191,11 @@ pub fn analysis_request(
             "parts": [
                 {
                     "fileData": file_data(&request.source)?,
+                    // One frame a second, all of them read, so the tokens
+                    // follow the excerpt's length. Only this mode takes
+                    // offsets, and Helium's own default is another, so it
+                    // is said rather than left to Google's fallback.
+                    "mediaProcessing": "STATIC",
                     "videoMetadata": {
                         "startOffset": format!("{}s", excerpt.start.as_secs()),
                         "endOffset": format!("{}s", excerpt.start.as_secs() + excerpt.seconds()),
@@ -199,6 +204,9 @@ pub fn analysis_request(
                 { "text": "Analyse this video as instructed." },
             ],
         }],
+        // Every video is read once: nothing to keep in the prompt cache,
+        // whose writes Google bills above plain input from 2027-01-12.
+        "cacheControl": { "mode": "OFF" },
         "generationConfig": {
             "responseMimeType": "application/json",
             "responseJsonSchema": schema,

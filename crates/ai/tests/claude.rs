@@ -253,7 +253,7 @@ fn reads_the_text_blocks_model_and_usage() {
         themes["themes"][0]["title"],
         "The cosmonauts the Soviet Union erased"
     );
-    assert_eq!(generated.model, "claude-opus-5-5");
+    assert_eq!(generated.model, "claude-opus-5-6");
     assert_eq!(
         generated.usage,
         TokenUsage {
@@ -271,7 +271,7 @@ fn an_answer_handed_over_whole_is_still_read() {
         .generate(&key(), &json_request())
         .unwrap();
     assert!(generated.text.contains("The forgotten first spacewalk"));
-    assert_eq!(generated.model, "claude-opus-5-5");
+    assert_eq!(generated.model, "claude-opus-5-6");
     assert_eq!(generated.usage.output_tokens, 893);
 }
 
@@ -489,7 +489,7 @@ fn stop_on(flag: &Arc<AtomicBool>) -> Stop {
 }
 
 const BEGUN: &str = "event: message_start\n\
-    data: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-opus-5-5\",\
+    data: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-opus-5-6\",\
     \"usage\":{\"input_tokens\":412,\"output_tokens\":1}}}\n\n\
     event: content_block_start\n\
     data: {\"type\":\"content_block_start\",\"index\":0,\
@@ -855,13 +855,31 @@ fn an_answer_cut_at_the_limit_is_unexpected_and_says_what_it_billed() {
     assert_eq!(
         failure.billed.as_deref(),
         Some(&BilledUse {
-            model: "claude-opus-5-5".into(),
+            model: "claude-opus-5-6".into(),
             usage: Metered {
                 input_tokens: 412,
                 output_tokens: 16_000,
                 ..Metered::default()
             },
         })
+    );
+}
+
+#[test]
+fn an_answer_that_never_matched_its_schema_is_unexpected_and_billed() {
+    let failure = generator(&["messages-schema-failed"])
+        .generate(&key(), &json_request())
+        .unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::Unexpected);
+    assert!(
+        failure.detail.contains("never matched the shape"),
+        "{}",
+        failure.detail
+    );
+    let billed = failure.billed.expect("the answer reports its usage");
+    assert_eq!(
+        (billed.usage.input_tokens, billed.usage.output_tokens),
+        (412, 900)
     );
 }
 
@@ -1298,7 +1316,7 @@ fn a_quick_refusal_is_declined_once_and_never_sent_to_another_model() {
 #[test]
 fn a_quick_answer_cut_at_its_limit_is_billed_to_the_quick_model() {
     let mut cut = fixture("claude", "messages-max-tokens");
-    cut.body = cut.body.replace("claude-opus-5-5", "claude-haiku-5-5");
+    cut.body = cut.body.replace("claude-opus-5-6", "claude-haiku-5-5");
     let claude = ClaudeTextGenerator::with_transport(Scripted::new(vec![cut]));
     let failure = claude
         .generate(&key(), &quick(TextEffort::Lowest, Some(1_000)))

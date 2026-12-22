@@ -16,6 +16,8 @@ misbehaves with a real key). An answer is a stream of server-sent events
 - `messages-themes.http`: a structured-output answer (an omitted thinking
   block with a keep-alive inside it, then the JSON text in several deltas)
   with three themes.
+- `messages-schema-failed.http`: written from the documented stop reason of
+  an answer that never came to match its schema (Claude 5.6).
 - `messages-refusal.http`, `messages-max-tokens.http`: a whole stream that
   ends in that stop reason.
 - `messages-overloaded-at-start.http`: an `error` event before any message

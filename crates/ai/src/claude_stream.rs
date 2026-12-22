@@ -371,7 +371,7 @@ mod tests {
 
     const START: &str = "event: message_start\n\
         data: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_01\",\"type\":\"message\",\
-        \"role\":\"assistant\",\"model\":\"claude-opus-5-5\",\"content\":[],\"stop_reason\":null,\
+        \"role\":\"assistant\",\"model\":\"claude-opus-5-6\",\"content\":[],\"stop_reason\":null,\
         \"usage\":{\"input_tokens\":412,\"output_tokens\":1}}}\n\n";
 
     fn text_block(index: u32, parts: &[&str]) -> String {
@@ -424,7 +424,7 @@ mod tests {
         .concat();
         let answer = read(stream.as_bytes());
         assert_eq!(answer.end, StreamEnd::Complete);
-        assert_eq!(answer.model.as_deref(), Some("claude-opus-5-5"));
+        assert_eq!(answer.model.as_deref(), Some("claude-opus-5-6"));
         assert_eq!(answer.text, "{\"themes\":[\"Apollo 13\",\"Voskhod 2\"]}");
         assert_eq!(answer.stop_reason.as_deref(), Some("end_turn"));
         assert_eq!(
@@ -567,7 +567,7 @@ mod tests {
         // boundary is a block of its own and the text carries on after it.
         let fallback = "event: content_block_start\n\
             data: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"fallback\",\
-            \"from\":{\"model\":\"claude-opus-5-5\"},\"to\":{\"model\":\"claude-opus-4-8\"},\
+            \"from\":{\"model\":\"claude-opus-5-6\"},\"to\":{\"model\":\"claude-opus-4-8\"},\
             \"trigger\":{\"type\":\"refusal\",\"category\":\"cyber\"}}}\n\n\
             event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\n";
         let stream = [
@@ -808,7 +808,7 @@ mod tests {
             .collect();
         let answer = read(unnamed.as_bytes());
         assert_eq!(answer.end, StreamEnd::Complete);
-        assert_eq!(answer.model.as_deref(), Some("claude-opus-5-5"));
+        assert_eq!(answer.model.as_deref(), Some("claude-opus-5-6"));
         assert_eq!(answer.text, "Named or not.");
         assert_eq!(answer.usage.input_tokens, 412);
     }
@@ -822,7 +822,7 @@ mod tests {
             "event: message_delta\n\
              data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\
              \"usage\":{\"input_tokens\":480,\"output_tokens\":40,\"iterations\":[\
-             {\"type\":\"message\",\"model\":\"claude-opus-5-5\",\"input_tokens\":412,\
+             {\"type\":\"message\",\"model\":\"claude-opus-5-6\",\"input_tokens\":412,\
              \"output_tokens\":3000},\
              {\"type\":\"fallback_message\",\"model\":\"claude-opus-4-8\",\"input_tokens\":480,\
              \"output_tokens\":40}]}}\n\n\
