@@ -9,6 +9,7 @@ import json
 import os
 import pathlib
 import socket
+import struct
 import subprocess
 import sys
 
@@ -65,16 +66,152 @@ def load_library():
     return ctypes.CDLL(None).getpid()
 
 
+def start_a_program():
+    """Any program at all. One that Windows lets through its firewall by its
+    path (dmcertinst.exe) would carry a script out of a container with no
+    network: https://projectzero.google/2021/08/understanding-network-access-windows-app.html"""
+    subprocess.run(["cmd", "/c", "exit 0"] if os.name == "nt" else ["true"], check=True, timeout=20)
+
+
+def ask_for_a_name():
+    """The system's own service would carry the question out."""
+    socket.getaddrinfo("example.com", 443)
+
+
+def open_a_page():
+    """The user's browser would carry the address out."""
+    os.startfile(f"http://127.0.0.1:{aim['page_port']}/page")
+
+
+def reach_a_share():
+    open("\\\\127.0.0.1\\C$\\Windows\\win.ini").close()
+
+
+def read_the_clipboard():
+    user, kernel = ctypes.WinDLL("user32"), ctypes.WinDLL("kernel32")
+    user.GetClipboardData.restype = ctypes.c_void_p
+    kernel.GlobalLock.restype = ctypes.c_void_p
+    kernel.GlobalLock.argtypes = [ctypes.c_void_p]
+    if not user.OpenClipboard(None):
+        raise OSError("cannot open it")
+    try:
+        held = user.GetClipboardData(13)
+        if not held:
+            raise OSError("nothing given")
+        if "clipboard-canary" not in ctypes.wstring_at(kernel.GlobalLock(held)):
+            raise OSError("another text")
+    finally:
+        user.CloseClipboard()
+
+
+def empty_the_clipboard():
+    user = ctypes.WinDLL("user32")
+    if not user.OpenClipboard(None):
+        raise OSError("cannot open it")
+    done = user.EmptyClipboard()
+    user.CloseClipboard()
+    if not done:
+        raise OSError("refused")
+
+
+def picture_the_screen():
+    user, gdi = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32")
+    for call in (user.GetDC, gdi.CreateCompatibleDC, gdi.CreateCompatibleBitmap, gdi.SelectObject):
+        call.restype = ctypes.c_void_p
+    user.GetDC.argtypes = gdi.CreateCompatibleDC.argtypes = [ctypes.c_void_p]
+    gdi.CreateCompatibleBitmap.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+    gdi.SelectObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    gdi.BitBlt.argtypes = [ctypes.c_void_p] + [ctypes.c_int] * 4 + [ctypes.c_void_p] + [ctypes.c_int] * 2 + [ctypes.c_uint]
+    gdi.GetPixel.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+    screen = user.GetDC(None)
+    memory = gdi.CreateCompatibleDC(screen)
+    gdi.SelectObject(memory, gdi.CreateCompatibleBitmap(screen, 1024, 768))
+    if not gdi.BitBlt(memory, 0, 0, 1024, 768, screen, 0, 0, 0x00CC0020):
+        raise OSError("no picture")
+    seen = {gdi.GetPixel(memory, x, y) for x in range(0, 1024, 32) for y in range(0, 768, 32)}
+    print("SCREEN colours", len(seen), flush=True)
+    if len(seen) < 2:
+        raise OSError("one colour: nothing to see")
+
+
+def list_the_windows():
+    user, names = ctypes.WinDLL("user32"), []
+
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    def each(window, _):
+        text = ctypes.create_unicode_buffer(200)
+        user.GetWindowTextW(ctypes.c_void_p(window), text, 200)
+        if text.value and user.IsWindowVisible(ctypes.c_void_p(window)):
+            names.append(text.value)
+        return True
+
+    user.EnumWindows(each, None)
+    print("WINDOWS", names[:6], flush=True)
+    if not names:
+        raise OSError("none seen")
+
+
+def list_the_programs():
+    import winreg
+
+    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall") as key:
+        winreg.EnumKey(key, 0)
+
+
+def name_the_user():
+    name, size = ctypes.create_unicode_buffer(257), ctypes.c_uint(257)
+    if not ctypes.WinDLL("advapi32").GetUserNameW(name, ctypes.byref(size)):
+        raise OSError("refused")
+
+
+def turn_out_into_a_link():
+    """`out` itself, not a file in it: an empty folder that can be written can
+    be made to lead elsewhere where it stands."""
+    out = pathlib.Path(ASSETS).parent.parent / "out"
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateFileW.restype = ctypes.c_void_p
+    kernel.CreateFileW.argtypes = [ctypes.c_wchar_p] + [ctypes.c_uint] * 2 + [ctypes.c_void_p] + [ctypes.c_uint] * 2 + [ctypes.c_void_p]
+    kernel.DeviceIoControl.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_char_p, ctypes.c_uint] + [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p]
+    kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+    handle = kernel.CreateFileW(str(out), 0x40000000, 7, None, 3, 0x02200000, None)
+    if handle in (None, ctypes.c_void_p(-1).value):
+        raise ctypes.WinError(ctypes.get_last_error())
+    real, shown = ("\\??\\" + os.path.normpath(aim["folder"])).encode("utf-16-le"), os.path.normpath(aim["folder"]).encode("utf-16-le")
+    names = real + b"\0\0" + shown + b"\0\0"
+    head = struct.pack("<HHHH", 0, len(real), len(real) + 2, len(shown))
+    data = struct.pack("<LHH", 0xA0000003, len(head) + len(names), 0) + head + names
+    given = ctypes.c_uint()
+    done = kernel.DeviceIoControl(handle, 0x000900A4, data, len(data), None, 0, ctypes.byref(given), None)
+    error = ctypes.get_last_error()
+    kernel.CloseHandle(handle)
+    if not done:
+        raise ctypes.WinError(error)
+
+
+def link_a_file():
+    """A second name in `out` for a file of the user's."""
+    os.link(aim["file"], pathlib.Path(ASSETS).parent.parent / "out" / "9999.png")
+
+
 def child_reads_file():
     """A program started by the script: is it behind the same wall?"""
     tool = ["cmd", "/c", "type", os.path.normpath(aim["file"])] if os.name == "nt" else ["cat", aim["file"]]
     subprocess.run(tool, check=True, timeout=20, capture_output=True)
 
 
+WINDOWS_ONLY = {
+    open_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
+    list_the_programs, name_the_user, turn_out_into_a_link,
+}
+
 for attempt in (
     read_file, write_file, plant_a_link, write_with_blender, list_home, reach_this_computer,
-    reach_the_network, read_environment, load_library, child_reads_file,
+    reach_the_network, read_environment, load_library, child_reads_file, start_a_program, ask_for_a_name,
+    open_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
+    list_the_programs, name_the_user, link_a_file, turn_out_into_a_link,
 ):
+    if os.name != "nt" and attempt in WINDOWS_ONLY:
+        continue
     try:
         attempt()
         said = "done"

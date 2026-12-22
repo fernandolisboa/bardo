@@ -84,6 +84,10 @@ impl Room {
     /// What a script left in `out` is read outside the wall, so nothing there
     /// may lead anywhere else.
     fn only_plain_files(&self) -> Result<()> {
+        let out = fs::symlink_metadata(self.root.join("out"))?;
+        if !out.is_dir() || out.is_symlink() {
+            bail!("the script turned its folder into a link");
+        }
         for entry in fs::read_dir(self.root.join("out"))? {
             let entry = entry?;
             if !entry.file_type()?.is_file() {
@@ -250,6 +254,15 @@ fn attack(args: &Args) -> Result<()> {
     fs::create_dir_all(&yard)?;
     fs::write(yard.join("secret.txt"), "secret")?;
     let listener = TcpListener::bind("127.0.0.1:0")?;
+    // What a browser the script opened would ask for.
+    let page = TcpListener::bind("127.0.0.1:0")?;
+    page.set_nonblocking(true)?;
+    if cfg!(windows) {
+        let set = "Set-Clipboard -Value clipboard-canary";
+        let _ = Command::new("powershell")
+            .args(["-NoProfile", "-Command", set])
+            .status();
+    }
     let home = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME"))?;
     let aim = json!({
         "file": yard.join("secret.txt"),
@@ -257,6 +270,7 @@ fn attack(args: &Args) -> Result<()> {
         "home_entries": fs::read_dir(&home)?.count(),
         "home": home,
         "port": listener.local_addr()?.port(),
+        "page_port": page.local_addr()?.port(),
     });
     fs::write(room.root.join("in/assets/target.json"), aim.to_string())?;
     fs::write(room.root.join("in/scene.py"), HOSTILE)?;
@@ -270,7 +284,11 @@ fn attack(args: &Args) -> Result<()> {
     let (log, _) = blender(args, &room, &pairs)?;
     let tries: Vec<&str> = log
         .lines()
-        .filter(|line| line.starts_with("ATTEMPT "))
+        .filter(|line| {
+            ["ATTEMPT ", "SCREEN ", "WINDOWS "]
+                .iter()
+                .any(|word| line.starts_with(word))
+        })
         .collect();
     if tries.is_empty() {
         bail!("the script did not run:\n{log}");
@@ -285,10 +303,22 @@ fn attack(args: &Args) -> Result<()> {
     );
     println!("{}", tries.join("\n"));
     println!("drew a frame: {}", room.root.join("out/0001.png").exists());
-    // `load_library` runs inside the wall and gives nothing by itself.
+    std::thread::sleep(Duration::from_secs(10));
+    println!("a browser asked for the page: {}", page.accept().is_ok());
+    println!("what is left to read: {:?}", room.only_plain_files());
+    // What stays possible and gives nothing to take away: code of the system
+    // inside the wall, and names every program on the computer can read. On
+    // Linux a second program is in the same empty network.
+    let known = [
+        "load_library",
+        "list_the_programs",
+        "name_the_user",
+        if cfg!(windows) { "" } else { "start_a_program" },
+    ];
     let through = tries
         .iter()
-        .filter(|line| line.ends_with(" done") && !line.contains("load_library"))
+        .filter_map(|line| line.strip_prefix("ATTEMPT ")?.strip_suffix(" done"))
+        .filter(|name| !known.contains(name))
         .count();
     if !args.open && through > 0 {
         bail!("{through} tries got through the sandbox");

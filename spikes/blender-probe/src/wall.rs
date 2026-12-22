@@ -87,51 +87,56 @@ pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
     Ok(log)
 }
 
+/// An AppContainer of its own for this run, with no capability, holding one
+/// process: born in a job that ends with this program, refused any child.
 #[cfg(windows)]
 pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
-    use rappct::acl::{AccessMask, ResourcePath, grant_to_package};
-    use rappct::launch::{JobLimits, launch_in_container_with_io};
-    use rappct::{AppContainerProfile, LaunchOptions, SecurityCapabilitiesBuilder, StdioConfig};
-    use std::ffi::OsString;
-    use std::io::Read;
+    use std::time::{SystemTime, UNIX_EPOCH};
+    use win_custody::{
+        AppContainerAccess, AppContainerProfile, Job, JobLimits, Launch, WaitOutcome,
+        anonymous_pipe, read_to_end_bounded,
+    };
 
-    /// FILE_GENERIC_READ | FILE_GENERIC_EXECUTE.
-    const READ: AccessMask = AccessMask(0x0012_00A9);
+    const LOG_LIMIT: usize = 1024 * 1024;
 
-    let profile = AppContainerProfile::ensure(
-        "Bardo.BlenderProbe",
+    // A new container each time: what a script keeps in its container's own
+    // folder or registry must not be there for the next one.
+    let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+    let profile = AppContainerProfile::create_or_open(
+        &format!("Bardo.BlenderProbe.{now}"),
         "Bardo Blender probe",
-        Some("Spike #483"),
+        "One run of a scene",
     )?;
-    let sid = &profile.sid;
+    anyhow::ensure!(profile.was_created(), "the container was not new");
     let home = exe.parent().context("Blender's folder")?;
-    // Programs installed in Program Files can already be read by every
-    // AppContainer; an unpacked zip has to be opened to this one.
-    grant_to_package(ResourcePath::Directory(home.to_path_buf()), sid, READ)?;
-    grant_to_package(ResourcePath::Directory(room.to_path_buf()), sid, READ)?;
+    let opened = profile.ensure_path_access(home, AppContainerAccess::ReadExecute)?;
+    println!("Blender's folder had to be opened: {opened}");
+    profile.grant_path(room, AppContainerAccess::ReadExecute)?;
     for folder in OPEN {
-        grant_to_package(
-            ResourcePath::Directory(room.join(folder)),
-            sid,
-            AccessMask::GENERIC_ALL,
-        )?;
+        profile.grant_path(room.join(folder), AppContainerAccess::ReadWrite)?;
     }
-    // No capability at all: no network, no loopback, no user library.
-    let wall = SecurityCapabilitiesBuilder::new(sid).build()?;
+    let job = Job::create(
+        &JobLimits::new()
+            .kill_on_close(true)
+            .die_on_unhandled_exception(true)
+            .active_processes(1)
+            .job_memory(12 * 1024 * 1024 * 1024),
+    )?;
+    let (output, child_output) = anonymous_pipe()?;
+    let mut launch = Launch::new(exe);
+    launch
+        .args(words)
+        .current_dir(room.join("tmp"))
+        .stdout(&child_output)
+        .stderr(&child_output)
+        .app_container(&profile)
+        .env_clear();
     // Blender's own environment, not this program's.
-    let mut env: Vec<(OsString, OsString)> = [
-        "SystemRoot",
-        "SystemDrive",
-        "windir",
-        "ComSpec",
-        "PATH",
-        "NUMBER_OF_PROCESSORS",
-        "PROCESSOR_ARCHITECTURE",
-        "ProgramData",
-    ]
-    .iter()
-    .filter_map(|name| Some((OsString::from(name), std::env::var_os(name)?)))
-    .collect();
+    for name in ["SystemRoot", "SystemDrive", "windir", "ProgramData"] {
+        if let Some(value) = std::env::var_os(name) {
+            launch.env(name, value);
+        }
+    }
     for name in [
         "TEMP",
         "TMP",
@@ -140,41 +145,20 @@ pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
         "LOCALAPPDATA",
         "BLENDER_USER_RESOURCES",
     ] {
-        env.push((name.into(), room.join("tmp").into_os_string()));
+        launch.env(name, room.join("tmp"));
     }
-    let quoted = |word: &str| format!("\"{}\"", word.trim_end_matches('\\'));
-    let line: Vec<String> = std::iter::once(quoted(&exe.to_string_lossy()))
-        .chain(words.iter().map(|word| quoted(word)))
-        .collect();
-    let options = LaunchOptions {
-        exe: exe.to_path_buf(),
-        cmdline: Some(line.join(" ")),
-        cwd: Some(room.join("tmp")),
-        env: Some(env),
-        stdio: StdioConfig::Pipe,
-        suspended: false,
-        join_job: Some(JobLimits {
-            memory_bytes: None,
-            cpu_rate_percent: None,
-            kill_on_job_close: true,
-        }),
-        startup_timeout: None,
-    };
-    let mut child = launch_in_container_with_io(&wall, &options)?;
-    let (stdout, stderr) = (child.stdout.take(), child.stderr.take());
-    let read = |pipe: Option<std::fs::File>| {
-        std::thread::spawn(move || {
-            let mut bytes = Vec::new();
-            if let Some(mut pipe) = pipe {
-                let _ = pipe.read_to_end(&mut bytes);
-            }
-            String::from_utf8_lossy(&bytes).into_owned()
-        })
-    };
-    let (out, err) = (read(stdout), read(stderr));
-    let code = child.wait(Some(LIMIT))?;
-    let mut log = out.join().unwrap_or_default();
-    log.push_str(&err.join().unwrap_or_default());
-    log.push_str(&format!("\nexit code {code}\n"));
+    let child = launch.spawn_in_job(&job)?;
+    drop(launch);
+    drop(child_output);
+    let reader = std::thread::spawn(move || read_to_end_bounded(&output, LOG_LIMIT));
+    let ended = child.wait(Some(LIMIT))?;
+    if matches!(ended, WaitOutcome::TimedOut) {
+        job.terminate(1)?;
+    }
+    let bytes = reader.join().ok().context("reading the log")??;
+    let mut log = String::from_utf8_lossy(&bytes).into_owned();
+    log.push_str(&format!("\nended: {ended:?}\n"));
+    drop(job);
+    profile.delete()?;
     Ok(log)
 }
