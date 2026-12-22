@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><style>
+body{margin:0;width:1080px;height:1920px;background:var(--ground);position:relative}
+.r{position:absolute;left:76px;top:360px;display:flex;gap:14px}
+.r div{width:108px;height:140px;border-radius:14px;background:color-mix(in srgb,var(--muted) 25%,var(--ground));display:flex;align-items:center;justify-content:center;font:400 90px Anton;color:var(--ink);position:relative;animation:in .4s both}
+@keyframes in{from{opacity:0;transform:translateY(30px)}}
+.r .x{background:var(--accent);color:var(--ground)}
+.x span{position:absolute;animation:out .3s both;animation-delay:var(--w2)}
+.x b{font-weight:400;animation:inn .3s both;animation-delay:var(--w2)}
+@keyframes out{to{opacity:0;transform:translateY(-60px)}}
+@keyframes inn{from{opacity:0;transform:translateY(60px)}}
+.t{position:absolute;left:76px;top:190px;font:400 100px/1.2 Anton;color:var(--ink);animation:in .5s both;animation-delay:0s}
+.s{position:absolute;left:76px;top:530px;font:600 40px Barlow;color:var(--muted);animation:in .4s both;animation-delay:var(--w4)}
+svg{position:absolute;left:0;top:0}
+.cell{fill:#d8453b;animation:bend 1s cubic-bezier(.4,0,.2,1) both;animation-delay:var(--w10);d:path("M260 880C260 740 370 660 497 660C624 660 734 740 734 880C734 1020 624 1100 497 1100C370 1100 260 1020 260 880Z")}
+@keyframes bend{to{d:path("M180 1000C200 800 340 690 497 690C654 690 794 800 814 1000C740 880 624 830 497 830C370 830 254 880 180 1000Z")}}
+.dim{fill:#a92f27;transform-box:fill-box;transform-origin:center;animation:dim .5s both;animation-delay:var(--w10)}
+@keyframes dim{to{opacity:0;transform:scale(.4)}}
+.cw{animation:in .5s both;animation-delay:var(--w7)}
+</style></head><body><div class="t">ONE LETTER</div>
+<div class="r"><div style="animation-delay:.05s">C</div><div style="animation-delay:.1s">T</div><div style="animation-delay:.15s">G</div><div class="x" style="animation-delay:.2s"><span>A</span><b>T</b></div><div style="animation-delay:.25s">G</div><div style="animation-delay:.3s">G</div><div style="animation-delay:.35s">A</div></div>
+<div class="s">out of 3,000,000,000</div>
+<svg viewBox="0 0 1080 1920" width="1080" height="1920"><g class="cw"><path class="cell"/><ellipse class="dim" cx="497" cy="880" rx="120" ry="100"/></g></svg></body></html>

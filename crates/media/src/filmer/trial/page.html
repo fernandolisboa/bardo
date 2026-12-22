@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><style>
+body{margin:0;width:1920px;height:1080px;background:var(--ground);overflow:hidden;position:relative}
+.big{position:absolute;left:120px;top:90px;font:400 360px/1 Anton;color:var(--ink)}
+.line{position:absolute;left:120px;top:560px;font:600 170px/1 Barlow;color:var(--accent)}
+.word{position:absolute;left:120px;top:800px;width:760px;height:160px;background:var(--accent);opacity:0;animation:show 0.2s linear var(--w0) both}
+svg{position:absolute;left:1120px;top:140px}
+path{fill:var(--muted);animation:grow 0.8s linear both}
+@keyframes show{from{opacity:0;transform:translateX(-120px)}to{opacity:1;transform:none}}
+@keyframes grow{from{d:path("M350 40 L660 400 L350 760 L40 400 Z")}to{d:path("M40 40 L660 40 L660 760 L40 760 Z")}}
+</style></head><body>
+<div class="big">Bardo</div><div class="line">Films 0123</div><div class="word"></div>
+<svg width="700" height="800" viewBox="0 0 700 800"><path d="M350 40 L660 400 L350 760 L40 400 Z"/></svg>
+</body></html>

@@ -14,6 +14,7 @@ pub mod control;
 pub mod cpp_guide;
 mod engine;
 pub mod ffmpeg;
+pub mod filmer;
 mod fingerprint;
 mod miniature;
 pub mod motion_guide;

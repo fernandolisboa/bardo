@@ -42,16 +42,16 @@ use gpui_kit::{
 ///   place of the proportional ones, under a family name of its own
 ///   (`fonts/README.md`): a family is all a screen names for a figure.
 const EMBEDDED_FONTS: [&[u8]; 16] = [
-    include_bytes!("../fonts/JetBrainsMono-Regular.ttf"),
+    include_bytes!("../../media/fonts/JetBrainsMono-Regular.ttf"),
     include_bytes!("../fonts/JetBrainsMono-Medium.ttf"),
     include_bytes!("../fonts/JetBrainsMono-SemiBold.ttf"),
-    include_bytes!("../fonts/JetBrainsMono-Bold.ttf"),
+    include_bytes!("../../media/fonts/JetBrainsMono-Bold.ttf"),
     include_bytes!("../fonts/Geist-Regular.ttf"),
     include_bytes!("../fonts/Geist-SemiBold.ttf"),
     include_bytes!("../fonts/GeistTabular-Regular.ttf"),
     include_bytes!("../fonts/GeistTabular-SemiBold.ttf"),
-    include_bytes!("../fonts/Barlow-Regular.ttf"),
-    include_bytes!("../fonts/Barlow-SemiBold.ttf"),
+    include_bytes!("../../media/fonts/Barlow-Regular.ttf"),
+    include_bytes!("../../media/fonts/Barlow-SemiBold.ttf"),
     include_bytes!("../fonts/BarlowTitling-Regular.ttf"),
     include_bytes!("../fonts/BarlowTitling-SemiBold.ttf"),
     include_bytes!("../fonts/InstrumentSans-Regular.ttf"),

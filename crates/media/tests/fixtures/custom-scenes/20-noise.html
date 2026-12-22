@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><style>
+body{margin:0;width:1920px;height:1080px;background:var(--ground)}
+svg{position:absolute;inset:0}
+.l{font-family:Poppins;font-weight:700;font-size:40px;fill:var(--ink)}
+.w{fill:none;stroke-width:10}
+.m{animation:mv 1.2s linear infinite;animation-delay:0s}@keyframes mv{to{transform:translateX(-200px)}}
+.f{transform-origin:0 200px;animation:flat .6s cubic-bezier(.3,0,.2,1) both;animation-delay:var(--w12)}
+.g{transform-origin:0 440px;animation:flat .6s cubic-bezier(.3,0,.2,1) both;animation-delay:var(--w12)}
+@keyframes flat{to{transform:scaleY(0)}}
+.a{animation:f .4s both;animation-delay:var(--w0)}.b{animation:f .4s both;animation-delay:var(--w6)}
+.k{animation:k .5s both;animation-delay:var(--w12)}@keyframes k{to{opacity:.35}}@keyframes f{from{opacity:0}}
+.z{stroke-dasharray:1;animation:d .6s both;animation-delay:var(--w12)}@keyframes d{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.t{animation:f .3s both;animation-delay:var(--w12)}
+</style></head><body><svg viewBox="0 0 1920 1080" width="1920" height="1080">
+<defs><clipPath id="c"><rect x="480" y="60" width="1306" height="620"/></clipPath></defs>
+<g class="a"><text class="l k" x="134" y="215">Noise</text></g><g class="b"><text class="l k" x="134" y="455">Mirror image</text></g>
+<g clip-path="url(#c)"><g class="a"><g class="f"><path class="w m" stroke="var(--ink)" d="M400 200q50-160 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0"/></g></g>
+<g class="b"><g class="g"><path class="w m" stroke="var(--accent)" d="M400 440q50 160 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0"/></g></g></g>
+<path class="z" pathLength="1" d="M480 600H1786" stroke="var(--ink)" stroke-width="10"/><text class="t" x="134" y="630" style="font-family:Anton;font-size:80px;fill:var(--accent)">SILENCE</text>
+</svg></body></html>

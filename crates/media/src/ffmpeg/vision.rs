@@ -209,7 +209,8 @@ pub(super) struct FfvWriter {
     child: Child,
     stdin: Option<ChildStdin>,
     stderr: Option<thread::JoinHandle<String>>,
-    frame_len: usize,
+    /// The bytes of every frame, or none for pictures, each of its own size.
+    frame_len: Option<usize>,
     partial: PathBuf,
     destination: PathBuf,
 }
@@ -219,7 +220,7 @@ impl FfvWriter {
     /// stdin and writes `destination`'s partial path.
     pub(super) fn start(
         mut command: Command,
-        frame_len: usize,
+        frame_len: Option<usize>,
         destination: &Path,
     ) -> Result<FfvWriter, MediaError> {
         // `Ffmpeg::ffmpeg()` closes stdin; this run reads it.
@@ -241,11 +242,12 @@ impl FfvWriter {
     }
 
     pub(super) fn write_frame(&mut self, frame: &[u8]) -> Result<(), MediaError> {
-        if frame.len() != self.frame_len {
+        if let Some(expected) = self.frame_len
+            && frame.len() != expected
+        {
             return Err(MediaError::Parse(format!(
-                "a frame of {} bytes, expected {}",
+                "a frame of {} bytes, expected {expected}",
                 frame.len(),
-                self.frame_len
             )));
         }
         let stdin = self
@@ -378,7 +380,7 @@ impl Ffmpeg {
             .arg(path_arg(&partial));
         Ok(Box::new(FfvWriter::start(
             command,
-            width as usize * height as usize * depth.bytes(),
+            Some(width as usize * height as usize * depth.bytes()),
             destination,
         )?))
     }
