@@ -362,6 +362,10 @@ struct BridgeJob<'a> {
 }
 
 impl ClipRequests for BridgeJob<'_> {
+    fn animate_fetches(&self, _order: &ClipOrder) -> bool {
+        false
+    }
+
     fn calls(&mut self) -> &mut ClipCalls {
         &mut self.calls
     }

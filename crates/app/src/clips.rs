@@ -74,6 +74,12 @@ use crate::jobs::{JobContext, JobHandler};
 use crate::scenes::{id, parse, to_json, unexpected};
 use crate::{Bardo, KeyState, SceneError};
 
+mod paid;
+
+pub(crate) use paid::PaidAhead;
+pub use paid::{ClipsAsked, PaidClips};
+use paid::{Paid, held_requests};
+
 /// How many rounds of status checks in a row may all fail on the
 /// provider's side before the job gives up for now (the queue retries it
 /// later, polling the same requests).
@@ -117,7 +123,11 @@ pub struct ClipsView {
     /// The scenes "animate missing" would animate: the ones the mode
     /// animates with an image, no clip and no clip being made.
     pub missing: Vec<usize>,
-    /// What animating them would cost; `None` when none is missing.
+    /// How many of them have a clip paid for already, held by a stopped
+    /// job (#297): animating them fetches it.
+    pub missing_paid: usize,
+    /// What animating the others would cost; `None` when none is left to
+    /// pay for.
     pub missing_estimate: Option<SpendEstimate>,
     /// What the finals of the drafts among them would cost afterwards
     /// (#617); `None` when none of them is a draft.
@@ -141,6 +151,10 @@ pub struct SceneClipView {
     /// What its next clip would cost at the rate table's price; `None`
     /// when no rate covers the model.
     pub price: Option<Money>,
+    /// Whether a stopped job holds a clip already paid for that is the one
+    /// its next clip would be (#297): *Animate* fetches it at no new cost,
+    /// and `price` is a new one's.
+    pub paid: bool,
     /// The latest clip job that animates it.
     pub job: Option<Job>,
     /// *Start from the previous scene* (#446).
@@ -343,6 +357,12 @@ impl EditOrder {
 const STAGED_VIDEO_SECS: u64 = 24 * 60 * 60;
 
 impl ClipOrder {
+    /// Whether it animates the scene's image, rather than reworking or
+    /// finishing a clip: what the user's *Animate* asks for.
+    fn animates(&self) -> bool {
+        self.edit.is_none() && self.finish.is_none() && self.shot.is_none()
+    }
+
     /// The model the request is priced as.
     pub(crate) fn priced_as(&self) -> &str {
         self.priced_as.as_deref().unwrap_or(&self.model)
@@ -555,6 +575,10 @@ pub(crate) struct StagedReference {
     pub(crate) file: String,
     /// The picture as the provider refers to it.
     pub(crate) staged: String,
+    /// The three-view sheet that would not read, when the portrait went in
+    /// its place (#297).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) stands_for: Option<String>,
 }
 
 impl StagedReference {
@@ -1648,6 +1672,10 @@ pub(crate) trait ClipRequests {
         Ok(Step::Failed(failure))
     }
 
+    /// Whether animating the scene fetches a clip `order` left behind
+    /// (#297), and not only this job's retry.
+    fn animate_fetches(&self, order: &ClipOrder) -> bool;
+
     /// The clip was made, and billed, but could not be downloaded for good
     /// (its link expired, or what came is not a video). It shows the
     /// failure and keeps its request: the next attempt asks the provider
@@ -1658,11 +1686,15 @@ pub(crate) trait ClipRequests {
         order: &ClipOrder,
         failure: ProviderFailure,
     ) -> Result<Step, JobFailure> {
+        let how = match self.animate_fetches(order) {
+            true => "retry, or animate the scene again as it is,",
+            false => "retry",
+        };
         let failure = JobFailure::new(
             failure.kind.into(),
             format!(
-                "{}: the clip was made but could not be downloaded ({}); retry to fetch \
-                 it again, since asking for it anew pays for another clip",
+                "{}: the clip was made but could not be downloaded ({}); {how} to \
+                 fetch it at no new cost",
                 self.label(order),
                 failure.detail
             ),
@@ -1673,6 +1705,10 @@ pub(crate) trait ClipRequests {
 }
 
 impl ClipRequests for ClipJob<'_> {
+    fn animate_fetches(&self, order: &ClipOrder) -> bool {
+        order.animates() && order.motion.is_none()
+    }
+
     fn forget_frames(&self, names: &[String]) {
         names.iter().for_each(|name| self.remove_frame(name));
     }
@@ -2951,59 +2987,12 @@ impl ClipJob<'_> {
         generator: &Arc<dyn ClipGenerator>,
         key: &mut ApiKey,
     ) -> Result<StagedReferences, ProviderFailure> {
-        let mut candidates: Vec<DrawnReference> = scene.image_references().to_vec();
-        if candidates.is_empty() {
-            candidates = scene
-                .image_portraits()
-                .into_iter()
-                .flatten()
-                .filter_map(|(member, portrait)| {
-                    let cast = plan.cast_member(*member).ok()?;
-                    let now = cast.portrait()?;
-                    (Some(now.generation.id) == *portrait).then(|| DrawnReference {
-                        job: ClipReferenceJob::Person,
-                        name: cast.name.clone(),
-                        file: now.file.clone(),
-                    })
-                })
-                .collect();
-        }
         if model.references.is_none() {
             // Nothing to note for a model that never takes references: its
             // request is the one it always got.
             return Ok((Vec::new(), Vec::new(), false));
         }
-        // A person whose portrait has a three-view sheet goes as the sheet
-        // (#680): the picture the scene was drawn with stays the
-        // portrait, and the sheet stands for it only here, towards a
-        // model that documents reference pictures. The portrait is kept
-        // beside it, for a sheet that will not read.
-        let mut portraits: std::collections::HashMap<String, String> =
-            std::collections::HashMap::new();
-        for reference in &mut candidates {
-            if reference.job != ClipReferenceJob::Person {
-                continue;
-            }
-            let sheet = plan.cast().iter().find_map(|cast| {
-                (cast.portrait()?.file == reference.file)
-                    .then(|| cast.sheet())
-                    .flatten()
-            });
-            if let Some(sheet) = sheet {
-                let portrait = std::mem::replace(&mut reference.file, sheet.file.clone());
-                portraits.insert(sheet.file.clone(), portrait);
-                reference.job = ClipReferenceJob::PersonSheet;
-            }
-        }
-        let choice = bardo_domain::choose_clip_references(
-            model.references,
-            candidates
-                .into_iter()
-                .map(|reference| (reference.job, reference))
-                .collect(),
-            exact_frames,
-            end_frame,
-        );
+        let (choice, portraits) = choose_references(plan, scene, model, exact_frames, end_frame);
         let mut left_out: Vec<(String, String)> = choice
             .left_out
             .into_iter()
@@ -3012,12 +3001,13 @@ impl ClipJob<'_> {
         let mut staged = Vec::new();
         for mut reference in choice.sent {
             let mut picture = self.reference_picture(&reference.file);
+            let mut stands_for = None;
             // A sheet that will not read: the person goes as the portrait
             // the scene was drawn with.
             if picture.is_none()
                 && let Some(portrait) = portraits.get(&reference.file)
             {
-                reference.file = portrait.clone();
+                stands_for = Some(std::mem::replace(&mut reference.file, portrait.clone()));
                 reference.job = ClipReferenceJob::Person;
                 picture = self.reference_picture(&reference.file);
             }
@@ -3034,6 +3024,7 @@ impl ClipJob<'_> {
                 name: reference.name,
                 file: reference.file,
                 staged: handed.0,
+                stands_for,
             });
         }
         let opens_as_reference = choice.opening_as_reference && !staged.is_empty();
@@ -3075,23 +3066,12 @@ impl ClipJob<'_> {
     ) -> Result<(Option<StagedGuide>, Option<String>), ProviderFailure> {
         use bardo_domain::GuideLeftOut;
         let left = |why: GuideLeftOut| Ok((None, Some(why.to_string())));
-        let Some(guide) = scene.motion_guide() else {
-            return Ok((None, None));
+        let limits = generator.reference_videos(model.id.model());
+        let guide = match guide_to_send(scene, model, limits, exact_frames, shot) {
+            None => return Ok((None, None)),
+            Some(Err(why)) => return left(why),
+            Some(Ok(guide)) => guide,
         };
-        if !guide.approved {
-            return left(GuideLeftOut::NotApproved);
-        }
-        let Some(limits) = generator.reference_videos(model.id.model()) else {
-            return left(GuideLeftOut::NotTaken);
-        };
-        if exact_frames && model.references.is_some_and(|limits| !limits.with_frames) {
-            return left(GuideLeftOut::ExactFrames);
-        }
-        // A shot fix (#645) sends its shot only, cut out of the guide.
-        let length_ms = shot.map_or(guide.length_ms, |shot| shot.to_ms - shot.from_ms);
-        if !limits.takes(length_ms) {
-            return left(GuideLeftOut::Length);
-        }
         let bytes = match shot {
             None => self.handler.files.read(self.project, &guide.file).ok(),
             Some(shot) => self.guide_shot(guide, shot),
@@ -3318,6 +3298,98 @@ impl ClipJob<'_> {
             let _ = files.remove(self.project, name);
         }
     }
+}
+
+/// The references of `scene` that go with a clip of `model`, before any is
+/// read or handed over: what `ClipJob::stage_references` sends, and what a
+/// request already sent is compared with (#297). Beside them, the portrait
+/// each three-view sheet stands for, by the sheet's file.
+fn choose_references(
+    plan: &ScenePlan,
+    scene: &Scene,
+    model: &ClipModel,
+    exact_frames: bool,
+    end_frame: bool,
+) -> (
+    bardo_domain::ReferenceChoice<DrawnReference>,
+    std::collections::HashMap<String, String>,
+) {
+    let mut candidates: Vec<DrawnReference> = scene.image_references().to_vec();
+    if candidates.is_empty() {
+        candidates = scene
+            .image_portraits()
+            .into_iter()
+            .flatten()
+            .filter_map(|(member, portrait)| {
+                let cast = plan.cast_member(*member).ok()?;
+                let now = cast.portrait()?;
+                (Some(now.generation.id) == *portrait).then(|| DrawnReference {
+                    job: ClipReferenceJob::Person,
+                    name: cast.name.clone(),
+                    file: now.file.clone(),
+                })
+            })
+            .collect();
+    }
+    // A person whose portrait has a three-view sheet goes as the sheet
+    // (#680): the picture the scene was drawn with stays the
+    // portrait, and the sheet stands for it only here, towards a
+    // model that documents reference pictures. The portrait is kept
+    // beside it, for a sheet that will not read.
+    let mut portraits: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    for reference in &mut candidates {
+        if reference.job != ClipReferenceJob::Person {
+            continue;
+        }
+        let sheet = plan.cast().iter().find_map(|cast| {
+            (cast.portrait()?.file == reference.file)
+                .then(|| cast.sheet())
+                .flatten()
+        });
+        if let Some(sheet) = sheet {
+            let portrait = std::mem::replace(&mut reference.file, sheet.file.clone());
+            portraits.insert(sheet.file.clone(), portrait);
+            reference.job = ClipReferenceJob::PersonSheet;
+        }
+    }
+    let choice = bardo_domain::choose_clip_references(
+        model.references,
+        candidates
+            .into_iter()
+            .map(|reference| (reference.job, reference))
+            .collect(),
+        exact_frames,
+        end_frame,
+    );
+    (choice, portraits)
+}
+
+/// The motion guide of `scene` that goes with its clip (#625), or why it
+/// stays home; `None` for a scene without one. `limits` is how the model
+/// takes reference videos. A shot fix (#645) sends its shot only.
+fn guide_to_send<'a>(
+    scene: &'a Scene,
+    model: &ClipModel,
+    limits: Option<bardo_domain::VideoReferenceLimits>,
+    exact_frames: bool,
+    shot: Option<&ShotOrder>,
+) -> Option<Result<&'a bardo_domain::SceneGuide, bardo_domain::GuideLeftOut>> {
+    use bardo_domain::GuideLeftOut;
+    let guide = scene.motion_guide()?;
+    if !guide.approved {
+        return Some(Err(GuideLeftOut::NotApproved));
+    }
+    let Some(limits) = limits else {
+        return Some(Err(GuideLeftOut::NotTaken));
+    };
+    if exact_frames && model.references.is_some_and(|limits| !limits.with_frames) {
+        return Some(Err(GuideLeftOut::ExactFrames));
+    }
+    let length_ms = shot.map_or(guide.length_ms, |shot| shot.to_ms - shot.from_ms);
+    if !limits.takes(length_ms) {
+        return Some(Err(GuideLeftOut::Length));
+    }
+    Some(Ok(guide))
 }
 
 /// A clip job's project and scenes, to find a project's clip jobs.
@@ -3680,7 +3752,7 @@ impl Bardo {
             candidates: &candidates,
         };
         let follow_ons = plan.follow_ons();
-        let scenes: Vec<SceneClipView> = plan
+        let mut scenes: Vec<SceneClipView> = plan
             .scenes()
             .iter()
             .enumerate()
@@ -3776,6 +3848,7 @@ impl Bardo {
                     seconds: length.map(|length| length.seconds),
                     stretched: length.is_some_and(|length| length.stretch.is_some()),
                     price,
+                    paid: false,
                     job,
                     follow_on,
                     step,
@@ -3794,9 +3867,29 @@ impl Bardo {
                     && scenes[index].model.is_some()
             })
             .collect();
-        let missing_estimate = match missing.is_empty() {
+        // The clips a stopped job holds paid for (#297): what animating a
+        // scene would fetch, on its own and with the others missing.
+        let held = held_requests(&jobs, plan);
+        let mut to_pay = missing.clone();
+        if !held.is_empty() {
+            let busy = self.being_animated(plan);
+            for index in 0..scenes.len() {
+                if scenes[index].model.is_none() || scenes[index].is_busy() {
+                    continue;
+                }
+                let orders = Self::clip_orders(plan, &scenes, &[index], None, false)?;
+                scenes[index].paid = !self
+                    .paid_for(held.clone(), &orders, plan, &models, stretch, &busy)
+                    .is_empty();
+            }
+            let orders = Self::clip_orders(plan, &scenes, &missing, None, false)?;
+            let paid = self.paid_for(held, &orders, plan, &models, stretch, &busy);
+            to_pay.retain(|index| paid.iter().all(|held| held.scene() != *index));
+        }
+        let missing_paid = missing.len() - to_pay.len();
+        let missing_estimate = match to_pay.is_empty() {
             true => None,
-            false => Some(self.estimate(&clip_calls(&scenes, &missing, false))?),
+            false => Some(self.estimate(&clip_calls(&scenes, &to_pay, false))?),
         };
         let finals = final_calls(&scenes, &missing);
         let missing_finals = match finals.is_empty() {
@@ -3811,6 +3904,7 @@ impl Bardo {
             stretch,
             scenes,
             missing,
+            missing_paid,
             missing_estimate,
             missing_finals,
         })
@@ -3891,25 +3985,16 @@ impl Bardo {
 
     /// Starts a job that animates scene `index`'s image into a clip with
     /// the scene's model. Its current clip stays until the user accepts the
-    /// new one. Past the provider's budget it needs `consent`.
+    /// new one. A clip a stopped job holds paid for, asked for with what
+    /// the scene has now, is fetched instead of paid for again (#297). Past
+    /// the provider's budget it needs `consent`.
     pub fn generate_scene_clip(
         &self,
         project: VideoProjectId,
         index: usize,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
-        let (plan, view) = self.clips_of(project)?;
-        let scene = plan.scene(index)?;
-        if !scene.can_animate() {
-            return Err(SceneError::NoImageToAnimate);
-        }
-        if !scene.product_checked() {
-            return Err(SceneError::ProductUnchecked);
-        }
-        if view.scenes[index].is_busy() {
-            return Err(SceneError::Busy);
-        }
-        self.animate(&plan, &view, vec![index], None, false, consent)
+        self.animate_asked(project, ClipsAsked::Scene(index), Paid::Fetched, consent)
     }
 
     /// Starts a job that animates scene `index`'s image into a clip at its
@@ -3923,18 +4008,50 @@ impl Bardo {
         index: usize,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
+        self.animate_asked(
+            project,
+            ClipsAsked::SceneFull(index),
+            Paid::Fetched,
+            consent,
+        )
+    }
+
+    /// Starts a job that makes new clips of what is `asked` for, also where
+    /// a stopped job holds one paid for (#297): the user's explicit choice.
+    /// What that job holds stays there. Past the provider's budget it needs
+    /// `consent`.
+    pub fn animate_anew(
+        &self,
+        project: VideoProjectId,
+        asked: ClipsAsked,
+        consent: BudgetConsent,
+    ) -> Result<JobId, SceneError> {
+        self.animate_asked(project, asked, Paid::Anew, consent)
+    }
+
+    /// Animates what is `asked` for once the user agreed that `paid` of
+    /// the clips are fetched at no new cost (#297). `Busy`, with nothing
+    /// sent, when that is no longer so.
+    pub fn animate_with_paid(
+        &self,
+        project: VideoProjectId,
+        asked: ClipsAsked,
+        paid: usize,
+        consent: BudgetConsent,
+    ) -> Result<JobId, SceneError> {
+        self.animate_asked(project, asked, Paid::Agreed(paid), consent)
+    }
+
+    fn animate_asked(
+        &self,
+        project: VideoProjectId,
+        asked: ClipsAsked,
+        paid: Paid,
+        consent: BudgetConsent,
+    ) -> Result<JobId, SceneError> {
         let (plan, view) = self.clips_of(project)?;
-        let scene = plan.scene(index)?;
-        if !scene.can_animate() {
-            return Err(SceneError::NoImageToAnimate);
-        }
-        if !scene.product_checked() {
-            return Err(SceneError::ProductUnchecked);
-        }
-        if view.scenes[index].is_busy() {
-            return Err(SceneError::Busy);
-        }
-        self.animate(&plan, &view, vec![index], None, true, consent)
+        let (scenes, full) = Self::scenes_asked(&plan, &view, asked)?;
+        self.animate(&plan, &view, scenes, None, (full, paid), consent)
     }
 
     /// The paid call of scene `index`'s final (#604), when its clip is a
@@ -4042,17 +4159,8 @@ impl Bardo {
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
         let (plan, view) = self.clips_of(project)?;
-        let scene = plan.scene(index)?;
-        if !scene.can_animate() {
-            return Err(SceneError::NoImageToAnimate);
-        }
-        if !scene.product_checked() {
-            return Err(SceneError::ProductUnchecked);
-        }
-        if view.scenes[index].is_busy() {
-            return Err(SceneError::Busy);
-        }
-        self.animate(&plan, &view, vec![index], motion, false, consent)
+        let (scenes, full) = Self::scenes_asked(&plan, &view, ClipsAsked::Scene(index))?;
+        self.animate(&plan, &view, scenes, motion, (full, Paid::Anew), consent)
     }
 
     /// The paid call of scene `index`'s next clip, at its model and the
@@ -4277,19 +4385,15 @@ impl Bardo {
         Ok(self.jobs.enqueue(job)?)
     }
 
-    /// Starts a job that animates every scene with an image and no clip.
-    /// Past the provider's budget it needs `consent`.
+    /// Starts a job that animates every scene with an image and no clip,
+    /// fetching the clips a stopped job holds paid for (#297). Past the
+    /// provider's budget it needs `consent`.
     pub fn generate_missing_clips(
         &self,
         project: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
-        let (plan, view) = self.clips_of(project)?;
-        if view.missing.is_empty() {
-            return Err(SceneError::NothingToAnimate);
-        }
-        let missing = view.missing.clone();
-        self.animate(&plan, &view, missing, None, false, consent)
+        self.animate_asked(project, ClipsAsked::Missing, Paid::Fetched, consent)
     }
 
     /// The project's plan and its clips, to animate: the plan must be on
@@ -4305,28 +4409,31 @@ impl Bardo {
         Ok((plan, view))
     }
 
+    /// Animates `scenes`: at full resolution when `full`, and paying for
+    /// every one of them when `anew`, whatever a stopped job holds.
     fn animate(
         &self,
         plan: &ScenePlan,
         view: &ClipsView,
         scenes: Vec<usize>,
         motion: Option<&str>,
-        full: bool,
+        (full, paid): (bool, Paid),
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
         let views = &view.scenes;
-        let mut orders = Vec::with_capacity(scenes.len());
+        let stopping = self.clips_stopping(plan);
+        if scenes.iter().any(|scene| stopping.contains(scene)) {
+            return Err(SceneError::Busy);
+        }
         for &index in &scenes {
             let model = views[index]
                 .model
                 .as_ref()
                 .ok_or(SceneError::ClipModelNotOffered)?;
             self.require_key(model.id.provider())?;
-            let scene = plan.scene(index)?;
             // A follow-on (#446) starts from the scene before: one with a
             // picture whose frame may go to a video model.
-            let follows = index > 0 && scene.follows_on() && !scene.is_undrawn();
-            if follows {
+            if starts_from_before(plan.scene(index)?, index) {
                 let start = plan
                     .follow_on_from(index)
                     .ok_or(SceneError::NoFollowOnStart)?;
@@ -4334,44 +4441,89 @@ impl Bardo {
                     return Err(SceneError::FoundFrame(why));
                 }
             }
-            // A draft first where the channel asks and the model has a
-            // tier, unless the user asked for full resolution (#604).
-            let tier = model
-                .draft
-                .as_ref()
-                .filter(|_| !full && views[index].step == ClipStep::Draft);
-            orders.push(ClipOrder {
-                scene: index,
-                provider: model.id.provider().code().to_owned(),
-                model: model.id.model().to_owned(),
-                had: Some(
-                    scene
-                        .clip()
-                        .into_iter()
-                        .chain(scene.pending_clip())
-                        .map(|clip| clip.generation.id.to_string())
-                        .collect(),
-                ),
-                motion: motion.map(str::to_owned),
-                edit: None,
-                follows,
-                ends_on_image: follows && scene.ends_on_image() && model.ends_on_frame,
-                draft: tier.is_some(),
-                finish: None,
-                priced_as: tier.map(|tier| tier.model.model().to_owned()),
-                shot: None,
-            });
         }
-        self.check_video_budget(plan.project, &clip_calls(views, &scenes, full), consent)?
-            .map_err(SceneError::OverBudget)?;
+        let orders = Self::clip_orders(plan, views, &scenes, motion, full)?;
+        let expected = paid;
+        let paid = match expected {
+            Paid::Anew => Vec::new(),
+            Paid::Fetched | Paid::Agreed(_) => {
+                let held = held_requests(&self.clip_jobs(plan.project), plan);
+                self.paid_for(
+                    held,
+                    &orders,
+                    plan,
+                    &view.models,
+                    view.stretch,
+                    &self.being_animated(plan),
+                )
+            }
+        };
+        if matches!(expected, Paid::Agreed(count) if count != paid.len()) {
+            return Err(SceneError::Busy);
+        }
+        let to_pay: Vec<usize> = scenes
+            .into_iter()
+            .filter(|index| paid.iter().all(|held| held.scene() != *index))
+            .collect();
+        if !to_pay.is_empty() {
+            self.check_video_budget(plan.project, &clip_calls(views, &to_pay, full), consent)?
+                .map_err(SceneError::OverBudget)?;
+        }
         let payload = ClipsPayload {
             project: plan.project.to_string(),
             plan: plan.id.to_string(),
             scenes: orders,
             stretch_percent: view.stretch.map_or(0, StretchLimit::percent),
         };
-        let job = Job::new(self.profile.id, JobKind::SceneClips, to_json(&payload));
-        Ok(self.jobs.enqueue(job)?)
+        self.enqueue_with_paid(&payload, paid, plan, &view.models)
+    }
+
+    /// What a job asks for each of `scenes`, as they are now.
+    fn clip_orders(
+        plan: &ScenePlan,
+        views: &[SceneClipView],
+        scenes: &[usize],
+        motion: Option<&str>,
+        full: bool,
+    ) -> Result<Vec<ClipOrder>, SceneError> {
+        scenes
+            .iter()
+            .map(|&index| {
+                let model = views[index]
+                    .model
+                    .as_ref()
+                    .ok_or(SceneError::ClipModelNotOffered)?;
+                let scene = plan.scene(index)?;
+                let follows = starts_from_before(scene, index);
+                // A draft first where the channel asks and the model has a
+                // tier, unless the user asked for full resolution (#604).
+                let tier = model
+                    .draft
+                    .as_ref()
+                    .filter(|_| !full && views[index].step == ClipStep::Draft);
+                Ok(ClipOrder {
+                    scene: index,
+                    provider: model.id.provider().code().to_owned(),
+                    model: model.id.model().to_owned(),
+                    had: Some(
+                        scene
+                            .clip()
+                            .into_iter()
+                            .chain(scene.pending_clip())
+                            .map(|clip| clip.generation.id.to_string())
+                            .collect(),
+                    ),
+                    motion: motion.map(str::to_owned),
+                    edit: None,
+                    follows,
+                    ends_on_image: follows && scene.ends_on_image() && model.ends_on_frame,
+                    draft: tier.is_some(),
+                    finish: None,
+                    priced_as: tier.map(|tier| tier.model.model().to_owned()),
+                    shot: None,
+                })
+            })
+            .collect()
     }
 
     /// Makes scene `index`'s clips use `model`, or the channel's model
@@ -4569,6 +4721,11 @@ pub(crate) fn saved_clip_model(
     })
 }
 
+/// Whether scene `index` is animated from the scene before (#446).
+fn starts_from_before(scene: &Scene, index: usize) -> bool {
+    index > 0 && scene.follows_on() && !scene.is_undrawn()
+}
+
 /// The paid calls that animate `scenes`, one per scene at its model and
 /// length.
 /// The paid calls of the next clips of `scenes`: each a draft where the
@@ -4635,6 +4792,8 @@ pub(crate) fn draft_final_call(
 
 #[cfg(test)]
 mod tests {
+    mod paid;
+
     use std::sync::Mutex;
     use std::time::{Duration, Instant};
 
