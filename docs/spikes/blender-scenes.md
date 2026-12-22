@@ -245,7 +245,7 @@ It runs the hostile script in the wall, then draws five frames of four scenes at
 | Canyon, no wall | 2.9 s | 1.8 to 2.0 s | 4.7 min |
 | Canyon with EEVEE, in the wall | | | crashed (`0xC0000005`) |
 
-The card is reached from inside. Of the hostile script, all was refused as on the runner but one try: **it emptied a clipboard**. CLIPBOARD
+The card is reached from inside. Of the hostile script, all was refused as on the runner but one try: **it emptied a clipboard**. A window station has one of its own, and the run is not in the user's: what is written in the other station's leaves the user's as it was (run [51177464434](https://github.com/fernandolisboa/bardo/actions/runs/51177464434)). Nothing of theirs was reached. `wall.py` had given containers every right on that station; now they have five, without which Blender does not start (run [51176274240](https://github.com/fernandolisboa/bardo/actions/runs/51176274240)), and the clipboard is not among them, nor changing the station or ending the session. The runners had refused this try before too, so that it is refused on that computer is still to be seen: the test of #734 will say.
 
 ## Run it
 
