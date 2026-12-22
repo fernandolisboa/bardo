@@ -22,9 +22,10 @@ pub struct ClaudeCodeVersion {
 impl ClaudeCodeVersion {
     /// The oldest version Bardo runs: it reports when a stored sign-in
     /// ends (`loginExpiresAt`), denies permission prompts nobody can
-    /// answer (`--permission-prompts`, 2.1.259) and says whether a plan
-    /// may bill past its limit (`overageEnabled`, 2.1.295).
-    pub const MINIMUM: ClaudeCodeVersion = ClaudeCodeVersion::new(2, 1, 318);
+    /// answer (`--permission-prompts`, 2.1.259), says whether a plan may
+    /// bill past its limit (`overageEnabled`, 2.1.295) and knows Claude
+    /// Opus 5.6, which Bardo writes with (2.1.354).
+    pub const MINIMUM: ClaudeCodeVersion = ClaudeCodeVersion::new(2, 1, 354);
 
     pub const fn new(major: u32, minor: u32, patch: u32) -> Self {
         Self {
@@ -489,13 +490,13 @@ mod tests {
     }
 
     #[test]
-    fn the_minimum_is_2_1_318() {
-        assert!(ClaudeCodeVersion::new(2, 1, 318).is_supported());
+    fn the_minimum_is_2_1_354() {
+        assert!(ClaudeCodeVersion::new(2, 1, 354).is_supported());
         assert!(ClaudeCodeVersion::new(2, 2, 0).is_supported());
         assert!(ClaudeCodeVersion::new(3, 0, 0).is_supported());
-        assert!(!ClaudeCodeVersion::new(2, 1, 317).is_supported());
+        assert!(!ClaudeCodeVersion::new(2, 1, 353).is_supported());
         assert!(!ClaudeCodeVersion::new(1, 9, 999).is_supported());
-        assert_eq!(ClaudeCodeVersion::MINIMUM.to_string(), "2.1.318");
+        assert_eq!(ClaudeCodeVersion::MINIMUM.to_string(), "2.1.354");
     }
 
     #[test]

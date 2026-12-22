@@ -1,12 +1,12 @@
 # Lyria fixtures
 
 Raw HTTP responses (status line, headers, body) that the music tests replay
-instead of calling the Gemini API: `lyria-3.5` through
+instead of calling the Gemini API: `lyria-4` through
 `POST /v1beta/interactions`. Noise headers were dropped; ids are
 placeholders, and the track is a few bytes that start as an MP3 file does.
 
 Written from the documented shapes (aistudio.google.com/docs: Music
-generation, Lyria 3.5, the Interactions API, API errors; read on
+generation, Lyria 4, the Interactions API, API errors; read on
 2026-12-13), because recording them needs a funded key. Re-record when Lyria
 misbehaves with a real key:
 

@@ -9,11 +9,11 @@
 //! after its number. Every image the
 //! model draws carries Google's SynthID watermark.
 //!
-//! The catalog (#568, ADR-0061): Nano Banana 2, the default; Nano Banana 3,
-//! about half its price at 2K; Nano Banana Pro, the costliest, which
-//! thinks the most. All three take the same request on `generateContent`;
-//! each thinks at its own default level (Google bills thinking as text
-//! output), so the default's request is the one Bardo always sent.
+//! The catalog (#568, ADR-0061): Nano Banana 3, the default, and Nano
+//! Banana Pro, the costliest, which thinks the most. Both take the same
+//! request on `generateContent`; each thinks at its own default level
+//! (Google bills thinking as text output). Nano Banana 2, the default until
+//! 2026-12-22, is deprecated by Google and reads as Nano Banana 3.
 
 use std::time::Duration;
 
@@ -30,13 +30,11 @@ use crate::key_check::failure;
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
 pub const MODELS_URL: &str = "https://generativelanguage.googleapis.com/v1beta/models";
-/// Nano Banana 2: Google's stable image model for everyday generation,
-/// and Bardo's default.
-pub const IMAGE_MODEL: &str = "gemini-3.1-flash-image";
-/// Nano Banana 3: Google's newest, at about half the default's price for a
-/// 2K picture (read on 2026-12-13).
-pub const NANO_BANANA_3: &str = "gemini-nano-banana-3";
-/// Nano Banana Pro: the premium model, at about 1.3 times the default's.
+/// Nano Banana 3: Google's newest, the one it names for new projects, and
+/// Bardo's default (read on 2026-12-22).
+pub const IMAGE_MODEL: &str = "gemini-nano-banana-3";
+/// Nano Banana Pro: the premium model, at about 2.6 times the default's
+/// price for a 2K picture.
 pub const NANO_BANANA_PRO: &str = "gemini-3-pro-image";
 pub const IMAGE_SIZE: &str = "2K";
 /// Google lets every Nano Banana model mix up to 14 reference pictures
@@ -44,20 +42,17 @@ pub const IMAGE_SIZE: &str = "2K";
 pub const MAX_REFERENCES: usize = 14;
 
 /// The picture models offered, the default first: model, version, variant.
-const CATALOG: [(&str, &str, &str); 3] = [
-    (IMAGE_MODEL, "2", ""),
-    (NANO_BANANA_3, "3", ""),
-    (NANO_BANANA_PRO, "Pro", ""),
-];
+const CATALOG: [(&str, &str, &str); 2] = [(IMAGE_MODEL, "3", ""), (NANO_BANANA_PRO, "Pro", "")];
 
-/// Picture models Google shut down, each with the model its deprecations
-/// page names in its place (read on 2026-12-13). Only those whose
-/// replacement Bardo offers.
-const RETIRED: [(&str, &str, &str); 4] = [
+/// Picture models Google shut down or deprecated, each with the model its
+/// deprecations page names in its place (read on 2026-12-22). Only those
+/// whose replacement Bardo offers.
+const RETIRED: [(&str, &str, &str); 5] = [
+    ("gemini-3.1-flash-image", "Nano Banana 2", IMAGE_MODEL),
     (
         "gemini-3.1-flash-image-preview",
         "Nano Banana 2 Preview",
-        NANO_BANANA_3,
+        IMAGE_MODEL,
     ),
     (
         "gemini-3-pro-image-preview",
@@ -67,12 +62,12 @@ const RETIRED: [(&str, &str, &str); 4] = [
     (
         "gemini-2.5-flash-image-preview",
         "Nano Banana Preview",
-        NANO_BANANA_3,
+        IMAGE_MODEL,
     ),
     (
         "gemini-2.0-flash-preview-image-generation",
         "Gemini 2.0 Flash image generation",
-        NANO_BANANA_3,
+        IMAGE_MODEL,
     ),
 ];
 
@@ -92,7 +87,7 @@ pub fn image_models() -> Vec<ImageModel> {
         .collect()
 }
 
-/// The picture models Google no longer serves, with their replacements.
+/// The picture models Bardo no longer offers, with their replacements.
 pub fn retired_image_models() -> Vec<RetiredImageModel> {
     RETIRED
         .into_iter()

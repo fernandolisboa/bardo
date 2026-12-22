@@ -975,14 +975,14 @@ fn rates() -> RateTable {
         .unwrap(),
         Rate::new(
             Provider::Claude,
-            "claude-opus-5-5",
+            "claude-opus-5-6",
             Meter::InputTokens,
             "4.00",
         )
         .unwrap(),
         Rate::new(
             Provider::Claude,
-            "claude-opus-5-5",
+            "claude-opus-5-6",
             Meter::OutputTokens,
             "20.00",
         )
@@ -1101,7 +1101,7 @@ fn an_everyday_question_with_the_quick_model_is_bounded_under_five_cents() {
         let rates = rates();
         let quick = estimate.bound(&rates, "claude-haiku-5-5").unwrap();
         assert!(quick < Money::from_cents(5), "{language}: {quick:?}");
-        let main = estimate.bound(&rates, "claude-opus-5-5").unwrap();
+        let main = estimate.bound(&rates, "claude-opus-5-6").unwrap();
         assert!(main > quick);
         assert_eq!(estimate.bound(&rates, "no-such-model"), None);
     }

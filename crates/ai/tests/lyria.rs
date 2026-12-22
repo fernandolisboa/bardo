@@ -53,7 +53,7 @@ fn a_track_comes_as_mp3_with_the_text_lyria_wrote() {
     assert_eq!(
         sent[0].body,
         json!({
-            "model": "lyria-3.5",
+            "model": "lyria-4",
             "input": "Warm lo-fi beat, soft piano, vinyl crackle, 80 bpm.\n\n\
                       Instrumental only, no vocals. Make the track 1 minute 35 seconds long.",
         })
@@ -67,6 +67,9 @@ fn the_length_is_asked_for_in_words() {
     assert!(text(60).ends_with("Make the track 1 minute long."));
     assert!(text(121).ends_with("Make the track 2 minutes 1 second long."));
     assert!(text(180).ends_with("Make the track 3 minutes long."));
+    // Lyria makes no song shorter than this; the app ends it at the
+    // video's end.
+    assert!(text(20).ends_with("Make the track 45 seconds long."));
 }
 
 #[test]
@@ -84,7 +87,11 @@ fn a_track_longer_than_lyria_makes_is_refused_before_anything_is_sent() {
         .compose(&key(), &request(LONGEST.as_secs() + 1))
         .unwrap_err();
     assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
-    assert!(failure.detail.contains("3 minutes"), "{}", failure.detail);
+    assert!(
+        failure.detail.contains("4 minutes 45 seconds"),
+        "{}",
+        failure.detail
+    );
     assert!(adapter.transport().sent().is_empty());
 }
 

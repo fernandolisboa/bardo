@@ -31,9 +31,9 @@ With OpenAI or Gemini, **Main model** picks the model every text task is written
 | Provider | Main model (default first) | Quick model |
 | --- | --- | --- |
 | OpenAI | GPT-6.2 Sol, GPT-6.3 Astra | GPT-6 Luna |
-| Gemini | Gemini 4 Neon, Gemini 4 Carbon | Gemini 3.5 Flash-Lite |
+| Gemini | Gemini 4 Neon, Gemini 4 Carbon, Gemini Helium | Gemini 3.5 Flash-Lite |
 
-The quick model answers the short questions of Ask Bardo when you picked the quick one there. The stronger model costs more: the estimate before each job shows its price, and [Costs](costs.md) records each answer under the provider and model that wrote it.
+The quick model answers the short questions of Ask Bardo when you picked the quick one there. The stronger model costs more, and Gemini Helium half of what Gemini 4 Neon does, for simpler videos: the estimate before each job shows its price, and [Costs](costs.md) records each answer under the provider and model that wrote it.
 
 <a id="research"></a>
 ## Research on the web
@@ -51,8 +51,8 @@ Choosing who writes never changes who researches, and the other way round. A dos
 
 **Picture model** ([show me](bardo:show/settings/keys#picture-model)) picks the model that draws every picture: scene images and the cast's portraits, world pictures, thumbnails' backgrounds, product backdrops and concepts, and narrators' looks.
 
-- **Nano Banana 2**, Google's, is the default, paid from your [Gemini key](get-api-keys.md#gemini).
-- Google's other **Nano Banana** models (3, and Pro, which reads up to 14 reference pictures) are paid from the same key.
+- **Nano Banana 3**, Google's, is the default, paid from your [Gemini key](get-api-keys.md#gemini).
+- **Nano Banana Pro**, also Google's, thinks the most before it draws and costs the most; it is paid from the same key. Google is retiring Nano Banana 2, so a choice of it draws with Nano Banana 3.
 - OpenAI's **GPT Image** models, at standard or fine quality, are paid from your [OpenAI key](get-api-keys.md#openai).
 
 The menu shows what one scene picture costs with each model. A model whose provider's key is not saved is listed and can't be picked: it says which key to save. A [channel](channels.md#defaults) can pick its own model, which its videos draw with instead of this one.

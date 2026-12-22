@@ -1797,7 +1797,7 @@ pub(crate) mod ad_tests {
 
     #[test]
     fn an_ads_estimate_counts_its_composed_scenes_as_free_before_and_after_its_plan() {
-        const IMAGE: u64 = 101_570;
+        const IMAGE: u64 = 57_960;
         let h = Harness::new();
         let app = start(&h);
         let (product, _, project) = ad_project(&h, &app);

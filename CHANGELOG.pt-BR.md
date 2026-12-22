@@ -8,6 +8,26 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ## Unreleased
 
+### Modelos
+
+- **Todo provedor nos modelos atuais** (#729): o Claude escreve com o
+  **Opus 5.6**, pelo mesmo preço; o JEV ranqueia com a **1.16**; a
+  ElevenLabs compõe com o **Music v2.5** (a versão 1 sai do ar em 31 de
+  janeiro), confere uma captura com o **Scribe v3** e troca a voz dela com
+  o **Voice Changer v2**; o Google lê os vídeos de referência de um estilo
+  com o **Gemini Helium**, compõe com o **Lyria 4** (US$ 0,10 por faixa,
+  para narrações de até 4:45 em vez de três minutos) e desenha com o
+  **Nano Banana 3** por padrão, por cerca de metade do preço do Nano
+  Banana 2. O Google está aposentando o Nano Banana 2: quem o tinha
+  escolhido passa a desenhar com o Nano Banana 3. O **Gemini Helium**
+  também é um novo modelo principal de texto, por metade do preço do
+  Gemini 4 Neon. Os preços de fábrica seguem as páginas dos provedores em
+  22/12/2026; os que você mudou, e os custos já registrados, ficam como
+  estão.
+- **O plano Claude precisa do Claude Code 2.1.354** (#729): a primeira
+  versão que conhece o Opus 5.6. Numa mais antiga, a verificação diz para
+  rodar `claude update`.
+
 ### Projetos
 
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de

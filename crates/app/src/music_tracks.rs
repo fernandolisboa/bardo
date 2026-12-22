@@ -11,7 +11,7 @@
 //! stops in between does not pay for it again when it resumes.
 //!
 //! Lyria composes too (#574, ADR-0061): the user picks the provider beside
-//! **Generate**, each with its price. Lyria makes songs of a couple of
+//! **Generate**, each with its price. Lyria makes songs of up to about five
 //! minutes, so it is offered only for a narration its longest track
 //! covers. Lyria takes its length and *instrumental* from the prompt, so a
 //! paid track may come back short or singing: it is never thrown away, it
@@ -1230,7 +1230,7 @@ mod tests {
         assert_eq!(lyria.unavailable, None);
         // One track, whatever its length.
         let estimate = lyria.estimate.as_ref().unwrap();
-        assert_eq!(estimate.total(), bardo_domain::Money::from_micros(80_000));
+        assert_eq!(estimate.total(), bardo_domain::Money::from_micros(100_000));
         assert!(matches!(
             app.generate_music(project.id, Provider::Claude, BudgetConsent::Ask),
             Err(MusicTrackError::NotOffered(Provider::Claude))
@@ -1311,7 +1311,7 @@ mod tests {
         assert_eq!(records[0].usage, Metered::tracks(1));
         assert_eq!(
             records[0].cost.amount(),
-            bardo_domain::Money::from_micros(80_000)
+            bardo_domain::Money::from_micros(100_000)
         );
 
         // Paid for, so kept; chosen only once played.

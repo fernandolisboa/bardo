@@ -57,7 +57,7 @@ fn composes_an_instrumental_signed_track_as_long_as_asked() {
         serde_json::json!({
             "prompt": "Slow ambient synth pads, 70 BPM, hopeful, no drums.",
             "music_length_ms": 95_123,
-            "model_id": "music_v1",
+            "model_id": "music_v2_5",
             "force_instrumental": true,
             "sign_with_c2pa": true,
         })

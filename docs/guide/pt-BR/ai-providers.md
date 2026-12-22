@@ -31,9 +31,9 @@ Com a OpenAI ou o Gemini, **Modelo principal** escolhe o modelo com que toda tar
 | Provedor | Modelo principal (o padrão primeiro) | Modelo rápido |
 | --- | --- | --- |
 | OpenAI | GPT-6.2 Sol, GPT-6.3 Astra | GPT-6 Luna |
-| Gemini | Gemini 4 Neon, Gemini 4 Carbon | Gemini 3.5 Flash-Lite |
+| Gemini | Gemini 4 Neon, Gemini 4 Carbon, Gemini Helium | Gemini 3.5 Flash-Lite |
 
-O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você escolheu o rápido lá. O modelo mais forte custa mais: a estimativa antes de cada job mostra o preço, e [Custos](costs.md) registra cada resposta no provedor e no modelo que a escreveu.
+O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você escolheu o rápido lá. O modelo mais forte custa mais, e o Gemini Helium custa metade do Gemini 4 Neon, para vídeos mais simples: a estimativa antes de cada job mostra o preço, e [Custos](costs.md) registra cada resposta no provedor e no modelo que a escreveu.
 
 <a id="research"></a>
 ## Pesquisa na web
@@ -51,8 +51,8 @@ Escolher quem escreve nunca muda quem pesquisa, e vice-versa. Uma passada do dos
 
 **Modelo de imagem** ([mostrar](bardo:show/settings/keys#picture-model)) escolhe o modelo que desenha todas as imagens: imagens das cenas e retratos do elenco, imagens do mundo, fundos de miniatura, fundos e conceitos de produto e os visuais dos narradores.
 
-- O **Nano Banana 2**, do Google, é o padrão, pago pela sua [chave do Gemini](get-api-keys.md#gemini).
-- Os outros modelos **Nano Banana** do Google (o 3 e o Pro, que lê até 14 imagens de referência) são pagos pela mesma chave.
+- O **Nano Banana 3**, do Google, é o padrão, pago pela sua [chave do Gemini](get-api-keys.md#gemini).
+- O **Nano Banana Pro**, também do Google, é o que mais pensa antes de desenhar e o mais caro; ele é pago pela mesma chave. O Google está aposentando o Nano Banana 2, então quem o tinha escolhido desenha com o Nano Banana 3.
 - Os modelos **GPT Image** da OpenAI, em qualidade padrão ou fina, são pagos pela sua [chave da OpenAI](get-api-keys.md#openai).
 
 O menu mostra quanto custa uma imagem de cena com cada modelo. Um modelo cujo provedor não tem chave salva aparece na lista e não pode ser escolhido: ele diz qual chave salvar. Um [canal](channels.md#defaults) pode escolher o seu próprio modelo, com que os vídeos dele desenham no lugar deste.

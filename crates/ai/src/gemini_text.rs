@@ -16,10 +16,11 @@
 //! port's schema as written. `TextEffort` is the thinking level, whose
 //! tokens Gemini bills as output and counts inside `maxOutputTokens`.
 //!
-//! Gemini 4 caches prompts only implicitly: nothing is written at a price
-//! of its own, and what it reads back from the cache is priced below plain
-//! input (`cachedContentTokenCount`, a part of the prompt's count), so the
-//! request asks for nothing about caching.
+//! The main models cache prompts by themselves, and from 2027-01-12 Google
+//! bills what they write to the cache at 1.25 times plain input. Bardo's
+//! requests seldom share a beginning, so each asks for no writes
+//! (`cacheControl`). What is still read from the cache is priced below plain
+//! input (`cachedContentTokenCount`, a part of the prompt's count).
 
 use std::io::BufReader;
 use std::time::Duration;
@@ -43,9 +44,11 @@ use crate::retry::{Backoff, PaidAnswer, Sleeper, lost_upstream, thread_sleeper, 
 pub const MODELS_URL: &str = "https://generativelanguage.googleapis.com/v1beta/models";
 
 /// The main models the user chooses among, the default first (read on
-/// 2026-12-13): `gemini-4-neon` (US$ 3 / 15 per million tokens), the faster
-/// one, and the stronger reasoner `gemini-4-carbon` (4 / 20).
-pub const MAIN_MODELS: [&str; 2] = ["gemini-4-neon", "gemini-4-carbon"];
+/// 2026-12-22): `gemini-4-neon` (US$ 3 / 15 per million tokens), the faster
+/// one, the stronger reasoner `gemini-4-carbon` (4 / 20), and
+/// `gemini-helium` (1.50 / 7.50), for everyday work at half the default's
+/// price.
+pub const MAIN_MODELS: [&str; 3] = ["gemini-4-neon", "gemini-4-carbon", "gemini-helium"];
 /// The main model until the user chooses another.
 pub const MODEL: &str = MAIN_MODELS[0];
 /// The quick model, for short answers that read and point (#421).
@@ -158,6 +161,10 @@ pub fn content_request(
     // Gemini refuses an empty text part.
     if !request.instructions.trim().is_empty() {
         body["systemInstruction"] = json!({ "parts": [{ "text": request.instructions }] });
+    }
+    // Only the main models can bill what they write to the prompt cache.
+    if MAIN_MODELS.contains(&model) {
+        body["cacheControl"] = json!({ "mode": "OFF" });
     }
     Ok(HttpRequest::post_json(
         format!("{MODELS_URL}/{model}:streamGenerateContent?alt=sse"),

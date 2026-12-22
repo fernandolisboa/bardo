@@ -1,0 +1,81 @@
+# The models each provider's work is done with, as they are replaced by
+# newer ones. Guarded by `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q729"
+title = "Current models on every provider"
+built = true
+issues = [729]
+calls = ["Claude Opus 5.6 text, JSON and research", "ElevenLabs Music v2.5", "Scribe v3", "Voice Changer v2", "Gemini Helium text and video", "Lyria 4"]
+why = "The requests are the ones the app always sent, on models no recording was made with."
+
+[[check]]
+id = "Q729.01"
+text = "A profile saved before the change, its default picture model and a channel's on Nano Banana 2: both open on Nano Banana 3, a new picture is drawn by gemini-nano-banana-3, and the pictures and costs already there keep the old model's name and price."
+place = "Settings, Channels, Scenes, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q729.02"
+text = "Main model = Gemini Helium: write a script on recordings. The estimate is half of Gemini 4 Neon's, the script arrives, and Costs lists it under gemini-helium. The menu reads whole in the three styles."
+place = "Settings, Script, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q729.03"
+text = "The Claude plan with a Claude Code older than 2.1.354: the check says it is too old and to run claude update, and nothing is written on the plan."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q729.04"
+text = "Closed while a scene plan is being written by Opus 5.6 on recordings, then opened again: the job tells what happened to the answer and never pays twice without asking."
+place = "Scenes, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q729.05"
+text = "Capture run, Claude Opus 5.6: ten themes, a scene plan of a one-minute video with its cast and places, and one research. Every list comes back whole (ten themes, every scene, every person named), and no answer carries a field the app shows by mistake."
+place = "Themes, Scenes, Products"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[check]]
+id = "Q729.06"
+text = "Capture run, ElevenLabs: a 30-second track by Music v2.5, a minute of a capture heard by Scribe v3 and spoken by Voice Changer v2. The track is instrumental and as long as asked, the words come with times in order, and the changed voice stays on the performer's lips."
+place = "Music, Captures"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[check]]
+id = "Q729.07"
+text = "Capture run, Google: a one-minute excerpt of a file and of a YouTube address analysed by Gemini Helium from its start to its end and no further, about 100 tokens a second counted, no cache write billed."
+place = "Styles"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[capture]]
+account = "anthropic"
+what = "Themes, a one-minute scene plan and one research on Opus 5.6"
+estimate_usd = [0.6, 1.2]
+
+[[capture]]
+account = "elevenlabs"
+what = "A 30-second track, a minute heard and a minute of voice changed"
+estimate_usd = [0.2, 0.3]
+
+[[capture]]
+account = "google"
+what = "Two one-minute excerpts analysed by Gemini Helium"
+estimate_usd = [0.1, 0.2]

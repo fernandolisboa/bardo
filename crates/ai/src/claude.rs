@@ -9,11 +9,13 @@
 //! not an outage. A request whose job was cancelled is given up as soon as
 //! the adapter is told: the stream is dropped, which closes its
 //! connection, and what Claude wrote until then is a lost answer too. JSON
-//! output uses structured outputs (`output_config.format`), so the answer
-//! always matches the schema, and its fields come in the schema's order:
-//! the schema is sent as written
-//! (`serde_json` keeps the order of keys, see the workspace manifest), so a
-//! schema can make Claude write one field before another. If Claude's
+//! output uses structured outputs (`output_config.format`), whose required
+//! fields come in the schema's order (`serde_json` keeps the order of keys,
+//! see the workspace manifest), so a schema can make Claude write one field
+//! before another. From Claude 5.6 on an answer may never come to match its
+//! schema: it then stops as `schema_enforcement_failed`, billed, and is a
+//! failure, never read as JSON. The schema is sent as written but for one
+//! short property that closes the items of a list ([`closed_schema`]). If Claude's
 //! safety rules decline a request to the main model, the API re-runs it on
 //! Anthropic's recommended fallback model in the same call
 //! (`fallbacks: "default"`). The quick model (#421) has no server-side
@@ -41,7 +43,7 @@ use crate::retry::{
 
 pub const MESSAGES_URL: &str = "https://api.anthropic.com/v1/messages";
 /// The main model: every text task Bardo writes with.
-pub const MODEL: &str = "claude-opus-5-5";
+pub const MODEL: &str = "claude-opus-5-6";
 /// The quick model (#421): Ask Bardo's default, for short answers that
 /// read and point. Its prices rise for a prompt over 100,000 tokens.
 pub const QUICK_MODEL: &str = "claude-haiku-5-5";
@@ -120,6 +122,56 @@ pub fn max_tokens(effort: TextEffort, answer_tokens: Option<u64>) -> u32 {
 /// Gates `fallbacks: "default"`.
 pub const FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
 
+/// The property [`closed_schema`] ends a list's items with. No reader of an
+/// answer knows it, and each ignores what it does not know.
+pub const ITEM_END: &str = "item_end";
+
+/// `schema` with the items of its lists closed by one short required
+/// property where they would end in free text. Anthropic documents, for
+/// models later than Claude 5.5, that a list may stop after its first item
+/// when the last property of each item is long free text, and asks for a
+/// short required property after it: without one, a cast or a set of
+/// themes could come back with a single entry and look whole.
+pub(crate) fn closed_schema(mut schema: Value) -> Value {
+    fn close(schema: &mut Value) {
+        let Some(node) = schema.as_object_mut() else {
+            return;
+        };
+        if let Some(items) = node.get_mut("items") {
+            close_item(items);
+            close(items);
+        }
+        if let Some(Value::Object(properties)) = node.get_mut("properties") {
+            properties.values_mut().for_each(close);
+        }
+        if let Some(Value::Array(choices)) = node.get_mut("anyOf") {
+            choices.iter_mut().for_each(close);
+        }
+    }
+    fn close_item(item: &mut Value) {
+        let Some(Value::Object(properties)) = item.get("properties") else {
+            return;
+        };
+        let ends_in_text = properties.values().next_back().is_some_and(|last| {
+            let text = match &last["type"] {
+                Value::Array(kinds) => kinds.contains(&json!("string")),
+                kind => kind == "string",
+            };
+            text && last.get("enum").is_none()
+        });
+        if !ends_in_text {
+            return;
+        }
+        item["properties"][ITEM_END] = json!({ "type": "boolean" });
+        match item.get_mut("required") {
+            Some(Value::Array(required)) => required.push(json!(ITEM_END)),
+            _ => item["required"] = json!([ITEM_END]),
+        }
+    }
+    close(&mut schema);
+    schema
+}
+
 /// The Messages API request for `request`, to its model. `with_fallback`
 /// adds the server-side fallback on a declined request; it is never sent
 /// for a model that has none ([`has_fallback`]).
@@ -138,7 +190,7 @@ pub fn message_request(
                 format!("invalid output schema: {error}"),
             )
         })?;
-        output_config["format"] = json!({ "type": "json_schema", "schema": schema });
+        output_config["format"] = json!({ "type": "json_schema", "schema": closed_schema(schema) });
     }
     let content = if request.images.is_empty() {
         json!(request.prompt)
@@ -269,6 +321,11 @@ pub fn read_answer_of(
                 "the answer was cut at the end of the model's context window",
             )));
         }
+        Some(SCHEMA_FAILED) => {
+            return Err(failed(unexpected(
+                "the answer never matched the shape it was asked for",
+            )));
+        }
         // Nothing a message says: whatever answered, what Claude may
         // have written did not arrive.
         None if answer.text.trim().is_empty() => {
@@ -361,8 +418,14 @@ fn stopped_midway(detail: &str) -> ProviderFailure {
 /// status it comes with.
 const TIMEOUT_ERROR: &str = "timeout_error";
 
+/// Why an answer with a schema stops when it never came to match it: it is
+/// billed, and what came of it is not to be read (models later than Claude
+/// 5.5).
+pub(crate) const SCHEMA_FAILED: &str = "schema_enforcement_failed";
+
 /// The reasons a refusal is billed for although nothing was written
-/// (Anthropic's list as of September 2026).
+/// (Anthropic's list, read on 2026-12-22; `cyber`, `cryptanalysis` and
+/// `general_harms` are not billed).
 const BILLED_REFUSALS: [&str; 3] = ["bio", "frontier_llm", "reasoning_extraction"];
 
 /// Claude's own word that it ran out of time on the request: it worked on
@@ -776,5 +839,79 @@ impl<T: Transport> TextGenerator for ClaudeTextGenerator<T> {
             Answered::Refused(response) => response,
         };
         Err(api_failure(&response))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_items_of_a_list_never_end_in_free_text() {
+        let text = json!({ "type": "string" });
+        let schema = json!({
+            "type": "object",
+            "properties": {
+                "themes": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "sources": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": { "note": { "type": ["string", "null"] } },
+                                    "required": ["note"],
+                                    "additionalProperties": false,
+                                },
+                            },
+                            "title": text,
+                        },
+                        "required": ["sources", "title"],
+                        "additionalProperties": false,
+                    },
+                },
+                "summary": text,
+            },
+            "required": ["themes", "summary"],
+            "additionalProperties": false,
+        });
+        let closed = closed_schema(schema);
+        let themes = &closed["properties"]["themes"]["items"];
+        assert_eq!(themes["required"], json!(["sources", "title", ITEM_END]));
+        let last = themes["properties"].as_object().unwrap().iter().next_back();
+        assert_eq!(last.unwrap().0, ITEM_END, "after the text");
+        assert_eq!(
+            themes["properties"]["sources"]["items"]["required"],
+            json!(["note", ITEM_END])
+        );
+        assert_eq!(
+            closed["required"],
+            json!(["themes", "summary"]),
+            "only the items of a list"
+        );
+    }
+
+    #[test]
+    fn a_list_that_ends_in_something_short_is_sent_as_written() {
+        let schema = json!({
+            "type": "object",
+            "properties": {
+                "tags": { "type": "array", "items": { "type": "string" } },
+                "lines": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "text": { "type": "string" },
+                            "kind": { "type": "string", "enum": ["a", "b"] },
+                        },
+                        "required": ["text", "kind"],
+                    },
+                },
+            },
+        });
+        assert_eq!(closed_schema(schema.clone()), schema);
     }
 }

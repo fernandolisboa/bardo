@@ -541,11 +541,12 @@ mod tests {
     // Claude writes the script (1,300 tokens in, 8,000 out at US$ 4 and
     // US$ 20 a million: US$ 0.1652) and plans the scenes (3,500 in, and
     // out what a plan of the video's length writes); ElevenLabs reads 15
-    // characters a second at US$ 0.10 a thousand; Nano Banana draws a
-    // scene every 6 seconds and one portrait at US$ 0.10157 each (1,680
-    // image tokens at US$ 60 a million, 40 in, 250 out).
+    // characters a second at US$ 0.08 a thousand; Nano Banana draws a
+    // scene every 6 seconds and one portrait at US$ 0.05796 each (1,680
+    // image tokens at US$ 30 a million, 40 in at US$ 1.50, 1,000 of thought
+    // out at US$ 7.50).
     const SCRIPT: u64 = 165_200;
-    const IMAGE: u64 = 101_570;
+    const IMAGE: u64 = 57_960;
 
     /// A plan of `scenes` scenes: 600 tokens once, 160 a scene and 10,000
     /// of thought, at US$ 20 a million, after 3,500 tokens in.
@@ -568,7 +569,7 @@ mod tests {
         // stretches to) at US$ 0.042 a second; Kling 3.0 makes any length,
         // so premium pays the 60 seconds at US$ 0.112.
         let view = app.production(short.id).unwrap();
-        let economy = SCRIPT + plan(10) + 90_000 + 11 * IMAGE;
+        let economy = SCRIPT + plan(10) + 72_000 + 11 * IMAGE;
         assert_eq!(view.spent, Money::ZERO);
         assert_eq!(
             remaining(&view, ProductionMode::Economy),
@@ -594,7 +595,7 @@ mod tests {
 
         // Eight minutes: 7,200 characters, 80 scenes and a portrait.
         let view = app.production(long.id).unwrap();
-        let economy = SCRIPT + plan(80) + 720_000 + 81 * IMAGE;
+        let economy = SCRIPT + plan(80) + 576_000 + 81 * IMAGE;
         assert_eq!(
             remaining(&view, ProductionMode::Economy),
             Money::from_micros(economy)
@@ -640,7 +641,7 @@ mod tests {
         // Each 6 second scene pays for 10 seconds of Kling 2.6 and the
         // last 4 are trimmed: twice what the stretch pays.
         let covered = app.production(short.id).unwrap();
-        let economy = SCRIPT + plan(10) + 90_000 + 11 * IMAGE;
+        let economy = SCRIPT + plan(10) + 72_000 + 11 * IMAGE;
         assert_eq!(
             remaining(&covered, ProductionMode::AnimatedHook),
             Money::from_micros(economy + 20 * 42_000)

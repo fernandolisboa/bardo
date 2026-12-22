@@ -123,14 +123,14 @@ mod tests {
         // tokens a scene at US$ 20 a million) make the difference.
         assert_eq!(
             economy(&app),
-            minute.saturating_add(Money::from_micros(180_000 + 20 * (101_570 + 3_200)))
+            minute.saturating_add(Money::from_micros(144_000 + 20 * (57_960 + 3_200)))
         );
 
         app.set_project_length(project.id, Some(VideoLength::Seconds30))
             .unwrap();
         // Thirty seconds: 450 characters and five scenes.
         assert_eq!(
-            economy(&app).saturating_add(Money::from_micros(45_000 + 5 * (101_570 + 3_200))),
+            economy(&app).saturating_add(Money::from_micros(36_000 + 5 * (57_960 + 3_200))),
             minute
         );
         let thirty = economy(&app);
@@ -138,7 +138,7 @@ mod tests {
             .unwrap();
         // Fifteen seconds: 225 characters and three scenes.
         assert_eq!(
-            economy(&app).saturating_add(Money::from_micros(22_500 + 2 * (101_570 + 3_200))),
+            economy(&app).saturating_add(Money::from_micros(18_000 + 2 * (57_960 + 3_200))),
             thirty
         );
         assert_eq!(

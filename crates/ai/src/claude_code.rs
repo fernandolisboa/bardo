@@ -219,7 +219,7 @@ impl PlanRunSettings {
                         format!("invalid output schema: {error}"),
                     )
                 })?;
-                Some(value.to_string())
+                Some(claude::closed_schema(value).to_string())
             }
         };
         Ok(Self {
@@ -1222,6 +1222,11 @@ pub fn read_text(
     };
     if events.stop_reason.as_deref() == Some("max_tokens") {
         return Err(unexpected("the answer was cut at the token limit"));
+    }
+    if events.stop_reason.as_deref() == Some(claude::SCHEMA_FAILED) {
+        return Err(unexpected(
+            "the answer never matched the shape it was asked for",
+        ));
     }
     let text = if json {
         match &events.structured {
