@@ -1,0 +1,45 @@
+# The sample clips' narration: each line is said in one pose; a line with
+# only `pause` is a silent beat. The teacher and the scientist have mouth
+# shapes for three poses, the others for the first pose only, so they speak
+# in it and pose in silence.
+
+[teacher]
+lines = [
+    { pose = "rest", text = "Rome was not built in a day. It took about eight hundred years." },
+    { pose = "explain", text = "It began as a few huts on a hill, beside a river nobody had heard of." },
+    { pose = "think", pause = 0.9 },
+    { pose = "point", text = "And over there, on that map, you can see how far it went." },
+    { pose = "doubt", pause = 0.9 },
+]
+
+[scientist]
+lines = [
+    { pose = "rest", text = "Every second, the sun turns four million tons of matter into light." },
+    { pose = "surprise", pause = 0.9 },
+    { pose = "explain", text = "That sounds like a lot, and it is. But the sun is so large that it can go on for billions of years." },
+    { pose = "point", text = "Look at the chart. We are about half way through." },
+]
+
+[fox]
+lines = [
+    { pose = "rest", text = "Foxes can hear a mouse moving under a meter of snow." },
+    { pose = "think", pause = 0.9 },
+    { pose = "rest", text = "They jump high, dive in nose first, and most of the time, they miss." },
+    { pose = "doubt", pause = 1.0 },
+]
+
+[sailor]
+lines = [
+    { pose = "rest", text = "Old sailors read the sky before they read a map." },
+    { pose = "point", pause = 0.9 },
+    { pose = "rest", text = "A red sky at night meant a calm morning. A red sky at dawn, and you stayed in port." },
+    { pose = "doubt", pause = 1.0 },
+]
+
+[detective]
+lines = [
+    { pose = "rest", text = "The window was locked from the inside, and the floor was dry." },
+    { pose = "think", pause = 1.0 },
+    { pose = "rest", text = "So nobody came in from the rain. Whoever took the cake was already in the house." },
+    { pose = "surprise", pause = 0.9 },
+]
