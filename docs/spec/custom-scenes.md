@@ -48,7 +48,7 @@ Each slice adds its terms to `docs/CONTEXT.md` when it lands. The issues and the
 
 ## Where it lives
 
-- **Scenes stage.** A scene's inspector offers *Custom* among its kinds, then *What it shows*, the estimate and *Write it*. Once made: the clip and *Play*, who wrote it and how many corrections it took, the numbers on screen with where each comes from, *Ask for a change*, *Write again*, and the page's text to read and copy. The stage's header counts *To write* and *To film*, with *Write custom scenes (n)* and *Film now (n)*.
+- **Scenes stage.** A scene's inspector offers *Custom* among its kinds, then *What it shows*, the estimate and *Write it*. Once made: the clip and *Play*, who wrote it and how many corrections it took, the numbers on screen with where each comes from, *Ask for a change*, *Write from scratch*, and the page's text to read and copy. The stage's header counts *To write* and *To film*, with *Write custom scenes (n)* and *Film now (n)*.
 - **Channels screen** and a loose video's settings: *Propose custom scenes*, beside *Propose composed scenes*.
 - **Settings › API keys**, *Who does the AI work*: *Scene writing*.
 - **Settings, Custom scenes**: the browser: those found, each with the result of its test, *Automatic* or one of them, *Use another…* for a path, *Test again*.
@@ -77,13 +77,14 @@ A custom scene:
 | --- | --- | --- |
 | *To write* | it has a subject and no page | *Write it*, or another kind |
 | *Writing* | its job runs: *Writing*, *Filming the frames*, *Checking the frames, correction 1 of 2* | cancel |
+| *Stopped* | a writing ended before its verdict: cancelled, its answer lost, the browser unable to run, or brought back by a backup | *Go on*, with what is left of the estimate; *Write from scratch*; or another kind |
 | *To film* | it has a page, and no clip or one whose fingerprint differs | nothing: filming is free and starts by itself; *Film now* after a stop or a failure |
 | *Words changed* | the narration's words the page waits for are no longer the ones it was written on | *Film it with the new words*, *Ask for a change*, or another kind |
 | *Review* | a newer version waits beside the one in use | *Use new* or *Keep current* |
 | *Ready* | its clip is up to date | |
 | *Made by a newer Bardo* | its page is of a newer format or contract | its clip plays; nothing to edit |
 
-*To write*, *To film* and *Words changed* hold the Scenes stage and the render, as *To compose* does. When a clip cannot be filmed again (no browser passes on this computer, or the page no longer passes Bardo's own reading of it), the scene says why and offers **Keep this clip**: the clip is taken as it is for what the scene wants now, and holds nothing until something changes again.
+*To write*, *To film* and *Words changed* hold the Scenes stage and the render, as *To compose* does; so does *Stopped* on a scene with no clip in use yet. A scene whose change was stopped keeps its clip in the cut and holds nothing. *Write custom scenes (n)* takes the stopped ones up too, and never starts one over. When a clip cannot be filmed again (no browser passes on this computer, or the page no longer passes Bardo's own reading of it), the scene says why and offers **Keep this clip**: the clip is taken as it is for what the scene wants now, and holds nothing until something changes again.
 
 ## Proposed by the planner
 
@@ -106,36 +107,37 @@ It starts from `spikes/html-scenes-probe/scenes/contract.md`; that file and the 
 - **Typefaces**: the display and the text face of the video's graphics by name (*Poster*: Anton and Poppins), Barlow for running text and JetBrains Mono for code.
 - **Nothing flashes** more than three times in a second.
 
-The request of a writing holds the contract filled in (frame, room, faces, language), the scene's subject, its narration as numbered words, and, with confirmed dossier entries, the `<entries>` block of composed scenes. Narration, subject and entries are marked as data, with `<` escaped.
+The request of a writing holds the contract filled in (frame, room, faces, language), the scene's subject, its narration as numbered words, and, with confirmed dossier entries, the `<entries>` block of composed scenes. Narration, subject and entries are marked as data, with `<` escaped. **The same holds for every later call**: the page goes as Bardo wrote it out again, without comments, and the page, the findings (which quote it) and the change note are marked as data; the instructions say that words seen in a frame are part of the scene and never addressed to the model.
 
-The answer is JSON by schema: either `cannot` with a reason, or `page` and `numbers`. `numbers` lists every number on screen with its origin: a word of the narration, an entry's number, or *scale* (an axis mark, a count, a step). See *Numbers on screen*.
+The answer is JSON by schema: either `cannot` with a reason, or `page` and `numbers`. Every answer that brings a page, a corrected one included, brings its own `numbers` with it. `numbers` lists every number on screen with its origin: a word of the narration, an entry's number, or *scale* (an axis mark, a count, a step). See *Numbers on screen*.
 
 ## Writing it
 
-The writer is one state machine in `domain`, with no knowledge of what makes the pictures; a **maker** gives it three things, behind a port: read this scene code (or say why not), give me these frames and their faults, make the clip. The filmer is the maker of custom scenes; Blender is the maker of 3D scenes.
+The writer is one state machine in `domain`, with no knowledge of what makes the pictures; a **maker** gives it three things, behind a port: read this scene code (or say why not), give me these frames and their faults, make the clip. A maker fails in two ways, and says which. **The code cannot be drawn** (too heavy, or an error of its own) is the code's fault and is treated as a refusal. **The maker cannot run** (no browser that passes, one that died twice) is not, costs nothing, and leaves the writing *Stopped* where it was. When a frame does not come, the filmer tells the two apart by filming the test page in the same browser: if that comes, the page is at fault. The filmer is the maker of custom scenes; Blender is the maker of 3D scenes.
 
 1. **Write.** The model answers a page, or *cannot*. *Cannot* ends the writing with the reason; the call is paid.
-2. **Read.** Bardo parses the page and refuses what is not allowed (*Reading the page*). A refused page costs a correction: the reasons go back to the model with the page, with no frames, and no browser has seen it. An answer that does not read as the schema asks counts the same.
-3. **Take frames.** The filmer takes six, at 10%, 30%, 50%, 70%, 86% and 98% of the scene's length (the first never later than 0.5 s), and runs the free checks. This is not the clip yet.
-4. **Check the frames.** The model gets the subject, the narration's words with their times, the page, the six frames each with its time, and what the free checks found. It answers `right`, or what is wrong and a corrected page. It is asked first whether what is drawn is true (does the crank turn the piston, do the lines cross where they should), then whether everything is in its place, readable and on time. An answer of *right* beside a finding of the free checks is kept, and the finding is shown to the user.
+2. **Read.** Bardo parses the page and refuses what is not allowed (*Reading the page*). A refused page costs a correction: the reasons go back to the model with the page and with no frames. A page the browser cannot draw, or whose clip would take too long (*Limits of a page*), is refused the same way. An answer that does not read as the schema asks counts the same.
+3. **Take frames.** The filmer takes six, at 10%, 30%, 50%, 70%, 86% and 98% of the scene's length (the first never later than 0.5 s), each 1,024 pixels on its longest side, and runs the free checks. This is not the clip yet.
+4. **Check the frames.** The model gets the subject, the narration's words with their times, the page, the six frames each with its time, and what the free checks found. It answers `right`, or what is wrong and a corrected page with its `numbers`. It is asked first whether what is drawn is true (does the crank turn the piston, do the lines cross where they should), then whether everything is in its place, readable and on time. An answer of *right* beside a finding of the free checks is kept, and the finding is shown to the user.
 5. **Correct**, at most twice, back to step 2.
 6. **After the second correction** the frames are checked once more, for the verdict alone.
 7. **Film** the accepted page into its clip.
 
 **The first version of a scene is used as soon as it is made**, as a first picture and a composed clip are: the user asked for it, sees it there and can turn it back for free. Every later one waits for the user: *Use new* / *Keep current*.
 
-**Still wrong after two corrections**, or *cannot*: nothing more is paid. The scene goes back to the kind it was before (a proposed one becomes drawn, with the image prompt the planner wrote, and waits as any scene to draw). The last page, if Bardo's reading allows it, is filmed all the same and kept on the scene as an attempt (one it refuses leaves only the reasons): *This did not come out right*, with what is wrong in one sentence each, *Use it anyway*, *Ask for a change* and *Discard*. When the writing was a change to a scene that already had a clip, the scene stays custom, its clip stays in use, and the attempt is shown the same way.
+**Still wrong after two corrections**, or *cannot*: nothing more is paid. The scene goes back to the kind it was before (a proposed one becomes drawn, with the image prompt the planner wrote, and waits as any scene to draw). The last page and the six frames already taken are kept on the scene as an attempt: *This did not come out right*, with what is wrong in one sentence each, *Use it anyway*, *Ask for a change* and *Discard*. Its clip is made only on *Use it anyway*. A last page that was refused leaves only the reasons. When the writing was a change to a scene that already had a clip, the scene stays custom, its clip stays in use, and the attempt is shown the same way.
 
-**A change note** starts at step 1 with the current page, its six frames and the note in place of a blank start; two corrections at most again; the result waits for review. It shows its estimate first and keeps no conversation: the note is stored with the version it made. The scene chat (ADR-0049) is not offered here: it proposes ways of editing a picture or a clip with a model that draws, each with its own price, and here there is one way and one price.
+**A change note** starts at step 1 with the version the user asked it on (the one in use, the one waiting, or the attempt), its six frames and the note in place of a blank start; two corrections at most again; the result always waits for review, takes the place of a version already waiting, and on a scene that went back to another kind turns it custom only when used. It shows its estimate first and keeps no conversation: the note is stored with the version it made. The scene chat (ADR-0049) is not offered here: it proposes ways of editing a picture or a clip with a model that draws, each with its own price, and here there is one way and one price.
 
-*Write again* starts from the subject alone.
+*Write from scratch* starts from the subject alone.
 
 ### Paid once
 
 - Each call is written down before it is sent and is never sent again by itself (ADR-0030). An answer is saved before anything is done with it.
-- The **writing record** keeps the scene, the subject or note, the page as it stands, how many corrections are spent and which call is next. A job stopped anywhere takes up at that call: a page already paid for is never written again, and frames are taken again for free.
-- A lost answer ends that scene's writing with *The answer was lost and may have been charged*. *Go on* sends the next call from the last page, as a new paid call the user asked for.
-- A browser that fails costs nothing: the filmer tries again by itself (*The filmer*), and if it cannot, the writing waits at the same place with the reason.
+- The **writing record** keeps the scene, the subject or note, the page as it stands, how many corrections are spent and which call is next. A job stopped between calls takes up at the next one: a page already paid for is never written again, and frames are taken again for free.
+- A lost answer, and a job cancelled while a call is out (ADR-0034), leave the scene *Stopped* with *The answer was lost and may have been charged*. *Go on* sends that call again from the last page, or from the subject when the first call was the one lost.
+- *Go on* shows what is left of the estimate and goes through the cap and the budgets again. **The limit counts answered calls: four.** A lost one is recorded in Costs at its usual size (ADR-0030) and is not among them, so a user who goes on after a loss may pay above the highest figure, and *Go on* says so.
+- A browser that fails costs nothing: the filmer tries again by itself (*The filmer*), and if it cannot, the writing is *Stopped* with the reason.
 - One writing per scene at a time (`Work`, as the scene chat's); the scenes of a job one after the other. It is refused while the plan is stale (#262) or the scene is being drawn or animated.
 
 ### What it costs
@@ -151,9 +153,9 @@ First guesses, at Claude Opus 5.6's US$ 4 in and US$ 20 out per million tokens, 
 | **Usual** (the spike's rate: 0.85 corrections, 1.85 frame checks a scene) | | | **about 0.32** |
 | **At most** (three frame checks, two of them correcting) | | | **about 0.50** |
 
-A change note adds the six frames of the current clip to its first call, about US$ 0.04.
+A change note adds the six frames of the current clip to its first call, about US$ 0.04, so its highest figure is US$ 0.54.
 
-The panel shows both: *About US$ 0.32, at most US$ 0.50*. The whole-video estimate counts the usual figure for each scene *To write*; the spend cap and the budgets are held against the highest before a scene starts, so a scene once started is not left half made for lack of room. As for a plan, the sizes are padded guesses and not limits a provider enforces. A plan request (Claude's, ChatGPT's) is recorded at US$ 0 with its value, as always. Cost purpose: *Custom scenes*, for every call of a writing.
+The panel shows both: *About US$ 0.32, at most US$ 0.50*. The whole-video estimate counts the usual figure for each scene *To write*; the spend cap and the budgets are read against the highest before each scene starts. As everywhere, going over asks the user first, with that figure, and halts a run ahead; asking before the first call keeps a scene from being left half made. As for a plan, the sizes are padded guesses and not limits a provider enforces. A plan request (Claude's, ChatGPT's) is recorded at US$ 0 with its value, as always. Cost purpose: *Custom scenes*, for every call of a writing.
 
 ### Who writes
 
@@ -166,14 +168,20 @@ The panel shows both: *About US$ 0.32, at most US$ 0.50*. The whole-video estima
 
 ## Reading the page
 
-Bardo does not search the text for bad words; a page can be written around that. It parses the page with a real HTML parser and a real CSS parser and keeps only what it knows. **What the browser gets is written out again by Bardo from what it parsed**, never the model's own text, so the two cannot read it differently.
+Bardo does not search the text for bad words; a page can be written around that. It parses the page with a real HTML parser and a real CSS parser and keeps only what it knows. **What the browser gets is written out again by Bardo from what it parsed**, without comments and never as the model's own text, so the two cannot read it differently.
 
 - **Elements**: the document's own, `meta charset`, `style`, plain text and layout elements (`div`, `span`, `p`, headings, `b`, `i`, `strong`, `em`, `br`, lists, tables), and SVG's shapes, text, groups, gradients, clips, masks, patterns and markers. No links, media, frames, forms, embeds, `foreignObject`, SVG `use`, `image`, `a`, or SMIL.
 - **Attributes**: `class`, `id`, `style`, `lang` and the geometry and paint attributes of those SVG elements. No event handlers, no address of any kind.
 - **CSS**: `@keyframes` is the only at-rule. Properties and functions are allow-lists. `url()` takes `#id` of the page alone. No `@import`, `@font-face`, `@property`, `image-set`, `attr`, `element`, `env`, `:hover`, transitions, or scroll and view timelines. `content` is empty or refused.
-- **Words**: a `--wN` the narration does not have is refused, since its element would show from the start.
-- **Text**: every character has a glyph in its typeface; only the contract's families are named.
-- **Size**: 12,000 characters, 2,000 elements, 200 animations.
+- **What is the filmer's to set**: a page that declares `--wN`, `--end` or a colour's variable, uses `!important` or `animation-play-state`, or changes `display` inside `@keyframes` is refused. Each would put its motion out of the filmer's hands: a word's time replaced, an animation running on, one born after the clock was taken.
+- **Selectors**: elements, classes, ids, `*`, descendants, children and siblings, `:root`, `:nth-child` and its like. No other pseudo-class, and of the pseudo-elements `::before` and `::after`.
+- **Words**: when a page first comes in, a `--wN` the narration does not have is refused, since its element would show from the start. From then on `--wN` is a **slot** of the page, kept with a map from each slot to a word of the scene (its index and folded text). Later readings hold the page to its map, not to the count of words.
+- **Text**: every character is one that all the contract's typefaces have; only the contract's families are named.
+- **Size**: 12,000 characters, 2,000 elements.
+
+### Limits of a page
+
+What cannot be read is measured in the browser, on the six frames: more than 200 animations, or a clip that at the pace of those frames would take more than ten times its own length, and the page cannot be drawn. A clip that passes twice that while it films is stopped with the same reason: inside a writing that costs a correction, or ends it as *did not come out right* when none is left; when a clip already made is being filmed again, the scene keeps the one it has and says that it cannot be filmed again. `backdrop-filter` is refused outright, and `filter` and `mix-blend-mode` are counted within that pace. The browser runs under a memory limit where the Job Object can set one without unsafe code; #740 finds out, and writes here what holds if it cannot.
 
 An unknown name refuses the page with that name; nothing is silently dropped, because a page with a hole in it is worse than one refused. #740 fixes the lists so that the spike's twenty final pages pass, but for the counter in the password scene, and each hostile page of the spike does not.
 
@@ -181,7 +189,7 @@ A page is read again every time before it is filmed: one from a package, a backu
 
 ## The free checks
 
-Run on the settled page, in the browser, by Bardo's own code through the protocol (the page's scripts stay off): text outside the room; text over text; text under 34 px as seen; an animation that ends after the last 0.3 s; endless motion on an element with text; nothing drawn by 0.5 s; text drawn by a typeface that is not Bardo's. With them goes one from *Numbers on screen*: a number with no origin. They are findings for the frame check, not refusals, and those left at the end are listed on the scene.
+Run in the browser, on the settled page unless said otherwise, by Bardo's own code through the protocol (the page's scripts stay off): text outside the room; text over text; text under 34 px as seen; an animation that ends after the last 0.3 s; endless motion on an element with text; nothing drawn by 0.5 s (read from the pixels of the first frame); text drawn by a typeface that is not Bardo's. With them goes one from *Numbers on screen*: a number with no origin. They are findings for the frame check, not refusals, and those left at the end are listed on the scene.
 
 When a page is filmed again (new timings, new colours) they run again and nothing is paid: a new finding shows as *Check this scene: …* with *Ask for a change*.
 
@@ -200,7 +208,8 @@ A page states things about the world as a composition does, and Bardo can read i
 
 - **Found** in their usual places: Edge, Chrome, Brave, Helium. *Automatic* uses the first in that order that passes, so Edge on most computers. Any other browser built on Chromium can be given by its path. Opera is left out by name, by path too, until a later version is measured: it loses an animated outline now and then, so a test page can pass and a scene fail.
 - **Offered only after it films the test page.** The page has text in Bardo's typefaces, a path that changes shape and an animation on a word, and Bardo compares pixels at three times, with a tolerance. The first page a browser opens may be given up once and opened again (Helium).
-- **What failed is said by step**: *did not start* (its sandbox cannot start is this one too; Bardo never turns the sandbox off to get through); *did not open its control port* (some workplaces switch remote debugging off by policy, which Bardo cannot change); *opened no page that answers*; *drew the page wrong*; *took too long*.
+- **What failed is said by step**: *did not start* (its sandbox cannot start is this one too; Bardo never turns the sandbox off to get through); *did not open its control port* (some workplaces switch remote debugging off by policy, which Bardo cannot change); *opened no page that answers*; *drew the page wrong*; *could not be kept off the network*; *took too long*.
+- **The network guard is tried, not assumed.** A browser ignores a flag it does not know without a word, and a computer's policy can overrule a proxy. So the test also opens a handful of the spike's hostile pages with only the first guard on, against a listener of Bardo's on the loopback address. One knock and the browser is not offered.
 - **Tested again** when its version is not the one that passed, before the next filming, by itself and for free. A clip already made is never outdated by a browser's update.
 - **When the chosen one fails**, the job stops with the step and a link to Settings. *Automatic* tries the next one found; a browser the user picked is never swapped for another.
 - **When none passes**, *Custom* stays in the list of kinds, disabled, with the reason and what to do (update Edge, or install Chrome); the planner is told nothing of custom scenes; nothing else in Bardo changes. Scenes already made keep playing.
@@ -211,36 +220,34 @@ A page states things about the world as a composition does, and Bardo can read i
 All four, always, on top of the reading above. Each is there because another alone let something out in the spike, or may after an update:
 
 1. **No network in the browser**: names resolve to nothing and the proxy does not exist, the loopback address included. The one that held alone.
-2. **Every request intercepted** and refused, but for the page itself, served from an address of Bardo's own making.
+2. **Every request intercepted** and refused, but for the page itself, served from an address of Bardo's own making, and Bardo's fonts, which are data inside it.
 3. **A content policy** that allows inline styles and Bardo's fonts as data, and nothing else.
 4. **The page's scripts off.**
 
-And around them: the browser's sandbox on; an empty profile made for the run and removed after, never the user's; no window and no sound; a browser already open left alone; the page never written to disk nor opened as a file. The control port is one of the loopback address, picked at random, open while a job films: another program of the same user could reach it and would find an empty browser with no network.
-
-If a browser refuses a flag a guard needs, that is a failed test, not a warning.
+And around them: the browser's sandbox on; an empty profile made for the run and removed after, never the user's; no window and no sound; a browser already open left alone; the page never written to disk nor opened as a file. The control port is one of the loopback address, picked at random, open while a job films: any program on this computer could reach it meanwhile, another account's included. It would find no profile, no accounts and no network, but a browser it drives can open files the user can read. That is the price of the port. #740 first tries the protocol over pipes, which opens no port, and takes it if it needs no unsafe code; if not, the port is closed with each job and the risk stays written here.
 
 ### The clock and the frames
 
 - Animations start paused, by a style of the filmer's. Once the fonts are in, each one's time is set for each frame, and the frame is taken. Frames are taken in the order they play, dealt among up to four tabs of one browser, each in a window of its own.
 - 30 frames a second, in the frame's size (1080 × 1920, 1920 × 1080), for the scene's length, as JPEG at quality 95, piped to the sidecar and encoded as a composed clip is (OpenH264, 8 Mb/s, BT.709). The page's text never reaches an ffmpeg argument.
-- **Every call has a deadline.** A picture that does not come in 5 s is asked for once more; then the clip starts again in a new browser, once; then the job fails with the reason. A page too heavy to draw ends the same way.
-- **Nothing is left behind.** The browser and all it started end with the job, a cancel, a failure or Bardo itself (the Job Object that plan runs use on Windows), and the profile goes with them.
+- **Every call has a deadline.** A picture that does not come in 5 s is asked for once more; then the clip starts again in a new browser, once; then the maker says which of its two failures it was (*Writing it*).
+- **Nothing is left behind.** The browser and all it started end with the job, a cancel, a failure or Bardo itself (the Job Object that plan runs use on Windows, joined before the browser can start a child, or checked for strays after). The profile is removed when the job ends; one left by Bardo being killed is removed at the next start.
 - About as long as the clip plays: 5 to 7 s for five seconds on a four-processor runner. No graphics card.
 - Frames are the same to the eye between browsers and systems, not to the byte. Tests compare with a tolerance.
 
 ### When a clip is filmed again
 
-The **fingerprint** is of the page as stored, the five colours of the video's graphics, the frame's size, the times in milliseconds of the words the page waits for, and the scene's length. When what the scene wants differs, it reads *To film*, and filming starts by itself wherever composing would: free, in the background, never while a job of the scenes runs, and never by only opening a stage.
+The **fingerprint** is of the page as stored, the five colours of the video's graphics, the frame the page was laid out for (kept with it, never the video's present one), its map of slots, the times in milliseconds of those words, and the scene's length. When what the scene wants differs, it reads *To film*, and filming starts by itself wherever composing would: free, in the background, never while a job of the scenes runs, and never by only opening a stage.
 
 - **A new narration of the same text** moves the word times: filmed again.
 - **The channel's colours change**: filmed again, and the graphics form counts these scenes with the composed ones. A video pinned to its graphics is not touched.
 - **The channel's typefaces, corners or line weight change**: not filmed again. The page was laid out for the faces it names; the scene says *In the typefaces it was written with*, and *Ask for a change* is there.
-- **The words themselves change** (a scene's edges moved, a version): *Words changed*. Bardo never moves an entrance to another word by itself. *Film it with the new words* takes the words now at those places, the last one for a place past the end, and the page keeps them.
-- **The video's shape changes**: a page is laid out in pixels, so it cannot follow. Its clip plays whole with bars, holds nothing, and the scene says so; *Write again* makes one in the new shape.
+- **The words themselves change** (a scene's edges moved, a version): *Words changed*. Bardo never moves an entrance to another word by itself. *Film it with the new words* points each slot of the map at the word now in its place, the last word for a place past the end. The page's text does not change. A request that carries the page later carries its map.
+- **The video's shape changes**: a page is laid out in pixels, so it cannot follow. The fingerprint does not move: its clip plays whole with bars, holds nothing, and the scene says so; *Write from scratch* makes one in the new shape.
 
 ## What is kept
 
-With the scene: the subject; the page, its format (1), its contract's version, the frame it was laid out for, the typefaces it names and the words it waits for (index and folded text, as a cue); `numbers`; who wrote it, how many corrections, the findings left, the change note it came from; the filmed clip with its fingerprint and the browser's name and version. The same again for a version waiting for review or an attempt. No history beyond those: a page replaced is gone, with its clip.
+With the scene: the subject; the page, its format (1), its contract's version, the frame it was laid out for, the typefaces it names and its map of slots; `numbers`; who wrote it, how many corrections, the findings left, the change note it came from; the filmed clip with its fingerprint and the browser's name and version. The same again for a version waiting for review; an attempt keeps its six frames in place of a clip. No history beyond those: a page replaced is gone, with its clip.
 
 The page is kept as the model wrote it. A page of a newer format or contract is kept untouched as *Made by a newer Bardo*. A change to the contract touches no page already written.
 
@@ -248,13 +255,13 @@ The page is kept as the model wrote it. A page of a newer format or contract is 
 
 | With | Page and subject | Filmed clip |
 | --- | --- | --- |
-| A version in another language (ADR-0023) | copied; entries remapped; each word moves to the proportional one, as a cue does; the scene reads *Text in the source language* and *Words changed*, and *Ask for a change* is filled in with a note that asks for its texts in the new language | filmed again once the user settles the words |
+| A version in another language (ADR-0023) | copied; entries remapped; each slot of the map moves to the proportional word, as a cue does; the scene reads *Text in the source language* and *Words changed*, and *Ask for a change* is filled in with a note that asks for its texts in the new language | filmed again once the user settles the words |
 | A project package (ADR-0048) | yes, entries under their new ids; read as hostile before it is ever filmed | yes: it plays on a computer with no browser that passes |
 | A backup | yes | yes |
 | A move (ADR-0047) | yes | yes |
 | The settings file | *Propose custom scenes* with the channel; *Scene writing* with the other choices of who does the work | |
 
-A writing under way travels with a backup only, and comes back stopped. Deleting a scene, a plan or a video deletes its pages, attempts and clips. Planning again replaces the plan's custom scenes: the confirmation says how many were paid for.
+A writing under way travels with a backup only, and comes back *Stopped*. Deleting a scene, a plan or a video deletes its pages, attempts and clips. Planning again replaces the plan's custom scenes: the confirmation says how many were paid for.
 
 ## In a run ahead
 
@@ -262,7 +269,8 @@ A writing under way travels with a backup only, and comes back stopped. Deleting
 
 - A scene it wrote is **unseen**, with its findings and its flags beside it in the unseen list, until the user looks, edits or replaces it. This is what matters most here: the judge of the page was its writer.
 - A scene that did not come out right goes back to drawn, by the rule above, and the next step draws it. Its attempt is listed.
-- A browser that fails, or a lost answer, halts it as *Job failed*.
+- *To film* is waited for, since filming starts by itself; if it was stopped or failed, the run ahead starts it again once, for free. *Words changed*, which every version in another language arrives in, halts as *Yours to do*.
+- A writing that is *Stopped*, a lost answer included, halts it as *Job failed*; *Continue* does not press *Go on* for the user.
 - It never writes a change note, never uses an attempt and never writes a scene again.
 
 ## Shared with 3D scenes
@@ -271,16 +279,18 @@ A writing under way travels with a backup only, and comes back stopped. Deleting
 
 | Piece | One design | What each maker sets |
 | --- | --- | --- |
-| **The writing** | write, read, take frames, check them, at most two corrections, a last verdict; the first version used, later ones reviewed; *cannot*; back to the former kind when it does not come out right, the attempt kept | its contract; what *read* means (a page is parsed; a script cannot be, so it is only measured) |
-| **The frame check** | one request and one answer: subject, words with times, scene code, frames with their times, findings of the free checks; *right*, or what is wrong and a corrected code | how many frames and how large (six for a page, three small ones in the Blender spike); its own first question |
+| **The writing** | write, read, take frames, check them, at most two corrections, a last verdict; the first version used, later ones reviewed; *cannot*; back to the former kind when it does not come out right, the attempt kept as its code and frames, its clip made only if the user uses it; the two failures of a maker; *Stopped* and *Go on* | whether the clip of an accepted code is made at once (a page's is) or waits for the user (one that takes minutes or hours); its contract; what *read* means (a page is parsed; a script cannot be, so it is only measured) |
+| **The frame check** | one request and one answer: subject, words with times, scene code, frames with their times, findings of the free checks; *right*, or what is wrong and a corrected code with whatever its maker asks beside it | how many frames and how large (six of 1,024 pixels for a page, three small ones in the Blender spike); its own first question |
 | **The writing record** | the call written down before it is sent, the state after each answer, taken up where it stopped | nothing |
 | **The stored scene code** | the code, its format and contract, who wrote it, corrections, findings, the note; kept by a newer format untouched; travels as above | what else it needs (Blender's version, assets with their basis, samples) |
-| **The fingerprint** | code, colours, frame, word times, length | what else changes its picture. A clip that takes minutes to draw waits for the user instead of starting by itself |
+| **The fingerprint** | code, colours, the frame it was made for, word times, length | what else changes its picture. A clip that takes minutes to draw waits for the user instead of starting by itself |
 | **The change note** | the note, the current code and its frames; the estimate first; the result reviewed; no conversation | nothing |
 | **Scene writing** | one choice for both, and the cost figures shown the same way | its own sizes and its own purpose in Costs |
 | **Keep this clip** | when the maker is not on this computer | nothing |
 
 **Not shared: the wall.** A browser brings a sandbox of its own, and the guards above close what it leaves open. Blender has none, so #733 needs one from the operating system. Scenes Bardo's own scripts draw from typed data (relief maps, turntables) have no scene code, no frame check and no change note.
+
+An error a script raises when it runs is *the code cannot be drawn*, and its text goes to the model, as data, as the reason.
 
 The state machine, the record and the port of a maker land with #741, written for one maker and holding no word about pages; #736 adds the second.
 
@@ -288,13 +298,13 @@ The state machine, the record and the port of a maker land with #741, written fo
 
 | Step | Paid | Model | Cost purpose | Limit |
 | --- | --- | --- | --- | --- |
-| Writing, checking, correcting | yes | *Scene writing* | *Custom scenes* | at most four calls a writing: one page and three frame checks, fewer checks when a page was refused before its frames |
+| Writing, checking, correcting | yes | *Scene writing* | *Custom scenes* | at most four answered calls a writing: one page and three frame checks, fewer checks when a page was refused before its frames |
 | Filming a clip | no | none | none | one browser at a time, four tabs |
 | Testing a browser | no | none | none | 60 s for its first start, 20 s after |
 | Free checks, numbers | no | none | none | |
 | Proposals in the plan | inside the plan | the planner | as the plan | 120 more tokens a scene at most, about 20 usually |
 
-A correction spent on a page refused before its frames were taken replaces a frame check that corrects, so no path makes more than four calls.
+A correction spent on a page refused before its frames were taken replaces a frame check that corrects, so no path has more than four answered calls.
 
 ## Privacy
 
@@ -302,8 +312,8 @@ The text provider already receives narration, scene prompts and confirmed entrie
 
 ## Testing
 
-- **Domain**: the writing as a state machine over a fake maker (right at once; one, two corrections; still wrong; *cannot*; refused before the frames, once and twice; stopped before and after every call; a lost answer), at most four calls on every path; the former kind given back; the fingerprint's inputs; words that hold, moved and past the end; number tokens and origins per language; the flags; the estimate, usual and highest.
-- **Media**: the reading of a page (the spike's twenty pass but for the counter, every hostile one refused, a page written back and read again is the same); the guards one by one, with a listener for each way out in the spike's list, on Windows CI with Edge; a page that never finishes drawing leaves no process and no profile; each step of the browser's test failing, against a stand-in; six stored pages filmed and compared with stored frames within a tolerance.
+- **Domain**: the writing as a state machine over a fake maker (right at once; one, two corrections; still wrong; *cannot*; refused before the frames, once and twice; code that cannot be drawn and a maker that cannot run; stopped before and after every call; a lost answer, the first call's included, and *Go on*), at most four answered calls on every path; the former kind given back; the fingerprint's inputs; words that hold, moved and past the end; number tokens and origins per language; the flags; the estimate, usual and highest.
+- **Media**: the reading of a page (the spike's twenty pass but for the counter, every hostile one refused, a page written back and read again is the same; each way a page could take the clock or a word's time from the filmer refused); the guards one by one, with a listener for each way out in the spike's list, on Windows CI with Edge; a page that never finishes drawing leaves no process and no profile; a page over the pace refused; each step of the browser's test failing, against a stand-in, the network one with a browser started without its guard; six stored pages filmed and compared with stored frames within a tolerance.
 - **App**: the kind turned on and back; every caller of `is_undrawn`; estimates that count it; cap and budget before a scene starts; *Keep this clip*; the plan's request byte for byte unchanged with the setting off, with no browser and in an ad.
 - **Text model**: recorded fixtures for each answer (page, *cannot*, right, corrected, malformed) and each provider.
 - **Checks that come with a slice** (`docs/spec/ai-qa.md`): `e2e/qa/slices/custom-scenes.toml`, lines `Q740`, `Q741`, `Q742`.
@@ -325,12 +335,13 @@ The text provider already receives narration, scene prompts and confirmed entrie
 - With *Propose custom scenes* off, with no browser that passes, and in every ad, the plan's request is byte for byte as without this feature.
 - No frame or text of a custom scene reaches an image or video model.
 - No page reaches a browser before Bardo read it and wrote it out again, and none of the spike's ways out gets out on Windows with Edge.
-- No path makes more than four paid calls or a third correction, and none sends a call twice; a job stopped at any point goes on from the last paid answer.
-- The panel shows the usual and the highest cost before the user pays, and a scene does not start when the highest does not fit the cap or a budget.
+- No path has more than four answered calls or a third correction, and Bardo never sends a call again by itself; a job stopped at any point goes on from the last paid answer.
+- A page that cannot be drawn costs a correction and never leaves a scene with no way on.
+- The panel shows the usual and the highest cost before the user pays, and asks again when the highest does not fit the cap or a budget.
 - A scene that did not come out right costs nothing more by itself and never enters the cut by itself.
 - New timings of the same words, and new colours, film the clip again for free; nothing films again because a browser updated.
 - With no browser that passes, the kind says why and what to do, clips already made play, and nothing holds the render that the user cannot clear.
-- When a job ends in any way, no browser process and no profile of it is left.
+- When a job ends in any way, no browser process and no profile of it is left; after Bardo is killed, the next start removes the profile.
 - Guide pages and tours in the same PR as each screen change; every interface style, all ten themes and the narrow shell (640 × 600); pt-BR and en-US; new terms in `docs/CONTEXT.md`; both changelogs.
 
 ## Slices
