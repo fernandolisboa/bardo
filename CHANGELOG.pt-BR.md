@@ -110,6 +110,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   desligados no formulário do narrador. O **Multilingual v2** continua
   sendo o padrão. Palavras entre colchetes são lidas, nunca interpretadas,
   e as legendas mostram o roteiro como você escreveu.
+- **Seedance 2.6 e 2.6 Flash para os clipes das cenas** (#730): os dois em
+  720p e 1080p, para clipes de 4 a 30 segundos, direto do BytePlus
+  ModelArk e no plano da Higgsfield. Eles recebem as referências da cena
+  e, no plano, também o guia de movimento dela. O **2.6 Flash** faz 1080p
+  por cerca de um terço do que o Seedance 2.5 custa no ModelArk, e 720p
+  por dois terços do 2.5 Flash. Nenhum dos dois faz rascunhos: o Seedance
+  2.5 continua para isso, e todo modelo que você já escolheu fica como
+  está. A API da Higgsfield ainda não os oferece.
 
 ## 0.9.0
 

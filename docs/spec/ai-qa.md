@@ -131,6 +131,7 @@ What is open today and what each will bring:
 | Product cutout | #300 | Journeys on Products; M07 stays the person's judgment on their own photos |
 | Models per video | #607 | One journey per kind of model, chosen for a video and for its channel; no new call |
 | Current models | #729 | `models.toml`: old choices read as the new models, and the first calls of each new model in the capture run |
+| Seedance 2.6 | #730 | `models.toml`: both models offered, asked for and priced on recordings on BytePlus and the Higgsfield plan; the real clips are the person's (M12, M15), as both accounts are |
 | Narration on Eleven v4 | #732 | `models.toml`: the choice, what each preset still does, a narration closed half-way; two parts and a clone in the capture run |
 | Pacing and variety | #475, #476 | Journeys in the editor; the golden video judges both |
 | Depth motion | #480 | A journey on the processor; its speed on the graphics card joins the hardware kit (M03) |
@@ -238,7 +239,7 @@ Estimated cost of one capture run, from `crates/app/data/rates.toml` (each provi
 | Kling (direct) | One clip and one motion control take at 720p | About US$ 0.60 (trial package) |
 | TypeSafe (JEV) | Theme ranking, cut suggestions | Under US$ 0.10 |
 | YouTube Data and Analytics, media banks, GitHub releases | Search, stats, bank search and downloads, release feed | Free |
-| BytePlus ModelArk | One 4-second take | About US$ 4, but needs a US$ 30 credit top-up; **left out** unless credit is already there (its fixtures stay written) |
+| BytePlus ModelArk | One 4-second take and one 4-second clip on Seedance 2.6 Flash 720p (US$ 0.41) | About US$ 4.50, but needs a US$ 30 credit top-up; **left out** unless credit is already there (its fixtures stay written) |
 | Live-judgment extras | The calls the *live-judgment* checks make on top: a full 10-minute plan and narration, 5 minutes of music, a few more clips to judge cast and look variety | US$ 5–10 |
 | The golden video | A 45-second Short end to end, plus its pt-BR narration | US$ 5–8 |
 | **The calls the audit counted** | | **About US$ 20–33** |

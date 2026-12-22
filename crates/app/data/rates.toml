@@ -290,6 +290,23 @@ video_seconds = "0.08"
 [higgsfield-plan."seedance_2_0_mini/720p"]
 video_seconds = "0.049"
 
+# Seedance 2.6 and 2.6 Flash (#730), from the server's estimate on
+# 2026-12-22 (10 seconds, 9:16, no sound): 70 and 160 credits at 720p and
+# 1080p, Flash 15 and 30. These are launch prices: Higgsfield's own guide
+# lists 80, 180, 30 and 60 "excluding promotional discounts", with no end
+# date for the discount, so read them again when it ends.
+[higgsfield-plan."seedance_2_6/720p"]
+video_seconds = "0.343"
+
+[higgsfield-plan."seedance_2_6/1080p"]
+video_seconds = "0.784"
+
+[higgsfield-plan."seedance_2_6_flash/720p"]
+video_seconds = "0.0735"
+
+[higgsfield-plan."seedance_2_6_flash/1080p"]
+video_seconds = "0.147"
+
 [higgsfield-plan."happy_wan/1080p"]
 video_seconds = "0.196"
 
@@ -333,6 +350,24 @@ output_tokens = "7.00"
 # own billing examples. ModelArk quotes nothing before a clip, so these
 # prices are what gets recorded. A Seedance 2.5 draft is billed as a 480p
 # clip, its final as a 1080p one.
+#
+# The 2.6 series (#730, checked on 2026-12-22): US$ 11.70 per million at
+# 720p and 12.80 at 1080p for Seedance 2.6, US$ 4.70 and 4.20 for 2.6
+# Flash. Flash is sold at 20% off until January 2027 (the 14th for
+# individual accounts, the 31st for enterprises); these are its list
+# prices.
+[byteplus."seedance-2-6-flash/720p"]
+video_seconds = "0.1015"
+
+[byteplus."seedance-2-6-flash/1080p"]
+video_seconds = "0.2041"
+
+[byteplus."seedance-2-6/720p"]
+video_seconds = "0.2527"
+
+[byteplus."seedance-2-6/1080p"]
+video_seconds = "0.6221"
+
 [byteplus."seedance-2-5-flash/720p"]
 video_seconds = "0.1512"
 

@@ -9,7 +9,9 @@ All are written from the documented shapes (docs.byteplus.com, read on
 2026-12-18: create, retrieve and list video generation tasks, Seedance 2.5
 draft mode, ModelArk error codes), because recording them needs a funded
 ModelArk account. Re-record them when clips misbehave with a real key
-(the real-key check on the regression pass):
+(the real-key check on the regression pass). The create page and the 2.6 and
+2.5 series tutorial, read on 2026-12-22 (#730), give Seedance 2.6 and 2.6
+Flash the same request and answers, so they reuse these files:
 
 - `submit-submitted.http`, `submit-final.http` (a draft's final),
   `status-queued.http`, `status-succeeded.http` (a 720p clip with its
