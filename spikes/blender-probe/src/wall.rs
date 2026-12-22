@@ -1,6 +1,7 @@
 //! Starting Blender with or without the sandbox: bubblewrap on Linux, an
 //! AppContainer on Windows (`wall.py`). Both give what the program
-//! printed.
+//! printed; `closed` also, apart from it, what `wall.py` says of the run
+//! (nothing on Linux), so that a script cannot say it in its place.
 
 use std::path::Path;
 use std::process::Command;
@@ -32,7 +33,7 @@ const OPEN: [&str; 2] = ["out", "tmp"];
 ///
 /// `apart` is for Windows: here the display is not in the sandbox at all.
 #[cfg(not(windows))]
-pub fn closed(exe: &Path, words: &[String], room: &Path, _apart: bool) -> Result<String> {
+pub fn closed(exe: &Path, words: &[String], room: &Path, _apart: bool) -> Result<(String, String)> {
     let home = exe.parent().context("Blender's folder")?;
     let mut command = Command::new("timeout");
     command.arg(LIMIT.as_secs().to_string()).arg("bwrap");
@@ -87,13 +88,13 @@ pub fn closed(exe: &Path, words: &[String], room: &Path, _apart: bool) -> Result
     let output = command.output().context("starting bubblewrap")?;
     let mut log = String::from_utf8_lossy(&output.stdout).into_owned();
     log.push_str(&String::from_utf8_lossy(&output.stderr));
-    Ok(log)
+    Ok((log, String::new()))
 }
 
 /// Through `wall.py`, run by the Python that comes with Blender. Blender's log
 /// is kept to its first megabyte; the clock ends `wall.py`, and Blender with it.
 #[cfg(windows)]
-pub fn closed(exe: &Path, words: &[String], room: &Path, apart: bool) -> Result<String> {
+pub fn closed(exe: &Path, words: &[String], room: &Path, apart: bool) -> Result<(String, String)> {
     use std::io::Read;
     use std::process::Stdio;
     use std::time::{Duration, Instant};
@@ -130,11 +131,10 @@ pub fn closed(exe: &Path, words: &[String], room: &Path, apart: bool) -> Result<
         std::thread::sleep(Duration::from_millis(20));
     }
     let bytes = reader.join().ok().context("reading the log")??;
-    let mut log = String::from_utf8_lossy(&bytes).into_owned();
+    let log = String::from_utf8_lossy(&bytes).into_owned();
     let mut answer = String::new();
     said.read_to_string(&mut answer)?;
-    log.push_str(&format!("\nwall.py: {}\n", answer.trim()));
-    Ok(log)
+    Ok((log, answer.trim().to_owned()))
 }
 
 /// The Python that comes with Blender, in the folder named by its version.

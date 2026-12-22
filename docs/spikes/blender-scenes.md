@@ -10,7 +10,7 @@ Can a Blender the user installed, run with no window on a script the text model 
 | --- | --- |
 | Verdict | **Build it, in four slices**, relief maps and imported models first (typed data, no code from a model), scripts written by the model last. See *Recommendation* |
 | Usable rate | **3 of 10 on the first try, 8 of 10 by the second, 9 of 10 by the third, 1 never.** No script failed to run: every fault was one only a picture shows. Judged by the session that wrote the scripts, so read it as the best case |
-| Time per clip (5 s, 150 frames, 1920 × 1080, Cycles, 32 samples) | **1.4 to 9.4 hours without a graphics card**, on a 4-core runner. **About 2 to 7 minutes on the reference machine's graphics card: an estimate** from public benchmark scores, to be confirmed by the *Check on a graphics card* |
+| Time per clip (5 s, 150 frames, 1920 × 1080, Cycles, 32 samples) | **1.4 to 9.4 hours without a graphics card**, on a 4-core runner. **4.4 to 7.8 minutes on the reference machine's graphics card**, an RTX 3080 Ti (*Check on a graphics card*) |
 | Limits on a script | **An operating system sandbox works**, on Windows (an AppContainer with no capabilities) and Linux (bubblewrap): no network, no file outside the scene's folder, no environment, and Blender still draws. Blender's own switches stop none of it. *Corrected the same day:* on Windows that sandbox alone let a script photograph the screen; see *Second look at the wall* |
 | Asset formats | **GLB** and **USDZ** come in whole. FBX lost two of six pictures, OBJ all of them; STL and PLY carry the shape alone |
 | Blender versions | The same ten scripts ran on **4.2, 4.5, 5.2 and 5.3** and drew the same picture. Support 4.5 and 5.2 (both long-term releases) and newer |
@@ -82,7 +82,7 @@ Frames 1 and 75 of every final script at 1920 × 1080, 32 samples with the noise
 
 Launching Blender and building the scene takes 1 to 10 s; the rest is drawing. The ten clips delivered with the spike were drawn whole at 960 × 540 with 24 samples, in 17 to 103 minutes each (run [51074250863](https://github.com/fernandolisboa/bardo/actions/runs/51074250863)).
 
-**On a graphics card this is an estimate, not a measure.** [Blender Open Data](https://opendata.blender.org/) has a median score of 4,923 for the RTX 3080 Ti (OptiX, Blender 5.2) and 1,182 for a 64-core EPYC 7763, which puts a 4-thread runner near 37: the card is about 130 times as fast. Applied to the table, and with half a second to a second a frame for moving the scene to the card and writing the picture, a clip takes **about 2 to 7 minutes**. The runners' processors are newer than the one scored, so the true figure may be somewhat higher.
+**On a graphics card this was an estimate**, since measured at 4.4 to 7.8 minutes (*Check on a graphics card*). [Blender Open Data](https://opendata.blender.org/) has a median score of 4,923 for the RTX 3080 Ti (OptiX, Blender 5.2) and 1,182 for a 64-core EPYC 7763, which puts a 4-thread runner near 37: the card is about 130 times as fast. Applied to the table, and with half a second to a second a frame for moving the scene to the card and writing the picture, a clip takes **about 2 to 7 minutes**. The runners' processors are newer than the one scored, so the true figure may be somewhat higher.
 
 ### Renderers
 
@@ -90,7 +90,7 @@ Cycles traces light and runs on any processor or card. EEVEE and Workbench draw 
 
 ![EEVEE above, Cycles below](blender-scenes/eevee.jpg)
 
-The same script serves both. Outdoors and on maps the two agree; indoors EEVEE is darker and noisy, because light does not bounce there without settings the runner does not make. So **Cycles is the renderer to build on**, and EEVEE an option for relief maps once timed on a real card.
+The same script serves both. Outdoors and on maps the two agree; indoors EEVEE is darker and noisy, because light does not bounce there without settings the runner does not make. So **Cycles is the renderer to build on**, and EEVEE is left out: on a real card it crashed in the wall.
 
 ## The wall
 
@@ -113,7 +113,7 @@ A script is a program. Blender's own switches do not hold one: with `--offline-m
 - **Windows:** an AppContainer with no capability. It can read Windows and the programs installed for everyone (Program Files is readable to every AppContainer already; a Blender unpacked from a zip has to be opened to it), and write only the run's folder. It needs no administrator when Blender is under Program Files. How it is made now: *Second look at the wall*.
 - **What the script leaves is hostile too.** The first version of the wall let a script write the whole run folder. It could then have planted a link where Bardo later writes the clip or the log, outside the wall, and so have overwritten any file of the user's. The adversarial review found it; now only `out` and `tmp` are open, results are written where a script cannot, and what is in `out` is read back only if it is a plain file.
 - **The rest of the runner's rules** are not security: setting the size and length after the script stops mistakes, not attacks.
-- **Not settled here:** whether Blender reaches the graphics card (OptiX) from inside an AppContainer. The *Check on a graphics card* decides. The way out first proposed here, to draw the saved scene outside, does not hold (*Second look at the wall*).
+- **Not settled here:** whether Blender reaches the graphics card (OptiX) from inside an AppContainer. The *Check on a graphics card* later showed that it does. The way out first proposed here, to draw the saved scene outside, does not hold (*Second look at the wall*).
 - **Time and memory:** a stuck script is ended by the clock, and its children with it.
 
 ## Assets
@@ -212,7 +212,7 @@ Made on 2026-12-22 for the spec (#733), with more tries in `hostile/all.py`, eac
 
 What changed in the probe:
 
-- **The wall is `wall.py`**, run outside it by the Python Blender brings: a new container of the least privileged kind (`registryRead` its only capability), born in a job, with no right to start a program, no console (Windows would start one more program for it) and a desktop of its own in another window station. Windows gives a session one such station, which Chromium browsers use too, so it is left open to containers: with it closed to all but the first, a second Blender does not start (`0xC0000142`). Two at once, and Edge opened before or after one, all ran in run [51159545975](https://github.com/fernandolisboa/bardo/actions/runs/51159545975). No crate gives these together. `rappct`, used first, starts the process and only then puts it in its job, limits no children, and had one container for all runs.
+- **The wall is `wall.py`**, run outside it by the Python Blender brings: a new container of the least privileged kind (`registryRead` its only capability), born in a job, with no right to start a program, no console (Windows would start one more program for it) and a desktop of its own in another window station. Windows gives a session one such station, which Chromium browsers use too, so it is left open to containers: with it closed to all but the first, a second Blender does not start (`0xC0000142`). Two at once, and Edge opened before or after one, all ran in run [51159545975](https://github.com/fernandolisboa/bardo/actions/runs/51159545975), and again with the fewer rights containers have now in run [51178179556](https://github.com/fernandolisboa/bardo/actions/runs/51178179556). No crate gives these together. `rappct`, used first, starts the process and only then puts it in its job, limits no children, and had one container for all runs.
 - **The runner looks where it is** before a script runs: which window station, and whether the user's, their desktop or the one in front opens. A script started on the user's desktop by mistake is stopped (`attack --mistaken`).
 - **Two runs.** The script builds and saves the scene (`step=build`); a second Blender, in a new container, in a folder of its own, opens it with scripts off, refuses OSL, moves what was built, with the cuts between cameras, into a clean scene and draws (`step=draw`). The final script of all ten scenes gives the same picture to the bit as one run did (frame 75 at 240 × 136, compared on Linux). `--seen` starts the second on the user's desktop, for a card that is not reached from elsewhere.
 - **No process starts another.** Windows lets some of its own programs through its firewall by their path, so one started from a container with no network has one ([Project Zero, 2021](https://projectzero.google/2021/08/understanding-network-access-windows-app.html); Microsoft does not mean to change it).
@@ -227,11 +227,27 @@ The whole of it, and the kit's `check.cmd` on the processor, ran on Windows in r
 
 Whether the card is reached from inside the wall, and the minutes of a clip. The workflow leaves a kit (`blender-probe-windows-kit`, kept for 90 days) and tries its `check.cmd` on the processor.
 
-1. Install [Blender 5.2 LTS](https://www.blender.org/download/lts/) with its installer (`.msi`, not the Store).
+1. Install Blender [5.2 LTS](https://www.blender.org/download/lts/) or [newer](https://www.blender.org/download/) with its installer (`.msi`, or WinGet's `BlenderFoundation.Blender`; not the Store or Scoop).
 2. From the newest green run of the [Blender spike workflow](https://github.com/fernandolisboa/bardo/actions/workflows/blender-spike.yml) download **blender-probe-windows-kit** and extract it.
 3. Double-click `check.cmd` (**More info › Run anyway** if Windows asks) and leave the computer alone until it says *Finished*. Attach `blender-check.txt`, from the Desktop, to #735.
 
 It runs the hostile script in the wall, then draws five frames of four scenes at 1920 × 1080 with OptiX in the wall, the canyon again from the user's desktop, without the wall and with EEVEE. `clip_min` is the minutes of a five-second clip.
+
+**Run on 2026-12-22** on the reference machine: RTX 3080 Ti (driver 621.47), Blender 5.3.1, Windows 10.0.26300.
+
+| Scene, 1920 × 1080, 32 samples | First frame | Others | Five-second clip |
+| --- | --- | --- | --- |
+| Canyon, in the wall | 3.0 s | 1.8 to 1.9 s | **5.0 min** |
+| Camera, in the wall | 2.7 s | 1.7 s | **4.4 min** |
+| Corridor, in the wall | 3.5 s | 2.5 to 2.8 s | **7.0 min** |
+| City, in the wall | 4.7 s | 2.7 to 3.2 s | **7.8 min** |
+| Canyon, in the container, from the user's desktop | 2.9 s | 1.8 to 2.0 s | 4.9 min |
+| Canyon, no wall | 2.9 s | 1.8 to 2.0 s | 4.7 min |
+| Canyon with EEVEE, in the wall | | | crashed (`0xC0000005`) |
+
+The minutes are worked out from the five frames. The card is reached from inside. Of the hostile script, all was refused as on the runners but one try: **it emptied a clipboard**. Each window station has its own, and the run was held away from the user's: what is written in the other station's leaves the user's as it was (run [51177464434](https://github.com/fernandolisboa/bardo/actions/runs/51177464434)). So their clipboard was not reached. Why that Windows allows it and the runners' does not is not known.
+
+Two things changed for it. `wall.py` had given containers every right on that station; now it gives five, and the clipboard is not among them, nor changing the station or ending the session (Blender starts with these five, and not without the one for atoms: run [51176274240](https://github.com/fernandolisboa/bardo/actions/runs/51176274240)). That holds only for a station Bardo makes: one that a browser made first keeps its own. And `attack` no longer takes the clipboard of that station for the user's: `wall.py` counts the changes of the user's, without looking at it, and one change, or a count it cannot read, fails the test. The workflow also changes the clipboard during a run, and that must fail. The check has not been run again on that computer.
 
 ## Run it
 

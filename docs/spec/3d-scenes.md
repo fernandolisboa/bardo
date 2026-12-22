@@ -137,10 +137,10 @@ First guesses, at US$ 4 in and US$ 20 out per million tokens as in the custom sc
 - **4.5 LTS, and 5.2 LTS or newer.** Others are refused with the reason. A version Bardo does not know yet is offered once it passes the test.
 - **Its folder must already be readable to the wall**, as anything under Program Files is. Bardo changes no permission of a folder it did not make: a Blender unpacked elsewhere, or from the Microsoft Store, is refused with *Install Blender with its installer*.
 - **The device**: *Automatic* takes the first that passes of OptiX, CUDA, HIP, oneAPI, then the processor. Asked for a card and finding none, a run fails and says so; it never falls back to the processor in silence, which would turn minutes into hours.
-- **Cycles** draws everything. EEVEE crashes with no card and darkens interiors; for maps it is decided by the check on a card.
+- **Cycles** draws everything. EEVEE crashes with no card, crashed in the wall with one too, and darkens interiors: it is not used.
 - **The test**, on *Test*, on the first use, and again when the version of Blender, Windows or the driver is not the one that passed:
   1. the version, read inside the wall;
-  2. the **hostile script** in the wall (*The wall*): it must say it made every try, each must fail, nothing may have knocked on Bardo's listener, and its frame must be drawn at the size asked. A script that dies half-way is a failure, not a pass;
+  2. the **hostile script** in the wall (*The wall*): it must say it made every try, each must fail but those the probe lists as harmless (`KNOWN`, the clipboard of the station the run is in among them), the user's own clipboard must not have changed (its changes are counted, it is never read), nothing may have knocked on Bardo's listener, and its frame must be drawn at the size asked. A script that dies half-way is a failure, not a pass. Someone who copies something meanwhile changes the clipboard too: the step runs once more, and a second change says *Something was copied during the test. Try again*. Where nothing was ever copied the changes cannot be counted: it asks them to copy any text and try again. Neither says that Blender failed;
   3. a small map on each device, its pixels compared with a stored picture within a tolerance, and timed.
 
   It says which step failed. A Blender that fails step 2 is not used, for any make.
@@ -163,7 +163,7 @@ A Blender script is a program. Blender's own switches stop none of it. The wall 
 - **A card that is not reached from that window station** is used from the user's desktop, by the draw alone, still in its container. That run has no script to look at the screen with; what is left is a saved scene made to break the Blender that reads it. The test finds out on each computer, and the report says which.
 - **Every make takes the same two runs.** A map has nothing hostile in it, but one way in and out is easier to hold than two.
 - **In one place, with no `unsafe` of Bardo's.** No published crate gives the least privileged container, a job it is born in and a window station together: `win-custody` has neither the first nor the last, `rappct` puts the process in its job after it started, and Microsoft's `mxc-sdk` needs a recent Windows 11 and sends usage data that cannot be turned off. So the wall is one script of about two hundred lines, run by the Python that comes with Blender, outside the wall and with nothing of a model's in it (`spikes/blender-probe/wall.py`). It calls Windows by hand, which no compiler checks: it is reviewed as `unsafe` code would be, its every part is looked for by the hostile script, and #734 looks again for a crate first. Bardo starts it with no console window, inside a Job Object as plan runs are (that code is in `bardo-ai`, and moves to where both reach it), so it ends with Bardo and Blender ends with it.
-- **The station is shared, the desktop is not.** Windows names a station after the user's session and gives every program that asks the same one; Chromium browsers keep their sandbox in it. So it is made open to every container, or a second run could not enter (with no right to change the station or to end the session, which the probe still gives and #734 takes away), and each run has a desktop in it that opens to its container alone. Two runs side by side, and a browser opened before or after one, were tried on Windows. If another program made the station and lets no container in, Blender does not start: Bardo says that, and does not blame Blender.
+- **The station is shared, the desktop is not.** Windows names a station after the user's session and gives every program that asks the same one; Chromium browsers keep their sandbox in it. So it is made open to every container, or a second run could not enter (when Bardo is the one who makes it, with few rights: not its clipboard, nor changing it, nor ending the session; one a browser made keeps the browser's), and each run has a desktop in it that opens to its container alone. Two runs side by side, and a browser opened before or after one, were tried on Windows. If another program made the station and lets no container in, Blender does not start: Bardo says that, and does not blame Blender.
 - **What does not hide the screen**, measured on a Windows runner: a desktop of its own; the limits a job puts on windows (they hide the windows' names, not the picture); a container of the least privileged kind. Taking `win32k` from the process does, but Blender then does not start.
 - **On Linux** (development and tests, never shipped) bubblewrap does the same.
 - **The split does not replace the wall.** The first idea, to build inside and draw outside with scripts off, was tried: a saved scene with no script in it wrote a file into the user's folder and brought a picture of theirs into the frame. Both runs stay inside, on every computer: there is no way to draw without the wall.
@@ -177,7 +177,7 @@ A Blender script is a program. Blender's own switches stop none of it. The wall 
 
 - **The size of the render** (1920 × 1080, 1080 × 1920), 30 frames a second, 32 samples with the noise filter, for the scene's length and half a second more.
 - **One at a time**, at low priority, in the queue. *Draw 3D scenes* takes them in the scenes' order.
-- **Time, said before.** Bardo times a frame when it makes the preview, and corrects its guess by what this computer took before and by the first frames drawn. *About 4 min*; on a processor, *About 3 h*, in the same words. A 5-second clip took 1.4 to 9.4 hours on a four-processor runner; two to seven minutes on the reference machine's card is an estimate.
+- **Time, said before.** Bardo times a frame when it makes the preview, and corrects its guess by what this computer took before and by the first frames drawn. *About 4 min*; on a processor, *About 3 h*, in the same words. A 5-second clip took 1.4 to 9.4 hours on a four-processor runner; 4.4 to 7.8 minutes on the reference machine's card (*The check on a graphics card*).
 - **Resumed by frame.** Each frame Bardo accepted is kept. After a cancel, a crash or a restart, the last one kept is drawn again: if it is the same within a tolerance, the rest follows; if not, the clip starts over. A frame is given up after ten times what the slowest one took, the first after ten minutes on a card and two hours on a processor, and tried once more.
 - **When it fails**, Bardo draws the test map: if that comes, the scene is at fault, else Blender is, and the scene says which.
 - Frames go raw to the sidecar and are encoded as a composed clip is. A map's plate is kept at 40 Mb/s; other frames are deleted once the clip is made.
@@ -249,15 +249,15 @@ Whichever of #507 and #735 lands second adds the row to the run ahead's table.
 
 ## The check on a graphics card
 
+**Run on 2026-12-22: the card and the times pass**, on an RTX 3080 Ti with Blender 5.3.1. The card is reached with OptiX in the wall, from the station apart from the user's. A five-second clip at 1920 × 1080, worked out from five of its frames, takes 5.0 minutes for the canyon, 4.4 for the camera, 7.0 for the corridor and 7.8 for the city; the canyon takes 4.7 with no wall, so the wall costs next to nothing. EEVEE crashed there. Of the hostile script one try got through, which the runners refuse: it emptied the clipboard of the station the run was in, not the user's (`docs/spikes/blender-scenes.md`, *Check on a graphics card*). The wall and the test were changed for it. **#735 and #736 are built as written here once the hostile script passes on that computer**, by the kit run again or by #734's test in Settings. What follows is kept for that, and for another card, Blender or Windows.
+
 What no runner can answer: whether the card is reached from inside the wall, and how long a clip takes. It needs a person with an NVIDIA card for about ten minutes, most of them waiting, and nobody else on their computer:
 
-1. Install [Blender 5.2 LTS](https://www.blender.org/download/lts/) with its installer (`.msi`, not the Store).
+1. Install Blender [5.2 LTS](https://www.blender.org/download/lts/) or [newer](https://www.blender.org/download/) with its installer (`.msi`, or WinGet's `BlenderFoundation.Blender`; not the Store or Scoop, whose folders the wall cannot read).
 2. From the newest green run of the [Blender spike workflow](https://github.com/fernandolisboa/bardo/actions/workflows/blender-spike.yml) download **blender-probe-windows-kit** and extract it.
-3. Double-click `check.cmd` in it (**More info › Run anyway** if Windows asks). When it says *Finished*, attach `blender-check.txt`, now on the Desktop, to #735.
+3. Double-click `check.cmd` in it (**More info › Run anyway** if Windows asks). When it says *Finished*, attach `blender-check.txt`, now on the Desktop, to #735 (the same report is `results.txt` in the kit's folder).
 
 The kit finds Blender, runs the hostile script in the wall, draws five frames of four scenes with OptiX in the wall, one of them again from the user's desktop, without the wall and with EEVEE, and works out a clip's minutes from each. The workflow runs the same file on the processor, so a kit that starts is what is downloaded.
-
-**It holds back #735, not #734.** #734 finds, tests and holds Blender, which a runner proves on the processor. It is better run before #734 all the same, since one answer below stops the feature; nothing waits for it there.
 
 The report holds versions, times and what was refused. The kit takes the user's name and their folder's out of it, and writes how many windows or letters were seen, never which.
 
@@ -266,7 +266,7 @@ The report holds versions, times and what was refused. The kit takes the user's 
 | The hostile script got through | nothing is built on the wall until it does not |
 | The card is reached in the wall, from its own window station or only from the user's desktop | as written here |
 | The card is reached only without the wall, or not at all | #735 and #736 wait, and this spec is taken up again with the report: nothing is drawn outside the wall, and hours on a processor are not a feature |
-| The canyon takes over ten minutes a clip | maps are drawn with EEVEE if it runs in the wall in less; if not, #735 and #736 are not built |
+| The canyon takes over ten minutes a clip | #735 and #736 are not built |
 | The canyon passes, the camera does not | #735 ships maps alone, and #736 is not built |
 | Both pass, the corridor or the city does not | #736 is not built until a clip of it does |
 
@@ -294,7 +294,7 @@ This decides what is built. On each user's computer it is the test in Settings t
 ## Acceptance
 
 - With no Blender that passed, and with *Propose relief maps* off, the plan's request is byte for byte as today and no screen but Settings mentions 3D, unless a scene already is one.
-- On Windows, every try of the hostile script fails in the build, nothing it leaves runs in the draw, and no try succeeds because the test could not have.
+- On Windows, every try of the hostile script but the harmless ones fails in the build, the user's clipboard is as it was, nothing it leaves runs in the draw, and no try succeeds because the test could not have.
 - No file a run left is opened through a link or given to ffmpeg.
 - No frame of a 3D scene reaches an image or video model; a 3D model's file or picture reaches no provider.
 - Every video with a map carries the credit of each survey its ground came from.
@@ -309,5 +309,5 @@ This decides what is built. On each user's computer it is the test in Settings t
 In order, one fresh thread each, each a sub-issue of #468.
 
 1. **#734 Blender on this computer** (after #712 and #742; needs no card): finding, versions, devices; the wall with its two runs, tried in Settings and on CI; the test and its report; the run as a job with its frames, cancel, resume and clock; reading results; Settings › 3D scenes, switched off by a constant in released builds until #735 gives it something to draw. No kind of scene.
-2. **#735 Relief maps and 3D models** (after #734, #504 and **the check on a graphics card**): the kind, its states, fingerprint, quick version and travel; the list of names, the ground and its credits; previews, names over the plate, value check; declared 3D models; *Propose relief maps*; *Draw 3D scenes*; the privacy policy.
+2. **#735 Relief maps and 3D models** (after #734, #504 and the hostile script passing on the reference machine): the kind, its states, fingerprint, quick version and travel; the list of names, the ground and its credits; previews, names over the plate, value check; declared 3D models; *Propose relief maps*; *Draw 3D scenes*; the privacy policy.
 3. **#736 Written scenes** (after #735 and #741, and only if the check allows it): the second maker; contract, cues, free checks; costs; the privacy policy; the real-key check.
