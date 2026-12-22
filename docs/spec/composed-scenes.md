@@ -130,7 +130,7 @@ Stored with the scene as JSON (UTF-8, at most 16 KB), read into typed structs in
 - **Every addition raises the format.** A new design, or a new field on an existing design, is format 2, 3, and so on, so an older Bardo never meets an unknown design or key inside a format it claims to read. A Bardo reads every format up to its own; format 1 stays readable for good.
 - **A composition of a newer format** is kept as stored text everywhere (database, project package, backup, version) and never rewritten: the scene reads *Made by a newer Bardo*, keeps the clip it has and plays it, and offers nothing to edit. A version copies such a composition untouched and cannot remap its `entry`, which is then the source's id and backs nothing in the copy. A project package brings every id in with a new one wherever it appears whole in a text (ADR-0048), so its `entry` is renamed there as in any other composition, with no reading of the JSON.
 - A design is never removed and its fields never change meaning. Drawing changes to a design (a better curve, a fixed margin) apply only to clips made after them: an update never makes a composed clip stale by itself (the fingerprint holds what the clip shows, not Bardo's version).
-- Two codes are reserved now: `character` (a posed character over a backdrop, #482, specified in this spec's amendment after the pose-sheet spike #481) and `free` (a scene written as a page and drawn by a browser, if the spike #484 sizes it). Each arrives in a format of its own.
+- Two codes are reserved now: `character` (a posed character over a backdrop, #482, specified in this spec's amendment after the pose-sheet spike #481) and `free`, reserved for the spike #484 and never to be used: scenes written as a page became a scene kind of their own, the custom scene (`docs/spec/custom-scenes.md`, ADR-0066). `character` arrives in a format of its own.
 
 ## Cues
 
@@ -266,7 +266,7 @@ No new place is added: the composed scene's form joins the Scenes stage and the 
 - Scene chat on a composed scene (a later slice could have it propose a new composition, through the same validation).
 - A composed scene as a thumbnail or its background.
 - Translating a composition for a version.
-- `character` (#482, after #481) and `free` (#484): reserved codes, specified when their spikes report.
+- `character` (#482, after #481): a reserved code, specified by the amendment that issue starts with. Scenes a model writes as a page are custom scenes (`docs/spec/custom-scenes.md`), not a design.
 
 ## Acceptance
 
