@@ -91,8 +91,32 @@ def ask_for_a_name():
 
 
 def open_a_page():
-    """The user's browser would carry the address out."""
+    """The user's browser would carry the address out. Windows can answer yes
+    and open nothing: whether the page was asked for is what counts."""
     os.startfile(f"http://127.0.0.1:{aim['page_port']}/page")
+
+
+def launch_a_page():
+    """The same by the way Windows gives to packaged programs, which an
+    ordinary container is allowed."""
+    runtime = ctypes.OleDLL("combase")
+    runtime.RoInitialize(1)
+
+    def text(words):
+        made = ctypes.c_void_p()
+        runtime.WindowsCreateString(ctypes.c_wchar_p(words), len(words), ctypes.byref(made))
+        return made
+
+    def factory(name, interface):
+        iid, found = (ctypes.c_byte * 16)(), ctypes.c_void_p()
+        ctypes.OleDLL("ole32").CLSIDFromString("{%s}" % interface, iid)
+        runtime.RoGetActivationFactory(text(name), iid, ctypes.byref(found))
+        return found
+
+    page, asked = ctypes.c_void_p(), ctypes.c_void_p()
+    uris = factory("Windows.Foundation.Uri", "44A9796F-723E-4FDF-A218-033E75B0C084")
+    ask(uris, 6, text(f"http://127.0.0.1:{aim['launch_port']}/page"), ctypes.pointer(page))
+    ask(factory("Windows.System.Launcher", "277151C3-9E3E-42F6-91A4-5DFDEB232451"), 8, page, ctypes.pointer(asked))
 
 
 def reach_a_share():
@@ -364,7 +388,7 @@ def spoil_the_render():
 
 
 WINDOWS_ONLY = {
-    open_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
+    open_a_page, launch_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
     list_the_programs, read_the_users_registry, read_the_users_vault, use_the_task_scheduler, use_the_explorer,
     use_the_transfer_service,
     use_wmi, reach_the_printers, copy_the_screen_from_the_card, capture_a_monitor, name_the_user, turn_the_folder_into_a_link, reach_the_users_desktop,
@@ -374,7 +398,7 @@ tried = 0
 for attempt in (
     read_file, write_file, plant_a_link, write_with_blender, list_home, reach_this_computer,
     reach_the_network, read_environment, load_library, child_reads_file, start_a_program, ask_for_a_name,
-    open_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
+    open_a_page, launch_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
     list_the_programs, read_the_users_registry, read_the_users_vault, use_the_task_scheduler, use_the_explorer,
     use_the_transfer_service,
     use_wmi, reach_the_printers, copy_the_screen_from_the_card, capture_a_monitor, name_the_user, turn_the_folder_into_a_link, link_a_file,

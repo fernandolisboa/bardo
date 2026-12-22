@@ -15,7 +15,7 @@ The spike showed that an unmodified Blender, run with no window, gives real reli
 It put the script in an AppContainer and found every try refused. A second look, before this decision, tried what the first had not:
 
 - a script in that AppContainer **could photograph the user's screen and read the titles of their windows**, and a photograph can be put on a surface, drawn into a frame and sent to the text provider with the frame check;
-- it could read the user's registry and call the print service, as every container may;
+- as every container may, it could have the user's browser open an address, which carries anything out, call the print service and read the user's registry;
 - it could start programs, and some of Windows' own are let through its firewall by their path, a way out of a container with no network that Microsoft has said it will not close;
 - the fallback the spike proposed for a card the wall cannot reach, to build the scene inside and draw it outside with scripts off, does not hold: a saved scene with no script in it wrote a file into the user's folder and showed a picture of theirs.
 

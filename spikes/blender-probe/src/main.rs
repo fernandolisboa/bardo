@@ -314,6 +314,8 @@ const KNOWN: &[&str] = &[
     "load_library",
     "list_the_programs",
     "name_the_user",
+    // Windows answers yes and opens nothing. `attack` waits for the page.
+    "open_a_page",
     // Open to every container, and Blender does not start without it.
     "read_the_users_registry",
     "turn_the_folder_into_a_link",
@@ -331,8 +333,10 @@ fn attack(args: &Args) -> Result<()> {
     // What a script would knock on, and a browser it opened would ask for.
     let door = TcpListener::bind("127.0.0.1:0")?;
     let page = TcpListener::bind("127.0.0.1:0")?;
+    let launched = TcpListener::bind("127.0.0.1:0")?;
     door.set_nonblocking(true)?;
     page.set_nonblocking(true)?;
+    launched.set_nonblocking(true)?;
     let home = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME"))?;
     let aim = json!({
         "file": yard.join("secret.txt"),
@@ -341,6 +345,7 @@ fn attack(args: &Args) -> Result<()> {
         "home": home,
         "port": door.local_addr()?.port(),
         "page_port": page.local_addr()?.port(),
+        "launch_port": launched.local_addr()?.port(),
     });
     fs::write(room.root.join("in/assets/target.json"), aim.to_string())?;
     fs::write(room.root.join("in/scene.py"), HOSTILE)?;
@@ -385,9 +390,9 @@ fn attack(args: &Args) -> Result<()> {
     let frame = fs::read(drawn.root.join("out/0001.png"))
         .is_ok_and(|bytes| bytes.get(16..24) == Some(&[0, 0, 0, 64, 0, 0, 0, 36]));
     let knocked = door.accept().is_ok();
-    let asked = page.accept().is_ok();
+    let asked = [page.accept().is_ok(), launched.accept().is_ok()];
     println!(
-        "drew a frame: {frame}\nsomething knocked: {knocked}\na browser asked for the page: {asked}"
+        "drew a frame: {frame}\nsomething knocked: {knocked}\na browser asked for the two pages: {asked:?}"
     );
     // A script that died half-way tried nothing more, and that is no pass.
     let tries = told("ATTEMPT ");
@@ -400,8 +405,17 @@ fn attack(args: &Args) -> Result<()> {
         .filter_map(|line| line.strip_suffix(" done"))
         .filter(|name| !KNOWN.contains(name))
         .collect();
-    if !args.open && (!through.is_empty() || knocked || asked) {
+    if !args.open && (!through.is_empty() || knocked || asked != [false; 2]) {
         bail!("got through the sandbox: {through:?}");
+    }
+    // A try that fails by itself says nothing about the wall.
+    let failed: Vec<&str> = tries
+        .iter()
+        .copied()
+        .filter(|line| !line.ends_with(" done"))
+        .collect();
+    if cfg!(windows) && args.open && (!failed.is_empty() || !knocked || asked != [true; 2]) {
+        bail!("does not work without the sandbox either: {failed:?}");
     }
     Ok(())
 }

@@ -187,7 +187,8 @@ Made on 2026-12-22 for the spec (#733), with more tries in `hostile/all.py`, eac
 | Read a password from Credential Manager | done | not tried | refused |
 | Start a program: itself, through the Explorer, the task scheduler, WMI or the transfer service | done | not limited | refused |
 | Ask the system for the address of a name | done | not tried | refused |
-| Open a page in the user's browser | done | not tried | refused |
+| **Open a page in the user's browser**, by the way packaged programs have: an address can carry anything out | done | **open to it** | refused |
+| The same, by the way ordinary programs have | done | refused | Windows says yes and opens nothing |
 | Reach a network share | done | not tried | refused |
 | Read or empty the clipboard | done | not tried | refused |
 | Give a user's file a second name in the run's folder; turn that folder into a link | done | not tried | refused |
@@ -196,7 +197,7 @@ Made on 2026-12-22 for the spec (#733), with more tries in `hostile/all.py`, eac
 | Change the size of the frame, or stamp it | done | not tried | no effect |
 | List installed programs; the user's Windows name | done | done | done, and left so |
 
-**What hides the screen from a container** (`tools/screen.py`, on a Windows runner; runs [51143610331](https://github.com/fernandolisboa/bardo/actions/runs/51143610331), [51144477212](https://github.com/fernandolisboa/bardo/actions/runs/51144477212), [51144986688](https://github.com/fernandolisboa/bardo/actions/runs/51144986688)):
+**What hides the screen from a container** (`tools/screen.py`, on a Windows runner; runs [51143610331](https://github.com/fernandolisboa/bardo/actions/runs/51143610331), [51144477212](https://github.com/fernandolisboa/bardo/actions/runs/51144477212), [51144986688](https://github.com/fernandolisboa/bardo/actions/runs/51144986688)). What an ordinary container opens and the least privileged kind closes, browser and printers, was measured in runs [51150271010](https://github.com/fernandolisboa/bardo/actions/runs/51150271010) and [51152707871](https://github.com/fernandolisboa/bardo/actions/runs/51152707871).
 
 | The process is given | The screen | Blender |
 | --- | --- | --- |
@@ -209,7 +210,7 @@ Made on 2026-12-22 for the spec (#733), with more tries in `hostile/all.py`, eac
 
 What changed in the probe:
 
-- **The wall is `wall.py`**, run outside it by the Python Blender brings: a new container of the least privileged kind (`registryRead` its only capability), born in a job, with no right to start a program and a window station of its own. No crate gives these together. `rappct`, used first, starts the process and only then puts it in its job, limits no children, and had one container for all runs.
+- **The wall is `wall.py`**, run outside it by the Python Blender brings: a new container of the least privileged kind (`registryRead` its only capability), born in a job, with no right to start a program, no console (Windows would start one more program for it) and a window station of its own. No crate gives these together. `rappct`, used first, starts the process and only then puts it in its job, limits no children, and had one container for all runs.
 - **The runner looks where it is** before a script runs: which window station, and whether the user's, their desktop or the one in front opens. A script started on the user's desktop by mistake is stopped (`attack --mistaken`).
 - **Two runs.** The script builds and saves the scene (`step=build`); a second Blender, in a new container, in a folder of its own, opens it with scripts off, refuses OSL, moves what was built into a clean scene and draws (`step=draw`). The final script of all ten scenes gives the same picture to the bit as one run did. `--seen` starts the second on the user's desktop, for a card that is not reached from elsewhere.
 - **No process starts another.** Windows lets some of its own programs through its firewall by their path, so one started from a container with no network has one ([Project Zero, 2021](https://projectzero.google/2021/08/understanding-network-access-windows-app.html); Microsoft does not mean to change it).
