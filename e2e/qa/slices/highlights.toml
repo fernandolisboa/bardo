@@ -12,7 +12,7 @@
 id = "Q705"
 title = "Source videos and their credit"
 issues = [705]
-built = false
+built = true
 calls = ["oEmbed: YouTube, TikTok, X, Vimeo"]
 
 [[line]]
@@ -112,7 +112,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q705.02"
-text = "A file of several gigabytes is added within two seconds; the project folder does not grow and the file is untouched. One under a minute, one with no sound and one ffmpeg cannot read are refused with the reason; one over 4 hours asks for a range."
+text = "A file of several gigabytes is read and added in moments; the project folder does not grow and the file is untouched. One under a minute, one with no sound and one ffmpeg cannot read are refused with the reason beside the file; two dropped together are refused. One over 4 hours starts with its first 4 hours as the part to read, and a part longer than that is refused."
 place = "Highlights"
 route = "journey"
 ticket = 535
@@ -128,7 +128,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q705.04"
-text = "A pasted YouTube, TikTok, X and Vimeo link each fill author, title and address, marked *from the link*. A private video, another site, a look-alike address and no connection leave the fields to type and stop nothing."
+text = "A pasted YouTube or Vimeo link fills author, title and address, marked *From the link*; one of X fills author and address, and one of TikTok the @name in the address, each with a line that says the rest is to be typed. A private video, another site, a look-alike address and no connection leave the fields to type and stop nothing."
 place = "Highlights"
 route = "journey"
 ticket = 535
@@ -136,7 +136,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q705.05"
-text = "Only the pasted link's own network was asked, once, for its oEmbed answer; no thumbnail, page or video was fetched, and nothing at all before a link was pasted."
+text = "Only the pasted link's own network was asked, once, for its oEmbed answer; no thumbnail, page or video was fetched, and nothing at all before a link was pasted, for a link of another site, or when a saved source was opened again."
 place = "Highlights"
 route = "journey"
 ticket = 535
@@ -144,7 +144,7 @@ evidence = ["file"]
 
 [[check]]
 id = "Q705.06"
-text = "A name typed by the user survives a link pasted afterwards, the file's tags and a later reading; each field shows where it came from."
+text = "A name typed by the user survives a link pasted afterwards, another link and another file's tags; a field the user cleared stays empty, after saving and opening again too, until another link is given. Each field shows where it came from."
 place = "Highlights"
 route = "journey"
 ticket = 535
@@ -152,7 +152,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q705.07"
-text = "The file is moved: the source reads File not found; Locate… takes it back, and another file only after saying the reading may no longer match. Removing the source leaves the file where it is."
+text = "The file is moved: the list reads No file, and the source File not found with where it was last; Locate… takes it back at once, and another file only after saying that what was read may no longer match. Removing the source asks first and leaves the file where it is."
 place = "Highlights"
 route = "journey"
 ticket = 535
@@ -168,11 +168,27 @@ evidence = ["screen", "file"]
 
 [[check]]
 id = "Q705.09"
-text = "Real links of the four networks still answer with the author and the title."
+text = "Real links still answer: YouTube and Vimeo with the author and the title, X with the author. TikTok gives neither today; if it starts to, the guide page says so too."
 place = "Highlights"
 route = "capture"
 ticket = 540
 evidence = ["screen", "file"]
+
+[[check]]
+id = "Q705.10"
+text = "Bardo is closed while a file is read, and while a network is asked: nothing half-made is listed after reopening, and a source saved before the answer came is there with its link."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q705.11"
+text = "The list with a credited source, one with no credit and one with no file, the form of each, and the empty place, in Bancada, Palco and Caderno, in all ten themes, both languages, at 640 × 600 and at 125%: nothing is cut or overlaps; a long title ends in an ellipsis; the tour and the guide page match."
+place = "Highlights"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
 
 # --- 706 --------------------------------------------------------------
 
