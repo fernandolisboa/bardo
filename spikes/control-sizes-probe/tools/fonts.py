@@ -55,7 +55,9 @@ FILES = {
         "b24f1812584816958afcf22e22d08e44318c5e51651e25d2438efdde389b33b1",
     ),
 }
-APP_FONTS = Path(__file__).resolve().parents[3] / "crates" / "ui" / "fonts"
+CRATES = Path(__file__).resolve().parents[3] / "crates"
+# The faces the filmer uses too are kept in `media`.
+APP_FONTS = {"Regular": CRATES / "media" / "fonts", "SemiBold": CRATES / "ui" / "fonts"}
 
 
 def digest(path):
@@ -72,8 +74,8 @@ def fetch(folder):
             found = digest(target)
             target.unlink()
             sys.exit(f"{name} has SHA-256 {found}, not {sha256}")
-    for style in ("Regular", "SemiBold"):
-        shutil.copy(APP_FONTS / f"JetBrainsMono-{style}.ttf", folder)
+    for style, kept in APP_FONTS.items():
+        shutil.copy(kept / f"JetBrainsMono-{style}.ttf", folder)
 
 
 def rename(font, family, style):

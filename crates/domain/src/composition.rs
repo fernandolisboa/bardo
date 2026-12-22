@@ -33,9 +33,10 @@ pub const COMPOSITION_FORMAT: u64 = 1;
 /// The most bytes a stored composition holds.
 pub const MAX_COMPOSITION_BYTES: usize = 16 * 1024;
 
-/// Design codes kept for designs specified later (`character`, #482, and
-/// `free`, #484): each arrives in a format of its own, so a composition of
-/// format 1 naming one is refused.
+/// Design codes no composition of format 1 may name. `character` is kept for
+/// a design specified later (#482), which arrives in a format of its own.
+/// `free` is never given a meaning: the scene it was kept for is a kind of
+/// its own, a custom scene (ADR-0066).
 pub const RESERVED_DESIGNS: [&str; 2] = ["character", "free"];
 
 /// One of the fixed catalog of ways to show a composition.

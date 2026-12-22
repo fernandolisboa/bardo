@@ -27,6 +27,22 @@ harfrust = "=0.16.2"
 # on Windows. The version GPUI already brings, so it is built once.
 wgpu = "29"
 pollster = "0.4"
+# Read the page of a custom scene as a browser would (#740, ADR-0066), so
+# that Bardo can allow what it knows and write the page out again.
+html5ever = "0.40"
+markup5ever_rcdom = "0.40"
+cssparser = { version = "0.38", default-features = false }
+base64.workspace = true
+# Finds what a browser started outside its Job Object, to end it (#740).
+sysinfo = { version = "0.31", default-features = false, features = ["system"] }
+
+[target.'cfg(windows)'.dependencies]
+# The Job Object that ends a filming browser and all it started (#740), as
+# a plan run's in `bardo-ai`, through a safe interface.
+win32job = "2.1"
+# The two pipes a browser is driven through, which it inherits: std
+# makes no inheritable pipe beyond the three standard streams.
+interprocess = "2.4"
 
 [dev-dependencies]
 tempfile = "3"
@@ -37,6 +53,14 @@ tempfile = "3"
 [[bin]]
 name = "film-standin"
 path = "standin/film.rs"
+test = false
+doc = false
+
+# The stand-in browser the filmer's tests start (`standin/browser.rs`,
+# #740): fails each step of the browser's test on purpose. Never shipped.
+[[bin]]
+name = "browser-standin"
+path = "standin/browser.rs"
 test = false
 doc = false
 

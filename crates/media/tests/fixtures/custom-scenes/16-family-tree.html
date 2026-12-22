@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><style>
+body{margin:0;width:1920px;height:1080px;background:var(--ground);position:relative}
+.n{position:absolute;width:340px;height:96px;box-sizing:border-box;border:5px solid var(--ink);background:#fff;display:flex;align-items:center;justify-content:center;font:700 38px Poppins;color:var(--ink);animation:in .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes in{from{opacity:0;transform:translateY(-20px)}}
+svg{position:absolute;inset:0}
+path{fill:none;stroke:var(--ink);stroke-width:5;stroke-dasharray:1;animation:draw .4s both}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.red{stroke:var(--accent);stroke-width:9}
+.t{position:absolute;font:600 36px Barlow;color:var(--accent);animation:in .4s both}
+</style></head><body><svg viewBox="0 0 1920 1080" width="1920" height="1080">
+<path pathLength="1" d="M960 182V220H500V260" style="animation-delay:var(--w0)"/>
+<path pathLength="1" d="M960 182V220H1420V260" style="animation-delay:var(--w2)"/>
+<path pathLength="1" d="M1420 356V410" style="animation-delay:var(--w4)"/>
+<path class="red" pathLength="1" d="M500 356V458H1250" style="animation-delay:var(--w1)"/>
+<path class="red" pathLength="1" d="M875 458V560" style="animation-delay:var(--w6)"/>
+</svg>
+<div class="n" style="left:790px;top:86px;animation-delay:0s">Philip III</div>
+<div class="n" style="left:330px;top:260px;animation-delay:var(--w0)">Philip IV</div>
+<div class="n" style="left:1250px;top:260px;animation-delay:var(--w2)">Maria Anna</div>
+<div class="n" style="left:1250px;top:410px;animation-delay:var(--w4)">Mariana</div>
+<div class="n" style="left:705px;top:560px;animation-delay:var(--w7);background:var(--accent);color:#fff;border-color:var(--accent)">Charles II</div>
+<div class="t" style="left:640px;top:405px;animation-delay:var(--w4)">uncle and niece</div>
+<div class="t" style="left:1070px;top:585px;animation-delay:var(--w10)">the last of the line</div>
+</body></html>

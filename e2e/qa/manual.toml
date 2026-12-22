@@ -29,7 +29,7 @@
 id = "A"
 title = "This computer"
 when = "Any day; no account and no money"
-minutes = 90
+minutes = 95
 needs = ["The installer of the release under test", "A graphics card", "A second monitor, if there is one"]
 
 [[session]]
@@ -574,6 +574,22 @@ steps = ["Open **Settings › Networks** about two months after connecting."]
 expect = "The Instagram card is connected with nothing done by you. With a Google app left in *Testing*, YouTube asks to reconnect after seven days: that is Google's rule."
 covers = ["S10.15", "S10.33"]
 optional = true
+
+# --- A again: when custom scenes are on screen ------------------------
+
+[[item]]
+id = "M36"
+session = "A"
+title = "Film a custom scene on your computer"
+kind = "only"
+why = "How long a page takes to film depends on the computer and its browser; the runner is neither yours nor alone."
+steps = [
+  "Import the package with a custom scene linked from this issue and open its **Scenes** stage.",
+  "Press **Film now** on the scene of five seconds and count the seconds until its clip can be played. Type in its narration meanwhile.",
+]
+expect = "At most 15 seconds, and typing stays smooth. Write down the seconds and the browser named in **Settings › Custom scenes**."
+covers = ["Q740.05"]
+waits_on = 742
 
 # --- Routes that changed since the audits -----------------------------
 
