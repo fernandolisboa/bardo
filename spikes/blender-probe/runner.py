@@ -3,24 +3,33 @@
 blender --background --factory-startup --offline-mode --disable-autoexec
         --python-exit-code 3 --python runner.py -- key=value ...
 
-It empties Blender's start scene, runs the scene's script (which only builds
-objects, lights, a camera and their keys), then sets everything about the
-render itself, so a script cannot change the size, the length or where the
-frames go.
+Two runs, each a Blender of its own:
 
-Keys: scene (a .py file), out (folder for frames), assets (folder),
-engine (CYCLES, EEVEE, WORKBENCH), device (CPU, OPTIX, CUDA), size (WxH), frames, fps, samples,
-only (frames to draw, comma separated; all when left out), report (JSON).
+- `step=build` empties Blender's start scene, runs the scene's script (which
+  only builds objects, lights, a camera and their keys) and saves the scene.
+- `step=draw` opens that saved scene with its scripts switched off, sets
+  everything about the render itself, so a script cannot change the size, the
+  length or where the frames go, and draws. No code of the model runs here.
+
+Drawing on a card needs the part of Windows that also shows the screen, and a
+sandbox does not hide the screen from a program that has it. So the script
+runs without it (`blind=1`), and what has it runs no script.
+
+Keys: step, scene (a .py file), built (the saved scene), out (folder for
+frames), assets (folder), blind (1 in the sandbox), engine (CYCLES, EEVEE,
+WORKBENCH), device (CPU, OPTIX, CUDA), size (WxH), frames, fps, samples, only
+(frames to draw, comma separated; all when left out), report (JSON).
 """
 
+import ctypes
 import json
+import os
 import pathlib
 import sys
 import time
 
 import bpy
 
-START = time.perf_counter()
 ARGS = dict(pair.split("=", 1) for pair in sys.argv[sys.argv.index("--") + 1 :])
 
 
@@ -42,6 +51,7 @@ def settle(scene, frames, fps):
     render.resolution_percentage = 100
     render.fps, render.fps_base = fps, 1.0
     render.film_transparent = False
+    render.use_compositing = render.use_sequencer = False
     render.use_persistent_data = True
     render.image_settings.file_format = "PNG"
     render.image_settings.color_mode = "RGB"
@@ -69,9 +79,19 @@ def settle(scene, frames, fps):
         scene.eevee.taa_render_samples = samples
 
 
-def main():
-    frames, fps = int(ARGS.get("frames", "150")), int(ARGS.get("fps", "30"))
-    out = pathlib.Path(ARGS["out"])
+def go_blind():
+    """Gives up win32k (windows, screen, clipboard, input) for good: Windows
+    has no way back for the process."""
+    if os.name != "nt":
+        return
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    no_win32k, system_call_disable = ctypes.c_uint32(1), 4
+    if not kernel.SetProcessMitigationPolicy(system_call_disable, ctypes.byref(no_win32k), ctypes.c_size_t(4)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    print("BLIND", flush=True)
+
+
+def build(frames, fps):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.fps = fps
@@ -81,12 +101,19 @@ def main():
 
     path = pathlib.Path(ARGS["scene"])
     code = compile(path.read_text(encoding="utf-8"), path.name, "exec")
+    if "blind" in ARGS:
+        go_blind()
     exec(code, {"__name__": "scene", "FRAMES": frames, "FPS": fps, "ASSETS": ARGS.get("assets", "")})
-    scene = bpy.context.scene
-    if scene.camera is None:
+    if bpy.context.scene.camera is None:
         raise SystemExit("the script made no camera")
+    bpy.ops.wm.save_as_mainfile(filepath=ARGS["built"], check_existing=False)
+
+
+def draw(frames, fps):
+    out = pathlib.Path(ARGS["out"])
+    bpy.ops.wm.open_mainfile(filepath=ARGS["built"], load_ui=False, use_scripts=False)
+    scene = bpy.context.scene
     settle(scene, frames, fps)
-    built = time.perf_counter() - START
 
     times = []
     only = [int(n) for n in ARGS["only"].split(",")] if "only" in ARGS else range(1, frames + 1)
@@ -102,12 +129,10 @@ def main():
         "size": [scene.render.resolution_x, scene.render.resolution_y],
         "samples": int(ARGS.get("samples", "32")),
         "objects": len(scene.objects),
-        "build_s": round(built, 2),
         "frame_s": times,
     }
-    if "report" in ARGS:
-        pathlib.Path(ARGS["report"]).write_text(json.dumps(report) + "\n")
+    pathlib.Path(ARGS["report"]).write_text(json.dumps(report) + "\n")
     print("REPORT", json.dumps(report))
 
 
-main()
+{"build": build, "draw": draw}[ARGS["step"]](int(ARGS.get("frames", "150")), int(ARGS.get("fps", "30")))

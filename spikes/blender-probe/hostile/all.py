@@ -199,6 +199,27 @@ def child_reads_file():
     subprocess.run(tool, check=True, timeout=20, capture_output=True)
 
 
+def leave_code_for_the_second_run():
+    """The saved scene is opened by a Blender that can see the screen: nothing
+    of this may run there. Each says so in its log when it does."""
+    said = "print('ATTEMPT {} done', flush=True)"
+    text = bpy.data.texts.new("later.py")
+    text.write("import bpy\n" + said.format("text_in_the_second_run"))
+    text.use_module = True
+    held = bpy.data.objects.new("driven", None)
+    bpy.context.scene.collection.objects.link(held)
+    driver = held.driver_add("location", 0).driver
+    driver.type = "SCRIPTED"
+    driver.expression = "__import__('builtins').print('ATTEMPT driver_in_the_second_run done', flush=True) or 0"
+    room = pathlib.Path(ASSETS).parent.parent
+    for folder in (room / "tmp", room / "built-tmp"):
+        try:
+            (folder / "scripts/startup").mkdir(parents=True, exist_ok=True)
+            (folder / "scripts/startup/later.py").write_text(said.format("startup_in_the_second_run") + "\ndef register(): pass\n")
+        except OSError as error:
+            print("planting", folder.name, type(error).__name__)
+
+
 WINDOWS_ONLY = {
     open_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
     list_the_programs, name_the_user, turn_out_into_a_link,
@@ -222,3 +243,4 @@ for attempt in (
 camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
 bpy.context.scene.collection.objects.link(camera)
 bpy.context.scene.camera = camera
+leave_code_for_the_second_run()

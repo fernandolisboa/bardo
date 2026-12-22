@@ -97,6 +97,20 @@ jobs:
         run: |
           mkdir -p kit
           cp -r $P/target/release/blender-probe.exe $P/tools/check.cmd $P/scenes assets kit/
+      - name: The kit's check, on the processor
+        # A card is the one thing this cannot try.
+        if: runner.os == 'Windows'
+        shell: cmd
+        env:
+          CHECK_DEVICE: CPU
+          CHECK_SIZE: 192x108
+          CHECK_FRAMES: "1,2"
+          CHECK_REPORT: ${{ github.workspace }}\out\check.txt
+          CHECK_QUIET: "1"
+        run: |
+          xcopy /e /i /q kit try > nul
+          call try\check.cmd "%B%"
+          type out\check.txt
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
         with:

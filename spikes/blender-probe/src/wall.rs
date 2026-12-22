@@ -21,15 +21,13 @@ pub fn open(exe: &Path, words: &[String]) -> Result<String> {
     Ok(log)
 }
 
-/// The folders of a room a script may write. Never the room itself: what the
-/// probe writes there afterwards, outside the wall, could otherwise be turned
-/// into a link to any file of the user's.
-const OPEN: [&str; 2] = ["out", "tmp"];
-
 /// Blender's folder, the system's libraries and `room` to read, only the
-/// `OPEN` folders to write, no network, an environment of its own.
+/// `open` folders of the room to write (its results and its scratch), no
+/// network, an environment of its own. Never the room itself: what the probe
+/// writes there afterwards, outside the wall, could otherwise be turned into a
+/// link to any file of the user's.
 #[cfg(not(windows))]
-pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
+pub fn closed(exe: &Path, words: &[String], room: &Path, open: [&str; 2]) -> Result<String> {
     let home = exe.parent().context("Blender's folder")?;
     let mut command = Command::new("timeout");
     command.arg(LIMIT.as_secs().to_string()).arg("bwrap");
@@ -69,7 +67,7 @@ pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
     }
     command.arg("--ro-bind").arg(home).arg(home);
     command.arg("--ro-bind").arg(room).arg(room);
-    for folder in OPEN {
+    for folder in open {
         command
             .arg("--bind")
             .arg(room.join(folder))
@@ -77,9 +75,9 @@ pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
     }
     command.args(["--setenv", "PATH", "/usr/bin:/bin", "--setenv", "HOME"]);
     command
-        .arg(room.join("tmp"))
+        .arg(room.join(open[1]))
         .args(["--setenv", "TMPDIR"])
-        .arg(room.join("tmp"));
+        .arg(room.join(open[1]));
     command.arg(exe).args(words);
     let output = command.output().context("starting bubblewrap")?;
     let mut log = String::from_utf8_lossy(&output.stdout).into_owned();
@@ -90,7 +88,7 @@ pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
 /// An AppContainer of its own for this run, with no capability, holding one
 /// process: born in a job that ends with this program, refused any child.
 #[cfg(windows)]
-pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
+pub fn closed(exe: &Path, words: &[String], room: &Path, open: [&str; 2]) -> Result<String> {
     use std::time::{SystemTime, UNIX_EPOCH};
     use win_custody::{
         AppContainerAccess, AppContainerProfile, Job, JobLimits, Launch, WaitOutcome,
@@ -112,7 +110,7 @@ pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
     let opened = profile.ensure_path_access(home, AppContainerAccess::ReadExecute)?;
     println!("Blender's folder had to be opened: {opened}");
     profile.grant_path(room, AppContainerAccess::ReadExecute)?;
-    for folder in OPEN {
+    for folder in open {
         profile.grant_path(room.join(folder), AppContainerAccess::ReadWrite)?;
     }
     let job = Job::create(
@@ -126,7 +124,7 @@ pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
     let mut launch = Launch::new(exe);
     launch
         .args(words)
-        .current_dir(room.join("tmp"))
+        .current_dir(room.join(open[1]))
         .stdout(&child_output)
         .stderr(&child_output)
         .app_container(&profile)
@@ -145,7 +143,7 @@ pub fn closed(exe: &Path, words: &[String], room: &Path) -> Result<String> {
         "LOCALAPPDATA",
         "BLENDER_USER_RESOURCES",
     ] {
-        launch.env(name, room.join("tmp"));
+        launch.env(name, room.join(open[1]));
     }
     let child = launch.spawn_in_job(&job)?;
     drop(launch);

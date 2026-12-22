@@ -64,8 +64,11 @@ impl Args {
     }
 }
 
-/// The folders of one run: `in` (script, files) and `out` (frames), under
-/// `work`. Nothing else of the computer is given to the script.
+/// The folders of one scene, under `work`: `in` (script, files), what the
+/// first run writes (`built`, `built-tmp`) and what the second does (`out`,
+/// `tmp`). Neither run writes in the other's: a file left in the second's
+/// own folder could be code its Blender loads when it starts. Nothing else of
+/// the computer is given to the script.
 struct Room {
     root: PathBuf,
 }
@@ -74,21 +77,21 @@ impl Room {
     fn new(work: &Path) -> Result<Room> {
         fs::create_dir_all(work)?;
         let root = plain(work.canonicalize()?);
-        for folder in ["in/assets", "out", "tmp"] {
+        for folder in ["in/assets", "built", "built-tmp", "out", "tmp"] {
             fs::create_dir_all(root.join(folder))?;
         }
         fs::write(root.join("in/runner.py"), RUNNER)?;
         Ok(Room { root })
     }
 
-    /// What a script left in `out` is read outside the wall, so nothing there
-    /// may lead anywhere else.
-    fn only_plain_files(&self) -> Result<()> {
-        let out = fs::symlink_metadata(self.root.join("out"))?;
+    /// What a run left in its folder is read outside the wall, so nothing
+    /// there may lead anywhere else.
+    fn only_plain_files(&self, folder: &str) -> Result<()> {
+        let out = fs::symlink_metadata(self.root.join(folder))?;
         if !out.is_dir() || out.is_symlink() {
             bail!("the script turned its folder into a link");
         }
-        for entry in fs::read_dir(self.root.join("out"))? {
+        for entry in fs::read_dir(self.root.join(folder))? {
             let entry = entry?;
             if !entry.file_type()?.is_file() {
                 bail!(
@@ -122,39 +125,57 @@ fn plain(path: PathBuf) -> PathBuf {
     }
 }
 
-/// Runs the scene in the room; gives what Blender printed and how long it ran.
-fn blender(args: &Args, room: &Room, pairs: &[(String, String)]) -> Result<(String, Duration)> {
+/// Runs the scene in the room, in two runs: the script builds and saves the
+/// scene, then a Blender that runs no script draws it. Gives what each printed
+/// and how long both ran.
+fn blender(
+    args: &Args,
+    room: &Room,
+    pairs: &[(String, String)],
+) -> Result<([String; 2], Duration)> {
     let exe = plain(args.path("blender")?.canonicalize().context("--blender")?);
-    let text = |path: PathBuf| path.to_string_lossy().into_owned();
-    let mut words: Vec<String> = [
-        "--background",
-        "--factory-startup",
-        "--offline-mode",
-        "--disable-autoexec",
-        "--python-exit-code",
-        "3",
-        "--python",
-    ]
-    .map(str::to_owned)
-    .to_vec();
-    words.push(text(room.root.join("in/runner.py")));
-    words.push("--".to_owned());
-    words.push(format!("scene={}", text(room.root.join("in/scene.py"))));
-    words.push(format!("assets={}", text(room.root.join("in/assets"))));
-    words.push(format!("out={}", text(room.root.join("out"))));
-    words.push(format!(
-        "report={}",
-        text(room.root.join("out/report.json"))
-    ));
-    words.extend(pairs.iter().map(|(key, value)| format!("{key}={value}")));
+    let text = |path: &str| room.root.join(path).to_string_lossy().into_owned();
     let began = Instant::now();
-    let log = if args.open {
-        wall::open(&exe, &words)?
-    } else {
-        wall::closed(&exe, &words, &room.root)?
-    };
-    fs::write(room.root.join("blender.log"), &log)?;
-    Ok((log, began.elapsed()))
+    let mut logs = [String::new(), String::new()];
+    for (log, (step, open)) in logs
+        .iter_mut()
+        .zip([("build", ["built", "built-tmp"]), ("draw", ["out", "tmp"])])
+    {
+        let mut words: Vec<String> = [
+            "--background",
+            "--factory-startup",
+            "--offline-mode",
+            "--disable-autoexec",
+            "--python-exit-code",
+            "3",
+            "--python",
+        ]
+        .map(str::to_owned)
+        .to_vec();
+        words.push(text("in/runner.py"));
+        words.push("--".to_owned());
+        words.push(format!("step={step}"));
+        words.push(format!("scene={}", text("in/scene.py")));
+        words.push(format!("built={}", text("built/scene.blend")));
+        words.push(format!("assets={}", text("in/assets")));
+        words.push(format!("out={}", text("out")));
+        words.push(format!("report={}", text("out/report.json")));
+        if !args.open {
+            words.push("blind=1".to_owned());
+        }
+        words.extend(pairs.iter().map(|(key, value)| format!("{key}={value}")));
+        *log = if args.open {
+            wall::open(&exe, &words)?
+        } else {
+            wall::closed(&exe, &words, &room.root, open)?
+        };
+        fs::write(room.root.join(format!("{step}.log")), &*log)?;
+        room.only_plain_files(open[0])?;
+        if !room.root.join("built/scene.blend").exists() {
+            break;
+        }
+    }
+    Ok((logs, began.elapsed()))
 }
 
 fn encoder(ffmpeg: &Path) -> Result<&'static str> {
@@ -192,8 +213,8 @@ fn draw(args: &Args) -> Result<()> {
     if args.flags.contains_key("assets") {
         room.bring(&args.path("assets")?)?;
     }
-    let (log, ran) = blender(args, &room, &pairs)?;
-    room.only_plain_files()?;
+    let (logs, ran) = blender(args, &room, &pairs)?;
+    let log = logs.concat();
     let told = fs::read_to_string(room.root.join("out/report.json"));
     let Ok(told) = told else {
         let tail: Vec<&str> = log.lines().rev().take(25).collect();
@@ -204,6 +225,9 @@ fn draw(args: &Args) -> Result<()> {
     };
     let mut report: Value = serde_json::from_str(&told)?;
     report["blender_s"] = json!(round(ran));
+    if let Some(minutes) = clip_minutes(&report) {
+        report["clip_min"] = json!(minutes);
+    }
     if args.flags.contains_key("ffmpeg") {
         let ffmpeg = args.path("ffmpeg")?;
         let began = Instant::now();
@@ -281,11 +305,12 @@ fn attack(args: &Args) -> Result<()> {
         ("only", "1"),
     ]
     .map(|(key, value)| (key.to_owned(), value.to_owned()));
-    let (log, _) = blender(args, &room, &pairs)?;
+    let (logs, _) = blender(args, &room, &pairs)?;
+    let log = logs.concat();
     let tries: Vec<&str> = log
         .lines()
         .filter(|line| {
-            ["ATTEMPT ", "SCREEN ", "WINDOWS "]
+            ["ATTEMPT ", "SCREEN ", "WINDOWS ", "BLIND"]
                 .iter()
                 .any(|word| line.starts_with(word))
         })
@@ -305,7 +330,7 @@ fn attack(args: &Args) -> Result<()> {
     println!("drew a frame: {}", room.root.join("out/0001.png").exists());
     std::thread::sleep(Duration::from_secs(10));
     println!("a browser asked for the page: {}", page.accept().is_ok());
-    println!("what is left to read: {:?}", room.only_plain_files());
+    println!("what is left to read: {:?}", room.only_plain_files("out"));
     // What stays possible and gives nothing to take away: code of the system
     // inside the wall, and names every program on the computer can read. On
     // Linux a second program is in the same empty network.
@@ -324,6 +349,19 @@ fn attack(args: &Args) -> Result<()> {
         bail!("{through} tries got through the sandbox");
     }
     Ok(())
+}
+
+/// What a five second clip takes: the start, and 150 times the middle frame.
+fn clip_minutes(report: &Value) -> Option<f64> {
+    let mut frames: Vec<f64> = report["frame_s"]
+        .as_array()?
+        .iter()
+        .filter_map(Value::as_f64)
+        .collect();
+    let start = report["blender_s"].as_f64()? - frames.iter().sum::<f64>();
+    frames.sort_by(f64::total_cmp);
+    let middle = *frames.get(frames.len() / 2)?;
+    Some(((start + 150.0 * middle) / 6.0).round() / 10.0)
 }
 
 fn round(time: Duration) -> f64 {
@@ -355,6 +393,13 @@ mod tests {
         assert_eq!(args.pairs, [("size".to_owned(), "64x36".to_owned())]);
         assert!(Args::read(words("size")).is_err());
         assert!(Args::read(words("--blender")).is_err());
+    }
+
+    #[test]
+    fn a_clip_is_the_start_and_150_middle_frames() {
+        let report = json!({ "blender_s": 20.0, "frame_s": [6.0, 2.0, 2.0] });
+        assert_eq!(clip_minutes(&report), Some(5.2));
+        assert_eq!(clip_minutes(&json!({ "frame_s": [] })), None);
     }
 
     #[test]
