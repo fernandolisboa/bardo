@@ -69,6 +69,19 @@ Um trabalho de imagem nunca troca de modelo sozinho. Ele desenha com o modelo em
 
 A voz de uma captura, a limpeza dela e o tempo das palavras ficam com a ElevenLabs, seja qual for a escolha. Uma captura que já está sendo importada fica com o provedor com que começou, e a estimativa antes de importar calcula com o que está valendo. O mesmo vale para um vídeo de origem sendo lido, e o que já foi lido continua quando você muda a escolha.
 
+<a id="narration-model"></a>
+## Narração da ElevenLabs
+
+**Narração da ElevenLabs** ([mostrar](bardo:show/settings/keys#narration-model)) escolhe o modelo com que as suas vozes da ElevenLabs leem, tanto numa narração quanto na amostra de um narrador:
+
+- **Multilingual v2**, o padrão: estável em roteiros longos, e segue os quatro [presets](personas.md#presets).
+- **Eleven v4**: mais expressivo, pelo mesmo preço, US$ 0,08 por 1.000 caracteres. Segue só **Estabilidade** e **Similaridade**.
+
+Toque a [amostra](personas.md#sample) de um narrador com cada um antes de mudar o som de um canal. Uma narração que já está na fila fica com o modelo com que entrou, e as narrações que você já tem ficam como estão.
+
+- **Vozes clonadas.** Um clone instantâneo lê com os dois modelos. Um clone profissional precisa antes ser treinado para o Eleven v4: no site da ElevenLabs, abra **My Voices** e use o botão de mais ao lado do Eleven v4.
+- **Palavras entre colchetes.** O Eleven v4 as entende como instruções para interpretar, como uma risada ou um sussurro. Para nenhuma ser interpretada de surpresa, o Bardo as envia entre parênteses: elas são lidas como o resto do roteiro, e as legendas mostram o roteiro como você escreveu.
+
 <a id="video-analysis"></a>
 ## Análise de vídeo
 
@@ -82,7 +95,7 @@ Links do YouTube são sempre analisados pelo Google, pelo endereço: a OpenAI n�
 <a id="narration-voices"></a>
 ## Vozes de narração
 
-Não há ajuste de quem narra: a voz do narrador decide. Uma voz da sua conta na ElevenLabs é lida pela ElevenLabs; uma das vozes prontas do Gemini, do Google, é lida pelo Gemini 3.8 Flash TTS na sua chave do Gemini, cerca de US$ 18 por milhão de tokens de saída (25 tokens por segundo de fala), e depois ouvida pelo Gemini Transcribe para dar o tempo de cada palavra às legendas. Escolha a voz em [Personas](personas.md#voice). Vozes clonadas, troca de voz, limpeza de uma gravação e o tempo de uma gravação importada ficam com a ElevenLabs.
+Não há ajuste de quem narra: a voz do narrador decide. Uma voz da sua conta na ElevenLabs é lida pela ElevenLabs, com o modelo escolhido em [Narração da ElevenLabs](#narration-model); uma das vozes prontas do Gemini, do Google, é lida pelo Gemini 3.8 Flash TTS na sua chave do Gemini, cerca de US$ 18 por milhão de tokens de saída (25 tokens por segundo de fala), e depois ouvida pelo Gemini Transcribe para dar o tempo de cada palavra às legendas. Escolha a voz em [Personas](personas.md#voice). Vozes clonadas, troca de voz, limpeza de uma gravação e o tempo de uma gravação importada ficam com a ElevenLabs.
 
 <a id="failures"></a>
 ## Quando um provedor falha

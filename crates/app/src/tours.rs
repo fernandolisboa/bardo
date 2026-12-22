@@ -551,6 +551,8 @@ pub enum Control {
     PictureModel,
     /// Settings › API keys: who transcribes recordings (#574).
     TranscriptionProvider,
+    /// Settings › API keys: the model ElevenLabs' voices read with (#732).
+    NarrationModel,
     /// Settings › API keys: who analyses reference videos' files (#588).
     VideoAnalysisProvider,
     /// Settings › Appearance: the interface styles.

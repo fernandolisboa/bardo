@@ -29,6 +29,7 @@ fn speech(answers: &[&str]) -> GeminiSpeech<Scripted> {
 
 fn request() -> SpeechRequest {
     SpeechRequest {
+        model: Default::default(),
         voice: VoiceRef::gemini("Kore", "Kore").unwrap(),
         presets: GenerationPresets::default(),
         text: "Hello there, world.".into(),

@@ -1757,6 +1757,7 @@ export_failed = "Não foi possível salvar o pacote aí. Escolha outra pasta."
 dialog_failed = "Não foi possível abrir a janela de arquivos."
 
 [persona.preset]
+group_on_v4 = "O Eleven v4 segue só a estabilidade e a similaridade. Troque o modelo em Configurações › Chaves de API."
 stability = "Estabilidade"
 stability_hint = "Mais alto é mais estável e uniforme; mais baixo é mais expressivo."
 similarity = "Similaridade"
@@ -1765,6 +1766,7 @@ style = "Exagero de estilo"
 style_hint = "Amplifica o estilo próprio da voz. 0 desliga."
 speed = "Velocidade"
 speed_hint = "100% é o ritmo normal da voz."
+not_on_v4 = "Sem efeito no Eleven v4."
 percent = "{n}%"
 
 [persona.confirm]
@@ -3337,10 +3339,14 @@ picture_per_picture = "cerca de {price} por imagem"
 picture_needs_key = "Precisa de uma chave da {provider} (Configurações › Chaves de API)"
 transcription_label = "Transcrição"
 transcription_hint = "Quem escreve o que uma captura diz, para conferir se ela segue o roteiro, e o que é dito em um vídeo de origem."
+narration_label = "Narração da ElevenLabs"
+narration_hint = "O modelo com que suas vozes da ElevenLabs leem. O Eleven v4 é mais expressivo, pelo mesmo preço, e ignora o Exagero de estilo e a Velocidade do narrador."
 video_analysis_label = "Análise de vídeo"
 video_analysis_hint = "Quem analisa os arquivos de vídeo de onde um estilo é aprendido. Links do YouTube sempre vão para o Google."
 
-
+[ai_providers.narration]
+eleven_multilingual_v2 = "Multilingual v2"
+eleven_v4 = "Eleven v4"
 [ai_providers.video_analysis]
 google = "Google"
 openai = "OpenAI"
@@ -4579,6 +4585,7 @@ text_provider = "Quem escreve os textos"
 research_provider = "Quem pesquisa na web"
 picture_model = "Modelo de imagem"
 transcription_provider = "Transcrição"
+narration_model = "Narração da ElevenLabs"
 video_analysis_provider = "Análise de vídeo"
 script_dossier_check = "Checagem do dossiê"
 appearance_help_model = "Pergunte ao Bardo"
@@ -4614,6 +4621,7 @@ text_provider = "Quem escreve os textos do Bardo: Claude, OpenAI ou Gemini e, pa
 research_provider = "Quem pesquisa na web para dossiês e fichas de produto: Claude ou OpenAI, cada um com a própria chave de API. O Gemini não pesquisa no Bardo."
 picture_model = "O modelo que desenha todas as imagens: o Nano Banana 3 por padrão, o Nano Banana Pro ou o GPT Image da OpenAI depois que a chave dele é salva, cada um com quanto custa uma imagem. Cada canal pode escolher o seu; um trabalho de imagem nunca troca de modelo sozinho."
 transcription_provider = "Quem escreve o que uma captura diz, palavra por palavra, para conferir se ela segue o roteiro, e o que é dito em um vídeo de origem de Cortes: a ElevenLabs por padrão, ou o Gemini Transcribe do Google depois que a chave do Gemini é salva."
+narration_model = "O modelo que lê narrações e amostras com uma voz da ElevenLabs: o Multilingual v2 por padrão, ou o Eleven v4, mais expressivo e pelo mesmo preço, que segue só a estabilidade e a similaridade."
 video_analysis_provider = "Quem analisa os arquivos de vídeo de onde um estilo é aprendido: o Gemini do Google por padrão, ou o GPT-6.3 Astra da OpenAI depois que a chave da OpenAI é salva, que lê a cópia neste computador dentro de um orçamento. Links do YouTube são sempre do Google."
 script_dossier_check = "Liga o que o roteiro diz às entradas confirmadas do dossiê e lista o que nenhuma sustenta e os mitos contados como fato. Não trava nada. Aparece em um vídeo cujo dossiê foi iniciado."
 appearance_help_model = "Qual modelo responde suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou aquele com que o Bardo escreve todo o resto. Cada pergunta mostra o preço antes de você perguntar."

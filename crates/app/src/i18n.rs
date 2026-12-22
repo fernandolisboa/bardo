@@ -494,6 +494,9 @@ pub enum Text {
     PresetStabilityHint,
     PresetSimilarity,
     PresetSimilarityHint,
+    /// Under style and speed while Eleven v4 reads (#732).
+    PresetNotOnV4,
+    PresetsOnV4,
     PresetStyle,
     PresetStyleHint,
     PresetSpeed,
@@ -2571,6 +2574,9 @@ pub enum Text {
     /// A music provider's name on the music step (#574).
     MusicProviderName(Provider),
     TranscriptionProviderOption(bardo_domain::TranscriptionProvider),
+    NarrationModelLabel,
+    NarrationModelHint,
+    NarrationModelOption(bardo_domain::NarrationModel),
     VideoAnalysisProviderLabel,
     VideoAnalysisProviderHint,
     VideoAnalysisProviderOption(bardo_domain::VideoAnalysisProvider),
@@ -7206,6 +7212,8 @@ impl Text {
             Text::PresetStabilityHint => "persona.preset.stability_hint",
             Text::PresetSimilarity => "persona.preset.similarity",
             Text::PresetSimilarityHint => "persona.preset.similarity_hint",
+            Text::PresetNotOnV4 => "persona.preset.not_on_v4",
+            Text::PresetsOnV4 => "persona.preset.group_on_v4",
             Text::PresetStyle => "persona.preset.style",
             Text::PresetStyleHint => "persona.preset.style_hint",
             Text::PresetSpeed => "persona.preset.speed",
@@ -9226,6 +9234,11 @@ impl Text {
             }
             Text::TranscriptionProviderOption(provider) => {
                 return format!("ai_providers.transcription.{}", provider.code()).into();
+            }
+            Text::NarrationModelLabel => "ai_providers.narration_label",
+            Text::NarrationModelHint => "ai_providers.narration_hint",
+            Text::NarrationModelOption(model) => {
+                return format!("ai_providers.narration.{}", model.code()).into();
             }
             Text::VideoAnalysisProviderLabel => "ai_providers.video_analysis_label",
             Text::VideoAnalysisProviderHint => "ai_providers.video_analysis_hint",
@@ -12248,6 +12261,8 @@ mod tests {
             Text::PresetStabilityHint,
             Text::PresetSimilarity,
             Text::PresetSimilarityHint,
+            Text::PresetNotOnV4,
+            Text::PresetsOnV4,
             Text::PresetStyle,
             Text::PresetStyleHint,
             Text::PresetSpeed,
@@ -13494,6 +13509,8 @@ mod tests {
             Text::CaptureMissingGeminiKey,
             Text::TranscriptionProviderLabel,
             Text::TranscriptionProviderHint,
+            Text::NarrationModelLabel,
+            Text::NarrationModelHint,
             Text::VideoAnalysisProviderLabel,
             Text::VideoAnalysisProviderHint,
             Text::ReferenceVideoSentOpenAi,
@@ -14112,6 +14129,7 @@ mod tests {
         texts.extend(
             bardo_domain::TranscriptionProvider::ALL.map(Text::TranscriptionProviderOption),
         );
+        texts.extend(bardo_domain::NarrationModel::ALL.map(Text::NarrationModelOption));
         texts.extend(
             bardo_domain::VideoAnalysisProvider::ALL.map(Text::VideoAnalysisProviderOption),
         );

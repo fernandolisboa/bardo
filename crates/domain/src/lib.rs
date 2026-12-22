@@ -667,7 +667,7 @@ pub use text::{
     TokenUsage,
 };
 pub use text_choice::{
-    ResearchProvider, TextProvider, TranscriptionProvider, VideoAnalysisProvider,
+    NarrationModel, ResearchProvider, TextProvider, TranscriptionProvider, VideoAnalysisProvider,
 };
 pub use theme::{
     DEFAULT_LONG_CAP, DEFAULT_SHORT_CAP, Reason, SpendCap, Theme, ThemeFieldError, ThemeId,

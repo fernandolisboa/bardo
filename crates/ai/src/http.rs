@@ -896,11 +896,9 @@ mod tests {
 
     #[test]
     fn a_refused_connection_never_left() {
-        // Nothing listens on a port that was just given back.
-        let address = {
-            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-            listener.local_addr().unwrap()
-        };
+        // Nothing listens on port 1, and the system never hands it out. A
+        // port asked for and given back can go to another test's server.
+        let address = std::net::SocketAddr::from(([127, 0, 0, 1], 1));
         let transport = UreqTransport::without_proxy(Duration::from_secs(5));
         let error = transport.send(&paid_call(address)).unwrap_err();
         assert!(error.never_left(), "{error}");

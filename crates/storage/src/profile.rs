@@ -28,7 +28,7 @@ impl ProfileRepository for Database {
                         transcription_provider, antigravity_path, google_plan_terms_at,
                         google_route, google_switch_to_plan, google_switch_to_key,
                         video_analysis_provider, guide_rust_on, guide_cpp_on, guide_default,
-                        index_papers_on, index_government_on
+                        index_papers_on, index_government_on, narration_model
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -95,6 +95,7 @@ impl ProfileRepository for Database {
                             row.get::<_, String>(49)?,
                         ),
                         (row.get::<_, bool>(50)?, row.get::<_, bool>(51)?),
+                        row.get::<_, String>(52)?,
                     ))
                 },
             )
@@ -146,6 +147,7 @@ impl ProfileRepository for Database {
             video_analysis_provider,
             (guide_rust_on, guide_cpp_on, guide_default),
             (index_papers_on, index_government_on),
+            narration_model,
         )) = row
         else {
             return Ok(None);
@@ -188,6 +190,7 @@ impl ProfileRepository for Database {
             transcription_provider: bardo_domain::TranscriptionProvider::from_code(
                 &transcription_provider,
             ),
+            narration_model: bardo_domain::NarrationModel::from_code(&narration_model),
             video_analysis_provider: bardo_domain::VideoAnalysisProvider::from_code(
                 &video_analysis_provider,
             ),
@@ -250,11 +253,11 @@ impl ProfileRepository for Database {
                                            google_switch_to_plan, google_switch_to_key,
                                            video_analysis_provider, guide_rust_on,
                                            guide_cpp_on, guide_default, index_papers_on,
-                                           index_government_on)
+                                           index_government_on, narration_model)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
                          ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45,
-                         ?46, ?47, ?48, ?49, ?50, ?51, ?52)
+                         ?46, ?47, ?48, ?49, ?50, ?51, ?52, ?53)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -306,7 +309,8 @@ impl ProfileRepository for Database {
                      guide_cpp_on = excluded.guide_cpp_on,
                      guide_default = excluded.guide_default,
                      index_papers_on = excluded.index_papers_on,
-                     index_government_on = excluded.index_government_on",
+                     index_government_on = excluded.index_government_on,
+                     narration_model = excluded.narration_model",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -378,6 +382,7 @@ impl ProfileRepository for Database {
                     profile.guide_renderers.default_renderer().code(),
                     profile.index_leads.papers,
                     profile.index_leads.government,
+                    profile.narration_model.code(),
                 ],
             )
             .map_err(boxed)?;
@@ -490,6 +495,20 @@ mod tests {
             loaded.transcription_provider,
             TranscriptionProvider::ElevenLabs
         );
+    }
+
+    #[test]
+    fn the_narration_model_is_kept_and_starts_on_multilingual_v2() {
+        use bardo_domain::NarrationModel;
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.narration_model, NarrationModel::MultilingualV2);
+        profile.narration_model = NarrationModel::V4;
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.narration_model, NarrationModel::V4);
     }
 
     #[test]
