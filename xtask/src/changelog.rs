@@ -47,12 +47,16 @@ pub fn body(text: &str, heading: &str) -> Option<String> {
     (!body.is_empty()).then_some(body)
 }
 
-/// The first heading that is a version.
-pub fn newest_version(text: &str) -> Option<&str> {
+/// The headings that are versions, newest first.
+pub fn versions(text: &str) -> impl Iterator<Item = &str> {
     text.lines()
         .filter_map(|line| line.strip_prefix("## "))
         .map(str::trim)
-        .find(|heading| *heading != UNRELEASED)
+        .filter(|heading| *heading != UNRELEASED)
+}
+
+pub fn newest_version(text: &str) -> Option<&str> {
+    versions(text).next()
 }
 
 pub fn issue_numbers(line: &str) -> Vec<u32> {

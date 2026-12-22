@@ -24,7 +24,7 @@ Entries for later changes go under a new `## Unreleased`, above the released ver
 
 Nothing is visible until the last call, so a failed run published nothing. At most it leaves a draft, which the next attempt deletes.
 
-- **A check failed for a passing reason.** Re-run the failed jobs of that run. A job that froze until its timeout is re-run once without being asked.
+- **A check failed for a passing reason.** Re-run the failed jobs of that run. A job that froze until its timeout is re-run once without being asked. A re-run that comes after a higher version is out publishes nothing and fails.
 - **A check found a real problem.** Merge a fix. The version has no release yet, so that merge releases it, from its own commit. An entry for the fix goes under `## X.Y.Z`, not under *Unreleased*.
 - **The plan warns that the change logs hold unreleased entries.** Other work merged after the release that failed. Either re-run the failed jobs of the release's own run, or merge a pull request that moves those entries under `## X.Y.Z`.
 - **Publishing answers 403 or 404.** A later merge changed the workflow files, and the workflow's token may not tag a commit whose workflow files are not main's. That merge's own run releases the version next; if it warns about unreleased entries instead, move them under `## X.Y.Z`.

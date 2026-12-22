@@ -129,8 +129,6 @@ fn plan(
     commit: &str,
     base: Option<&str>,
 ) -> anyhow::Result<Plan> {
-    let wanted = numbers(version)
-        .with_context(|| format!("the workspace version {version} is not three numbers"))?;
     for (name, log) in logs.each() {
         let newest = changelog::newest_version(log);
         ensure!(
@@ -145,8 +143,17 @@ fn plan(
     let published = releases.iter().any(|r| !r.draft && r.tag_name == tag);
     let tagged = github.tag_commit(&tag)?;
 
+    // The newest section that is out, which is the one before `version`
+    // when `version` is about to be released.
+    let is_out = |version: &&str| {
+        let tag = tag_of(version);
+        releases.iter().any(|r| !r.draft && r.tag_name == tag)
+    };
+    if let Some(out) = changelog::versions(&logs.english).find(is_out) {
+        check_released_section(github, logs, out)?;
+    }
+
     if let Some(tagged) = &tagged {
-        check_released_sections(github, logs, version, &tag)?;
         if published {
             return Ok(Plan::Leave(format!("{version} is already released")));
         }
@@ -163,14 +170,7 @@ fn plan(
         "a release is published for {tag}, but the tag is gone"
     );
 
-    if let Some(newer) = releases
-        .iter()
-        .filter(|r| !r.draft && !r.prerelease)
-        .filter_map(|r| r.tag_name.strip_prefix('v'))
-        .find(|released| numbers(released).is_some_and(|n| n > wanted))
-    {
-        bail!("{version} is older than the released {newer}");
-    }
+    ensure_newest(&releases, version)?;
 
     if logs.has_unreleased_entries() {
         let why = format!(
@@ -189,16 +189,28 @@ fn plan(
     Ok(Plan::Publish)
 }
 
+/// Fails unless `version` is above every released one: publishing makes it
+/// the latest, which is what installed copies update to.
+fn ensure_newest(releases: &[Release], version: &str) -> anyhow::Result<()> {
+    let wanted = numbers(version)
+        .with_context(|| format!("the workspace version {version} is not three numbers"))?;
+    let newer = releases
+        .iter()
+        .filter(|r| !r.draft && !r.prerelease)
+        .filter_map(|r| r.tag_name.strip_prefix('v'))
+        .find(|released| numbers(released).is_some_and(|n| n > wanted));
+    if let Some(newer) = newer {
+        bail!("{version} is older than the released {newer}");
+    }
+    Ok(())
+}
+
 /// A released version's section is closed: an entry written there after
 /// its tag would be missing from its notes and from the next version's.
-fn check_released_sections(
-    github: &dyn GitHub,
-    logs: &Logs,
-    version: &str,
-    tag: &str,
-) -> anyhow::Result<()> {
+fn check_released_section(github: &dyn GitHub, logs: &Logs, version: &str) -> anyhow::Result<()> {
+    let tag = tag_of(version);
     for (name, log) in logs.each() {
-        let released = github.file(name, tag)?;
+        let released = github.file(name, &tag)?;
         let issues = |log: &str| -> BTreeSet<u32> {
             changelog::body(log, version)
                 .map(|body| changelog::issue_numbers(&body).into_iter().collect())
@@ -329,6 +341,8 @@ fn publish(
             println!("publish-release: {version} is already published");
             return Ok(());
         }
+        // A re-run of this job can come after a later version is out.
+        ensure_newest(&releases, version)?;
         release_tag
     };
 

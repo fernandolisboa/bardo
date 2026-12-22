@@ -205,6 +205,14 @@ fn an_entry_under_a_released_version_is_named() {
 }
 
 #[test]
+fn a_late_entry_is_still_named_when_the_next_version_is_raised() {
+    let late = READY.replace("- a (#5)", "- a (#5)\n- late (#7)");
+    let fake = after_0_9_0();
+    let error = plan(&fake, &logs(&late), "0.10.0", COMMIT, Some("base")).unwrap_err();
+    assert!(error.to_string().contains("#7 under `## 0.9.0`"), "{error}");
+}
+
+#[test]
 fn a_version_waits_for_its_entries() {
     let fake = after_0_9_0();
     let log = logs("## Unreleased\n\n- more (#10)\n\n## 0.10.0\n\n- new (#9)\n");
@@ -324,6 +332,16 @@ fn a_refused_publish_leaves_no_tag_and_a_later_run_finishes() {
     fake.refuses.set(None);
     run(&fake, false).unwrap();
     assert_released(&fake);
+}
+
+#[test]
+fn a_late_re_run_never_puts_an_older_version_first() {
+    let fake = after_0_9_0();
+    let newer = release(8, "v0.11.0", false);
+    fake.releases.borrow_mut().push(newer);
+    let error = run(&fake, false).unwrap_err();
+    assert!(error.to_string().contains("older than the released 0.11.0"));
+    assert_eq!(fake.writes.get(), 0);
 }
 
 #[test]

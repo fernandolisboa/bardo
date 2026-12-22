@@ -16,7 +16,7 @@ A pushed `v*` tag used to build the installer and draft a release. The tag, the 
 4. **What is published is the installer those checks installed and drove**, not another build of the same commit.
 5. **The tag is created by publishing the draft**, in one call, after the draft holds both files and GitHub's own digests match the built ones. Until that call nothing is visible, and a failed run leaves at most a draft, which the next attempt deletes. After an error that may still have done its work, the state is read back before anything is sent again.
 6. **The notes come from the two change logs** (Portuguese, then English) with a fixed text on how to install.
-7. **A released version's section is closed.** The plan compares it with the one at its tag and fails, on pull requests too, when it names an issue the released one does not.
+7. **A released version's section is closed.** The plan compares the newest released section with the one at its tag and fails, on pull requests too, when it names an issue the released one does not.
 8. **Only the publishing job's token can write**, and it exists only on main. Pull requests get the plan alone, with a token that reads. A manual run rehearses: it does the same work on a draft under a `rehearsal-` tag name and deletes it.
 
 What the app's update reads (ADR-0011) does not change: `releases/latest`, the `vX.Y.Z` tag, `Bardo-Setup-<version>-x64.exe` and its `.sha256`. The installer stays unsigned.

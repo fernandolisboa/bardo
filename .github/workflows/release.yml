@@ -26,8 +26,9 @@ permissions: {}
 
 # One at a time, in order, none dropped: a merge that lands while a
 # release is being made waits and then finds the version released.
+# Rehearsals share a group across branches, as they share a draft's name.
 concurrency:
-  group: release-${{ github.event_name }}-${{ github.ref }}
+  group: release-${{ github.event_name == 'workflow_dispatch' && 'rehearsal' || format('{0}-{1}', github.event_name, github.ref) }}
   queue: max
 
 env:
