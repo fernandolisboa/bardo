@@ -122,8 +122,10 @@ impl Ffmpeg {
         let start = mark.saturating_sub(window);
         let wav = self.read_sound(source, start, mark)?;
         let samples: Vec<i16> = wav[44..]
-            .chunks_exact(2)
-            .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|pair| i16::from_le_bytes(*pair))
             .collect();
         Ok(longest_pause(&samples, READ_SOUND_RATE).map_or(mark, |at| (start + at).min(mark)))
     }

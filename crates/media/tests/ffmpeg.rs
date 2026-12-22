@@ -2663,8 +2663,10 @@ fn made_talk(ffmpeg: &Ffmpeg, dir: &Path) -> PathBuf {
 /// When the sound of a WAV of 16-bit mono at 16 kHz first gets loud.
 fn first_loud(wav: &[u8]) -> f64 {
     let at = wav[44..]
-        .chunks_exact(2)
-        .position(|pair| i16::from_le_bytes([pair[0], pair[1]]).unsigned_abs() > 4000)
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .position(|pair| i16::from_le_bytes(*pair).unsigned_abs() > 4000)
         .expect("something is heard");
     at as f64 / 16_000.0
 }
