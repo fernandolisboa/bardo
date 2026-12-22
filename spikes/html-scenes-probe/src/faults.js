@@ -23,8 +23,11 @@
     if (box.right < 0 || box.bottom < 0 || box.left > innerWidth || box.top > innerHeight) continue;
     if (box.left < left - 2 || box.top < top - 2 || box.right > right + 2 || box.bottom > bottom + 2)
       faults.push(`outside the room: "${text}" at ${[box.left, box.top, box.right, box.bottom].map(Math.round)}`);
-    const size = parseFloat(getComputedStyle(holder).fontSize) *
-      (holder.offsetWidth ? holder.getBoundingClientRect().width / holder.offsetWidth : 1);
+    // As seen on screen: a drawing or a box may be scaled.
+    const drawn = holder instanceof SVGGraphicsElement && holder.getScreenCTM();
+    const scale = drawn ? Math.hypot(drawn.b, drawn.d)
+      : holder.offsetWidth ? holder.getBoundingClientRect().width / holder.offsetWidth : 1;
+    const size = parseFloat(getComputedStyle(holder).fontSize) * scale;
     if (size < 33.5) faults.push(`small text: "${text}" at ${Math.round(size)} px`);
     boxes.push({ text, ...box });
   }

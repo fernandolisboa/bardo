@@ -144,7 +144,9 @@ impl Browser {
             std::process::id(),
             COUNT.fetch_add(1, Ordering::Relaxed)
         ));
-        std::fs::create_dir_all(&profile)?;
+        // One left by a run that was killed would name a port long closed.
+        let _ = std::fs::remove_dir_all(&profile);
+        std::fs::create_dir(&profile)?;
         let started = Instant::now();
         let mut command = Command::new(path);
         command

@@ -19,6 +19,8 @@ pub const FPS: u32 = 30;
 
 /// Fonts loaded, every animation held. The list is kept because an
 /// animation that ended is no longer in `getAnimations()`.
+///
+/// The style Bardo adds starts each one paused, so none has run before this.
 const HOLD: &str = "(async () => {
   await Promise.all([...document.fonts].map(font => font.load()));
   globalThis.held = document.getAnimations();
@@ -48,6 +50,12 @@ pub fn open(browser: &mut Browser, scene: &Scene, guards: Guards) -> anyhow::Res
         json!({ "width": width, "height": height, "deviceScaleFactor": 1, "mobile": false }),
     )?;
     load(&mut tab, scene.page(), guards)?;
+    // The load event may have been that of the tab's first, empty page.
+    let asked = Instant::now();
+    while tab.eval("location.href + document.readyState")? != format!("{PAGE}complete") {
+        anyhow::ensure!(asked.elapsed() < tab.patience, "the page never loaded");
+        std::thread::sleep(Duration::from_millis(20));
+    }
     tab.eval(HOLD)?;
     Ok(tab)
 }
@@ -72,6 +80,7 @@ pub fn load(tab: &mut Connection, html: String, guards: Guards) -> anyhow::Resul
     )?;
     // Helium gave up a page now and then for no reason of the page's own.
     for tries in 1.. {
+        tab.forget();
         let went = tab.call("Page.navigate", json!({ "url": PAGE }))?;
         match went["errorText"].as_str() {
             None => break,
@@ -183,7 +192,7 @@ pub fn film(
     let mut pipe = encode
         .map(|(ffmpeg, out)| encoder(ffmpeg, picture, out))
         .transpose()?;
-    std::thread::scope(|threads| -> anyhow::Result<()> {
+    let sent = std::thread::scope(|threads| -> anyhow::Result<()> {
         let mut queues = Vec::new();
         for (index, mut tab) in open_tabs.into_iter().enumerate() {
             // A few frames ahead of the encoder, never the whole clip.
@@ -210,11 +219,19 @@ pub fn film(
             }
         }
         Ok(())
-    })?;
+    });
     if let Some(mut pipe) = pipe {
+        if sent.is_err() {
+            // Ended here, or it would still write the file filmed again.
+            let _ = pipe.kill();
+            let _ = pipe.wait();
+        }
+        sent?;
         drop(pipe.stdin.take());
         let status = pipe.wait()?;
         anyhow::ensure!(status.success(), "ffmpeg failed: {status}");
+    } else {
+        sent?;
     }
     Ok(Filmed {
         frames,

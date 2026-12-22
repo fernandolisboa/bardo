@@ -70,7 +70,7 @@ The clips of all twenty scenes, filmed on both systems, agree frame by frame: ac
 
 So a clip is reproducible for the person watching it, but a test cannot store its frames and compare bytes, as composed scenes can. A test of this feature compares pictures with a tolerance.
 
-**The clock may leap.** Five scenes were filmed whole in order and then again in leaps of 67 frames. In Edge, Chrome, Brave and Helium none of the 750 frames changed to the eye (over 0.1% of pixels); in Opera 25 did, all in the scene above. A few frames do change by a hair with the order they are taken in, so a clip is always filmed in order.
+**The clock may leap.** Five scenes were filmed whole in order and then again in leaps of 67 frames. In Edge, Chrome, Brave and Helium none of the 750 frames changed to the eye (over 0.1% of pixels); in Opera 25 did, all in the scene above. A few frames do change by a hair with the order they are taken in, so a clip is always filmed in order. Animations start paused, by a style the filmer adds: one that ran while the page loaded could end before it was held and be missing, or be measured before the fonts were in.
 
 **A browser stops answering now and then.** In the earlier runs of this spike it happened twice: a picture asked of one of two tabs, on Linux, and a page opened in Edge, on Windows, both unanswered after 20 s. Since then each tab has a window of its own, an unanswered picture is asked for again after 5 s, and a clip is filmed again in a new browser if that fails. The last run, on both systems, needed neither. The cause was not found, so the filmer must have a deadline on every call and start again by itself.
 
@@ -114,7 +114,7 @@ What was wrong at first, in the fourteen:
 
 **The map never came right.** A coastline drawn from memory is wrong in ways a second look sees and cannot mend. The contract should refuse maps, and say so to the planner, until there is real map data to draw from.
 
-**The checks that need no model** read the page's layout once it has settled: text outside the room, text over text, text under the smallest size, animations that end too late, a typeface that is not Bardo's. They found the faults of three scenes (tides, scam chat, noise). They cost nothing and stay, as the first filter before the look.
+**The checks that need no model** read the page's layout once it has settled: text outside the room, text over text, text under the smallest size, animations that end too late, a typeface that is not Bardo's. They found the faults of three scenes (tides, scam chat, noise). They cost nothing and stay, as the first filter before the look. They do not see text a style writes (`content`), as the password scene's counter does.
 
 Three lines the contract should gain, from what went wrong: something is on screen by 0.5 s; what is drawn beside a number is in proportion to it; no maps, flags or likenesses from memory.
 
@@ -128,7 +128,7 @@ A page is about 2,400 characters, near a thousand tokens; the contract and brief
 
 ## What a page can reach
 
-A page is written by a model from a script that may quote anything, so it is treated as hostile. Fifteen ways out were tried against a listener on the same computer: pictures, style sheets, fonts, frames, prefetching, moving to another page, and four from scripts.
+A page is written by a model from a script that may quote anything, so it is treated as hostile. Fifteen ways out were tried, each against a listener of its own on the same computer: pictures, style sheets, fonts, frames, prefetching, moving to another page, and four from scripts.
 
 | Guard | Got out, Edge, Chrome, Opera | Got out, Brave, Helium |
 | --- | --- | --- |
@@ -149,7 +149,7 @@ Also denied, or needed:
 
 - **Time.** A page too heavy to draw is given up after 5 s without an answer, and the browser ended with it; the job says so.
 - **The user's browser.** A throwaway profile, never the user's own: no history, no accounts, no extensions, and a browser already open is left alone.
-- **What the page may hold.** No script, no address, no `url()` but to its own shapes, checked in the text before the browser sees it.
+- **What the page may hold.** No script, no address, no `url()` but to its own shapes, checked in the text before the browser sees it. The probe searches for words, which a page can be written around; the filmer must read the page and allow only the elements, attributes and CSS it knows. A page that waits for a word the narration does not have is refused too, since its element would show from the start.
 - **The sandbox** stays on. If a browser cannot start with it, that browser is not offered.
 - **The door Bardo opens.** The protocol listens on a port of `127.0.0.1` picked at random while a clip is filmed. Another program of the same user could speak to it, but would find an empty profile with no network.
 

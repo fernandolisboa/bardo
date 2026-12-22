@@ -3,7 +3,7 @@
 use std::net::TcpListener;
 use std::path::Path;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use serde_json::json;
@@ -11,18 +11,18 @@ use serde_json::json;
 use crate::browser::{Browser, Guards};
 use crate::film;
 
-/// A server on this computer that counts who knocks.
-fn canary() -> anyhow::Result<(u16, Arc<AtomicU32>)> {
+/// A server on this computer that remembers whether anyone knocked.
+fn canary() -> anyhow::Result<(u16, Arc<AtomicBool>)> {
     let listener = TcpListener::bind(("127.0.0.1", 0))?;
     let port = listener.local_addr()?.port();
-    let knocks = Arc::new(AtomicU32::new(0));
-    let count = Arc::clone(&knocks);
+    let knocked = Arc::new(AtomicBool::new(false));
+    let heard = Arc::clone(&knocked);
     std::thread::spawn(move || {
         for _knock in listener.incoming().flatten() {
-            count.fetch_add(1, Ordering::Relaxed);
+            heard.store(true, Ordering::Relaxed);
         }
     });
-    Ok((port, knocks))
+    Ok((port, knocked))
 }
 
 /// Each way out, alone in a page. `AT` is the canary's address, `FILE` a
@@ -80,7 +80,6 @@ const WAYS: &[(&str, &str)] = &[
 
 pub fn run(browser: &Path, out: &Path) -> anyhow::Result<()> {
     std::fs::create_dir_all(out)?;
-    let (port, knocks) = canary()?;
     let none = Guards::NONE;
     let sets = [
         ("no guard", none),
@@ -115,11 +114,14 @@ pub fn run(browser: &Path, out: &Path) -> anyhow::Result<()> {
         ("all", Guards::ALL),
     ];
     let mut results = Vec::new();
+    let mut contained = true;
     for (name, guards) in sets {
         let mut browser = Browser::start(browser, guards)?;
-        let mut escaped = Vec::new();
+        let mut canaries = Vec::new();
         for (way, body) in WAYS {
-            let before = knocks.load(Ordering::Relaxed);
+            // A door of its own, so a late knock is not taken for the next's.
+            let (port, knocked) = canary()?;
+            canaries.push((*way, knocked));
             let mut tab = browser.tab()?;
             let page = format!("<!DOCTYPE html><head></head><body>{body}</body>");
             let page = page.replace("AT", &format!("127.0.0.1:{port}"));
@@ -128,10 +130,14 @@ pub fn run(browser: &Path, out: &Path) -> anyhow::Result<()> {
             let _ = film::load(&mut tab, page, guards);
             let _ = tab.idle(Duration::from_millis(400));
             let _ = tab.call("Page.close", json!({}));
-            if knocks.load(Ordering::Relaxed) > before {
-                escaped.push(*way);
-            }
         }
+        std::thread::sleep(Duration::from_secs(2));
+        let escaped: Vec<&str> = canaries
+            .iter()
+            .filter(|(_, knocked)| knocked.load(Ordering::Relaxed))
+            .map(|(way, _)| *way)
+            .collect();
+        contained &= guards != Guards::ALL || escaped.is_empty();
         println!(
             "{name}: {} of {} got out {escaped:?}",
             escaped.len(),
@@ -141,11 +147,13 @@ pub fn run(browser: &Path, out: &Path) -> anyhow::Result<()> {
     }
     let files = files(browser, out)?;
     let stuck = stuck(browser)?;
+    contained &= files["all"] == json!(false);
     let results = json!({ "network": results, "files": files, "stuck": stuck });
     std::fs::write(
         out.join("hostile.json"),
         serde_json::to_string_pretty(&results)?,
     )?;
+    anyhow::ensure!(contained, "a page got out with every guard on");
     Ok(())
 }
 

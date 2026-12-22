@@ -64,7 +64,7 @@ const BANNED: &[&str] = &[
     "<object",
     "<embed",
     "<link",
-    "<meta http-equiv",
+    "http-equiv",
     "<img",
     "<image",
     "<video",
@@ -75,12 +75,13 @@ const BANNED: &[&str] = &[
     "<set",
     "<foreignobject",
     "@import",
-    "transition",
+    "image-set",
     "http:",
     "https:",
     "file:",
     "javascript:",
     "src=",
+    "srcset",
 ];
 
 impl Scene {
@@ -130,7 +131,9 @@ impl Scene {
             .collect()
     }
 
-    /// Why the page is refused before any browser sees it.
+    /// Why the page is refused before any browser sees it. A search for
+    /// words, which a page can be written around: what holds is the guards.
+    /// The feature must read the page and allow only what it knows.
     pub fn refusals(&self) -> Vec<String> {
         let page = self.html.to_lowercase();
         let mut found: Vec<String> = BANNED
@@ -141,9 +144,34 @@ impl Scene {
         if page
             .split("url(")
             .skip(1)
-            .any(|rest| !rest.starts_with('#'))
+            .any(|rest| !rest.trim_start_matches([' ', '"', '\'']).starts_with('#'))
         {
             found.push("holds an address in url()".to_owned());
+        }
+        let squeezed: String = page.split_whitespace().collect();
+        if squeezed
+            .split("href=")
+            .skip(1)
+            .any(|rest| !rest.trim_start_matches(['"', '\'']).starts_with('#'))
+        {
+            found.push("holds an address in href".to_owned());
+        }
+        // The property, not the word: a scene may speak of a transition.
+        if ["transition:", "transition-"].iter().any(|property| {
+            squeezed
+                .match_indices(property)
+                .any(|(at, _)| squeezed[..at].ends_with(['{', ';', '"', '\'', '/']))
+        }) {
+            found.push("holds a transition".to_owned());
+        }
+        let words = self.narration.split_whitespace().count();
+        if page.split("--w").skip(1).any(|rest| {
+            let digits = rest.len() - rest.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+            rest[..digits]
+                .parse()
+                .is_ok_and(|word: usize| word >= words)
+        }) {
+            found.push("waits for a word the narration does not have".to_owned());
         }
         found
     }
@@ -169,7 +197,8 @@ impl Scene {
         }
         let _ = write!(
             style,
-            "--end:{}s}}html{{overflow:hidden;font-synthesis:none}}</style>",
+            "--end:{}s}}html{{overflow:hidden;font-synthesis:none}}\
+             *,*::before,*::after{{animation-play-state:paused!important}}</style>",
             self.seconds
         );
         match self.html.find("<head>") {
@@ -216,13 +245,26 @@ mod tests {
 
     #[test]
     fn a_page_that_reaches_out_is_refused() {
-        assert!(scene("<p style='fill:url(#a)'>").refusals().is_empty());
+        for page in [
+            "<p style='fill:url(#a)'>",
+            "<p style='fill:url(\"#a\")'>",
+            "<use href='#a'/>",
+            "<p>The energy transition: a story</p>",
+            "<p style='animation-delay:var(--w4)'>",
+        ] {
+            assert_eq!(scene(page).refusals(), Vec::<String>::new(), "{page}");
+        }
         for page in [
             "<SCRIPT>",
             "<img src=x>",
             "<style>@import 'x'",
             "<p style='background:url(//x)'>",
             "<svg><animate/></svg>",
+            "<meta content='0;url=//x' http-equiv=refresh>",
+            "<use href = '//x/a.svg#b'/>",
+            "<p style='background:image-set(\"//x\" 1x)'>",
+            "<style>p{color:red; transition: all 1s}</style>",
+            "<p style='animation-delay:var(--w5)'>",
         ] {
             assert!(!scene(page).refusals().is_empty(), "{page}");
         }

@@ -97,6 +97,11 @@ impl Connection {
         }
     }
 
+    /// Forgets the events seen, so the next wait is for a new one.
+    pub fn forget(&mut self) {
+        self.events.clear();
+    }
+
     /// Reads events until `name` has come.
     pub fn wait(&mut self, name: &str) -> anyhow::Result<()> {
         let deadline = Instant::now() + self.patience;
@@ -139,7 +144,8 @@ impl Connection {
 
     /// The next message, or none once `deadline` has passed.
     fn read(&mut self, deadline: Instant) -> anyhow::Result<Option<Value>> {
-        loop {
+        // Checked before each read, so events that never stop end too.
+        while Instant::now() <= deadline {
             match self.socket.read() {
                 Ok(Message::Text(text)) => return Ok(Some(serde_json::from_str(text.as_str())?)),
                 Ok(_) => {}
@@ -150,10 +156,8 @@ impl Connection {
                     ) => {}
                 Err(error) => return Err(error.into()),
             }
-            if Instant::now() > deadline {
-                return Ok(None);
-            }
         }
+        Ok(None)
     }
 
     fn event(&mut self, message: &Value) -> anyhow::Result<()> {
