@@ -120,10 +120,10 @@ O trecho escolhido precisa estar todo lido antes. Encontrar cortes é uma tarefa
 <a id="review"></a>
 ## Revisar os cortes
 
-Os cortes ficam em **Sugeridos**, com a melhor nota primeiro, **Mantidos** e **Descartados**, que fica recolhido. Cada um mostra um quadro, o título, a duração, a nota, o tipo de momento e por que foi sugerido.
+Os cortes ficam em **Sugeridos**, com a melhor nota primeiro, **Mantidos** e **Descartados**, que fica recolhido. Cada um mostra um quadro, o título, onde ele começa no vídeo, a duração, a nota, o tipo de momento e por que foi sugerido.
 
 - **Reproduzir** toca o corte do início e para no fim dele.
-- **Manter** e **Descartar** decidem. Você pode mudar de ideia quando quiser: um corte descartado pode ser mantido depois.
+- **Manter** e **Descartar** decidem. Você pode mudar de ideia quando quiser: um corte descartado pode ser mantido depois, e clicar de novo no sinal de mantido devolve o corte às sugestões.
 - Clique em um corte para abri-lo. Mude o **Título** e a **Frase de abertura**, as palavras na tela nos primeiros segundos. Os dois são salvos quando você sai do campo.
 - Os botões ao lado de **Início** e **Fim** movem cada ponta por uma palavra ou por uma frase. Onde nada foi lido, elas andam meio segundo ou 5 segundos.
 - As respostas às perguntas também estão ali, de 0 a 100. A nota é do corte como foi sugerido, e não muda quando você move as pontas.

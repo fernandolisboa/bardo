@@ -1774,7 +1774,9 @@ impl HighlightsScreen {
         let why = (refused && !narrow)
             .then(|| kit::field_note(tr(bardo, Text::HighlightStretchRefused), cx));
         let playing = self.plays_stretch(None);
-        let play = stretch.filter(|_| !self.is_missing()).map(|stretch| {
+        // In a narrow window the player's own button plays it.
+        let heard = stretch.filter(|_| !narrow && !self.is_missing());
+        let play = heard.map(|stretch| {
             let (icon, name) = if playing {
                 (IconName::Pause, Text::ReadingPause)
             } else {
@@ -1875,6 +1877,11 @@ impl HighlightsScreen {
                 picture.map(|picture| img(picture).size_full().object_fit(ObjectFit::Contain)),
             );
         let playing = self.is_playing();
+        // What is marked has no button of its own in a narrow window.
+        let marked = tab
+            .mark
+            .filter(|_| narrow)
+            .and_then(|mark| mark.stretch(&tab.text.text));
         let toggle = kit::icon_button(
             "play-source",
             if playing {
@@ -1892,7 +1899,12 @@ impl HighlightsScreen {
             ),
             kit::Rank::Secondary,
         )
-        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_playing(cx)));
+        .on_click(
+            cx.listener(move |this, _: &ClickEvent, _, cx| match marked {
+                Some(stretch) if !playing => this.play_stretch(None, stretch, cx),
+                _ => this.toggle_playing(cx),
+            }),
+        );
         let size = kit::icon_button(
             "source-picture-size",
             if tab.large {

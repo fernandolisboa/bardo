@@ -8150,7 +8150,7 @@ at = "Corte em {at}"
 starts_at = "Aos {at}"
 put_back = "Devolver às sugestões"
 mark_short = "Marcar"
-mark_limits = "De 10 s a 10 min"
+mark_limits = "10 s–10 min"
 words_all = "Mostrar tudo o que é dito"
 words_less = "Mostrar menos"
 stopping = "Parando…"
@@ -8176,7 +8176,7 @@ five_later = "5 segundos depois"
 
 [highlight.aspect]
 stands_alone = "Faz sentido sozinho"
-hook = "Os primeiros segundos prendem"
+hook = "Prende no início"
 payoff = "Entrega o que promete"
 fit = "Combina com o canal"
 

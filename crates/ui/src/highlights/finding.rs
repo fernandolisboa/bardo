@@ -1188,10 +1188,14 @@ impl HighlightsScreen {
             }
             None => {}
         }
-        facts.push(Fact::new(match highlight.kind {
-            Some(kind) => tr(bardo, Text::HighlightKindName(kind)),
-            None => tr(bardo, Text::HighlightMarked),
-        }));
+        let kind = highlight
+            .kind
+            .map_or(Text::HighlightMarked, Text::HighlightKindName);
+        // In a narrow window it waits for the row to open: the facts keep
+        // to one line, and more highlights show.
+        if !narrow || open || highlight.kind.is_none() {
+            facts.push(Fact::new(tr(bardo, kind)));
+        }
         let reason = (!open && !highlight.reason.is_empty())
             .then(|| kit::field_note(highlight.reason.clone(), cx));
         let title = div()
@@ -1305,10 +1309,10 @@ impl HighlightsScreen {
                         .gap_2()
                         .items_start()
                         .child(kit::miniature(&miniature, NARROW_PICTURE, cx))
-                        .child(title.flex_1().min_w_0().line_clamp(2)),
+                        .child(title.flex_1().min_w_0().line_clamp(2).text_ellipsis()),
                 )
                 .child(facts)
-                .children(reason.map(|reason| reason.line_clamp(2)))
+                .children(reason.map(|reason| reason.line_clamp(2).text_ellipsis()))
                 .child(h_flex().justify_end().child(buttons))
         } else {
             h_flex()
@@ -1456,7 +1460,9 @@ impl HighlightsScreen {
                     .child(
                         div()
                             .text_body()
-                            .when(folded, |words| words.line_clamp(WORDS_LINES))
+                            .when(folded, |words| {
+                                words.line_clamp(WORDS_LINES).text_ellipsis()
+                            })
                             .child(SharedString::from(text.to_owned())),
                     )
             })
