@@ -7,6 +7,7 @@
 - Amends: ADR-0040 point 1 (scene kinds are no longer for ads only)
 - Amended by: ADR-0058 point 9 (point 1: with the user's *Use found media* on a run ahead, the run ahead may approve a candidate the media review read and warned of nothing, under an offered licence, at a fit of 70 or more, at most 30, each *unseen*)
 - Amended by: ADR-0065 (the source of a highlight is neither found media nor a declared import: no licence record, no basis)
+- Amended by: ADR-0068 (point 6: a sixth basis, *commentary or criticism*, for footage; point 9: a file with that basis is never offered to a scene; point 10: excerpts have measures of their own beside the reuse share. Point 5 stands: Bardo assumes no fair use)
 - Builds on: imported media, scene kinds of ads (ADR-0040), stretched clips (ADR-0033), AI bridges (ADR-0050), clip edits (ADR-0051), learned styles never download a network's video (ADR-0052), visual styles applied by Bardo (ADR-0032), the settings file (ADR-0014), YouTube data retention and the privacy policy (ADR-0012), the synthetic-content disclosure
 
 ## Context

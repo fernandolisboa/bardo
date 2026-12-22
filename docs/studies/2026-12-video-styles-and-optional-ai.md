@@ -177,6 +177,8 @@ By itself it changes nothing in what may enter a video: it reads the user's own 
 
 ### E. Excerpts for commentary
 
+Specified on 2026-12-22 in `docs/spec/dossier.md`, section *Excerpts for commentary*, with ADR-0068; where they differ from what follows, they win.
+
 Decided on 2026-12-09: Bardo offers excerpts of other works for commentary and criticism as an option the user turns to when a video needs it. It amends the dossier spec (§ Not in this feature) and ADR-0056, in a spec amendment and an ADR of its own, before code.
 
 - **A sixth basis** for a declared import: *commentary or criticism*. Like every basis it is the user's declaration, confirmed and timed; Bardo still assumes nothing, and the guide keeps saying so. The file is one the user has: Bardo downloads nothing from a network (ADR-0052 stands).
