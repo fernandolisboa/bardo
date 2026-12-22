@@ -20,7 +20,7 @@ Os clipes são feitos pela Higgsfield, pelo Kling ou pelo Google, com a sua pró
 <a id="paid"></a>
 ## Um clipe já pago
 
-Uma tarefa de clipes cancelada, ou que não conseguiu baixar um clipe pronto, pode deixar para trás um clipe que já está pago. Enquanto a tarefa dele estiver em [Tarefas](jobs.md#cancel-clips) e a cena pedir esse mesmo clipe, uma linha na cena avisa, e **Animar**, **Animar como rascunho**, **Em resolução final** e **Animar cenas sem clipe** perguntam antes de fazer qualquer coisa:
+Uma tarefa de clipes cancelada, ou que não conseguiu baixar um clipe pronto, pode deixar para trás um clipe que já está pago. Enquanto a tarefa dele estiver em [Tarefas](jobs.md#cancel-clips) e a cena pedir esse mesmo clipe, **Animar**, **Animar como rascunho**, **Em resolução final** e **Animar cenas sem clipe** perguntam antes de fazer qualquer coisa. Quando ele é o próximo clipe que a cena receberia, uma linha abaixo do modelo também avisa. As escolhas:
 
 - **Buscar o clipe pago** pega o clipe que foi feito (ou espera por ele, se ainda estiver sendo feito). Nada é enviado e nada entra em [Custos](costs.md). Quando só algumas cenas têm um clipe pago, o botão diz **Buscar esses e animar o resto**, com o preço do resto.
 - **Fazer um clipe novo** envia um pedido novo e paga o preço dele, mostrado no botão. O clipe pago continua na tarefa dele, onde **Tentar de novo** ainda pode buscá-lo.
@@ -28,7 +28,9 @@ Uma tarefa de clipes cancelada, ou que não conseguiu baixar um clipe pronto, po
 
 Só é o mesmo clipe quando nada do que foi ao provedor mudou: a imagem, o prompt de movimento, o modelo, a duração do clipe, as referências e o guia de movimento, o quadro de onde uma [continuação](#follow-on) parte, e se é um rascunho ou um clipe completo. Mude qualquer um deles e **Animar** faz, e paga, um clipe novo como sempre. Se o provedor disser que não fez clipe nenhum, a cena falha e o custo sai de Custos; se ele já não conhece o pedido, o custo fica.
 
-Uma edição pelo chat do clipe, a versão final de um rascunho e um plano corrigido não são buscados assim: é **Tentar de novo** na tarefa deles que os traz.
+Uma [continuação](#follow-on) animada junto com a cena anterior, ou enquanto essa cena está sendo animada, é um clipe novo, porque parte do clipe que a cena anterior ainda vai receber. Logo depois de cancelar, animar a cena espera a tarefa cancelada parar: só então dá para saber se o clipe dela está pago.
+
+Uma edição ou um clipe novo pedido no [chat da cena](#chat), a versão final de um rascunho e um plano corrigido não são buscados assim: o **Novo clipe** do chat sempre faz um novo, pelo preço que mostra, e é **Tentar de novo** na tarefa que traz os outros. Um pedido que o Google nunca respondeu também não pode ser buscado.
 
 <a id="motion"></a>
 ## Movimento

@@ -76,8 +76,9 @@ use crate::{Bardo, KeyState, SceneError};
 
 mod paid;
 
-use paid::held_requests;
+pub(crate) use paid::PaidAhead;
 pub use paid::{ClipsAsked, PaidClips};
+use paid::{Paid, held_requests};
 
 /// How many rounds of status checks in a row may all fail on the
 /// provider's side before the job gives up for now (the queue retries it
@@ -356,6 +357,12 @@ impl EditOrder {
 const STAGED_VIDEO_SECS: u64 = 24 * 60 * 60;
 
 impl ClipOrder {
+    /// Whether it animates the scene's image, rather than reworking or
+    /// finishing a clip: what the user's *Animate* asks for.
+    fn animates(&self) -> bool {
+        self.edit.is_none() && self.finish.is_none() && self.shot.is_none()
+    }
+
     /// The model the request is priced as.
     pub(crate) fn priced_as(&self) -> &str {
         self.priced_as.as_deref().unwrap_or(&self.model)
@@ -568,6 +575,10 @@ pub(crate) struct StagedReference {
     pub(crate) file: String,
     /// The picture as the provider refers to it.
     pub(crate) staged: String,
+    /// The three-view sheet that would not read, when the portrait went in
+    /// its place (#297).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) stands_for: Option<String>,
 }
 
 impl StagedReference {
@@ -1661,6 +1672,10 @@ pub(crate) trait ClipRequests {
         Ok(Step::Failed(failure))
     }
 
+    /// Whether animating the scene fetches a clip `order` left behind
+    /// (#297), and not only this job's retry.
+    fn animate_fetches(&self, order: &ClipOrder) -> bool;
+
     /// The clip was made, and billed, but could not be downloaded for good
     /// (its link expired, or what came is not a video). It shows the
     /// failure and keeps its request: the next attempt asks the provider
@@ -1671,11 +1686,15 @@ pub(crate) trait ClipRequests {
         order: &ClipOrder,
         failure: ProviderFailure,
     ) -> Result<Step, JobFailure> {
+        let how = match self.animate_fetches(order) {
+            true => "retry, or animate the scene again as it is,",
+            false => "retry",
+        };
         let failure = JobFailure::new(
             failure.kind.into(),
             format!(
-                "{}: the clip was made but could not be downloaded ({}); retry, or \
-                 animate the scene again as it is, to fetch it at no new cost",
+                "{}: the clip was made but could not be downloaded ({}); {how} to \
+                 fetch it at no new cost",
                 self.label(order),
                 failure.detail
             ),
@@ -1686,6 +1705,10 @@ pub(crate) trait ClipRequests {
 }
 
 impl ClipRequests for ClipJob<'_> {
+    fn animate_fetches(&self, order: &ClipOrder) -> bool {
+        order.animates() && order.motion.is_none()
+    }
+
     fn forget_frames(&self, names: &[String]) {
         names.iter().for_each(|name| self.remove_frame(name));
     }
@@ -2978,12 +3001,13 @@ impl ClipJob<'_> {
         let mut staged = Vec::new();
         for mut reference in choice.sent {
             let mut picture = self.reference_picture(&reference.file);
+            let mut stands_for = None;
             // A sheet that will not read: the person goes as the portrait
             // the scene was drawn with.
             if picture.is_none()
                 && let Some(portrait) = portraits.get(&reference.file)
             {
-                reference.file = portrait.clone();
+                stands_for = Some(std::mem::replace(&mut reference.file, portrait.clone()));
                 reference.job = ClipReferenceJob::Person;
                 picture = self.reference_picture(&reference.file);
             }
@@ -3000,6 +3024,7 @@ impl ClipJob<'_> {
                 name: reference.name,
                 file: reference.file,
                 staged: handed.0,
+                stands_for,
             });
         }
         let opens_as_reference = choice.opening_as_reference && !staged.is_empty();
@@ -3968,7 +3993,7 @@ impl Bardo {
         index: usize,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
-        self.animate_asked(project, ClipsAsked::Scene(index), false, consent)
+        self.animate_asked(project, ClipsAsked::Scene(index), Paid::Fetched, consent)
     }
 
     /// Starts a job that animates scene `index`'s image into a clip at its
@@ -3982,7 +4007,12 @@ impl Bardo {
         index: usize,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
-        self.animate_asked(project, ClipsAsked::SceneFull(index), false, consent)
+        self.animate_asked(
+            project,
+            ClipsAsked::SceneFull(index),
+            Paid::Fetched,
+            consent,
+        )
     }
 
     /// Starts a job that makes new clips of what is `asked` for, also where
@@ -3995,19 +4025,32 @@ impl Bardo {
         asked: ClipsAsked,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
-        self.animate_asked(project, asked, true, consent)
+        self.animate_asked(project, asked, Paid::Anew, consent)
+    }
+
+    /// Animates what is `asked` for once the user agreed that `paid` of
+    /// the clips are fetched at no new cost (#297). `Busy`, with nothing
+    /// sent, when that is no longer so.
+    pub fn animate_with_paid(
+        &self,
+        project: VideoProjectId,
+        asked: ClipsAsked,
+        paid: usize,
+        consent: BudgetConsent,
+    ) -> Result<JobId, SceneError> {
+        self.animate_asked(project, asked, Paid::Agreed(paid), consent)
     }
 
     fn animate_asked(
         &self,
         project: VideoProjectId,
         asked: ClipsAsked,
-        anew: bool,
+        paid: Paid,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
         let (plan, view) = self.clips_of(project)?;
         let (scenes, full) = Self::scenes_asked(&plan, &view, asked)?;
-        self.animate(&plan, &view, scenes, None, (full, anew), consent)
+        self.animate(&plan, &view, scenes, None, (full, paid), consent)
     }
 
     /// The paid call of scene `index`'s final (#604), when its clip is a
@@ -4116,7 +4159,7 @@ impl Bardo {
     ) -> Result<JobId, SceneError> {
         let (plan, view) = self.clips_of(project)?;
         let (scenes, full) = Self::scenes_asked(&plan, &view, ClipsAsked::Scene(index))?;
-        self.animate(&plan, &view, scenes, motion, (full, false), consent)
+        self.animate(&plan, &view, scenes, motion, (full, Paid::Anew), consent)
     }
 
     /// The paid call of scene `index`'s next clip, at its model and the
@@ -4349,7 +4392,7 @@ impl Bardo {
         project: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
-        self.animate_asked(project, ClipsAsked::Missing, false, consent)
+        self.animate_asked(project, ClipsAsked::Missing, Paid::Fetched, consent)
     }
 
     /// The project's plan and its clips, to animate: the plan must be on
@@ -4373,10 +4416,14 @@ impl Bardo {
         view: &ClipsView,
         scenes: Vec<usize>,
         motion: Option<&str>,
-        (full, anew): (bool, bool),
+        (full, paid): (bool, Paid),
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
         let views = &view.scenes;
+        let stopping = self.clips_stopping(plan);
+        if scenes.iter().any(|scene| stopping.contains(scene)) {
+            return Err(SceneError::Busy);
+        }
         for &index in &scenes {
             let model = views[index]
                 .model
@@ -4395,13 +4442,17 @@ impl Bardo {
             }
         }
         let orders = Self::clip_orders(plan, views, &scenes, motion, full)?;
-        let paid = match anew {
-            true => Vec::new(),
-            false => {
+        let expected = paid;
+        let paid = match expected {
+            Paid::Anew => Vec::new(),
+            Paid::Fetched | Paid::Agreed(_) => {
                 let held = held_requests(&self.clip_jobs(plan.project), plan);
                 self.paid_for(held, &orders, plan, &view.models, view.stretch)
             }
         };
+        if matches!(expected, Paid::Agreed(count) if count != paid.len()) {
+            return Err(SceneError::Busy);
+        }
         let to_pay: Vec<usize> = scenes
             .into_iter()
             .filter(|index| paid.iter().all(|held| held.scene() != *index))

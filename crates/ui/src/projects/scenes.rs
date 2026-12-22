@@ -75,6 +75,9 @@ pub(super) enum SceneAction {
     AnimateFull(usize),
     /// New clips though a stopped job holds some paid for (#297).
     AnimateNew(ClipsAsked),
+    /// Animates, fetching as many clips paid for as the user was told
+    /// (#297).
+    AnimatePaid(ClipsAsked, usize),
     /// The final of the scene's approved draft (#604).
     Finish(usize),
     /// A new clip for one shot of the scene's guide, spliced into its clip
@@ -180,23 +183,27 @@ impl ProjectsScreen {
             .clips_paid_for(self.project?, action.clips_asked()?)
     }
 
-    /// Fetches the clips paid for, as the question on screen said. When
-    /// they changed since it was asked (a job retried meanwhile), it is
+    /// Fetches the clips paid for, or pays for new ones (`anew`), as the
+    /// question on screen said. When the clips or their prices changed
+    /// since it was asked (a job retried, another model picked), it is
     /// asked again, or goes away: nothing is paid for unasked.
-    fn fetch_paid_clips(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn answer_paid_clips(&mut self, anew: bool, window: &mut Window, cx: &mut Context<Self>) {
         let Some((action, shown)) = self.clips_paid_ask.take() else {
             return;
         };
-        match self.clips_paid(action, cx) {
-            Some(now) if now.scenes == shown.scenes && now.paid == shown.paid => {
-                self.run_scene(action, BudgetConsent::Ask, window, cx);
-            }
-            now => {
-                self.clips_paid_ask = now.map(|now| (action, now));
-                self.load(window, cx);
-                cx.notify();
-            }
+        let now = self.clips_paid(action, cx);
+        if let Some(asked) = action.clips_asked()
+            && now.as_ref() == Some(&shown)
+        {
+            let action = match anew {
+                true => SceneAction::AnimateNew(asked),
+                false => SceneAction::AnimatePaid(asked, shown.paid.len()),
+            };
+            return self.run_scene(action, BudgetConsent::Ask, window, cx);
         }
+        self.clips_paid_ask = now.map(|now| (action, now));
+        self.load(window, cx);
+        cx.notify();
     }
 
     /// Starts a paid scene job. Discarding images and going past a budget
@@ -228,6 +235,9 @@ impl ProjectsScreen {
             SceneAction::AnimateMissing => bardo.generate_missing_clips(id, consent),
             SceneAction::Animate(index) => bardo.generate_scene_clip(id, index, consent),
             SceneAction::AnimateFull(index) => bardo.generate_scene_clip_full(id, index, consent),
+            SceneAction::AnimatePaid(asked, paid) => {
+                bardo.animate_with_paid(id, asked, paid, consent)
+            }
             SceneAction::AnimateNew(asked) => bardo.animate_anew(id, asked, consent),
             SceneAction::Finish(index) => bardo.finish_scene_draft(id, index, consent),
             SceneAction::FixShot(index, shot) => bardo.fix_scene_shot(id, index, shot, consent),
@@ -1273,7 +1283,7 @@ impl ProjectsScreen {
         let paid = self
             .clips_paid_ask
             .as_ref()
-            .map(|(action, clips)| self.paid_clips_question(*action, clips, cx));
+            .map(|(_, clips)| self.paid_clips_question(clips, cx));
         let no_narration = view.narration.is_none().then(|| {
             kit::notice(Tone::Info, tr(bardo, Text::ScenesNoNarration), cx).into_any_element()
         });
@@ -1309,12 +1319,7 @@ impl ProjectsScreen {
 
     /// The question before animating scenes with a clip paid for already
     /// (#297): fetching it leads, a new one says its price.
-    fn paid_clips_question(
-        &self,
-        action: SceneAction,
-        clips: &PaidClips,
-        cx: &Context<Self>,
-    ) -> AnyElement {
+    fn paid_clips_question(&self, clips: &PaidClips, cx: &Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let one = clips.scenes.len() == 1;
         let priced = |label: Text, estimate: Option<&bardo_app::SpendEstimate>| {
@@ -1336,7 +1341,6 @@ impl ProjectsScreen {
             },
             Some(&clips.anew),
         );
-        let asked = action.clips_asked();
         kit::card(cx)
             .p_3()
             .gap_2()
@@ -1355,22 +1359,17 @@ impl ProjectsScreen {
                     .child(
                         kit::button("clips-paid-fetch", fetch, kit::Rank::Secondary).on_click(
                             cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.fetch_paid_clips(window, cx);
+                                this.answer_paid_clips(false, window, cx);
                             }),
                         ),
                     )
-                    .children(asked.map(|asked| {
+                    .child(
                         kit::button("clips-paid-anew", anew, kit::Rank::Quiet).on_click(
-                            cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.run_scene(
-                                    SceneAction::AnimateNew(asked),
-                                    BudgetConsent::Ask,
-                                    window,
-                                    cx,
-                                );
+                            cx.listener(|this, _: &ClickEvent, window, cx| {
+                                this.answer_paid_clips(true, window, cx);
                             }),
-                        )
-                    }))
+                        ),
+                    )
                     .child(
                         kit::button(
                             "clips-paid-cancel",

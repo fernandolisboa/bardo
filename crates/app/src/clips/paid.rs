@@ -21,6 +21,17 @@ pub enum ClipsAsked {
     Missing,
 }
 
+/// What animating does with clips paid for already.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Paid {
+    /// Fetches the ones there are.
+    Fetched,
+    /// Fetches them, when they are as many as the user was told.
+    Agreed(usize),
+    /// Leaves them: the user asked for new clips at their price.
+    Anew,
+}
+
 /// The clips of an ask that are paid for already, for the question asked
 /// before animating.
 #[derive(Debug, Clone, PartialEq)]
@@ -33,6 +44,13 @@ pub struct PaidClips {
     pub rest: Option<SpendEstimate>,
     /// What new clips for all of them would cost.
     pub anew: SpendEstimate,
+}
+
+/// A scene's next clip, paid for ahead.
+#[derive(Debug, Clone)]
+pub(crate) struct PaidAhead {
+    pub(crate) model: ClipModelRef,
+    pub(crate) owed_final: Option<PlannedCall>,
 }
 
 /// A request a stopped clip job holds: accepted by its provider, with no
@@ -72,10 +90,8 @@ pub(super) fn held_requests(jobs: &[(Job, ClipsPayload)], plan: &ScenePlan) -> V
                         .iter()
                         .find(|order| order.scene == run.scene)?;
                     let scene = plan.scene(run.scene).ok()?;
-                    let animates =
-                        order.edit.is_none() && order.finish.is_none() && order.shot.is_none();
                     // Saved by a run cut before it noted so.
-                    (animates && !animated_by(scene, job)).then(|| HeldRequest {
+                    (order.animates() && !animated_by(scene, job)).then(|| HeldRequest {
                         job,
                         order: order.clone(),
                         run: run.clone(),
@@ -87,21 +103,16 @@ pub(super) fn held_requests(jobs: &[(Job, ClipsPayload)], plan: &ScenePlan) -> V
 }
 
 /// Whether the references `run` was sent with are the ones the scene's
-/// clip would be sent with now (`chosen`, with the portraits its sheets
-/// stand for). One that could not be read then says nothing either way.
-fn same_references(
-    run: &ClipRun,
-    chosen: &[DrawnReference],
-    portraits: &std::collections::HashMap<String, String>,
-) -> bool {
+/// clip would be sent with now (`chosen`). One that could not be read then
+/// says nothing either way.
+fn same_references(run: &ClipRun, chosen: &[DrawnReference]) -> bool {
     let unreadable = bardo_domain::ReferenceLeftOut::Unreadable.to_string();
     let mut sent = run.references.iter().peekable();
     for reference in chosen {
         let same = sent.peek().is_some_and(|sent| {
             sent.name == reference.name
                 && ((sent.file == reference.file && sent.job() == reference.job)
-                    || (sent.job() == ClipReferenceJob::Person
-                        && portraits.get(&reference.file) == Some(&sent.file)))
+                    || sent.stands_for.as_ref() == Some(&reference.file))
         });
         if same {
             sent.next();
@@ -159,9 +170,9 @@ impl Bardo {
         }
         let exact_frames = order.follows;
         let same_references = model.references.is_none() || {
-            let (choice, portraits) =
+            let (choice, _) =
                 choose_references(plan, scene, model, exact_frames, order.ends_on_image);
-            same_references(run, &choice.sent, &portraits)
+            same_references(run, &choice.sent)
         };
         let limits = self
             .clips
@@ -191,17 +202,25 @@ impl Bardo {
         models: &[ClipModel],
         stretch: Option<StretchLimit>,
     ) -> Vec<HeldRequest> {
+        if held.is_empty() {
+            return Vec::new();
+        }
+        let being_animated = self.being_animated(plan);
         let mut found: Vec<HeldRequest> = Vec::new();
         for held in held {
             let scene = held.scene();
             let Some(order) = orders.iter().find(|order| order.scene == scene) else {
                 continue;
             };
-            // A follow-on asked for together with the scene before starts
-            // from the clip that one is about to get, not from what its
-            // request was sent with.
-            let after_another =
-                order.follows && orders.iter().any(|other| other.scene + 1 == scene);
+            // A follow-on asked for while the scene before is animated, by
+            // the same ask or by a job at work, starts from the clip that
+            // one is about to get, not from what its request was sent with.
+            let after_another = order.follows
+                && orders
+                    .iter()
+                    .map(|other| other.scene)
+                    .chain(being_animated.iter().copied())
+                    .any(|other| other + 1 == scene);
             if !after_another
                 && found.iter().all(|other| other.scene() != scene)
                 && self.asks_the_same(&held, order, plan, models, stretch)
@@ -210,6 +229,42 @@ impl Bardo {
             }
         }
         found
+    }
+
+    /// The scenes of `plan` a clip job at work has yet to deliver.
+    fn being_animated(&self, plan: &ScenePlan) -> HashSet<usize> {
+        self.scenes_of_jobs(plan, |job| job.state().is_active())
+    }
+
+    /// The scenes of `plan` whose cancelled clip job has yet to return. It
+    /// may be in the middle of sending one: only then is it known whether
+    /// a clip of it is paid for, so nothing is animated beside it.
+    pub(super) fn clips_stopping(&self, plan: &ScenePlan) -> HashSet<usize> {
+        self.scenes_of_jobs(plan, |job| {
+            !job.state().is_active()
+                && (self.jobs.runs_here(job.id()) || self.jobs.held_elsewhere(job.id()))
+        })
+    }
+
+    /// The scenes of `plan` that its clip jobs matching `which` were asked
+    /// for and have not delivered.
+    fn scenes_of_jobs(&self, plan: &ScenePlan, which: impl Fn(&Job) -> bool) -> HashSet<usize> {
+        let id = plan.id.to_string();
+        self.clip_jobs(plan.project)
+            .into_iter()
+            .filter(|(job, payload)| payload.plan == id && which(job))
+            .flat_map(|(job, payload)| {
+                let delivered = job
+                    .external_handle()
+                    .and_then(|state| serde_json::from_str::<ClipsState>(state).ok())
+                    .map_or_else(Vec::new, |state| state.delivered);
+                payload
+                    .scenes
+                    .into_iter()
+                    .map(|order| order.scene)
+                    .filter(move |scene| !delivered.contains(scene))
+            })
+            .collect()
     }
 
     /// The scenes `asked` for, and whether at full resolution.
@@ -281,13 +336,13 @@ impl Bardo {
     }
 
     /// The scenes of `plan` whose next clip a stopped job holds paid for,
-    /// each with the final its draft will owe: nothing else of them is left
-    /// to pay for.
+    /// each with that clip's model and the final its draft will owe: nothing
+    /// else of them is left to pay for while they are made with that model.
     pub(crate) fn clips_paid_ahead(
         &self,
         project: &VideoProject,
         plan: &ScenePlan,
-    ) -> Result<std::collections::HashMap<usize, Option<PlannedCall>>, RepositoryError> {
+    ) -> Result<std::collections::HashMap<usize, PaidAhead>, RepositoryError> {
         if held_requests(&self.clip_jobs(plan.project), plan).is_empty() {
             return Ok(std::collections::HashMap::new());
         }
@@ -301,7 +356,21 @@ impl Bardo {
         };
         Ok((0..view.scenes.len())
             .filter(|&index| view.scenes[index].paid)
-            .map(|index| (index, final_calls(&view.scenes, &[index]).pop()))
+            // A follow-on after a scene that needs a clip too starts from
+            // that clip, once it is made.
+            .filter(|&index| {
+                let scenes = plan.scenes();
+                !starts_from_before(&scenes[index], index)
+                    || scenes[index - 1].clip().is_some()
+                    || scenes[index - 1].pending_clip().is_some()
+            })
+            .filter_map(|index| {
+                let ahead = PaidAhead {
+                    model: view.scenes[index].model.as_ref()?.id.clone(),
+                    owed_final: final_calls(&view.scenes, &[index]).pop(),
+                };
+                Some((index, ahead))
+            })
             .collect())
     }
 

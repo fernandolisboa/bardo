@@ -20,7 +20,7 @@ Clips are made through Higgsfield, Kling or Google, with your own key for each (
 <a id="paid"></a>
 ## A clip already paid for
 
-A clip job that was cancelled, or that could not download a finished clip, may leave behind a clip that is already paid for. While its job is still in [Jobs](jobs.md#cancel-clips) and the scene asks for that same clip, a line on the scene says so, and **Animate**, **Animate as a draft**, **Full resolution instead** and **Animate scenes without a clip** ask before doing anything:
+A clip job that was cancelled, or that could not download a finished clip, may leave behind a clip that is already paid for. While its job is still in [Jobs](jobs.md#cancel-clips) and the scene asks for that same clip, **Animate**, **Animate as a draft**, **Full resolution instead** and **Animate scenes without a clip** ask before doing anything. When it is the clip the scene would get next, a line under its model says so too. The choices:
 
 - **Fetch the paid clip** collects the clip that was made (or waits for it, if it is still being made). Nothing is sent and nothing is added to [Costs](costs.md). When only some of the scenes have a paid clip, the button reads **Fetch them and animate the rest**, with the price of the rest.
 - **Make a new clip** sends a new request and pays its price, shown on the button. The paid clip stays with its job, where **Retry** can still fetch it.
@@ -28,7 +28,9 @@ A clip job that was cancelled, or that could not download a finished clip, may l
 
 It is the same clip only when nothing that went to the provider changed: the image, the motion prompt, the model, the clip's length, the references and the motion guide, the frame a [follow-on](#follow-on) starts from, and whether it is a draft or a full clip. Change any of them and **Animate** makes, and pays for, a new clip as usual. If the provider then says it made no clip, the scene fails and the cost leaves Costs; if it no longer knows the request, the cost stays.
 
-An edit from the clip chat, a draft's final and a fixed shot are not fetched this way: **Retry** on their job is what brings them.
+A [follow-on](#follow-on) animated together with the scene before it, or while that scene is being animated, is a new clip, since it starts from the clip that scene is about to get. Right after a cancel, animating the scene waits until the cancelled job has stopped: only then is it known whether its clip is paid for.
+
+An edit or a new clip asked for in the [scene chat](#chat), a draft's final and a fixed shot are not fetched this way: the chat's **New clip** always makes a new one at the price it shows, and **Retry** on the job is what brings the others. A request that Google never answered cannot be fetched either.
 
 <a id="motion"></a>
 ## Motion

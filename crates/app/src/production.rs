@@ -94,6 +94,9 @@ struct PlannedScene {
     length: Duration,
     needs_image: bool,
     needs_clip: bool,
+    /// The clip a stopped job holds paid for (#297): the one it needs, in
+    /// a mode that makes it with the same model.
+    paid: Option<crate::clips::PaidAhead>,
     own_model: Option<bardo_domain::ClipModelRef>,
     /// The final its draft still owes (#617): a draft clip in use or
     /// waiting for review, or one a provider is making, that its model
@@ -306,8 +309,8 @@ impl Bardo {
                         needs_clip: scene.clip().is_none()
                             && scene.pending_clip().is_none()
                             && !being_made.contains(&index)
-                            && !paid.contains_key(&index)
                             && !scene.is_undrawn(),
+                        paid: paid.remove(&index),
                         own_model: scene.clip_model().cloned(),
                         // The clip waiting for review is the one to finish
                         // next, else the one a provider is making, else
@@ -315,9 +318,6 @@ impl Bardo {
                         owed_final: match scene.pending_clip() {
                             Some(pending) => Self::final_owed(&models, pending, now),
                             None if being_made.contains(&index) => drafts_made.remove(&index),
-                            None if scene.clip().is_none() && paid.contains_key(&index) => {
-                                paid.remove(&index).flatten()
-                            }
                             None => scene
                                 .clip()
                                 .and_then(|clip| Self::final_owed(&models, clip, now)),
@@ -371,6 +371,7 @@ impl Bardo {
                         length,
                         needs_image: !composed,
                         needs_clip: !composed,
+                        paid: None,
                         own_model: None,
                         owed_final: None,
                     })
@@ -431,6 +432,10 @@ impl Bardo {
                 None => default,
             };
             let Some(model) = model else { continue };
+            if let Some(paid) = scene.paid.as_ref().filter(|paid| paid.model == model.id) {
+                calls.extend(paid.owed_final.clone());
+                continue;
+            }
             clips += 1;
             let provider = model.id.provider();
             if missing_key.is_none() && self.work_key_state(provider) == KeyState::NotSet {

@@ -78,7 +78,10 @@ fn a_clip_that_could_not_be_downloaded_is_fetched_by_animate() {
     let (project, _) = h.drawn_project(&app);
     *h.clips.gone.lock().unwrap() = 1;
     let failed = app.generate_scene_clip(project.id, 0, ASK).unwrap();
-    assert_eq!(wait_done(&app, failed).state(), JobState::Failed);
+    let job = wait_done(&app, failed);
+    assert_eq!(job.state(), JobState::Failed);
+    let why = &job.failure().unwrap().detail;
+    assert!(why.contains("or animate the scene again as it is"), "{why}");
     assert!(paid(&app, &project, 0));
 
     done(&app, app.generate_scene_clip(project.id, 0, ASK).unwrap());
@@ -399,4 +402,149 @@ fn a_follow_on_is_fetched_while_the_scene_before_ends_where_it_did() {
     sent_and_cancelled(&h, &app, &project, 1);
     done(&app, app.generate_scene_clip(project.id, 0, ASK).unwrap());
     assert!(!paid(&app, &project, 1));
+}
+
+#[test]
+fn only_a_clip_animate_would_fetch_says_that_animate_fetches_it() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    *h.clips.gone.lock().unwrap() = 1;
+    let id = app
+        .animate_scene_with(project.id, 0, Some("a slow pan"), ASK)
+        .unwrap();
+    let job = wait_done(&app, id);
+    let why = &job.failure().unwrap().detail;
+    assert!(why.contains("retry to fetch it at no new cost"), "{why}");
+    assert!(
+        !paid(&app, &project, 0),
+        "the scene asks for another motion"
+    );
+}
+
+#[test]
+fn a_clip_cancelled_while_it_is_being_sent_is_not_sent_again_beside_it() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    h.clips.hold(true);
+    h.clips.pause_at(ClipCall::Submit);
+    let id = app.generate_scene_clip(project.id, 0, ASK).unwrap();
+    wait_for(&h.clips, FakeClips::paused);
+    app.cancel_job(id).unwrap();
+    // Nobody knows yet whether it is paid for, not even for a new one.
+    assert!(matches!(
+        app.generate_scene_clip(project.id, 0, ASK),
+        Err(SceneError::Busy)
+    ));
+    assert!(matches!(
+        app.animate_anew(project.id, ClipsAsked::Scene(0), ASK),
+        Err(SceneError::Busy)
+    ));
+    h.clips.resume();
+    returned(&app, id);
+    h.clips.hold(false);
+
+    assert!(paid(&app, &project, 0));
+    done(&app, app.generate_scene_clip(project.id, 0, ASK).unwrap());
+    assert_eq!(sent(&h), 1);
+    assert_eq!(clips_in_costs(&h, &project), 1);
+}
+
+#[test]
+fn a_sheet_drawn_since_is_another_clip() {
+    let limits = bardo_domain::ClipReferenceLimits {
+        images: 3,
+        with_frames: true,
+    };
+    let (h, app, project) = chef_drawn(Some(limits));
+    sent_and_cancelled(&h, &app, &project, 0);
+    assert!(paid(&app, &project, 0));
+    done(&app, app.draw_cast_sheet(project.id, 0, ASK).unwrap());
+    assert!(!paid(&app, &project, 0), "it was sent with the portrait");
+}
+
+#[test]
+fn a_portrait_sent_for_a_sheet_that_would_not_read_is_the_same_clip() {
+    let limits = bardo_domain::ClipReferenceLimits {
+        images: 3,
+        with_frames: true,
+    };
+    let (h, app, project) = chef_drawn(Some(limits));
+    done(&app, app.draw_cast_sheet(project.id, 0, ASK).unwrap());
+    let sheet = plan_of(&app, &project).cast()[0]
+        .sheet()
+        .unwrap()
+        .file
+        .clone();
+    h.files.remove(project.id, &sheet).unwrap();
+    sent_and_cancelled(&h, &app, &project, 0);
+    assert!(paid(&app, &project, 0));
+}
+
+#[test]
+fn a_follow_on_waits_for_the_scene_before_that_is_being_animated() {
+    let h = Harness::new();
+    let app = h.start();
+    let project = following_on(&h, &app, false);
+    sent_and_cancelled(&h, &app, &project, 1);
+    assert!(paid(&app, &project, 1));
+
+    h.clips.hold(true);
+    let first = app.generate_scene_clip(project.id, 0, ASK).unwrap();
+    wait_for(&h.clips, |clips| !clips.polls.lock().unwrap().is_empty());
+    assert_eq!(app.clips_paid_for(project.id, ClipsAsked::Scene(1)), None);
+    let second = app.generate_scene_clip(project.id, 1, ASK).unwrap();
+    h.clips.hold(false);
+    done(&app, first);
+    done(&app, second);
+    assert_eq!(sent(&h), 3);
+}
+
+#[test]
+fn only_a_mode_that_makes_the_clip_paid_for_leaves_it_out_of_its_estimate() {
+    let mut h = Harness::new();
+    h.more_clips.push(Arc::new(
+        bardo_ai::KlingClips::with_transport(KlingApi::default()).with_sleeper(Arc::new(|_| {})),
+    ));
+    let app = h.start();
+    let (project, plan) = h.drawn_project(&app);
+    channel_uses(&app, &project, Some(model("fake/choices")));
+    app.set_project_production(project.id, Some(ProductionMode::ChannelModel))
+        .unwrap();
+    app.set_scene_clip_model(project.id, 1, Some(model("fake/range")))
+        .unwrap();
+    sent_and_cancelled(&h, &app, &project, 0);
+    let ahead = app
+        .clips_paid_ahead(&project, &plan_of(&app, &project))
+        .unwrap();
+    assert_eq!(ahead[&0].model, model("fake/choices"));
+    let left_in = |mode| {
+        app.production(project.id)
+            .unwrap()
+            .estimate(mode)
+            .unwrap()
+            .clips
+    };
+    let left = || left_in(ProductionMode::ChannelModel);
+    assert_eq!(left(), plan.scenes().len() - 1);
+    // Kling would make it again.
+    assert_eq!(left_in(ProductionMode::AllAnimated), plan.scenes().len());
+    // Another model for the channel is another clip for the scene.
+    channel_uses(&app, &project, Some(model("fake/range")));
+    assert_eq!(left(), plan.scenes().len());
+}
+
+#[test]
+fn a_fetch_the_user_agreed_to_sends_nothing_when_fewer_are_paid_for() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let stopped = sent_and_cancelled(&h, &app, &project, 0);
+    let agreed = |paid| app.animate_with_paid(project.id, ClipsAsked::Scene(0), paid, ASK);
+    app.edit_scene_motion_prompt(project.id, 0, "the camera pulls back fast")
+        .unwrap();
+    assert!(matches!(agreed(1), Err(SceneError::Busy)));
+    assert_eq!(sent(&h), 1);
+    assert!(has_requests_out(job(&app, stopped).external_handle()));
 }
