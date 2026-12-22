@@ -433,7 +433,9 @@ impl ScenesView {
 /// The story is only there to be written before the scenes; Bardo keeps it
 /// in the plan's provenance.
 /// The fields a template may not mention say what they are for, so a
-/// template written before them still gets an answer Bardo can use.
+/// template written before them still gets an answer Bardo can use. Every
+/// field is required: Claude may skip an optional one it has a value for,
+/// or write it after the item's last required one.
 pub(crate) const PLAN_SCHEMA: &str = r#"{
   "type": "object",
   "properties": {
@@ -495,16 +497,16 @@ pub(crate) const PLAN_SCHEMA: &str = r#"{
           "objects": {
             "type": "array",
             "items": {"type": "integer"},
-            "description": "The numbers of the fixed objects this scene shows (from 1). Leave it out, or empty, when it shows none."
+            "description": "The numbers of the fixed objects this scene shows (from 1). Empty when it shows none."
           },
           "props": {
             "type": "array",
             "items": {"type": "integer"},
-            "description": "The positions in `props` (from 0) of the recurring objects this scene shows. Leave it out, or empty, when it shows none."
+            "description": "The positions in `props` (from 0) of the recurring objects this scene shows. Empty when it shows none."
           },
           "continues": {
             "type": "boolean",
-            "description": "True when this scene goes on from the moment the scene before it ends, in the same place with at least one of the same cast, so its clip could start where that one ends. Leave it out, or false, otherwise."
+            "description": "True when this scene goes on from the moment the scene before it ends, in the same place with at least one of the same cast, so its clip could start where that one ends. False otherwise."
           },
           "camera": {
             "type": "object",
@@ -519,7 +521,7 @@ pub(crate) const PLAN_SCHEMA: &str = r#"{
             "additionalProperties": false
           }
         },
-        "required": ["first_sentence", "place", "prompt", "cast", "motion"],
+        "required": ["first_sentence", "place", "prompt", "cast", "motion", "objects", "props", "continues", "camera"],
         "additionalProperties": false
       }
     }
@@ -4526,6 +4528,50 @@ pub(crate) mod tests {
 
     fn images_of(plan: &ScenePlan) -> Vec<Option<&SceneImage>> {
         plan.scenes().iter().map(|scene| scene.image()).collect()
+    }
+
+    /// The storyboard, an ad's and one with found media, as Claude gets
+    /// them: a list whose items could end in free text may stop at one.
+    #[test]
+    fn claude_is_asked_for_scenes_that_end_in_something_short() {
+        fn check(node: &serde_json::Value, path: &str) {
+            if let Some(items) = node.get("items") {
+                if let Some(properties) = items["properties"].as_object() {
+                    let (name, last) = properties.iter().next_back().unwrap();
+                    let required = items["required"].as_array().unwrap();
+                    assert_eq!(required.len(), properties.len(), "{path}: all required");
+                    assert!(
+                        last.get("enum").is_some()
+                            || ["boolean", "integer"].contains(&last["type"].as_str().unwrap()),
+                        "{path} ends in {name}"
+                    );
+                }
+                check(items, path);
+            }
+            for (name, property) in node["properties"].as_object().into_iter().flatten() {
+                check(property, &format!("{path}/{name}"));
+            }
+        }
+        let found = crate::found_scenes::plan_schema(PLAN_SCHEMA.to_owned(), true, true);
+        for schema in [PLAN_SCHEMA.to_owned(), found] {
+            let request = TextRequest {
+                instructions: String::new(),
+                prompt: "Plan.".into(),
+                images: Vec::new(),
+                format: TextFormat::Json { schema },
+                model: bardo_domain::TextModel::Main,
+                effort: TextEffort::Careful,
+                answer_tokens: None,
+            };
+            let sent = bardo_ai::claude::message_request(
+                &bardo_domain::ApiKey::parse(bardo_domain::Provider::Claude, CLAUDE_KEY).unwrap(),
+                &request,
+                false,
+            )
+            .unwrap();
+            let body: serde_json::Value = serde_json::from_slice(&sent.body.unwrap()).unwrap();
+            check(&body["output_config"]["format"]["schema"], "");
+        }
     }
 
     #[test]

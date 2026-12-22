@@ -1,0 +1,9 @@
+{
+  "loggedIn": true,
+  "authMethod": "claude.ai",
+  "apiProvider": "firstParty",
+  "email": "user@example.com",
+  "subscriptionType": "max",
+  "configDirectory": "C:\\Users\\user\\.claude",
+  "loginExpiresAt": "2027-02-14T09:30:00.000Z"
+}

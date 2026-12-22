@@ -1,9 +1,10 @@
 //! Music with Lyria (#569, ADR-0061, `docs/spec/openai-and-google.md`), on
 //! `Provider::Gemini`'s key.
 //!
-//! `lyria-3.5` composes a song of a couple of minutes from a text, through
-//! the Interactions API (`POST /v1beta/interactions`; read on 2026-12-13):
-//! the answer carries the track as MP3 (44.1 kHz stereo, base64) and text
+//! `lyria-4` composes a song of about 45 seconds to 5 minutes from a text,
+//! through the Interactions API (`POST /v1beta/interactions`; read on
+//! 2026-12-22): the answer carries the track as MP3 (48 kHz stereo, base64)
+//! and text
 //! that describes it: its structure, or its lyrics when it sings. Lyria has
 //! no field for the length or for leaving out vocals; both go in the text,
 //! as Google's guide does. So the adapter asks for an instrumental track of
@@ -11,11 +12,11 @@
 //! the track fits the narration, and whether its text says it sings, is
 //! for the app to judge (the slice that puts Lyria on the music step).
 //!
-//! Lyria makes songs of a couple of minutes, so the adapter takes requests
-//! up to `LONGEST` (three minutes, every Short) and refuses longer ones
-//! before anything is sent.
+//! The adapter takes requests up to `LONGEST` and refuses longer ones before
+//! anything is sent. For a shorter one than Lyria makes it asks for
+//! `SHORTEST_SONG`: the app ends a track at the video's end, with a fade.
 //!
-//! A track is billed per song (US$ 0.08, read on 2026-12-13) once
+//! A track is billed per song (US$ 0.10, read on 2026-12-22) once
 //! composed, so it is a paid call sent once (ADR-0030): it goes again only
 //! after an answer in Google's words that started nothing. Every track
 //! carries Google's SynthID watermark.
@@ -44,18 +45,20 @@ use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
 /// Where interactions are created.
 pub const INTERACTIONS_URL: &str = "https://generativelanguage.googleapis.com/v1beta/interactions";
-/// The model that composes (read on 2026-12-13).
-pub const MODEL: &str = "lyria-3.5";
+/// The model that composes (read on 2026-12-22).
+pub const MODEL: &str = "lyria-4";
 /// The revision of the Interactions API that Google's music guide names.
 pub const API_REVISION: &str = "2026-05-20";
-/// The longest track asked of Lyria: it makes songs of a couple of
-/// minutes, and every Short fits.
-pub const LONGEST: Duration = Duration::from_secs(180);
-/// The shortest track asked of Lyria, as for any music provider.
+/// The longest track asked of Lyria: it makes songs of up to about five
+/// minutes, a length it takes from words and does not keep to the second.
+pub const LONGEST: Duration = Duration::from_secs(285);
+/// The shortest song Lyria makes, asked for when the video is shorter.
+pub const SHORTEST_SONG: Duration = Duration::from_secs(45);
+/// The shortest request taken, as for any music provider.
 pub const SHORTEST: Duration = bardo_domain::MIN_MUSIC_LENGTH;
 /// Longest music prompt passed on: a music prompt is a few sentences.
 const MAX_PROMPT_CHARS: usize = 2_000;
-/// Three minutes of MP3 at 320 kbit/s is about 7 MB, a third more as
+/// Five minutes of MP3 at 192 kbit/s is about 7 MB, a third more as
 /// base64; this leaves room.
 pub const MAX_ANSWER_BYTES: u64 = 32 * 1024 * 1024;
 
@@ -90,7 +93,7 @@ pub fn music_text(request: &MusicRequest) -> String {
         .collect();
     format!(
         "{prompt}\n\nInstrumental only, no vocals. Make the track {} long.",
-        spoken_length(request.length)
+        spoken_length(request.length.max(SHORTEST_SONG))
     )
 }
 
@@ -112,11 +115,21 @@ fn is_mp3(bytes: &[u8]) -> bool {
     bytes.starts_with(b"ID3") || (bytes.len() >= 2 && bytes[0] == 0xFF && bytes[1] & 0xE0 == 0xE0)
 }
 
-/// A refused composition: a prompt Google's policies block is declined,
-/// so the queue does not send it again; the rest as any Google refusal.
+/// Whether an error's code says Google blocked the work.
+fn is_blocked(error: &Value) -> bool {
+    error["code"]
+        .as_str()
+        .is_some_and(|code| BLOCKED_CODES.contains(&code))
+}
+
+/// A refused composition: a prompt Google's policies block, by its code or
+/// its words, is declined, so the queue does not send it again; the rest as
+/// any Google refusal.
 pub fn music_failure(response: &HttpResponse) -> ProviderFailure {
     let failure = google_failure(response);
-    if response.status == 400 && is_safety(&failure.detail) {
+    let body: Value = serde_json::from_str(&response.body).unwrap_or(Value::Null);
+    let blocked = is_blocked(&body.get(0).unwrap_or(&body)["error"]);
+    if response.status == 400 && (blocked || is_safety(&failure.detail)) {
         return ProviderFailure::new(
             ProviderFailureKind::Declined,
             format!("Lyria declined the music prompt: {}", failure.detail),
@@ -141,9 +154,7 @@ fn ended(body: &Value) -> ProviderFailure {
         .as_str()
         .map(str::trim)
         .filter(|text| !text.is_empty());
-    let blocked = error["code"]
-        .as_str()
-        .is_some_and(|code| BLOCKED_CODES.contains(&code));
+    let blocked = is_blocked(error);
     match body["status"].as_str() {
         Some("failed") => {
             let kind = match message {

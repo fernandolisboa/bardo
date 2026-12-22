@@ -31,7 +31,7 @@ A person's own computer is not an option for automated tests.
 ## Consequences
 
 - The manual pass shrinks from 1,455 checks (about 1,900 with what came since) to 35 items, and a full pass can run again for each release at no runner or storage cost (public repository).
-- Provider spend for testing becomes one capture run of about US$ 36–64 (with the golden video, the golden highlights and every provider added since), instead of a manual pass with keys; a recapture is needed only when a provider changes.
+- Provider spend for testing becomes one capture run of about US$ 37–66 (with the golden video, the golden highlights and every provider added since), instead of a manual pass with keys; a recapture is needed only when a provider changes.
 - Journeys depend on the accessibility tree: controls without an id, role or name must get one, which also serves screen reader users. The spike measures how much that is.
 - A QA build exists beside the showcase build; both are kept out of releases by tests.
 - Screens that change after a journey is written break that journey; the journeys are written once, after the full review of the app (#726) and the issues it files are built, and once the pass has run the journeys run on every pull request, so a slice that changes a place fixes its journeys in the same pull request.

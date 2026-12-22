@@ -1603,7 +1603,7 @@ pub(crate) mod testing {
                 model: if self.google {
                     bardo_ai::gemini_transcribe::MODEL.into()
                 } else {
-                    "scribe_v2".into()
+                    "scribe_v3".into()
                 },
                 ..Transcript::default()
             })
@@ -1651,7 +1651,7 @@ pub(crate) mod testing {
             }
             Ok(ChangedSpeech {
                 audio: PART_AUDIO.to_vec(),
-                model: "eleven_multilingual_sts_v2".into(),
+                model: "eleven_voice_changer_v2".into(),
             })
         }
     }
@@ -2016,7 +2016,7 @@ pub(crate) mod tests {
                     voice: persona.details.voice().clone(),
                     presets: persona.details.presets(),
                 },
-                model: "eleven_multilingual_sts_v2".into(),
+                model: "eleven_voice_changer_v2".into(),
                 aligner: Provider::ElevenLabs,
             }
         );
@@ -2073,10 +2073,10 @@ pub(crate) mod tests {
                     "forced_alignment".into(),
                     2
                 ),
-                (CostPurpose::ScriptCheck, "scribe_v2".into(), 13),
+                (CostPurpose::ScriptCheck, "scribe_v3".into(), 13),
                 (
                     CostPurpose::VoiceChange,
-                    "eleven_multilingual_sts_v2".into(),
+                    "eleven_voice_changer_v2".into(),
                     13
                 ),
             ]
@@ -2279,7 +2279,7 @@ pub(crate) mod tests {
         assert!(s.h.voice_changer.requests.lock().unwrap().is_empty());
         assert_eq!(
             s.costs(project.id),
-            [(CostPurpose::ScriptCheck, "scribe_v2".to_owned(), 13)]
+            [(CostPurpose::ScriptCheck, "scribe_v3".to_owned(), 13)]
         );
         let view = s.app.narration(project.id).unwrap();
         assert_eq!(view.narration, None);

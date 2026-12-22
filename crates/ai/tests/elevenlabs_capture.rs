@@ -85,7 +85,7 @@ fn transcribes_the_sound_word_by_word_in_the_channels_language() {
 
     // Spacing and sound events are not words.
     let ms = Duration::from_millis;
-    assert_eq!(transcript.model, "scribe_v2");
+    assert_eq!(transcript.model, "scribe_v3");
     assert_eq!(
         transcript.words,
         [
@@ -249,7 +249,7 @@ fn changes_the_voice_with_the_personas_presets_but_never_its_speed() {
     assert!(contains(body, AUDIO));
     assert!(contains(
         body,
-        &field("model_id", "eleven_multilingual_sts_v2")
+        &field("model_id", "eleven_voice_changer_v2")
     ));
     assert!(contains(body, &field("remove_background_noise", "true")));
     let settings = String::from_utf8_lossy(body);

@@ -482,6 +482,7 @@ pub fn model_name(model: &str) -> &str {
         "gpt-6.3-astra" => "GPT-6.3 Astra",
         "gemini-4-neon" => "Gemini 4 Neon",
         "gemini-4-carbon" => "Gemini 4 Carbon",
+        "gemini-helium" => "Gemini Helium",
         other => other,
     }
 }

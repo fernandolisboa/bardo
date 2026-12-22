@@ -109,6 +109,8 @@ fn sends_a_streamed_content_request_with_a_json_schema() {
             "responseJsonSchema": serde_json::from_str::<serde_json::Value>(SCHEMA).unwrap(),
         })
     );
+    // No writes to the prompt cache, which would be billed.
+    assert_eq!(sent.body["cacheControl"], json!({"mode": "OFF"}));
 }
 
 #[test]

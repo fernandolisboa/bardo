@@ -563,7 +563,7 @@ pub(crate) mod testing {
     impl Answers {
         pub(crate) fn signed_in() -> Self {
             Self {
-                version: Ok(ClaudeCodeVersion::new(2, 1, 318)),
+                version: Ok(ClaudeCodeVersion::new(2, 1, 354)),
                 auth: Ok(ClaudeAuth {
                     sign_in: ClaudeSignIn::ClaudeAi,
                     email: Some("user@example.com".into()),
@@ -954,7 +954,7 @@ mod tests {
             let mut app = h.start();
             let outcome = checked(&mut app).outcome.unwrap();
             assert_eq!(outcome.message(), Text::ClaudePlanFailure(kind));
-            assert_eq!(outcome.version(), Some(ClaudeCodeVersion::new(2, 1, 318)));
+            assert_eq!(outcome.version(), Some(ClaudeCodeVersion::new(2, 1, 354)));
         }
     }
 

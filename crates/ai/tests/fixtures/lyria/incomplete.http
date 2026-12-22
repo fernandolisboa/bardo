@@ -4,7 +4,7 @@ content-type: application/json; charset=UTF-8
 {
   "id": "v1_ChdHb29nbGVMeXJpYUJhcmRvVGVzdDAx",
   "status": "incomplete",
-  "model": "lyria-3.5",
+  "model": "lyria-4",
   "object": "interaction",
   "steps": [
     {

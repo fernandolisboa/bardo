@@ -635,8 +635,9 @@ impl<T: Transport> SpeechAligner for ElevenLabsAlignment<T> {
 }
 
 pub const MUSIC_URL: &str = "https://api.elevenlabs.io/v1/music";
-/// The model whose prompt-to-track flow ElevenLabs documents (ADR-0015).
-pub const MUSIC_MODEL: &str = "music_v1";
+/// Eleven Music v2.5, ElevenLabs' best (ADR-0015). It takes the request
+/// `music_v1` took, which ElevenLabs removes on 2027-01-31.
+pub const MUSIC_MODEL: &str = "music_v2_5";
 /// The largest answer kept: ten minutes of MP3 at 128 kbit/s is under
 /// 10 MB.
 pub const MAX_MUSIC_BYTES: u64 = 24 * 1024 * 1024;
@@ -801,9 +802,9 @@ fn audio_answer<T: Transport>(
 }
 
 pub const TRANSCRIPTION_URL: &str = "https://api.elevenlabs.io/v1/speech-to-text";
-/// Scribe v2: word timestamps in every language Bardo writes, billed per
-/// hour of audio.
-pub const TRANSCRIPTION_MODEL: &str = "scribe_v2";
+/// Scribe v3: word timestamps in every language Bardo writes, billed per
+/// hour of audio. It takes Scribe v2's request and gives its answer.
+pub const TRANSCRIPTION_MODEL: &str = "scribe_v3";
 
 /// The longest recording transcribed at once. ElevenLabs takes hours; a
 /// part of this length keeps what a lost answer costs small (#706).
@@ -994,9 +995,10 @@ impl<T: Transport> SpeechTranscriber for ElevenLabsTranscription<T> {
 }
 
 pub const VOICE_CHANGER_URL: &str = "https://api.elevenlabs.io/v1/voice-changer";
-/// The speech-to-speech model ElevenLabs recommends for every language,
-/// English included.
-pub const VOICE_CHANGER_MODEL: &str = "eleven_multilingual_sts_v2";
+/// Voice Changer v2, in every language. It keeps the performer's timing
+/// unless asked to take on the voice's own (`cadence_strength`), which
+/// Bardo never asks: the words must stay on the performer's lips.
+pub const VOICE_CHANGER_MODEL: &str = "eleven_voice_changer_v2";
 /// The longest speech the voice changer takes at once is 5 minutes; parts
 /// stop short of it.
 pub const VOICE_CHANGER_MAX: Duration = Duration::from_secs(290);

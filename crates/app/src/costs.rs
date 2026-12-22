@@ -395,10 +395,10 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         CostPurpose::Narration => Metered::characters(5_000),
         // The story, the cast, the places and every scene, thought through.
         CostPurpose::ScenePlan => tokens(3_500, 12_000),
-        // A 2K image.
+        // A 2K image, thought through before it is drawn.
         CostPurpose::SceneImage => Metered {
             input_tokens: 40,
-            output_tokens: 250,
+            output_tokens: 1_000,
             image_tokens: 1_680,
             ..Metered::default()
         },
@@ -433,7 +433,7 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         CostPurpose::ThumbnailImage | CostPurpose::ShotBackdrop | CostPurpose::WorldPicture => {
             Metered {
                 input_tokens: 40,
-                output_tokens: 250,
+                output_tokens: 1_000,
                 image_tokens: 1_680,
                 ..Metered::default()
             }
@@ -530,7 +530,7 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
             Provider::Claude => tokens(900, 300),
             _ => Metered {
                 input_tokens: 250,
-                output_tokens: 0,
+                output_tokens: 1_000,
                 image_tokens: 1_680,
                 ..Metered::default()
             },
@@ -539,7 +539,7 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
             Provider::Claude => tokens(700, 400),
             _ => Metered {
                 input_tokens: 300,
-                output_tokens: 250,
+                output_tokens: 1_000,
                 image_tokens: 1_680,
                 ..Metered::default()
             },
@@ -2238,17 +2238,17 @@ pub(crate) mod tests {
         let speech = bardo_ai::elevenlabs::SPEECH_MODEL;
         assert_eq!(
             price(Provider::ElevenLabs, speech, Meter::Characters),
-            dollars("0.10")
+            dollars("0.08")
         );
         let image = bardo_ai::gemini::IMAGE_MODEL;
         for (meter, expected) in [
-            (Meter::InputTokens, "0.50"),
-            (Meter::OutputTokens, "3"),
-            (Meter::ImageTokens, "60"),
+            (Meter::InputTokens, "1.50"),
+            (Meter::OutputTokens, "7.50"),
+            (Meter::ImageTokens, "30"),
         ] {
             assert_eq!(price(Provider::Gemini, image, meter), dollars(expected));
         }
-        // JEV answers with its version, e.g. `jev-1.13.0`.
+        // JEV answers with its version, e.g. `jev-1.16.0`.
         for model in [bardo_ai::jev::MODEL, "jev-1.13.0"] {
             assert_eq!(
                 price(Provider::TypeSafe, model, Meter::InputTokens),
@@ -2267,6 +2267,7 @@ pub(crate) mod tests {
         let expected = [
             ("3.00", "0.15", "15.00"),
             ("4.00", "0.20", "20.00"),
+            ("1.50", "0.075", "7.50"),
             ("0.30", "0.03", "2.50"),
         ];
         for (model, (input, cached, output)) in models.zip(expected) {
@@ -2289,11 +2290,7 @@ pub(crate) mod tests {
         // #568: input, thinking as output, and the picture apart.
         let dollars = |text| Some(Money::parse(text).unwrap());
         let models = bardo_ai::gemini::image_models();
-        let expected = [
-            ("0.50", "3", "60"),
-            ("1.50", "7.50", "30"),
-            ("2.00", "12.00", "120"),
-        ];
+        let expected = [("1.50", "7.50", "30"), ("2.00", "12.00", "120")];
         assert_eq!(models.len(), expected.len());
         for (model, (input, output, image)) in models.iter().zip(expected) {
             let model = model.id.model();
@@ -2309,7 +2306,7 @@ pub(crate) mod tests {
                 );
             }
         }
-        // A 2K picture: Nano Banana 3 at about half the default's price.
+        // A 2K picture, before the thinking.
         let two_k = |model: &str, image_tokens| {
             RateTable::new(default_rates().to_vec()).price(
                 Provider::Gemini,
@@ -2322,10 +2319,6 @@ pub(crate) mod tests {
         };
         assert_eq!(
             two_k(bardo_ai::gemini::IMAGE_MODEL, 1_680),
-            dollars("0.1008")
-        );
-        assert_eq!(
-            two_k(bardo_ai::gemini::NANO_BANANA_3, 1_680),
             dollars("0.0504")
         );
         assert_eq!(
@@ -2336,7 +2329,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_built_in_rates_price_google_transcription_by_the_minute_and_lyria_by_the_track() {
-        // #569: a minute heard at US$ 0.0032; a track at US$ 0.08, whatever
+        // #569: a minute heard at US$ 0.0032; a track at US$ 0.10, whatever
         // its length.
         let dollars = |text| Some(Money::parse(text).unwrap());
         let table = RateTable::new(default_rates().to_vec());
@@ -2354,7 +2347,7 @@ pub(crate) mod tests {
                 bardo_ai::lyria::MODEL,
                 &Metered::tracks(1)
             ),
-            dollars("0.08")
+            dollars("0.10")
         );
         // Nothing else of Lyria's is priced: a track's length costs nothing.
         assert_eq!(
@@ -2655,7 +2648,7 @@ pub(crate) mod tests {
                     ProviderFailureKind::Unexpected,
                     "the answer was cut at the token limit",
                 )
-                .billed("claude-opus-5-5", usage.into()),
+                .billed("claude-opus-5-6", usage.into()),
             );
 
             let id = app
@@ -2669,7 +2662,7 @@ pub(crate) mod tests {
             );
             let records = costs(&h, project.id, CostPurpose::ScenePlan);
             assert_eq!(records.len(), 1);
-            assert_eq!(records[0].model, "claude-opus-5-5");
+            assert_eq!(records[0].model, "claude-opus-5-6");
             assert_eq!(records[0].usage, Metered::from(usage));
             assert_eq!(records[0].job, Some(id));
         }
@@ -2781,7 +2774,7 @@ pub(crate) mod tests {
             // An answer that reports no usage says nothing of its cost.
             *h.text.failure.lock().unwrap() = Some(
                 ProviderFailure::new(ProviderFailureKind::Unexpected, "no text in the answer")
-                    .billed("claude-opus-5-5", Metered::default()),
+                    .billed("claude-opus-5-6", Metered::default()),
             );
             wait_done(
                 &app,

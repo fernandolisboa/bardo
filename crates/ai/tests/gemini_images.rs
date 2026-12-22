@@ -4,9 +4,7 @@
 mod common;
 
 use bardo_ai::GeminiImages;
-use bardo_ai::gemini::{
-    IMAGE_MODEL, IMAGE_SIZE, MAX_REFERENCES, MODELS_URL, NANO_BANANA_3, NANO_BANANA_PRO,
-};
+use bardo_ai::gemini::{IMAGE_MODEL, IMAGE_SIZE, MAX_REFERENCES, MODELS_URL, NANO_BANANA_PRO};
 use bardo_ai::http::Method;
 use bardo_domain::{
     ApiKey, AspectRatio, ImageFormat, ImageGenerator, ImageModelRef, ImageRequest, ImageShape,
@@ -60,17 +58,16 @@ fn sends_the_prompt_for_one_wide_image_with_the_key_in_a_header() {
     assert_eq!(config["imageConfig"]["imageSize"], IMAGE_SIZE);
 }
 
-/// The request Bardo sent for every picture before models could be chosen
-/// (#568): the default must still produce exactly this one.
+/// The whole request, on the default model.
 #[test]
-fn the_default_model_sends_the_request_it_always_sent() {
+fn the_default_model_sends_exactly_this_request() {
     let adapter = images(&["generate-image"]);
     assert_eq!(adapter.models()[0].id.model(), IMAGE_MODEL, "the default");
     adapter.generate(&key(), &request()).unwrap();
     let sent = &adapter.transport().sent()[0];
     assert_eq!(
         sent.url,
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent"
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent"
     );
     assert_eq!(
         sent.body,
@@ -85,14 +82,14 @@ fn the_default_model_sends_the_request_it_always_sent() {
 }
 
 #[test]
-fn offers_nano_banana_2_first_then_3_and_pro() {
+fn offers_nano_banana_3_first_then_pro() {
     let adapter = images(&[]);
     assert_eq!(adapter.provider(), Provider::Gemini);
     let models = adapter.models();
     let ids: Vec<&str> = models.iter().map(|model| model.id.model()).collect();
-    assert_eq!(ids, [IMAGE_MODEL, NANO_BANANA_3, NANO_BANANA_PRO]);
+    assert_eq!(ids, [IMAGE_MODEL, NANO_BANANA_PRO]);
     let names: Vec<String> = models.iter().map(|model| model.name.to_string()).collect();
-    assert_eq!(names, ["Nano Banana 2", "Nano Banana 3", "Nano Banana Pro"]);
+    assert_eq!(names, ["Nano Banana 3", "Nano Banana Pro"]);
     for model in &models {
         assert_eq!(model.id.provider(), Provider::Gemini);
         assert_eq!(model.max_references, MAX_REFERENCES);
@@ -100,9 +97,9 @@ fn offers_nano_banana_2_first_then_3_and_pro() {
 }
 
 #[test]
-fn each_new_model_draws_on_its_own_address_and_records_what_it_used() {
+fn each_model_draws_on_its_own_address_and_records_what_it_used() {
     for (model, fixture_name, thinking, image_tokens) in [
-        (NANO_BANANA_3, "generate-image-nano-banana-3", 604, 1_680),
+        (IMAGE_MODEL, "generate-image-nano-banana-3", 604, 1_680),
         (NANO_BANANA_PRO, "generate-image-pro", 1_342, 1_120),
     ] {
         let adapter = images(&[fixture_name]);
@@ -162,9 +159,10 @@ fn a_retired_model_is_read_as_the_one_google_names_in_its_place() {
     let (models, retired) = (adapter.models(), adapter.retired());
     for (gone, now) in [
         ("gemini-3-pro-image-preview", NANO_BANANA_PRO),
-        ("gemini-3.1-flash-image-preview", NANO_BANANA_3),
-        ("gemini-2.5-flash-image-preview", NANO_BANANA_3),
-        ("gemini-2.0-flash-preview-image-generation", NANO_BANANA_3),
+        ("gemini-3.1-flash-image", IMAGE_MODEL),
+        ("gemini-3.1-flash-image-preview", IMAGE_MODEL),
+        ("gemini-2.5-flash-image-preview", IMAGE_MODEL),
+        ("gemini-2.0-flash-preview-image-generation", IMAGE_MODEL),
     ] {
         let saved = ImageModelRef::new(Provider::Gemini, gone).unwrap();
         let current = current_image_model(&models, &retired, &saved).unwrap();
@@ -243,7 +241,7 @@ fn returns_the_final_image_not_the_drafts_with_the_tokens_counted() {
         .unwrap();
     assert_eq!(image.bytes, FINAL_IMAGE, "the thought image is a draft");
     assert_eq!(image.format, ImageFormat::Png);
-    assert_eq!(image.model, "gemini-3.1-flash-image");
+    assert_eq!(image.model, "gemini-nano-banana-3");
     assert_eq!(
         image.usage,
         Metered {

@@ -1800,7 +1800,7 @@ mod tests {
         // The research failed after Claude billed part of it.
         *h.researcher.failure.lock().unwrap() = Some(
             ProviderFailure::new(ProviderFailureKind::ProviderDown, "overloaded")
-                .billed("claude-opus-5-5", FakeResearcher::usage()),
+                .billed("claude-opus-5-6", FakeResearcher::usage()),
         );
         let job = app
             .research_product(product.id, BudgetConsent::Ask)
@@ -1885,7 +1885,7 @@ mod tests {
         };
         *h.researcher.failure.lock().unwrap() = Some(
             ProviderFailure::new(ProviderFailureKind::Unexpected, "the notes were cut")
-                .billed("claude-opus-5-5", used),
+                .billed("claude-opus-5-6", used),
         );
         let job = app
             .research_product(product.id, BudgetConsent::Ask)
@@ -1894,7 +1894,7 @@ mod tests {
         let record =
             crate::costs::tests::only_cost(&*h.db, app.profile().id, CostPurpose::ProductResearch);
         assert_eq!(record.usage, used);
-        assert_eq!(record.model, "claude-opus-5-5");
+        assert_eq!(record.model, "claude-opus-5-6");
     }
 
     #[test]
@@ -1913,7 +1913,7 @@ mod tests {
         };
         *h.researcher.failure.lock().unwrap() = Some(
             ProviderFailure::new(ProviderFailureKind::ProviderDown, "overloaded")
-                .billed("claude-opus-5-5", used),
+                .billed("claude-opus-5-6", used),
         );
         let job = app
             .research_product(product.id, BudgetConsent::Ask)

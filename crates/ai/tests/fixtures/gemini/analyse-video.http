@@ -28,6 +28,6 @@ server: scaffolding on HTTPServer2
     ],
     "thoughtsTokenCount": 256
   },
-  "modelVersion": "gemini-3.8-flash",
+  "modelVersion": "gemini-helium",
   "responseId": "v1"
 }

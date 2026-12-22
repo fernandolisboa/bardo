@@ -130,6 +130,7 @@ What is open today and what each will bring:
 | Composed scenes | #504, #474 | Journeys on Scenes and Edit; one judged plan with proposals on per text provider |
 | Product cutout | #300 | Journeys on Products; M07 stays the person's judgment on their own photos |
 | Models per video | #607 | One journey per kind of model, chosen for a video and for its channel; no new call |
+| Current models | #729 | `models.toml`: old choices read as the new models, and the first calls of each new model in the capture run |
 | Pacing and variety | #475, #476 | Journeys in the editor; the golden video judges both |
 | Depth motion | #480 | A journey on the processor; its speed on the graphics card joins the hardware kit (M03) |
 | Footage map and excerpts | #477 to #479 | Journeys in the editor on the readings of Highlights; no new call |
@@ -229,7 +230,7 @@ Estimated cost of one capture run, from `crates/app/data/rates.toml` (each provi
 
 | Provider | What it captures | Estimate |
 | --- | --- | ---: |
-| Anthropic Claude (Opus 5.5, US$ 4 / 20 per million tokens) | About 30 call kinds: research with web search, themes, script, scene plan, dossier passes, checks, ad steps, learned styles, Ask Bardo, scene chat | US$ 3–5 |
+| Anthropic Claude (Opus 5.6, US$ 4 / 20 per million tokens) | About 30 call kinds: research with web search, themes, script, scene plan, dossier passes, checks, ad steps, learned styles, Ask Bardo, scene chat | US$ 3–5 |
 | Google Gemini | Pictures (about 10), video reading of a reference, Omni clips at 720p (clip, edit, follow-on, bridge) | US$ 3–4 |
 | ElevenLabs | Narration, alignment, speech to text, a sample voice, 30 s of music, a voice change and isolation on a 30 s capture | About US$ 1, on a plan that allows music (Starter or above) |
 | Higgsfield (API) | One Kling clip, one performed take, one Seedance edit at 480p | US$ 2–3 |
@@ -248,8 +249,9 @@ What came later adds to it:
 | OpenAI and Google as providers | *Providers added after the audit*, below | US$ 4–7 |
 | References, drafts and finals, shot fixes, motion guides, OpenAI's video analysis | `since-the-audit.toml` | US$ 5.30–9.30 |
 | Highlights, with the golden highlights | `highlights.toml` | US$ 3.50–6.70 |
+| The current models of each provider (#729) | `models.toml` | US$ 1.00–1.80 |
 | Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |
-| **One capture run, everything in** | | **About US$ 36–64** |
+| **One capture run, everything in** | | **About US$ 37–66** |
 
 Clips and takes, not text, make most of it. Every amount is the rate table's of 2026-12-22, which G08.01 reads again before the run. The optional comparison of research with and without index leads (S7.394, US$ 8–15) is a row of its own, off unless it is approved by name.
 

@@ -115,7 +115,7 @@ fn reads_typed_answers_with_probabilities_and_confidence() {
     let decisions = engine(&["systemone-answers"])
         .decide(&key(), STATE, &questions())
         .unwrap();
-    assert_eq!(decisions.model, "jev-1.13.0");
+    assert_eq!(decisions.model, "jev-1.16.0");
     assert_eq!(
         decisions.usage.input_tokens, 512,
         "what the engine charges for"
@@ -146,7 +146,7 @@ fn a_missing_answer_is_unexpected() {
     assert!(failure.detail.contains("format"), "{}", failure.detail);
     // The answers that came were given, and billed.
     let billed = failure.billed.expect("what the answer used");
-    assert_eq!(billed.model, "jev-1.13.0");
+    assert_eq!(billed.model, "jev-1.16.0");
     assert_eq!(
         (billed.usage.input_tokens, billed.usage.output_tokens),
         (512, 14)

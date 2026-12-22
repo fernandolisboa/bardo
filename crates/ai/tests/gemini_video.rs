@@ -309,7 +309,7 @@ fn waits_until_the_file_is_read_then_asks_for_the_excerpt_in_the_schema() {
         answer.text,
         r#"{"structure":"Opens on a question, then three numbered parts and a recap.","music_share":40}"#
     );
-    assert_eq!(answer.model, "gemini-3.8-flash");
+    assert_eq!(answer.model, "gemini-helium");
     // Thinking is billed as output.
     assert_eq!(
         answer.usage,
@@ -345,6 +345,9 @@ fn waits_until_the_file_is_read_then_asks_for_the_excerpt_in_the_schema() {
     // A started second is read in full.
     assert_eq!(video["videoMetadata"]["startOffset"], "30s");
     assert_eq!(video["videoMetadata"]["endOffset"], "92s");
+    // The only mode that takes offsets, said rather than left to a default.
+    assert_eq!(video["mediaProcessing"], "STATIC");
+    assert_eq!(call.body["cacheControl"]["mode"], "OFF");
     let config = &call.body["generationConfig"];
     assert_eq!(config["responseMimeType"], "application/json");
     assert_eq!(
@@ -533,7 +536,7 @@ fn an_answer_cut_at_its_limit_fails_and_says_what_it_used() {
     let failure = adapter.analyse(&key(), &request()).unwrap_err();
     assert_eq!(failure.kind, ProviderFailureKind::Unexpected);
     let billed = failure.billed.expect("what the cut answer used");
-    assert_eq!(billed.model, "gemini-3.8-flash");
+    assert_eq!(billed.model, "gemini-helium");
     assert_eq!(
         billed.usage,
         Metered {

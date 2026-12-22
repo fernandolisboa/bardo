@@ -1,0 +1,11 @@
+HTTP/2 400
+content-type: application/json; charset=UTF-8
+
+[
+  {
+    "error": {
+      "code": "recitation",
+      "message": "The output could not be generated."
+    }
+  }
+]
