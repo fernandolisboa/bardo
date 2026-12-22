@@ -59,6 +59,7 @@ pub(crate) struct PaidAhead {
 
 /// What a retry of a clip job would send, as its scenes are now.
 pub(super) struct RetryLeft {
+    job: JobId,
     pub(super) payload: ClipsPayload,
     pub(super) plan: ScenePlan,
     /// The orders with nothing on its way, delivered or left to another
@@ -319,11 +320,16 @@ impl Bardo {
         found
     }
 
-    /// The scenes of `plan` a clip job at work may still deliver.
-    pub(super) fn being_animated(&self, plan: &ScenePlan) -> HashSet<usize> {
+    /// The scenes of `plan` a clip job at work, among those `which` takes,
+    /// may still deliver.
+    pub(super) fn being_animated(
+        &self,
+        plan: &ScenePlan,
+        which: impl Fn(JobId) -> bool,
+    ) -> HashSet<usize> {
         self.scenes_of_jobs(
             plan,
-            |job| job.state().is_active(),
+            |job| job.state().is_active() && which(job.id()),
             |state, scene| {
                 state.delivered.contains(&scene)
                     || state.ended.iter().any(|ended| ended.scene == scene)
@@ -414,6 +420,7 @@ impl Bardo {
             .cloned()
             .collect();
         Some(RetryLeft {
+            job: job.id(),
             payload,
             plan,
             orders,
@@ -422,17 +429,34 @@ impl Bardo {
     }
 
     /// The requests other stopped jobs hold that ask for what the retry
-    /// would send: it fetches those instead (#751). None when the user had
-    /// asked that job for new clips at their price.
+    /// would send: it fetches those instead (#751). When the user had asked
+    /// that job for new clips at their price, only what jobs started after
+    /// it hold: what was paid for before is what they chose not to fetch.
     pub(super) fn paid_for_retry(&self, left: &RetryLeft) -> Vec<HeldRequest> {
-        if left.payload.anew || left.orders.is_empty() {
+        if left.orders.is_empty() {
             return Vec::new();
         }
-        let held = held_requests(&self.clip_jobs(left.plan.project), &left.plan);
+        let jobs = self.clip_jobs(left.plan.project);
+        // Oldest first, so these were started before it.
+        let own = jobs
+            .iter()
+            .position(|(job, _)| job.id() == left.job)
+            .unwrap_or(jobs.len());
+        let (before, from_own) = jobs.split_at(own);
+        let held = match left.payload.anew {
+            true => held_requests(from_own, &left.plan),
+            false => held_requests(&jobs, &left.plan),
+        };
         if held.is_empty() {
             return held;
         }
-        let mut being_animated = self.being_animated(&left.plan);
+        // Its follow-ons wait for the clips of those jobs alone
+        // (`ClipHandler::made_elsewhere`). Beside a job started later one is
+        // sent at once, from the frame the scene before ends on now: the
+        // same clip as a request held for it.
+        let mut being_animated = self.being_animated(&left.plan, |id| {
+            before.iter().any(|(job, _)| job.id() == id)
+        });
         being_animated.extend(&left.out);
         self.paid_for(
             held,
@@ -545,7 +569,7 @@ impl Bardo {
                 &plan,
                 &view.models,
                 view.stretch,
-                &self.being_animated(&plan),
+                &self.being_animated(&plan, |_| true),
             )
             .iter()
             .map(HeldRequest::scene)

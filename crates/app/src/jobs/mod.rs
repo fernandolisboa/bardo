@@ -1200,6 +1200,68 @@ mod tests {
     }
 
     #[test]
+    fn a_retry_takes_over_work_only_while_both_jobs_are_stopped() {
+        let (db, owner) = memory_db();
+        let seen: Arc<Mutex<Vec<Option<String>>>> = Arc::default();
+        let note = Arc::clone(&seen);
+        // A job holds a request and works until it is stopped, unless it
+        // goes on with one it was given.
+        let run = handlers(move |_, cx| {
+            note.lock()
+                .unwrap()
+                .push(cx.external_handle().map(str::to_owned));
+            if cx.external_handle().is_none() {
+                cx.save_external_handle("req").unwrap();
+                until_stopped(cx);
+            }
+            Ok(())
+        });
+        let q = queue(&db, owner, run, settings());
+        let start = || {
+            let id = enqueue(&q, owner);
+            wait_for(|| q.jobs(), id, |job| job.external_handle() == Some("req"));
+            id
+        };
+        let stop = |id| {
+            q.cancel(id).unwrap();
+            wait_for(|| q.jobs(), id, |_| !q.runs_here(id));
+        };
+        let (older, holder) = (start(), start());
+        let refused = || {
+            let taken = q.retry_taking_over(older, None, &[holder], |_, _| panic!("not stopped"));
+            assert!(!taken.unwrap());
+        };
+        refused();
+        stop(older);
+        refused();
+        stop(holder);
+
+        // Nothing changes when the work is not there any more.
+        let taken = q.retry_taking_over(older, None, &[holder], |stopped, _| {
+            stopped[0].hand_over("lost").unwrap();
+            None
+        });
+        assert!(!taken.unwrap());
+        for id in [older, holder] {
+            let job = stored(&db, owner, id);
+            assert_eq!(job.state(), JobState::Cancelled);
+            assert_eq!(job.external_handle(), Some("req"));
+        }
+
+        let taken = q.retry_taking_over(older, None, &[holder], |stopped, job| {
+            assert_eq!((stopped.len(), job.id()), (1, older));
+            stopped[0].hand_over("none").unwrap();
+            Some("both".to_owned())
+        });
+        assert!(taken.unwrap());
+        wait_for(|| q.jobs(), older, |job| job.state() == JobState::Done);
+        assert_eq!(seen.lock().unwrap().last(), Some(&Some("both".to_owned())));
+        let left = stored(&db, owner, holder);
+        assert_eq!(left.state(), JobState::Cancelled);
+        assert_eq!(left.external_handle(), Some("none"));
+    }
+
+    #[test]
     fn a_handler_can_tell_a_cancel_from_the_app_closing() {
         // A cancelled job runs again only when the user asks, and a paid
         // answer on its way is given up. One stopped because the app

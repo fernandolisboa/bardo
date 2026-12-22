@@ -768,6 +768,57 @@ fn a_retry_of_a_follow_on_beside_the_scene_before_it_is_another_clip() {
 }
 
 #[test]
+fn a_retry_fetches_a_follow_on_beside_a_newer_job_for_the_scene_before() {
+    let h = Harness::new();
+    let app = h.start();
+    let project = following_on(&h, &app, false);
+    let older = stopped_unsent(&h, &app, || {
+        app.generate_scene_clip(project.id, 1, ASK).unwrap()
+    });
+    let before = sent(&h);
+    sent_and_cancelled(&h, &app, &project, 1);
+    // The older job does not wait for this one: it would send the scene
+    // from the very frame the paid clip starts from.
+    h.clips.hold(true);
+    let newer = app.generate_scene_clip(project.id, 0, ASK).unwrap();
+    wait_for(&h.clips, |clips| !clips.polls.lock().unwrap().is_empty());
+    assert!(app.clips_left(&job(&app, older)).is_none());
+    app.retry_job(older).unwrap();
+    h.clips.hold(false);
+    done(&app, older);
+    done(&app, newer);
+    assert_eq!(sent(&h), before + 2);
+    assert_eq!(clips_in_costs(&h, &project), 2);
+}
+
+#[test]
+fn a_retry_of_a_new_clip_fetches_the_new_one_a_later_job_holds() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let first = sent_and_cancelled(&h, &app, &project, 0);
+    let again = || {
+        app.animate_anew(project.id, ClipsAsked::Scene(0), ASK)
+            .unwrap()
+    };
+    let anew = stopped_unsent(&h, &app, again);
+    let before = sent(&h);
+    h.clips.hold(true);
+    let later = again();
+    wait_for(&h.clips, |clips| !clips.polls.lock().unwrap().is_empty());
+    app.cancel_job(later).unwrap();
+    returned(&app, later);
+    h.clips.hold(false);
+
+    app.retry_job(anew).unwrap();
+    done(&app, anew);
+    assert_eq!(sent(&h), before + 1);
+    assert_eq!(clips_in_costs(&h, &project), 2);
+    assert!(has_requests_out(job(&app, first).external_handle()));
+    assert!(!has_requests_out(job(&app, later).external_handle()));
+}
+
+#[test]
 fn a_clip_fetched_by_a_retry_survives_a_restart() {
     let h = Harness::new();
     let app = h.start();

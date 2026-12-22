@@ -242,7 +242,8 @@ struct ClipsPayload {
     #[serde(default)]
     stretch_percent: u8,
     /// The user asked for new clips at their price, whatever a stopped job
-    /// holds paid for: a retry does not fetch one of those instead (#751).
+    /// held paid for then: a retry does not fetch one of those instead
+    /// (#751).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     anew: bool,
 }
@@ -3851,7 +3852,7 @@ impl Bardo {
         let held = held_requests(&jobs, plan);
         let mut to_pay = missing.clone();
         if !held.is_empty() {
-            let busy = self.being_animated(plan);
+            let busy = self.being_animated(plan, |_| true);
             for index in 0..scenes.len() {
                 if scenes[index].model.is_none() || scenes[index].is_busy() {
                     continue;
@@ -4436,7 +4437,7 @@ impl Bardo {
                     plan,
                     &view.models,
                     view.stretch,
-                    &self.being_animated(plan),
+                    &self.being_animated(plan, |_| true),
                 )
             }
         };
