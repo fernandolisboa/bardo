@@ -506,6 +506,13 @@ google_plan_limit = "Your Google AI plan's quota is used up, so nothing was writ
 google_plan_cannot_take = "Your Google AI plan can't take this request (it carries pictures, or asks for a model your plan doesn't list), so nothing was written. Run this job on your Gemini key."
 gemini_credits_used_up = "The Gemini key's prepaid credit is used up, so nothing was written. Add credit in Google AI Studio and retry, or run this job on your Google AI plan."
 
+[job.cancel_sent]
+queued = "Clips already sent to the provider: {sent}. Those it has not started are cancelled and cost nothing; any already started are still made and billed. Retry picks those up without paying again."
+kept = "Clips already sent to the provider: {sent}. It cannot cancel them, so they are still made and billed. Retry picks them up without paying again."
+mixed = "Clips already sent: {sent} (cannot be cancelled: {kept}). Those, and any other already started, are still made and billed; the rest cost nothing. Retry picks up the ones made without paying again."
+confirm = "Cancel the job"
+keep = "Keep it going"
+
 [job.error]
 not_updated = "Could not update the job. Try again."
 not_started = "Could not start the job. Try again."
@@ -1086,7 +1093,7 @@ making_draft = "{provider} is making the draft…"
 making_final = "{provider} is making the final…"
 queued = "Waiting to start."
 stop_waiting = "Stop waiting"
-stopped = "Stopped waiting. {provider} may still finish it and bill it: Check again picks up the same request, and nothing new is paid until then."
+stopped = "Stopped waiting. {provider} did not cancel it, so it may still finish it and bill it: Check again picks up the same request, and nothing new is paid until then."
 check_again = "Check again"
 failed = "It was not made: {reason}"
 refused = "{provider} refused the content. Nothing was changed or sent again."
@@ -4340,7 +4347,7 @@ body = "A running job shows its progress. Its screen shows the result when it fi
 
 [tour.jobs.cancel]
 title = "Cancel"
-body = "Cancel stops a running or queued job and keeps what it made for a retry. Calls a provider already answered are paid."
+body = "Cancel stops a running or queued job and keeps what it made for a retry. Calls a provider already answered are paid. With clips already sent, it says first what will still be billed, and asks the provider to cancel those it has not started."
 
 [tour.jobs.retry]
 title = "Retry"

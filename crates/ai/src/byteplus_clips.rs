@@ -33,14 +33,15 @@ use std::time::Duration;
 use bardo_domain::{
     ApiKey, ClipDraftTier, ClipDurations, ClipFinalRequest, ClipGenerator, ClipHandle, ClipImage,
     ClipModel, ClipModelRef, ClipReferenceLimits, ClipRequest, ClipStatus, ClipSubmission,
-    DraftFinal, GeneratedClip, Provider, ProviderFailure, ProviderFailureKind, StagedImage,
+    DraftFinal, GeneratedClip, Provider, ProviderFailure, ProviderFailureKind, RequestCancel,
+    StagedImage,
 };
 use base64::Engine as _;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 use crate::byteplus::{
-    API_URL, bearer, credentials, error_text, is_mp4, is_task_id, joined, json_body,
+    API_URL, bearer, cancel_queued, credentials, error_text, is_mp4, is_task_id, joined, json_body,
     modelark_failure, refused, status_request, unexpected,
 };
 use crate::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
@@ -650,6 +651,26 @@ impl<T: Transport> ClipGenerator for BytePlusClips<T> {
             ))),
             _ => Err(modelark_failure(&response)),
         }
+    }
+
+    fn cancels_requests(&self) -> bool {
+        true
+    }
+
+    fn cancel(&self, key: &ApiKey, handle: &ClipHandle) -> Result<RequestCancel, ProviderFailure> {
+        if !is_task_id(&handle.0) {
+            return Ok(RequestCancel::Kept);
+        }
+        cancel_queued(
+            &credentials(key)?,
+            handle,
+            |request| self.send(request),
+            |request| {
+                self.transport.send(request).map_err(|error| {
+                    ProviderFailure::new(ProviderFailureKind::Unreachable, error.0)
+                })
+            },
+        )
     }
 
     /// The video link takes no key, and lasts 24 hours.

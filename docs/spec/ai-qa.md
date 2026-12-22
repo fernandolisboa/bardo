@@ -137,8 +137,8 @@ What is open today and what each will bring:
 | Footage map and excerpts | #477 to #479 | Journeys in the editor on the readings of Highlights; no new call |
 | Posed characters | #481, #482 | Journeys on Scenes; pictures judged for the same face (up to US$ 1) |
 | Run ahead | #506 to #512 | A whole video run ahead on recordings, stopped at each gate, over its budget, and closed half-way; the golden video is then made by a run ahead |
+| Custom scenes | #740 to #742 | `custom-scenes.toml`: journeys film with the runner's Edge and write on recordings; one writing on each text provider in the capture run (about US$ 1); the spike's twenty briefs on all three (about US$ 20) are a row of their own, off unless approved by name |
 | 3D scenes through Blender | #734 to #736 | Journeys on Settings and Scenes with a real Blender on the runner; its time on the graphics card joins the hardware kit (M03); no paid call before #736, whose texts are captured |
-| Spikes | #484 | Nothing, unless it adds issues |
 
 ### Highlights
 
@@ -251,6 +251,7 @@ What came later adds to it:
 | References, drafts and finals, shot fixes, motion guides, OpenAI's video analysis | `since-the-audit.toml` | US$ 5.30–9.30 |
 | Highlights, with the golden highlights | `highlights.toml` | US$ 3.50–6.70 |
 | The current models of each provider (#729), Eleven v4 narration (#732) | `models.toml` | US$ 1.50–2.50 |
+| Clips: a cancelled request (out of what the next row sets aside) | `clips.toml` | US$ 0.10–0.60 |
 | Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |
 | **One capture run, everything in** | | **About US$ 37–66** |
 

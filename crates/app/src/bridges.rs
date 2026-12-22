@@ -33,7 +33,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::clips::{
     ClipCalls, ClipOrder, ClipRequests, ClipRun, ClipsState, MAX_HICCUPS, Step, ask_again,
-    saved_after_asking,
+    has_requests_out, saved_after_asking,
 };
 use crate::costs::{BudgetConsent, CostBook, PlannedCall, SpendEstimate};
 use crate::editor::{Editor, EditorError};
@@ -282,6 +282,11 @@ fn bridge_payload(job: &Job) -> Option<BridgePayload> {
         .flatten()
 }
 
+/// The provider bridge job `job` asks for its clip.
+pub(crate) fn bridge_provider(job: &Job) -> Option<String> {
+    bridge_payload(job).map(|payload| payload.provider)
+}
+
 /// Makes bridges.
 pub(crate) struct BridgeHandler {
     pub(crate) owner: ProfileId,
@@ -304,6 +309,12 @@ pub(crate) struct BridgeHandler {
 }
 
 impl JobHandler for BridgeHandler {
+    /// A job cancelled while it waited (for a retry, say) still asks the
+    /// provider to cancel what it sent (#291).
+    fn undoes_on_cancel(&self, external_handle: Option<&str>) -> bool {
+        has_requests_out(external_handle)
+    }
+
     /// The user's retry asks again for a bridge whose request ended.
     fn asked_again(&self, external_handle: Option<&str>) -> Option<String> {
         ask_again(external_handle)
@@ -332,7 +343,10 @@ impl JobHandler for BridgeHandler {
                 self.plan_sessions.clone(),
             ),
         };
-        run.run(cx)
+        let ended = run.run(cx);
+        let order = run.order.clone();
+        run.cancel_requests(&[order], &self.generators, cx);
+        ended
     }
 }
 

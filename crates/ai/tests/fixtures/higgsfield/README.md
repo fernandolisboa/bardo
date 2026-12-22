@@ -19,6 +19,10 @@ real key:
 - `status-queued.http`, `status-in-progress.http`, `status-completed.http`,
   `status-failed.http`, `status-nsfw.http`, `status-canceled.http`,
   `status-not-found.http`.
+- `cancel-accepted.http` (202, no body: a queued request cancelled),
+  `cancel-started.http` (400: processing started). Written from the
+  "Requests" page read on 2026-12-22 (#291), which gives the statuses and
+  not the 400's body.
 - `submit-no-credits.http` (403), `submit-concurrency.http` (400 when the
   account's concurrent requests are taken), `submit-invalid.http` (422 with
   a validation list), `submit-model-not-found.http` (404),

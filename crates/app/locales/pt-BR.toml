@@ -506,6 +506,13 @@ gemini_credits_used_up = "O crédito pré-pago da chave do Gemini acabou, então
 openai_credits_used_up = "Os créditos ou o limite de gasto da chave de API da OpenAI acabaram, então nada foi escrito. Adicione créditos ou aumente o limite no painel da OpenAI e tente de novo, ou rode esta tarefa no seu plano do ChatGPT."
 openai_credits_used_up_key_only = "Os créditos ou o limite de gasto da chave de API da OpenAI acabaram, então nada foi escrito. Adicione créditos ou aumente o limite no painel da OpenAI e tente de novo."
 
+[job.cancel_sent]
+queued = "Clipes já enviados ao provedor: {sent}. Os que ele ainda não começou são cancelados e não custam nada; os já começados ainda são feitos e cobrados. Tentar de novo retoma esses sem pagar outra vez."
+kept = "Clipes já enviados ao provedor: {sent}. Ele não tem como cancelá-los, então ainda são feitos e cobrados. Tentar de novo retoma esses clipes sem pagar outra vez."
+mixed = "Clipes já enviados: {sent} (sem como cancelar: {kept}). Esses, e qualquer outro já começado, ainda são feitos e cobrados; os demais não custam nada. Tentar de novo retoma os que foram feitos sem pagar outra vez."
+confirm = "Cancelar a tarefa"
+keep = "Continuar a tarefa"
+
 [job.error]
 not_updated = "Não foi possível atualizar a tarefa. Tente de novo."
 not_started = "Não foi possível iniciar a tarefa. Tente de novo."
@@ -1086,7 +1093,7 @@ making_draft = "{provider} está fazendo o rascunho…"
 making_final = "{provider} está fazendo a versão final…"
 queued = "Aguardando para começar."
 stop_waiting = "Parar de esperar"
-stopped = "Parou de esperar. {provider} ainda pode terminar e cobrar: Verificar de novo retoma o mesmo pedido, e nada novo é pago até lá."
+stopped = "Parou de esperar. {provider} não cancelou o pedido, então ainda pode terminar e cobrar: Verificar de novo retoma o mesmo pedido, e nada novo é pago até lá."
 check_again = "Verificar de novo"
 failed = "Não foi feito: {reason}"
 refused = "{provider} recusou o conteúdo. Nada foi mudado nem enviado de novo."
@@ -4339,7 +4346,7 @@ body = "Uma tarefa em execução mostra o progresso. A tela dela mostra o result
 
 [tour.jobs.cancel]
 title = "Cancelar"
-body = "Cancelar para uma tarefa em execução ou na fila e guarda o que ela fez para uma nova tentativa. Chamadas que o provedor já respondeu estão pagas."
+body = "Cancelar para uma tarefa em execução ou na fila e guarda o que ela fez para uma nova tentativa. Chamadas que o provedor já respondeu estão pagas. Com clipes já enviados, ele diz antes o que ainda será cobrado, e pede ao provedor que cancele os que ainda não começou."
 
 [tour.jobs.retry]
 title = "Tentar de novo"

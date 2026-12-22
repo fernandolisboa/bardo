@@ -329,7 +329,7 @@ It works as the Claude plan does (ADR-0060, `docs/spec/claude-plan.md`), with Go
 
 - Video, narration, transcription or music from OpenAI, and OpenAI's hosted video reads (*Video analysis by OpenAI*); pictures or research on a plan, and anything but text on the Google AI plan (reasons above); Google's pilot for listed apps.
 - A provider taking over from another by itself. (YouTube links analysed by Google while OpenAI analyses files is the **Video analysis** setting's stated scope, shown beside it.)
-- Choosing a provider per task or per video (one text provider for all text; a channel's picture model is the only narrower choice). A later issue may add it where a need shows.
+- Choosing a provider per task or per video (one text provider for all text; a channel's picture model and *Scene writing*, which starts as the text provider (ADR-0066, `docs/spec/custom-scenes.md`), are the only narrower choices). A later issue may add it where a need shows.
 - Voices designed or cloned at Google; realtime voice; embeddings; Google's or OpenAI's research agents.
 - The decision engine: JEV only.
 - Bardo for other people (#148): reopens the ChatGPT plan and the Google AI plan decisions.

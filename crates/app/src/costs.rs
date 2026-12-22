@@ -757,6 +757,10 @@ impl crate::JobHandler for SentOnce {
     fn saved_after_ask(&self, asked: Option<&str>, saved: String) -> String {
         self.handler.saved_after_ask(asked, saved)
     }
+
+    fn undoes_on_cancel(&self, external_handle: Option<&str>) -> bool {
+        self.handler.undoes_on_cancel(external_handle)
+    }
 }
 
 /// A paid call that just answered.

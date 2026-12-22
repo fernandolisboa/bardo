@@ -9,6 +9,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ## Unreleased
 
+### Clips
+
+- **Cancelling a clip job cancels its clips at the provider** (#291):
+  clips that Higgsfield's API or BytePlus ModelArk have not started are
+  cancelled there and leave Costs, since they are not billed. A clip
+  already being made, or sent to a provider that cannot cancel (Kling,
+  Google, the Higgsfield plan), keeps its cost, and **Retry** picks it
+  up without paying again. Before cancelling, Jobs says how many clips
+  were sent and what will still be billed. Bridges work the same way,
+  and so does **Stop waiting** on a performed take.
+
 ### Highlights
 
 - **Source videos and their credit** (#705): a new place, Highlights,
