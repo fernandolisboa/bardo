@@ -15,9 +15,10 @@ What Blender prints goes to this program's error output, untouched.
   after this program's; and no right to start another program, ever.
 - With `apart`, a window station of its own. From the user's desktop a
   container can photograph the screen; from another desktop beside it, it can
-  open the user's by its name; from another station, neither. Windows names
-  it after the user's session, so there can be one: a second run beside this
-  one is an error.
+  open the user's by its name; from another station, neither. Windows
+  names that station after the user's session and gives everyone the same one,
+  the sandbox of their browser included, so its permissions are left as
+  Windows makes them. The desktop in it is this run's alone.
 - An environment of its own, and no handle but its log.
 
 Only `out` and `tmp` in the room can be written, and nothing else on the
@@ -33,7 +34,7 @@ import time
 from ctypes import wintypes as w
 
 Handle, Size, Text, Number = ctypes.c_void_p, ctypes.c_size_t, w.LPCWSTR, w.DWORD
-GENERIC_ALL, CREATE_ONLY = 0x10000000, 1
+GENERIC_ALL, MAKE_DESKTOPS = 0x10000000, 0x80000000 | 0x8
 HANDLE_LIST, CAPABILITIES, JOB_LIST, CHILD_PROCESS, EVERY_PACKAGE = 0x20002, 0x20009, 0x2000D, 0x2000E, 0x2000F
 EXTENDED_STARTUPINFO, UNICODE_ENVIRONMENT, NO_CONSOLE = 0x80000, 0x400, 0x8
 ACTIVE_PROCESS, JOB_MEMORY, DIE_ON_EXCEPTION, KILL_ON_CLOSE = 0x8, 0x200, 0x400, 0x2000
@@ -89,8 +90,8 @@ def registry_read():
     return SidAttributes(ctypes.cast(sids, ctypes.POINTER(Handle))[0], 4)
 
 
-def station(sid):
-    """Its name and that of its desktop. They end with this program."""
+def station(sid, desktop):
+    """The two names, as a process is given them. They end with this program."""
     describe = api("advapi32", "ConvertStringSecurityDescriptorToSecurityDescriptorW", w.BOOL, Text, Number, Handle, Handle)
     descriptor = Handle()
     # People signed in to this computer and this container, which must pass as
@@ -99,15 +100,15 @@ def station(sid):
     security = ctypes.byref(Security(ctypes.sizeof(Security), descriptor, False))
     move_to = api("user32", "SetProcessWindowStation", w.BOOL, Handle)
     before = api("user32", "GetProcessWindowStation", Handle)()
-    made = api("user32", "CreateWindowStationW", Handle, Text, Number, Number, Handle)(None, CREATE_ONLY, GENERIC_ALL, security)
+    made = api("user32", "CreateWindowStationW", Handle, Text, Number, Number, Handle)(None, 0, MAKE_DESKTOPS, None)
     name, used = ctypes.create_unicode_buffer(200), Number()
     api("user32", "GetUserObjectInformationW", w.BOOL, Handle, ctypes.c_int, Handle, Number, Handle)(
         made, 2, name, ctypes.sizeof(name), ctypes.byref(used)
     )
     move_to(made)
-    api("user32", "CreateDesktopW", Handle, Text, Text, Handle, Number, Number, Handle)("bardo", None, None, 0, GENERIC_ALL, security)
+    api("user32", "CreateDesktopW", Handle, Text, Text, Handle, Number, Number, Handle)(desktop, None, None, 0, GENERIC_ALL, security)
     move_to(before)
-    return f"{name.value}\\bardo"
+    return f"{name.value}\\{desktop}"
 
 
 def job(memory):
@@ -169,7 +170,7 @@ def main():
     try:
         for folder, right in ((room, "RX"), (room / "out", "M"), (room / "tmp", "M")):
             subprocess.run([icacls, str(folder), "/grant", f"*{text}:(OI)(CI){right}"], check=True, stdout=subprocess.DEVNULL)
-        code = run(sid, station(text) if apart else None, memory, words, room)
+        code = run(sid, station(text, name) if apart else None, memory, words, room)
     finally:
         ctypes.OleDLL("userenv").DeleteAppContainerProfile(Text(name))
     print("RAN", hex(code), flush=True)

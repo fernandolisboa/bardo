@@ -1,43 +1,39 @@
-"""Temporary: whose window station is it?"""
-import ctypes, pathlib, subprocess, sys, tempfile, time
-from ctypes import wintypes as w
-P = ctypes.c_void_p
+"""Temporary: runs beside each other and beside a browser."""
+import ctypes, http.server, pathlib, subprocess, sys, tempfile, threading, time
 blender = pathlib.Path(sys.argv[1])
 python = next(blender.parent.glob("*/python/bin/python.exe"))
-wall = (pathlib.Path(__file__).parents[1] / "wall.py").read_text()
-u, a = ctypes.WinDLL("user32", use_last_error=True), ctypes.WinDLL("advapi32", use_last_error=True)
-for f in (u.CreateWindowStationW, u.OpenWindowStationW, u.GetProcessWindowStation): f.restype = P
-u.CreateWindowStationW.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, P]
-u.CloseWindowStation.argtypes = [P]
-KIND = ctypes.WINFUNCTYPE(w.BOOL, w.LPWSTR, P)
+new = (pathlib.Path(__file__).parents[1] / "wall.py").read_text()
+old = (pathlib.Path(__file__).parent / "wall_old.py").read_text().replace("(None, CREATE_ONLY, GENERIC_ALL", "(None, 0, GENERIC_ALL")
+came = []
+class Page(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        came.append(self.path); self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers()
+        if self.path.startswith("/page"): self.wfile.write(b"<script>fetch('/ran-" + self.path[6:].encode() + b"')</script>")
+    def log_message(self, *a): pass
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+edge = next(p for p in (pathlib.Path("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"), pathlib.Path("C:/Program Files/Microsoft/Edge/Application/msedge.exe")) if p.exists())
+def browse(name):
+    return subprocess.Popen([edge, "--no-first-run", f"--user-data-dir={tempfile.mkdtemp()}", f"http://127.0.0.1:{server.server_port}/page-{name}"])
+def stop(p): subprocess.run(["taskkill", "/f", "/t", "/pid", str(p.pid)], capture_output=True); time.sleep(3)
+u = ctypes.WinDLL("user32"); KIND = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_wchar_p, ctypes.c_void_p)
 def every():
-    names = []
-    u.EnumWindowStationsW(KIND(lambda n, _: names.append(n) or 1), None)
-    return names
-def name(h):
-    b = ctypes.create_unicode_buffer(200); u.GetUserObjectInformationW(P(h), 2, b, 400, None); return b.value
-def rights(h):
-    sd, text = P(), w.LPWSTR()
-    r = a.GetSecurityInfo(P(h), 7, 4 | 1, None, None, None, None, ctypes.byref(sd))
-    if r: return f"error {r}"
-    a.ConvertSecurityDescriptorToStringSecurityDescriptorW(sd, 1, 5, ctypes.byref(text), None); return text.value
-print("mine", name(u.GetProcessWindowStation()), "all", every())
-for flag in (1, 0, 1):
-    h = u.CreateWindowStationW(None, flag, 0x10000000, None); e = ctypes.get_last_error()
-    print("create flag", flag, h, e, name(h) if h else "", rights(h) if h else "", every())
-    if flag == 0 and h: print("closed", u.CloseWindowStation(h), every())
-h = u.CreateWindowStationW("bardo-x", 1, 0x10000000, None); print("named", h, ctypes.get_last_error(), every())
-if h: u.CloseWindowStation(h)
-own = "import os,time;print('INSIDE',flush=True);time.sleep(6)"
-old = wall.replace("(None, CREATE_ONLY, GENERIC_ALL", "(None, 0, GENERIC_ALL")
-assert old != wall
-for title, code, both in (("one", old, 1), ("two at once", old, 2), ("again", old, 1), ("create only", wall, 1)):
-    runs = []
-    for _ in range(both):
-        room = pathlib.Path(tempfile.mkdtemp(dir=pathlib.Path.home())); (room / "out").mkdir(); (room / "tmp").mkdir()
-        runs.append(subprocess.Popen([python, "-I", "-c", code, room, "1", "4", python, "-I", "-c", own], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
-        time.sleep(3)
-    h = u.CreateWindowStationW(None, 0, 0x20000, None)
-    print(title, "| during:", name(h) if h else ctypes.get_last_error(), rights(h) if h else "")
-    if h: u.CloseWindowStation(h)
-    print(title, [r.communicate()[0].splitlines()[-2:] for r in runs], every(), flush=True)
+    names = []; u.EnumWindowStationsW(KIND(lambda n, _: names.append(n) or True), None); return names
+def start(code, words):
+    room = pathlib.Path(tempfile.mkdtemp(dir=pathlib.Path.home())); (room / "out").mkdir(); (room / "tmp").mkdir()
+    return subprocess.Popen([python, "-I", "-c", code, room, "1", "8", *words], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+own = "import time;print('INSIDE',flush=True);time.sleep(%d)"
+draw = [blender, "--background", "--factory-startup", "--python-expr", "import bpy,time;s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.samples=1;s.render.resolution_x=64;bpy.ops.render.render();print('INSIDE',flush=True);time.sleep(5)"]
+def told(runs): return [[l for l in r.communicate()[0].splitlines() if "INSIDE" in l or "RAN" in l or "rror" in l] for r in runs]
+print("at first", every(), flush=True)
+for title, code in (("new", new), ("old", old)):
+    print(title, "one", told([start(code, draw)]), every(), flush=True)
+    runs = [start(code, draw)]; time.sleep(2); runs.append(start(code, draw))
+    print(title, "two at once", told(runs), every(), flush=True)
+    run = start(code, [python, "-I", "-c", own % 30]); time.sleep(3)
+    b = browse(title + "-second"); time.sleep(20)
+    print(title, "a browser opened after", came, every(), flush=True)
+    stop(b); told([run]); print(title, "left", every())
+    b = browse(title + "-first"); time.sleep(15)
+    print(title, "a browser opened before", every(), told([start(code, draw)]), came, flush=True)
+    stop(b)
