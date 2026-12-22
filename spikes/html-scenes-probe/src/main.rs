@@ -24,6 +24,7 @@ const USAGE: &str = "html-scenes-probe COMMAND [--option value]…
   stills    six frames and the faults of each scene: --out, --pages, --only
   clips     every scene as a clip: --out, --pages, --only, --ffmpeg, --tabs
   bench     time per clip by tabs and picture format: --out, --ffmpeg
+  jumps     every frame in order, then in leaps: which come out wrong: --out
   hostile   pages that reach out, under each guard: --out
   compare   the pixels of two folders of stills: --a, --b
 Every command but find and compare takes --browser, the browser's program.";
@@ -57,6 +58,7 @@ fn main() -> anyhow::Result<()> {
         "stills" => stills(&options),
         "clips" => clips(&options),
         "bench" => bench(&options),
+        "jumps" => jumps(&options),
         "hostile" => hostile::run(&options.path("--browser")?, &options.path("--out")?),
         "compare" => compare(&options.path("--a")?, &options.path("--b")?),
         _ => anyhow::bail!("{USAGE}"),
@@ -177,28 +179,74 @@ fn bench(options: &Options) -> anyhow::Result<()> {
     save(&out, "bench.json", &results)
 }
 
+/// Every frame of each scene in order, then again in leaps of the clock. A
+/// frame that changed to the eye was taken before the page had drawn it.
+fn jumps(options: &Options) -> anyhow::Result<()> {
+    const LEAP: u32 = 67;
+    let out = options.path("--out")?;
+    std::fs::create_dir_all(&out)?;
+    let mut browser = Browser::start(&options.path("--browser")?, Guards::ALL)?;
+    let mut results = Vec::new();
+    for scene in scenes(options)? {
+        let frames = (scene.seconds * f64::from(film::FPS)).round() as u32;
+        let mut tab = film::open(&mut browser, &scene, Guards::ALL)?;
+        let mut take =
+            |at: u32| film::frame(&mut tab, f64::from(at) / f64::from(film::FPS), Picture::Png);
+        let ordered = (0..frames).map(&mut take).collect::<Result<Vec<_>, _>>()?;
+        let mut wrong = Vec::new();
+        for turn in 0..frames {
+            let at = turn * LEAP % frames;
+            let png = take(at)?;
+            let first = &ordered[at as usize];
+            if png != *first {
+                let share = apart(&film::pixels(first)?.2, &film::pixels(&png)?.2).0;
+                if share > 0.1 {
+                    println!("{} frame {at}: {share:.2}% of pixels", scene.id);
+                    std::fs::write(out.join(format!("{}-{at}-leap.png", scene.id)), &png)?;
+                    std::fs::write(out.join(format!("{}-{at}-order.png", scene.id)), first)?;
+                    wrong.push(json!({ "frame": at, "share": share }));
+                }
+            }
+        }
+        println!("{} wrong: {} of {frames}", scene.id, wrong.len());
+        results.push(json!({ "scene": scene.id, "frames": frames, "wrong": wrong }));
+        tab.call("Page.close", json!({}))?;
+    }
+    save(
+        &out,
+        "jumps.json",
+        &json!({ "browser": browser.version, "scenes": results }),
+    )
+}
+
+/// The share of pixels, in percent, that differ by over 10%, and the
+/// largest difference.
+fn apart(one: &[u8], two: &[u8]) -> (f64, u8) {
+    let (one, two) = (one.as_chunks::<3>().0, two.as_chunks::<3>().0);
+    let (mut far, mut most) = (0_u32, 0);
+    for (p, q) in one.iter().zip(two) {
+        let step = p.iter().zip(q).map(|(x, y)| x.abs_diff(*y)).max();
+        let step = step.unwrap_or_default();
+        most = most.max(step);
+        far += u32::from(step > 25);
+    }
+    (f64::from(far) * 100.0 / one.len() as f64, most)
+}
+
 /// How far apart the same stills of two browsers or systems are.
 fn compare(a: &Path, b: &Path) -> anyhow::Result<()> {
     let mut names: Vec<_> = std::fs::read_dir(a)?
         .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
-        .filter(|name| name.ends_with(".png") && b.join(name).is_file())
+        .filter(|name| name.ends_with(".png") && name != "secret.png" && b.join(name).is_file())
         .collect();
     names.sort();
     anyhow::ensure!(!names.is_empty(), "no still is in both folders");
     let (mut same, mut worst_share, mut worst_step) = (0, 0.0_f64, 0);
     for name in &names {
-        let (width, height, one) = film::pixels(&std::fs::read(a.join(name))?)?;
+        let (_, _, one) = film::pixels(&std::fs::read(a.join(name))?)?;
         let (_, _, two) = film::pixels(&std::fs::read(b.join(name))?)?;
         anyhow::ensure!(one.len() == two.len(), "{name}: sizes differ");
-        let mut apart = 0_u32;
-        let mut step = 0;
-        for (p, q) in one.as_chunks::<3>().0.iter().zip(two.as_chunks::<3>().0) {
-            let far = p.iter().zip(q).map(|(x, y)| x.abs_diff(*y)).max();
-            let far = far.unwrap_or_default();
-            step = step.max(far);
-            apart += u32::from(far > 25);
-        }
-        let share = f64::from(apart) * 100.0 / f64::from(width * height);
+        let (share, step) = apart(&one, &two);
         if one == two {
             same += 1;
         } else {

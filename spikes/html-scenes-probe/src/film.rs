@@ -70,9 +70,17 @@ pub fn load(tab: &mut Connection, html: String, guards: Guards) -> anyhow::Resul
         "Emulation.setScriptExecutionDisabled",
         json!({ "value": guards.no_scripts }),
     )?;
-    let went = tab.call("Page.navigate", json!({ "url": PAGE }))?;
-    if let Some(error) = went.get("errorText") {
-        anyhow::bail!("the page did not open: {error}");
+    // Helium gave up a page now and then for no reason of the page's own.
+    for tries in 1.. {
+        let went = tab.call("Page.navigate", json!({ "url": PAGE }))?;
+        match went["errorText"].as_str() {
+            None => break,
+            Some("net::ERR_ABORTED") if tries < 5 => {
+                eprintln!("the page was given up, try {tries}");
+                std::thread::sleep(Duration::from_millis(200));
+            }
+            Some(error) => anyhow::bail!("the page did not open: {error}"),
+        }
     }
     tab.wait("Page.loadEventFired")
 }
