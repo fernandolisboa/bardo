@@ -945,7 +945,9 @@ mod tests {
                 owner,
                 JobKind::Countdown,
                 "scheduled",
-                SystemTime::now(),
+                // Past: a time of this very moment may still be to come
+                // when the slot frees, since it is kept rounded up.
+                SystemTime::now() - Duration::from_secs(1),
             ))
             .unwrap();
         release.store(true, Ordering::SeqCst);
@@ -1283,13 +1285,14 @@ mod tests {
     #[test]
     fn a_failing_job_retries_with_backoff_then_fails_until_retried_by_hand() {
         let (db, owner) = memory_db();
-        let starts = Arc::new(Mutex::new(Vec::<Instant>::new()));
+        // On the clock the queue waits by.
+        let starts = Arc::new(Mutex::new(Vec::<SystemTime>::new()));
         let log = Arc::clone(&starts);
         let q = queue(
             &db,
             owner,
             handlers(move |_, _| {
-                log.lock().unwrap().push(Instant::now());
+                log.lock().unwrap().push(SystemTime::now());
                 Err(JobFailure::new(
                     JobFailureKind::Simulated,
                     "provider timeout",
@@ -1305,8 +1308,8 @@ mod tests {
         {
             let starts = starts.lock().unwrap();
             assert_eq!(starts.len(), 3);
-            assert!(starts[1] - starts[0] >= Duration::from_millis(40));
-            assert!(starts[2] - starts[1] >= Duration::from_millis(80));
+            assert!(starts[1] >= starts[0] + Duration::from_millis(40));
+            assert!(starts[2] >= starts[1] + Duration::from_millis(80));
         }
 
         q.retry(id).unwrap();

@@ -259,6 +259,18 @@ pub(crate) fn to_unix_millis(time: SystemTime) -> i64 {
     }
 }
 
+/// `time` as stored Unix milliseconds, a part of a millisecond counting as
+/// a whole one: for a time something waits for, which rounded down would
+/// come early.
+pub(crate) fn to_unix_millis_not_before(time: SystemTime) -> i64 {
+    let millis = to_unix_millis(time);
+    if from_unix_millis(millis) < time {
+        millis.saturating_add(1)
+    } else {
+        millis
+    }
+}
+
 pub(crate) fn from_unix_millis(millis: i64) -> SystemTime {
     SystemTime::UNIX_EPOCH + Duration::from_millis(u64::try_from(millis).unwrap_or(0))
 }

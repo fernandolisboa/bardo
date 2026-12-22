@@ -301,6 +301,16 @@ mod tests {
         (status, body)
     }
 
+    /// A callback on the first free of `ports`, for a test that needs the
+    /// port to stay its own once the listener is gone. The system hands out
+    /// no port in the 20 000s, so no other test's server is given it; each
+    /// test asks for a range of its own.
+    fn bind_in(path: &str, mut ports: std::ops::Range<u16>) -> (u16, LoopbackCallback) {
+        ports
+            .find_map(|port| Some((port, LoopbackCallback::bind(path, Some(port)).ok()?)))
+            .expect("a free port")
+    }
+
     fn start(
         timeout: Duration,
     ) -> (
@@ -319,7 +329,18 @@ mod tests {
         thread::JoinHandle<Result<bardo_domain::ConsentAnswer, ConsentError>>,
         Arc<AtomicBool>,
     ) {
-        let callback = Box::new(LoopbackCallback::bind(path, None).unwrap());
+        wait_on(LoopbackCallback::bind(path, None).unwrap(), timeout)
+    }
+
+    fn wait_on(
+        callback: LoopbackCallback,
+        timeout: Duration,
+    ) -> (
+        String,
+        thread::JoinHandle<Result<bardo_domain::ConsentAnswer, ConsentError>>,
+        Arc<AtomicBool>,
+    ) {
+        let callback = Box::new(callback);
         let uri = callback.redirect_uri().to_owned();
         let cancel = Arc::new(AtomicBool::new(false));
         let flag = Arc::clone(&cancel);
@@ -365,14 +386,7 @@ mod tests {
 
     #[test]
     fn a_fixed_port_is_the_one_in_the_redirect_and_a_taken_one_says_so() {
-        // A port the system just had free, so the test does not depend on
-        // one being free on every machine.
-        let port = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
-            .unwrap()
-            .local_addr()
-            .unwrap()
-            .port();
-        let callback = LoopbackCallback::bind("/callback", Some(port)).unwrap();
+        let (port, callback) = bind_in("/callback", 20_000..20_100);
         assert_eq!(
             callback.redirect_uri(),
             format!("http://127.0.0.1:{port}/callback")
@@ -401,7 +415,8 @@ mod tests {
 
     #[test]
     fn the_matching_callback_brings_the_code_and_closes_the_listener() {
-        let (uri, waiting, _) = start(Duration::from_secs(10));
+        let (_, callback) = bind_in("/", 20_100..20_200);
+        let (uri, waiting, _) = wait_on(callback, Duration::from_secs(10));
         let (status, body) = browse(&format!("{uri}/?state=state-123&code=4%2F0Abc-def&scope=x"));
         assert_eq!(status, 200);
         assert!(
