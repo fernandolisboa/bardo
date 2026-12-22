@@ -83,7 +83,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download --repo imputnet/helium-windows --pattern '*x64-windows.zip' --dir helium
-          unzip -q helium/*.zip -d helium
+          powershell -NoProfile -Command "Get-ChildItem helium/*.zip | Expand-Archive -DestinationPath helium"
       - name: Say which CPU and browsers this runner has
         run: |
           mkdir -p results

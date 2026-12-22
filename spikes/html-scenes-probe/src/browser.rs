@@ -192,8 +192,17 @@ impl Browser {
             .stderr(Stdio::null())
             .spawn()
             .with_context(|| format!("starting {}", path.display()))?;
-        let (port, endpoint) = match wait_for_port(&mut child, &profile) {
-            Ok(found) => found,
+        let opened = (|| {
+            let (port, endpoint) = wait_for_port(&mut child, &profile)?;
+            let mut root = Connection::open(port, &endpoint)?;
+            let version = root.call("Browser.getVersion", json!({}))?["product"]
+                .as_str()
+                .unwrap_or("unknown")
+                .to_owned();
+            anyhow::Ok((port, root, version))
+        })();
+        let (port, root, version) = match opened {
+            Ok(opened) => opened,
             Err(error) => {
                 let _ = child.kill();
                 let _ = child.wait();
@@ -201,11 +210,6 @@ impl Browser {
                 return Err(error);
             }
         };
-        let mut root = Connection::open(port, &endpoint)?;
-        let version = root.call("Browser.getVersion", json!({}))?["product"]
-            .as_str()
-            .unwrap_or("unknown")
-            .to_owned();
         Ok(Self {
             child,
             profile,

@@ -31,16 +31,20 @@ impl Connection {
     pub fn open(port: u16, endpoint: &str) -> anyhow::Result<Self> {
         let stream = TcpStream::connect(("127.0.0.1", port))?;
         stream.set_nodelay(true)?;
-        stream.set_read_timeout(Some(Duration::from_millis(500)))?;
+        // A browser that has just started may take seconds to say hello.
+        stream.set_read_timeout(Some(PATIENCE))?;
         let config = WebSocketConfig::default()
             .max_message_size(Some(256 << 20))
             .max_frame_size(Some(256 << 20));
-        let (socket, _) = tungstenite::client::client_with_config(
+        let (mut socket, _) = tungstenite::client::client_with_config(
             format!("ws://127.0.0.1:{port}{endpoint}"),
             stream,
             Some(config),
         )
         .map_err(|error| anyhow::anyhow!("opening the DevTools connection: {error}"))?;
+        socket
+            .get_mut()
+            .set_read_timeout(Some(Duration::from_millis(500)))?;
         Ok(Self {
             socket,
             next: 0,
