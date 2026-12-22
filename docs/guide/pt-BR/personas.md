@@ -37,7 +37,7 @@ O **Tom** diz como o narrador soa ("sóbrio, comedido, sem exagero"), e o **Esti
 <a id="presets"></a>
 ## Presets de geração
 
-Os presets definem como a voz lê. A ElevenLabs usa os valores como são. O Google recebe uma instrução curta em palavras, lida junto com o texto (*ritmo*, *firme ou animada*, *expressiva*); ele não tem ajuste de **Similaridade**, que ignora:
+Os presets definem como a voz lê. A ElevenLabs usa os valores como são, menos no modelo **Eleven v4**, que não tem **Exagero de estilo** nem **Velocidade** e os deixa de fora; o formulário avisa enquanto esse modelo for [o escolhido](ai-providers.md#narration-model). O Google recebe uma instrução curta em palavras, lida junto com o texto (*ritmo*, *firme ou animada*, *expressiva*); ele não tem ajuste de **Similaridade**, que ignora:
 
 - **Estabilidade**: mais alto é mais estável e uniforme; mais baixo é mais expressivo.
 - **Similaridade**: o quanto a narração se mantém fiel à voz original.

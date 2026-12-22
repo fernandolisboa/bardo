@@ -279,7 +279,11 @@ impl Bardo {
                 .map_or(Provider::ElevenLabs, |persona| {
                     persona.details.voice().provider()
                 });
-            calls.extend(crate::narrations::narration_calls(provider, characters));
+            calls.extend(crate::narrations::narration_calls(
+                provider,
+                self.profile.narration_model,
+                characters,
+            ));
         }
         let (scenes, portraits) = match &plan {
             Some(plan) => {

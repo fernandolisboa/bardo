@@ -27,6 +27,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   that knows Opus 5.6. On an older one the check says to run
   `claude update`.
 
+- **Narrate with Eleven v4** (#732): **ElevenLabs narration**, in Settings ›
+  API keys, picks the model your ElevenLabs voices read with. **Eleven v4**
+  is more expressive, at the same price; it has no **Style exaggeration** or
+  **Speed**, and the narrator form says so. **Multilingual v2** stays the
+  default. Words in square brackets are read, never acted out, and the
+  captions show the script as you wrote it.
+
 ### Projects
 
 - **Faster project export and import** (#702): writing a project's

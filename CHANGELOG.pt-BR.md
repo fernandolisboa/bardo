@@ -28,6 +28,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   versão que conhece o Opus 5.6. Numa mais antiga, a verificação diz para
   rodar `claude update`.
 
+- **Narrar com o Eleven v4** (#732): **Narração da ElevenLabs**, em
+  Configurações › Chaves de API, escolhe o modelo com que as suas vozes da
+  ElevenLabs leem. O **Eleven v4** é mais expressivo, pelo mesmo preço; ele
+  não tem **Exagero de estilo** nem **Velocidade**, e o formulário do
+  narrador avisa. O **Multilingual v2** continua sendo o padrão. Palavras
+  entre colchetes são lidas, nunca interpretadas, e as legendas mostram o
+  roteiro como você escreveu.
+
 ### Projetos
 
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de

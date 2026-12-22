@@ -314,10 +314,10 @@ kind = "double"
 why = "A model finds clicks, silence and wrong words in a file; an odd intonation, or a voice that sounds artificial, is still caught best by ear."
 ai = "Joins measured for clicks and gaps, the words transcribed and compared with the script, speed and loudness, vocals in the music."
 steps = [
-  "With headphones, play the files in the pass's `listen` folder: a long narration in parts, two Google voices, a changed voice, a cleaned voice, two music tracks.",
+  "With headphones, play the files in the pass's `listen` folder: a long narration in parts, the same script by Eleven v4, two Google voices, a changed voice, a cleaned voice, two music tracks.",
 ]
 expect = "No jump in tone where parts meet, voices that sound like themselves, music with nobody singing."
-covers = ["S3.20", "S7.02", "S7.26", "S7.273", "S7.329-S7.332"]
+covers = ["S3.20", "S7.02", "S7.26", "S7.273", "S7.329-S7.332", "Q732.05"]
 
 [[item]]
 id = "M18"

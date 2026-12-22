@@ -299,6 +299,13 @@ It works as the Claude plan does (ADR-0060, `docs/spec/claude-plan.md`), with Go
   - **Estimate.** `narration_calls` plans two calls for a Google voice: the reading (the text plus the style line in, `ceil(characters / 10) × 25` audio tokens out, at a slow ten characters a second) and the transcription (the same seconds of audio); its first guess is empty, so until Bardo has seen a Google narration the estimate is the plan's. Production's estimate and the narration stage's use it.
   - **Captures.** Voice changing stays with ElevenLabs, so a narrator with a Google voice cannot voice a capture: `capture_persona` refuses it (`CaptureError::VoiceNotChangeable`) and the capture keeps the user's own voice.
   - **Screen.** *Choose a voice* lists the voices under a heading per provider, with each group's own error or empty line; the voice texts no longer name ElevenLabs where they apply to both. The narration hint names the voice's provider. Privacy policy version 18 says that a Google voice sends the part's text (or a sample's sentence) to Gemini, and the reading to Gemini Transcribe.
+- **ElevenLabs' own models (#732, ElevenLabs' pages read on 2026-12-22).** Eleven v4 (`eleven_v4`) is offered beside Multilingual v2, which stays the default.
+  - **Same endpoint.** Its launch named Text to Dialogue, but it also answers on Text to Speech with timestamps, which Bardo already uses: one voice, character times in the same answer at no extra price, the same US$ 0.08 per 1,000 characters. Text to Dialogue advises 2,000 characters a request and is made for several speakers, so it is not used.
+  - **Parts.** The limit is above the 5,000 characters Bardo sends, so parts stay as they are. The text before and after a part goes with it on both models; Text to Dialogue caps that text at 100 characters for Eleven v4 and Text to Speech's page names no cap, so Bardo sends v4 the nearest 100.
+  - **Presets.** Stability and similarity are sent; style, speed and speaker boost are not, since Eleven v4 has none of them. The narrator form says so under the two sliders.
+  - **Audio tags.** Eleven v4 performs what is in square brackets. The adapter sends brackets as parentheses, one character for another, and gives the timings back on the script's own text, so no tag is performed unasked and captions show the script. Tags as a feature would need a mark in the script that captions leave out.
+  - **Clones.** Instant clones work as they are; a professional clone is trained for Eleven v4 on ElevenLabs' site first.
+  - **Not verified with a real key**: the recorded answers are written from the documentation, and Q732's capture checks settle them.
 
 ### Costs, keys and privacy
 

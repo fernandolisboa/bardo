@@ -3302,9 +3302,9 @@ pub(crate) mod testing {
                         })
                         .collect(),
                 },
-                model: "eleven-fake".into(),
+                model: request.model.code().into(),
                 billed: vec![bardo_domain::BilledUse {
-                    model: "eleven-fake".into(),
+                    model: request.model.code().into(),
                     usage: Metered::characters(chars.len() as u64),
                 }],
             })

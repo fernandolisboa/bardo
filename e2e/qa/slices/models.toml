@@ -79,3 +79,64 @@ estimate_usd = [0.2, 0.3]
 account = "google"
 what = "Two one-minute excerpts analysed by Gemini Helium"
 estimate_usd = [0.1, 0.2]
+
+[[line]]
+id = "Q732"
+title = "Narration on Eleven v4"
+built = true
+issues = [732]
+calls = ["Eleven v4 narration"]
+why = "The same endpoint as Multilingual v2, with fewer settings and brackets that are performed; no recording was made with this model."
+
+[[check]]
+id = "Q732.01"
+text = "ElevenLabs narration = Eleven v4: narrate a two-part script on recordings. The estimate is the one Multilingual v2 gives, the narration plays whole, and Costs lists it under eleven_v4. Back on Multilingual v2, a new narration is listed under eleven_multilingual_v2."
+place = "Settings, Narration, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q732.02"
+text = "Eleven v4 refuses the voice (a professional clone not trained for it), on a recording: the job fails with ElevenLabs' reason, nothing is added to Costs, and the narration in place stays. Bardo does not read it with Multilingual v2 by itself."
+place = "Narration, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q732.03"
+text = "Closed after the first of two parts was read by Eleven v4, the setting put back to Multilingual v2, and the job continued: the second part is read by Eleven v4 too, and the first is not paid for again."
+place = "Narration, Jobs, Settings, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q732.04"
+text = "A narrator with an ElevenLabs voice while Eleven v4 is picked: Style exaggeration and Speed say that this model doesn't use them, and changing only those plays the sample already heard, free. A narrator with a Google voice says nothing of the kind. The setting and the form read whole in the three styles, in both languages."
+place = "Settings, Narrators"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q732.05"
+text = "Capture run, Eleven v4: a script of about 6,000 characters in two parts, with one sentence in square brackets. The characters billed are the script's, every character has its time in order, the captions follow the words to the end, the bracketed sentence is read as words and shown with its brackets, and the voice is the same across the join."
+place = "Narration, Edit"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[check]]
+id = "Q732.06"
+text = "Capture run, Eleven v4: one sentence by an instant clone, if the account has one. It answers, and the voice is the clone's."
+place = "Narrators"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[capture]]
+account = "elevenlabs"
+what = "Two parts of narration and a cloned voice's sentence on Eleven v4"
+estimate_usd = [0.5, 0.7]

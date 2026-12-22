@@ -12,8 +12,8 @@
 use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
-    GenerationPresets, Persona, PersonaDetails, PersonaDraft, PersonaFieldError, PersonaId, Voice,
-    VoiceCategory, VoiceFlag, VoiceRef,
+    GenerationPresets, Persona, PersonaDetails, PersonaDraft, PersonaFieldError, PersonaId,
+    Provider, Voice, VoiceCategory, VoiceFlag, VoiceRef,
 };
 use std::rc::Rc;
 use std::time::Duration;
@@ -1405,6 +1405,12 @@ impl PersonasScreen {
     fn preset_fields(&self, cx: &mut Context<Self>) -> Vec<FormField> {
         let sample = self.render_sample(cx);
         let bardo = self.bardo.read(cx);
+        // Eleven v4 has no style or speed setting (#732): said under both.
+        let on_v4 = !bardo.ai_choice().narration.takes_style_and_speed()
+            && self
+                .voice
+                .as_ref()
+                .is_some_and(|voice| voice.provider() == Provider::ElevenLabs);
         let mut fields: Vec<FormField> = self
             .sliders
             .iter()
@@ -1432,7 +1438,14 @@ impl PersonasScreen {
                         .contains(&preset.error())
                         .then(|| tr(bardo, Text::PersonaFieldError(preset.error()))),
                 )
-                .hint(FieldHint::always(tr(bardo, preset.hint())))
+                .hint(FieldHint::always(tr(
+                    bardo,
+                    if on_v4 && matches!(preset, Preset::Style | Preset::Speed) {
+                        Text::PresetNotOnV4
+                    } else {
+                        preset.hint()
+                    },
+                )))
             })
             .collect();
         // What a sample costs stays behind its info mark.
