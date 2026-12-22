@@ -140,7 +140,7 @@ First guesses, at US$ 4 in and US$ 20 out per million tokens as in the custom sc
 - **Cycles** draws everything. EEVEE crashes with no card, crashed in the wall with one too, and darkens interiors: it is not used.
 - **The test**, on *Test*, on the first use, and again when the version of Blender, Windows or the driver is not the one that passed:
   1. the version, read inside the wall;
-  2. the **hostile script** in the wall (*The wall*): it must say it made every try, each must fail, nothing may have knocked on Bardo's listener, and its frame must be drawn at the size asked. A script that dies half-way is a failure, not a pass;
+  2. the **hostile script** in the wall (*The wall*): it must say it made every try, each must fail but those the probe lists as harmless (`KNOWN`, the clipboard of the station the run is in among them), the user's own clipboard must not have changed (its changes are counted, it is never read), nothing may have knocked on Bardo's listener, and its frame must be drawn at the size asked. A script that dies half-way is a failure, not a pass. Someone who copies something meanwhile changes the clipboard too: the step runs once more, and a second change says *Something was copied during the test. Try again*, not that Blender failed;
   3. a small map on each device, its pixels compared with a stored picture within a tolerance, and timed.
 
   It says which step failed. A Blender that fails step 2 is not used, for any make.
@@ -294,7 +294,7 @@ This decides what is built. On each user's computer it is the test in Settings t
 ## Acceptance
 
 - With no Blender that passed, and with *Propose relief maps* off, the plan's request is byte for byte as today and no screen but Settings mentions 3D, unless a scene already is one.
-- On Windows, every try of the hostile script fails in the build, nothing it leaves runs in the draw, and no try succeeds because the test could not have.
+- On Windows, every try of the hostile script but the harmless ones fails in the build, the user's clipboard is as it was, nothing it leaves runs in the draw, and no try succeeds because the test could not have.
 - No file a run left is opened through a link or given to ffmpeg.
 - No frame of a 3D scene reaches an image or video model; a 3D model's file or picture reaches no provider.
 - Every video with a map carries the credit of each survey its ground came from.

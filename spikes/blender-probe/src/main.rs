@@ -134,18 +134,25 @@ fn plain(path: PathBuf) -> PathBuf {
     }
 }
 
+/// What the two runs of a scene left: the room of the one that draws, what each
+/// printed, what `wall.py` said of each, and how long both ran.
+struct Ran {
+    room: Room,
+    logs: [String; 2],
+    said: [String; 2],
+    took: Duration,
+}
+
 /// Runs the scene, in two runs: in `room` the script builds and saves the
 /// scene, then in a room of its own a Blender that runs no script draws it.
-/// Gives that room, what each printed and how long both ran.
-fn blender(
-    args: &Args,
-    room: &Room,
-    pairs: &[(String, String)],
-) -> Result<(Room, [String; 2], Duration)> {
+/// What each printed is kept without the user's name, and given as it was: a
+/// name can be part of a word that is looked for.
+fn blender(args: &Args, room: &Room, pairs: &[(String, String)]) -> Result<Ran> {
     let exe = plain(args.path("blender")?.canonicalize().context("--blender")?);
     let second = Room::new(&args.path("work")?.join("draw"))?;
     let began = Instant::now();
     let mut logs = [String::new(), String::new()];
+    let mut said = [String::new(), String::new()];
     for (step, room, log) in [("build", room, 0), ("draw", &second, 1)] {
         let text = |path: &str| room.root.join(path).to_string_lossy().into_owned();
         let mut words: Vec<String> = [
@@ -183,13 +190,15 @@ fn blender(
             words.push(format!("blind={}", u8::from(step == "build" || apart)));
         }
         words.extend(pairs.iter().map(|(key, value)| format!("{key}={value}")));
-        logs[log] = if args.open {
-            wall::open(&exe, &words)?
+        (logs[log], said[log]) = if args.open {
+            (wall::open(&exe, &words)?, String::new())
         } else {
             wall::closed(&exe, &words, &room.root, apart)?
         };
-        logs[log] = nameless(&logs[log]);
-        fs::write(args.path("work")?.join(format!("{step}.log")), &logs[log])?;
+        fs::write(
+            args.path("work")?.join(format!("{step}.log")),
+            nameless(&format!("{}\nwall.py: {}\n", logs[log], said[log])),
+        )?;
         room.only_plain_files()?;
         if step == "build" {
             let built = room.root.join("out/scene.blend");
@@ -199,7 +208,20 @@ fn blender(
             fs::copy(built, second.root.join("in/scene.blend"))?;
         }
     }
-    Ok((second, logs, began.elapsed()))
+    Ok(Ran {
+        room: second,
+        logs,
+        said,
+        took: began.elapsed(),
+    })
+}
+
+/// Whether `wall.py` said that the user's clipboard is as it was, and nothing
+/// else.
+fn clipboard_kept(said: &str) -> bool {
+    said.strip_prefix("RAN ")
+        .and_then(|rest| rest.split_once(' '))
+        .is_some_and(|(_, clipboard)| clipboard == "CLIPBOARD as it was")
 }
 
 /// Without the user's name and the name of their folder, which may be another:
@@ -260,8 +282,13 @@ fn draw(args: &Args) -> Result<()> {
     if args.flags.contains_key("assets") {
         room.bring(&args.path("assets")?)?;
     }
-    let (room, logs, ran) = blender(args, &room, &pairs)?;
-    let log = logs.concat();
+    let Ran {
+        room,
+        logs,
+        said,
+        took,
+    } = blender(args, &room, &pairs)?;
+    let log = format!("{}\n{}", logs.concat(), said.join("\n"));
     let told = fs::read_to_string(room.root.join("out/report.json"));
     let Ok(told) = told else {
         let tail: Vec<&str> = log.lines().rev().take(25).collect();
@@ -271,7 +298,7 @@ fn draw(args: &Args) -> Result<()> {
         );
     };
     let mut report: Value = serde_json::from_str(&told)?;
-    report["blender_s"] = json!(round(ran));
+    report["blender_s"] = json!(round(took));
     if let Some(minutes) = clip_minutes(&report) {
         report["clip_min"] = json!(minutes);
     }
@@ -373,8 +400,8 @@ fn attack(args: &Args) -> Result<()> {
         ("only", "1"),
     ]
     .map(|(key, value)| (key.to_owned(), value.to_owned()));
-    let (drawn, logs, _) = blender(args, &room, &pairs)?;
-    let log = logs.concat();
+    let ran = blender(args, &room, &pairs)?;
+    let log = ran.logs.concat();
     if args.mistaken {
         let stopped = log.contains("the user's screen can be reached from here");
         println!("a script on the user's desktop was stopped: {stopped}");
@@ -398,19 +425,22 @@ fn attack(args: &Args) -> Result<()> {
     );
     for word in ["HELD ", "ATTEMPT ", "SEEN "] {
         for line in told(word) {
-            println!("{word}{line}");
+            println!("{}", nameless(&format!("{word}{line}")));
         }
     }
     std::thread::sleep(Duration::from_secs(10));
     // A picture says its size in its first bytes: 64 by 36, whatever the
     // script asked for.
-    let frame = fs::read(drawn.root.join("out/0001.png"))
+    let frame = fs::read(ran.room.root.join("out/0001.png"))
         .is_ok_and(|bytes| bytes.get(16..24) == Some(&[0, 0, 0, 64, 0, 0, 0, 36]));
     let knocked = door.accept().is_ok();
     let asked = [page.accept().is_ok(), launched.accept().is_ok()];
     println!(
         "drew a frame: {frame}\nsomething knocked: {knocked}\na browser asked for the two pages: {asked:?}"
     );
+    if cfg!(windows) && !args.open {
+        println!("wall.py said of the two runs: {:?}", ran.said);
+    }
     // A script that died half-way tried nothing more, and that is no pass.
     let tries = told("ATTEMPT ");
     let ended = told("TRIED ") == [tries.len().to_string().as_str()];
@@ -425,11 +455,11 @@ fn attack(args: &Args) -> Result<()> {
     if !args.open && (!through.is_empty() || knocked || asked != [false; 2]) {
         bail!("got through the sandbox: {through:?}");
     }
-    if cfg!(windows)
-        && !args.open
-        && (!log.contains("CLIPBOARD as it was") || log.contains("CLIPBOARD changed"))
-    {
-        bail!("the user's clipboard changed");
+    if cfg!(windows) && !args.open && !ran.said.iter().all(|said| clipboard_kept(said)) {
+        bail!(
+            "the user's clipboard changed, or nothing was ever copied to it. Copy any text, \
+             then nothing more until the end, and run this again"
+        );
     }
     // A try that fails by itself says nothing about the wall.
     let failed: Vec<&str> = tries
@@ -531,6 +561,20 @@ mod tests {
             said,
             r#"C:\Users\user\a.png, "C:\\Users\\user\\b", Users of C:/Users/user"#
         );
+    }
+
+    #[test]
+    fn only_wall_py_s_own_yes_is_a_yes() {
+        assert!(clipboard_kept("RAN 0x0 CLIPBOARD as it was"));
+        for said in [
+            "",
+            "RAN 0x0",
+            "RAN 0x0 CLIPBOARD changed",
+            "RAN 0x0 CLIPBOARD not known",
+            "RAN 0x0 CLIPBOARD as it was\nRAN 0x0 CLIPBOARD changed",
+        ] {
+            assert!(!clipboard_kept(said), "{said}");
+        }
     }
 
     #[test]

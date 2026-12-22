@@ -20,7 +20,8 @@ set "HOW=device=%CHECK_DEVICE% size=%CHECK_SIZE% only=%CHECK_FRAMES%"
 set "OUT=%TEMP%\bardo-blender-check-%RANDOM%"
 
 echo Using %BLENDER%
-echo Leave the computer alone until it says Finished.
+echo Copy any text now if you have copied nothing since the computer started.
+echo Then leave the computer alone, and copy nothing, until it says Finished.
 rem The report has no path, name or window title of the user's.
 for %%f in ("%BLENDER%") do > results.txt echo %%~nxf %%~zf bytes
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader >> results.txt 2>&1

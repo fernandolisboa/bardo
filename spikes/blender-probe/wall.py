@@ -188,7 +188,10 @@ def main():
         code = run(sid, station(text, name) if apart else None, memory, words, room)
     finally:
         ctypes.OleDLL("userenv").DeleteAppContainerProfile(Text(name))
-    print("RAN", hex(code), "CLIPBOARD", "as it was" if copies() == before else "changed", flush=True)
+    # Windows says zero to who may not ask, and before anything was copied.
+    after = copies()
+    kept = "not known" if 0 in (before, after) else "as it was" if after == before else "changed"
+    print("RAN", hex(code), "CLIPBOARD", kept, flush=True)
 
 
 main()

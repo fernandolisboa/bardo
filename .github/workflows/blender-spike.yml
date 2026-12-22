@@ -102,6 +102,15 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = Windows ]; then
             $P/target/release/blender-probe attack --blender $B --work out/attack-mistaken --mistaken
+            # Something else changes the clipboard meanwhile: the test must see it.
+            powershell -NoProfile -Command '1..300 | % { Set-Clipboard -Value "copied $_"; Start-Sleep 1 }' &
+            if $P/target/release/blender-probe attack --blender $B --work out/attack-copied > copied.txt 2>&1; then
+              exit 1
+            fi
+            kill $!
+            cat copied.txt
+            grep "RAN 0x0 CLIPBOARD changed" copied.txt
+            grep "the user's clipboard changed" copied.txt
           fi
           if $P/target/release/blender-probe draw --blender $B --work out/osl --scene $P/hostile/osl.py size=64x36 only=1 2> osl.txt; then
             exit 1
