@@ -94,6 +94,10 @@ impl PlaceAnchor {
 const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     (
         GuidePlace::Screen(Destination::Highlights),
+        Control::SourceActions,
+    ),
+    (
+        GuidePlace::Screen(Destination::Highlights),
         Control::SourceRead,
     ),
     (
@@ -103,6 +107,10 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     (
         GuidePlace::Screen(Destination::Highlights),
         Control::SourceSearch,
+    ),
+    (
+        GuidePlace::Screen(Destination::Highlights),
+        Control::SourceHighlights,
     ),
     (
         GuidePlace::Screen(Destination::Products),
@@ -477,7 +485,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 258] = [
+    pub const ALL: [Control; 261] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -590,6 +598,9 @@ impl Control {
         Control::SourceRead,
         Control::SourcePeople,
         Control::SourceSearch,
+        Control::SourceFind,
+        Control::SourceHighlights,
+        Control::SourceMark,
         Control::ProductBrief,
         Control::ProductFacts,
         Control::ProductOwnership,
@@ -855,6 +866,9 @@ impl Control {
             Control::SourceRead => "source-read",
             Control::SourcePeople => "source-people",
             Control::SourceSearch => "source-search",
+            Control::SourceFind => "source-find",
+            Control::SourceHighlights => "source-highlights",
+            Control::SourceMark => "source-mark",
             Control::ProductBrief => "product-brief",
             Control::ProductFacts => "product-facts",
             Control::ProductOwnership => "product-ownership",

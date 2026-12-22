@@ -97,7 +97,7 @@ As built (#706):
 - **The range shown** is the source's: narrowing it hides words and keeps them.
 - **Removal.** The reading goes with the last source of its fingerprint, in any project. On import of a package, a reading already here wins.
 - **Costs** are recorded for the source's channel, or its project when it has none.
-- **The Transcript tab** draws passages as they are scrolled to. A click on a word or a time plays from it; the word heard is lit, and the text follows it until the user scrolls away. The search ignores case, accents and punctuation. What common sounds are called follows the interface language (laughter, applause, music, cheering, coughing, sighs); others stay as the provider told them. The player sits at the foot of the tab, small or large, with a line to seek by, and stops when the source is left. *Details*, the first tab, holds the form; *Highlights* joins them with #707.
+- **The Transcript tab** draws passages as they are scrolled to. A click on a word or a time plays from it; the word heard is lit, and the text follows it until the user scrolls away. The search ignores case, accents and punctuation. What common sounds are called follows the interface language (laughter, applause, music, cheering, coughing, sighs); others stay as the provider told them. The player sits at the foot of the tab, small or large, with a line to seek by, and stops when the source is left. *Details*, the first tab, holds the form; *Highlights* stands between them (#707).
 
 The reading belongs to the file's fingerprint and range: adding the same file again, or reading a range already read, pays nothing. Extending a range reads only what is new.
 
@@ -112,6 +112,20 @@ It is the same reading the footage map (#477) needs for footage inside a video, 
 3. **Ranking (paid, decision engine).** Four typed questions per highlight: does it stand on its own, do its first seconds hold, does it pay off, does it fit the channel. The weighted answer is a score from 0 to 100, shown with its reasons, as a theme's ranking is. Under *No project* the fourth is left out. Without a decision engine key the proposals stay in the source's order, unscored.
 
 **Reviewing.** Each suggestion is a row with its miniature, title, length, score and reason. The user plays it, moves its start and end by a word or a sentence, edits title and opening line, and **keeps** or **discards** it. **Mark a highlight** makes one by hand from a selection in the transcript or two points in the player, at no cost; two points in the player need no reading (making then reads that stretch alone, for its captions). Finding again keeps what the user kept, marked, made or discarded, and does not propose it again.
+
+As built (#707):
+
+- **What it needs.** The source's whole range heard; one read in part says what is missing and leads to the transcript. A stretch marked by hand needs neither a reading nor a key.
+- **How many.** Automatic is one per six minutes of talk, from 3 to 30. Each window is asked for its share and a quarter more, since checking drops some; the best of all windows are kept.
+- **Sent**: the numbered sentences with their times, speakers (by the names the user gave), pauses and sounds, the numbers of the sentences already kept, changed or discarded, the channel's name and niche, and the title and author of the credit. The file's name stands for a missing title on screen and is never sent.
+- **Ends** stay in the silence between words: at most 0.15 seconds before the first and 0.3 after the last. A proposal whose length is not the one asked is dropped, not mended, and so is one with an end inside a word, where people talk over each other for long. Words out of the source's range are cut no more than those in it. Two stretches overlap when they share more than half of the shorter one.
+- **The answers are the checkpoint.** Each window's is kept as it comes and each score is saved as it is given, so *Continue* pays only for the rest. A lost answer, or one given up by a stop, is counted at its estimate and not asked for again by itself. A search is not run again once a later one of the source came after it. While a stopped search waits for its last answer it says *Stopping…*.
+- **The score** weighs how the first seconds hold (35), whether it stands alone (30), pays off (20) and fits the channel (15); with no channel the other three share its part. It is of the stretch as it was proposed, and stays when its ends move. A search whose scoring fails still shows what it found.
+- **The user's hand.** Keeping, discarding, marking, moving an end or rewording makes a highlight stay when the source is searched again; so does the first letter typed in its fields. A kept suggestion can be put back among the others. A search replaces only the suggestions nobody touched, and only once its own are ready.
+- **Ends move** by a word or a sentence, and by half a second or 5 seconds where nothing is read.
+- **Credit.** The same answer gives the show's name, or else the speakers' own names (up to three), as the credit's author when no other place knew it. It fills only an empty field the user has not cleared.
+- **Another file** in the source's place takes its highlights along, as it takes its reading.
+- **Marking.** Drag over the words, or click the first and Shift+click the last; or the two buttons of the player. What is marked shows over the player, with its times, and opens as kept once made.
 
 ## Making highlights
 

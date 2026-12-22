@@ -501,6 +501,11 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         // An hour of a long video's sound; every estimate counts the
         // sound itself.
         CostPurpose::SourceReading => Metered::audio_seconds(60 * 60),
+        // An hour of talk in numbered sentences in, a dozen highlights as
+        // JSON out. The first real search replaces this.
+        CostPurpose::HighlightFinding => tokens(20_000, 3_000),
+        // Five highlights of a minute, four questions each.
+        CostPurpose::HighlightRanking => tokens(3_000, 0),
         // The analyses of a style in, its six sections, render line and
         // suggested settings as JSON out (#385). The first real writing
         // replaces this.

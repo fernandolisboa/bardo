@@ -20,7 +20,8 @@
 //!   project one of them started, waiting at its Brief stage; and an
 //!   archived product.
 //! - Three source videos on Highlights (#705): one credited from its link,
-//!   one with nobody credited yet, and one whose file is gone.
+//!   one with nobody credited yet, and one whose file is gone. The first
+//!   is read, with highlights suggested, kept, marked and discarded.
 //! - A saved question to Ask Bardo in each language, with steps that show
 //!   a place, for the Ask panel (#423).
 
@@ -2108,7 +2109,7 @@ fn source_videos(bardo: &mut Bardo, db: &Database, ffmpeg: &Path) -> anyhow::Res
         &talk,
     )?;
     let worker = bardo.source_worker();
-    let mut add = |file: &Path, link: &str, found: CreditFound| -> anyhow::Result<()> {
+    let mut add = |file: &Path, link: &str, found: CreditFound| -> anyhow::Result<SourceVideoId> {
         let mut form = bardo.new_source_video();
         form.set_file(
             worker
@@ -2120,8 +2121,7 @@ fn source_videos(bardo: &mut Bardo, db: &Database, ffmpeg: &Path) -> anyhow::Res
         }
         bardo
             .save_source_video(&form)
-            .map_err(|error| anyhow!("the source video: {error}"))?;
-        Ok(())
+            .map_err(|error| anyhow!("the source video: {error}"))
     };
     // Shorter than the talk: a file is known by what it holds, and each
     // is read on its own.
@@ -2144,7 +2144,7 @@ fn source_videos(bardo: &mut Bardo, db: &Database, ffmpeg: &Path) -> anyhow::Res
     let recording = dir.join("club-meeting-2026-11.mp4");
     shorter("1500", &recording)?;
     add(&recording, "", CreditFound::default())?;
-    add(
+    let source = add(
         &talk,
         "https://www.youtube.com/watch?v=Q7xb2Lm4pZk",
         CreditFound {
@@ -2154,12 +2154,18 @@ fn source_videos(bardo: &mut Bardo, db: &Database, ffmpeg: &Path) -> anyhow::Res
         },
     )?;
     let read = bardo.source_worker().inspect(&talk)?;
-    read_talk(db, bardo.profile().id, &read)
+    let said = read_talk(db, bardo.profile().id, &read)?;
+    talk_highlights(db, source, &said)
 }
 
 /// What is said in the talk, by three people, as a provider that tells
-/// speakers and sounds would have heard it.
-fn read_talk(db: &Database, owner: ProfileId, file: &SourceFile) -> anyhow::Result<()> {
+/// speakers and sounds would have heard it. Gives back when each line is
+/// said.
+fn read_talk(
+    db: &Database,
+    owner: ProfileId,
+    file: &SourceFile,
+) -> anyhow::Result<Vec<SourceRange>> {
     const LINES: [(u32, &str); 12] = [
         (
             1,
@@ -2208,10 +2214,12 @@ fn read_talk(db: &Database, owner: ProfileId, file: &SourceFile) -> anyhow::Resu
     let mut at = Duration::from_secs(4);
     let mut words = Vec::new();
     let mut sounds = Vec::new();
+    let mut said = Vec::new();
     for (ix, (speaker, line)) in LINES.iter().cycle().enumerate() {
         if at + Duration::from_secs(20) > range.end {
             break;
         }
+        let start = at;
         for word in line.split_whitespace() {
             let lasts = Duration::from_millis(180 + 30 * word.len() as u64);
             words.push(ReadWord {
@@ -2222,6 +2230,7 @@ fn read_talk(db: &Database, owner: ProfileId, file: &SourceFile) -> anyhow::Resu
             });
             at += lasts + Duration::from_millis(60);
         }
+        said.push(SourceRange { start, end: at });
         let sound = match ix % LINES.len() {
             4 => Some("laughter"),
             11 => Some("applause"),
@@ -2271,6 +2280,114 @@ fn read_talk(db: &Database, owner: ProfileId, file: &SourceFile) -> anyhow::Resu
             speaker(3, None),
         ],
     )?;
+    Ok(said)
+}
+
+/// Highlights of the talk, as a search left them and a user decided on
+/// some; one was marked by hand.
+fn talk_highlights(
+    db: &Database,
+    source: SourceVideoId,
+    said: &[SourceRange],
+) -> anyhow::Result<()> {
+    let now = SystemTime::now();
+    let lines = |first: usize, last: usize| -> anyhow::Result<SourceRange> {
+        match (said.get(first), said.get(last)) {
+            (Some(first), Some(last)) => Ok(SourceRange {
+                start: first.start,
+                end: last.end,
+            }),
+            _ => bail!("the talk has no lines {first} to {last}"),
+        }
+    };
+    let reason = |score| Reason {
+        score: Score::new(score),
+        confidence: Confidence::new(0.8),
+    };
+    // First and last line, the strongest one, title, opening line, why,
+    // kind, the four answers and what the user decided.
+    let found = [
+        (
+            (25, 28, 27),
+            "Quieter than the bulb in your fridge",
+            "This machine whispers from 24 billion km away",
+            "A plain comparison makes a huge number easy to feel, and it ends on the best line.",
+            HighlightKind::Explanation,
+            [92, 88, 90, 95],
+            HighlightState::Suggested,
+        ),
+        (
+            (69, 71, 70),
+            "The day Voyager stopped making sense",
+            "Then it started talking nonsense",
+            "It sets up a rescue nobody expects to work and gives the ending.",
+            HighlightKind::Story,
+            [84, 79, 91, 90],
+            HighlightState::Suggested,
+        ),
+        (
+            (100, 103, 103),
+            "Four sentences in a week",
+            "His longest conversation had four sentences",
+            "A small personal detail says more about distance than any figure.",
+            HighlightKind::Emotional,
+            [71, 64, 78, 82],
+            HighlightState::Suggested,
+        ),
+        (
+            (148, 151, 150),
+            "You cannot turn up what you cannot find",
+            "Why not just turn it up?",
+            "It answers a question everyone has in one short turn.",
+            HighlightKind::Tip,
+            [88, 81, 70, 86],
+            HighlightState::Kept,
+        ),
+        (
+            (192, 195, 194),
+            "Welcome back to the show",
+            "",
+            "It introduces the subject and the guests.",
+            HighlightKind::Opinion,
+            [40, 22, 31, 74],
+            HighlightState::Discarded,
+        ),
+    ];
+    for ((first, last, best), title, opening, why, kind, [alone, hook, payoff, fit], state) in found
+    {
+        let mut highlight = Highlight::suggested(
+            source,
+            ProposedHighlight {
+                stretch: lines(first, last)?,
+                title: title.into(),
+                opening: opening.into(),
+                strongest: Some(lines(best, best)?),
+                reason: why.into(),
+                kind,
+            },
+            JobId::new(),
+            now,
+        );
+        highlight.state = state;
+        db.save_highlight(&highlight)?;
+        db.save_highlight_rankings(&[(
+            highlight.id,
+            HighlightRanking {
+                stands_alone: reason(alone),
+                hook: reason(hook),
+                payoff: reason(payoff),
+                fit: Some(reason(fit)),
+                model: "jev".into(),
+                ranked_at: now,
+            },
+        )])?;
+    }
+    db.save_highlight(&Highlight::marked(
+        source,
+        lines(45, 47)?,
+        "And everybody in the room stood up",
+        now,
+    ))?;
     Ok(())
 }
 

@@ -631,6 +631,8 @@ pub fn sound_name(told: &str) -> Option<Text> {
 pub fn reading_failure(kind: JobFailureKind) -> Text {
     match kind {
         JobFailureKind::ProviderUnavailable => Text::ReadingUnreachable,
+        // The shared text tells when YouTube's quotas renew.
+        JobFailureKind::LimitReached => Text::ReadingLimit,
         kind => Text::JobFailureKindName(kind),
     }
 }
@@ -698,7 +700,7 @@ impl Bardo {
             .collect())
     }
 
-    fn read_so_far(&self, fingerprint: &str) -> Result<ReadStretches, RepositoryError> {
+    pub(crate) fn read_so_far(&self, fingerprint: &str) -> Result<ReadStretches, RepositoryError> {
         Ok(self
             .readings
             .read_stretches(self.profile.id)?

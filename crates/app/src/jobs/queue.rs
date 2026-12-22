@@ -163,6 +163,10 @@ pub enum JobActionError {
     /// A newer narration of the project replaced what the job would make.
     #[error("a newer job replaced it")]
     Superseded,
+    /// A search for highlights that another one of the same source came
+    /// after (#707): run again, it would replace what that one found.
+    #[error("a newer search of the source came after this one")]
+    HighlightsMovedOn,
     /// An image job started when its video had another visual style: its
     /// scenes are drawn again from the Scenes stage, in the style and at
     /// the cost shown there.

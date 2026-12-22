@@ -241,6 +241,10 @@ pub struct SourceVideoRow {
     pub path: Option<PathBuf>,
     /// How far its range is read (#706).
     pub reading: SourceReadingState,
+    /// Highlights are being looked for in it (#707).
+    pub finding: bool,
+    /// How many suggested highlights wait for the user.
+    pub suggested: usize,
 }
 
 impl SourceVideoRow {
@@ -459,6 +463,8 @@ impl Bardo {
         };
         let sources = self.source_videos.source_videos(self.profile.id, place)?;
         let readings = self.reading_states(&sources)?;
+        let suggested = self.highlights.suggested_highlights(self.profile.id)?;
+        let searched = self.sources_being_searched();
         Ok(sources
             .into_iter()
             .zip(readings)
@@ -470,6 +476,8 @@ impl Bardo {
                 length: source.file.facts.length,
                 path: source.file.path,
                 reading,
+                finding: searched.contains(&source.id.to_string()),
+                suggested: suggested.get(&source.id).copied().unwrap_or_default(),
             })
             .collect())
     }
@@ -554,11 +562,17 @@ impl Bardo {
         source.channel = form.channel;
         source.range = range;
         source.link = form.link.clone();
-        source.credit = form.credit.clone();
+        let credited = std::mem::replace(&mut source.credit, form.credit.clone());
+        if source.file.fingerprint == before {
+            // A search may have heard whom the video is by while the form
+            // was open: what the form left empty keeps it.
+            source.credit.fill(CreditOrigin::Said, &credited.said());
+        }
         source.updated_at = now;
         self.source_videos.save_source_video(&source)?;
         if source.file.fingerprint != before {
             self.stop_reading(source.id, &before);
+            self.stop_finding(source.id);
         }
         Ok(source.id)
     }
@@ -610,6 +624,7 @@ impl Bardo {
         self.source_videos.save_source_video(&source)?;
         if source.file.fingerprint != before {
             self.stop_reading(id, &before);
+            self.stop_finding(id);
         }
         Ok(Located { range_changed })
     }
@@ -620,6 +635,7 @@ impl Bardo {
         let source = self.own_source(id)?;
         self.source_videos.delete_source_video(id)?;
         self.stop_reading(id, &source.file.fingerprint);
+        self.stop_finding(id);
         Ok(())
     }
 

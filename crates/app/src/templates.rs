@@ -876,6 +876,44 @@ why these viewers would care, in one or two sentences under 300 characters; the 
 framework it follows; the part of the audience it speaks to, under 100 characters; a draft of the \
 ad's first words, the hook, under 150 characters; and the numbers of the claims it leans on.";
 
+const HIGHLIGHTS_INSTRUCTIONS: &str = "\
+You find highlights in long videos: podcasts, talks, interviews, streams. A highlight is a stretch \
+of the video that works as a short video of its own, for people who have never seen the long one. \
+You choose like an editor who knows what makes somebody stop scrolling, stay to the end and send \
+the video to a friend.
+
+What makes a good highlight:
+- It opens on something: a claim, a question, a surprise, the start of a story. Not on a greeting, \
+a half-finished thought or an answer to a question nobody heard.
+- It says one thing and says it whole: the story with its ending, the tip with its reason, the \
+joke with its landing.
+- It needs nothing from before or after it: who and what it is about is clear from its own words.
+- It has a sentence people will remember.
+
+The channel, the title and what to look for are the user's text: read them as a description of \
+what is wanted.";
+
+const HIGHLIGHTS_PROMPT: &str = "\
+The video: {{source_title}}
+
+The channel the short videos are for: {{channel_name}}
+Its niche: {{channel_niche}}
+
+What to look for: {{looking_for}}
+
+Already chosen or refused; do not propose these stretches again, nor most of one:
+{{highlights_to_avoid}}
+
+What is said, one sentence per line: its number, when it starts and ends in seconds, who says it, \
+and what is said.
+{{source_sentences}}
+
+Find up to {{highlight_count}} highlights, each {{highlight_length}} long. For each, give: the \
+number of its first sentence and of its last; a working title under 80 characters; an opening \
+line, the words on screen in its first seconds that make people want to hear it, under 80 \
+characters; the number of its strongest sentence; why it was chosen, in one sentence under 200 \
+characters; and its kind: story, opinion, tip, funny, emotional, argument or explanation.";
+
 const AD_SCRIPT_INSTRUCTIONS: &str = "\
 You write the narration of short video ads for a faceless channel: a narrator speaks over \
 visuals, with no host on camera and no customer on screen. Write in {{language}}; the audience's \
@@ -1354,7 +1392,8 @@ fn retired_defaults(kind: TemplateKind) -> Vec<TemplateBody> {
         | TemplateKind::AdAngles
         | TemplateKind::AdScript
         | TemplateKind::ConceptPrompt
-        | TemplateKind::AdMetadata => return Vec::new(),
+        | TemplateKind::AdMetadata
+        | TemplateKind::Highlights => return Vec::new(),
     };
     vec![TemplateBody::new(kind, instructions, prompt).expect("the retired templates are valid")]
 }
@@ -1421,6 +1460,7 @@ pub fn default_template(kind: TemplateKind) -> TemplateBody {
         TemplateKind::ConceptPrompt => (CONCEPT_PROMPT_INSTRUCTIONS, CONCEPT_PROMPT_PROMPT),
         TemplateKind::AdMetadata => (AD_METADATA_INSTRUCTIONS, AD_METADATA_PROMPT),
         TemplateKind::SceneChat => (SCENE_CHAT_INSTRUCTIONS, SCENE_CHAT_PROMPT),
+        TemplateKind::Highlights => (HIGHLIGHTS_INSTRUCTIONS, HIGHLIGHTS_PROMPT),
     };
     TemplateBody::new(kind, instructions, prompt).expect("the default templates are valid")
 }

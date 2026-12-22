@@ -43,20 +43,26 @@ impl LocalMiniatures {
 }
 
 /// The name of the miniature of the file at `picture` last changed at
-/// `modified`: FNV-1a over both and [`MAKING`], so a picture drawn again under the same
-/// name gets a miniature of its own.
+/// `modified`, or of its moment `at`: FNV-1a over them and [`MAKING`], so a
+/// picture drawn again under the same name gets a miniature of its own.
 /// Which making of miniatures a file is of: it goes into the name, so a
 /// change of how they are made (a larger box, #408) makes each anew, and
 /// the sweep takes the old ones as nothing asks for them.
 const MAKING: u8 = 2;
 
-fn name(picture: &Path, modified: SystemTime) -> String {
+fn name(picture: &Path, modified: SystemTime, at: Option<Duration>) -> String {
     let changed = modified
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| since.as_nanos());
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     let path = picture.to_string_lossy();
-    for byte in path.bytes().chain(changed.to_le_bytes()).chain([MAKING]) {
+    let moment = at.map(|at| at.as_millis().to_le_bytes());
+    for byte in path
+        .bytes()
+        .chain(changed.to_le_bytes())
+        .chain([MAKING])
+        .chain(moment.into_iter().flatten())
+    {
         hash ^= u64::from(byte);
         hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
     }
@@ -69,15 +75,16 @@ fn kept(modified: SystemTime, now: SystemTime) -> bool {
 }
 
 impl Miniatures for LocalMiniatures {
-    fn miniature(
+    fn frame(
         &self,
         shelf: MiniatureShelf,
         picture: &Path,
+        at: Option<Duration>,
         make: MiniatureMaker<'_>,
     ) -> Option<PathBuf> {
         let modified = fs::metadata(picture).ok()?.modified().ok()?;
         let folder = self.shelf(shelf);
-        let file = folder.join(name(picture, modified));
+        let file = folder.join(name(picture, modified, at));
         if let Ok(made) = fs::metadata(&file).and_then(|made| made.modified()) {
             // Used again: the sweep leaves it for another month.
             let now = SystemTime::now();
@@ -144,10 +151,13 @@ impl Miniatures for LocalMiniatures {
     }
 }
 
+/// What a miniature is of: a picture, or a moment of a video.
+type Pictured = (MiniatureShelf, PathBuf, Option<Duration>);
+
 /// Miniatures in memory, for tests: one per picture path, made once.
 #[derive(Default)]
 pub struct MemoryMiniatures {
-    made: Mutex<HashMap<(MiniatureShelf, PathBuf), Vec<u8>>>,
+    made: Mutex<HashMap<Pictured, Vec<u8>>>,
 }
 
 impl MemoryMiniatures {
@@ -162,14 +172,15 @@ impl MemoryMiniatures {
 }
 
 impl Miniatures for MemoryMiniatures {
-    fn miniature(
+    fn frame(
         &self,
         shelf: MiniatureShelf,
         picture: &Path,
+        at: Option<Duration>,
         make: MiniatureMaker<'_>,
     ) -> Option<PathBuf> {
         let mut made = self.made.lock().unwrap_or_else(|e| e.into_inner());
-        let key = (shelf, picture.to_path_buf());
+        let key = (shelf, picture.to_path_buf(), at);
         if let std::collections::hash_map::Entry::Vacant(slot) = made.entry(key) {
             slot.insert(make(picture)?);
         }
@@ -178,7 +189,7 @@ impl Miniatures for MemoryMiniatures {
 
     fn forget(&self, shelf: MiniatureShelf) {
         let mut made = self.made.lock().unwrap_or_else(|e| e.into_inner());
-        made.retain(|(of, _), _| *of != shelf);
+        made.retain(|(of, ..), _| *of != shelf);
     }
 
     fn sweep(&self) {}
@@ -211,6 +222,27 @@ mod tests {
 
     fn files_in(folder: &Path) -> usize {
         fs::read_dir(folder).map_or(0, |files| files.count())
+    }
+
+    #[test]
+    fn each_moment_of_a_video_has_its_own_miniature() {
+        let s = setup();
+        let video = s.picture("talk.mp4");
+        let make = |_: &Path| Some(b"small".to_vec());
+        let at = |seconds| {
+            s.cache
+                .frame(
+                    MiniatureShelf::Loose,
+                    &video,
+                    Some(Duration::from_secs(seconds)),
+                    &make,
+                )
+                .unwrap()
+        };
+        assert_ne!(at(10), at(20));
+        assert_eq!(at(10), at(10));
+        let whole = s.cache.miniature(MiniatureShelf::Loose, &video, &make);
+        assert_ne!(whole, Some(at(10)));
     }
 
     #[test]

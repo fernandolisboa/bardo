@@ -94,7 +94,9 @@ The words Bardo uses, in plain terms.
 
 **Reading**: what Bardo knows of a source video once it is read: its words with who says them and when, sounds such as laughter, and where the shot changes ([Read the video](highlights.md#reading)).
 
-**Source credit**: whom a source video is credited to: author, title and address, each with where it came from (the link, the file or you).
+**Source credit**: whom a source video is credited to: author, title and address, each with where it came from (the link, the file, what is said or you).
+
+**Highlight**: a part of a source video worth a video of its own, from 10 seconds to 10 minutes long, found by Bardo or marked by you, that you keep or discard ([Find highlights](highlights.md#find)).
 
 **Reference video**: a video a learned style is learned from: a video file, yours or one you may use this way, or a link to a public YouTube video. Bardo analyses an **excerpt** of it, at most the **analysis limit** long (10 minutes by default), and keeps its **analysis**, **measures** (or, for a link, the model's **estimates**) and **moments**, never the video ([Reference videos](styles.md#reference-videos), [YouTube links](styles.md#youtube-links)).
 

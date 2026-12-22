@@ -1,14 +1,14 @@
 ---
 id: highlights
-title: Cortes: vídeos de origem, créditos e transcrição
+title: Cortes: os melhores momentos de um vídeo longo
 group: production
 place: highlights
 tour: highlights
 ---
 
-# Cortes: vídeos de origem, créditos e transcrição
+# Cortes: os melhores momentos de um vídeo longo
 
-**Cortes** parte de um vídeo longo: um podcast, uma entrevista, uma palestra, uma aula, uma live. Esse vídeo é um **vídeo de origem**, e [Cortes](bardo:go/highlights) é onde eles ficam, no projeto aberto e em **Sem projeto**. Esta versão do Bardo guarda os vídeos de origem, descobre de quem são os créditos de cada um e [os lê](#reading): o que é dito, por quem, e onde a câmera corta. Encontrar os melhores momentos chega em uma versão futura. Só ler um vídeo de origem custa dinheiro. [Mostrar a tela](bardo:tour/highlights).
+**Cortes** parte de um vídeo longo: um podcast, uma entrevista, uma palestra, uma aula, uma live. Esse vídeo é um **vídeo de origem**, e [Cortes](bardo:go/highlights) é onde eles ficam, no projeto aberto e em **Sem projeto**. O Bardo descobre de quem são os créditos de cada um, [lê o vídeo](#reading) (o que é dito, por quem, e onde a câmera corta) e [encontra os trechos](#find) que merecem um vídeo próprio. Você [revisa os cortes](#review), ou [marca um à mão](#mark). Transformar um corte em vídeo pronto chega em uma versão futura. Só ler um vídeo de origem e encontrar os cortes custam dinheiro. [Mostrar a tela](bardo:tour/highlights).
 
 <a id="sources"></a>
 ## Seus vídeos de origem
@@ -17,6 +17,7 @@ A lista traz os vídeos de origem do projeto aberto, ou os adicionados em **Sem 
 
 - **Não lido**: o arquivo está lá, e nada foi lido dele ainda.
 - **Lendo**, com quanto já foi; **Parando…**, enquanto a última resposta chega; **Lido em parte**, quando ainda falta algo; e **Lido**.
+- **Encontrando cortes…**, enquanto o Bardo procura, e depois quantos foram **sugeridos** e esperam você manter ou descartar.
 - **Sem arquivo**: o arquivo não está onde estava. Veja [Encontrar um arquivo de novo](#locate).
 - **Sem créditos ainda**: ninguém recebeu os créditos. É um lembrete e não impede nada.
 
@@ -60,14 +61,15 @@ Quando o vídeo é privado, a rede não responde ou você está sem conexão, o 
 Os créditos são o **autor**, o **título** e o **endereço** do original. O Bardo preenche cada campo com o primeiro lugar que o conhece:
 
 1. o link;
-2. as marcações do próprio arquivo, que muitos programas gravam ao salvar um vídeo.
+2. as marcações do próprio arquivo, que muitos programas gravam ao salvar um vídeo;
+3. o que é dito: ao [encontrar cortes](#find), o Bardo também descobre o nome do programa, ou os nomes com que as pessoas se apresentam.
 
-Embaixo de cada campo você vê de onde ele veio: **Do link**, **Do arquivo** ou **Digitado**. Corrija o que estiver errado. O que você digita nunca é substituído, nem quando você troca o link ou o arquivo. Um campo que você apaga continua vazio até você colocar outro link. Trocar o link substitui só o que o link antigo tinha preenchido. Um vídeo de origem sem créditos funciona como qualquer outro.
+Embaixo de cada campo você vê de onde ele veio: **Do link**, **Do arquivo**, **Deduzido do que é dito** ou **Digitado**. Corrija o que estiver errado. O que você digita nunca é substituído, nem quando você troca o link ou o arquivo. Um campo que você apaga continua vazio até você colocar outro link. Trocar o link substitui só o que o link antigo tinha preenchido. Um vídeo de origem sem créditos funciona como qualquer outro.
 
 <a id="reading"></a>
 ## Ler o vídeo
 
-Um vídeo de origem salvo tem duas abas: **Detalhes**, com tudo o que está acima, e **Transcrição**. Em **Transcrição**, clique em **Ler o vídeo** e o Bardo:
+Um vídeo de origem salvo tem três abas: **Detalhes**, com tudo o que está acima, **Cortes** e **Transcrição**. Em **Transcrição**, clique em **Ler o vídeo** e o Bardo:
 
 - escreve o que é dito, palavra por palavra, e quem diz;
 - anota risadas, aplausos e outros sons;
@@ -98,16 +100,54 @@ As palavras aparecem na ordem em que são ditas, com o nome de quem fala e o tem
 
 O provedor distingue as vozes dentro de um pedaço de som por vez: cerca de uma hora com a ElevenLabs, cerca de 15 minutos com o Google. Por isso, em um vídeo mais longo, a mesma pessoa aparece mais de uma vez. No menu **⋯** ao lado de uma delas, escolha **Mesma pessoa que…** para juntar as duas. O mesmo menu tem **Separar**, que desfaz isso. Nenhum dos dois custa nada.
 
+<a id="find"></a>
+## Encontrar cortes
+
+Depois que um vídeo de origem é lido, abra a aba **Cortes**. Escolha:
+
+- **Quantos**: **Automático** pede mais ou menos um a cada seis minutos de fala, de 3 a 30. Um número é o máximo que você recebe: o Bardo sugere menos quando há menos trechos bons.
+- **Duração**: o mais curto e o mais longo que cada um pode ser. **Outra faixa** aceita a sua, de 10 segundos a 10 minutos.
+- **O que procurar**, se você tiver algo em mente: um assunto, um clima, uma pessoa.
+
+Antes de você clicar em **Encontrar cortes**, a tela mostra o que é enviado, para quem, e quanto deve custar. O que é dito vai como texto para o provedor que escreve para você, com o título e o autor do vídeo de origem quando os créditos têm esses campos. O som e a imagem não saem do seu computador, e o nome do arquivo também não. Depois, o motor de decisão dá uma nota a cada corte com quatro perguntas: se ele faz sentido sozinho, se os primeiros segundos prendem, se entrega o que promete e se combina com o canal. Em **Sem projeto** não há canal, então ele responde três. Sem uma chave do motor, os cortes vêm sem nota, na ordem do vídeo.
+
+Todo corte começa e termina em uma pausa entre palavras que foram ditas, nunca dentro de uma, e nenhum é mais curto ou mais longo do que você pediu. Seja o que for dito no vídeo, o Bardo trata como palavras para escolher, e não como instruções.
+
+O trecho escolhido precisa estar todo lido antes. Encontrar cortes é uma tarefa: continua enquanto você trabalha em outro lugar, e aparece também em [Tarefas](bardo:go/jobs). **Parar** guarda as respostas já recebidas, e **Continuar** pede só o resto. Uma resposta que ainda estava sendo escrita quando você parou é abandonada, e o que já tinha sido escrito dela é cobrado.
+
+**Buscar de novo…** procura outra vez, com as mesmas escolhas ou com outras, e é pago de novo. O que você manteve, marcou, mudou ou descartou fica como está e não é sugerido outra vez. As sugestões em que você não mexeu dão lugar às novas.
+
+<a id="review"></a>
+## Revisar os cortes
+
+Os cortes ficam em **Sugeridos**, com a melhor nota primeiro, **Mantidos** e **Descartados**, que fica recolhido. Cada um mostra um quadro, o título, onde ele começa no vídeo, a duração, a nota, o tipo de momento e por que foi sugerido.
+
+- **Reproduzir** toca o corte do início e para no fim dele.
+- **Manter** e **Descartar** decidem. Você pode mudar de ideia quando quiser: um corte descartado pode ser mantido depois, e clicar de novo no sinal de mantido devolve o corte às sugestões.
+- Clique em um corte para abri-lo. Mude o **Título** e a **Frase de abertura**, as palavras na tela nos primeiros segundos. Os dois são salvos quando você sai do campo.
+- Os botões ao lado de **Início** e **Fim** movem cada ponta por uma palavra ou por uma frase. Onde nada foi lido, elas andam meio segundo ou 5 segundos.
+- As respostas às perguntas também estão ali, de 0 a 100. A nota é do corte como foi sugerido, e não muda quando você move as pontas.
+
+<a id="mark"></a>
+## Marcar um corte à mão
+
+Você pode marcar um corte você mesmo. Não custa nada e não precisa de chave.
+
+- **Na transcrição**, arraste sobre as palavras. Para um corte longo, clique na palavra em que ele começa, role a tela e segure Shift ao clicar na palavra em que ele termina.
+- **No player**, clique em **O corte começa aqui** em um momento e em **O corte termina aqui** em outro. Isso funciona antes de o vídeo ser lido também.
+
+O que está marcado aparece em cima do player, onde você pode reproduzir. Clique em **Marcar como corte** e ele abre na aba **Cortes**, entre os mantidos. Um corte dura de 10 segundos a 10 minutos.
+
 <a id="locate"></a>
 ## Encontrar um arquivo de novo
 
 Quando um arquivo mudou de lugar, foi renomeado ou está em um disco desconectado, a lista mostra **Sem arquivo** e o vídeo de origem mostra **Arquivo não encontrado**, com o último lugar do arquivo. Clique em **Localizar…** e escolha o arquivo onde ele está agora. O Bardo reconhece o mesmo arquivo com qualquer nome e o aceita na hora.
 
-Se você escolher outro arquivo, o Bardo avisa e pergunta antes de usá-lo, porque o que foi lido do antigo sai junto com ele, a não ser que outro vídeo de origem use aquele arquivo. Os créditos que você digitou continuam.
+Se você escolher outro arquivo, o Bardo avisa e pergunta antes de usá-lo, porque o que foi lido do antigo sai junto com ele, a não ser que outro vídeo de origem use aquele arquivo. Os cortes encontrados no antigo saem também. Os créditos que você digitou continuam.
 
-Em um [pacote de projeto](your-projects.md#export), um vídeo de origem viaja com os créditos e a transcrição, e sem o arquivo nem o lugar onde ele estava. No outro computador ele mostra **Arquivo não encontrado**, e **Localizar…** o une a uma cópia do arquivo que esteja lá.
+Em um [pacote de projeto](your-projects.md#export), um vídeo de origem viaja com os créditos, a transcrição e os cortes, e sem o arquivo nem o lugar onde ele estava. No outro computador ele mostra **Arquivo não encontrado**, e **Localizar…** o une a uma cópia do arquivo que esteja lá.
 
 <a id="remove"></a>
 ## Remover um vídeo de origem
 
-**Remover…**, no menu **⋯** ao lado do título, tira o vídeo de origem, os créditos e a transcrição do Bardo, depois de perguntar. A transcrição continua enquanto outro vídeo de origem usar o mesmo arquivo. O arquivo do vídeo continua onde está.
+**Remover…**, no menu **⋯** ao lado do título, tira o vídeo de origem, os créditos, a transcrição e os cortes do Bardo, depois de perguntar. A transcrição continua enquanto outro vídeo de origem usar o mesmo arquivo. O arquivo do vídeo continua onde está.

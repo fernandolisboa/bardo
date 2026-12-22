@@ -12,6 +12,10 @@ use gpui_kit::{AssetSource, Result, SharedString};
 icon_assets!(
     Extra,
     [
+        ArrowRightFromLine,
+        ArrowRightToLine,
+        ChevronsLeft,
+        ChevronsRight,
         Circle,
         CircleDollarSign,
         CircleQuestionMark,

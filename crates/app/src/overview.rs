@@ -1711,10 +1711,11 @@ mod tests {
         fn two_hundred_videos_are_listed_without_reading_a_picture() {
             struct Untouched;
             impl bardo_domain::Miniatures for Untouched {
-                fn miniature(
+                fn frame(
                     &self,
                     _: bardo_domain::MiniatureShelf,
                     _: &std::path::Path,
+                    _: Option<std::time::Duration>,
                     _: bardo_domain::MiniatureMaker<'_>,
                 ) -> Option<std::path::PathBuf> {
                     panic!("listing videos asked the cache for a miniature");

@@ -309,7 +309,7 @@ pub enum Control {
     SourceCredit,
     /// Highlights: the source's menu, with *Remove…*.
     SourceActions,
-    /// Highlights: a source's *Details* and *Transcript* tabs.
+    /// Highlights: a source's *Details*, *Highlights* and *Transcript* tabs.
     SourceTabs,
     /// Highlights: *Read the video*, with what it sends and costs.
     SourceRead,
@@ -317,6 +317,12 @@ pub enum Control {
     SourcePeople,
     /// Highlights: the search over what is said in the source.
     SourceSearch,
+    /// Highlights: *Find highlights…*, with what it sends and costs.
+    SourceFind,
+    /// Highlights: the highlights found or marked, to keep or discard.
+    SourceHighlights,
+    /// Highlights: the player's buttons that mark one by hand.
+    SourceMark,
     /// Products: the brief, what the product is and who it is for.
     ProductBrief,
     /// Products: the facts the ad may state, one per line.
@@ -1283,14 +1289,15 @@ pub const WORLD: Tour = {
 };
 
 /// Highlights: the source videos, then one source in the order its form
-/// shows it (#705), and the tab with its transcript (#706).
+/// shows it (#705), and the tabs with its highlights (#707) and its
+/// transcript (#706).
 pub const HIGHLIGHTS: Tour = {
     const AT: Destination = Destination::Highlights;
     const PAGE: &str = "highlights";
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Highlights,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "list", TourAnchor::Collection).learn(PAGE, "sources"),
@@ -1306,9 +1313,12 @@ pub const HIGHLIGHTS: Tour = {
             on(AT, "transcript", control(Control::SourceTabs))
                 .missing(FORM)
                 .learn(PAGE, "reading"),
-            on(AT, "actions", control(Control::SourceActions))
+            on(AT, "find", control(Control::SourceFind))
                 .missing(FORM)
-                .learn(PAGE, "remove"),
+                .learn(PAGE, "find"),
+            on(AT, "mark", control(Control::SourceMark))
+                .missing(FORM)
+                .learn(PAGE, "mark"),
         ],
     }
 };

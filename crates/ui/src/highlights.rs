@@ -1,11 +1,13 @@
 //! Highlights screen (#705, `docs/spec/highlights.md`): the source videos
 //! of the open project, or of *No project*, as a collection, and the
 //! picked one's file, range, channel, link and credit as its inspector.
-//! A saved one has a second tab, its transcript (#706).
+//! A saved one has two more tabs: its highlights (#707) and its transcript
+//! (#706).
 //! A video file dropped anywhere on the screen starts a new source. Files
 //! are read, and links' networks asked, on background tasks; how a source
 //! is checked, credited and kept lives in `bardo_app`.
 
+mod finding;
 mod transcript;
 
 use std::collections::HashSet;
@@ -42,6 +44,7 @@ use crate::parts::{
 };
 use crate::shell::tr;
 use crate::{guide, layout};
+use finding::Finding;
 use transcript::{SourceTab, Transcript};
 
 /// How long the link's field rests, while an address is typed letter by
@@ -51,6 +54,18 @@ const LINK_RESTS: Duration = Duration::from_millis(1500);
 
 /// How often a reading in progress is looked at.
 const POLL_EVERY: Duration = Duration::from_millis(250);
+
+/// "4 suggested", under a source in the list.
+fn suggested_text(bardo: &Bardo, count: usize) -> SharedString {
+    let text = if count == 1 {
+        Text::HighlightCountOne
+    } else {
+        Text::HighlightCountMany
+    };
+    bardo
+        .text_with(text, &[("count", &count.to_string())])
+        .into()
+}
 
 /// The group a dropped file lights.
 const DROP_GROUP: &str = "source-drop";
@@ -120,6 +135,9 @@ pub struct HighlightsScreen {
     /// The list was read again: its files are looked for, and its
     /// miniatures asked for, when it is next drawn.
     unchecked: bool,
+    /// A search filled the open source's credit: the form shows it when it
+    /// is next drawn.
+    credit_moved: bool,
     missing: HashSet<SourceVideoId>,
     miniatures: MiniatureLoader,
     form: SourceVideoForm,
@@ -155,6 +173,7 @@ pub struct HighlightsScreen {
     /// The tab a saved source is shown on.
     tab: SourceTab,
     transcript: Transcript,
+    finding: Finding,
     _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
@@ -205,6 +224,7 @@ impl HighlightsScreen {
             }));
         }
         let transcript = Transcript::new(window, cx);
+        let finding = Finding::new(window, cx);
         let poll = cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(POLL_EVERY).await;
@@ -223,6 +243,7 @@ impl HighlightsScreen {
             rows: Vec::new(),
             load_failed: false,
             unchecked: true,
+            credit_moved: false,
             missing: HashSet::new(),
             miniatures: MiniatureLoader::default(),
             form: SourceVideoForm::default(),
@@ -250,6 +271,7 @@ impl HighlightsScreen {
             link_length: 0,
             tab: SourceTab::default(),
             transcript,
+            finding,
             _poll: poll,
             _subscriptions: subscriptions,
         };
@@ -274,17 +296,22 @@ impl HighlightsScreen {
         self.relabel(window, cx);
         match self.form.id() {
             Some(id) if !self.rows.iter().any(|row| row.id == id) => self.open_first(window, cx),
-            Some(id) if !self.changed(cx) => {
-                if let Ok(form) = self.bardo.read(cx).source_video_form(id)
-                    && form != self.form
-                {
-                    self.fill(form, window, cx);
-                }
-            }
-            _ => {}
+            _ => self.refresh_form(window, cx),
         }
-        self.show_transcript(window, cx);
+        self.show_tabs(window, cx);
         cx.notify();
+    }
+
+    /// Shows the open source as it is saved now, unless the user is
+    /// changing it.
+    fn refresh_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(id) = self.form.id()
+            && !self.changed(cx)
+            && let Ok(form) = self.bardo.read(cx).source_video_form(id)
+            && form != self.form
+        {
+            self.fill(form, window, cx);
+        }
     }
 
     fn reload_list(&mut self, cx: &mut Context<Self>) {
@@ -381,6 +408,7 @@ impl HighlightsScreen {
             });
         }
         self.transcript.relabel(search, window, cx);
+        self.finding.relabel(&self.bardo, window, cx);
         if channels != self.channels {
             let items = SearchableVec::new(channels.clone());
             let chosen = self.form.channel;
@@ -420,7 +448,7 @@ impl HighlightsScreen {
     /// longer lands here.
     fn open_form(&mut self, form: SourceVideoForm, window: &mut Window, cx: &mut Context<Self>) {
         self.fill(form, window, cx);
-        self.show_transcript(window, cx);
+        self.show_tabs(window, cx);
         self.lookups.retain(|lookup| lookup.source.is_some());
         self.answered = None;
         self.error = None;
@@ -693,7 +721,7 @@ impl HighlightsScreen {
                 }
                 // The player has the file it was opened with.
                 self.close_player(window, cx);
-                self.show_transcript(window, cx);
+                self.show_tabs(window, cx);
             }
             Err(SourceVideoError::AnotherFile) => self.another = Some(file),
             Err(error) => self.fail(error),
@@ -756,7 +784,7 @@ impl HighlightsScreen {
                     Ok(form) => self.fill(form, window, cx),
                     Err(error) => tracing::warn!("a saved source was not read: {error}"),
                 }
-                self.show_transcript(window, cx);
+                self.show_tabs(window, cx);
                 self.notice = Some(Notice::Done(if new {
                     Text::SourceAdded
                 } else {
@@ -823,12 +851,15 @@ impl HighlightsScreen {
                     tr(bardo, Text::SourceAddCredit)
                 })
                 .filter(|text| !text.is_empty());
-                tile.picture = self.miniatures.ready(row.path.as_deref()).map(|picture| {
-                    img(picture)
-                        .size_full()
-                        .object_fit(ObjectFit::Cover)
-                        .into_any_element()
-                });
+                tile.picture = self
+                    .miniatures
+                    .ready_at(row.path.as_deref(), row.miniature_at())
+                    .map(|picture| {
+                        img(picture)
+                            .size_full()
+                            .object_fit(ObjectFit::Cover)
+                            .into_any_element()
+                    });
                 let (tone, state) = if missing {
                     (Tone::Warning, tr(bardo, Text::SourceStateMissing))
                 } else {
@@ -855,6 +886,18 @@ impl HighlightsScreen {
                             (Tone::Success, tr(bardo, Text::ReadingStateRead))
                         }
                     }
+                };
+                let reading = matches!(
+                    row.reading,
+                    SourceReadingState::Reading(_) | SourceReadingState::Stopping
+                );
+                // What was found says more than that it was read.
+                let (tone, state) = match (missing || reading, row.suggested) {
+                    (false, _) if row.finding => {
+                        (Tone::Info, tr(bardo, Text::HighlightStateFinding))
+                    }
+                    (false, count @ 1..) => (Tone::Info, suggested_text(bardo, count)),
+                    _ => (tone, state),
                 };
                 tile.attention = missing;
                 tile.status = Some(kit::chip(tone, state, cx).into_any_element());
@@ -1269,6 +1312,9 @@ impl HighlightsScreen {
 impl Render for HighlightsScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.check_files(cx);
+        if std::mem::take(&mut self.credit_moved) {
+            self.refresh_form(window, cx);
+        }
         // A lit control shows on the tab that holds it.
         if let Some(TourAnchor::Control(control)) = self.bardo.read(cx).lit_anchor()
             && let Some(tab) = SourceTab::holding(control)
@@ -1277,13 +1323,14 @@ impl Render for HighlightsScreen {
         }
         let collection = self.collection(cx);
         let tabs = self.source_tabs(cx);
-        let mut inspector = if tabs.is_some() && self.tab == SourceTab::Transcript {
-            self.transcript_inspector(window, cx)
-        } else {
-            match self.form(window, cx) {
+        let tab = tabs.as_ref().map_or(SourceTab::Details, |_| self.tab);
+        let mut inspector = match tab {
+            SourceTab::Highlights => self.highlights_inspector(window, cx),
+            SourceTab::Transcript => self.transcript_inspector(window, cx),
+            SourceTab::Details => match self.form(window, cx) {
                 Some((form, bar)) => Inspector::of_form(form, Vec::new(), Some(bar)),
                 None => Inspector::new(Vec::new()),
-            }
+            },
         };
         inspector.title = tabs;
         let bardo = self.bardo.read(cx);

@@ -1383,6 +1383,58 @@ fn a_reading_travels_with_the_project_whose_source_it_is_of() {
 }
 
 #[test]
+fn highlights_travel_with_their_source() {
+    let source = source();
+    let owner = source.owner.to_string();
+    let project = source.seeded.project.to_string();
+    let other = source.other.project.to_string();
+    let ids = [
+        "11111111-1111-4111-8111-111111111111",
+        "22222222-2222-4222-8222-222222222222",
+    ];
+    add_source(&source.db, &owner, ids[0], Some(&project), "mine");
+    add_source(&source.db, &owner, ids[1], Some(&other), "theirs");
+    for (id, of) in [
+        ("33333333-3333-4333-8333-333333333333", ids[0]),
+        ("44444444-4444-4444-8444-444444444444", ids[1]),
+    ] {
+        sql(
+            &source.db,
+            "INSERT INTO highlight (id, source_id, start_ms, end_ms, title, opening, reason,
+                 origin, state, edited, hook_score, created_at, updated_at)
+             VALUES (?1, ?2, 1000, 41000, 'The best part', '', '', 'suggested', 'kept', 1, 70,
+                 7, 8)",
+            &[&id, &of],
+        );
+    }
+    let (package, _) = source.export();
+    let records = records_of(&package, &source.folder("records.db"));
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM highlight"), 1);
+    drop(records);
+
+    let (db, imported) = import_into_clean(&source, package);
+    imported.unwrap();
+    let row: (String, i64, String, String) = db
+        .conn()
+        .query_row(
+            "SELECT h.title, h.end_ms, h.state, s.fingerprint FROM highlight h
+             JOIN source_video s ON s.id = h.source_id",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        row,
+        (
+            "The best part".to_owned(),
+            41_000,
+            "kept".to_owned(),
+            "mine".to_owned()
+        )
+    );
+}
+
+#[test]
 fn a_file_read_here_already_stays_as_it_is_read_here() {
     let source = source();
     let owner = source.owner.to_string();
