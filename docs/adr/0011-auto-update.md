@@ -6,7 +6,7 @@
 
 ## Context
 
-Until now a user updated by downloading the next installer from the releases page and running it over the installed copy (ADR-0009). Issue #144 brings this into the app. Releases are published on GitHub by the release workflow: a `v*` tag builds `Bardo-Setup-<version>-x64.exe` and `Bardo-Setup-<version>-x64.exe.sha256` (`cargo xtask package`) and attaches both to the release. The installer is not code-signed (ADR-0009), so the only check Bardo can make on a file it downloads is against what the release publishes. The same repository holds `ffmpeg-*` releases (ADR-0007), which are not Bardo versions.
+Until now a user updated by downloading the next installer from the releases page and running it over the installed copy (ADR-0009). Issue #144 brings this into the app. Releases are published on GitHub by the release workflow: a `v*` tag (since ADR-0069, a new version landing on main) builds `Bardo-Setup-<version>-x64.exe` and `Bardo-Setup-<version>-x64.exe.sha256` (`cargo xtask package`) and attaches both to the release. The installer is not code-signed (ADR-0009), so the only check Bardo can make on a file it downloads is against what the release publishes. The same repository holds `ffmpeg-*` releases (ADR-0007), which are not Bardo versions.
 
 ## Decision
 

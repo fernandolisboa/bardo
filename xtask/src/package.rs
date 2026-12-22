@@ -16,9 +16,6 @@
 //! 5. Where Inno Setup 6 is installed, compiles `installer/bardo.iss` into
 //!    `target/package/Bardo-Setup-<version>-x64.exe`, with its SHA-256 next
 //!    to it (skip with `--no-installer`).
-//!
-//! `--tag <vX.Y.Z>` fails unless the tag matches the workspace version, so
-//! a release never ships a mislabeled build.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -33,20 +30,15 @@ use crate::ffmpeg::Manifest;
 pub struct Options {
     pub no_build: bool,
     pub no_installer: bool,
-    pub tag: Option<String>,
 }
 
 impl Options {
     pub fn parse(args: &[String]) -> anyhow::Result<Options> {
         let mut options = Options::default();
-        let mut args = args.iter();
-        while let Some(arg) = args.next() {
+        for arg in args {
             match arg.as_str() {
                 "--no-build" => options.no_build = true,
                 "--no-installer" => options.no_installer = true,
-                "--tag" => {
-                    options.tag = Some(args.next().context("--tag needs a value")?.clone());
-                }
                 other => bail!("unknown option {other}"),
             }
         }
@@ -70,9 +62,6 @@ pub const RUNTIME_LIBRARIES: [&str; 1] = ["DirectML.dll"];
 
 pub fn package(workspace: &Path, options: &Options) -> anyhow::Result<()> {
     let version = workspace_version(workspace)?;
-    if let Some(tag) = &options.tag {
-        check_tag(tag, &version)?;
-    }
     let target = target_dir(workspace)?;
     if !options.no_build {
         run(Command::new(cargo()).current_dir(workspace).args([
@@ -332,18 +321,15 @@ pub fn installer_name(version: &str) -> String {
     format!("Bardo-Setup-{version}-x64.exe")
 }
 
-fn check_tag(tag: &str, version: &str) -> anyhow::Result<()> {
-    if tag.strip_prefix('v') != Some(version) {
-        bail!("the tag {tag} does not match the workspace version {version}: expected v{version}");
-    }
-    Ok(())
-}
-
 /// `[workspace.package] version` of the root `Cargo.toml`.
 pub fn workspace_version(workspace: &Path) -> anyhow::Result<String> {
     let path = workspace.join("Cargo.toml");
-    let manifest: toml::Table = toml::from_str(&fs::read_to_string(&path)?)
-        .with_context(|| format!("parsing {}", path.display()))?;
+    version_in(&fs::read_to_string(&path)?)
+}
+
+/// The workspace version a root `Cargo.toml` holds.
+pub fn version_in(manifest: &str) -> anyhow::Result<String> {
+    let manifest: toml::Table = toml::from_str(manifest).context("parsing Cargo.toml")?;
     manifest
         .get("workspace")
         .and_then(|workspace| workspace.get("package"))
@@ -606,25 +592,16 @@ mod tests {
     }
 
     #[test]
-    fn a_release_tag_must_match_the_version() {
-        let version = workspace_version(workspace()).unwrap();
-        assert!(check_tag(&format!("v{version}"), &version).is_ok());
-        assert!(check_tag(&version, &version).is_err());
-        assert!(check_tag("v99.0.0", &version).is_err());
+    fn the_installer_is_named_after_its_version() {
         assert_eq!(installer_name("1.2.3"), "Bardo-Setup-1.2.3-x64.exe");
     }
 
     #[test]
     fn options_read_back() {
-        let args: Vec<String> = ["--no-build", "--tag", "v1.0.0"]
-            .into_iter()
-            .map(String::from)
-            .collect();
+        let args: Vec<String> = ["--no-build"].map(String::from).to_vec();
         let options = Options::parse(&args).unwrap();
         assert!(options.no_build);
         assert!(!options.no_installer);
-        assert_eq!(options.tag.as_deref(), Some("v1.0.0"));
-        assert!(Options::parse(&["--tag".to_string()]).is_err());
         assert!(Options::parse(&["--nope".to_string()]).is_err());
     }
 

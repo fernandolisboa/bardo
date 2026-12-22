@@ -3,16 +3,22 @@
 //! version names the same issues, so a slice that writes its entry in one
 //! language writes it in the other too.
 
+#[cfg(test)]
 use std::collections::BTreeSet;
 #[cfg(test)]
 use std::path::Path;
 
+/// The heading of the entries no version has yet.
+pub const UNRELEASED: &str = "Unreleased";
+
 /// The first version written in both languages; `CHANGELOG.md` keeps the
 /// older ones in English only.
+#[cfg(test)]
 const FIRST_IN_BOTH: &str = "0.7.0";
 
 /// Each `## ` section of a change log: its heading and the issue numbers
 /// (`#N`) it names. Sections stop at the one after `last`, when given.
+#[cfg(test)]
 fn sections(text: &str, last: Option<&str>) -> Vec<(String, BTreeSet<u32>)> {
     let mut out: Vec<(String, BTreeSet<u32>)> = Vec::new();
     for line in text.lines() {
@@ -28,7 +34,28 @@ fn sections(text: &str, last: Option<&str>) -> Vec<(String, BTreeSet<u32>)> {
     out
 }
 
-fn issue_numbers(line: &str) -> Vec<u32> {
+/// The text under `## heading`, without the blank lines around it; none
+/// when the heading is missing or has nothing under it.
+pub fn body(text: &str, heading: &str) -> Option<String> {
+    let lines: Vec<&str> = text
+        .lines()
+        .skip_while(|line| line.strip_prefix("## ").map(str::trim) != Some(heading))
+        .skip(1)
+        .take_while(|line| !line.starts_with("## "))
+        .collect();
+    let body = lines.join("\n").trim().to_owned();
+    (!body.is_empty()).then_some(body)
+}
+
+/// The first heading that is a version.
+pub fn newest_version(text: &str) -> Option<&str> {
+    text.lines()
+        .filter_map(|line| line.strip_prefix("## "))
+        .map(str::trim)
+        .find(|heading| *heading != UNRELEASED)
+}
+
+pub fn issue_numbers(line: &str) -> Vec<u32> {
     let mut numbers = Vec::new();
     let mut rest = line;
     while let Some(at) = rest.find('#') {
@@ -75,6 +102,16 @@ mod tests {
                 "`## {heading}`: issues only in CHANGELOG.md {missing:?}, only in CHANGELOG.pt-BR.md {extra:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_body_is_what_is_under_its_heading() {
+        let text = "intro\n## Unreleased\n\n## 0.7.0\n\n### A\n\n- b (#6)\n\n## 0.6.0\n- c\n";
+        assert_eq!(body(text, UNRELEASED), None);
+        assert_eq!(body(text, "0.7.0").unwrap(), "### A\n\n- b (#6)");
+        assert_eq!(body(text, "0.6.0").unwrap(), "- c");
+        assert_eq!(body(text, "0.5.0"), None);
+        assert_eq!(newest_version(text), Some("0.7.0"));
     }
 
     #[test]

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-10-13
+- Amended by: ADR-0069 (GitHub Actions tags and publishes; decision 7 below is history)
 - Amends: ADR-0006 (the installer's background agent offer), ADR-0007 (shipping and mirroring ffmpeg)
 
 ## Context
