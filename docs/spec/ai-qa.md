@@ -131,6 +131,7 @@ What is open today and what each will bring:
 | Product cutout | #300 | Journeys on Products; M07 stays the person's judgment on their own photos |
 | Models per video | #607 | One journey per kind of model, chosen for a video and for its channel; no new call |
 | Current models | #729 | `models.toml`: old choices read as the new models, and the first calls of each new model in the capture run |
+| Narration on Eleven v4 | #732 | `models.toml`: the choice, what each preset still does, a narration closed half-way; two parts and a clone in the capture run |
 | Pacing and variety | #475, #476 | Journeys in the editor; the golden video judges both |
 | Depth motion | #480 | A journey on the processor; its speed on the graphics card joins the hardware kit (M03) |
 | Footage map and excerpts | #477 to #479 | Journeys in the editor on the readings of Highlights; no new call |
@@ -249,7 +250,7 @@ What came later adds to it:
 | OpenAI and Google as providers | *Providers added after the audit*, below | US$ 4–7 |
 | References, drafts and finals, shot fixes, motion guides, OpenAI's video analysis | `since-the-audit.toml` | US$ 5.30–9.30 |
 | Highlights, with the golden highlights | `highlights.toml` | US$ 3.50–6.70 |
-| The current models of each provider (#729) | `models.toml` | US$ 1.00–1.80 |
+| The current models of each provider (#729), Eleven v4 narration (#732) | `models.toml` | US$ 1.50–2.50 |
 | Clips: a cancelled request (out of what the next row sets aside) | `clips.toml` | US$ 0.10–0.60 |
 | Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |
 | **One capture run, everything in** | | **About US$ 37–66** |

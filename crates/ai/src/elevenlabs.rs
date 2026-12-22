@@ -12,6 +12,9 @@
 //! Narration (`POST /v1/text-to-speech/{voice_id}/with-timestamps`): the
 //! text read aloud as MP3, with the time each character is spoken, in one
 //! JSON answer. What the call billed comes in the `character-cost` header.
+//! Multilingual v2 or Eleven v4 reads it (#732), through the same endpoint
+//! and at the same price; v4 has no style or speed setting, and would
+//! perform text in square brackets instead of reading it.
 //!
 //! Forced alignment (`POST /v1/forced-alignment`): a recording the user
 //! made and the text it reads, sent as a form; the answer times each
@@ -35,10 +38,11 @@ use std::time::Duration;
 
 use bardo_domain::{
     AlignedSpeech, Alignment, AlignmentRequest, ApiKey, BilledUse, ChangedSpeech, CharTiming,
-    ComposedMusic, GenerationPresets, HeardWord, Metered, MusicGenerator, MusicRequest, Provider,
-    ProviderFailure, ProviderFailureKind, Speech, SpeechAligner, SpeechRequest, SpeechSynthesizer,
-    SpeechTranscriber, Transcript, TranscriptionRequest, Voice, VoiceCategory, VoiceChangeRequest,
-    VoiceChanger, VoiceIsolator, VoiceLibrary, VoicePreviews, VoiceRef,
+    ComposedMusic, GenerationPresets, HeardWord, Metered, MusicGenerator, MusicRequest,
+    NarrationModel, Provider, ProviderFailure, ProviderFailureKind, Speech, SpeechAligner,
+    SpeechRequest, SpeechSynthesizer, SpeechTranscriber, Transcript, TranscriptionRequest, Voice,
+    VoiceCategory, VoiceChangeRequest, VoiceChanger, VoiceIsolator, VoiceLibrary, VoicePreviews,
+    VoiceRef,
 };
 use base64::Engine as _;
 use serde_json::{Value, json};
@@ -282,40 +286,76 @@ impl<T: Transport> VoicePreviews for ElevenLabsPreviews<T> {
 }
 
 pub const SPEECH_URL: &str = "https://api.elevenlabs.io/v1/text-to-speech";
-/// The model for long-form narration: the most natural voice in every
-/// language Bardo targets, Portuguese included.
-pub const SPEECH_MODEL: &str = "eleven_multilingual_v2";
 /// MP3 at 44.1 kHz and 128 kbit/s: every plan may ask for it.
 pub const OUTPUT_FORMAT: &str = "mp3_44100_128";
-/// Characters read per request. The model takes 10,000; half keeps each
-/// call (and its answer, about 5 MB of audio) short enough to retry cheaply.
+/// Characters read per request. Multilingual v2 takes 10,000 and Eleven v4
+/// at least as many; half keeps each call (and its answer, about 5 MB of
+/// audio) short enough to retry cheaply.
 pub const MAX_SPEECH_CHARS: usize = 5_000;
 /// Context sent around a part, so the voice keeps its intonation across
 /// joins. More adds nothing the model uses.
 pub const CONTEXT_CHARS: usize = 300;
+/// The same for Eleven v4, whose context ElevenLabs caps at 100 characters
+/// where it states a cap (Text to Dialogue).
+pub const V4_CONTEXT_CHARS: usize = 100;
+
+/// `text` as `model` reads it word for word. Eleven v4 takes square
+/// brackets for audio tags and performs what they hold (`[whispers]`), so
+/// they go as parentheses: the words are read, as the captions show them,
+/// and nothing is performed that the script did not say. One character for
+/// one, so the timings still fit.
+fn read_as_written(model: NarrationModel, text: &str) -> String {
+    match model {
+        NarrationModel::MultilingualV2 => text.to_owned(),
+        NarrationModel::V4 => text.replace('[', "(").replace(']', ")"),
+    }
+}
+
+/// Gives timings of what [`read_as_written`] sent the brackets of `text`
+/// back, so captions and scenes find the script's own characters. Timings
+/// of another text (the normalized one) stay as they came.
+fn with_own_brackets(mut alignment: Alignment, text: &str) -> Alignment {
+    let sent = read_as_written(NarrationModel::V4, text);
+    let timed: String = alignment.chars.iter().map(|c| c.text.as_str()).collect();
+    if timed == sent && alignment.chars.len() == text.chars().count() {
+        for (timing, own) in alignment.chars.iter_mut().zip(text.chars()) {
+            timing.text = own.to_string();
+        }
+    }
+    alignment
+}
 
 /// The request that reads `request.text` aloud.
 pub fn speech_request(key: &ApiKey, request: &SpeechRequest) -> HttpRequest {
     let presets = request.presets;
     let ratio = |percent: u8| f64::from(percent) / 100.0;
+    let mut settings = json!({
+        "stability": ratio(presets.stability),
+        "similarity_boost": ratio(presets.similarity),
+    });
+    if request.model.takes_style_and_speed() {
+        settings["style"] = json!(ratio(presets.style));
+        settings["speed"] = json!(ratio(presets.speed));
+        settings["use_speaker_boost"] = json!(true);
+    }
+    let context = match request.model {
+        NarrationModel::MultilingualV2 => CONTEXT_CHARS,
+        NarrationModel::V4 => V4_CONTEXT_CHARS,
+    };
     let mut body = json!({
-        "text": request.text,
-        "model_id": SPEECH_MODEL,
-        "voice_settings": {
-            "stability": ratio(presets.stability),
-            "similarity_boost": ratio(presets.similarity),
-            "style": ratio(presets.style),
-            "speed": ratio(presets.speed),
-            "use_speaker_boost": true,
-        },
+        "text": read_as_written(request.model, &request.text),
+        "model_id": request.model.code(),
+        "voice_settings": settings,
     });
     // The end of the text before and the start of the text after.
     if let Some(previous) = &request.previous_text {
-        let skip = previous.chars().count().saturating_sub(CONTEXT_CHARS);
-        body["previous_text"] = json!(previous.chars().skip(skip).collect::<String>());
+        let skip = previous.chars().count().saturating_sub(context);
+        let end: String = previous.chars().skip(skip).collect();
+        body["previous_text"] = json!(read_as_written(request.model, &end));
     }
     if let Some(next) = &request.next_text {
-        body["next_text"] = json!(next.chars().take(CONTEXT_CHARS).collect::<String>());
+        let start: String = next.chars().take(context).collect();
+        body["next_text"] = json!(read_as_written(request.model, &start));
     }
     HttpRequest::post_json(
         format!(
@@ -339,7 +379,11 @@ fn own_words(body: &Value) -> bool {
 /// Reads a successful answer: the audio, the character timings (of the
 /// text as sent; of the normalized text when only those come back) and
 /// what was billed (the text's length when the header is missing).
-pub fn parse_speech(response: &HttpResponse, text: &str) -> Result<Speech, ProviderFailure> {
+pub fn parse_speech(
+    response: &HttpResponse,
+    model: NarrationModel,
+    text: &str,
+) -> Result<Speech, ProviderFailure> {
     let body: Value = serde_json::from_str(&response.body)
         .map_err(|error| unexpected(format!("unreadable speech: {error}")))?;
     let audio = body["audio_base64"]
@@ -356,12 +400,16 @@ pub fn parse_speech(response: &HttpResponse, text: &str) -> Result<Speech, Provi
         .find(|alignment| alignment.is_object())
         .ok_or_else(|| unexpected("the answer has no timings"))
         .and_then(alignment)?;
+    let alignment = match model {
+        NarrationModel::MultilingualV2 => alignment,
+        NarrationModel::V4 => with_own_brackets(alignment, text),
+    };
     Ok(Speech {
         audio,
         alignment,
-        model: SPEECH_MODEL.to_owned(),
+        model: model.code().to_owned(),
         billed: vec![BilledUse {
-            model: SPEECH_MODEL.to_owned(),
+            model: model.code().to_owned(),
             usage: Metered::characters(billed_characters(response, text)),
         }],
     })
@@ -487,9 +535,9 @@ impl<T: Transport> SpeechSynthesizer for ElevenLabsSpeech<T> {
             return Err(failure(Provider::ElevenLabs, &response));
         }
         // A reading that cannot be used was still read, and billed.
-        parse_speech(&response, &request.text).map_err(|failure| {
+        parse_speech(&response, request.model, &request.text).map_err(|failure| {
             failure.billed(
-                SPEECH_MODEL,
+                request.model.code(),
                 Metered::characters(billed_characters(&response, &request.text)),
             )
         })

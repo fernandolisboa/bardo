@@ -20,10 +20,10 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     Alignment, ApiKey, BilledUse, Capture, CaptureRepository, CharTiming, CostPurpose,
     GenerationPresets, Job, JobFailure, JobFailureKind, JobId, JobKind, Narration, NarrationId,
-    NarrationRepository, NarrationSource, PaidPictures, Persona, ProfileId, Progress, ProjectFiles,
-    Provider, ProviderFailure, RepositoryError, Script, ScriptText, SecretStore, SpeechRequest,
-    SpeechSynthesizer, VideoProject, VideoProjectId, VoiceFlag, VoiceRef, WordTimings,
-    split_for_speech,
+    NarrationModel, NarrationRepository, NarrationSource, PaidPictures, Persona, ProfileId,
+    Progress, ProjectFiles, Provider, ProviderFailure, RepositoryError, Script, ScriptText,
+    SecretStore, SpeechRequest, SpeechSynthesizer, VideoProject, VideoProjectId, VoiceFlag,
+    VoiceRef, WordTimings, split_for_speech,
 };
 use bardo_media::{Playback, PlaybackError, mp3};
 use serde::{Deserialize, Serialize};
@@ -208,9 +208,13 @@ pub struct NarrationView {
 const SLOW_CHARS_PER_SECOND: u64 = 10;
 
 /// The paid calls that read `text` aloud with `provider`'s voices (#575):
-/// ElevenLabs bills the characters; a Google voice bills its text and
-/// audio tokens, then Gemini Transcribe the audio it hears.
-pub(crate) fn narration_calls(provider: Provider, characters: usize) -> Vec<PlannedCall> {
+/// ElevenLabs bills the characters `model` reads; a Google voice bills its
+/// text and audio tokens, then Gemini Transcribe the audio it hears.
+pub(crate) fn narration_calls(
+    provider: Provider,
+    model: NarrationModel,
+    characters: usize,
+) -> Vec<PlannedCall> {
     match provider {
         Provider::Gemini => {
             let seconds = (characters as u64).div_ceil(SLOW_CHARS_PER_SECOND);
@@ -227,7 +231,11 @@ pub(crate) fn narration_calls(provider: Provider, characters: usize) -> Vec<Plan
             ]
         }
         _ => {
-            vec![PlannedCall::new(provider, CostPurpose::Narration, 1).with_characters(characters)]
+            vec![
+                PlannedCall::new(provider, CostPurpose::Narration, 1)
+                    .with_model(model.code())
+                    .with_characters(characters),
+            ]
         }
     }
 }
@@ -241,11 +249,15 @@ pub fn voice_provider_name(provider: Provider) -> &'static str {
 }
 
 /// `narration_calls` for the persona that reads, ElevenLabs without one.
-fn narration_calls_by(persona: Option<&Persona>, text: &ScriptText) -> Vec<PlannedCall> {
+fn narration_calls_by(
+    persona: Option<&Persona>,
+    model: NarrationModel,
+    text: &ScriptText,
+) -> Vec<PlannedCall> {
     let provider = persona.map_or(Provider::ElevenLabs, |persona| {
         persona.details.voice().provider()
     });
-    narration_calls(provider, text.as_str().chars().count())
+    narration_calls(provider, model, text.as_str().chars().count())
 }
 
 impl NarrationView {
@@ -267,6 +279,10 @@ struct NarrationPayload {
     voice_provider: String,
     voice_id: String,
     voice_name: String,
+    /// The model an ElevenLabs voice is read with (#732). A job queued
+    /// before there was a choice has none, and reads with Multilingual v2.
+    #[serde(default)]
+    model: String,
     stability: u8,
     similarity: u8,
     style: u8,
@@ -317,6 +333,7 @@ struct Reading {
     id: NarrationId,
     text: ScriptText,
     voice: VoiceRef,
+    model: NarrationModel,
     presets: GenerationPresets,
 }
 
@@ -327,6 +344,7 @@ impl Reading {
             id: payload.narration()?,
             text: ScriptText::new(&payload.text).map_err(|e| unexpected(format!("{e:?}")))?,
             voice: payload.voice()?,
+            model: NarrationModel::from_code(&payload.model),
             presets: payload.presets(),
         })
     }
@@ -484,12 +502,13 @@ impl NarrationHandler {
             };
             let request = SpeechRequest {
                 voice: reading.voice.clone(),
+                model: reading.model,
                 presets: reading.presets,
                 text: piece(index).unwrap_or_default(),
                 previous_text: index.checked_sub(1).and_then(piece),
                 next_text: piece(index + 1),
             };
-            let calls = narration_calls(provider, request.text.chars().count());
+            let calls = narration_calls(provider, reading.model, request.text.chars().count());
             let fail = |call: &PlannedCall, failure: ProviderFailure| {
                 // A reading that was lost or cannot be used may still have
                 // been billed, by its characters or tokens.
@@ -620,6 +639,7 @@ impl NarrationHandler {
             id,
             text,
             voice,
+            model: _,
             presets,
         } = reading;
         let mut audio = Vec::with_capacity(parts);
@@ -858,9 +878,11 @@ impl Bardo {
         };
         let persona = self.narrator(&project)?;
         let estimate = match &script {
-            Some(script) => {
-                Some(self.estimate(&narration_calls_by(persona.as_ref(), script.text()))?)
-            }
+            Some(script) => Some(self.estimate(&narration_calls_by(
+                persona.as_ref(),
+                self.profile.narration_model,
+                script.text(),
+            ))?),
             None => None,
         };
         let capture = self.capture_of(narration.as_ref(), project.id)?;
@@ -928,7 +950,7 @@ impl Bardo {
         }
         if let Err(estimate) = self.check_video_budget(
             project.id,
-            &narration_calls_by(Some(&persona), script.text()),
+            &narration_calls_by(Some(&persona), self.profile.narration_model, script.text()),
             consent,
         )? {
             return Err(NarrationError::OverBudget(estimate));
@@ -941,6 +963,7 @@ impl Bardo {
             voice_provider: voice.provider().code().to_owned(),
             voice_id: voice.id().to_owned(),
             voice_name: voice.name().to_owned(),
+            model: self.profile.narration_model.code().to_owned(),
             stability: presets.stability,
             similarity: presets.similarity,
             style: presets.style,
@@ -1581,7 +1604,7 @@ pub(crate) mod tests {
             NarrationSource::Generated {
                 voice: persona.details.voice().clone(),
                 presets: persona.details.presets(),
-                model: "eleven-fake".into(),
+                model: "eleven_multilingual_v2".into(),
                 billed_characters: SCRIPT.chars().count() as u64,
             }
         );
@@ -1671,6 +1694,73 @@ pub(crate) mod tests {
             ],
             "the first part is paid once"
         );
+    }
+
+    #[test]
+    fn eleven_v4_reads_every_part_and_is_named_in_the_narration_and_its_costs() {
+        use bardo_domain::CostRepository;
+        let h = Harness::new();
+        h.parts_of(36);
+        let mut app = h.start();
+        let project = project(&app);
+        app.set_narration_model(NarrationModel::V4).unwrap();
+        let narration = narrate(&app, &project);
+        assert_eq!(narration.source.model(), "eleven_v4");
+        let requests = h.speech.requests();
+        assert_eq!(requests.len(), 2);
+        assert!(requests.iter().all(|r| r.model == NarrationModel::V4));
+        let costs: Vec<_> =
+            h.db.project_costs(project.id)
+                .unwrap()
+                .into_iter()
+                .filter(|record| record.purpose == CostPurpose::Narration)
+                .collect();
+        assert_eq!(costs.len(), 2);
+        for cost in costs {
+            assert_eq!(cost.model, "eleven_v4");
+            assert_ne!(cost.cost, bardo_domain::Cost::Unpriced);
+        }
+    }
+
+    #[test]
+    fn a_queued_narration_keeps_the_model_it_was_queued_with() {
+        let h = Harness::new();
+        h.parts_of(36);
+        *h.speech.delay.lock().unwrap() = Duration::from_millis(100);
+        let mut app = h.start();
+        let project = project(&app);
+        app.set_narration_model(NarrationModel::V4).unwrap();
+        let job = app
+            .generate_narration(project.id, crate::PicturesConsent::Ask, BudgetConsent::Ask)
+            .unwrap();
+        app.set_narration_model(NarrationModel::MultilingualV2)
+            .unwrap();
+        assert_eq!(wait_done(&app, job).state(), JobState::Done);
+        let requests = h.speech.requests();
+        assert_eq!(requests.len(), 2);
+        assert!(
+            requests.iter().all(|r| r.model == NarrationModel::V4),
+            "one model per narration"
+        );
+    }
+
+    #[test]
+    fn a_job_queued_before_there_was_a_choice_reads_with_multilingual_v2() {
+        let payload = serde_json::json!({
+            "project": VideoProjectId::new().to_string(),
+            "narration": NarrationId::new().to_string(),
+            "voice_provider": "elevenlabs",
+            "voice_id": "FrS6cKLB1wg4WYgPa9GW",
+            "voice_name": "Wyatt",
+            "stability": 50,
+            "similarity": 75,
+            "style": 0,
+            "speed": 100,
+            "text": SCRIPT,
+        });
+        let payload = NarrationPayload::parse(&payload.to_string()).unwrap();
+        let reading = Reading::from_payload(&payload).unwrap();
+        assert_eq!(reading.model, NarrationModel::MultilingualV2);
     }
 
     #[test]

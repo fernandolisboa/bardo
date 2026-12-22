@@ -168,6 +168,8 @@ pub struct AiChoice {
     pub picture: Option<bardo_domain::ImageModelRef>,
     /// Who writes down a recording's words (#574).
     pub transcription: bardo_domain::TranscriptionProvider,
+    /// The model ElevenLabs' voices read narration with (#732).
+    pub narration: bardo_domain::NarrationModel,
     /// Who analyses a reference video's file (#588).
     pub video_analysis: bardo_domain::VideoAnalysisProvider,
 }
@@ -181,6 +183,7 @@ impl AiChoice {
             research: profile.research_provider,
             picture: profile.picture_model.clone(),
             transcription: profile.transcription_provider,
+            narration: profile.narration_model,
             video_analysis: profile.video_analysis_provider,
         }
     }
@@ -419,6 +422,22 @@ impl crate::Bardo {
         })
     }
 
+    /// Reads with `model` from the next narration or voice sample made with
+    /// an ElevenLabs voice (#732); a narration already queued keeps the
+    /// model it was queued with. Both models use the same key.
+    pub fn set_narration_model(
+        &mut self,
+        model: bardo_domain::NarrationModel,
+    ) -> Result<(), AiChoiceError> {
+        if model == self.profile.narration_model {
+            return Ok(());
+        }
+        self.save_choice(bardo_domain::UserProfile {
+            narration_model: model,
+            ..self.profile.clone()
+        })
+    }
+
     /// Whether `provider` can be picked to analyse reference videos'
     /// files: Google always (its key is asked for when a video is added),
     /// OpenAI once its key is saved.
@@ -551,6 +570,7 @@ mod tests {
             research: ResearchProvider::OpenAi,
             picture: None,
             transcription: Default::default(),
+            narration: Default::default(),
             video_analysis: Default::default(),
         };
         assert_eq!(

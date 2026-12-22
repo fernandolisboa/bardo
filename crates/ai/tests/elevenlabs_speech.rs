@@ -7,12 +7,12 @@ use std::time::Duration;
 
 use bardo_ai::ElevenLabsSpeech;
 use bardo_ai::elevenlabs::{
-    CONTEXT_CHARS, MAX_SPEECH_CHARS, OUTPUT_FORMAT, SPEECH_MODEL, SPEECH_URL,
+    CONTEXT_CHARS, MAX_SPEECH_CHARS, OUTPUT_FORMAT, SPEECH_URL, V4_CONTEXT_CHARS, parse_speech,
 };
 use bardo_ai::http::Method;
 use bardo_domain::{
-    ApiKey, GenerationPresets, Metered, Provider, ProviderFailureKind, SpeechRequest,
-    SpeechSynthesizer, VoiceRef,
+    ApiKey, GenerationPresets, Metered, NarrationModel, Provider, ProviderFailureKind,
+    SpeechRequest, SpeechSynthesizer, VoiceRef,
 };
 use common::{Scripted, fixture, recording_sleeper};
 
@@ -27,6 +27,7 @@ fn key() -> ApiKey {
 fn request() -> SpeechRequest {
     SpeechRequest {
         voice: VoiceRef::elevenlabs(WYATT, "Wyatt").unwrap(),
+        model: NarrationModel::MultilingualV2,
         presets: GenerationPresets {
             stability: 60,
             similarity: 75,
@@ -64,7 +65,7 @@ fn sends_the_text_voice_and_presets_with_the_key_in_a_header() {
     assert_eq!(sent.header("xi-api-key"), Some(KEY));
     assert!(!sent.url.contains(KEY));
     assert_eq!(sent.body["text"], TEXT);
-    assert_eq!(sent.body["model_id"], SPEECH_MODEL);
+    assert_eq!(sent.body["model_id"], NarrationModel::MultilingualV2.code());
     let settings = &sent.body["voice_settings"];
     assert_eq!(settings["stability"], 0.6);
     assert_eq!(settings["similarity_boost"], 0.75);
@@ -98,6 +99,119 @@ fn neighbouring_parts_go_as_short_context() {
     assert!(next.starts_with("Start of the next part."));
 }
 
+fn v4() -> SpeechRequest {
+    SpeechRequest {
+        model: NarrationModel::V4,
+        ..request()
+    }
+}
+
+#[test]
+fn eleven_v4_gets_only_the_settings_it_has() {
+    let adapter = speech(&["tts-hello"]);
+    let result = adapter.synthesize(&key(), &v4()).unwrap();
+    let sent = &adapter.transport().sent()[0];
+    assert_eq!(
+        sent.url,
+        format!("{SPEECH_URL}/{WYATT}/with-timestamps?output_format={OUTPUT_FORMAT}")
+    );
+    assert_eq!(sent.body["model_id"], "eleven_v4");
+    assert_eq!(
+        sent.body["voice_settings"],
+        serde_json::json!({ "stability": 0.6, "similarity_boost": 0.75 })
+    );
+    assert_eq!(result.model, "eleven_v4");
+    assert_eq!(result.billed[0].model, "eleven_v4");
+    assert_eq!(result.billed[0].usage.characters, 25);
+}
+
+#[test]
+fn eleven_v4_reads_square_brackets_instead_of_performing_them() {
+    let text = "He wrote [sic] and left. [whispers] Quietly.";
+    let bracketed = SpeechRequest {
+        text: text.into(),
+        previous_text: Some("[sighs] Before.".into()),
+        next_text: Some("[laughs] After.".into()),
+        ..v4()
+    };
+    let adapter = speech(&["tts-hello", "tts-hello"]);
+    adapter.synthesize(&key(), &bracketed).unwrap();
+    // Multilingual v2 knows no tags: its text goes untouched.
+    adapter
+        .synthesize(
+            &key(),
+            &SpeechRequest {
+                model: NarrationModel::MultilingualV2,
+                ..bracketed
+            },
+        )
+        .unwrap();
+    let sent = adapter.transport().sent();
+    let read = sent[0].body["text"].as_str().unwrap();
+    assert_eq!(read, "He wrote (sic) and left. (whispers) Quietly.");
+    assert_eq!(read.chars().count(), text.chars().count());
+    assert_eq!(sent[0].body["previous_text"], "(sighs) Before.");
+    assert_eq!(sent[0].body["next_text"], "(laughs) After.");
+    assert_eq!(sent[1].body["text"], text);
+}
+
+#[test]
+fn eleven_v4_timings_keep_the_scripts_own_brackets() {
+    let text = "It (still) says [sic].";
+    let timed = |characters: &str| {
+        let count = characters.chars().count();
+        let mut answer = fixture("elevenlabs", "tts-hello");
+        answer.body = serde_json::json!({
+            "audio_base64": "//uQxAAAFFSV",
+            "alignment": {
+                "characters": characters.chars().map(String::from).collect::<Vec<_>>(),
+                "character_start_times_seconds": vec![0.0; count],
+                "character_end_times_seconds": vec![0.1; count],
+            },
+        })
+        .to_string();
+        let speech = parse_speech(&answer, NarrationModel::V4, text).unwrap();
+        let text: String = speech
+            .alignment
+            .chars
+            .iter()
+            .map(|c| c.text.as_str())
+            .collect();
+        text
+    };
+    assert_eq!(timed("It (still) says (sic)."), text);
+    // Timings of another text are not the script's, character by character.
+    assert_eq!(timed("It still says (sic).!!"), "It still says (sic).!!");
+}
+
+#[test]
+fn eleven_v4_gets_a_shorter_context() {
+    let adapter = speech(&["tts-hello"]);
+    adapter
+        .synthesize(
+            &key(),
+            &SpeechRequest {
+                previous_text: Some("é".repeat(1_000)),
+                next_text: Some("ã".repeat(1_000)),
+                ..v4()
+            },
+        )
+        .unwrap();
+    let body = &adapter.transport().sent()[0].body;
+    for side in ["previous_text", "next_text"] {
+        let context = body[side].as_str().unwrap();
+        assert_eq!(context.chars().count(), V4_CONTEXT_CHARS, "{side}");
+    }
+}
+
+#[test]
+fn an_unusable_eleven_v4_reading_is_billed_under_v4() {
+    let failure = speech(&["tts-misaligned"])
+        .synthesize(&key(), &v4())
+        .unwrap_err();
+    assert_eq!(failure.billed.unwrap().model, "eleven_v4");
+}
+
 #[test]
 fn returns_the_audio_timings_of_the_text_as_sent_and_the_billed_cost() {
     let result = speech(&["tts-hello"])
@@ -105,7 +219,7 @@ fn returns_the_audio_timings_of_the_text_as_sent_and_the_billed_cost() {
         .unwrap();
 
     assert!(result.audio.starts_with(&[0xFF, 0xFB]), "MP3 frames");
-    assert_eq!(result.model, SPEECH_MODEL);
+    assert_eq!(result.model, NarrationModel::MultilingualV2.code());
     assert_eq!(result.billed[0].usage.characters, 25);
     assert_eq!(result.billed.len(), 1);
     let text: String = result
@@ -196,7 +310,7 @@ fn a_reading_that_cannot_be_used_says_what_it_billed() {
         .synthesize(&key(), &request())
         .unwrap_err();
     let billed = failure.billed.expect("a reading bills its characters");
-    assert_eq!(billed.model, SPEECH_MODEL);
+    assert_eq!(billed.model, NarrationModel::MultilingualV2.code());
     assert_eq!(
         billed.usage,
         Metered::characters(request().text.chars().count() as u64)

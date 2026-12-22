@@ -18,8 +18,8 @@ use std::time::Duration;
 
 use crate::narration::{key, spoken_words};
 use crate::{
-    ApiKey, BilledUse, GenerationPresets, HeardWord, MIN_SCRIPT_COVERAGE, Metered, Provider,
-    ProviderFailure, VoiceRef, script_coverage,
+    ApiKey, BilledUse, GenerationPresets, HeardWord, MIN_SCRIPT_COVERAGE, Metered, NarrationModel,
+    Provider, ProviderFailure, VoiceRef, script_coverage,
 };
 
 /// When one character of the spoken text is heard. Providers time
@@ -66,6 +66,9 @@ impl Alignment {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SpeechRequest {
     pub voice: VoiceRef,
+    /// The model an ElevenLabs voice is read with (#732); a Google voice
+    /// has one model and ignores it.
+    pub model: NarrationModel,
     pub presets: GenerationPresets,
     pub text: String,
     /// Text read just before and after this one, when a long text is read
