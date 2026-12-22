@@ -92,3 +92,81 @@ evidence = ["screen"]
 account = "higgsfield"
 what = "A 3 s clip cancelled right after it is sent; billed only if it had started"
 estimate_usd = [0.1, 0.6]
+
+[[line]]
+id = "Q297"
+title = "Animating again fetches a clip already paid for"
+issues = [297]
+built = true
+
+[[check]]
+id = "Q297.01"
+text = "A clip job is cancelled with its clip being made (Kling): the scene says a clip as it asks for is paid for, **Animate** asks before doing anything, and **Fetch the paid clip** brings that clip with one request sent in all and one cost in Costs."
+place = "Clips, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q297.02"
+text = "A finished clip could not be downloaded and its job failed: **Animate** on the scene offers the same choice, and fetching it brings the clip with no second request or cost and clears the scene's failure."
+place = "Clips, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q297.03"
+text = "With a clip paid for, changing the motion prompt, the model, the image, or the length of the scene takes the line away, and **Animate** sends a new clip at once with a cost of its own. Putting the motion prompt back as it was brings the line back."
+place = "Clips, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q297.04"
+text = "**Make a new clip** shows its price, sends a second request and adds a second cost; the first clip stays with its job, whose **Retry** still fetches it."
+place = "Clips, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q297.05"
+text = "The provider ends the fetched request with no clip: the scene fails and its cost leaves Costs. When the provider no longer knows the request, the scene fails and the cost stays."
+place = "Clips, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q297.06"
+text = "Of three scenes without a clip one is paid for: **Animate scenes without a clip** says 1 of 3, its first button gives the price of the other two, and it sends two requests. The estimates on the stage, on Overview and in Production count only those two."
+place = "Clips, Overview, Projects, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q297.07"
+text = "After the clip was fetched, **Retry** on the job it came from ends done, sending nothing and changing nothing in the scene. Retrying that job while the question is open makes the question go away or ask again; nothing is sent twice."
+place = "Clips, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q297.08"
+text = "With drafts first, a paid draft is fetched by **Animate as a draft** and never offered by **Full resolution instead**."
+place = "Clips, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q297.09"
+text = "The question, for one clip and for some of several, and the line on the scene in Bancada, Palco and Caderno, in a light, a dark and a terminal theme, in both languages: at 640 × 600 its three buttons wrap and show whole, with no text cut."
+place = "Clips"
+route = "journey"
+ticket = 533
+evidence = ["screen"]

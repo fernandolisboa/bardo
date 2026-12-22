@@ -260,6 +260,9 @@ pub struct ProjectsScreen {
     confirm_replan: bool,
     /// A scene action held back at a budget, and what it would cost.
     scenes_ask: Option<(scenes::SceneAction, SpendEstimate)>,
+    /// The clips to animate, some of them paid for already (#297), that
+    /// wait for the user to pick: fetch those, or pay for new ones.
+    clips_paid_ask: Option<(scenes::SceneAction, bardo_app::PaidClips)>,
     /// A script generation held back at a budget.
     script_ask: Option<SpendEstimate>,
     /// A claims check that waits for the user's word on its cost.
@@ -769,6 +772,7 @@ impl ProjectsScreen {
             scene_chat: scene_chat::SceneChat::new(),
             confirm_replan: false,
             scenes_ask: None,
+            clips_paid_ask: None,
             script_ask: None,
             claims_ask: None,
             dossier_check_ask: None,
@@ -1099,6 +1103,7 @@ impl ProjectsScreen {
         self.scene_chat.reset();
         self.confirm_replan = false;
         self.scenes_ask = None;
+        self.clips_paid_ask = None;
         self.script_ask = None;
         self.claims_ask = None;
         self.dossier_check_ask = None;
@@ -1523,6 +1528,7 @@ impl ProjectsScreen {
         // and the cost of the style before: it is asked again.
         self.confirm_replan = false;
         self.scenes_ask = None;
+        self.clips_paid_ask = None;
         self.load(window, cx);
         self.fill_format(window, cx);
         cx.notify();

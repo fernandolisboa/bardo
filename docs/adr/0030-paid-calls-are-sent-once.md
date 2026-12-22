@@ -49,6 +49,10 @@ Clips and takes are asynchronous (submit, then poll) and have their own handling
    - ModelArk's `DELETE` on a task that is over deletes its record, and with it a video already paid for. So it goes only to a task that has just said it is queued, goes once with no resend, and the task's status afterwards decides what came of it.
    - The cancelled run does this on its way out. A job cancelled while no run of it was going (it waited to retry) or just as its run ended, gets one more run, cancelled from its start (`JobHandler::undoes_on_cancel`). A retry given meanwhile stops the cancels that have not gone out. Closing Bardo cancels nothing.
    - Before a clip job with clips out is cancelled, the user is told how many were sent and what will still be billed.
+12. **A clip paid for is fetched before another is bought (#297).** A stopped clip job keeps the requests it never collected. Animating a scene again looks for one of them that asked for the very clip the scene asks for now: same image, motion prompt, model, length, references, motion guide, starting frame, and draft or full.
+   - The new job takes that request over, with its cost record, so nothing is sent or recorded twice. The two jobs are saved together, and the stopped one is then done with the scene: its retry neither asks about it nor sends it. When the stopped job is running again or has yet to return from its cancel, nothing is taken and nothing is sent.
+   - The user is asked first. Fetching is the default; a new clip at its price is the explicit second choice, and leaves the paid one with its job.
+   - A request with any input changed is another clip. A submission that never got an answer (item 9) has nothing to ask about and is not taken over. An edit, a draft's final and a shot fix are asked for by buttons of their own and are fetched only by their job's retry.
 
 ## Consequences
 

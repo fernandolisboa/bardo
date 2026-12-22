@@ -1136,6 +1136,60 @@ mod tests {
     }
 
     #[test]
+    fn a_job_takes_over_what_a_stopped_one_submitted() {
+        let (db, owner) = memory_db();
+        let seen: Arc<Mutex<Vec<Option<String>>>> = Arc::default();
+        let note = Arc::clone(&seen);
+        let run = handlers(move |_, cx| {
+            let handle = cx.external_handle().map(str::to_owned);
+            let fresh = handle.is_none();
+            note.lock().unwrap().push(handle);
+            if fresh {
+                cx.save_external_handle("req-1,req-2").unwrap();
+                until_stopped(cx);
+            }
+            Ok(())
+        });
+        let q = queue(&db, owner, run, settings());
+        let from = enqueue(&q, owner);
+        wait_for(
+            || q.jobs(),
+            from,
+            |job| job.external_handle() == Some("req-1,req-2"),
+        );
+        let next = || Job::new(owner, JobKind::Countdown, "{}").going_on_from("req-1");
+        // A job still going keeps its work.
+        let taken = q.enqueue_taking_over(&[from], |_| panic!("not stopped"));
+        assert_eq!(taken.unwrap(), None);
+
+        q.cancel(from).unwrap();
+        wait_for(|| q.jobs(), from, |_| !q.runs_here(from));
+        // Nothing changes when the work is not there any more.
+        assert_eq!(q.enqueue_taking_over(&[from], |_| None).unwrap(), None);
+        assert_eq!(q.jobs().len(), 1);
+
+        let id = q
+            .enqueue_taking_over(&[from], |stopped| {
+                assert_eq!(stopped[0].external_handle(), Some("req-1,req-2"));
+                stopped[0].hand_over("req-2").unwrap();
+                Some(next())
+            })
+            .unwrap()
+            .unwrap();
+        wait_for(|| q.jobs(), id, |job| job.state() == JobState::Done);
+        assert_eq!(seen.lock().unwrap().last(), Some(&Some("req-1".to_owned())));
+        assert_eq!(stored(&db, owner, from).external_handle(), Some("req-2"));
+
+        // The one it was taken from can still be retried, for the rest.
+        q.retry(from).unwrap();
+        wait_for(|| q.jobs(), from, |job| job.state() == JobState::Done);
+        assert_eq!(seen.lock().unwrap().last(), Some(&Some("req-2".to_owned())));
+        // Done, it has nothing to hand over.
+        let taken = q.enqueue_taking_over(&[from], |_| panic!("done"));
+        assert_eq!(taken.unwrap(), None);
+    }
+
+    #[test]
     fn a_handler_can_tell_a_cancel_from_the_app_closing() {
         // A cancelled job runs again only when the user asks, and a paid
         // answer on its way is given up. One stopped because the app

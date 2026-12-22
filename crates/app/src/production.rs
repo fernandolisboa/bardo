@@ -286,6 +286,9 @@ impl Bardo {
                 let being_made = self.clips_being_made(plan);
                 let models = self.clip_models();
                 let mut drafts_made = self.finals_of_drafts_being_made(plan, &models);
+                // The clips a stopped job holds paid for are in Costs too,
+                // and animating their scenes fetches them (#297).
+                let mut paid = self.clips_paid_ahead(project, plan)?;
                 let now = std::time::SystemTime::now();
                 let scenes: Vec<PlannedScene> = plan
                     .scenes()
@@ -303,6 +306,7 @@ impl Bardo {
                         needs_clip: scene.clip().is_none()
                             && scene.pending_clip().is_none()
                             && !being_made.contains(&index)
+                            && !paid.contains_key(&index)
                             && !scene.is_undrawn(),
                         own_model: scene.clip_model().cloned(),
                         // The clip waiting for review is the one to finish
@@ -311,6 +315,9 @@ impl Bardo {
                         owed_final: match scene.pending_clip() {
                             Some(pending) => Self::final_owed(&models, pending, now),
                             None if being_made.contains(&index) => drafts_made.remove(&index),
+                            None if scene.clip().is_none() && paid.contains_key(&index) => {
+                                paid.remove(&index).flatten()
+                            }
                             None => scene
                                 .clip()
                                 .and_then(|clip| Self::final_owed(&models, clip, now)),

@@ -1092,6 +1092,15 @@ impl Job {
         }
     }
 
+    /// The job, going on from work already submitted under
+    /// `external_handle`: what it took over from a stopped job (#297).
+    pub fn going_on_from(self, external_handle: impl Into<String>) -> Self {
+        Self {
+            external_handle: Some(external_handle.into()),
+            ..self
+        }
+    }
+
     /// Rebuilds a stored job, rejecting field combinations no transition
     /// produces (e.g. a failed job without its failure).
     pub fn restore(record: JobRecord) -> Result<Self, InconsistentJob> {
@@ -1273,6 +1282,19 @@ impl Job {
         Ok(())
     }
 
+    /// Keeps what is left of a stopped job once another job took over part
+    /// of the work it had submitted (#297): what a retry then resumes from.
+    pub fn hand_over(
+        &mut self,
+        external_handle: impl Into<String>,
+    ) -> Result<(), InvalidJobTransition> {
+        if !self.can_retry() {
+            return Err(self.invalid("hand over the work of"));
+        }
+        self.external_handle = Some(external_handle.into());
+        Ok(())
+    }
+
     /// Notes the paid call the run sends now (`Some`), or that its answer
     /// came (`None`). Only a running job notes a call: one cancelled (or
     /// queued again by hand) meanwhile sends nothing new. A note is cleared
@@ -1432,6 +1454,13 @@ pub trait JobRepository: Send + Sync {
     /// Inserts or updates the job. An adapter shared by several runners
     /// refuses (`JobHeldElsewhere`) a job another runner's live lease holds.
     fn save(&self, job: &Job) -> Result<(), RepositoryError>;
+
+    /// `save` for every one of `jobs`, or for none: a job that takes over
+    /// work another submitted (#297). The default saves one by one, in
+    /// order, for an adapter without transactions.
+    fn save_all(&self, jobs: &[Job]) -> Result<(), RepositoryError> {
+        jobs.iter().try_for_each(|job| self.save(job))
+    }
 
     // Runners (`crate::runner`). The defaults suit an adapter only one
     // runner uses: every lease is its own, and no other runner exists.
@@ -1993,6 +2022,17 @@ mod tests {
         job.complete().unwrap();
         assert!(!job.can_cancel());
         assert!(job.cancel().is_err());
+    }
+
+    #[test]
+    fn only_a_stopped_job_hands_its_work_over() {
+        let mut job = queued().going_on_from("req-1,req-2");
+        assert_eq!(job.external_handle(), Some("req-1,req-2"));
+        assert!(job.hand_over("req-2").is_err());
+        job.cancel().unwrap();
+        job.hand_over("req-2").unwrap();
+        assert_eq!(job.external_handle(), Some("req-2"));
+        assert_eq!(job.state(), JobState::Cancelled);
     }
 
     #[test]

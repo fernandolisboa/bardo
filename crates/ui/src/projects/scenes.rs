@@ -20,9 +20,9 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use bardo_app::{
-    Bardo, BudgetConsent, Control, CostLine, GuideOffer, GuideUnavailable, SceneClipView,
-    SceneError, SceneGuideError, SceneGuideView, SceneState, ScenesView, Stage, Step, Text,
-    TourAnchor, scene_states, step_selection,
+    Bardo, BudgetConsent, ClipsAsked, Control, CostLine, GuideOffer, GuideUnavailable, PaidClips,
+    SceneClipView, SceneError, SceneGuideError, SceneGuideView, SceneState, ScenesView, Stage,
+    Step, Text, TourAnchor, scene_states, step_selection,
 };
 use gpui_kit::component::button::Button;
 use gpui_kit::component::spinner::Spinner;
@@ -73,11 +73,25 @@ pub(super) enum SceneAction {
     /// A new clip at full resolution, though the channel asks for drafts
     /// (#604).
     AnimateFull(usize),
+    /// New clips though a stopped job holds some paid for (#297).
+    AnimateNew(ClipsAsked),
     /// The final of the scene's approved draft (#604).
     Finish(usize),
     /// A new clip for one shot of the scene's guide, spliced into its clip
     /// (#645): scene, then shot.
     FixShot(usize, usize),
+}
+
+impl SceneAction {
+    /// The clips it animates, fetching the ones paid for already (#297).
+    fn clips_asked(self) -> Option<ClipsAsked> {
+        match self {
+            SceneAction::AnimateMissing => Some(ClipsAsked::Missing),
+            SceneAction::Animate(index) => Some(ClipsAsked::Scene(index)),
+            SceneAction::AnimateFull(index) => Some(ClipsAsked::SceneFull(index)),
+            _ => None,
+        }
+    }
 }
 
 /// What a card for scenes with an out-of-date image says and does.
@@ -146,6 +160,45 @@ impl ProjectsScreen {
         result.ok()
     }
 
+    /// Animates, asking first when some of the clips are paid for already
+    /// (#297).
+    fn animate(&mut self, action: SceneAction, window: &mut Window, cx: &mut Context<Self>) {
+        let paid = self.clips_paid(action, cx);
+        if paid.is_none() {
+            return self.run_scene(action, BudgetConsent::Ask, window, cx);
+        }
+        self.confirm_replan = false;
+        self.scenes_ask = None;
+        self.scenes_error = None;
+        self.clips_paid_ask = paid.map(|paid| (action, paid));
+        cx.notify();
+    }
+
+    fn clips_paid(&self, action: SceneAction, cx: &Context<Self>) -> Option<PaidClips> {
+        self.bardo
+            .read(cx)
+            .clips_paid_for(self.project?, action.clips_asked()?)
+    }
+
+    /// Fetches the clips paid for, as the question on screen said. When
+    /// they changed since it was asked (a job retried meanwhile), it is
+    /// asked again, or goes away: nothing is paid for unasked.
+    fn fetch_paid_clips(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((action, shown)) = self.clips_paid_ask.take() else {
+            return;
+        };
+        match self.clips_paid(action, cx) {
+            Some(now) if now.scenes == shown.scenes && now.paid == shown.paid => {
+                self.run_scene(action, BudgetConsent::Ask, window, cx);
+            }
+            now => {
+                self.clips_paid_ask = now.map(|now| (action, now));
+                self.load(window, cx);
+                cx.notify();
+            }
+        }
+    }
+
     /// Starts a paid scene job. Discarding images and going past a budget
     /// are asked in the panel instead of shown as errors.
     fn run_scene(
@@ -157,6 +210,7 @@ impl ProjectsScreen {
     ) {
         self.confirm_replan = false;
         self.scenes_ask = None;
+        self.clips_paid_ask = None;
         let Some(id) = self.project else {
             return;
         };
@@ -174,6 +228,7 @@ impl ProjectsScreen {
             SceneAction::AnimateMissing => bardo.generate_missing_clips(id, consent),
             SceneAction::Animate(index) => bardo.generate_scene_clip(id, index, consent),
             SceneAction::AnimateFull(index) => bardo.generate_scene_clip_full(id, index, consent),
+            SceneAction::AnimateNew(asked) => bardo.animate_anew(id, asked, consent),
             SceneAction::Finish(index) => bardo.finish_scene_draft(id, index, consent),
             SceneAction::FixShot(index, shot) => bardo.fix_scene_shot(id, index, shot, consent),
         };
@@ -814,7 +869,7 @@ impl ProjectsScreen {
                 bardo.text_with(label, &[("n", &missing.to_string())]),
                 kit::lead_if(held.is_none(), kit::Lead::NextStep),
                 cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.run_scene(SceneAction::AnimateMissing, BudgetConsent::Ask, window, cx);
+                    this.animate(SceneAction::AnimateMissing, window, cx);
                 }),
             )
             .anchor(TourAnchor::Control(Control::ClipsAnimate))
@@ -869,6 +924,7 @@ impl ProjectsScreen {
         // The scenes are kept: a question about replacing them is over.
         self.confirm_replan = false;
         self.scenes_ask = None;
+        self.clips_paid_ask = None;
         let Some(id) = self.project else {
             return;
         };
@@ -1214,6 +1270,10 @@ impl ProjectsScreen {
                 }),
             )
         });
+        let paid = self
+            .clips_paid_ask
+            .as_ref()
+            .map(|(action, clips)| self.paid_clips_question(*action, clips, cx));
         let no_narration = view.narration.is_none().then(|| {
             kit::notice(Tone::Info, tr(bardo, Text::ScenesNoNarration), cx).into_any_element()
         });
@@ -1243,7 +1303,89 @@ impl ProjectsScreen {
             .chain(old_portraits)
             .chain(confirm)
             .chain(ask)
+            .chain(paid)
             .collect()
+    }
+
+    /// The question before animating scenes with a clip paid for already
+    /// (#297): fetching it leads, a new one says its price.
+    fn paid_clips_question(
+        &self,
+        action: SceneAction,
+        clips: &PaidClips,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let one = clips.scenes.len() == 1;
+        let priced = |label: Text, estimate: Option<&bardo_app::SpendEstimate>| {
+            let label = tr(bardo, label);
+            match estimate.and_then(|estimate| estimate.cost_line(Text::EstimateCost)) {
+                Some(line) => SharedString::from(format!("{label} · {}", brief_cost(bardo, &line))),
+                None => label,
+            }
+        };
+        let fetch = match (&clips.rest, one) {
+            (Some(rest), _) => priced(Text::ClipsPaidFetchRest, Some(rest)),
+            (None, true) => tr(bardo, Text::ClipsPaidFetch),
+            (None, false) => tr(bardo, Text::ClipsPaidFetchAll),
+        };
+        let anew = priced(
+            match one {
+                true => Text::ClipsPaidAnew,
+                false => Text::ClipsPaidAnewAll,
+            },
+            Some(&clips.anew),
+        );
+        let asked = action.clips_asked();
+        kit::card(cx)
+            .p_3()
+            .gap_2()
+            .child(
+                kit::notice(
+                    Tone::Info,
+                    SharedString::from(bardo.clips_paid_text(clips)),
+                    cx,
+                )
+                .text_body(),
+            )
+            .child(
+                h_flex()
+                    .gap_2()
+                    .flex_wrap()
+                    .child(
+                        kit::button("clips-paid-fetch", fetch, kit::Rank::Secondary).on_click(
+                            cx.listener(|this, _: &ClickEvent, window, cx| {
+                                this.fetch_paid_clips(window, cx);
+                            }),
+                        ),
+                    )
+                    .children(asked.map(|asked| {
+                        kit::button("clips-paid-anew", anew, kit::Rank::Quiet).on_click(
+                            cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.run_scene(
+                                    SceneAction::AnimateNew(asked),
+                                    BudgetConsent::Ask,
+                                    window,
+                                    cx,
+                                );
+                            }),
+                        )
+                    }))
+                    .child(
+                        kit::button(
+                            "clips-paid-cancel",
+                            tr(bardo, Text::ClipsPaidCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
+                                this.clips_paid_ask = None;
+                                cx.notify();
+                            },
+                        )),
+                    ),
+            )
+            .into_any_element()
     }
 
     /// The scenes, every one or only those with something left: their
@@ -3942,6 +4084,12 @@ impl ProjectsScreen {
                 .text_color(theme.muted_foreground)
                 .child(SharedString::from(text))
         });
+        // A clip paid for already is what *Animate* fetches (#297): the
+        // price above is a new one's.
+        let paid_note =
+            (view.paid && !view.is_busy() && scene.pending_clip().is_none()).then(|| {
+                kit::notice(Tone::Info, tr(bardo, Text::SceneClipPaidNext), cx).text_caption()
+            });
         // A clip asked for shorter than the scene says so on a line of its
         // own, with why behind the ⓘ.
         let slowed_note = (view.seconds.is_some() && view.stretched).then(|| {
@@ -4142,12 +4290,7 @@ impl ProjectsScreen {
                                 cx,
                             )
                             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.run_scene(
-                                    SceneAction::Animate(index),
-                                    BudgetConsent::Ask,
-                                    window,
-                                    cx,
-                                );
+                                this.animate(SceneAction::Animate(index), window, cx);
                             }))
                             .tip_if(
                                 gpui_kit::ElementId::from(("animate-scene", index)),
@@ -4174,12 +4317,7 @@ impl ProjectsScreen {
                             )
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, window, cx| {
-                                    this.run_scene(
-                                        SceneAction::AnimateFull(index),
-                                        BudgetConsent::Ask,
-                                        window,
-                                        cx,
-                                    );
+                                    this.animate(SceneAction::AnimateFull(index), window, cx);
                                 },
                             )),
                         )
@@ -4520,6 +4658,7 @@ impl ProjectsScreen {
                         kit::anchor_in(TourAnchor::Control(Control::ClipCost), note, scroll)
                     })),
             )
+            .children(paid_note)
             .children(slowed_note)
             .children(follow_on)
             .children(model_gone)
