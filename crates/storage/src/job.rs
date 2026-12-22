@@ -10,7 +10,7 @@ use crate::project::{OriginRow, origin_of};
 use rusqlite::{OptionalExtension, Row, params};
 use uuid::Uuid;
 
-use crate::{Database, boxed, from_unix_millis, to_unix_millis};
+use crate::{Database, boxed, from_unix_millis, to_unix_millis, to_unix_millis_not_before};
 
 /// The columns `JobRow::read` reads, in its order.
 const JOB_COLUMNS: &str = "id, profile_id, kind, payload, state, progress, attempts, checkpoint,
@@ -172,8 +172,8 @@ impl Database {
                     job.external_handle(),
                     failure.map(|f| f.kind.code()),
                     failure.map(|f| f.detail.as_str()),
-                    job.retry_at().map(to_unix_millis),
-                    job.run_at().map(to_unix_millis),
+                    job.retry_at().map(to_unix_millis_not_before),
+                    job.run_at().map(to_unix_millis_not_before),
                     self.runner(),
                     to_unix_millis(SystemTime::now()),
                     job.paid_call(),
@@ -478,6 +478,32 @@ mod tests {
         let listed = JobRepository::list(&db, owner).unwrap();
         assert_eq!(listed, [saved]);
         assert_eq!(listed[0].run_at(), Some(at));
+    }
+
+    #[test]
+    fn a_time_between_two_milliseconds_is_never_read_back_earlier() {
+        let (db, owner) = database_with_profile();
+        let whole = SystemTime::UNIX_EPOCH + Duration::from_millis(1_700_000_600_456);
+        let next = whole + Duration::from_millis(1);
+        for (time, kept) in [
+            (whole, whole),
+            (whole + Duration::from_nanos(100), next),
+            (whole + Duration::from_micros(999), next),
+        ] {
+            let scheduled = Job::scheduled(owner, JobKind::Countdown, "{}", time);
+            JobRepository::save(&db, &scheduled).unwrap();
+            let read = JobRepository::job(&db, scheduled.id()).unwrap().unwrap();
+            assert_eq!(read.run_at(), Some(kept));
+
+            let mut failed = job(owner);
+            failed.start(time).unwrap();
+            let policy = RetryPolicy::default();
+            let failure = JobFailure::new(JobFailureKind::Simulated, "timeout");
+            failed.fail_attempt(failure, time, &policy).unwrap();
+            JobRepository::save(&db, &failed).unwrap();
+            let read = JobRepository::job(&db, failed.id()).unwrap().unwrap();
+            assert_eq!(read.retry_at(), Some(kept + policy.first_delay));
+        }
     }
 
     #[test]
