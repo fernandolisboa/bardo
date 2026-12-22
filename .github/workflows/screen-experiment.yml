@@ -1,0 +1,19 @@
+name: Screen experiment
+on:
+  pull_request:
+    paths: [spikes/blender-probe/**, .github/workflows/screen-experiment.yml]
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          curl -sSfLo b.zip https://download.blender.org/release/Blender5.2/blender-5.2.6-windows-x64.zip
+          echo "005457c5228eb777adadc3587a8d8eef864cac730b92001f6cffd1918c1f033e  b.zip" | sha256sum -c
+          7z x -y -ob b.zip > /dev/null
+          cp -r b/blender-5.2.6-windows-x64 "/c/Program Files/Blender"
+          python spikes/blender-probe/tools/vary.py "C:\\Program Files\\Blender\\blender.exe"

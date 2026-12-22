@@ -33,7 +33,7 @@ from ctypes import wintypes as w
 Handle, Size, Text, Number = ctypes.c_void_p, ctypes.c_size_t, w.LPCWSTR, w.DWORD
 GENERIC_ALL = 0x10000000
 HANDLE_LIST, CAPABILITIES, JOB_LIST, CHILD_PROCESS, EVERY_PACKAGE = 0x20002, 0x20009, 0x2000D, 0x2000E, 0x2000F
-EXTENDED_STARTUPINFO, UNICODE_ENVIRONMENT, NO_WINDOW = 0x80000, 0x400, 0x8000000
+EXTENDED_STARTUPINFO, UNICODE_ENVIRONMENT, NO_CONSOLE = 0x80000, 0x400, 0x8
 ACTIVE_PROCESS, JOB_MEMORY, DIE_ON_EXCEPTION, KILL_ON_CLOSE = 0x8, 0x200, 0x400, 0x2000
 MEMORY = 12 * 1024**3
 
@@ -149,7 +149,7 @@ def run(sid, desktop, words, room):
     startup.attributes = ctypes.addressof(kept)
     api("kernel32", "CreateProcessW", w.BOOL, Text, Handle, Handle, Handle, w.BOOL, Number, Handle, Text, Handle, Handle)(
         words[0], ctypes.create_unicode_buffer(subprocess.list2cmdline(words)), None, None, True,
-        EXTENDED_STARTUPINFO | UNICODE_ENVIRONMENT | NO_WINDOW, block, scratch, ctypes.byref(startup), ctypes.byref(process),
+        EXTENDED_STARTUPINFO | UNICODE_ENVIRONMENT | NO_CONSOLE, block, scratch, ctypes.byref(startup), ctypes.byref(process),
     )
     code = Number()
     ctypes.WinDLL("kernel32").WaitForSingleObject(w.HANDLE(process.process), 0xFFFFFFFF)
