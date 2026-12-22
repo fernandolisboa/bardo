@@ -1,10 +1,11 @@
 # AI QA spec: the regression pass on Windows CI, judged from its evidence
 
-- Status: Accepted on 2026-12-16. Defaults chosen on 2026-12-12, revised on 2026-12-16 (computer use beside the driver, the golden video, Bardo's own videos kept); each ticket may revisit its own details before it starts.
+- Status: Accepted on 2026-12-16. Defaults chosen on 2026-12-12, revised on 2026-12-16 (computer use beside the driver, the golden video, Bardo's own videos kept); each ticket may revisit its own details before it starts. Reviewed on 2026-12-22 against what `main` had by then: the gaps it found, Highlights and the manual regression are in. The same day a full review of the app (#726) was put before the journeys and the pass.
 - Date: 2026-12-12
 - Replaces: the manual regression pass #226 (sessions #227 to #240) and the classification on #166, once its own pass has run
 - Builds on: the Windows end-to-end workflow (`.github/workflows/windows-e2e.yml`, `e2e/README.md`), the `bardo-e2e` harness, the showcase walk and `check-shots`, the recorded fixtures of `crates/ai`, `crates/publish` and `crates/banks`, the HTTP `Transport` seam (`bardo_ai::http`), GPUI's AccessKit tree
-- Audit: `docs/qa/regression-audit-2026-12.md` (per check: `docs/qa/regression-audit-2026-12.csv`)
+- Audit: `docs/qa/regression-audit-2026-12.md` (per check: `docs/qa/regression-audit-2026-12.csv`, and `docs/qa/regression-audit-2026-12-22.csv` for the checks filed after it)
+- Data: `e2e/qa/slices/` (checks that come with slices), `e2e/qa/manual.toml` (what a person does), `e2e/qa/providers-after-audit.toml`
 - Decision record: ADR-0059 (`docs/adr/0059-the-regression-pass-runs-on-windows-ci-and-is-judged-from-its-evidence.md`)
 
 ## Goal
@@ -16,7 +17,7 @@ This plan turns the pass into work agents do on Windows CI runners. A scripted r
 ## Constraints
 
 - **Windows CI only.** Every automated run is on a GitHub Actions Windows runner (`windows-latest`). Nothing runs on a person's own computer.
-- **The pass waits for the feature work.** The pass itself runs once the open feature issues are done, so it tests the app as it will ship; tooling and journeys may be built before that.
+- **The pass waits for the feature work and for the full review of the app (#726).** The pass itself runs once the open feature issues, and those the review files, are done, so it tests the app as it will ship; tooling may be built before that.
 - **Evidence over code.** Reviewers judge what the user sees (screenshots, short videos, the state Bardo shows), not source, unit tests or end-to-end assertions.
 - **Keep only what matters.** Evidence of a passing check lives only until its review is done; evidence of a failure is kept with its bug.
 - **Modest spend.** Providers are answered from recordings. Real calls happen once per missing or doubtful recording, in a run a person approves, with a published estimate.
@@ -52,6 +53,32 @@ By route (obsolete left out):
 | person-hardware | 86 | A graphics card, Windows display scaling, monitors, sound, sleep, the taskbar: a person |
 | ci | 6 | Already checked in full by the Windows workflow |
 
+### What came after the audit
+
+Ten days later (2026-12-22) the plan was read against `main` again:
+
+- **368 more checks** had been filed on #233 and #239 by the slices merged since. They are in `docs/qa/regression-audit-2026-12-22.csv` with their full text, class and route: 353 valid, 6 to rewrite, 9 obsolete; of the 359 living ones 255 are journeys, 33 capture, 14 live judgment, 47 real account, 6 console, 3 hardware, 1 already in CI. With the audit's 1,427 living checks, the 38 of `providers-after-audit.toml` and the 120 of `e2e/qa/slices/`, the pass now holds about 1,940.
+- **Two routes of the audit were wrong.** It sent the Higgsfield plan to the capture run, where nobody can sign in to a plan, and BytePlus too, which the capture run leaves out. Both are corrected under `moved` in `e2e/qa/manual.toml`.
+- **What no check covered**, and now one does:
+
+| Gap | Where it is now |
+| --- | --- |
+| The three interface styles and the interface size: journeys named only themes and languages | `across-the-app.toml`, G01 |
+| Each provider and network refusing in its own words, and answers in an unknown shape | G02 |
+| Every kind of job closed, killed or cut off, not only a clip and a script | G03 |
+| An update over a profile really used on each release since 0.6.0 | G04 |
+| The first day: no key, no project, no connection | G05 |
+| A year of data, a very long video, a full disk | G06 |
+| Every address and body Bardo sends, compared with its privacy policy | G07 |
+| The rate table read again on the providers' pages, and estimate against cost | G08 |
+| The Portuguese read as a whole, and each guide page against its screen | G09 |
+| Sound measured in the files, which had been left to a person | G10 |
+| A whole path without the mouse, and names for screen readers | G11 |
+| Clock changes, time zones, a Windows user and folders with accents | G12 |
+| Seventeen faults of the two visual reviews and seven fixes merged with tests only | `since-the-audit.toml`, N01 to N03 |
+| Highlights (#704) | `highlights.toml`, and *Highlights* below |
+| What the capture run pays for the calls added since | `since-the-audit.toml`, and the cost table below |
+
 ## How the pass works
 
 ```
@@ -79,8 +106,46 @@ The checks move from issue bodies into one data file, `e2e/qa/checks.toml`, that
 - One entry per check: id (`S12.682`, ids kept), the text as a user would read it (rewritten where the audit says so), the place, the route, the journey that covers it, what evidence it needs (`screen`, `video`, `state`, `file`), and the source issue.
 - Ids stay unique: the 12 ids shared by 24 checks get new ones, the 43 checks without one get one, and the 28 obsolete ones are listed under `retired`, keyed apart from live ids (some retired numbers, such as S12.444 to S12.451, are also used by live checks), with what covers them now.
 - A test in `crates/e2e` fails when two entries share an id, when a journey names a check the catalog lacks, or when a check whose route is `journey`, `capture` or `live-judgment` has no journey; a `real-account` check needs a journey for the app's side too, unless the catalog marks it as network-only.
-- From then on, a slice with checks adds them to the catalog in its own pull request, not to an issue comment. The session issues stay as the record of the old pass until the new pass closes them.
+- A slice with checks adds them in its own pull request, never to an issue comment: to `e2e/qa/slices/` until the catalog exists, to the catalog from then on (*Checks that come with a slice*, below). The session issues are closed and stay as the record of the old pass, with the full text of its checks.
 - After the pass, `qa.yml` runs every journey on pull requests to `main`, in shards, beside `windows-e2e.yml`: a slice that changes a place sees the journeys it broke and fixes them in the same pull request.
+
+### Checks that come with a slice
+
+Everything still open that changes the app is built before the pass, so the plan must grow with each merge without anyone reviewing it again. The rule, for every slice from 2026-12-22 on:
+
+1. **One file per line of work** in `e2e/qa/slices/` (`highlights.toml`, `run-ahead.toml`), so slices that run side by side do not edit the same file. A line (`[[line]]`) is named after its issue (`Q705`), its checks after the line (`Q705.01`): no two slices can take the same number.
+2. The slice's pull request sets `built = true`, writes its checks as a user would read them (what to do, what is right), and gives each a **route**, the **ticket** whose journeys cover it, and the **evidence** a reviewer needs. It covers at least: the path that works, one refusal, one interruption when it starts a job, and its look in the three styles.
+3. **A new kind of paid call** is named in `calls` and gets a capture row (`[[capture]]`) with its account and price range; its written fixtures seed the cassettes.
+4. **What only a person can check** gets an item in `e2e/qa/manual.toml`, with the reason; #226 is printed again from it (`cargo run -p bardo-e2e -- manual`).
+5. Checks the slice makes false are corrected where they are: in a slices' file, or as a line under `moved`, or in the audit's row (`obsolete`, with what covers it).
+
+`qa_plan`, a test of `crates/e2e`, fails when an id repeats, a line has no check, a new call has no capture row, or a check left to a person is on no list. #531 moves these files into the catalog.
+
+What is open today and what each will bring:
+
+| Line of work | Issues | What it adds to the pass |
+| --- | --- | --- |
+| Highlights | #705 to #718 | `highlights.toml`, written ahead of the slices |
+| Clips: cancel, reuse, extend | #291, #297, #494 | Journeys on Clips with the money checks of G03; one real extension in the capture run (up to US$ 2) |
+| Composed scenes | #504, #474 | Journeys on Scenes and Edit; one judged plan with proposals on per text provider |
+| Product cutout | #300 | Journeys on Products; M07 stays the person's judgment on their own photos |
+| Models per video | #607 | One journey per kind of model, chosen for a video and for its channel; no new call |
+| Pacing and variety | #475, #476 | Journeys in the editor; the golden video judges both |
+| Depth motion | #480 | A journey on the processor; its speed on the graphics card joins the hardware kit (M03) |
+| Footage map and excerpts | #477 to #479 | Journeys in the editor on the readings of Highlights; no new call |
+| Posed characters | #481, #482 | Journeys on Scenes; pictures judged for the same face (up to US$ 1) |
+| Run ahead | #506 to #512 | A whole video run ahead on recordings, stopped at each gate, over its budget, and closed half-way; the golden video is then made by a run ahead |
+| Spikes | #483, #484 | Nothing, unless they add issues |
+
+### Highlights
+
+Fourteen slices take a long video to a scheduled batch of short ones (`docs/spec/highlights.md`). They are written into the plan before they are built: 77 checks in `e2e/qa/slices/highlights.toml`, each line `built = false` until its slice merges.
+
+- **The made source.** Journeys use a video built by the bundled ffmpeg, 12 minutes long, with two voices taking turns, a clap at every second in one stretch (picture and sound are compared to the frame), and its reading as a written cassette. A second one is over 2 hours and mostly silence, for parts and lost answers.
+- **The golden highlights.** Beside the golden video the capture run makes three highlights from a real interview, up to *rendered with posts written*: two people on camera, 10 to 15 minutes, in the public domain (a work of a US government agency), named with its address, license and fingerprint in `e2e/qa/golden-highlights.toml`. Reviewers judge moment, start, end, framing, captions, sound, credit and text (Q711.09), and a person watches them once more (M18), because one poor choice repeats in a whole batch.
+- **What a user pays for twice is never skipped**: closing in the middle of a reading, a batch and a schedule (Q706.04, Q711.03, Q712.05).
+- **What it promises not to do is checked too**: no video, page or thumbnail fetched (Q705.05), no question about who owns the source (Q705.03), no control that disguises (Q714.03).
+- **With a person**: a batch of their own (M21), its posts leaving over several days on real networks (M31).
 
 ### The driver
 
@@ -95,7 +160,7 @@ A user's way in is the screen, so the pass drives the installed window from outs
 | **FlaUI (UIA3) from a small .NET 8 runner** | Thin, typed wrapper over UI Automation; the e2e scripts already drive the installer's wizard through UI Automation from PowerShell | **Chosen**, if the spike confirms the tree |
 | In-process driver (the showcase handshake) | Exact and fast, but skips hit-testing and real input | For setting state and waiting, not for acting |
 
-The runner's screen is 1024 × 768 at 100%. The showcase walk already works at 1000 × 700 and 640 × 600; checks that ask for 1260 or 1700 px need a larger desktop, which the spike tries to set (a display resolution change on the runner); if it cannot, those checks are taken at the sizes the runner has and their wording says so, or they join the manual list.
+The runner's screen is 1024 × 768 at 100%. The showcase walk already works at 1000 × 700 and 640 × 600; checks that ask for 1260 or 1700 px need a larger desktop, which the spike tries to set (a display resolution change on the runner); if it cannot, those checks are taken at the sizes the runner has and their wording says so, or they join the manual list. The spike also tries to change the scale of a display without signing out (`DisplayConfigSetDeviceInfo`): if it holds, the scaling checks of M05 become journeys and the person keeps one look at sharpness.
 
 The **runner** (`crates/e2e/qa-runner`, a .NET 8 console app, built and run only by the QA workflow) reads a journey, finds elements in the UI Automation tree by name, role and automation id (GPUI's element id), and acts with real mouse and keyboard input (`SendInput`). Where a control is not in the tree, the QA build reports element bounds the way the showcase build reports a settled shot, and the runner clicks those coordinates: still real input, still the real hit-test. Reaching a place goes through `bardo:go/...` links, as Ask Bardo and the guide do; state the journey needs before it starts comes from `bardo-e2e` seeds, as the look and media jobs do today.
 
@@ -129,7 +194,7 @@ A **journey** is a TOML file of steps: go to a place, act (click, type, press, d
 
 - Agents write the journeys from the catalog. Each journey ticket first reads the checks it covers against `main` (the audit's *valid* means only that nothing known contradicts it), rewrites what changed, and confirms each check's route.
 - A journey asserts what a machine can read (a file exists, a state field, a control's name and enabled state) and records evidence for what a person would look at. Assertions give the **harness verdict**; reviewers never see it.
-- The four themes and two languages of the old instructions stay: each journey runs in one light, one dark, one terminal and one high contrast theme, in en-US, and its look checks again in pt-BR, as data on the journey, not copies.
+- Each journey runs in one light, one dark, one terminal and one high contrast theme, in en-US, and its look checks again in pt-BR, as data on the journey, not copies. The three interface styles (Bancada, Palco, Caderno) are turned over those four runs, each style at least once, and the pairs move on at each pass; the look checks also run at an interface size of 90% and 125% and at 640 × 600.
 - A job runs one session's journeys and is split into shards that each stay under an hour; the spike measures a step's time to size them. GitHub's 6-hour job limit is never approached, and shards run side by side.
 - Windows display scaling (125%, 150%, 200%) cannot be changed on the runner without signing out. Bardo's own interface size (#408) can, and covers most of what those checks looked for; the rest stays in the manual list.
 
@@ -173,9 +238,21 @@ Estimated cost of one capture run, from `crates/app/data/rates.toml` (each provi
 | BytePlus ModelArk | One 4-second take | About US$ 4, but needs a US$ 30 credit top-up; **left out** unless credit is already there (its fixtures stay written) |
 | Live-judgment extras | The calls the *live-judgment* checks make on top: a full 10-minute plan and narration, 5 minutes of music, a few more clips to judge cast and look variety | US$ 5–10 |
 | The golden video | A 45-second Short end to end, plus its pt-BR narration | US$ 5–8 |
-| **One capture run** | | **About US$ 20–33** |
+| **The calls the audit counted** | | **About US$ 20–33** |
 
-Providers added since the audit add to this estimate: see *Providers added after the audit* below.
+What came later adds to it:
+
+| Added since | Where it is listed | Estimate |
+| --- | --- | ---: |
+| OpenAI and Google as providers | *Providers added after the audit*, below | US$ 4–7 |
+| References, drafts and finals, shot fixes, motion guides, OpenAI's video analysis | `since-the-audit.toml` | US$ 5.30–9.30 |
+| Highlights, with the golden highlights | `highlights.toml` | US$ 3.50–6.70 |
+| Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |
+| **One capture run, everything in** | | **About US$ 36–64** |
+
+Clips and takes, not text, make most of it. Every amount is the rate table's of 2026-12-22, which G08.01 reads again before the run. The optional comparison of research with and without index leads (S7.394, US$ 8–15) is a row of its own, off unless it is approved by name.
+
+The run also writes down, per account, what its usage page should show for the day (G08.03), with the cases that are easy to be billed wrongly for (a cancelled request, one in flight when Bardo closed, a refused clip), so that a person compares one table with a few pages instead of repeating each case (M14).
 
 A recapture runs only when a provider changes or a cassette is missing. A **release smoke** (one call per provider a release touched, about US$ 2–4) is possible later; it is not part of this plan.
 
@@ -219,7 +296,7 @@ Every check whose harness run finished goes to **two reviewers** who work apart:
 - It answers **pass**, **fail** or **can't tell**, with one line saying what in the picture decides it (*"the help button's menu lists four items; the check asks for five"*).
 - Two passes close the check. A fail from either opens a third review; two fails file a bug with the pack. *Can't tell* sends the check back to its journey: the evidence was not enough.
 - A reviewer's verdict that differs from the harness verdict is recorded. Many such checks mean a weak journey or a weak reviewer; both are looked at.
-- Reviewers are Claude sessions run by the pass coordinator, reading the packs through the GitHub API. They need no API key and add no API spend. Their brief and the coordinator's are in the repository (`docs/qa/reviewer.md`, `docs/qa/coordinator.md`), so a pass can be run again from the repository alone.
+- Reviewers are Claude sessions run by the pass coordinator, reading the packs through the GitHub API. They need no API key and add no API spend. They run on Claude Opus 5.6: Anthropic reports it ahead of Fable 5.2 on reading technical drawings (BenchCAD 2.1, 91.4% against 83.5%) and stronger at front-end work than the Opus before it, at half Fable's price. No published figure compares the two on judging an interface, so the calibration below decides: if it misses the bar, Fable 5.2 takes the same planted set. Their brief and the coordinator's are in the repository (`docs/qa/reviewer.md`, `docs/qa/coordinator.md`), so a pass can be run again from the repository alone.
 
 **Calibration first.** Before the pass counts, a `qa-plant` build plants known defects (a label cut in pt-BR, a button that draws in the wrong rank, a missing menu item, a wrong total, a theme colour off, a tour ring off its control, a dock that covers the title bar): about 30 of them. Reviewers must catch at least 90% of them with no more than 5% false failures on an unplanted run before their verdicts close checks. The planted set stays as a test of the reviewers for later passes.
 
@@ -229,12 +306,21 @@ One coordinator session runs a pass: it starts the QA workflow (a workflow dispa
 
 ### What stays with a person
 
-Two short lists, both on the tracking issue, replace the fourteen sessions:
+One guided list replaces the fourteen sessions: `e2e/qa/manual.toml`, printed on **#226**. It holds 35 items in six sittings, about eight hours in all, each with its steps, what is right, and why it is a person's:
 
-- **Hardware and Windows**, from the 86 *person-hardware* checks: a graphics card (preview, encoders, the vision models, LivePortrait), Windows display scaling and two monitors, sound, sleep and sign-out, the taskbar, SmartScreen. Grouped, about 25 checks.
-- **Live networks and consoles**, from the 151 *real-account* and 28 *console* checks: the app's side of every connection, upload, schedule and metric runs as journeys on recorded network answers; what only the network or a provider's console can show (sign in on its page, a post going live, numbers arriving days later, an X post with a link, a provider's usage page) is about 20 checks, one short session per network.
+| Sitting | Items | Why a person |
+| --- | ---: | --- |
+| A. This computer | 7 | A graphics card, Windows display scaling, a second monitor, SmartScreen on a downloaded file |
+| B. Keys, plans and bills | 8 | Consoles, plans and invoices behind the owner's sign-in |
+| C. Watch and listen | 3 | Second looks at what the capture run made |
+| D. A video of your own | 5 | A person's own face, photos, voice and taste |
+| E. The networks, day one | 8 | Real accounts, real posts, a computer that sleeps |
+| F. The networks, three days later | 4 | Numbers and time |
 
-Both lists name, item by item, the old check ids they cover (the candidates are listed in the audit), so nothing is dropped by grouping.
+- **Only what the pass cannot do**: 29 items. The audits left 324 checks to a person; 114 of those turned out to be the pass's after all (an ABNT2 keyboard can be loaded, the runner has no sound device, a replay counts requests and sees which key each carries, an analysis runs on the processor) and are listed under `moved` with the reason. The rest are named by the item that covers them.
+- **Double checks**: 6 items the pass covers too, marked as such, where a second human look is worth its time: the golden video, the golden highlights, narration and music by ear, one real video end to end, one batch of highlights, and one paid clip closed half-way.
+- **The hardware kit** (ticket 16) turns about twenty measurements into one double-click: a workflow builds a zip with the probes, their models and test videos, and one script that runs them on the graphics card and leaves a `report.zip`. It runs by the person's hand; nothing drives their computer, and it sends nothing.
+- Nothing leaves the list unseen: `qa_plan` fails when a check the audits, the providers' file or a slice leaves to a person is on no item and under no `moved`.
 
 ### An optional exploratory agent
 
@@ -257,25 +343,33 @@ The audit counted the providers Bardo called on 2026-12-12. Work that adds a pro
   | **Added to one capture run** | | **About US$ 4–7** |
 
 - **Live judgment.** Bardo's templates were tuned on Claude. For each other text provider the reviewers judge, from the capture run's evidence, the tasks a video is built on: the script against its template and brief, the scene plan against its narration, the dossier check against its entries. A provider that fails one gets a bug issue naming the template.
-- **What stays with a person.** Signing in to a plan on its provider's own page and one real plan request each (Claude plan through Claude Code, ChatGPT plan through *Sign in with ChatGPT*, Google AI plan through the Antigravity command line): one short session on the live list.
+- **What stays with a person.** Signing in to a plan on its provider's own page and one real plan request each (Claude plan through Claude Code, ChatGPT plan through *Sign in with ChatGPT*, Google AI plan through the Antigravity command line): one short item each on the manual list (M09 to M11).
 - **Secret gate.** The shapes of an OpenAI key and of the ChatGPT plan's ID token (a signed JWT, whose signature Bardo verifies) join the values and shapes it searches for. Bardo knows no shape for the plan's access and refresh tokens (its sign-in treats them as opaque), so the gate finds them by value only; the capture runner never holds one. OpenAI's request, response and call ids, its organization and project ids, and Gemini's file names and upload sessions are replaced by placeholders first.
-- **Index leads (#672, ADR-0063).** Firecrawl's two index lookups and its key check are free calls on a key the capture run does not hold, so their cassettes stay *written* from the fixtures of #671 and #672 (a lookup in each index, the key check, and the refusals for payment, too many requests and an outage) and add nothing to the estimate. The setup journey seeds a Firecrawl key and walks the card, its *Test* and the two switches; the creation journey's dossier research shows the lookup line, nothing in Costs and a run that finishes when an index refuses. The with and without comparison on a real key stays with a person, on the real-key session.
-- **As built (#576).** The check catalog (#531) and the cassette format (#530) were not on `main` when the slices landed, so the coverage above is data in `e2e/qa/providers-after-audit.toml`, guarded by a test in `crates/e2e` (`qa_after_audit`): every choice the code offers past the audit (each text provider and route, research by OpenAI, each picture provider, transcription, music and narration by Google) names its checks (new ones from S7.347 and S12.941, and the real-key, real-plan and Windows checks its slices filed on #233 and #239) and its cassettes; every cassette is a list of requests in playing order, each seeded from a fixture that exists, and is marked *written*; every captured cassette is in exactly one capture row, and the rows add up to the table above; the secret shapes match their samples. #531 and #530 take the checks and cassettes into the catalog and the cassette format and delete them from that file. Video analysis stays on Gemini alone: OpenAI's is not offered (`docs/spec/openai-and-google.md`, *Video analysis by OpenAI*), so it adds nothing here. The ChatGPT plan's journey and manual item run since #590 turned its route on.
+- **Index leads (#672, ADR-0063).** Firecrawl's two index lookups and its key check are free calls on a key the capture run does not hold, so their cassettes stay *written* from the fixtures of #671 and #672 (a lookup in each index, the key check, and the refusals for payment, too many requests and an outage) and add nothing to the estimate. The setup journey seeds a Firecrawl key and walks the card, its *Test* and the two switches; the creation journey's dossier research shows the lookup line, nothing in Costs and a run that finishes when an index refuses. The with and without comparison on a real key is an optional row of the capture run.
+- **As built (#576).** The check catalog (#531) and the cassette format (#530) were not on `main` when the slices landed, so the coverage above is data in `e2e/qa/providers-after-audit.toml`, guarded by a test in `crates/e2e` (`qa_after_audit`): every choice the code offers past the audit (each text provider and route, research by OpenAI, each picture provider, transcription, music and narration by Google) names its checks (new ones from S7.347 and S12.941, and the real-key, real-plan and Windows checks its slices filed on #233 and #239) and its cassettes; every cassette is a list of requests in playing order, each seeded from a fixture that exists, and is marked *written*; every captured cassette is in exactly one capture row, and the rows add up to the table above; the secret shapes match their samples. #531 and #530 take the checks and cassettes into the catalog and the cassette format and delete them from that file. Video analysis by OpenAI, offered since #588, came after that file: its checks are S7.384 to S7.388 and S12.949 to S12.952, its price is in `since-the-audit.toml`. The ChatGPT plan's journey and manual item run since #590 turned its route on.
 
 ## When it runs
+
+The order, from 2026-12-22:
+
+1. **The build queue ends**: Highlights, run ahead, the video styles and the rest.
+2. **The full review of the app (#726)**, on Claude Opus 5.6: how every place looks and handles, and how the work flows from the idea to the published post. Its findings become issues.
+3. **Those issues are built.** Screens and steps may change, some of them a lot.
+4. **The checks are read again** against what was built: each audit row, slices' file and manual item whose screen or step changed is corrected, retired or added to. A slice of the review does it for what it changes, by the rule of *Checks that come with a slice*; one sweep before the journeys takes the rest, #726's list as its start. The capture rows and their estimate are read again too, since the review may change a prompt, a model or a default.
+5. **The journeys, the capture run, calibration and the pass**, then the manual regression (#226).
 
 | Phase | When |
 | --- | --- |
 | Spike (driver and tree), replay transport, catalog, runner | May start now: they touch `crates/e2e`, the network seam and the workflows, not the screens the feature slices change, and they spend nothing |
-| Journeys | After the redesign's last slice (#409), so they are written against the screens that ship; journeys for places no open issue touches may start earlier |
-| Capture run | With the pass, when only test issues are left: it is the first real-key spend, and it should record the providers as the shipped app calls them |
+| Journeys | After step 4, so they are written once, against the screens that ship |
+| Capture run | With the pass, when only test issues are left and the accounts are funded: it is the first real-key spend, and it should record the providers as the shipped app calls them |
 | Calibration and the pass | When only test issues are left in the queue |
 
 ## Not in this plan
 
 - Driving a person's own computer, in any form.
 - Real posts from CI to the networks.
-- Windows display scaling and GPU checks on CI (the runner has neither).
+- GPU checks on CI (the runner has none), and Windows display scaling unless the spike finds a way.
 - Performance numbers beyond what the look job already measures (idle processor).
 - Translating checks: they are written in English, as the issues are.
 
@@ -286,27 +380,30 @@ The audit counted the providers Bardo called on 2026-12-12. Work that adds a pro
 - Reviewers pass calibration (at least 90% of planted defects caught, at most 5% false failures).
 - One full pass ran: every check routed to a journey, the capture run or live judgment has a verdict, and every check left to a person is on the live or hardware list; every failure has a bug issue with its pictures; the verdict table is on the tracking issue and in `docs/qa/`.
 - The golden video was made from its brief, judged, and kept with Bardo's own videos for 90 days.
-- The manual remainder is two lists of about 45 items in all, each naming the old ids it covers.
-- #226 to #240 and #166 are closed, each with a link to the verdict table; #207 is closed as not planned.
+- Every line of `e2e/qa/slices/` is built or dropped, every check in it has a verdict, and the three gaps that need their own tooling (sound in files, moved clocks, folders with accents) ran.
+- The golden highlights were made and judged.
+- The full review (#726) is closed, its issues are built, and the checks were read again after them, before the first journey.
+- What is left to a person is `e2e/qa/manual.toml` and nothing else; #226 shows the same list.
+- When this holds, two kinds of issue are open: this plan's (#527 and its tickets, closing) and the manual regression (#226).
 
 ## Tickets
 
 In order; each is one pull request unless it says otherwise.
 
-1. **Spike: drive the GPUI window through UI Automation on a Windows runner.** FlaUI from .NET 8 against the showcase build: tree coverage on eight busy places, `SendInput` under WARP, a 30-step journey's time (to size shards), screen recording, and whether the runner's desktop can be made larger than 1024 × 768; and the computer-use pilot (Claude and OpenAI on the same three journeys and ten planted defects, about US$ 5–10, needing both keys in the `qa-capture` environment). Report in `docs/spikes/ui-automation.md`.
+1. **Spike: drive the GPUI window through UI Automation on a Windows runner.** FlaUI from .NET 8 against the showcase build: tree coverage on eight busy places, `SendInput` under WARP, a 30-step journey's time (to size shards), screen recording, whether the runner's desktop can be made larger than 1024 × 768, whether a display's scale can be changed without signing out, whether an ABNT2 layout can be loaded and typed on; and the computer-use pilot (Claude and OpenAI on the same three journeys and ten planted defects, about US$ 5–10, needing both keys in the `qa-capture` environment). Report in `docs/spikes/ui-automation.md`.
 2. **Accessible names and roles for every kit control** (only if the spike finds gaps): ids, roles and names where the tree lacks them; a `ui` test that walks the tree of each place and fails on an unnamed interactive node.
 3. **Replay transport and cassettes:** list every outgoing path (the `UreqTransport` call sites, the banks' `Wire`, the updater) and route them through one chooser; `qa-replay` feature, cassette format, matching, unmatched-request failure, seeded from the existing fixtures with *captured* or *written* marked; the release build test.
-4. **Check catalog:** `e2e/qa/checks.toml` from the audit, the 166 rewrites and new ids, the guard test, and the new rule for slices (checks go to the catalog). The session issues get a pointer comment.
+4. **Check catalog:** `e2e/qa/checks.toml` from the audit, the 166 rewrites and new ids, the guard test, and the new rule for slices (checks go to the catalog). It takes in both audits, `providers-after-audit.toml` and `slices/`, with their guards.
 5. **QA runner and workflow:** the .NET runner, the journey format, evidence packs, `qa.yml` on `qa/**` pushes, retention as above, the run's summary.
 6. **Journeys: shell, look, tours, guide and Ask Bardo** (session 12, the biggest).
 7. **Journeys: ideas, research, themes, performance and metrics** (sessions 3 and 11, app side).
-8. **Journeys: creation** (sessions 3 and 7: narrators, world, styles, dossier, script, narration, scenes, clips, music, ads).
-9. **Journeys: editing, render and export** (sessions 4, 8 and 9).
-10. **Journeys: publishing, app side** (sessions 5, 6 and 10 on recorded network answers).
-11. **Journeys: setup, update, backup and close-out** (sessions 1 and 13, joining the installer and app jobs).
+8. **Journeys: creation** (sessions 3 and 7: narrators, world, styles, dossier, script, narration, scenes, clips, music, ads; Highlights from the source to the batch; every provider failing, every job interrupted).
+9. **Journeys: editing, render and export** (sessions 4, 8 and 9; the cut of a highlight; sound measured in files; long videos and a full disk).
+10. **Journeys: publishing, app side** (sessions 5, 6 and 10 on recorded network answers; a batch of highlights; a clock the QA build can move).
+11. **Journeys: setup, update, backup and close-out** (sessions 1 and 13, joining the installer and app jobs; profiles of each release since 0.6.0; the first day; addresses against the privacy policy; an account with accents).
 12. **Journeys: performance capture without a graphics card** (session 14's processor parts).
-13. **Capture run:** `qa-capture.yml`, the golden video and its brief, the environment, placeholders and the secret gate, the cassette pull request, contract-check issues, evidence for the *live-judgment* checks. Built early, run with the pass; needs the keys.
+13. **Capture run:** `qa-capture.yml`, the golden video and its brief, the golden highlights and their source, the rates read again, the table of what each account should have billed, the environment, placeholders and the secret gate, the cassette pull request, contract-check issues, evidence for the *live-judgment* checks. Built early, run with the pass; needs the keys.
 14. **Reviewer protocol and calibration:** the pack format reviewers read, `docs/qa/reviewer.md` and `docs/qa/coordinator.md`, the verdict file, the `qa-plant` build and its planted defects, the calibration run.
 15. **The pass:** run, review, file bugs, write the verdict table, close the regression issues.
-16. **The manual remainder:** the hardware list and the live-network list on the tracking issue.
+16. **The manual regression's kit:** `bardo-hardware-kit.zip` and its workflow (the probes, their models, test videos, one script, one report), and #226 printed again from `manual.toml` just before the pass.
 17. *(Optional, after the pass)* **Exploratory agent** on the runner.

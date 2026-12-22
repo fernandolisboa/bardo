@@ -8,6 +8,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ## Unreleased
 
+### Backup
+
+- **A restauração não espera mais por uma tarefa parada** (#294): depois
+  de o Bardo fechar no meio de uma tarefa, a restauração podia ser
+  recusada por até 30 segundos por causa dela, embora nada mais a
+  executasse. Agora ela começa na hora. O backup automático semanal também
+  não segura mais uma restauração.
+
 ### Projetos
 
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
@@ -15,6 +23,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   disco algumas centenas de vezes no caminho, então os dois terminam antes,
   principalmente num disco lento ou de rede. O pacote continua sendo
   conferido inteiro antes de ser gravado.
+
+### Configurações
+
+- **Os passos da chave da ElevenLabs dizem o que a gravação de você
+  precisa** (#226): o cartão e o guia listavam só as permissões da
+  narração e da música, então uma chave feita por eles era recusada na
+  transcrição e na voz de uma captura. Agora também falam de Speech to
+  Text, Speech to Speech e Audio Isolation.
 
 ## 0.9.0
 

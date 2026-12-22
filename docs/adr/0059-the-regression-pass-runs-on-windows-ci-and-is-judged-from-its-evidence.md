@@ -1,6 +1,6 @@
 # ADR-0059: The regression pass runs on Windows CI and is judged from its evidence
 
-- Status: Accepted (2026-12-16)
+- Status: Accepted (2026-12-16), amended 2026-12-22 (points 2, 9, 10; the cost; when the old issues close)
 - Date: 2026-12-12
 - Spec: `docs/spec/ai-qa.md`
 - Audit: `docs/qa/regression-audit-2026-12.md`
@@ -18,21 +18,22 @@ A person's own computer is not an option for automated tests.
 ## Decision
 
 1. **The pass runs on Windows CI runners only.** Journeys drive the installed app from outside, through UI Automation (GPUI's AccessKit tree) with real mouse and keyboard input, on `windows-latest`. Nothing runs on a person's computer.
-2. **Checks become data.** One catalog in the repository (`e2e/qa/checks.toml`) holds every check with a unique id, its route and its journey. New checks go there in the slice's own pull request, not in issue comments.
+2. **Checks become data.** One catalog in the repository (`e2e/qa/checks.toml`) holds every check with a unique id, its route and its journey. New checks go there in the slice's own pull request, not in issue comments; until the catalog exists they go to `e2e/qa/slices/`, one file per line of work, with ids made from the issue's number.
 3. **Providers are answered from recordings in a QA build.** A `qa-replay` feature, never in a release, replays cassettes through one transport chooser that every outgoing path is first routed through (today about 35 places build their own HTTP transport, and the media banks and the updater use their own); an unmatched request fails the journey and never reaches the network.
 4. **Real calls happen in an approved capture run.** Keys live in a GitHub environment that only a manually started run on `main` can use, after a person approves it. The run records each kind of call once, replaces keys and signed links with placeholders, uploads nothing a secret gate finds a key in, and doubles as a contract check against the written fixtures. Checks about how a provider really behaves are judged from this run's evidence.
 5. **Reviewers judge evidence, not code.** Two reviewers who see only the check, its pictures and video (and a file the user could open, where the check is about one) and the guide page decide pass, fail or can't tell; the harness's readings and verdict are kept from them and compared afterwards. Reviewers must catch planted defects before their verdicts close checks.
 6. **Only failure evidence is kept.** A run's evidence expires after 14 days; failures are kept 90 days, linked from their bug. The verdict table is the lasting record.
 7. **Computer use complements the driver; it does not replace it.** A computer-use agent drives the places the accessibility tree cannot reach and explores after the pass; its provider (Claude or OpenAI) is chosen by a pilot on Bardo's own journeys and planted defects in the spike. Running it on every check would cost about US$ 150–300 per pass, give different paths on each run and could not run on every pull request.
 8. **Every capture run makes the golden video.** One fixed brief (a 45-second Short) is made end to end with real providers, judged like a live-judgment check and kept, with every video Bardo renders or exports in the pass, for 90 days.
-9. **What needs a person or hardware is a short list.** Graphics card, Windows display scaling, monitors, sound, sleep, providers' consoles and what only a live network shows stay manual, in two lists of about 45 items that name the old checks they cover.
+9. **What needs a person is one guided list.** `e2e/qa/manual.toml` holds it, printed on #226: 35 items with steps, what is right and why a person. An item is there because the pass cannot do it (a graphics card, display scaling, consoles, plans, live networks, sleep), or, marked as a **double check**, because a second human look is worth its time where taste or money is at stake. A test fails when a check left to a person is on no item. Measurements on the graphics card are one kit the person starts, not steps to follow.
+10. **The pass grows with the app.** Everything open is built before the pass, then the whole app is reviewed for its look and its flow (#726), what that review files is built, and the checks are read again against it; each slice brings its checks, its recordings, its share of the capture run and, if any, its manual item. Highlights' are written before its slices.
 
 ## Consequences
 
-- The manual pass shrinks from 1,455 checks to about 45 items, and a full pass can run again for each release at no runner or storage cost (public repository).
-- Provider spend for testing becomes one capture run of about US$ 20–33 (with the golden video), instead of US$ 20–30 per manual pass; a recapture is needed only when a provider changes.
+- The manual pass shrinks from 1,455 checks (about 1,900 with what came since) to 35 items, and a full pass can run again for each release at no runner or storage cost (public repository).
+- Provider spend for testing becomes one capture run of about US$ 36–64 (with the golden video, the golden highlights and every provider added since), instead of a manual pass with keys; a recapture is needed only when a provider changes.
 - Journeys depend on the accessibility tree: controls without an id, role or name must get one, which also serves screen reader users. The spike measures how much that is.
 - A QA build exists beside the showcase build; both are kept out of releases by tests.
-- Screens that change after a journey is written break that journey; the journeys are written after the redesign's last slice to keep that small, and once the pass has run the journeys run on every pull request, so a slice that changes a place fixes its journeys in the same pull request.
+- Screens that change after a journey is written break that journey; the journeys are written once, after the full review of the app (#726) and the issues it files are built, and once the pass has run the journeys run on every pull request, so a slice that changes a place fixes its journeys in the same pull request.
 - Recordings age with the providers; a recapture is needed when a provider changes its answers.
-- The regression issues #226 to #240 and #166 close once the pass has run, with the verdict table as their record.
+- The session issues #227 to #240 and #166 close as soon as their checks are data in the repository (2026-12-22); they keep the full text. #226 becomes the manual list and closes when a person has gone through it. At the end two kinds of issue are open: the pass's and #226.

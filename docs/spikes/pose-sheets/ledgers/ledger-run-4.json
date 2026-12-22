@@ -1,0 +1,115 @@
+{
+  "run": 4,
+  "stages": [
+    "smoke:nb3",
+    "smoke:nb2",
+    "smoke:pro"
+  ],
+  "budget_usd": 0.45,
+  "spent_before_usd": 0.21,
+  "spent_usd": 0.246186,
+  "requests": [
+    {
+      "stage": "smoke:nb3",
+      "model": "gemini-nano-banana-3",
+      "character": "teacher",
+      "file": "smoke.png",
+      "size": "1K",
+      "references": 0,
+      "prompt": "2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nStanding relaxed with both arms at the sides, a calm friendly look, mouth closed.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. ",
+      "seconds": 10.577944655,
+      "cost_usd": 0.0391125,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 1971,
+        "total_input_tokens": 145,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 145
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1120,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 706,
+        "initial_input_tokens": 145
+      },
+      "error": null
+    },
+    {
+      "stage": "smoke:nb2",
+      "model": "gemini-3.1-flash-image",
+      "character": "teacher",
+      "file": "smoke.png",
+      "size": "1K",
+      "references": 0,
+      "prompt": "2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nStanding relaxed with both arms at the sides, a calm friendly look, mouth closed.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 6.450081707,
+      "cost_usd": 0.0679755,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 1511,
+        "total_input_tokens": 159,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 159
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1352,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 159
+      },
+      "error": null
+    },
+    {
+      "stage": "smoke:pro",
+      "model": "gemini-3-pro-image",
+      "character": "teacher",
+      "file": "smoke.png",
+      "size": "1K",
+      "references": 0,
+      "prompt": "2D cartoon: bold clean outlines, flat bright colors, simple shapes, exaggerated expressions, minimal shading.\nA history teacher in his fifties: short gray beard, round glasses, bald on top with gray hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, brown trousers.\nStanding relaxed with both arms at the sides, a calm friendly look, mouth closed.\nOne character alone, shown from the knees up, centered, facing the viewer, the head near the top of the picture with a little room above it. Nothing else in the picture: no props beyond what the character holds, no ground, no shadow on the ground, no text, no border. The background is one plain, even, light gray with nothing in it.",
+      "seconds": 29.694114252,
+      "cost_usd": 0.139098,
+      "cost_basis": "usage",
+      "usage": {
+        "total_tokens": 1644,
+        "total_input_tokens": 159,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 159
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1286,
+        "output_tokens_by_modality": [
+          {
+            "modality": "image",
+            "tokens": 1120
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 199,
+        "initial_input_tokens": 159
+      },
+      "error": null
+    }
+  ]
+}

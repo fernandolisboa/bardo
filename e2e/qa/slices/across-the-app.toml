@@ -1,0 +1,324 @@
+# Checks no slice files, because they belong to no single screen: what the
+# review of 2026-12-22 found the plan did not cover. Format and rule:
+# docs/spec/ai-qa.md, *Checks that come with a slice*. Guarded by `qa_plan`
+# in crates/e2e.
+
+[[line]]
+id = "G01"
+title = "Every interface style and size"
+built = true
+why = "The plan named themes and languages only; the interface styles (#404 to #406) and the interface size (#408) came with it unwritten."
+
+[[line]]
+id = "G02"
+title = "A provider that fails"
+built = true
+why = "Recorded answers were mostly good ones. Each provider refuses in its own words."
+
+[[line]]
+id = "G03"
+title = "Interrupted at any moment"
+built = true
+why = "Single checks close Bardo during a clip or a script; no list says every kind of job was tried."
+
+[[line]]
+id = "G04"
+title = "An update with real data in it"
+built = true
+why = "The upgrade job opens an empty profile of the latest release."
+
+[[line]]
+id = "G05"
+title = "The first day, with nothing set up"
+built = true
+why = "Journeys start from seeds that already hold keys and projects."
+
+[[line]]
+id = "G06"
+title = "A lot of data, and a full disk"
+built = true
+why = "Seeds are small; a year of use is not."
+
+[[line]]
+id = "G07"
+title = "What leaves the computer"
+built = true
+why = "The privacy policy is a promise nothing compares with the requests made."
+
+[[line]]
+id = "G08"
+title = "Prices"
+built = true
+why = "Estimates are only as right as the rate table on the day of the pass."
+
+[[line]]
+id = "G09"
+title = "Words: Portuguese, English and the guide"
+built = true
+why = "Checks read one label at a time; nobody reads the app's text as a whole."
+
+[[line]]
+id = "G10"
+title = "Sound"
+built = true
+why = "The plan left sound to a person. The runner cannot hear, but a file can be measured."
+
+[[line]]
+id = "G11"
+title = "Keyboard alone"
+built = true
+why = "Single checks press Tab in one panel; no path was ever done without the mouse."
+
+[[line]]
+id = "G12"
+title = "Clocks, time zones and names of folders"
+built = true
+why = "The runner is in UTC, on an account named with plain letters."
+
+[[check]]
+id = "G01.01"
+text = "Each place of the catalog, in Bancada, Palco and Caderno: its main action is on screen, reachable and works; nothing is cut, overlaps or is drawn twice."
+place = "Every place"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "G01.02"
+text = "Every journey runs once in each interface style across a pass (one style per theme group, turned at each pass), and its look checks at an interface size of 90% and of 125%."
+place = "Every place"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "G01.03"
+text = "Switching style, theme, size and language in the middle of a form, a running job and an open editor loses nothing typed and stops nothing."
+place = "Appearance"
+route = "journey"
+ticket = 533
+evidence = ["video", "state"]
+
+[[check]]
+id = "G02.01"
+text = "For each provider: key refused, credit used up, too many requests, overloaded, no answer in time, and an answer cut half-way. The job's message names the provider and says what to do in the interface's language, nothing is charged twice, and trying again works."
+place = "Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "G02.02"
+text = "For each network: token expired, permission taken away, limit reached, file refused and an outage during an upload. The post's card says which and what to do; the other posts go on."
+place = "Publish"
+route = "journey"
+ticket = 537
+evidence = ["screen", "state"]
+
+[[check]]
+id = "G02.03"
+text = "An answer in a shape Bardo does not know (a field gone, a text where a number was) fails that job with a plain message, never the app, and the diagnostics name the field."
+place = "Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file"]
+
+[[check]]
+id = "G03.01"
+text = "For every kind of job in the queue: Bardo is closed while it waits, while its request is out and while its file is saved. After reopening it ends once, with one request sent and one line in Costs."
+place = "Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "G03.02"
+text = "The same with the process ended by force, and with the network down from half-way until after the reopening."
+place = "Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "G03.03"
+text = "A render and an export ended by force leave no half file where the user would take it for a whole one."
+place = "Render"
+route = "journey"
+ticket = 536
+evidence = ["screen", "file"]
+
+[[check]]
+id = "G04.01"
+text = "A profile filled by each published release from 0.6.0 on (projects, a video at each stage, styles, products, a plan signed in, a scheduled post) opens on this version with everything in place: the lists, a video at every stage, the cut and its render, Costs and the choices of Settings."
+place = "Overview"
+route = "journey"
+ticket = 538
+evidence = ["screen", "state"]
+
+[[check]]
+id = "G04.02"
+text = "A backup, a settings file and a project package made by each of those releases open on this version."
+place = "Settings › Backup"
+route = "journey"
+ticket = 538
+evidence = ["screen", "state"]
+
+[[check]]
+id = "G05.01"
+text = "A clean install with no key: every place opens, says what it needs and leads to it; no button starts something that cannot work."
+place = "Every place"
+route = "journey"
+ticket = 538
+evidence = ["screen"]
+
+[[check]]
+id = "G05.02"
+text = "From the welcome screen to a first script following only what the screen says: a reviewer reads the pictures in order and names each step where a newcomer would stop."
+place = "Welcome"
+route = "journey"
+ticket = 538
+evidence = ["screen", "video"]
+
+[[check]]
+id = "G05.03"
+text = "With no connection from the start: Bardo opens as fast, everything local works (edit, render, export, guide), and each thing that needs the network says so."
+place = "Every place"
+route = "journey"
+ticket = 538
+evidence = ["screen", "state"]
+
+[[check]]
+id = "G06.01"
+text = "Ten channels, 300 videos, 2,000 cost lines and 5,000 pictures: Overview, Videos, Costs, World and Search or go to open within a second, scroll without gaps and stay whole."
+place = "Videos"
+route = "journey"
+ticket = 533
+evidence = ["video", "state"]
+
+[[check]]
+id = "G06.02"
+text = "A 40-minute video of 180 scenes: Scenes, Clips and the editor scroll, search, select and undo without a stall, and it renders."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["video", "state", "file"]
+
+[[check]]
+id = "G06.03"
+text = "On a disk that fills up during a picture, a render, an export and a backup: each stops with a message about the space, nothing already made is lost, and it goes on once there is room."
+place = "Jobs"
+route = "journey"
+ticket = 536
+evidence = ["screen", "state"]
+
+[[check]]
+id = "G07.01"
+text = "Every address the whole pass asked for, listed from the replay: each is named in the privacy policy for that purpose, and none was asked before the user did something that needs it."
+place = "Settings › About"
+route = "journey"
+ticket = 538
+evidence = ["file"]
+
+[[check]]
+id = "G07.02"
+text = "Bodies of those requests hold no file path, Windows user name, other project's text, key of another provider or location data of a picture."
+place = "Settings › About"
+route = "journey"
+ticket = 538
+evidence = ["file"]
+
+[[check]]
+id = "G08.01"
+text = "Before the capture run, each rate of `crates/app/data/rates.toml` is read again on its provider's own page; each that changed is fixed first."
+place = "Costs"
+route = "capture"
+ticket = 540
+evidence = ["file"]
+
+[[check]]
+id = "G08.02"
+text = "For each paid call of the capture run the estimate shown before it, the amount in Costs and what the answer says was used are within 15% of each other."
+place = "Costs"
+route = "live-judgment"
+ticket = 540
+evidence = ["screen", "file"]
+
+[[check]]
+id = "G08.03"
+text = "The capture run lists, per provider, what its usage page should show for the day, for the person who compares the bills (manual item M14)."
+place = "Costs"
+route = "capture"
+ticket = 540
+evidence = ["file"]
+
+[[check]]
+id = "G09.01"
+text = "The whole pt-BR text of the app, read by a reviewer as a Brazilian user: no sentence left in English, no word-for-word translation, one name per thing."
+place = "Every place"
+route = "journey"
+ticket = 533
+evidence = ["file", "screen"]
+
+[[check]]
+id = "G09.02"
+text = "Each guide page against the place it explains, in both languages: every control it names exists under that name, every *show me* lights it, every picture shows today's screen."
+place = "Guide"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "G09.03"
+text = "ElevenLabs' steps name every permission Bardo uses: narration, transcription, voices, alignment, music, changing and cleaning a voice, dubbing."
+place = "Settings › API keys"
+route = "journey"
+ticket = 538
+evidence = ["screen"]
+
+[[check]]
+id = "G10.01"
+text = "Every narration, music track, take and render of the pass, measured: loudness as the network asks, no clipping, no silence over a second that the script does not have, no click where parts meet."
+place = "Render"
+route = "journey"
+ticket = 536
+evidence = ["file"]
+
+[[check]]
+id = "G10.02"
+text = "Every real narration of the capture run, transcribed by a provider that did not make it: the words are the script's, and each caption is within 0.2 s of its word."
+place = "Narration"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+[[check]]
+id = "G11.01"
+text = "Without the mouse: make a channel, a video and its script, approve the scenes, trim a clip in the editor, render and export. The focus is always visible and never trapped."
+place = "Every place"
+route = "journey"
+ticket = 533
+evidence = ["video", "state"]
+
+[[check]]
+id = "G11.02"
+text = "Every control a journey touches has a name and a role in the accessibility tree that say what a screen reader's user needs."
+place = "Every place"
+route = "journey"
+ticket = 529
+evidence = ["state"]
+
+[[check]]
+id = "G12.01"
+text = "In São Paulo's and in New York's time, on both sides of a clock change: scheduled posts, *this month* in Costs, a plan's reset and the dates of lists are right."
+place = "Publish"
+route = "journey"
+ticket = 537
+evidence = ["screen", "state"]
+
+[[check]]
+id = "G12.02"
+text = "On a Windows account named *José Ação*, with projects in a folder with spaces, accents and a path near the limit: install, make, import, render, export, back up and update."
+place = "Setup"
+route = "journey"
+ticket = 538
+evidence = ["screen", "file"]

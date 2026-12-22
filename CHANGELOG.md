@@ -9,6 +9,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ## Unreleased
 
+### Backup
+
+- **A restore no longer waits for a job nobody runs** (#294): after Bardo
+  closed in the middle of a job, a restore could be refused for up to 30
+  seconds because of that job, though nothing was running it any more. It
+  now starts at once. The weekly automatic backup no longer holds a
+  restore back either.
+
 ### Projects
 
 - **Faster project export and import** (#702): writing a project's
@@ -16,6 +24,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   times along the way, so both finish sooner, most of all on a slow or
   network drive. The package is still checked whole before it is
   written.
+
+### Settings
+
+- **ElevenLabs' key steps name what recording yourself needs** (#226):
+  the card and the guide listed only the permissions of narration and
+  music, so a key made by following them was refused at a capture's
+  transcription and voice. They now name Speech to Text, Speech to
+  Speech and Audio Isolation too.
 
 ## 0.9.0
 

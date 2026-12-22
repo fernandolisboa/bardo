@@ -1,0 +1,43 @@
+name: Pose spike
+
+# Issue #481: builds and tests pose-probe when the spike changes. Costs
+# nothing. While the spike ran, a second job drew the plan's characters with
+# Google's paid image models when a push changed
+# `spikes/pose-probe/paid-run.toml`; it was removed when the spike ended, so
+# nothing here can spend (docs/spikes/pose-sheets.md, *What was spent*).
+
+on:
+  pull_request:
+    paths:
+      - spikes/pose-probe/**
+      - .github/workflows/pose-spike.yml
+
+concurrency:
+  group: pose-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: spikes/pose-probe
+      - name: Build and test pose-probe
+        working-directory: spikes/pose-probe
+        run: |
+          cargo fmt --check
+          cargo clippy --release --all-targets --locked -- -D warnings
+          cargo test --release --locked

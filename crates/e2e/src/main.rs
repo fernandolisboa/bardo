@@ -25,10 +25,13 @@ use bardo_domain::{
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
+mod manual;
 mod media;
 mod motion_guide;
 #[cfg(test)]
 mod qa_after_audit;
+#[cfg(test)]
+mod qa_plan;
 mod seed;
 mod sheets;
 mod shots;
@@ -40,7 +43,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
-                     | motion-guide-cpp>";
+                     | motion-guide-cpp | manual>";
 
 /// How long a job may take before the command gives up on it.
 const JOB_PATIENCE: Duration = Duration::from_secs(300);
@@ -68,6 +71,11 @@ fn main() -> anyhow::Result<()> {
     if let ("sheets", [folder, out]) = (command.as_str(), &args[1..]) {
         let out = sheets::sheets(Path::new(folder), Path::new(out))?;
         println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
+    // Prints the manual regression from the repository: no Bardo opens.
+    if let ("manual", []) = (command.as_str(), &args[1..]) {
+        print!("{}", manual::Manual::read(Path::new("."))?.markdown());
         return Ok(());
     }
     // Runs the installed C++ motion-guide engine only: no Bardo opens.
@@ -446,7 +454,13 @@ fn restore(bardo: &Bardo, zip: &str) -> anyhow::Result<Value> {
         .map_err(|error| anyhow!("reviewing the backup: {error:?}"))?;
     let job = match bardo.start_restore(&review) {
         Ok(job) => job,
-        Err(error) => return Ok(json!({ "started": false, "refused": format!("{error:?}") })),
+        Err(error) => {
+            return Ok(json!({
+                "started": false,
+                "refused": format!("{error:?}"),
+                "active_jobs": active_jobs(bardo),
+            }));
+        }
     };
     let finished = wait_for(bardo, job)?;
     Ok(json!({
@@ -454,6 +468,24 @@ fn restore(bardo: &Bardo, zip: &str) -> anyhow::Result<Value> {
         "job": finished,
         "restart_needed": bardo.backup_view().restart_needed,
     }))
+}
+
+/// The jobs queued or running, for a check that failed because of one.
+fn active_jobs(bardo: &Bardo) -> Vec<Value> {
+    bardo
+        .jobs()
+        .iter()
+        .filter(|job| job.state().is_active())
+        .map(|job| {
+            json!({
+                "kind": job.kind().code(),
+                "state": job.state().code(),
+                "attempts": job.attempts(),
+                "failure": job.failure().map(|failure| format!("{failure:?}")),
+                "held_elsewhere": bardo.job_runs_elsewhere(job.id()),
+            })
+        })
+        .collect()
 }
 
 /// Waits for `job` to end; how it ended.
