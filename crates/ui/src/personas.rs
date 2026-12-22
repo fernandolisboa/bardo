@@ -13,7 +13,7 @@ use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
     GenerationPresets, Persona, PersonaDetails, PersonaDraft, PersonaFieldError, PersonaId,
-    Provider, Voice, VoiceCategory, VoiceFlag, VoiceRef,
+    Provider, ThemeFamily, Voice, VoiceCategory, VoiceFlag, VoiceRef,
 };
 use std::rc::Rc;
 use std::time::Duration;
@@ -36,6 +36,7 @@ use gpui_kit::{
 };
 use std::collections::HashMap;
 
+use crate::appearance::look;
 use crate::kit::{self, Tone};
 use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
 use crate::parts::{
@@ -1400,54 +1401,73 @@ impl PersonasScreen {
             .collect()
     }
 
+    /// Whether the form's voice is read by Eleven v4, which has no style or
+    /// speed setting (#732).
+    fn on_v4(&self, bardo: &Bardo) -> bool {
+        !bardo.ai_choice().narration.takes_style_and_speed()
+            && self
+                .voice
+                .as_ref()
+                .is_some_and(|voice| voice.provider() == Provider::ElevenLabs)
+    }
+
     /// The presets as fields, a slider each with its value beside it and
     /// what it does under it, then the sample that reads with them.
     fn preset_fields(&self, cx: &mut Context<Self>) -> Vec<FormField> {
         let sample = self.render_sample(cx);
         let bardo = self.bardo.read(cx);
-        // Eleven v4 has no style or speed setting (#732): said under both.
-        let on_v4 = !bardo.ai_choice().narration.takes_style_and_speed()
-            && self
-                .voice
-                .as_ref()
-                .is_some_and(|voice| voice.provider() == Provider::ElevenLabs);
-        let mut fields: Vec<FormField> = self
-            .sliders
-            .iter()
-            .map(|(preset, slider)| {
-                let value = slider.read(cx).value().start().round();
-                FormField::new(
-                    tr(bardo, preset.label()),
-                    h_flex()
-                        .gap_3()
-                        .items_center()
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .child(Slider::new(slider).horizontal()),
-                        )
-                        .child(div().flex_none().text_body().font_semibold().child(
-                            SharedString::from(
-                                bardo.text_with(Text::PresetPercent, &[("n", &value.to_string())]),
+        let on_v4 = self.on_v4(bardo);
+        // A preset without effect is drawn muted; in high contrast at full
+        // strength, so its bar can still be seen.
+        let muted = cx.theme().muted_foreground;
+        let high_contrast = look(cx).theme.family() == ThemeFamily::HighContrast;
+        let muted_bar = muted.opacity(if high_contrast { 1. } else { 0.5 });
+        let mut fields: Vec<FormField> =
+            self.sliders
+                .iter()
+                .map(|(preset, slider)| {
+                    let value = slider.read(cx).value().start().round();
+                    let off = on_v4 && matches!(preset, Preset::Style | Preset::Speed);
+                    FormField::new(
+                        tr(bardo, preset.label()),
+                        h_flex()
+                            .gap_3()
+                            .items_center()
+                            .child(
+                                div().flex_1().min_w_0().child(
+                                    Slider::new(slider)
+                                        .horizontal()
+                                        .disabled(off)
+                                        .when(off, |slider| slider.bg(muted_bar)),
+                                ),
+                            )
+                            .child(
+                                div()
+                                    .flex_none()
+                                    .text_body()
+                                    .font_semibold()
+                                    .when(off, |value| value.text_color(muted))
+                                    .child(SharedString::from(bardo.text_with(
+                                        Text::PresetPercent,
+                                        &[("n", &value.to_string())],
+                                    ))),
                             ),
-                        )),
-                )
-                .error(
-                    self.field_errors
-                        .contains(&preset.error())
-                        .then(|| tr(bardo, Text::PersonaFieldError(preset.error()))),
-                )
-                .hint(FieldHint::always(tr(
-                    bardo,
-                    if on_v4 && matches!(preset, Preset::Style | Preset::Speed) {
-                        Text::PresetNotOnV4
-                    } else {
-                        preset.hint()
-                    },
-                )))
-            })
-            .collect();
+                    )
+                    .error(
+                        self.field_errors
+                            .contains(&preset.error())
+                            .then(|| tr(bardo, Text::PersonaFieldError(preset.error()))),
+                    )
+                    .hint(FieldHint::always(tr(
+                        bardo,
+                        if off {
+                            Text::PresetNotOnV4
+                        } else {
+                            preset.hint()
+                        },
+                    )))
+                })
+                .collect();
         // What a sample costs stays behind its info mark.
         fields.push(
             FormField::new(tr(bardo, Text::VoiceSampleTitle), sample)
@@ -1891,7 +1911,14 @@ impl PersonasScreen {
             FormGroup::new(tr(bardo, Text::PersonaPresets))
                 .note(guide::hint(
                     bardo,
-                    tr(bardo, Text::PersonaPresetsHint),
+                    tr(
+                        bardo,
+                        if self.on_v4(bardo) {
+                            Text::PresetsOnV4
+                        } else {
+                            Text::PersonaPresetsHint
+                        },
+                    ),
                     guide::refs::PERSONAS_PRESETS,
                     true,
                 ))

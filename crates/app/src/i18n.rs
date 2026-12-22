@@ -496,6 +496,7 @@ pub enum Text {
     PresetSimilarityHint,
     /// Under style and speed while Eleven v4 reads (#732).
     PresetNotOnV4,
+    PresetsOnV4,
     PresetStyle,
     PresetStyleHint,
     PresetSpeed,
@@ -6917,6 +6918,7 @@ impl Text {
             Text::PresetSimilarity => "persona.preset.similarity",
             Text::PresetSimilarityHint => "persona.preset.similarity_hint",
             Text::PresetNotOnV4 => "persona.preset.not_on_v4",
+            Text::PresetsOnV4 => "persona.preset.group_on_v4",
             Text::PresetStyle => "persona.preset.style",
             Text::PresetStyleHint => "persona.preset.style_hint",
             Text::PresetSpeed => "persona.preset.speed",
@@ -11816,6 +11818,7 @@ mod tests {
             Text::PresetSimilarity,
             Text::PresetSimilarityHint,
             Text::PresetNotOnV4,
+            Text::PresetsOnV4,
             Text::PresetStyle,
             Text::PresetStyleHint,
             Text::PresetSpeed,

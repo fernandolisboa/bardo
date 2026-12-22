@@ -1749,6 +1749,7 @@ export_failed = "Could not save the package there. Choose another folder."
 dialog_failed = "Could not open the file dialog."
 
 [persona.preset]
+group_on_v4 = "Eleven v4 follows stability and similarity only. Change the model in Settings › API keys."
 stability = "Stability"
 stability_hint = "Higher is steadier and more even; lower is more expressive."
 similarity = "Similarity"
@@ -1757,7 +1758,7 @@ style = "Style exaggeration"
 style_hint = "Amplifies the voice's own style. 0 is off."
 speed = "Speed"
 speed_hint = "100% is the voice's normal pace."
-not_on_v4 = "Eleven v4 doesn't use this one. Multilingual v2 does."
+not_on_v4 = "No effect on Eleven v4."
 percent = "{n}%"
 
 [persona.confirm]
@@ -3331,7 +3332,7 @@ picture_needs_key = "Needs your {provider} key (Settings › API keys)"
 transcription_label = "Transcription"
 transcription_hint = "Who writes down what a capture says, to check it follows the script."
 narration_label = "ElevenLabs narration"
-narration_hint = "The model your ElevenLabs voices read with. Eleven v4 is more expressive, at the same price, and has no style or speed setting."
+narration_hint = "The model your ElevenLabs voices read with. Eleven v4 is more expressive, at the same price, and ignores a narrator's Style exaggeration and Speed."
 video_analysis_label = "Video analysis"
 video_analysis_hint = "Who analyses the video files a style is learned from. YouTube links always go to Google."
 

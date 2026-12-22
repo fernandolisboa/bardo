@@ -1749,6 +1749,7 @@ export_failed = "Não foi possível salvar o pacote aí. Escolha outra pasta."
 dialog_failed = "Não foi possível abrir a janela de arquivos."
 
 [persona.preset]
+group_on_v4 = "O Eleven v4 segue só a estabilidade e a similaridade. Troque o modelo em Configurações › Chaves de API."
 stability = "Estabilidade"
 stability_hint = "Mais alto é mais estável e uniforme; mais baixo é mais expressivo."
 similarity = "Similaridade"
@@ -1757,7 +1758,7 @@ style = "Exagero de estilo"
 style_hint = "Amplifica o estilo próprio da voz. 0 desliga."
 speed = "Velocidade"
 speed_hint = "100% é o ritmo normal da voz."
-not_on_v4 = "O Eleven v4 não usa este ajuste. O Multilingual v2 usa."
+not_on_v4 = "Sem efeito no Eleven v4."
 percent = "{n}%"
 
 [persona.confirm]
@@ -3330,7 +3331,7 @@ picture_needs_key = "Precisa de uma chave da {provider} (Configurações › Cha
 transcription_label = "Transcrição"
 transcription_hint = "Quem escreve o que uma captura diz, para conferir se ela segue o roteiro."
 narration_label = "Narração da ElevenLabs"
-narration_hint = "O modelo com que suas vozes da ElevenLabs leem. O Eleven v4 é mais expressivo, pelo mesmo preço, e não tem ajuste de estilo nem de velocidade."
+narration_hint = "O modelo com que suas vozes da ElevenLabs leem. O Eleven v4 é mais expressivo, pelo mesmo preço, e ignora o Exagero de estilo e a Velocidade do narrador."
 video_analysis_label = "Análise de vídeo"
 video_analysis_hint = "Quem analisa os arquivos de vídeo de onde um estilo é aprendido. Links do YouTube sempre vão para o Google."
 

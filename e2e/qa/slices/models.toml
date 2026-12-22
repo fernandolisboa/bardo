@@ -122,7 +122,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q732.04"
-text = "A narrator with an ElevenLabs voice while Eleven v4 is picked: Style exaggeration and Speed say that this model doesn't use them, and changing only those plays the sample already heard, free. A narrator with a Google voice says nothing of the kind. The setting and the form read whole in the three styles, in both languages."
+text = "A narrator with an ElevenLabs voice while Eleven v4 is picked: Style exaggeration and Speed are muted, can't be dragged, keep their values and say they have no effect, and the note above says where the model is changed. Back on Multilingual v2 they work again with the values they had. A narrator with a Google voice shows nothing of the kind. In high contrast the muted bars are still easy to see. The setting and the form read whole in the three styles, in both languages."
 place = "Settings, Narrators"
 route = "journey"
 ticket = 535
