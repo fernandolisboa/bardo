@@ -265,8 +265,8 @@ pub use clip::{
     ClipDraftTier, ClipDurations, ClipEditRequest, ClipEditing, ClipFinalRequest, ClipFit,
     ClipGenerator, ClipHandle, ClipImage, ClipLength, ClipModel, ClipModelError, ClipModelRef,
     ClipRequest, ClipStatus, ClipStep, ClipSubmission, ClipVideo, CurrentClipModel, DraftFinal,
-    GeneratedClip, LastFrame, RetiredClipModel, StagedImage, StagedVideo, StretchLimit, clip_shape,
-    current_clip_model, no_clip_edit, no_draft_final, no_last_frame,
+    GeneratedClip, LastFrame, RequestCancel, RetiredClipModel, StagedImage, StagedVideo,
+    StretchLimit, clip_shape, current_clip_model, no_clip_edit, no_draft_final, no_last_frame,
 };
 pub use clip_reference::{
     CLIP_PROMPT_CHARS, ClipReference, ClipReferenceJob, ClipReferenceLimits, DrawnReference,

@@ -242,3 +242,18 @@ fn a_moderated_take_is_declined_and_a_finished_one_downloads_without_the_key() {
     assert_eq!(sent[3].url, VIDEO_URL);
     assert_eq!(sent[3].header("authorization"), None, "the CDN gets no key");
 }
+
+#[test]
+fn a_queued_take_is_cancelled_and_a_started_one_kept() {
+    let adapter = takes(&["cancel-accepted", "cancel-started", "status-in-progress"]);
+    let handle = ClipHandle(REQUEST_ID.into());
+    assert!(adapter.cancels_requests());
+    assert_eq!(
+        adapter.cancel(&key(), &handle).unwrap(),
+        bardo_domain::RequestCancel::Cancelled
+    );
+    assert_eq!(
+        adapter.cancel(&key(), &handle).unwrap(),
+        bardo_domain::RequestCancel::Kept
+    );
+}

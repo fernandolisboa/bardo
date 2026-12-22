@@ -785,6 +785,11 @@ impl<T: Transport> GoogleClips<T> {
     }
 }
 
+/// Requests are not cancelled at Google (`cancels_requests` stays false):
+/// `POST /interactions/{id}/cancel` stops a background interaction, but
+/// nothing Google documents says that a video stopped that way is not
+/// billed (its background execution and pricing pages, read on
+/// 2026-12-22), and stopping it would throw away a clip that may be paid.
 impl<T: Transport> ClipGenerator for GoogleClips<T> {
     fn provider(&self) -> Provider {
         Provider::Gemini

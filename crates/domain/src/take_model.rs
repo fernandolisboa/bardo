@@ -509,6 +509,22 @@ pub trait TakeGenerator: Send + Sync {
 
     fn status(&self, key: &ApiKey, handle: &ClipHandle) -> Result<TakeStatus, ProviderFailure>;
 
+    /// Whether `cancel` can stop a request at the provider, as
+    /// `ClipGenerator::cancels_requests` says.
+    fn cancels_requests(&self) -> bool {
+        false
+    }
+
+    /// Asks the provider to cancel a request it has not started, as
+    /// `ClipGenerator::cancel` does (#291).
+    fn cancel(
+        &self,
+        _key: &ApiKey,
+        _handle: &ClipHandle,
+    ) -> Result<crate::RequestCancel, ProviderFailure> {
+        Ok(crate::RequestCancel::Kept)
+    }
+
     /// Downloads a finished take from where `TakeStatus::Done` said.
     fn download(&self, key: &ApiKey, video: &str) -> Result<GeneratedClip, ProviderFailure>;
 
@@ -590,6 +606,18 @@ impl<T: TakeGenerator + ?Sized> TakeGenerator for Arc<T> {
 
     fn status(&self, key: &ApiKey, handle: &ClipHandle) -> Result<TakeStatus, ProviderFailure> {
         (**self).status(key, handle)
+    }
+
+    fn cancels_requests(&self) -> bool {
+        (**self).cancels_requests()
+    }
+
+    fn cancel(
+        &self,
+        key: &ApiKey,
+        handle: &ClipHandle,
+    ) -> Result<crate::RequestCancel, ProviderFailure> {
+        (**self).cancel(key, handle)
     }
 
     fn download(&self, key: &ApiKey, video: &str) -> Result<GeneratedClip, ProviderFailure> {

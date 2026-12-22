@@ -8,6 +8,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ## Unreleased
 
+### Clipes
+
+- **Cancelar uma tarefa de clipes cancela os clipes no provedor**
+  (#291): os clipes que a API da Higgsfield ou o BytePlus ModelArk ainda
+  não começaram são cancelados lá e saem de Custos, porque não são
+  cobrados. Um clipe que já está sendo feito, ou enviado a um provedor
+  que não cancela (Kling, Google, o plano Higgsfield), mantém o custo, e
+  **Tentar de novo** retoma esse clipe sem pagar outra vez. Antes de
+  cancelar, Tarefas diz quantos clipes foram enviados e o que ainda será
+  cobrado. As pontes funcionam do mesmo jeito, e **Parar de esperar**
+  numa tomada também.
+
 ### Projetos
 
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de

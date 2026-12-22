@@ -32,6 +32,17 @@ A running job shows a bar and its percent. Screens show their own jobs too: a st
 
 A text the [text provider](ai-providers.md) is still writing (a script, a scene plan, a title) is given up when its job is cancelled: Bardo stops reading and closes the connection instead of waiting for the end. The provider may charge for what it wrote until then, so [Costs](costs.md#spent) counts an estimate of the whole text, which may be more than a text cancelled early cost. A scene plan whose answer arrives just as you cancel is not applied to the project; it is paid, and **Retry** on that job, or **Plan scenes** on the Scenes stage, makes the plan from it without asking the provider again. A version for another channel or a take prompt whose answer arrives just then is not applied either: **Retry** on that job uses it, and so does asking for the same version or prompt again from its stage. Any other text that arrives just then (a script, chapters, a title) is saved as usual.
 
+<a id="cancel-clips"></a>
+## Clips already sent
+
+When a clip job (or a bridge) has clips at a provider, **Cancel** asks first: it says how many were sent and what of them will still be billed. **Cancel the job** goes ahead, and **Keep it going** changes nothing.
+
+- **Higgsfield's API and BytePlus ModelArk** cancel a clip they have not started. It is not billed, and its cost leaves [Costs](costs.md). **Retry** sends that scene as a new request.
+- **A clip they already started**, and any clip sent to **Kling, Google or the Higgsfield plan**, cannot be cancelled: it is made and billed, and its cost stays. **Retry** picks up that same clip and does not send it again.
+- When the provider does not answer the cancel, Bardo treats the clip as still being made, and **Retry** asks how it went.
+
+Closing Bardo cancels nothing: the clips are picked up the next time it opens.
+
 <a id="retry"></a>
 ## Retrying
 

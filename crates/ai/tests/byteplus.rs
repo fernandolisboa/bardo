@@ -628,3 +628,19 @@ fn the_key_check_asks_modelark_and_the_bucket_for_nothing_that_exists() {
         KeyCheckOutcome::Unreachable
     );
 }
+
+#[test]
+fn only_a_queued_take_is_cancelled() {
+    let handle = ClipHandle("cgt-20261023120000-d7k2p".into());
+    let adapter = takes(&["status-running"]);
+    assert!(adapter.cancels_requests());
+    assert_eq!(
+        adapter.cancel(&key(), &handle).unwrap(),
+        bardo_domain::RequestCancel::Kept
+    );
+    assert_eq!(
+        adapter.transport().sent().len(),
+        1,
+        "it is only asked about"
+    );
+}

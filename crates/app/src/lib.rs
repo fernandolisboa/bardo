@@ -201,7 +201,7 @@ pub use claude_plan::{
     ClaudeRouteError, PlanLimitLine,
 };
 pub use claude_route::ClaudePlanStartCheck;
-pub use clips::{ClipsView, FollowOnView, SceneClipView};
+pub use clips::{ClipsSent, ClipsView, FollowOnView, SceneClipView};
 pub use command_palette::{
     COMMAND_GUIDE_HITS, COMMAND_PROJECTS_AT_REST, COMMAND_VIDEOS_AT_REST, CommandGround,
     CommandGroup, CommandList, CommandRow, CommandSection, CommandTarget, ScreenCommand,
@@ -3536,6 +3536,8 @@ pub(crate) mod testing {
         Submit,
         /// Asking how a request is going.
         Status,
+        /// Asking for a request to be cancelled.
+        Cancel,
     }
 
     /// Holds the next call of one kind open until `resume`.
@@ -3634,6 +3636,16 @@ pub(crate) mod testing {
         pub(crate) video_references: Mutex<Option<bardo_domain::VideoReferenceLimits>>,
         /// The motion guides handed over (#625).
         pub(crate) staged_guides: Mutex<Vec<bardo_domain::ClipVideo>>,
+        /// Cancels the requests it has not started (#291).
+        pub(crate) cancels: std::sync::atomic::AtomicBool,
+        /// Requests whose prompt has one of these words are being made:
+        /// too late to cancel them.
+        pub(crate) started: Mutex<Vec<String>>,
+        /// Asking for a cancel fails this way.
+        pub(crate) cancel_failure: Mutex<Option<ProviderFailure>>,
+        /// The cancels asked for, and the requests they cancelled.
+        pub(crate) cancel_asks: Mutex<Vec<String>>,
+        pub(crate) cancelled: Mutex<Vec<String>>,
     }
 
     impl FakeClips {
@@ -3662,6 +3674,19 @@ pub(crate) mod testing {
             self.drafts_finish
                 .store(finishes, std::sync::atomic::Ordering::SeqCst);
             self.drafts.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+
+        /// Cancels requests from now on, but for those whose prompt has
+        /// one of the words `started`.
+        pub(crate) fn cancel_unless(&self, started: &[&str]) {
+            *self.started.lock().unwrap() = started.iter().map(|word| (*word).to_owned()).collect();
+            self.cancels
+                .store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+
+        /// The cancels asked for so far, in order.
+        pub(crate) fn cancel_asks(&self) -> Vec<String> {
+            self.cancel_asks.lock().unwrap().clone()
         }
 
         /// Edits clips from now on.
@@ -4072,6 +4097,12 @@ pub(crate) mod testing {
             let index: usize = handle.0.trim_start_matches("req-").parse().unwrap();
             let prompt = self.requests.lock().unwrap()[index].request.prompt.clone();
             self.pause.pass(ClipCall::Status);
+            if self.cancelled.lock().unwrap().contains(&handle.0) {
+                return Ok(ClipStatus::Failed(ProviderFailure::new(
+                    bardo_domain::ProviderFailureKind::Unexpected,
+                    "the request was cancelled",
+                )));
+            }
             let held = self.hold.load(std::sync::atomic::Ordering::SeqCst)
                 && !self
                     .not_held
@@ -4109,6 +4140,31 @@ pub(crate) mod testing {
             Ok(ClipStatus::Done {
                 video: format!("https://fake/{}.mp4", handle.0),
             })
+        }
+
+        fn cancels_requests(&self) -> bool {
+            self.cancels.load(std::sync::atomic::Ordering::SeqCst)
+        }
+
+        fn cancel(
+            &self,
+            key: &ApiKey,
+            handle: &ClipHandle,
+        ) -> Result<bardo_domain::RequestCancel, ProviderFailure> {
+            self.keys.lock().unwrap().push(key.expose().to_owned());
+            self.cancel_asks.lock().unwrap().push(handle.0.clone());
+            self.pause.pass(ClipCall::Cancel);
+            if let Some(failure) = self.cancel_failure.lock().unwrap().clone() {
+                return Err(failure);
+            }
+            let index: usize = handle.0.trim_start_matches("req-").parse().unwrap();
+            let prompt = self.requests.lock().unwrap()[index].request.prompt.clone();
+            let started = self.started.lock().unwrap();
+            if started.iter().any(|word| prompt.contains(word.as_str())) {
+                return Ok(bardo_domain::RequestCancel::Kept);
+            }
+            self.cancelled.lock().unwrap().push(handle.0.clone());
+            Ok(bardo_domain::RequestCancel::Cancelled)
         }
 
         fn download(&self, key: &ApiKey, _video: &str) -> Result<GeneratedClip, ProviderFailure> {
@@ -4537,6 +4593,11 @@ pub(crate) mod testing {
         /// Every request fails on Higgsfield's side while set.
         pub(crate) fail: std::sync::atomic::AtomicBool,
         pub(crate) quote: Mutex<Option<Money>>,
+        /// What a cancel is answered with; it cancels none when `None`
+        /// (#291).
+        pub(crate) cancel: Mutex<Option<bardo_domain::RequestCancel>>,
+        /// The cancels asked for.
+        pub(crate) cancel_asks: Mutex<Vec<String>>,
     }
 
     impl FakeTakes {
@@ -4666,6 +4727,23 @@ pub(crate) mod testing {
                 "https://fake/{}.mp4",
                 handle.0
             ))))
+        }
+
+        fn cancels_requests(&self) -> bool {
+            self.cancel.lock().unwrap().is_some()
+        }
+
+        fn cancel(
+            &self,
+            _key: &ApiKey,
+            handle: &ClipHandle,
+        ) -> Result<bardo_domain::RequestCancel, ProviderFailure> {
+            self.cancel_asks.lock().unwrap().push(handle.0.clone());
+            Ok(self
+                .cancel
+                .lock()
+                .unwrap()
+                .unwrap_or(bardo_domain::RequestCancel::Kept))
         }
 
         fn download(&self, _key: &ApiKey, _video: &str) -> Result<GeneratedClip, ProviderFailure> {
