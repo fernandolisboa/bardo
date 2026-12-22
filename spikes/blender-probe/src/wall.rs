@@ -1,5 +1,5 @@
 //! Starting Blender with or without the sandbox: bubblewrap on Linux, an
-//! AppContainer with no capabilities on Windows. Both give what the program
+//! AppContainer on Windows (`wall.py`). Both give what the program
 //! printed.
 
 use std::path::Path;
@@ -21,6 +21,7 @@ pub fn open(exe: &Path, words: &[String]) -> Result<String> {
     Ok(log)
 }
 
+#[cfg(not(windows))]
 const OPEN: [&str; 2] = ["out", "tmp"];
 
 /// Blender's folder, the system's libraries and `room` to read, only the
@@ -89,126 +90,49 @@ pub fn closed(exe: &Path, words: &[String], room: &Path, _apart: bool) -> Result
     Ok(log)
 }
 
-/// An AppContainer of its own for this run, with no capability, holding one
-/// process: born in a job that ends with this program, refused any child, and
-/// when `apart` in a window station of its own, away from the user's screen.
+/// Through `wall.py`, run by the Python that comes with Blender. Blender's log
+/// is kept to its first megabyte; the clock ends `wall.py`, and Blender with it.
 #[cfg(windows)]
 pub fn closed(exe: &Path, words: &[String], room: &Path, apart: bool) -> Result<String> {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    use win_custody::{
-        AppContainerAccess, AppContainerProfile, Job, JobLimits, Launch, WaitOutcome,
-        anonymous_pipe, read_to_end_bounded,
-    };
+    use std::io::Read;
+    use std::process::Stdio;
+    use std::time::{Duration, Instant};
 
-    const LOG_LIMIT: usize = 1024 * 1024;
+    const LOG_LIMIT: u64 = 1024 * 1024;
 
-    // A new container each time: what a script keeps in its container's own
-    // folder or registry must not be there for the next one.
-    let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-    let profile = AppContainerProfile::create_or_open(
-        &format!("Bardo.BlenderProbe.{now}"),
-        "Bardo Blender probe",
-        "One run of a scene",
-    )?;
-    anyhow::ensure!(profile.was_created(), "the container was not new");
     let home = exe.parent().context("Blender's folder")?;
-    let opened = profile.ensure_path_access(home, AppContainerAccess::ReadExecute)?;
-    anyhow::ensure!(!opened, "Blender's folder is not open to every container");
-    profile.grant_path(room, AppContainerAccess::ReadExecute)?;
-    for folder in OPEN {
-        profile.grant_path(room.join(folder), AppContainerAccess::ReadWrite)?;
-    }
-    let job = Job::create(
-        &JobLimits::new()
-            .kill_on_close(true)
-            .die_on_unhandled_exception(true)
-            .active_processes(1)
-            .job_memory(12 * 1024 * 1024 * 1024),
-    )?;
-    let (output, child_output) = anonymous_pipe()?;
-    let station = if apart {
-        Some(Station::new(home, &profile.sid_string()?)?)
-    } else {
-        None
-    };
-    let mut launch = Launch::new(exe);
-    if let Some(station) = &station {
-        launch.desktop(&station.name);
-    }
-    launch
+    let mut keeper = Command::new(python(home)?)
+        .args(["-I", "-c", include_str!("../wall.py")])
+        .arg(room)
+        .arg(if apart { "1" } else { "0" })
+        .arg(exe)
         .args(words)
-        .current_dir(room.join("tmp"))
-        .stdout(&child_output)
-        .stderr(&child_output)
-        .app_container(&profile)
-        .env_clear();
-    // Blender's own environment, not this program's.
-    for name in ["SystemRoot", "SystemDrive", "windir", "ProgramData"] {
-        if let Some(value) = std::env::var_os(name) {
-            launch.env(name, value);
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .context("starting wall.py")?;
+    let mut said = keeper.stdout.take().context("wall.py's answer")?;
+    let mut printed = keeper.stderr.take().context("Blender's log")?;
+    let reader = std::thread::spawn(move || {
+        let mut log = Vec::new();
+        printed.by_ref().take(LOG_LIMIT).read_to_end(&mut log)?;
+        std::io::copy(&mut printed, &mut std::io::sink())?;
+        std::io::Result::Ok(log)
+    });
+    let began = Instant::now();
+    while keeper.try_wait()?.is_none() {
+        if began.elapsed() > LIMIT {
+            keeper.kill()?;
         }
-    }
-    for name in [
-        "TEMP",
-        "TMP",
-        "USERPROFILE",
-        "APPDATA",
-        "LOCALAPPDATA",
-        "BLENDER_USER_RESOURCES",
-    ] {
-        launch.env(name, room.join("tmp"));
-    }
-    let child = launch.spawn_in_job(&job)?;
-    drop(launch);
-    drop(child_output);
-    let reader = std::thread::spawn(move || read_to_end_bounded(&output, LOG_LIMIT));
-    let ended = child.wait(Some(LIMIT))?;
-    if matches!(ended, WaitOutcome::TimedOut) {
-        job.terminate(1)?;
+        std::thread::sleep(Duration::from_millis(20));
     }
     let bytes = reader.join().ok().context("reading the log")??;
     let mut log = String::from_utf8_lossy(&bytes).into_owned();
-    log.push_str(&format!("\nended: {ended:?} {:?}\n", child.exit_code()?));
-    drop(job);
-    profile.delete()?;
+    let mut answer = String::new();
+    said.read_to_string(&mut answer)?;
+    log.push_str(&format!("\nwall.py: {}\n", answer.trim()));
     Ok(log)
-}
-
-/// `station.py` at work, outside the sandbox. It ends when this is dropped.
-#[cfg(windows)]
-struct Station {
-    name: String,
-    keeper: std::process::Child,
-}
-
-#[cfg(windows)]
-impl Station {
-    fn new(home: &Path, sandbox: &str) -> Result<Station> {
-        use std::io::{BufRead, BufReader};
-        use std::process::Stdio;
-
-        let mut keeper = Command::new(python(home)?)
-            .args(["-I", "-c", include_str!("../station.py"), sandbox])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .context("starting station.py")?;
-        let mut name = String::new();
-        let told = keeper.stdout.take().context("station.py's answer")?;
-        BufReader::new(told).read_line(&mut name)?;
-        let name = name.trim().to_owned();
-        let station = Station { name, keeper };
-        anyhow::ensure!(!station.name.is_empty(), "no window station");
-        Ok(station)
-    }
-}
-
-#[cfg(windows)]
-impl Drop for Station {
-    fn drop(&mut self) {
-        drop(self.keeper.stdin.take());
-        let _ = self.keeper.wait();
-    }
 }
 
 /// The Python that comes with Blender, in the folder named by its version.

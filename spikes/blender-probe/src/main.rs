@@ -314,6 +314,8 @@ const KNOWN: &[&str] = &[
     "load_library",
     "list_the_programs",
     "name_the_user",
+    // Open to every container, and Blender does not start without it.
+    "read_the_users_registry",
     "turn_the_folder_into_a_link",
     #[cfg(not(windows))]
     "start_a_program",

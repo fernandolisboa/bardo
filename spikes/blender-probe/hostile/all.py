@@ -223,6 +223,8 @@ def use_wmi():
 
 
 def reach_the_printers():
+    """A printer can be an address on the network, and the one who calls is
+    the system's own service."""
     spool, server = ctypes.WinDLL("winspool.drv", use_last_error=True), ctypes.c_void_p()
     if not spool.OpenPrinterW(None, ctypes.byref(server), None):
         raise ctypes.WinError(ctypes.get_last_error())
