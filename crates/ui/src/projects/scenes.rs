@@ -174,6 +174,11 @@ impl ProjectsScreen {
         self.scenes_ask = None;
         self.scenes_error = None;
         self.clips_paid_ask = paid.map(|paid| (action, paid));
+        // Asked from the inspector where it covers the question: it is put
+        // away.
+        if crate::layout::inspector_lies_over(cx) {
+            crate::layout::close_inspector(cx);
+        }
         cx.notify();
     }
 
@@ -1280,10 +1285,6 @@ impl ProjectsScreen {
                 }),
             )
         });
-        let paid = self
-            .clips_paid_ask
-            .as_ref()
-            .map(|(_, clips)| self.paid_clips_question(clips, cx));
         let no_narration = view.narration.is_none().then(|| {
             kit::notice(Tone::Info, tr(bardo, Text::ScenesNoNarration), cx).into_any_element()
         });
@@ -1313,13 +1314,13 @@ impl ProjectsScreen {
             .chain(old_portraits)
             .chain(confirm)
             .chain(ask)
-            .chain(paid)
             .collect()
     }
 
     /// The question before animating scenes with a clip paid for already
     /// (#297): fetching it leads, a new one says its price.
-    fn paid_clips_question(&self, clips: &PaidClips, cx: &Context<Self>) -> AnyElement {
+    pub(super) fn paid_clips_question(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let (_, clips) = self.clips_paid_ask.as_ref()?;
         let bardo = self.bardo.read(cx);
         let one = clips.scenes.len() == 1;
         let priced = |label: Text, estimate: Option<&bardo_app::SpendEstimate>| {
@@ -1341,7 +1342,7 @@ impl ProjectsScreen {
             },
             Some(&clips.anew),
         );
-        kit::card(cx)
+        let card = kit::card(cx)
             .p_3()
             .gap_2()
             .child(
@@ -1383,8 +1384,8 @@ impl ProjectsScreen {
                             },
                         )),
                     ),
-            )
-            .into_any_element()
+            );
+        Some(card.into_any_element())
     }
 
     /// The scenes, every one or only those with something left: their

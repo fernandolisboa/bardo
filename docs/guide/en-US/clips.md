@@ -22,7 +22,7 @@ Clips are made through Higgsfield, Kling or Google, with your own key for each (
 
 A clip job that was cancelled, or that could not download a finished clip, may leave behind a clip that is already paid for. While its job is still in [Jobs](jobs.md#cancel-clips) and the scene asks for that same clip, **Animate**, **Animate as a draft**, **Full resolution instead** and **Animate scenes without a clip** ask before doing anything. When it is the clip the scene would get next, a line under its model says so too. The choices:
 
-- **Fetch the paid clip** collects the clip that was made (or waits for it, if it is still being made). Nothing is sent and nothing is added to [Costs](costs.md). When only some of the scenes have a paid clip, the button reads **Fetch them and animate the rest**, with the price of the rest.
+- **Fetch the paid clip** collects the clip that was made (or waits for it, if it is still being made). Nothing is sent and nothing is added to [Costs](costs.md). When only some of the scenes have a paid clip, the button reads **Fetch what is paid for, animate the rest**, with the price of the rest.
 - **Make a new clip** sends a new request and pays its price, shown on the button. The paid clip stays with its job, where **Retry** can still fetch it.
 - **Cancel** does nothing.
 

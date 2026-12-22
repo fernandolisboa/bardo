@@ -22,7 +22,7 @@ Os clipes são feitos pela Higgsfield, pelo Kling ou pelo Google, com a sua pró
 
 Uma tarefa de clipes cancelada, ou que não conseguiu baixar um clipe pronto, pode deixar para trás um clipe que já está pago. Enquanto a tarefa dele estiver em [Tarefas](jobs.md#cancel-clips) e a cena pedir esse mesmo clipe, **Animar**, **Animar como rascunho**, **Em resolução final** e **Animar cenas sem clipe** perguntam antes de fazer qualquer coisa. Quando ele é o próximo clipe que a cena receberia, uma linha abaixo do modelo também avisa. As escolhas:
 
-- **Buscar o clipe pago** pega o clipe que foi feito (ou espera por ele, se ainda estiver sendo feito). Nada é enviado e nada entra em [Custos](costs.md). Quando só algumas cenas têm um clipe pago, o botão diz **Buscar esses e animar o resto**, com o preço do resto.
+- **Buscar o clipe pago** pega o clipe que foi feito (ou espera por ele, se ainda estiver sendo feito). Nada é enviado e nada entra em [Custos](costs.md). Quando só algumas cenas têm um clipe pago, o botão diz **Buscar o que está pago, animar o resto**, com o preço do resto.
 - **Fazer um clipe novo** envia um pedido novo e paga o preço dele, mostrado no botão. O clipe pago continua na tarefa dele, onde **Tentar de novo** ainda pode buscá-lo.
 - **Cancelar** não faz nada.
 

@@ -4273,6 +4273,11 @@ impl Render for ProjectsScreen {
                 .collect();
         parts.notices.splice(0..0, general);
         parts.notices.splice(0..0, spend);
+        // The question a click on *Animate* waits for leads: what leads a
+        // table scrolls past half the window's height.
+        if current == Stage::Clips {
+            parts.notices.splice(0..0, self.paid_clips_question(cx));
+        }
         // An archived video says it is read-only; the dialog leads (#336).
         if self.project.is_some_and(|id| self.archived.contains(&id)) {
             parts.notices.insert(
