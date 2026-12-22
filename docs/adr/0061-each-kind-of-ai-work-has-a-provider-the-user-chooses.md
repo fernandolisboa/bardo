@@ -3,6 +3,7 @@
 - Status: Proposed
 - Date: 2026-12-13
 - Issue: #561 (tracking #560)
+- Amended by: ADR-0066 (points 1 and 2: writing a scene's code is a kind of work of its own, *Scene writing*, which starts as the text provider and may name another model that reads pictures)
 - Spec: `docs/spec/openai-and-google.md`
 - Builds on: ADR-0001 (every integration an adapter behind a domain interface), ADR-0015 (generated music), ADR-0028 (a provider plan without a key), ADR-0031 (streamed answers), ADR-0034 (a stopped job gives up its request), ADR-0037 (web research behind a port), ADR-0059 (the regression pass), ADR-0060 (routes to Claude and the switch each way)
 

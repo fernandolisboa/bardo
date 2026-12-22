@@ -114,7 +114,7 @@ A run ahead decides one of: take the next step, wait, halt, or end. It decides a
 | Post | With posting chosen: starts the uploads of every ticked account at once, under *Posting*. Without: the run ahead has reached Publish. |
 | Waiting on a post; posted | Ends as *reached* when the run ahead's own uploads made it so; otherwise ends as *Gone* (the user posted or scheduled it). |
 
-A new kind of next step that this table does not name halts as *Yours to do* until a slice gives it a row.
+A new kind of next step that this table does not name halts as *Yours to do* until a slice gives it a row. The first known is *Write custom scenes* (`docs/spec/custom-scenes.md`, *In a run ahead*).
 
 The dossier's first steps come before Script when the form asked for them and the dossier does not have them yet: a new dossier is started with the chosen marks, the research runs at the chosen depth with no instruction, then the bible with no wish. Their waiting entries then come up as the next step.
 
