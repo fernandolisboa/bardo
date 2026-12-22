@@ -2,7 +2,7 @@
 # stay exact: per million tokens, per thousand characters, per thousand
 # web searches, per second of video, per hour of audio, or per track.
 #
-# Checked on 2026-10-02 against each provider's published API prices. The
+# Checked on 2026-12-22 against each provider's published API prices. The
 # user can change any of them, or add models, on the costs screen; a price
 # changed here reaches every user who has not changed it.
 #
@@ -10,12 +10,20 @@
 # output_tokens, image_tokens, characters, video_seconds, audio_seconds,
 # posts, searches, cache_write_tokens, cache_read_tokens, tracks; audio is
 # priced per hour, posts and tracks one by one). A model covers
-# every model whose name starts with it, so `jev` covers `jev-1.13.0`, and
+# every model whose name starts with it, so `jev` covers `jev-1.16.0`, and
 # an empty model covers all of the provider's models.
 
 # Anthropic, standard API prices. A web research asks for the prompt
-# cache (five-minute writes) and for web searches, checked on 2026-11-25;
+# cache (five-minute writes) and for web searches, checked on 2026-12-22;
 # pages it fetches cost only their tokens.
+[claude."claude-opus-5-6"]
+input_tokens = "4.00"
+output_tokens = "20.00"
+cache_write_tokens = "5.00"
+cache_read_tokens = "0.20"
+searches = "10.00"
+
+# The model before it, for answers recorded with it.
 [claude."claude-opus-5-5"]
 input_tokens = "4.00"
 output_tokens = "20.00"
@@ -75,21 +83,28 @@ output_tokens = "30.00"
 image_tokens = "30.00"
 
 # ElevenLabs bills credits from the plan; this is the pay-as-you-go API
-# price of Multilingual v2 and v3.
+# price of Multilingual v2 (checked on 2026-12-22).
 [elevenlabs."eleven_multilingual_v2"]
-characters = "0.10"
+characters = "0.08"
 
 # Forced alignment of a recording the user made is billed like ElevenLabs'
 # speech-to-text, per hour of audio.
 [elevenlabs."forced_alignment"]
-audio_seconds = "0.22"
+audio_seconds = "0.20"
 
-# A capture's speech (checked on 2026-10-23), per hour of audio: Scribe
-# speech-to-text checks it follows the script (US$ 0.22 per hour), the
+# A capture's speech (checked on 2026-12-22), per hour of audio: Scribe
+# speech-to-text checks it follows the script (US$ 0.20 per hour), the
 # Voice Changer gives it the persona's voice and the Voice Isolator cleans
-# the user's own (US$ 0.12 per minute each).
+# the user's own (US$ 0.12 per minute each). The rows of Scribe v2 and
+# Multilingual STS v2 price what was recorded with them.
+[elevenlabs."scribe_v3"]
+audio_seconds = "0.20"
+
 [elevenlabs."scribe_v2"]
-audio_seconds = "0.22"
+audio_seconds = "0.20"
+
+[elevenlabs."eleven_voice_changer_v2"]
+audio_seconds = "7.20"
 
 [elevenlabs."eleven_multilingual_sts_v2"]
 audio_seconds = "7.20"
@@ -98,21 +113,19 @@ audio_seconds = "7.20"
 audio_seconds = "7.20"
 
 # ElevenLabs Music over the API: US$ 0.15 per minute of music (checked on
-# 2026-10-19), per hour here like the other audio.
+# 2026-12-22), per hour here like the other audio. Version 1, which
+# ElevenLabs removes on 2027-01-31, had the same price.
+[elevenlabs."music_v2_5"]
+audio_seconds = "9.00"
+
 [elevenlabs."music_v1"]
 audio_seconds = "9.00"
 
 # Google Gemini API, paid tier. Images are priced per output image token
 # (a 2K image is 1,680 of them); reasoning is billed as text output.
-[gemini."gemini-3.1-flash-image"]
-input_tokens = "0.50"
-output_tokens = "3.00"
-image_tokens = "60.00"
-
-# The other picture models the user may choose (#568), checked on
-# 2026-12-13: Nano Banana 3 (1,680 image tokens at 2K, US$ 0.05 a
-# picture, about half the default's) and Nano Banana Pro (1,120 at 2K,
-# US$ 0.13). Both think before drawing, billed as text output.
+# Checked on 2026-12-22: Nano Banana 3, the default (1,680 image tokens at
+# 2K, US$ 0.05 a picture), and Nano Banana Pro (1,120 at 2K, US$ 0.13).
+# Both think before drawing.
 [gemini."gemini-nano-banana-3"]
 input_tokens = "1.50"
 output_tokens = "7.50"
@@ -123,20 +136,33 @@ input_tokens = "2.00"
 output_tokens = "12.00"
 image_tokens = "120.00"
 
-# Gemini 3.8 Flash reads the reference videos of a learned style: pictures
-# and sound go in at one rate (about 100 tokens per second of video at the
-# default resolution), and thinking is billed as output. Checked on
-# 2026-12-03: $0.75 and $3.75 per million until 2026-12-31, then the prices
-# below, which are used from the start so an estimate is never under the
-# bill.
+# Nano Banana 2, the default until 2026-12-22, for pictures recorded with
+# it.
+[gemini."gemini-3.1-flash-image"]
+input_tokens = "0.50"
+output_tokens = "3.00"
+image_tokens = "60.00"
+
+# Gemini Helium reads the reference videos of a learned style: pictures and
+# sound go in at one rate (about 100 tokens per second of video at the
+# default resolution), and thinking is billed as output. It is also the
+# cheapest of the text models a user may choose. Checked on 2026-12-22.
+[gemini."gemini-helium"]
+input_tokens = "1.50"
+cache_read_tokens = "0.075"
+output_tokens = "7.50"
+
+# Gemini 3.8 Flash, which read those videos before: its price from January
+# 2027, so what was recorded with it is never under the bill.
 [gemini."gemini-3.8-flash"]
 input_tokens = "1.50"
 output_tokens = "7.50"
 
 # Gemini's text models (#566), standard paid-tier prices, checked on
-# 2026-12-13; thinking is billed as output. Gemini 4 caches prompts only
-# implicitly: nothing is written at a price of its own, and the tokens it
-# reads back from its cache are priced as cache reads.
+# 2026-12-22; thinking is billed as output. From 2027-01-12 the main models
+# bill what they write to their prompt cache at 1.25 times plain input:
+# Bardo asks for no writes, and tokens still read from the cache are priced
+# as cache reads.
 [gemini."gemini-4-neon"]
 input_tokens = "3.00"
 cache_read_tokens = "0.15"
@@ -168,8 +194,12 @@ audio_seconds = "0.192"
 input_tokens = "1.00"
 output_tokens = "18.00"
 
-# Lyria composes a song of a couple of minutes (#569), checked on
-# 2026-12-13: US$ 0.08 a track whatever its length.
+# Lyria composes a song of up to about five minutes, checked on
+# 2026-12-22: US$ 0.10 a track whatever its length. The row of 3.5 prices
+# the tracks recorded with it.
+[gemini."lyria-4"]
+tracks = "0.10"
+
 [gemini."lyria-3.5"]
 tracks = "0.08"
 
@@ -356,7 +386,9 @@ video_seconds = "0.168"
 [kling."motion-control/kling-2.6/720p"]
 video_seconds = "0.07"
 
-# TypeSafe charges JEV's input tokens only.
+# TypeSafe charges JEV's input tokens only. Checked on 2026-12-22: half
+# this price until 2026-12-31, which is left out so an estimate is never
+# under the bill.
 [typesafe."jev"]
 input_tokens = "0.042"
 output_tokens = "0"

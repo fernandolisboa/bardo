@@ -41,7 +41,7 @@ cassettes = ["openai-key-check", "openai-text-prose", "openai-text-json", "opena
 
 [[choice]]
 id = "text:google"
-what = "Text written by Gemini on the Gemini key (Gemini 4 Neon by default, Gemini 4 Carbon; Gemini 3.5 Flash-Lite quick)"
+what = "Text written by Gemini on the Gemini key (Gemini 4 Neon by default, Gemini 4 Carbon, Gemini Helium; Gemini 3.5 Flash-Lite quick)"
 slices = [566, 570]
 checks = ["S7.350", "S7.351", "S7.352", "S7.361", "S7.367", "S7.374", "S7.375", "S7.376", "S12.941", "S12.942"]
 covered_by = ["S7.304", "S12.887", "S12.888"]
@@ -89,7 +89,7 @@ cassettes = ["openai-pictures", "openai-pictures-references"]
 
 [[choice]]
 id = "picture:gemini"
-what = "Pictures by the Nano Banana models added to the catalog (Nano Banana 3, Nano Banana Pro)"
+what = "Pictures by the Nano Banana models (Nano Banana 3, the default, and Nano Banana Pro)"
 slices = [568, 573]
 checks = ["S7.357", "S7.366", "S12.941"]
 covered_by = ["S7.321", "S12.902", "S12.904"]
@@ -105,7 +105,7 @@ cassettes = ["gemini-transcribe-inline", "gemini-transcribe-upload"]
 
 [[choice]]
 id = "music:google"
-what = "Music composed by Lyria (narrations up to about three minutes)"
+what = "Music composed by Lyria (narrations up to 4:45)"
 slices = [569, 574]
 checks = ["S7.359", "S7.369"]
 covered_by = ["S7.272", "S7.273", "S7.274", "S7.275", "S7.326", "S7.327", "S7.328", "S12.910", "S12.911", "S12.913", "S12.914"]
@@ -232,7 +232,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "S7.359"
-text = "Music step, a narration under three minutes: compose with Lyria on recordings (an instrumental track). The track arrives without the *May have vocals* mark, and Costs shows 1 track under Gemini at US$ 0.08."
+text = "Music step, a narration under 4:45: compose with Lyria on recordings (an instrumental track). The track arrives without the *May have vocals* mark, and Costs shows 1 track under Gemini at US$ 0.10."
 place = "Music"
 route = "journey"
 ticket = 535
@@ -336,7 +336,7 @@ evidence = ["file", "state"]
 
 [[check]]
 id = "S7.369"
-text = "Capture run, one Lyria track for a 30-second narration, instrumental."
+text = "Capture run, one Lyria track for a 30-second narration, instrumental: the song is at least about 45 seconds, and ends with the video."
 place = "Music"
 route = "capture"
 ticket = 540

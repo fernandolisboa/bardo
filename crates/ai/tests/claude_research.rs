@@ -173,7 +173,7 @@ fn a_whole_research_gives_its_notes_its_pages_and_all_it_used() {
             .ends_with("lights the keyboard and not the desk.")
     );
     assert!(!notes.text.contains("I'll read the product page first."));
-    assert_eq!(notes.model, "claude-opus-5-5");
+    assert_eq!(notes.model, "claude-opus-5-6");
 
     // The page it fetched, and of the three search results the one the
     // notes name and the one they cite; the forum thread was not used.
@@ -326,7 +326,7 @@ fn a_turn_that_pauses_again_is_given_up_with_what_it_used() {
     assert_eq!(
         failure.billed.as_deref(),
         Some(&BilledUse {
-            model: "claude-opus-5-5".into(),
+            model: "claude-opus-5-6".into(),
             usage: Metered {
                 input_tokens: 2_140 + 12 + 9,
                 output_tokens: 150 + 120 + 40,
@@ -363,7 +363,7 @@ fn a_refusal_midway_is_a_failure_billed_for_what_it_read() {
     assert_eq!(
         failure.billed.as_deref(),
         Some(&BilledUse {
-            model: "claude-opus-5-5".into(),
+            model: "claude-opus-5-6".into(),
             usage: Metered {
                 input_tokens: 2_140 + 12,
                 output_tokens: 60,

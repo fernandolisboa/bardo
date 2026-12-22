@@ -20,6 +20,6 @@ server: scaffolding on HTTPServer2
     "totalTokenCount": 140,
     "thoughtsTokenCount": 128
   },
-  "modelVersion": "gemini-3.1-flash-image",
+  "modelVersion": "gemini-nano-banana-3",
   "responseId": "s1"
 }

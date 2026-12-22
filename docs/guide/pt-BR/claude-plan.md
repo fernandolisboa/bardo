@@ -64,7 +64,7 @@ O campo **Plano Claude** mostra o limite do plano como o Claude Code informou po
 
 1. Abra o **Terminal do Windows** ou o **PowerShell**.
 2. Instale o Claude Code com o comando da página de instalação da Anthropic ([code.claude.com/docs/en/setup](https://code.claude.com/docs/en/setup)). O instalador nativo põe o `claude.exe` em `%USERPROFILE%\.local\bin`.
-3. Rode `claude --version`. O Bardo precisa da versão **2.1.318** ou mais nova; numa mais antiga, rode `claude update`.
+3. Rode `claude --version`. O Bardo precisa da versão **2.1.354** ou mais nova; numa mais antiga, rode `claude update`.
 4. No Bardo, abra [Configurações › Chaves de API](bardo:go/settings/keys): o campo **Plano Claude** diz onde encontrou o Claude Code.
 
 O Bardo procura no `PATH` (o `claude.exe`, depois o `claude.cmd`) e em `%USERPROFILE%\.local\bin`, e usa o primeiro que encontrar.

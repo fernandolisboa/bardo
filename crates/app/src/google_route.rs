@@ -673,7 +673,7 @@ mod tests {
         route.google.set_program(Some(PathBuf::from(PROGRAM)));
         route.google.set_terms(true);
         route.set_key_may_pay(key_may_pay);
-        let [neon, _] = writers;
+        let [neon, ..] = writers;
         let text = RoutedText {
             api: Arc::new(FakeTextGenerator::default()) as _,
             claude: Arc::new(crate::claude_plan::testing::FakeClaudeCode::default()) as _,

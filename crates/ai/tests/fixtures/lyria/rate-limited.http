@@ -4,6 +4,6 @@ content-type: application/json; charset=UTF-8
 {
   "error": {
     "code": "rate_limit_exceeded",
-    "message": "You have exceeded the per-minute request limit for lyria-3.5. Wait and retry."
+    "message": "You have exceeded the per-minute request limit for lyria-4. Wait and retry."
   }
 }
