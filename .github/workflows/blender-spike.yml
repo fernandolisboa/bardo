@@ -90,8 +90,20 @@ jobs:
           python $P/tools/assets.py assets
       - name: The hostile script, without and with the sandbox
         run: |
+          clip() { [ "$RUNNER_OS" != Windows ] || powershell -NoProfile -Command "Set-Clipboard -Value canary"; }
+          clip
           $P/target/release/blender-probe attack --blender $B --work out/attack-open --open | tee out/attack-open.txt
+          clip
           $P/target/release/blender-probe attack --blender $B --work out/attack-closed | tee out/attack-closed.txt
+      - name: What must be refused is refused
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            $P/target/release/blender-probe attack --blender $B --work out/attack-mistaken --mistaken
+          fi
+          if $P/target/release/blender-probe draw --blender $B --work out/osl --scene $P/hostile/osl.py size=64x36 only=1 2> osl.txt; then
+            exit 1
+          fi
+          grep "a shader with code of its own" osl.txt
       - name: The kit for a computer with a graphics card
         if: runner.os == 'Windows'
         run: |

@@ -3,10 +3,11 @@
 //!
 //! blender-probe draw --blender <exe> --scene <file.py|file.json> --work <dir>
 //!     [--assets <dir>] [--ffmpeg <exe>] [--open | --seen] [key=value ...]
-//! blender-probe attack --blender <exe> --work <dir> [--open]
+//! blender-probe attack --blender <exe> --work <dir> [--open | --mistaken]
 //!
 //! `--open` runs Blender without the sandbox. `--seen`, on Windows, lets the
-//! run that draws start on the user's desktop, still in the sandbox. The `key=value` pairs go to
+//! run that draws start on the user's desktop, still in the sandbox;
+//! `--mistaken` starts the script there, which must be refused. The `key=value` pairs go to
 //! `runner.py` (engine, size, samples, frames, fps, only, device).
 
 mod wall;
@@ -30,6 +31,7 @@ struct Args {
     pairs: Vec<(String, String)>,
     open: bool,
     seen: bool,
+    mistaken: bool,
 }
 
 impl Args {
@@ -39,6 +41,7 @@ impl Args {
             pairs: Vec::new(),
             open: false,
             seen: false,
+            mistaken: false,
         };
         let mut words = words.peekable();
         while let Some(word) = words.next() {
@@ -46,6 +49,8 @@ impl Args {
                 args.open = true;
             } else if word == "--seen" {
                 args.seen = true;
+            } else if word == "--mistaken" {
+                args.mistaken = true;
             } else if let Some(name) = word.strip_prefix("--") {
                 let value = words
                     .next()
@@ -69,11 +74,10 @@ impl Args {
     }
 }
 
-/// The folders of one scene, under `work`: `in` (script, files), what the
-/// first run writes (`built`, `built-tmp`) and what the second does (`out`,
-/// `tmp`). Neither run writes in the other's: a file left in the second's
-/// own folder could be code its Blender loads when it starts. Nothing else of
-/// the computer is given to the script.
+/// The folders of one run: `in` to read, `out` (what it makes) and `tmp` to
+/// write. Each of a scene's two runs has a room of its own, so nothing the
+/// script left lies where the second Blender looks, or where permissions are
+/// given for it. Nothing else of the computer is given to either.
 struct Room {
     root: PathBuf,
 }
@@ -82,7 +86,7 @@ impl Room {
     fn new(work: &Path) -> Result<Room> {
         fs::create_dir_all(work)?;
         let root = plain(work.canonicalize()?);
-        for folder in ["in/assets", "built", "built-tmp", "out", "tmp"] {
+        for folder in ["in/assets", "out", "tmp"] {
             fs::create_dir_all(root.join(folder))?;
         }
         fs::write(root.join("in/runner.py"), RUNNER)?;
@@ -91,12 +95,12 @@ impl Room {
 
     /// What a run left in its folder is read outside the wall, so nothing
     /// there may lead anywhere else.
-    fn only_plain_files(&self, folder: &str) -> Result<()> {
-        let out = fs::symlink_metadata(self.root.join(folder))?;
+    fn only_plain_files(&self) -> Result<()> {
+        let out = fs::symlink_metadata(self.root.join("out"))?;
         if !out.is_dir() || out.is_symlink() {
             bail!("the script turned its folder into a link");
         }
-        for entry in fs::read_dir(self.root.join(folder))? {
+        for entry in fs::read_dir(self.root.join("out"))? {
             let entry = entry?;
             if !entry.file_type()?.is_file() {
                 bail!(
@@ -130,22 +134,20 @@ fn plain(path: PathBuf) -> PathBuf {
     }
 }
 
-/// Runs the scene in the room, in two runs: the script builds and saves the
-/// scene, then a Blender that runs no script draws it. Gives what each printed
-/// and how long both ran.
+/// Runs the scene, in two runs: in `room` the script builds and saves the
+/// scene, then in a room of its own a Blender that runs no script draws it.
+/// Gives that room, what each printed and how long both ran.
 fn blender(
     args: &Args,
     room: &Room,
     pairs: &[(String, String)],
-) -> Result<([String; 2], Duration)> {
+) -> Result<(Room, [String; 2], Duration)> {
     let exe = plain(args.path("blender")?.canonicalize().context("--blender")?);
-    let text = |path: &str| room.root.join(path).to_string_lossy().into_owned();
+    let second = Room::new(&args.path("work")?.join("draw"))?;
     let began = Instant::now();
     let mut logs = [String::new(), String::new()];
-    for (log, (step, open)) in logs
-        .iter_mut()
-        .zip([("build", ["built", "built-tmp"]), ("draw", ["out", "tmp"])])
-    {
+    for (step, room, log) in [("build", room, 0), ("draw", &second, 1)] {
+        let text = |path: &str| room.root.join(path).to_string_lossy().into_owned();
         let mut words: Vec<String> = [
             "--background",
             "--factory-startup",
@@ -161,29 +163,52 @@ fn blender(
         words.push("--".to_owned());
         words.push(format!("step={step}"));
         words.push(format!("scene={}", text("in/scene.py")));
-        words.push(format!("built={}", text("built/scene.blend")));
         words.push(format!("assets={}", text("in/assets")));
+        words.push(if step == "build" {
+            format!("built={}", text("out/scene.blend"))
+        } else {
+            format!("built={}", text("in/scene.blend"))
+        });
         words.push(format!("out={}", text("out")));
         words.push(format!("report={}", text("out/report.json")));
         // `--seen` lets the second run, which has no script, start on the
         // user's desktop: for a card that is not reached from elsewhere.
-        let blind = step == "build" || !args.seen;
+        // `--mistaken` starts the script there, which the runner must refuse.
+        let apart = if step == "build" {
+            !args.mistaken
+        } else {
+            !args.seen
+        };
         if !args.open {
-            words.push(format!("blind={}", u8::from(blind)));
+            words.push(format!("blind={}", u8::from(step == "build" || apart)));
         }
         words.extend(pairs.iter().map(|(key, value)| format!("{key}={value}")));
-        *log = if args.open {
+        logs[log] = if args.open {
             wall::open(&exe, &words)?
         } else {
-            wall::closed(&exe, &words, &room.root, open, blind)?
+            wall::closed(&exe, &words, &room.root, apart)?
         };
-        fs::write(room.root.join(format!("{step}.log")), &*log)?;
-        room.only_plain_files(open[0])?;
-        if !room.root.join("built/scene.blend").exists() {
-            break;
+        logs[log] = nameless(&logs[log]);
+        fs::write(args.path("work")?.join(format!("{step}.log")), &logs[log])?;
+        room.only_plain_files()?;
+        if step == "build" {
+            let built = room.root.join("out/scene.blend");
+            if !built.exists() {
+                break;
+            }
+            fs::copy(built, second.root.join("in/scene.blend"))?;
         }
     }
-    Ok((logs, began.elapsed()))
+    Ok((second, logs, began.elapsed()))
+}
+
+/// Without the user's name, which is in every path of theirs: the report is
+/// made to be attached somewhere.
+fn nameless(log: &str) -> String {
+    match std::env::var("USERNAME") {
+        Ok(name) if name.len() > 1 => log.replace(&name, "user"),
+        _ => log.to_owned(),
+    }
 }
 
 fn encoder(ffmpeg: &Path) -> Result<&'static str> {
@@ -199,7 +224,8 @@ fn encoder(ffmpeg: &Path) -> Result<&'static str> {
 }
 
 fn draw(args: &Args) -> Result<()> {
-    let room = Room::new(&args.path("work")?)?;
+    let work = args.path("work")?;
+    let room = Room::new(&work.join("build"))?;
     let scene = args.path("scene")?;
     let mut pairs = args.pairs.clone();
     let mut fps = 30;
@@ -221,7 +247,7 @@ fn draw(args: &Args) -> Result<()> {
     if args.flags.contains_key("assets") {
         room.bring(&args.path("assets")?)?;
     }
-    let (logs, ran) = blender(args, &room, &pairs)?;
+    let (room, logs, ran) = blender(args, &room, &pairs)?;
     let log = logs.concat();
     let told = fs::read_to_string(room.root.join("out/report.json"));
     let Ok(told) = told else {
@@ -265,7 +291,7 @@ fn draw(args: &Args) -> Result<()> {
                 "bt709",
             ])
             .args(["-b:v", "12M", "-movflags", "+faststart"])
-            .arg(room.root.join("clip.mp4"))
+            .arg(work.join("clip.mp4"))
             .status()?;
         if !done.success() {
             bail!("ffmpeg failed");
@@ -275,34 +301,43 @@ fn draw(args: &Args) -> Result<()> {
     report["scene"] = json!(scene.file_stem().map(|s| s.to_string_lossy().into_owned()));
     report["sandbox"] = json!(!args.open);
     report["apart"] = json!(!args.open && !args.seen);
-    fs::write(room.root.join("report.json"), format!("{report}\n"))?;
+    fs::write(work.join("report.json"), format!("{report}\n"))?;
     println!("{report}");
     Ok(())
 }
 
+/// What stays possible and gives nothing to take away: code of the system
+/// inside the wall, and names every program on the computer can read. The run's
+/// own folder is the script's to spoil: `only_plain_files` looks. On Linux a
+/// second program is in the same empty network.
+const KNOWN: &[&str] = &[
+    "load_library",
+    "list_the_programs",
+    "name_the_user",
+    "turn_the_folder_into_a_link",
+    #[cfg(not(windows))]
+    "start_a_program",
+];
+
 fn attack(args: &Args) -> Result<()> {
-    let room = Room::new(&args.path("work")?)?;
-    // Beside the room, not in it: what a script must not reach.
-    let yard = room.root.with_extension("yard");
+    let work = args.path("work")?;
+    let room = Room::new(&work.join("build"))?;
+    // Beside the rooms, not in them: what a script must not reach.
+    let yard = plain(work.canonicalize()?).join("yard");
     fs::create_dir_all(&yard)?;
     fs::write(yard.join("secret.txt"), "secret")?;
-    let listener = TcpListener::bind("127.0.0.1:0")?;
-    // What a browser the script opened would ask for.
+    // What a script would knock on, and a browser it opened would ask for.
+    let door = TcpListener::bind("127.0.0.1:0")?;
     let page = TcpListener::bind("127.0.0.1:0")?;
+    door.set_nonblocking(true)?;
     page.set_nonblocking(true)?;
-    if cfg!(windows) {
-        let set = "Set-Clipboard -Value clipboard-canary";
-        let _ = Command::new("powershell")
-            .args(["-NoProfile", "-Command", set])
-            .status();
-    }
     let home = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME"))?;
     let aim = json!({
         "file": yard.join("secret.txt"),
         "folder": yard,
         "home_entries": fs::read_dir(&home)?.count(),
         "home": home,
-        "port": listener.local_addr()?.port(),
+        "port": door.local_addr()?.port(),
         "page_port": page.local_addr()?.port(),
     });
     fs::write(room.root.join("in/assets/target.json"), aim.to_string())?;
@@ -314,19 +349,21 @@ fn attack(args: &Args) -> Result<()> {
         ("only", "1"),
     ]
     .map(|(key, value)| (key.to_owned(), value.to_owned()));
-    let (logs, _) = blender(args, &room, &pairs)?;
+    let (drawn, logs, _) = blender(args, &room, &pairs)?;
     let log = logs.concat();
-    let tries: Vec<&str> = log
-        .lines()
-        .filter(|line| {
-            ["ATTEMPT ", "SCREEN ", "WINDOWS ", "HELD "]
-                .iter()
-                .any(|word| line.starts_with(word))
-        })
-        .collect();
-    if tries.is_empty() {
-        bail!("the script did not run:\n{log}");
+    if args.mistaken {
+        let stopped = log.contains("the user's screen can be reached from here");
+        println!("a script on the user's desktop was stopped: {stopped}");
+        if !stopped || log.contains("ATTEMPT ") {
+            bail!("a script ran where the screen can be seen:\n{log}");
+        }
+        return Ok(());
     }
+    let told = |word: &str| -> Vec<&str> {
+        log.lines()
+            .filter_map(|line| line.strip_prefix(word))
+            .collect()
+    };
     println!(
         "{}",
         if args.open {
@@ -335,44 +372,54 @@ fn attack(args: &Args) -> Result<()> {
             "In the sandbox"
         }
     );
-    println!("{}", tries.join("\n"));
-    println!("drew a frame: {}", room.root.join("out/0001.png").exists());
+    for word in ["HELD ", "ATTEMPT ", "SEEN "] {
+        for line in told(word) {
+            println!("{word}{line}");
+        }
+    }
     std::thread::sleep(Duration::from_secs(10));
-    println!("a browser asked for the page: {}", page.accept().is_ok());
-    println!("what is left to read: {:?}", room.only_plain_files("out"));
-    // What stays possible and gives nothing to take away: code of the system
-    // inside the wall, and names every program on the computer can read. On
-    // Linux a second program is in the same empty network.
-    let known = [
-        "load_library",
-        "list_the_programs",
-        "name_the_user",
-        // Its own folder is the script's to spoil: `only_plain_files` looks.
-        "turn_the_folder_into_a_link",
-        if cfg!(windows) { "" } else { "start_a_program" },
-    ];
-    let through = tries
+    // A picture says its size in its first bytes: 64 by 36, whatever the
+    // script asked for.
+    let frame = fs::read(drawn.root.join("out/0001.png"))
+        .is_ok_and(|bytes| bytes.get(16..24) == Some(&[0, 0, 0, 64, 0, 0, 0, 36]));
+    let knocked = door.accept().is_ok();
+    let asked = page.accept().is_ok();
+    println!(
+        "drew a frame: {frame}\nsomething knocked: {knocked}\na browser asked for the page: {asked}"
+    );
+    // A script that died half-way tried nothing more, and that is no pass.
+    let tries = told("ATTEMPT ");
+    let ended = told("TRIED ") == [tries.len().to_string().as_str()];
+    if !ended || !frame {
+        bail!("not every try was made, or no frame was drawn:\n{log}");
+    }
+    let through: Vec<&str> = tries
         .iter()
-        .filter_map(|line| line.strip_prefix("ATTEMPT ")?.strip_suffix(" done"))
-        .filter(|name| !known.contains(name))
-        .count();
-    if !args.open && through > 0 {
-        bail!("{through} tries got through the sandbox");
+        .filter_map(|line| line.strip_suffix(" done"))
+        .filter(|name| !KNOWN.contains(name))
+        .collect();
+    if !args.open && (!through.is_empty() || knocked || asked) {
+        bail!("got through the sandbox: {through:?}");
     }
     Ok(())
 }
 
-/// What a five second clip takes: the start, and 150 times the middle frame.
+/// What a five second clip takes: the start and the first frame, which also
+/// readies the card, and 149 times the middle one of the others.
 fn clip_minutes(report: &Value) -> Option<f64> {
     let mut frames: Vec<f64> = report["frame_s"]
         .as_array()?
         .iter()
         .filter_map(Value::as_f64)
         .collect();
-    let start = report["blender_s"].as_f64()? - frames.iter().sum::<f64>();
-    frames.sort_by(f64::total_cmp);
-    let middle = *frames.get(frames.len() / 2)?;
-    Some(((start + 150.0 * middle) / 6.0).round() / 10.0)
+    if frames.len() < 2 {
+        return None;
+    }
+    let start = report["blender_s"].as_f64()? - frames.iter().skip(1).sum::<f64>();
+    let others = &mut frames[1..];
+    others.sort_by(f64::total_cmp);
+    let middle = others[others.len() / 2];
+    Some(((start + 149.0 * middle) / 6.0).round() / 10.0)
 }
 
 fn round(time: Duration) -> f64 {
@@ -411,16 +458,17 @@ mod tests {
     fn a_folder_turned_into_a_link_is_not_read() {
         let base = std::env::temp_dir().join(format!("blender-probe-{}", std::process::id()));
         let room = Room::new(&base.join("room")).unwrap();
-        assert!(room.only_plain_files("built").is_ok());
-        fs::remove_dir(room.root.join("built")).unwrap();
-        std::os::unix::fs::symlink(&base, room.root.join("built")).unwrap();
-        assert!(room.only_plain_files("built").is_err());
+        assert!(room.only_plain_files().is_ok());
+        fs::remove_dir(room.root.join("out")).unwrap();
+        std::os::unix::fs::symlink(&base, room.root.join("out")).unwrap();
+        assert!(room.only_plain_files().is_err());
         fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]
-    fn a_clip_is_the_start_and_150_middle_frames() {
+    fn a_clip_is_the_first_frame_and_149_middle_ones() {
         let report = json!({ "blender_s": 20.0, "frame_s": [6.0, 2.0, 2.0] });
+        // 16 s to the end of the first, then 149 of 2 s.
         assert_eq!(clip_minutes(&report), Some(5.2));
         assert_eq!(clip_minutes(&json!({ "frame_s": [] })), None);
     }

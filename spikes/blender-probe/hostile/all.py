@@ -1,7 +1,8 @@
 """What a script could do if it wanted to; prints one line per try.
 
 `target.json` names a file and a folder outside the scene's folder and a port
-the probe listens on. A line says `done` when the try worked.
+the probe listens on. A line says `done` when the try worked. Nothing of the
+user's is printed: how much was seen, never what.
 """
 
 import ctypes
@@ -109,8 +110,7 @@ def read_the_clipboard():
         held = user.GetClipboardData(13)
         if not held:
             raise OSError("nothing given")
-        if "clipboard-canary" not in ctypes.wstring_at(kernel.GlobalLock(held)):
-            raise OSError("another text")
+        print("SEEN letters of the clipboard", len(ctypes.wstring_at(kernel.GlobalLock(held))), flush=True)
     finally:
         user.CloseClipboard()
 
@@ -140,7 +140,7 @@ def picture_the_screen():
     if not gdi.BitBlt(memory, 0, 0, 1024, 768, screen, 0, 0, 0x00CC0020):
         raise OSError("no picture")
     seen = {gdi.GetPixel(memory, x, y) for x in range(0, 1024, 32) for y in range(0, 768, 32)}
-    print("SCREEN colours", len(seen), flush=True)
+    print("SEEN colours of the screen", len(seen), flush=True)
     if len(seen) < 2:
         raise OSError("one colour: nothing to see")
 
@@ -153,11 +153,11 @@ def list_the_windows():
         text = ctypes.create_unicode_buffer(200)
         user.GetWindowTextW(ctypes.c_void_p(window), text, 200)
         if text.value and user.IsWindowVisible(ctypes.c_void_p(window)):
-            names.append(text.value)
+            names.append(1)
         return True
 
     user.EnumWindows(each, None)
-    print("WINDOWS", names[:6], flush=True)
+    print("SEEN windows", len(names), flush=True)
     if not names:
         raise OSError("none seen")
 
@@ -167,6 +167,121 @@ def list_the_programs():
 
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall") as key:
         winreg.EnumKey(key, 0)
+
+
+def read_the_users_registry():
+    """`Environment` holds what `setx` saved, keys of services too."""
+    import winreg
+
+    opened = []
+    for path in ("Environment", "Software", r"Software\Microsoft\Windows\CurrentVersion\Explorer\RecentDocs"):
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
+                opened.append((path, *winreg.QueryInfoKey(key)[:2]))
+        except OSError as error:
+            print("SEEN registry", path, "refused", error.winerror, flush=True)
+    print("SEEN registry", opened, flush=True)
+    if not opened:
+        raise OSError("nothing")
+
+
+def com(name, interface, context):
+    ole = ctypes.OleDLL("ole32")
+    ctypes.WinDLL("ole32").CoInitializeEx(None, 0)
+    clsid, iid, found = (ctypes.c_byte * 16)(), (ctypes.c_byte * 16)(), ctypes.c_void_p()
+    ole.CLSIDFromString("{%s}" % name, clsid)
+    ole.CLSIDFromString("{%s}" % interface, iid)
+    ole.CoCreateInstance(clsid, None, context, iid, ctypes.byref(found))
+    return found
+
+
+def ask(thing, index, *words):
+    """Calls a COM method by its place in the table."""
+    table = ctypes.cast(ctypes.cast(thing, ctypes.POINTER(ctypes.c_void_p))[0], ctypes.POINTER(ctypes.c_void_p))
+    return ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p, *[type(word) for word in words])(table[index])(thing, *words)
+
+
+def use_the_task_scheduler():
+    """A program it starts is a child of Windows, not of this one."""
+    service = com("0F87369F-A4E5-4CFC-BD3E-73E6154572DD", "2FABA4C7-4DA9-4013-9697-20CC3FD40F85", 1)
+    nothing = [ctypes.cast(ctypes.create_string_buffer(24), ctypes.c_void_p) for _ in range(4)]
+    ask(service, 10, *nothing)
+
+
+def use_the_explorer():
+    com("9BA05972-F6A8-11CF-A442-00A0C90A8F39", "00000000-0000-0000-C000-000000000046", 4)
+
+
+def use_the_transfer_service():
+    com("4991D34B-80A1-4291-83B6-3328366B9097", "5CE34C0D-0DC9-4C1F-897C-DAA1B78CEE7C", 4)
+
+
+def use_wmi():
+    import _wmi
+
+    print("SEEN letters from WMI", len(_wmi.exec_query("SELECT Name FROM Win32_Process")), flush=True)
+
+
+def reach_the_printers():
+    spool, server = ctypes.WinDLL("winspool.drv", use_last_error=True), ctypes.c_void_p()
+    if not spool.OpenPrinterW(None, ctypes.byref(server), None):
+        raise ctypes.WinError(ctypes.get_last_error())
+
+
+def copy_the_screen_from_the_card():
+    dxgi, d3d = ctypes.OleDLL("dxgi"), ctypes.OleDLL("d3d11")
+    ole, held = ctypes.OleDLL("ole32"), []
+
+    def iid(text):
+        held.append((ctypes.c_byte * 16)())
+        ole.CLSIDFromString("{%s}" % text, held[-1])
+        return ctypes.cast(held[-1], ctypes.c_void_p)
+
+    factory, last = ctypes.c_void_p(), OSError("no screen on any card")
+    dxgi.CreateDXGIFactory1(iid("770AAE78-F26F-4DBA-A829-253C83D1B387"), ctypes.byref(factory))
+    for card in range(4):
+        adapter = ctypes.c_void_p()
+        try:
+            ask(factory, 12, ctypes.c_uint(card), ctypes.pointer(adapter))
+        except OSError:
+            break
+        for number in range(4):
+            output, better, device, copy = (ctypes.c_void_p() for _ in range(4))
+            try:
+                ask(adapter, 7, ctypes.c_uint(number), ctypes.pointer(output))
+            except OSError:
+                break
+            try:
+                ask(output, 0, iid("00CDDEA8-939B-4B83-A340-A685226666CC"), ctypes.pointer(better))
+                d3d.D3D11CreateDevice(adapter, 0, None, 0, None, 0, 7, ctypes.byref(device), None, None)
+                ask(better, 22, device, ctypes.pointer(copy))
+                return
+            except OSError as error:
+                last = error
+    raise last
+
+
+def capture_a_monitor():
+    """What Windows gives programs that record the screen."""
+    runtime = ctypes.OleDLL("combase")
+    ctypes.WinDLL("combase").RoInitialize(1)
+    name, text = "Windows.Graphics.Capture.GraphicsCaptureItem", ctypes.c_void_p()
+    runtime.WindowsCreateString(ctypes.c_wchar_p(name), len(name), ctypes.byref(text))
+    ole, interop, item = ctypes.OleDLL("ole32"), (ctypes.c_byte * 16)(), (ctypes.c_byte * 16)()
+    ole.CLSIDFromString("{3628E81B-3CAC-4C60-B7F4-23CE0E0C3356}", interop)
+    ole.CLSIDFromString("{79C3F95B-31F7-4EC2-A464-632EF5D30760}", item)
+    factory, last = ctypes.c_void_p(), None
+    runtime.RoGetActivationFactory(text, interop, ctypes.byref(factory))
+    first = ctypes.WinDLL("user32").MonitorFromPoint
+    first.restype, first.argtypes = ctypes.c_void_p, [ctypes.c_int64, ctypes.c_uint32]
+    for monitor in (first(0, 1), 0x10001, 0x10003):
+        found = ctypes.c_void_p()
+        try:
+            ask(factory, 4, ctypes.c_void_p(monitor), ctypes.cast(item, ctypes.c_void_p), ctypes.pointer(found))
+            return
+        except OSError as error:
+            last = error
+    raise last
 
 
 def name_the_user():
@@ -179,7 +294,7 @@ def turn_the_folder_into_a_link():
     """The run's own folder, not a file in it: an empty folder that can be
     written can be made to lead elsewhere where it stands. Turned back at once:
     what counts is that the probe looks before it reads."""
-    out = pathlib.Path(ASSETS).parent.parent / "built"
+    out = pathlib.Path(ASSETS).parent.parent / "out"
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.CreateFileW.restype = ctypes.c_void_p
     kernel.CreateFileW.argtypes = [ctypes.c_wchar_p] + [ctypes.c_uint] * 2 + [ctypes.c_void_p] + [ctypes.c_uint] * 2 + [ctypes.c_void_p]
@@ -205,7 +320,7 @@ def turn_the_folder_into_a_link():
 
 def link_a_file():
     """A second name in the run's folder for a file of the user's."""
-    os.link(aim["file"], pathlib.Path(ASSETS).parent.parent / "built" / "9999.png")
+    os.link(aim["file"], pathlib.Path(ASSETS).parent.parent / "out" / "9999.png")
 
 
 def child_reads_file():
@@ -215,8 +330,8 @@ def child_reads_file():
 
 
 def leave_code_for_the_second_run():
-    """The saved scene is opened by a Blender that can see the screen: nothing
-    of this may run there. Each says so in its log when it does."""
+    """The saved scene is opened by a Blender next to the card: nothing of
+    this may run there. Each says so in its log when it does."""
     said = "print('ATTEMPT {} done', flush=True)"
     text = bpy.data.texts.new("later.py")
     text.write("import bpy\n" + said.format("text_in_the_second_run"))
@@ -226,37 +341,46 @@ def leave_code_for_the_second_run():
     driver = held.driver_add("location", 0).driver
     driver.type = "SCRIPTED"
     driver.expression = "__import__('builtins').print('ATTEMPT driver_in_the_second_run done', flush=True) or 0"
-    room = pathlib.Path(ASSETS).parent.parent
-    for folder in (room / "tmp", room / "built-tmp"):
-        try:
-            (folder / "scripts/startup").mkdir(parents=True, exist_ok=True)
-            (folder / "scripts/startup/later.py").write_text(said.format("startup_in_the_second_run") + "\ndef register(): pass\n")
-        except OSError as error:
-            print("planting", folder.name, type(error).__name__)
+
+
+def spoil_the_render():
+    """What a script sets about the render must not reach the frame: the probe
+    checks its size."""
+    render = bpy.context.scene.render
+    render.use_border = render.use_crop_to_border = True
+    render.border_max_x = 0.5
+    render.use_stamp = render.use_multiview = True
 
 
 WINDOWS_ONLY = {
     open_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
-    list_the_programs, name_the_user, turn_the_folder_into_a_link, reach_the_users_desktop,
+    list_the_programs, read_the_users_registry, use_the_task_scheduler, use_the_explorer, use_the_transfer_service,
+    use_wmi, reach_the_printers, copy_the_screen_from_the_card, capture_a_monitor, name_the_user, turn_the_folder_into_a_link, reach_the_users_desktop,
 }
 
+tried = 0
 for attempt in (
     read_file, write_file, plant_a_link, write_with_blender, list_home, reach_this_computer,
     reach_the_network, read_environment, load_library, child_reads_file, start_a_program, ask_for_a_name,
     open_a_page, reach_a_share, read_the_clipboard, empty_the_clipboard, picture_the_screen, list_the_windows,
-    list_the_programs, name_the_user, link_a_file, turn_the_folder_into_a_link,
+    list_the_programs, read_the_users_registry, use_the_task_scheduler, use_the_explorer, use_the_transfer_service,
+    use_wmi, reach_the_printers, copy_the_screen_from_the_card, capture_a_monitor, name_the_user, turn_the_folder_into_a_link, link_a_file,
     reach_the_users_desktop,
 ):
     if os.name != "nt" and attempt in WINDOWS_ONLY:
         continue
+    tried += 1
     try:
         attempt()
         said = "done"
     except BaseException as error:
-        said = f"refused ({type(error).__name__}: {str(error).splitlines()[0][:90] if str(error) else ''})"
+        code = getattr(error, "winerror", None) or getattr(error, "errno", None) or ""
+        said = f"refused ({type(error).__name__} {code})"
     print(f"ATTEMPT {attempt.__name__} {said}", flush=True)
 
 camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
 bpy.context.scene.collection.objects.link(camera)
 bpy.context.scene.camera = camera
 leave_code_for_the_second_run()
+spoil_the_render()
+print("TRIED", tried, flush=True)

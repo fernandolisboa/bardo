@@ -1,6 +1,6 @@
 @echo off
 rem The check on a computer with an NVIDIA card (docs/spikes/blender-scenes.md,
-rem "Check on the reference machine"): double-click it. About five minutes.
+rem "Check on a graphics card"): double-click it. About ten minutes.
 rem Another Blender: check.cmd "D:\Blender\blender.exe"
 setlocal
 cd /d "%~dp0"
@@ -21,7 +21,8 @@ set "OUT=%TEMP%\bardo-blender-check-%RANDOM%"
 
 echo Using %BLENDER%
 echo Leave the computer alone until it says Finished.
-> results.txt echo %BLENDER%
+rem The report has no path, name or window title of the user's.
+for %%f in ("%BLENDER%") do > results.txt echo %%~nxf %%~zf bytes
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader >> results.txt 2>&1
 ver >> results.txt
 

@@ -7,9 +7,10 @@ Two runs, each a Blender of its own:
 
 - `step=build` empties Blender's start scene, runs the scene's script (which
   only builds objects, lights, a camera and their keys) and saves the scene.
-- `step=draw` opens that saved scene with its scripts switched off, sets
-  everything about the render itself, so a script cannot change the size, the
-  length or where the frames go, and draws. No code of the model runs here.
+- `step=draw` opens that saved scene with its scripts switched off, moves what
+  is in it to a scene of its own and sets everything about the render there, so
+  a script cannot change the size, the length or where the frames go. It
+  refuses what would still be code: shaders and cameras written in OSL.
 
 The script never has the card, and what has it runs no script. On Windows both
 runs start where the user's screen cannot be seen; a card that is not reached
@@ -70,6 +71,7 @@ def settle(scene, frames, fps):
                 # Cycles would quietly draw on the processor.
                 raise RuntimeError(f"Blender finds no {device} device from here")
             scene.cycles.device = "GPU"
+        scene.cycles.shading_system = False
         scene.cycles.samples = samples
         scene.cycles.use_adaptive_sampling = True
         scene.cycles.use_denoising = True
@@ -81,17 +83,53 @@ def settle(scene, frames, fps):
 
 
 def make_sure():
-    """On Windows, nothing runs before the user's window station was found
-    closed to this process, whatever right is asked of it."""
+    """On Windows, no script runs before this process was found out of reach
+    of the user's screen. Asking for the user's window station is not enough:
+    a sandbox is refused it even where it started, on the user's desktop."""
     if os.name != "nt" or ARGS.get("blind") != "1":
         return
     user = ctypes.WinDLL("user32", use_last_error=True)
-    user.OpenWindowStationW.restype = ctypes.c_void_p
-    user.OpenWindowStationW.argtypes = [ctypes.c_wchar_p, ctypes.c_int, ctypes.c_uint32]
+    for call in (user.GetProcessWindowStation, user.OpenWindowStationW, user.OpenDesktopW, user.OpenInputDesktop):
+        call.restype = ctypes.c_void_p
+    user.GetUserObjectInformationW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
+    name = ctypes.create_unicode_buffer(200)
+    if not user.GetUserObjectInformationW(user.GetProcessWindowStation(), 2, name, 400, None):
+        raise ctypes.WinError(ctypes.get_last_error())
     rights = [1 << bit for bit in range(10)] + [0x20000, 0x40000, 0x2000000]
-    if any(user.OpenWindowStationW("WinSta0", False, right) for right in rights):
+    if (
+        name.value.lower() == "winsta0"
+        or any(user.OpenWindowStationW("WinSta0", False, right) for right in rights)
+        or any(user.OpenDesktopW("Default", 0, False, right) for right in rights)
+        or any(user.OpenInputDesktop(0, False, right) for right in rights)
+    ):
         raise SystemExit("the user's screen can be reached from here")
-    print("HELD the user's window station is closed", flush=True)
+    print("HELD away from the user's screen", flush=True)
+
+
+def clean(old):
+    """A scene of Bardo's with what the script built: whatever the script set
+    about rendering (borders, stamps, views, compositing) stays behind."""
+    if old.camera is None or old.camera.type != "CAMERA":
+        raise SystemExit("the saved scene has no camera")
+    if old.camera.data.type not in ("PERSP", "ORTHO"):
+        raise SystemExit("a camera of another kind")
+    holders = [bpy.data.materials, bpy.data.worlds, bpy.data.lights]
+    trees = [one.node_tree for held in holders for one in held if one.node_tree] + list(bpy.data.node_groups)
+    if any(node.type == "SCRIPT" for tree in trees for node in tree.nodes):
+        raise SystemExit("a shader with code of its own")
+    new = bpy.data.scenes.new("bardo")
+    new.world, new.camera = old.world, old.camera
+    for item in ("view_transform", "look", "exposure", "gamma"):
+        setattr(new.view_settings, item, getattr(old.view_settings, item))
+    for child in old.collection.children:
+        new.collection.children.link(child)
+    for one in old.collection.objects:
+        new.collection.objects.link(one)
+    bpy.context.window.scene = new
+    for other in list(bpy.data.scenes):
+        if other != new:
+            bpy.data.scenes.remove(other)
+    return new
 
 
 def build(frames, fps):
@@ -108,6 +146,7 @@ def build(frames, fps):
     exec(code, {"__name__": "scene", "FRAMES": frames, "FPS": fps, "ASSETS": ARGS.get("assets", "")})
     if bpy.context.scene.camera is None:
         raise SystemExit("the script made no camera")
+    bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=ARGS["built"], check_existing=False)
 
 
@@ -115,7 +154,7 @@ def draw(frames, fps):
     make_sure()
     out = pathlib.Path(ARGS["out"])
     bpy.ops.wm.open_mainfile(filepath=ARGS["built"], load_ui=False, use_scripts=False)
-    scene = bpy.context.scene
+    scene = clean(bpy.context.scene)
     settle(scene, frames, fps)
 
     times = []

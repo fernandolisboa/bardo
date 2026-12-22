@@ -21,21 +21,17 @@ pub fn open(exe: &Path, words: &[String]) -> Result<String> {
     Ok(log)
 }
 
+const OPEN: [&str; 2] = ["out", "tmp"];
+
 /// Blender's folder, the system's libraries and `room` to read, only the
-/// `open` folders of the room to write (its results and its scratch), no
+/// `OPEN` folders of the room to write (its results and its scratch), no
 /// network, an environment of its own. Never the room itself: what the probe
 /// writes there afterwards, outside the wall, could otherwise be turned into a
 /// link to any file of the user's.
 ///
-/// `blind` is for Windows: here the display is not in the sandbox at all.
+/// `apart` is for Windows: here the display is not in the sandbox at all.
 #[cfg(not(windows))]
-pub fn closed(
-    exe: &Path,
-    words: &[String],
-    room: &Path,
-    open: [&str; 2],
-    _blind: bool,
-) -> Result<String> {
+pub fn closed(exe: &Path, words: &[String], room: &Path, _apart: bool) -> Result<String> {
     let home = exe.parent().context("Blender's folder")?;
     let mut command = Command::new("timeout");
     command.arg(LIMIT.as_secs().to_string()).arg("bwrap");
@@ -75,7 +71,7 @@ pub fn closed(
     }
     command.arg("--ro-bind").arg(home).arg(home);
     command.arg("--ro-bind").arg(room).arg(room);
-    for folder in open {
+    for folder in OPEN {
         command
             .arg("--bind")
             .arg(room.join(folder))
@@ -83,9 +79,9 @@ pub fn closed(
     }
     command.args(["--setenv", "PATH", "/usr/bin:/bin", "--setenv", "HOME"]);
     command
-        .arg(room.join(open[1]))
+        .arg(room.join("tmp"))
         .args(["--setenv", "TMPDIR"])
-        .arg(room.join(open[1]));
+        .arg(room.join("tmp"));
     command.arg(exe).args(words);
     let output = command.output().context("starting bubblewrap")?;
     let mut log = String::from_utf8_lossy(&output.stdout).into_owned();
@@ -95,15 +91,9 @@ pub fn closed(
 
 /// An AppContainer of its own for this run, with no capability, holding one
 /// process: born in a job that ends with this program, refused any child, and
-/// when `blind` in a window station of its own, away from the user's screen.
+/// when `apart` in a window station of its own, away from the user's screen.
 #[cfg(windows)]
-pub fn closed(
-    exe: &Path,
-    words: &[String],
-    room: &Path,
-    open: [&str; 2],
-    blind: bool,
-) -> Result<String> {
+pub fn closed(exe: &Path, words: &[String], room: &Path, apart: bool) -> Result<String> {
     use std::time::{SystemTime, UNIX_EPOCH};
     use win_custody::{
         AppContainerAccess, AppContainerProfile, Job, JobLimits, Launch, WaitOutcome,
@@ -123,9 +113,9 @@ pub fn closed(
     anyhow::ensure!(profile.was_created(), "the container was not new");
     let home = exe.parent().context("Blender's folder")?;
     let opened = profile.ensure_path_access(home, AppContainerAccess::ReadExecute)?;
-    println!("Blender's folder had to be opened: {opened}");
+    anyhow::ensure!(!opened, "Blender's folder is not open to every container");
     profile.grant_path(room, AppContainerAccess::ReadExecute)?;
-    for folder in open {
+    for folder in OPEN {
         profile.grant_path(room.join(folder), AppContainerAccess::ReadWrite)?;
     }
     let job = Job::create(
@@ -136,7 +126,7 @@ pub fn closed(
             .job_memory(12 * 1024 * 1024 * 1024),
     )?;
     let (output, child_output) = anonymous_pipe()?;
-    let station = if blind {
+    let station = if apart {
         Some(Station::new(home, &profile.sid_string()?)?)
     } else {
         None
@@ -147,7 +137,7 @@ pub fn closed(
     }
     launch
         .args(words)
-        .current_dir(room.join(open[1]))
+        .current_dir(room.join("tmp"))
         .stdout(&child_output)
         .stderr(&child_output)
         .app_container(&profile)
@@ -166,7 +156,7 @@ pub fn closed(
         "LOCALAPPDATA",
         "BLENDER_USER_RESOURCES",
     ] {
-        launch.env(name, room.join(open[1]));
+        launch.env(name, room.join("tmp"));
     }
     let child = launch.spawn_in_job(&job)?;
     drop(launch);
