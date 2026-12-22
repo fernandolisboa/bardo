@@ -201,11 +201,8 @@ impl Bardo {
         plan: &ScenePlan,
         models: &[ClipModel],
         stretch: Option<StretchLimit>,
+        being_animated: &HashSet<usize>,
     ) -> Vec<HeldRequest> {
-        if held.is_empty() {
-            return Vec::new();
-        }
-        let being_animated = self.being_animated(plan);
         let mut found: Vec<HeldRequest> = Vec::new();
         for held in held {
             let scene = held.scene();
@@ -231,40 +228,59 @@ impl Bardo {
         found
     }
 
-    /// The scenes of `plan` a clip job at work has yet to deliver.
-    fn being_animated(&self, plan: &ScenePlan) -> HashSet<usize> {
-        self.scenes_of_jobs(plan, |job| job.state().is_active())
+    /// The scenes of `plan` a clip job at work may still deliver.
+    pub(super) fn being_animated(&self, plan: &ScenePlan) -> HashSet<usize> {
+        self.scenes_of_jobs(
+            plan,
+            |job| job.state().is_active(),
+            |state, scene| {
+                state.delivered.contains(&scene)
+                    || state.ended.iter().any(|ended| ended.scene == scene)
+            },
+        )
     }
 
     /// The scenes of `plan` whose cancelled clip job has yet to return. It
     /// may be in the middle of sending one: only then is it known whether
     /// a clip of it is paid for, so nothing is animated beside it.
     pub(super) fn clips_stopping(&self, plan: &ScenePlan) -> HashSet<usize> {
-        self.scenes_of_jobs(plan, |job| {
-            !job.state().is_active()
-                && (self.jobs.runs_here(job.id()) || self.jobs.held_elsewhere(job.id()))
-        })
+        self.scenes_of_jobs(
+            plan,
+            |job| {
+                !job.state().is_active()
+                    && (self.jobs.runs_here(job.id()) || self.jobs.held_elsewhere(job.id()))
+            },
+            |state, scene| state.delivered.contains(&scene),
+        )
     }
 
     /// The scenes of `plan` that its clip jobs matching `which` were asked
-    /// for and have not delivered.
-    fn scenes_of_jobs(&self, plan: &ScenePlan, which: impl Fn(&Job) -> bool) -> HashSet<usize> {
+    /// for, but those they are `over` with.
+    fn scenes_of_jobs(
+        &self,
+        plan: &ScenePlan,
+        which: impl Fn(&Job) -> bool,
+        over: impl Fn(&ClipsState, usize) -> bool,
+    ) -> HashSet<usize> {
         let id = plan.id.to_string();
-        self.clip_jobs(plan.project)
-            .into_iter()
-            .filter(|(job, payload)| payload.plan == id && which(job))
-            .flat_map(|(job, payload)| {
-                let delivered = job
-                    .external_handle()
-                    .and_then(|state| serde_json::from_str::<ClipsState>(state).ok())
-                    .map_or_else(Vec::new, |state| state.delivered);
+        let mut scenes = HashSet::new();
+        for (job, payload) in self.clip_jobs(plan.project) {
+            if payload.plan != id || !which(&job) {
+                continue;
+            }
+            let state: ClipsState = job
+                .external_handle()
+                .and_then(|state| serde_json::from_str(state).ok())
+                .unwrap_or_default();
+            scenes.extend(
                 payload
                     .scenes
-                    .into_iter()
+                    .iter()
                     .map(|order| order.scene)
-                    .filter(move |scene| !delivered.contains(scene))
-            })
-            .collect()
+                    .filter(|&scene| !over(&state, scene)),
+            );
+        }
+        scenes
     }
 
     /// The scenes `asked` for, and whether at full resolution.
@@ -306,7 +322,14 @@ impl Bardo {
         }
         let orders = Self::clip_orders(&plan, &view.scenes, &scenes, None, full).ok()?;
         let mut paid: Vec<usize> = self
-            .paid_for(held, &orders, &plan, &view.models, view.stretch)
+            .paid_for(
+                held,
+                &orders,
+                &plan,
+                &view.models,
+                view.stretch,
+                &self.being_animated(&plan),
+            )
             .iter()
             .map(HeldRequest::scene)
             .collect();

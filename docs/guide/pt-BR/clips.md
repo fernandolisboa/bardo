@@ -28,7 +28,7 @@ Uma tarefa de clipes cancelada, ou que não conseguiu baixar um clipe pronto, po
 
 Só é o mesmo clipe quando nada do que foi ao provedor mudou: a imagem, o prompt de movimento, o modelo, a duração do clipe, as referências e o guia de movimento, o quadro de onde uma [continuação](#follow-on) parte, e se é um rascunho ou um clipe completo. Mude qualquer um deles e **Animar** faz, e paga, um clipe novo como sempre. Se o provedor disser que não fez clipe nenhum, a cena falha e o custo sai de Custos; se ele já não conhece o pedido, o custo fica.
 
-Uma [continuação](#follow-on) animada junto com a cena anterior, ou enquanto essa cena está sendo animada, é um clipe novo, porque parte do clipe que a cena anterior ainda vai receber. Logo depois de cancelar, animar a cena espera a tarefa cancelada parar: só então dá para saber se o clipe dela está pago.
+Uma [continuação](#follow-on) animada junto com a cena anterior, ou enquanto essa cena está sendo animada, é um clipe novo, porque parte do clipe que a cena anterior ainda vai receber. Logo depois de cancelar, o Bardo não anima a cena até a tarefa cancelada parar, porque só então dá para saber se o clipe dela está pago: tente de novo em instantes.
 
 Uma edição ou um clipe novo pedido no [chat da cena](#chat), a versão final de um rascunho e um plano corrigido não são buscados assim: o **Novo clipe** do chat sempre faz um novo, pelo preço que mostra, e é **Tentar de novo** na tarefa que traz os outros. Um pedido que o Google nunca respondeu também não pode ser buscado.
 

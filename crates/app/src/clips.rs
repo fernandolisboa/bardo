@@ -3872,17 +3872,18 @@ impl Bardo {
         let held = held_requests(&jobs, plan);
         let mut to_pay = missing.clone();
         if !held.is_empty() {
+            let busy = self.being_animated(plan);
             for index in 0..scenes.len() {
                 if scenes[index].model.is_none() || scenes[index].is_busy() {
                     continue;
                 }
                 let orders = Self::clip_orders(plan, &scenes, &[index], None, false)?;
                 scenes[index].paid = !self
-                    .paid_for(held.clone(), &orders, plan, &models, stretch)
+                    .paid_for(held.clone(), &orders, plan, &models, stretch, &busy)
                     .is_empty();
             }
             let orders = Self::clip_orders(plan, &scenes, &missing, None, false)?;
-            let paid = self.paid_for(held, &orders, plan, &models, stretch);
+            let paid = self.paid_for(held, &orders, plan, &models, stretch, &busy);
             to_pay.retain(|index| paid.iter().all(|held| held.scene() != *index));
         }
         let missing_paid = missing.len() - to_pay.len();
@@ -4447,7 +4448,14 @@ impl Bardo {
             Paid::Anew => Vec::new(),
             Paid::Fetched | Paid::Agreed(_) => {
                 let held = held_requests(&self.clip_jobs(plan.project), plan);
-                self.paid_for(held, &orders, plan, &view.models, view.stretch)
+                self.paid_for(
+                    held,
+                    &orders,
+                    plan,
+                    &view.models,
+                    view.stretch,
+                    &self.being_animated(plan),
+                )
             }
         };
         if matches!(expected, Paid::Agreed(count) if count != paid.len()) {
