@@ -498,6 +498,9 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         // A ten minute excerpt at about 100 tokens a second, and the
         // analysis as JSON out. The first real analysis replaces this.
         CostPurpose::StyleAnalysis => tokens(60_000, 4_000),
+        // An hour of a long video's sound; every estimate counts the
+        // sound itself.
+        CostPurpose::SourceReading => Metered::audio_seconds(60 * 60),
         // The analyses of a style in, its six sections, render line and
         // suggested settings as JSON out (#385). The first real writing
         // replaces this.

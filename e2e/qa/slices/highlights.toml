@@ -19,7 +19,7 @@ calls = ["oEmbed: YouTube, TikTok, X, Vimeo"]
 id = "Q706"
 title = "Reading a source"
 issues = [706]
-built = false
+built = true
 calls = ["Speech to text with speakers and sounds: ElevenLabs, Google"]
 
 [[line]]
@@ -152,7 +152,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q705.07"
-text = "The file is moved: the list reads No file, and the source File not found with where it was last; Locate… takes it back at once, and another file only after saying that what was read may no longer match. Removing the source asks first and leaves the file where it is."
+text = "The file is moved: the list reads No file, and the source File not found with where it was last; Locate… takes it back at once, and another file only after saying that what was read leaves with the old one. Removing the source asks first and leaves the file where it is."
 place = "Highlights"
 route = "journey"
 ticket = 535
@@ -194,7 +194,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q706.01"
-text = "The estimate stands before anything is sent, follows the range picked, and matches what Costs records for the source; what was sent is small mono sound, never picture."
+text = "The Transcript tab says how much sound is sent, to whom and what it costs before anything is sent; both follow the range saved in Details, and the cost matches what Costs records under the source's channel. Over a budget it asks first. What was sent is small mono sound, never picture. Without the provider's key, or with the file away, Read the video is off and says why."
 place = "Highlights › Transcript"
 route = "journey"
 ticket = 535
@@ -202,7 +202,7 @@ evidence = ["screen", "file"]
 
 [[check]]
 id = "Q706.02"
-text = "The Transcript shows words by speaker, laughter and applause, and shot changes; a click plays from that word; search finds a word at the end of the source and plays from it."
+text = "The Transcript shows words by speaker, laughter and applause, and shot changes; a click on a word or a time plays from it, and the word heard is lit and stays in sight; search, typed without accents, finds a word at the end of the source, Enter and Shift+Enter go through the places, and a click there plays from it. The player's line, dragged and let go, plays from there. Leaving the source or the place stops the sound."
 place = "Highlights › Transcript"
 route = "journey"
 ticket = 535
@@ -210,7 +210,7 @@ evidence = ["screen", "video"]
 
 [[check]]
 id = "Q706.03"
-text = "Two speakers are named and two are merged; the change shows everywhere and survives a restart."
+text = "Two speakers are named and two are joined with Same person as; the names stand over their words everywhere, survive a restart, and Separate gives the two back."
 place = "Highlights › Transcript"
 route = "journey"
 ticket = 535
@@ -218,7 +218,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q706.04"
-text = "A 2-hour source with its second part's answer lost: only that part is sent again. Reading the same range again sends nothing; a longer range sends only what is new."
+text = "A 2-hour source with its second part's answer lost: the first part's words are there, the list reads Partly read, and Read what is missing sends that part alone. Stop shows Stopping… until the answer on its way is in, and keeps what was answered. Reading the same range again sends nothing; a longer range sends only what is new."
 place = "Highlights › Transcript"
 route = "journey"
 ticket = 535
@@ -226,7 +226,7 @@ evidence = ["state", "file"]
 
 [[check]]
 id = "Q706.05"
-text = "With Google's transcription, or a provider that gives no speakers, the reading works and only what needs speakers is absent, with the reason."
+text = "With Google picked under Transcription the reading works, tells who speaks, and says before and after that Google does not tell sounds."
 place = "Highlights › Transcript"
 route = "journey"
 ticket = 535
@@ -247,6 +247,30 @@ place = "Highlights › Transcript"
 route = "live-judgment"
 ticket = 540
 evidence = ["screen", "file"]
+
+[[check]]
+id = "Q706.08"
+text = "Bardo is closed while a source is read, between two parts and while an answer is on its way: opened again, the parts answered are kept, the reading goes on or says it stopped, and no part answered is sent twice."
+place = "Highlights › Transcript"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q706.09"
+text = "The same file added twice is read once, and the transcript shows in both; removing one keeps it, removing the last takes it away. A project package carries it with the names: opened on another profile, it shows before the file is located."
+place = "Highlights › Transcript"
+route = "journey"
+ticket = 538
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q706.10"
+text = "The Transcript tab not read, being read, partly read, read and with the file away, with the small and the large picture, in Bancada, Palco and Caderno, in all ten themes, both languages, at 640 × 600 and at 125%: nothing is cut or overlaps; the word heard, the places found and the one shown are told apart in every theme; the tour and the guide page match."
+place = "Highlights › Transcript"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
 
 # --- 707 --------------------------------------------------------------
 

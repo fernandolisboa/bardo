@@ -38,11 +38,11 @@ use std::time::Duration;
 
 use bardo_domain::{
     AlignedSpeech, Alignment, AlignmentRequest, ApiKey, BilledUse, ChangedSpeech, CharTiming,
-    ComposedMusic, GenerationPresets, HeardWord, Metered, MusicGenerator, MusicRequest,
+    ComposedMusic, GenerationPresets, HeardSound, HeardWord, Metered, MusicGenerator, MusicRequest,
     NarrationModel, Provider, ProviderFailure, ProviderFailureKind, Speech, SpeechAligner,
-    SpeechRequest, SpeechSynthesizer, SpeechTranscriber, Transcript, TranscriptionRequest, Voice,
-    VoiceCategory, VoiceChangeRequest, VoiceChanger, VoiceIsolator, VoiceLibrary, VoicePreviews,
-    VoiceRef,
+    SpeechRequest, SpeechSynthesizer, SpeechTranscriber, Transcript, TranscriptionExtras,
+    TranscriptionOffer, TranscriptionRequest, Voice, VoiceCategory, VoiceChangeRequest,
+    VoiceChanger, VoiceIsolator, VoiceLibrary, VoicePreviews, VoiceRef,
 };
 use base64::Engine as _;
 use serde_json::{Value, json};
@@ -853,8 +853,12 @@ pub const TRANSCRIPTION_URL: &str = "https://api.elevenlabs.io/v1/speech-to-text
 /// hour of audio. It takes Scribe v2's request and gives its answer.
 pub const TRANSCRIPTION_MODEL: &str = "scribe_v3";
 
-/// The request that transcribes `request.audio`, word by word, with no
-/// sound events or speakers.
+/// The longest recording transcribed at once. ElevenLabs takes hours; a
+/// part of this length keeps what a lost answer costs small (#706).
+pub const TRANSCRIPTION_LONGEST: Duration = Duration::from_secs(60 * 60);
+
+/// The request that transcribes `request.audio`, word by word, with the
+/// sound events and speakers it asks for.
 pub fn transcription_request(key: &ApiKey, request: &TranscriptionRequest<'_>) -> HttpRequest {
     let mut parts = vec![
         FormPart::Text {
@@ -873,11 +877,11 @@ pub fn transcription_request(key: &ApiKey, request: &TranscriptionRequest<'_>) -
         },
         FormPart::Text {
             name: "tag_audio_events",
-            value: "false",
+            value: flag(request.extras.sounds),
         },
         FormPart::Text {
             name: "diarize",
-            value: "false",
+            value: flag(request.extras.speakers),
         },
     ];
     if let Some(language) = request.language {
@@ -889,8 +893,12 @@ pub fn transcription_request(key: &ApiKey, request: &TranscriptionRequest<'_>) -
     HttpRequest::post_multipart(TRANSCRIPTION_URL, &parts).header("xi-api-key", key.expose())
 }
 
-/// Reads a successful transcription: its words, without the spacing and
-/// sound events between them.
+fn flag(on: bool) -> &'static str {
+    if on { "true" } else { "false" }
+}
+
+/// Reads a successful transcription: its words with who says each, and
+/// the sound events, without the spacing between them.
 pub fn parse_transcription(response: &HttpResponse) -> Result<Transcript, ProviderFailure> {
     let body: Value = serde_json::from_str(&response.body)
         .map_err(|error| unexpected(format!("unreadable transcript: {error}")))?;
@@ -904,26 +912,51 @@ pub fn parse_transcription(response: &HttpResponse) -> Result<Transcript, Provid
             .map(Duration::from_secs_f64)
             .ok_or_else(|| unexpected("a timing is not a time"))
     };
-    let words = entries
-        .iter()
-        .filter(|entry| entry["type"].as_str().unwrap_or("word") == "word")
-        .filter_map(|entry| {
-            let text = entry["text"].as_str()?.trim();
-            (!text.is_empty()).then(|| (text.to_owned(), entry))
-        })
-        .map(|(text, entry)| {
-            let start = seconds(&entry["start"])?;
-            Ok(HeardWord {
-                text,
-                start,
-                end: seconds(&entry["end"])?.max(start),
-            })
-        })
-        .collect::<Result<_, ProviderFailure>>()?;
-    Ok(Transcript {
-        words,
+    let mut transcript = Transcript {
         model: TRANSCRIPTION_MODEL.to_owned(),
-    })
+        ..Transcript::default()
+    };
+    for entry in entries {
+        let kind = entry["type"].as_str().unwrap_or("word");
+        let Some(text) = entry["text"].as_str().map(str::trim) else {
+            continue;
+        };
+        match kind {
+            "word" if !text.is_empty() => {
+                let start = seconds(&entry["start"])?;
+                transcript.words.push(HeardWord {
+                    text: text.to_owned(),
+                    start,
+                    end: seconds(&entry["end"])?.max(start),
+                });
+                transcript.speakers.push(
+                    entry["speaker_id"]
+                        .as_str()
+                        .filter(|label| !label.is_empty())
+                        .map(str::to_owned),
+                );
+            }
+            "audio_event" => {
+                // Written "(laughter)"; one with no time is left out.
+                let text = text.trim_matches(['(', ')', '[', ']']).trim();
+                let Ok(start) = seconds(&entry["start"]) else {
+                    continue;
+                };
+                if !text.is_empty() {
+                    transcript.sounds.push(HeardSound {
+                        text: text.to_owned(),
+                        start,
+                        end: seconds(&entry["end"]).unwrap_or(start).max(start),
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+    if transcript.speakers.iter().all(Option::is_none) {
+        transcript.speakers.clear();
+    }
+    Ok(transcript)
 }
 
 /// Transcribes recordings with ElevenLabs over HTTPS.
@@ -977,6 +1010,16 @@ impl<T: Transport> ElevenLabsTranscription<T> {
 impl<T: Transport> SpeechTranscriber for ElevenLabsTranscription<T> {
     fn provider(&self) -> Provider {
         Provider::ElevenLabs
+    }
+
+    fn offer(&self) -> TranscriptionOffer {
+        TranscriptionOffer {
+            extras: TranscriptionExtras {
+                speakers: true,
+                sounds: true,
+            },
+            longest: TRANSCRIPTION_LONGEST,
+        }
     }
 
     fn transcribe(

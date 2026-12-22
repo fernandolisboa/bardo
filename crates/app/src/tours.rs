@@ -309,6 +309,14 @@ pub enum Control {
     SourceCredit,
     /// Highlights: the source's menu, with *Remove…*.
     SourceActions,
+    /// Highlights: a source's *Details* and *Transcript* tabs.
+    SourceTabs,
+    /// Highlights: *Read the video*, with what it sends and costs.
+    SourceRead,
+    /// Highlights: who speaks in the source, each with a name to type.
+    SourcePeople,
+    /// Highlights: the search over what is said in the source.
+    SourceSearch,
     /// Products: the brief, what the product is and who it is for.
     ProductBrief,
     /// Products: the facts the ad may state, one per line.
@@ -1275,14 +1283,14 @@ pub const WORLD: Tour = {
 };
 
 /// Highlights: the source videos, then one source in the order its form
-/// shows it (#705).
+/// shows it (#705), and the tab with its transcript (#706).
 pub const HIGHLIGHTS: Tour = {
     const AT: Destination = Destination::Highlights;
     const PAGE: &str = "highlights";
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Highlights,
-        version: 1,
+        version: 2,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "list", TourAnchor::Collection).learn(PAGE, "sources"),
@@ -1295,6 +1303,9 @@ pub const HIGHLIGHTS: Tour = {
             on(AT, "credit", control(Control::SourceCredit))
                 .missing(FORM)
                 .learn(PAGE, "credit"),
+            on(AT, "transcript", control(Control::SourceTabs))
+                .missing(FORM)
+                .learn(PAGE, "reading"),
             on(AT, "actions", control(Control::SourceActions))
                 .missing(FORM)
                 .learn(PAGE, "remove"),

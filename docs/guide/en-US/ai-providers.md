@@ -62,12 +62,12 @@ A picture job never changes model by itself. It draws with the model in force wh
 <a id="transcription"></a>
 ## Transcription
 
-**Transcription** ([show me](bardo:show/settings/keys#transcription-provider)) picks who writes down what a [capture](capture.md) says, word by word with each word's time, to check it follows the script before its voice is paid for:
+**Transcription** ([show me](bardo:show/settings/keys#transcription-provider)) picks who writes down what a [capture](capture.md) says, word by word with each word's time, to check it follows the script before its voice is paid for. It also picks who [reads a source video](highlights.md#reading):
 
-- **ElevenLabs**, the default, with your ElevenLabs key.
-- **Google**, with Gemini Transcribe on your Gemini key (about US$ 0.19 an hour of sound). It can be picked once the Gemini key is saved.
+- **ElevenLabs**, the default, with your ElevenLabs key. In a source video it also tells who speaks, and laughter, applause and other sounds.
+- **Google**, with Gemini Transcribe on your Gemini key (about US$ 0.19 an hour of sound). It can be picked once the Gemini key is saved. In a source video it also tells who speaks, and not the sounds.
 
-The voice of a capture, its cleaning and the timing of its words stay with ElevenLabs whichever you pick. A capture already importing keeps the provider it started with, and the estimate before you import prices the one in force.
+The voice of a capture, its cleaning and the timing of its words stay with ElevenLabs whichever you pick. A capture already importing keeps the provider it started with, and the estimate before you import prices the one in force. The same goes for a source video being read, and what is read already stays when you change it.
 
 <a id="narration-model"></a>
 ## ElevenLabs narration

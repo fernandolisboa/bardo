@@ -14,6 +14,8 @@ Re-record when transcription misbehaves with a real key:
 - `words.http`: a verbatim transcript in a `model_output` step, the words in
   the text block's annotations as `word_info` entries with `start_offset` and
   `end_offset` in seconds (`"0.100s"`) and byte offsets into the text.
+- `speakers.http`: an answer to `diarization_mode: "speaker"` (#706; read
+  on 2026-12-22): two speakers.
 - `silence.http` (no speech, no words), `no-word-times.http` (text without
   annotations), `bad-time.http` (a time that is not seconds),
   `no-transcript.http` (a step with nothing in it).

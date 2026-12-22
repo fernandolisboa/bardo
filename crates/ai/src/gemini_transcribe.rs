@@ -21,12 +21,17 @@
 //! The answer carries the whole text, and the words in the text block's
 //! annotations as `word_info` entries with `start_offset` and `end_offset`
 //! in seconds (`"0.100s"`).
+//!
+//! Asked who speaks (#706), the request adds `diarization_mode` and each
+//! `word_info` names a `speaker` (`"spk:0"`). Google then hears at most 15
+//! minutes at once when words are timed, and tells at most 8 people apart
+//! (read on 2026-12-22). It tells no other sounds.
 
 use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, HeardWord, Provider, ProviderFailure, ProviderFailureKind, SpeechTranscriber,
-    Transcript, TranscriptionRequest,
+    Transcript, TranscriptionExtras, TranscriptionOffer, TranscriptionRequest,
 };
 use base64::Engine as _;
 use serde_json::{Value, json};
@@ -53,6 +58,10 @@ pub const MAX_INLINE_AUDIO_BYTES: usize = 20 * 1024 * 1024;
 /// the longest capture (fifteen minutes of 44.1 kHz mono WAV, about
 /// 80 MiB) is far below this. The upload holds a copy of it in memory.
 pub const MAX_AUDIO_BYTES: usize = 512 * 1024 * 1024;
+
+/// The longest recording heard at once with speakers: Google's limit is 15
+/// minutes, and a part stops short of it.
+pub const LONGEST_WITH_SPEAKERS: Duration = Duration::from_secs(14 * 60 + 30);
 
 /// How many times it asks whether Google has an uploaded recording, and
 /// how long it waits in between: audio takes seconds.
@@ -91,8 +100,14 @@ pub enum AudioSource<'a> {
 }
 
 /// The request body: the recording, verbatim, timed word by word, in the
-/// language spoken when it is known (Google detects it otherwise).
-pub fn transcription_body(source: AudioSource<'_>, mime: &str, language: Option<&str>) -> Value {
+/// language spoken when it is known (Google detects it otherwise), with
+/// who says each word when asked.
+pub fn transcription_body(
+    source: AudioSource<'_>,
+    mime: &str,
+    language: Option<&str>,
+    speakers: bool,
+) -> Value {
     let audio = match source {
         AudioSource::Inline(bytes) => json!({
             "type": "audio",
@@ -111,6 +126,9 @@ pub fn transcription_body(source: AudioSource<'_>, mime: &str, language: Option<
             "timestamp_granularities": ["word"],
         },
     });
+    if speakers {
+        config["mode"]["diarization_mode"] = json!("speaker");
+    }
     if let Some(language) = language.map(str::trim).filter(|code| !code.is_empty()) {
         config["language_codes"] = json!([language]);
     }
@@ -129,11 +147,12 @@ pub fn transcription_request(
     source: AudioSource<'_>,
     mime: &str,
     language: Option<&str>,
+    speakers: bool,
 ) -> HttpRequest {
     with_key(
         HttpRequest::post_json(
             INTERACTIONS_URL,
-            transcription_body(source, mime, language).to_string(),
+            transcription_body(source, mime, language, speakers).to_string(),
         ),
         key,
     )
@@ -240,6 +259,7 @@ pub fn parse_transcription(response: &HttpResponse) -> Result<Transcript, Provid
         return Err(unusable("the answer has no transcript"));
     }
     let mut words = Vec::new();
+    let mut speakers = Vec::new();
     let mut said = false;
     for block in texts {
         said |= block["text"]
@@ -266,13 +286,24 @@ pub fn parse_transcription(response: &HttpResponse) -> Result<Transcript, Provid
                 start,
                 end: end.max(start),
             });
+            speakers.push(
+                entry["speaker"]
+                    .as_str()
+                    .filter(|label| !label.is_empty())
+                    .map(str::to_owned),
+            );
         }
     }
     if said && words.is_empty() {
         return Err(unusable("the transcript has no word times"));
     }
+    if speakers.iter().all(Option::is_none) {
+        speakers.clear();
+    }
     Ok(Transcript {
         words,
+        speakers,
+        sounds: Vec::new(),
         model: body["model"]
             .as_str()
             .filter(|model| model.starts_with(MODEL))
@@ -444,6 +475,16 @@ impl<T: Transport> SpeechTranscriber for GeminiTranscription<T> {
         Provider::Gemini
     }
 
+    fn offer(&self) -> TranscriptionOffer {
+        TranscriptionOffer {
+            extras: TranscriptionExtras {
+                speakers: true,
+                sounds: false,
+            },
+            longest: LONGEST_WITH_SPEAKERS,
+        }
+    }
+
     fn transcribe(
         &self,
         key: &ApiKey,
@@ -468,6 +509,7 @@ impl<T: Transport> SpeechTranscriber for GeminiTranscription<T> {
                 AudioSource::Inline(request.audio),
                 mime,
                 request.language,
+                request.extras.speakers,
             ));
         }
         if request.audio.len() > MAX_AUDIO_BYTES {
@@ -482,6 +524,7 @@ impl<T: Transport> SpeechTranscriber for GeminiTranscription<T> {
             AudioSource::Uploaded(&uri),
             mime,
             request.language,
+            request.extras.speakers,
         ));
         self.forget(key, &name);
         heard

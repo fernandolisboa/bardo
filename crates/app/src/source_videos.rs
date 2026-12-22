@@ -22,6 +22,7 @@ use bardo_domain::{
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::MediaError;
 
+use crate::readings::SourceReadingState;
 use crate::style_learning::excerpt_start;
 use crate::{AppError, Bardo, Text};
 
@@ -238,6 +239,8 @@ pub struct SourceVideoRow {
     pub length: Duration,
     /// Where the file was last known to be.
     pub path: Option<PathBuf>,
+    /// How far its range is read (#706).
+    pub reading: SourceReadingState,
 }
 
 impl SourceVideoRow {
@@ -439,7 +442,7 @@ impl Bardo {
         }
     }
 
-    fn own_source(&self, id: SourceVideoId) -> Result<SourceVideo, SourceVideoError> {
+    pub(crate) fn own_source(&self, id: SourceVideoId) -> Result<SourceVideo, SourceVideoError> {
         self.source_videos
             .source_video(id)?
             .filter(|source| source.owner == self.profile.id)
@@ -454,17 +457,19 @@ impl Bardo {
             Err(SourceVideoError::NoProject) => return Ok(Vec::new()),
             Err(error) => return Err(error),
         };
-        Ok(self
-            .source_videos
-            .source_videos(self.profile.id, place)?
+        let sources = self.source_videos.source_videos(self.profile.id, place)?;
+        let readings = self.reading_states(&sources)?;
+        Ok(sources
             .into_iter()
-            .map(|source| SourceVideoRow {
+            .zip(readings)
+            .map(|(source, reading)| SourceVideoRow {
                 id: source.id,
                 title: source.title().to_owned(),
                 author: source.credit.text(CreditField::Author).to_owned(),
                 credited: !source.credit.is_empty(),
                 length: source.file.facts.length,
                 path: source.file.path,
+                reading,
             })
             .collect())
     }
@@ -545,13 +550,16 @@ impl Bardo {
         {
             return Err(SourceVideoError::ChannelNotFound);
         }
-        source.file = file;
+        let before = std::mem::replace(&mut source.file, file).fingerprint;
         source.channel = form.channel;
         source.range = range;
         source.link = form.link.clone();
         source.credit = form.credit.clone();
         source.updated_at = now;
         self.source_videos.save_source_video(&source)?;
+        if source.file.fingerprint != before {
+            self.stop_reading(source.id, &before);
+        }
         Ok(source.id)
     }
 
@@ -588,6 +596,7 @@ impl Bardo {
         accepts: bool,
     ) -> Result<Located, SourceVideoError> {
         let mut source = self.own_source(id)?;
+        let before = source.file.fingerprint.clone();
         let range_changed = if file.fingerprint == source.file.fingerprint {
             source.file.path = file.path;
             source.file.name = file.name;
@@ -599,13 +608,18 @@ impl Bardo {
         };
         source.updated_at = SystemTime::now();
         self.source_videos.save_source_video(&source)?;
+        if source.file.fingerprint != before {
+            self.stop_reading(id, &before);
+        }
         Ok(Located { range_changed })
     }
 
-    /// Removes the source from Bardo. Its file stays as it is.
+    /// Removes the source from Bardo, and what was read of its file unless
+    /// another source has it. The file stays as it is.
     pub fn remove_source_video(&mut self, id: SourceVideoId) -> Result<(), SourceVideoError> {
-        self.own_source(id)?;
+        let source = self.own_source(id)?;
         self.source_videos.delete_source_video(id)?;
+        self.stop_reading(id, &source.file.fingerprint);
         Ok(())
     }
 
@@ -647,4 +661,4 @@ pub(crate) mod testing {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

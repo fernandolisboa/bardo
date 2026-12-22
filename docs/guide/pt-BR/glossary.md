@@ -92,6 +92,8 @@ As palavras que o Bardo usa, em termos simples.
 
 **Vídeo de origem**: um vídeo longo que você traz para tirar cortes dele. O Bardo guarda onde o arquivo está e nunca o copia nem o altera ([Cortes](highlights.md)).
 
+**Leitura**: o que o Bardo sabe de um vídeo de origem depois de lê-lo: as palavras, com quem as diz e quando, sons como risadas, e onde a câmera corta ([Ler o vídeo](highlights.md#reading)).
+
 **Créditos da origem**: de quem é um vídeo de origem: autor, título e endereço, cada um com de onde veio (o link, o arquivo ou você).
 
 **Vídeo de referência**: um vídeo com que um estilo aprendido é aprendido: um arquivo de vídeo, seu ou que você pode usar desta forma, ou o link de um vídeo público do YouTube. O Bardo analisa um **trecho** dele, com no máximo o **limite de análise** (10 minutos por padrão), e guarda a **análise**, as **medidas** (ou, para um link, as **estimativas** do modelo) e os **momentos**, nunca o vídeo ([Vídeos de referência](styles.md#reference-videos), [Links do YouTube](styles.md#youtube-links)).

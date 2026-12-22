@@ -506,6 +506,21 @@ fn select(conn: &Connection, tables: &[Table], project: ProjectId) -> rusqlite::
             )?;
         }
     }
+    // What is read of its sources' files (#706) belongs to the files; its
+    // parts come with the walk below.
+    if by_name.contains_key("reading") {
+        let columns = by_name["reading"].column_list();
+        conn.execute(
+            &format!(
+                "INSERT OR IGNORE INTO main.reading ({columns})
+                 SELECT {columns} FROM src.reading r
+                 WHERE EXISTS (SELECT 1 FROM main.source_video s
+                               WHERE s.profile_id = r.profile_id
+                                 AND s.fingerprint = r.fingerprint)"
+            ),
+            [],
+        )?;
+    }
     // The library items it uses that it does not own, and their parts.
     let work = work_tables(tables);
     loop {
@@ -1027,6 +1042,30 @@ fn prepare(live: &Database, path: &Path, bringing: &Bringing<'_>) -> Result<Plan
             )
             .map_err(database_error)?;
             renamed_channels.push((channel, new_name));
+        }
+    }
+
+    // A file the profile has read already stays as it is read here, with
+    // the names its speakers have here (#706); a reading of no source of
+    // the package's has nothing to go with.
+    let read = live_names("SELECT fingerprint FROM reading WHERE profile_id = ?1")?;
+    let carried: Vec<(String, String, bool)> = conn
+        .prepare(
+            "SELECT id, fingerprint, EXISTS (SELECT 1 FROM source_video s
+                                             WHERE s.fingerprint = r.fingerprint)
+             FROM reading r",
+        )
+        .and_then(|mut statement| {
+            statement
+                .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+                .collect::<rusqlite::Result<_>>()
+        })
+        .map_err(database_error)?;
+    for (id, fingerprint, used) in carried {
+        if !used || read.contains(&fingerprint) {
+            // Its parts go when the references are settled.
+            conn.execute("DELETE FROM reading WHERE id = ?1", [&id])
+                .map_err(database_error)?;
         }
     }
 

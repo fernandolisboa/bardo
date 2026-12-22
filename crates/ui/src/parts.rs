@@ -989,6 +989,9 @@ pub struct Inspector {
     /// *more* menu, then its groups of fields, in the columns the style
     /// gives them.
     pub form: Option<Form>,
+    /// What takes the room left under all of the above and scrolls on its
+    /// own (#706): a transcript too long to draw whole. Only beside a list.
+    pub fill: Option<AnyElement>,
 }
 
 /// The line that names the item in the inspector: "Scene 4", its time
@@ -1077,6 +1080,7 @@ impl Inspector {
             heading: None,
             sections: Vec::new(),
             form: None,
+            fill: None,
         }
     }
 

@@ -13,8 +13,9 @@ use bardo_ai::elevenlabs::{
 use bardo_ai::http::Method;
 use bardo_ai::{ElevenLabsTranscription, ElevenLabsVoiceChanger, ElevenLabsVoiceIsolator};
 use bardo_domain::{
-    ApiKey, GenerationPresets, HeardWord, Provider, ProviderFailureKind, SpeechTranscriber,
-    TranscriptionRequest, VoiceChangeRequest, VoiceChanger, VoiceIsolator, VoiceRef,
+    ApiKey, GenerationPresets, HeardSound, HeardWord, Provider, ProviderFailureKind,
+    SpeechTranscriber, TranscriptionExtras, TranscriptionRequest, VoiceChangeRequest, VoiceChanger,
+    VoiceIsolator, VoiceRef,
 };
 use common::{Scripted, fixture, recording_sleeper};
 
@@ -54,6 +55,7 @@ fn transcription() -> TranscriptionRequest<'static> {
         audio: AUDIO,
         file_name: "capture.wav",
         language: Some("en"),
+        extras: TranscriptionExtras::default(),
     }
 }
 
@@ -97,6 +99,62 @@ fn transcribes_the_sound_word_by_word_in_the_channels_language() {
             text: text.into(),
             start: ms(start),
             end: ms(end),
+        })
+    );
+}
+
+#[test]
+fn a_source_is_heard_with_who_speaks_and_what_else_is_heard() {
+    let adapter = transcriber(&["stt-speakers"]);
+    let offer = adapter.offer();
+    assert!(offer.extras.speakers && offer.extras.sounds);
+    assert_eq!(offer.longest, Duration::from_secs(3600));
+    let transcript = adapter
+        .transcribe(
+            &key(),
+            &TranscriptionRequest {
+                file_name: "part.mp3",
+                language: None,
+                extras: offer.extras,
+                ..transcription()
+            },
+        )
+        .unwrap();
+    let body = &adapter.transport().sent()[0].raw_body;
+    assert!(contains(body, &field("tag_audio_events", "true")));
+    assert!(contains(body, &field("diarize", "true")));
+    assert!(contains(
+        body,
+        b"filename=\"part.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\n"
+    ));
+
+    let said: Vec<(&str, Option<&str>)> = transcript
+        .words
+        .iter()
+        .zip(&transcript.speakers)
+        .map(|(word, speaker)| (word.text.as_str(), speaker.as_deref()))
+        .collect();
+    assert_eq!(
+        said,
+        [
+            ("Why", Some("speaker_0")),
+            ("coffee?", Some("speaker_0")),
+            ("Because.", Some("speaker_1")),
+            // Nobody was told apart for this one.
+            ("Right.", None),
+        ]
+    );
+    // The laughter without its brackets; the sound with no time is left
+    // out, and one that only starts lasts no time.
+    let ms = Duration::from_millis;
+    assert_eq!(
+        transcript.sounds,
+        [("laughter", 1700, 2600), ("applause", 3300, 3300)].map(|(text, start, end)| {
+            HeardSound {
+                text: text.into(),
+                start: ms(start),
+                end: ms(end),
+            }
         })
     );
 }
