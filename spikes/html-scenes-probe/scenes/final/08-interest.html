@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><style>
+body{margin:0;width:1920px;height:1080px;background:linear-gradient(var(--ground),var(--ground2))}
+svg{position:absolute;inset:0}
+.l{font-family:Poppins;font-weight:700;font-size:42px}
+.s{font-family:Barlow;font-weight:600;font-size:36px;fill:var(--muted)}
+.line{fill:none;stroke-width:12;stroke-linecap:round;stroke-dasharray:1;animation:draw linear both}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.in{animation:in .4s both}
+@keyframes in{from{opacity:0;transform:translateX(-20px)}}
+.band{animation:f .5s both}@keyframes f{from{opacity:0}}
+</style></head><body><svg viewBox="0 0 1920 1080" width="1920" height="1080">
+<path d="M200 100V600H1500" fill="none" stroke="var(--muted)" stroke-width="5"/>
+<g class="s" text-anchor="middle"><text x="200" y="650">0</text><text x="520" y="650">10</text><text x="840" y="650">20</text><text x="1160" y="650">30</text><text x="1480" y="650">40 anos</text></g>
+<path class="band" d="M840 100V600" stroke="var(--muted)" stroke-width="4" stroke-dasharray="12 12" style="animation-delay:var(--w8)"/>
+<path class="line" pathLength="1" d="M200 580L840 515" stroke="var(--ink)" style="animation-duration:1.3s;animation-delay:var(--w1)"/>
+<path class="line" pathLength="1" d="M200 580Q560 545 840 470" stroke="var(--accent)" style="animation-duration:1.3s;animation-delay:var(--w1)"/>
+<path class="line" pathLength="1" d="M840 515L1480 450" stroke="var(--ink)" style="animation-duration:1s;animation-delay:var(--w10)"/>
+<path class="line" pathLength="1" d="M840 470Q1230 366 1480 110" stroke="var(--accent)" style="animation-duration:1s;animation-delay:var(--w10)"/>
+<text class="l in" x="1510" y="465" fill="var(--ink)" style="animation-delay:calc(var(--w10) + .6s)">Simples</text>
+<text class="l in" x="1510" y="125" fill="var(--accent)" style="animation-delay:var(--w12)">Compostos</text>
+</svg></body></html>

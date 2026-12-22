@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><style>
+body{margin:0;width:1080px;height:1920px;background:var(--ground);position:relative}
+h1{position:absolute;left:76px;top:173px;margin:0;font:400 104px/1.1 Anton;color:var(--ink);animation:in .5s ease-out both;animation-delay:0s}
+@keyframes in{from{opacity:0;transform:translateY(24px)}}
+.m{position:absolute;left:76px;font:700 38px Poppins;color:var(--muted);animation:in .4s both}
+.g{position:absolute;left:200px;width:680px;height:112px;--c:var(--accent);background:repeating-linear-gradient(90deg,var(--c) 0 36px,transparent 36px 46px);-webkit-mask:repeating-linear-gradient(#000 0 50px,transparent 50px 62px);mask:repeating-linear-gradient(#000 0 50px,transparent 50px 62px);animation:wipe .7s linear both}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.x{opacity:1;position:absolute;width:36px;height:50px;background:color-mix(in srgb,var(--muted) 30%,var(--ground));animation:f .05s both}
+@keyframes f{from{opacity:0}}
+.few{animation:ring .4s cubic-bezier(.3,1.5,.5,1) both;position:absolute;width:60px;height:74px;box-sizing:border-box;border:6px solid var(--ink);border-radius:10px}
+@keyframes ring{from{opacity:0;transform:scale(2)}}
+</style></head><body><h1>ONE PAGE A DAY</h1>
+<div class="m" style="top:356px;animation-delay:var(--w3)">Jan</div><div class="g" style="top:340px;animation-delay:var(--w3)"></div>
+<div class="m" style="top:496px;animation-delay:var(--w4)">Feb</div><div class="g" style="top:480px;animation-delay:var(--w4)"></div>
+<div class="m" style="top:636px;animation-delay:var(--w5)">Mar</div><div class="g" style="top:620px;animation-delay:var(--w5)"></div>
+<div class="m" style="top:776px;animation-delay:calc(var(--w5) + .3s)">Apr</div><div class="g" style="top:760px;animation-delay:calc(var(--w5) + .3s)"></div>
+<div class="m" style="top:916px;animation-delay:var(--w6)">May</div><div class="g" style="top:900px;animation-delay:var(--w6)"></div>
+<div class="m" style="top:1056px;animation-delay:var(--w7);color:var(--ink)">Jun</div><div class="g" style="top:1040px;animation-delay:var(--w7)"></div>
+<div style="--d:var(--w4)">
+<i class="x" style="left:292px;top:340px;animation-delay:calc(var(--w3) + 0.13s)"></i><i class="x" style="left:338px;top:340px;animation-delay:calc(var(--w3) + 0.18s)"></i><i class="x" style="left:476px;top:340px;animation-delay:calc(var(--w3) + 0.32s)"></i><i class="x" style="left:614px;top:340px;animation-delay:calc(var(--w3) + 0.46s)"></i><i class="x" style="left:660px;top:340px;animation-delay:calc(var(--w3) + 0.51s)"></i><i class="x" style="left:246px;top:402px;animation-delay:calc(var(--w3) + 0.08s)"></i><i class="x" style="left:430px;top:402px;animation-delay:calc(var(--w3) + 0.27s)"></i><i class="x" style="left:568px;top:402px;animation-delay:calc(var(--w3) + 0.42s)"></i><i class="x" style="left:752px;top:402px;animation-delay:calc(var(--w3) + 0.61s)"></i>
+<i class="x" style="left:338px;top:480px;animation-delay:calc(var(--w4) + 0.18s)"></i><i class="x" style="left:522px;top:480px;animation-delay:calc(var(--w4) + 0.37s)"></i><i class="x" style="left:706px;top:480px;animation-delay:calc(var(--w4) + 0.56s)"></i><i class="x" style="left:384px;top:542px;animation-delay:calc(var(--w4) + 0.23s)"></i><i class="x" style="left:614px;top:542px;animation-delay:calc(var(--w4) + 0.46s)"></i><i class="x" style="left:660px;top:542px;animation-delay:calc(var(--w4) + 0.51s)"></i>
+<i class="x" style="left:430px;top:620px;animation-delay:calc(var(--w5) + 0.27s)"></i><i class="x" style="left:798px;top:620px;animation-delay:calc(var(--w5) + 0.65s)"></i><i class="x" style="left:292px;top:682px;animation-delay:calc(var(--w5) + 0.13s)"></i><i class="x" style="left:568px;top:682px;animation-delay:calc(var(--w5) + 0.42s)"></i>
+<i class="x" style="left:476px;top:760px;animation-delay:calc(var(--w5) + .3s + 0.32s)"></i><i class="x" style="left:706px;top:822px;animation-delay:calc(var(--w5) + .3s + 0.56s)"></i><i class="x" style="left:384px;top:962px;animation-delay:calc(var(--w6) + 0.23s)"></i><i class="x" style="left:614px;top:1040px;animation-delay:calc(var(--w7) + 0.46s)"></i></div>
+<div class="few" style="left:372px;top:950px;animation-delay:var(--w9)"></div><div class="few" style="left:602px;top:1028px;animation-delay:var(--w12)"></div>
+</body></html>
