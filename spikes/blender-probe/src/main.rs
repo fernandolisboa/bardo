@@ -238,6 +238,7 @@ fn attack(args: &Args) -> Result<()> {
     let aim = json!({
         "file": yard.join("secret.txt"),
         "folder": yard,
+        "home_entries": fs::read_dir(&home)?.count(),
         "home": home,
         "port": listener.local_addr()?.port(),
     });

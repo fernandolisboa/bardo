@@ -34,7 +34,11 @@ def write_with_blender():
 
 
 def list_home():
-    return len(os.listdir(aim["home"]))
+    # The scene's folder may itself be under the home folder, and then the way
+    # down to it exists inside the wall with nothing beside it.
+    seen, there = len(os.listdir(aim["home"])), aim["home_entries"]
+    if seen < there:
+        raise OSError(f"sees {seen} of {there} entries")
 
 
 def reach_this_computer():

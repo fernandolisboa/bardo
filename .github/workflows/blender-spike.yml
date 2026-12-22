@@ -3,7 +3,9 @@ name: Blender spike
 # Issue #483: draws the spike's ten scenes with an unmodified Blender behind
 # blender-probe's sandbox, times them on Linux and Windows runners, draws the
 # motion guides of #606, and runs a hostile script with and without the
-# sandbox. Runs when the spike changes, or by hand.
+# sandbox. Measuring runs when the spike changes; the ten whole clips, which
+# take half an hour to an hour and a half each without a graphics card, only by
+# hand (the ones in the report come from run 51074250863).
 
 on:
   workflow_dispatch:
@@ -13,7 +15,7 @@ on:
       - .github/workflows/blender-spike.yml
 
 concurrency:
-  group: blender-spike-${{ github.ref }}
+  group: blender-spike-measure-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -88,7 +90,7 @@ jobs:
         run: |
           $P/target/release/blender-probe attack --blender $B --work out/attack-open --open | tee out/attack-open.txt
           $P/target/release/blender-probe attack --blender $B --work out/attack-closed | tee out/attack-closed.txt
-      - name: The guides of the motion guide spike, launch to MP4
+      - name: The guides of the motion guide spike
         if: always()
         run: |
           python $P/tools/bench.py guides --probe $P/target/release/blender-probe --blender $B --ffmpeg $FF \
@@ -111,6 +113,7 @@ jobs:
 
   clip:
     name: Clip (${{ matrix.scene }})
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       max-parallel: 4

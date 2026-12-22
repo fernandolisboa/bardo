@@ -5,7 +5,9 @@ bench.py times    --probe P --blender B --assets A --out O [--engines CYCLES,EEV
     Two frames of each scene at 1920 x 1080; the clip's time is worked out as
     build + 150 frames. A renderer that cannot start is reported, not fatal.
 bench.py guides   --probe P --blender B --guides G --ffmpeg F --out O [--engines ...]
-    The five motion guides of #606 in full at 1920 x 1080, launch to MP4.
+    The five motion guides of #606 at 1920 x 1080: three frames of each, from
+    which the export's time is worked out; the shortest with Workbench also
+    in full, launch to MP4.
 bench.py versions --probe P --blenders B1,B2,... --assets A --out O
     Every scene's frame 75, small, in each Blender, against the first one's.
     Needs numpy and Pillow.
@@ -62,14 +64,25 @@ def guides(a, out):
     rows = []
     for engine in a.engines.split(","):
         for scene in sorted(pathlib.Path(a.guides).glob("*.json")):
+            frames = sum(shot["frames"] for shot in json.loads(scene.read_text())["shots"])
+            whole = engine == "WORKBENCH" and scene.stem == "starter"
             pairs = {"engine": engine, "samples": {"CYCLES": 4, "EEVEE": 4}.get(engine, 1)}
-            report, why, took = draw(a, a.blender, scene, out / f"guide-{engine}-{scene.stem}", pairs, ["--ffmpeg", a.ffmpeg])
+            if not whole:
+                pairs["only"] = f"1,{frames // 2},{frames}"
+            report, why, took = draw(a, a.blender, scene, out / f"guide-{engine}-{scene.stem}", pairs, ["--ffmpeg", a.ffmpeg] if whole else [])
             if report is None:
                 rows.append({"engine": engine, "guide": scene.stem, "failed": why})
                 print(engine, scene.stem, "FAILED", why, flush=True)
                 break
-            rows.append({"engine": engine, "guide": scene.stem, "frames": len(report["frame_s"]), "export_s": round(took, 1)})
-            print(rows[-1], flush=True)
+            row = {"engine": engine, "guide": scene.stem, "frames": frames}
+            if whole:
+                row["export_s"] = round(took, 1)
+            else:
+                start = report["blender_s"] - sum(report["frame_s"])
+                each = sum(report["frame_s"][1:]) / 2
+                row |= {"frame_s": round(each, 2), "export_s_worked_out": round(start + frames * each)}
+            rows.append(row)
+            print(row, flush=True)
     return rows
 
 
