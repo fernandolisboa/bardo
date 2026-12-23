@@ -9,7 +9,7 @@ built = true
 
 [[check]]
 id = "Q300.01"
-text = "With no model on the computer, **Cut out** under a photo of a product alone on a plain ground downloads it (about 90 MB, with progress in the panel and in Jobs) and then cuts. The cutout and the card show side by side, each over a backdrop, with one marked **Suggested**, and the window answers clicks all the while."
+text = "With no model on the computer, **Cut out** under a photo of a product alone on a plain ground downloads it (about 90 MB, with progress in the panel and in Jobs) and then cuts. The cutout and the card show side by side, each over a backdrop, neither marked **Suggested**, and the window answers clicks all the while."
 place = "Products"
 route = "journey"
 ticket = 533
@@ -73,7 +73,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q300.09"
-text = "The choice between the cutout and the card, in the product's images and in a scene's inspector, in the three interface styles, in a light and a dark theme, in both languages and at 640 × 600: nothing is cut off, both pictures show whole, and the suggested one is told apart without color alone."
+text = "The choice between the cutout and the card, in the product's images and in a scene's inspector, in the three interface styles, in a light and a dark theme, in both languages and at 640 × 600: nothing is cut off, both pictures show whole with smooth edges, and a suggested card is told apart without color alone. **Enlarge the cutout** shows the cutout on a dark and on a light backdrop, and **Esc** closes it."
 place = "Products, Scenes"
 route = "capture"
 ticket = 540

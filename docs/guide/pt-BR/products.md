@@ -61,14 +61,14 @@ Fotos em que não funciona: o produto na mão de alguém, vestido, ou no meio de
 
 Na primeira vez, o Bardo baixa das próprias versões dele no GitHub o modelo que faz o recorte, de uns 90 MB, confere e guarda junto dos dados dele; depois disso não precisa de internet. Recortar costuma levar menos de meio minuto e aparece em [Tarefas](jobs.md), onde dá para cancelar. Precisa de cerca de 1,3 GB de memória livre: com menos, não começa, e avisa. Espera enquanto as tomadas de uma atuação são analisadas.
 
-Nada muda nos seus anúncios até você escolher. O **Recorte** e o **Cartão** aparecem lado a lado, cada um sobre um fundo. Olhe as bordas e as partes finas, como alças e fios:
+Nada muda nos seus anúncios até você escolher. O **Recorte** e o **Cartão** aparecem lado a lado, cada um sobre um fundo. Olhe as bordas e as partes finas, como alças e fios. **Ampliar o recorte** abre o recorte sobre a janela, num fundo escuro ou claro: o que sobrou do fundo da foto aparece em um deles.
 
 - **Usar o recorte** o guarda. Toda cor nele é da própria foto; o Bardo só deixou o resto transparente e nunca desenha nada novo. Seu arquivo continua exatamente como era.
 - **Ficar com o cartão** o descarta, e a foto continua como era.
 
-Um dos dois vem marcado como **Sugerido**. É o cartão quando algo no recorte parece errado, e o Bardo diz o quê: ele passa da borda da foto, está em vários pedaços, ficou meio transparente, ou tomou quase a foto inteira ou quase nada. É uma dica, e a escolha é sua. Um recorte errado também pode vir sem aviso, então olhe sempre.
+O cartão vem marcado como **Sugerido** quando algo no recorte parece errado, e o Bardo diz o quê: o produto encosta na borda da foto, o recorte está em vários pedaços, ficou meio transparente, ou tomou quase a foto inteira ou quase nada. É uma dica, e a escolha é sua. Um recorte errado também pode vir sem aviso, então olhe sempre.
 
-Um recorte guardado é o que as fotos do produto e o cartão final mostram primeiro; **Layout**, numa cena, ainda pode fazer dela um **Cartão**. As imagens já compostas ficam como **A compor** até você compor de novo, de graça; quando você escolhe no inspetor de uma foto do produto, o Bardo faz isso na hora. O que é desenhado ou animado a partir da foto continua usando o seu arquivo. **Voltar ao cartão** remove o recorte. Duplicar o produto, cópias vinculadas e backups o levam junto; um produto salvo num arquivo, não, e aí ele pode ser recortado de novo onde o arquivo for aberto.
+Um recorte guardado é o que as fotos do produto e o cartão final mostram primeiro; **Layout**, numa cena, ainda pode fazer dela um **Cartão**. As imagens já compostas ficam como **A compor** até você compor de novo, de graça; quando você escolhe no inspetor de uma foto do produto, o Bardo faz isso na hora. O que é desenhado ou animado a partir da foto continua usando o seu arquivo. **Ver o recorte** abre o que está em uso, e **Voltar ao cartão** o remove. Duplicar o produto, cópias vinculadas e backups o levam junto; um produto salvo num arquivo, não, e aí ele pode ser recortado de novo onde o arquivo for aberto.
 
 <a id="concept"></a>
 ## Uma imagem de conceito para uma ideia

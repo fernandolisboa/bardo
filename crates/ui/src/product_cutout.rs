@@ -8,13 +8,16 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{Job, JobId, JobState, ProductId, ProductImageId};
-use bardo_app::{Bardo, Control, CutoutError, CutoutStep, CutoutView, Text, TourAnchor};
+use bardo_app::{
+    Bardo, Control, CutoutError, CutoutGround, CutoutStep, CutoutView, Text, TourAnchor,
+};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, Image, ObjectFit, SharedString, Task,
-    Window, div, img,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, FocusHandle, Image, KeyDownEvent,
+    MouseButton, ObjectFit, SharedString, Task, WeakEntity, Window, anchored, canvas, deferred,
+    div, img, point, px,
 };
 
 use crate::guide;
@@ -29,6 +32,18 @@ const POLL_EVERY: Duration = Duration::from_millis(250);
 /// stand side by side, to be compared, and share a narrower place.
 const PICTURE: f32 = 248.;
 
+/// The large view: over every screen, under the command palette.
+const PRIORITY: usize = 140;
+
+/// The room the large view leaves around it, and the most its header and
+/// hint take of the window's height.
+const CLOSE_UP_MARGIN: f32 = 16.;
+const CLOSE_UP_WORDS: f32 = 132.;
+
+/// How long a new size holds before the pictures are made at it: a window
+/// being resized passes through many.
+const SETTLE: Duration = Duration::from_millis(150);
+
 /// The photo's cutout was kept or removed: what shows the photo reads it
 /// again.
 pub struct CutoutChanged;
@@ -37,12 +52,33 @@ impl EventEmitter<CutoutChanged> for CutoutPanel {}
 
 /// The cutout and the card on a backdrop, once composed.
 enum Preview {
-    Loading(#[expect(dead_code, reason = "dropping it stops the work")] Task<()>),
     Ready {
         cutout: Arc<Image>,
         card: Arc<Image>,
     },
     Failed,
+}
+
+/// The cutout alone, as large as the window takes it.
+struct CloseUp {
+    ground: CutoutGround,
+    /// The pixels of its side on screen, and the picture made at them.
+    side: u32,
+    picture: Option<Arc<Image>>,
+    failed: bool,
+    making: Task<()>,
+    focus: FocusHandle,
+    /// What had the keyboard before.
+    restore: Option<FocusHandle>,
+}
+
+fn png(bytes: Vec<u8>) -> Arc<Image> {
+    Arc::new(Image::from_bytes(gpui_kit::ImageFormat::Png, bytes))
+}
+
+/// `length` on screen, in the window's pixels.
+fn pixels(length: gpui_kit::Pixels, window: &Window) -> u32 {
+    (f32::from(length) * window.scale_factor()).round().max(1.) as u32
 }
 
 pub struct CutoutPanel {
@@ -58,6 +94,12 @@ pub struct CutoutPanel {
     /// A finished cut whose outcome the user moved past.
     dismissed: Option<JobId>,
     preview: Option<Preview>,
+    /// The pixels each picture of the choice takes on screen, once drawn.
+    side: Option<u32>,
+    composing: Task<()>,
+    close_up: Option<CloseUp>,
+    /// Whether *Cut out* says what the first cut downloads.
+    tells_download: bool,
     notice: Option<(Tone, SharedString)>,
     revision: u64,
     _poll: Task<()>,
@@ -83,7 +125,11 @@ impl CutoutPanel {
             }
         });
         let revision = bardo.read(cx).jobs_revision();
-        cx.on_release(|panel, cx| panel.free_preview(cx)).detach();
+        cx.on_release(|panel, cx| {
+            panel.free_preview(cx);
+            panel.free_close_up(cx);
+        })
+        .detach();
         let mut panel = Self {
             bardo,
             product,
@@ -93,6 +139,10 @@ impl CutoutPanel {
             shown_cut_out: None,
             dismissed: None,
             preview: None,
+            side: None,
+            composing: Task::ready(()),
+            close_up: None,
+            tells_download: true,
             notice: None,
             revision,
             _poll: poll,
@@ -126,6 +176,22 @@ impl CutoutPanel {
         self.view
             .as_ref()
             .is_some_and(|view| view.pending.is_some())
+    }
+
+    /// Whether *Cut out* shows.
+    pub fn offers(&self) -> bool {
+        self.view
+            .as_ref()
+            .is_some_and(|view| view.offered && view.step().is_none() && view.pending.is_none())
+    }
+
+    /// Of several photos on a screen, one says what the first cut
+    /// downloads.
+    pub fn tell_download(&mut self, tells: bool, cx: &mut Context<Self>) {
+        if self.tells_download != tells {
+            self.tells_download = tells;
+            cx.notify();
+        }
     }
 
     /// Reads the photo again when it became cut out, or stopped being,
@@ -164,8 +230,10 @@ impl CutoutPanel {
         self.view = view;
         if fresh {
             self.free_preview(cx);
-            if self.is_choosing() {
-                self.compose_preview(cx);
+            self.free_close_up(cx);
+            self.composing = Task::ready(());
+            if let Some(side) = self.side.filter(|_| self.is_choosing()) {
+                self.compose_preview(side, cx);
             }
         }
     }
@@ -177,31 +245,244 @@ impl CutoutPanel {
         }
     }
 
-    /// Sets the cutout and the card on a backdrop, off the UI thread.
-    fn compose_preview(&mut self, cx: &mut Context<Self>) {
-        let preview = self.bardo.read(cx).cutout_preview(self.product, self.image);
-        let Ok(preview) = preview else {
+    fn free_close_up(&mut self, cx: &mut App) {
+        if let Some(picture) = self.close_up.take().and_then(|close_up| close_up.picture) {
+            picture.remove_asset(cx);
+        }
+    }
+
+    /// The pictures of the choice were drawn `side` pixels wide.
+    fn drawn_at(&mut self, side: u32, cx: &mut Context<Self>) {
+        if self.side.replace(side) != Some(side) && self.is_choosing() {
+            self.compose_preview(side, cx);
+        }
+    }
+
+    /// Sets the cutout and the card on a backdrop at the size they show,
+    /// off the UI thread. The ones on screen stay until then.
+    fn compose_preview(&mut self, side: u32, cx: &mut Context<Self>) {
+        let look = self
+            .bardo
+            .read(cx)
+            .cutout_look(self.product, self.image, side);
+        let Ok(look) = look else {
+            self.free_preview(cx);
             self.preview = Some(Preview::Failed);
             return;
         };
-        let work = cx.background_executor().spawn(async move { preview.run() });
-        self.preview = Some(Preview::Loading(cx.spawn(async move |this, cx| {
-            let made = work.await;
+        let settle = if self.preview.is_some() {
+            SETTLE
+        } else {
+            Duration::ZERO
+        };
+        self.composing = cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(settle).await;
+            let made = cx
+                .background_executor()
+                .spawn(async move { look.both() })
+                .await;
             let _ = this.update(cx, |this, cx| {
+                this.free_preview(cx);
                 this.preview = Some(match made {
-                    Ok(made) => {
-                        let png =
-                            |bytes| Arc::new(Image::from_bytes(gpui_kit::ImageFormat::Png, bytes));
-                        Preview::Ready {
-                            cutout: png(made.cutout),
-                            card: png(made.card),
-                        }
-                    }
+                    Ok(made) => Preview::Ready {
+                        cutout: png(made.cutout),
+                        card: png(made.card),
+                    },
                     Err(_) => Preview::Failed,
                 });
                 cx.notify();
             });
-        })));
+        });
+    }
+
+    fn open_close_up(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let focus = cx.focus_handle();
+        let restore = window.focused(cx);
+        self.free_close_up(cx);
+        self.close_up = Some(CloseUp {
+            ground: CutoutGround::Dark,
+            side: 0,
+            picture: None,
+            failed: false,
+            making: Task::ready(()),
+            focus: focus.clone(),
+            restore,
+        });
+        window.on_next_frame(move |window, cx| window.focus(&focus, cx));
+        cx.notify();
+    }
+
+    fn shut_close_up(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let restore = self
+            .close_up
+            .as_mut()
+            .and_then(|close_up| close_up.restore.take());
+        self.free_close_up(cx);
+        if let Some(restore) = restore {
+            window.focus(&restore, cx);
+        }
+        cx.notify();
+    }
+
+    /// Makes the large view's picture, on its ground and at its size. The
+    /// one on screen stays until then.
+    fn compose_close_up(&mut self, cx: &mut Context<Self>) {
+        let Some(close_up) = self.close_up.as_mut() else {
+            return;
+        };
+        let look = self
+            .bardo
+            .read(cx)
+            .cutout_look(self.product, self.image, close_up.side);
+        let ground = close_up.ground;
+        close_up.making = cx.spawn(async move |this, cx| {
+            let made = match look {
+                Ok(look) => {
+                    let work = async move { look.alone(ground).ok() };
+                    cx.background_executor().spawn(work).await
+                }
+                Err(_) => None,
+            };
+            let _ = this.update(cx, |this, cx| {
+                let Some(close_up) = this.close_up.as_mut() else {
+                    return;
+                };
+                close_up.failed = made.is_none();
+                let before = std::mem::replace(&mut close_up.picture, made.map(png));
+                if let Some(before) = before {
+                    before.remove_asset(cx);
+                }
+                cx.notify();
+            });
+        });
+    }
+
+    /// The cutout over the whole window, on a dark or a light backdrop.
+    fn render_close_up(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        self.close_up.as_ref()?;
+        let size = window.viewport_size();
+        let room = kit::scaled_px(CLOSE_UP_MARGIN);
+        let across = size.width - room * 4.;
+        let down =
+            size.height - crate::title_bar::height() - room * 4. - kit::scaled_px(CLOSE_UP_WORDS);
+        let shown = across.min(down).max(kit::fixed(PICTURE));
+        let side = pixels(shown, window);
+        if self.close_up.as_ref().is_some_and(|view| view.side != side) {
+            if let Some(view) = self.close_up.as_mut() {
+                view.side = side;
+            }
+            self.compose_close_up(cx);
+        }
+        let view = self.close_up.as_ref()?;
+        let bardo = self.bardo.read(cx);
+        let t = crate::appearance::look(cx).tokens;
+        let grounds = kit::segmented(
+            "cutout-ground",
+            CutoutGround::ALL.map(|ground| {
+                tr(
+                    bardo,
+                    match ground {
+                        CutoutGround::Dark => Text::CutoutGroundDark,
+                        CutoutGround::Light => Text::CutoutGroundLight,
+                    },
+                )
+            }),
+            CutoutGround::ALL
+                .iter()
+                .position(|ground| *ground == view.ground),
+            cx.listener(|this, picked: &usize, _, cx| {
+                let Some(ground) = CutoutGround::ALL.get(*picked) else {
+                    return;
+                };
+                if let Some(view) = this.close_up.as_mut() {
+                    view.ground = *ground;
+                }
+                this.compose_close_up(cx);
+                cx.notify();
+            }),
+            cx,
+        );
+        let close = kit::button(
+            "close-cutout-close-up",
+            tr(bardo, Text::CutoutCloseUpClose),
+            kit::Rank::Secondary,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.shut_close_up(window, cx)));
+        let picture = div()
+            .size(shown)
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded_md()
+            .overflow_hidden()
+            .bg(cx.theme().muted)
+            .map(|frame| match &view.picture {
+                Some(picture) => frame.child(
+                    img(picture.clone())
+                        .size_full()
+                        .object_fit(ObjectFit::Contain),
+                ),
+                None if view.failed => frame.p_4().child(kit::notice(
+                    Tone::Danger,
+                    tr(bardo, Text::CutoutCloseUpFailed),
+                    cx,
+                )),
+                None => frame.child(Spinner::new()),
+            });
+        let card = kit::overlay(cx)
+            .id("cutout-close-up")
+            .track_focus(&view.focus)
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key == "escape" {
+                    cx.stop_propagation();
+                    this.shut_close_up(window, cx);
+                }
+            }))
+            .occlude()
+            // A press inside is the view's own.
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .p(room)
+            .gap_2()
+            .child(
+                h_flex()
+                    .w(shown)
+                    .flex_wrap()
+                    .gap_2()
+                    .items_center()
+                    .justify_between()
+                    .child(grounds)
+                    .child(close),
+            )
+            .child(picture)
+            .child(
+                div()
+                    .w(shown)
+                    .child(Self::muted(tr(bardo, Text::CutoutCloseUpHint), cx)),
+            );
+        let layer = div()
+            .id("cutout-close-up-layer")
+            .w(size.width)
+            .h(size.height)
+            .pt(crate::title_bar::height())
+            .flex()
+            .items_center()
+            .justify_center()
+            .bg(t.scrim)
+            .occlude()
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, window, cx| this.shut_close_up(window, cx)),
+            )
+            .child(card);
+        Some(
+            deferred(anchored().position(point(px(0.), px(0.))).child(layer))
+                .with_priority(PRIORITY)
+                .into_any_element(),
+        )
     }
 
     /// Follows the cut: the bar on every step of it, the photo once it
@@ -327,7 +608,7 @@ impl CutoutPanel {
         } else {
             Text::CutOutPhoto
         };
-        let note = (!bardo.has_cutout_model()).then(|| {
+        let note = (self.tells_download && !bardo.has_cutout_model()).then(|| {
             Self::muted(
                 SharedString::from(bardo.text_with(
                     Text::CutoutDownloadNote,
@@ -406,8 +687,10 @@ impl CutoutPanel {
         )
     }
 
-    /// One of the two pictures of the choice, the suggested one marked.
+    /// One of the two pictures of the choice, marked when the guard suggests it.
+    /// `panel` hears how large it is drawn.
     fn render_option(
+        panel: WeakEntity<Self>,
         picture: Option<Arc<Image>>,
         name: SharedString,
         suggested: Option<SharedString>,
@@ -432,6 +715,26 @@ impl CutoutPanel {
                     .border_2()
                     .border_color(border)
                     .bg(cx.theme().muted)
+                    .relative()
+                    .child(
+                        canvas(
+                            move |bounds, window, cx| {
+                                let side = pixels(bounds.size.width, window);
+                                let known = panel.read_with(cx, |panel, _| panel.side);
+                                if known.is_ok_and(|known| known != Some(side)) {
+                                    let panel = panel.clone();
+                                    window.on_next_frame(move |_, cx| {
+                                        let _ =
+                                            panel.update(cx, |panel, cx| panel.drawn_at(side, cx));
+                                    });
+                                    window.refresh();
+                                }
+                            },
+                            |_, _, _, _| {},
+                        )
+                        .absolute()
+                        .inset_0(),
+                    )
                     .children(
                         picture
                             .map(|picture| img(picture).size_full().object_fit(ObjectFit::Contain)),
@@ -454,7 +757,15 @@ impl CutoutPanel {
         let pending = view.pending.as_ref()?;
         let bardo = self.bardo.read(cx);
         let suggests_cutout = pending.suggested();
-        let mark = |marked: bool| marked.then(|| tr(bardo, Text::CutoutSuggested));
+        // A cutout with nothing against it can still be wrong, so it takes
+        // no mark: only the card is ever suggested.
+        let card_mark = (!suggests_cutout).then(|| tr(bardo, Text::CutoutSuggested));
+        let enlarge = kit::button(
+            "enlarge-cutout",
+            tr(bardo, Text::CutoutEnlarge),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.open_close_up(window, cx)));
         let (cutout, card) = match &self.preview {
             Some(Preview::Ready { cutout, card }) => (Some(cutout.clone()), Some(card.clone())),
             _ => (None, None),
@@ -466,9 +777,7 @@ impl CutoutPanel {
                 kit::notice(Tone::Danger, tr(bardo, Text::CutoutPreviewFailed), cx)
                     .into_any_element(),
             ),
-            Some(Preview::Loading(_)) | None => {
-                Some(Self::muted(tr(bardo, Text::CutoutPreviewLoading), cx))
-            }
+            None => Some(Self::muted(tr(bardo, Text::CutoutPreviewLoading), cx)),
         };
         let doubts = (!suggests_cutout).then(|| {
             let reasons = pending
@@ -521,21 +830,23 @@ impl CutoutPanel {
                                 .items_start()
                                 .gap_3()
                                 .child(Self::render_option(
+                                    cx.weak_entity(),
                                     cutout,
                                     tr(bardo, Text::CutoutAsCutout),
-                                    mark(suggests_cutout),
+                                    None,
                                     cx,
                                 ))
                                 .child(Self::render_option(
+                                    cx.weak_entity(),
                                     card,
                                     tr(bardo, Text::CutoutAsCard),
-                                    mark(!suggests_cutout),
+                                    card_mark,
                                     cx,
                                 )),
                         )
                         .children(state)
                         .children(doubts)
-                        .child(kit::buttons().child(keep).child(stay)),
+                        .child(kit::buttons().child(keep).child(stay).child(enlarge)),
                 ),
             )
             .into_any_element(),
@@ -578,10 +889,11 @@ fn download_percent(job: &Job) -> u8 {
 }
 
 impl Render for CutoutPanel {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let Some(view) = self.view.clone() else {
             return div().into_any_element();
         };
+        let close_up = self.render_close_up(window, cx);
         let step = view.step();
         let working = step.and_then(|step| self.render_working(&view, step, cx));
         let choice = if step.is_none() {
@@ -597,18 +909,38 @@ impl Render for CutoutPanel {
             v_flex()
                 .gap_1()
                 .child(Self::muted(tr(bardo, Text::CutoutKeptNote), cx))
-                .when(view.removable, |col| {
-                    col.child(
-                        h_flex().child(
-                            kit::button(
-                                "remove-cutout",
-                                tr(bardo, Text::RemoveCutout),
-                                kit::Rank::Quiet,
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_1()
+                        // While another waits, the large view is that one's.
+                        .when(view.pending.is_none(), |row| {
+                            row.child(
+                                kit::button(
+                                    "see-cutout",
+                                    tr(bardo, Text::CutoutSee),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, window, cx| {
+                                        this.open_close_up(window, cx);
+                                    },
+                                )),
                             )
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.remove(cx))),
-                        ),
-                    )
-                })
+                        })
+                        .when(view.removable, |row| {
+                            row.child(
+                                kit::button(
+                                    "remove-cutout",
+                                    tr(bardo, Text::RemoveCutout),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(
+                                    cx.listener(|this, _: &ClickEvent, _, cx| this.remove(cx)),
+                                ),
+                            )
+                        }),
+                )
                 .into_any_element()
         });
         let notice = self
@@ -627,6 +959,7 @@ impl Render for CutoutPanel {
             .children(choice)
             .children(kept)
             .children(cut)
+            .children(close_up)
             .into_any_element()
     }
 }

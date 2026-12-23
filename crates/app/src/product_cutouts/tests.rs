@@ -118,9 +118,9 @@ fn a_cutout_waits_beside_the_card_until_the_user_keeps_it() {
     // Nothing shows it before the user keeps it.
     assert!(!app.product_images(product).unwrap()[0].cut_out());
     let pictures = app
-        .cutout_preview(product, image.id)
+        .cutout_look(product, image.id, 1080)
         .unwrap()
-        .run()
+        .both()
         .unwrap();
     assert_ne!(pictures.cutout, pictures.card);
     let shown = decoded(&pictures.cutout);
@@ -130,6 +130,24 @@ fn a_cutout_waits_beside_the_card_until_the_user_keeps_it() {
         row.any(|pixel| pixel.0[..3] == RED)
     });
     assert!(red.count() > 800, "large enough to judge its edges");
+    // As small as the panel shows them, made at that size.
+    let look = |side| app.cutout_look(product, image.id, side).unwrap();
+    let small = look(101).both().unwrap();
+    for picture in [&small.cutout, &small.card] {
+        assert_eq!(decoded(picture).dimensions(), (101, 101));
+    }
+    let small = decoded(&small.cutout);
+    let red = small.rows().filter(|row| {
+        let mut row = row.clone();
+        row.any(|pixel| pixel.0[0] > 150 && pixel.0[1] < 90)
+    });
+    assert!(red.count() > 75, "as much of the picture as when large");
+    let corner = |ground| {
+        let large = decoded(&look(640).alone(ground).unwrap());
+        assert_eq!(large.dimensions(), (640, 640));
+        large.get_pixel(0, 0).0[0]
+    };
+    assert!(corner(CutoutGround::Dark) < 40 && corner(CutoutGround::Light) > 230);
 
     app.keep_product_cutout(product, image.id).unwrap();
 
@@ -146,6 +164,9 @@ fn a_cutout_waits_beside_the_card_until_the_user_keeps_it() {
     }
     let after = view(&app, product);
     assert!(after.kept && !after.offered && after.pending.is_none());
+    // The one in use can still be looked at; there is nothing to compare.
+    assert!(look(640).alone(CutoutGround::Light).is_ok());
+    assert!(look(640).both().is_err());
     assert!(matches!(
         app.cut_out_product_photo(product, image.id),
         Err(CutoutError::NotOffered)

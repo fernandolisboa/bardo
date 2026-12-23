@@ -18,11 +18,12 @@ use std::sync::{Arc, Mutex, RwLock, RwLockReadGuard, RwLockWriteGuard, TryLockEr
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    BackdropPaint, CardLayout, CardRecipe, CardTextAlign, CutoutModel, CutoutState, FrameShape,
-    InstallerStore, Job, JobFailure, JobFailureKind, JobId, JobKind, JobState, PendingCutout,
-    ProductCutter, ProductId, ProductImage, ProductImageId, ProductLayout, ProductPicture,
-    ProductRepository, ProfileId, Progress, ReleaseFeed, RepositoryError, RunnerRole, ShotArea,
-    ShotComposer, ShotError, VideoProjectId, WaitingCutout,
+    BackdropDirection, BackdropPaint, CardLayout, CardRecipe, CardTextAlign, CutoutModel,
+    CutoutState, FrameShape, InstallerStore, Job, JobFailure, JobFailureKind, JobId, JobKind,
+    JobState, PendingCutout, ProductCutter, ProductId, ProductImage, ProductImageId, ProductLayout,
+    ProductPicture, ProductRepository, ProfileId, Progress, ReleaseFeed, RepositoryError,
+    RunnerRole, SHOT_SHORT_SIDE, ShotArea, ShotColor, ShotComposer, ShotError, VideoProjectId,
+    WaitingCutout,
 };
 use serde::{Deserialize, Serialize};
 
@@ -146,72 +147,131 @@ impl CutoutView {
     }
 }
 
-/// The side of each picture of a [`CutoutPreview`], in pixels.
-const PREVIEW: u32 = 1080;
-/// What it leaves around the product. An ad keeps room for captions and
-/// motion; here the product is as large as it gets, so its edges show.
-const PREVIEW_MARGIN: u32 = 48;
+/// What a picture made to look at leaves around the product, in the pixels
+/// of a composed picture. An ad keeps room for captions and motion; here
+/// the product is as large as it gets, so its edges show.
+const LOOK_MARGIN: u32 = 48;
 
-/// The cutout and the card of one photo, each on the backdrop an ad gives
-/// it. Run it off the UI thread: it reads and composes both pictures.
+/// What the cutout stands on in its large view. The backdrop an ad picks
+/// by itself is made to suit the product, so it can hide what was left of
+/// the old background; one of these two shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CutoutGround {
+    Dark,
+    Light,
+}
+
+impl CutoutGround {
+    pub const ALL: [CutoutGround; 2] = [CutoutGround::Dark, CutoutGround::Light];
+
+    fn paint(self) -> BackdropPaint<'static> {
+        let color = match self {
+            CutoutGround::Dark => ShotColor::BLACK,
+            CutoutGround::Light => ShotColor::WHITE,
+        };
+        BackdropPaint::Plain {
+            from: color,
+            to: color,
+            direction: BackdropDirection::Down,
+        }
+    }
+}
+
+/// The pictures that show a cutout to the user, each a square of the
+/// pixels it takes on screen: one scaled by the window itself comes out
+/// with jagged edges, and the edges are what there is to judge. Run it off
+/// the UI thread: it reads and composes.
 #[must_use = "nothing is composed until it runs"]
-pub struct CutoutPreview {
+pub struct CutoutLook {
     composer: Arc<dyn ShotComposer>,
     products: Arc<dyn ProductRepository>,
     product: ProductId,
     image: ProductImageId,
+    side: u32,
 }
 
-/// The two pictures of a [`CutoutPreview`], as PNG files' bytes.
+/// The cutout and the card, as PNG files' bytes.
 pub struct CutoutPictures {
     pub cutout: Vec<u8>,
     pub card: Vec<u8>,
 }
 
-impl CutoutPreview {
-    pub fn run(self) -> Result<CutoutPictures, ShotError> {
-        let failed = |error: RepositoryError| ShotError::Failed(error.to_string());
-        let gone = || ShotError::Failed("the cutout is gone".into());
-        let photo = self.products.images(self.product).map_err(failed)?;
-        let photo = photo.into_iter().find(|found| found.id == self.image);
-        let photo = photo.ok_or_else(gone)?.picture;
-        let cutout = self
-            .products
-            .pending_cutouts(self.product)
-            .map_err(failed)?;
-        let cutout = cutout.into_iter().find(|found| found.image == self.image);
-        let cutout = cutout.ok_or_else(gone)?.picture;
-        let room = ShotArea {
-            x: PREVIEW_MARGIN,
-            y: PREVIEW_MARGIN,
-            width: PREVIEW - 2 * PREVIEW_MARGIN,
-            height: PREVIEW - 2 * PREVIEW_MARGIN,
-        };
-        let compose = |picture: &ProductPicture, layout| {
-            let recipe = CardRecipe {
-                shape: FrameShape::Square,
-                layout: CardLayout {
-                    width: PREVIEW,
-                    height: PREVIEW,
-                    // Nothing is written on it.
-                    text: room,
-                    align: CardTextAlign::Middle,
-                    product: Some(room),
-                    logo: None,
-                },
-                backdrop: BackdropPaint::Auto,
-                product: Some((picture.bytes(), layout)),
-                logo: None,
-            };
-            self.composer
-                .compose_card(&recipe)
-                .map(|composed| composed.png)
-        };
+impl CutoutLook {
+    /// The waiting cutout and its card, each on the backdrop an ad gives it.
+    pub fn both(self) -> Result<CutoutPictures, ShotError> {
+        let cutout = self.waiting()?.ok_or_else(gone)?;
+        let photo = self.photo()?.picture;
         Ok(CutoutPictures {
-            cutout: compose(&cutout, ProductLayout::Cutout)?,
-            card: compose(&photo, ProductLayout::Card)?,
+            cutout: self.compose(&cutout, ProductLayout::Cutout, BackdropPaint::Auto)?,
+            card: self.compose(&photo, ProductLayout::Card, BackdropPaint::Auto)?,
         })
     }
+
+    /// The cutout alone on `ground`, as a PNG file's bytes: the waiting
+    /// one, else the one in use.
+    pub fn alone(self, ground: CutoutGround) -> Result<Vec<u8>, ShotError> {
+        let cutout = match self.waiting()? {
+            Some(waiting) => waiting,
+            None => self.photo()?.cutout.ok_or_else(gone)?,
+        };
+        self.compose(&cutout, ProductLayout::Cutout, ground.paint())
+    }
+
+    fn photo(&self) -> Result<ProductImage, ShotError> {
+        let images = self.products.images(self.product).map_err(unread)?;
+        let photo = images.into_iter().find(|found| found.id == self.image);
+        photo.ok_or_else(gone)
+    }
+
+    fn waiting(&self) -> Result<Option<ProductPicture>, ShotError> {
+        let waiting = self.products.pending_cutouts(self.product);
+        let waiting = waiting.map_err(unread)?.into_iter();
+        Ok(waiting
+            .filter(|found| found.image == self.image)
+            .map(|found| found.picture)
+            .next())
+    }
+
+    fn compose(
+        &self,
+        picture: &ProductPicture,
+        layout: ProductLayout,
+        backdrop: BackdropPaint<'_>,
+    ) -> Result<Vec<u8>, ShotError> {
+        // Shadows and corners are made for a composed picture's own size,
+        // so it is composed at that and then scaled to the screen's.
+        let room = ShotArea {
+            x: LOOK_MARGIN,
+            y: LOOK_MARGIN,
+            width: SHOT_SHORT_SIDE - 2 * LOOK_MARGIN,
+            height: SHOT_SHORT_SIDE - 2 * LOOK_MARGIN,
+        };
+        let recipe = CardRecipe {
+            shape: FrameShape::Square,
+            layout: CardLayout {
+                width: SHOT_SHORT_SIDE,
+                height: SHOT_SHORT_SIDE,
+                // Nothing is written on it.
+                text: room,
+                align: CardTextAlign::Middle,
+                product: Some(room),
+                logo: None,
+            },
+            backdrop,
+            product: Some((picture.bytes(), layout)),
+            logo: None,
+        };
+        let composed = self.composer.compose_card(&recipe)?.png;
+        self.composer.scaled_down(&composed, self.side)
+    }
+}
+
+fn unread(error: RepositoryError) -> ShotError {
+    ShotError::Failed(error.to_string())
+}
+
+fn gone() -> ShotError {
+    ShotError::Failed("the cutout is gone".into())
 }
 
 /// The job's payload: the photo it cuts.
@@ -558,19 +618,21 @@ impl Bardo {
         Ok(self.jobs.enqueue(job)?)
     }
 
-    /// The waiting cutout of `image` and its card, each on a backdrop, for
-    /// the user to choose from.
-    pub fn cutout_preview(
+    /// The pictures that show the cutout of `image` to the user, `side`
+    /// pixels square and never larger than composed (1080).
+    pub fn cutout_look(
         &self,
         product: ProductId,
         image: ProductImageId,
-    ) -> Result<CutoutPreview, CutoutError> {
+        side: u32,
+    ) -> Result<CutoutLook, CutoutError> {
         self.product_is_mine(product)?;
-        Ok(CutoutPreview {
+        Ok(CutoutLook {
             composer: Arc::clone(&self.composer),
             products: Arc::clone(&self.products),
             product,
             image,
+            side,
         })
     }
 

@@ -374,7 +374,8 @@ pub use pointers::{
 pub use primary::{Lead, Leads, Rank};
 pub use product_concepts::{ConceptError, ConceptView};
 pub use product_cutouts::{
-    CUTOUT_DOWNLOAD_PERMILLE, CutoutError, CutoutPictures, CutoutPreview, CutoutStep, CutoutView,
+    CUTOUT_DOWNLOAD_PERMILLE, CutoutError, CutoutGround, CutoutLook, CutoutPictures, CutoutStep,
+    CutoutView,
 };
 pub use product_sheets::{SheetError, SheetRun, SheetView};
 pub use production::{ModeEstimate, ProductionView};

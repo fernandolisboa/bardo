@@ -1334,7 +1334,7 @@ impl ProductsScreen {
                     .child(SharedString::from(confirmed)),
             )
             .child(shown.cutout.clone())
-            .child(remove)
+            .child(div().pt_2().child(remove))
             .into_any_element()
     }
 
@@ -1383,6 +1383,15 @@ impl ProductsScreen {
     }
 
     fn render_images(&self, cx: &mut Context<Self>) -> AnyElement {
+        // What the first cut downloads is said once.
+        let mut told = false;
+        for shown in &self.images {
+            let offers = shown.cutout.read(cx).offers();
+            shown
+                .cutout
+                .update(cx, |panel, cx| panel.tell_download(offers && !told, cx));
+            told |= offers;
+        }
         let tiles: Vec<AnyElement> = self
             .images
             .iter()

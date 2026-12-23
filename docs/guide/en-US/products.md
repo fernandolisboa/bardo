@@ -61,14 +61,14 @@ Photos it does not work on: a product held in a hand, worn, or among other thing
 
 The first time, Bardo downloads the model that does the cut from its own releases on GitHub, about 90 MB, checks it and keeps it with its data; after that it needs no internet. Cutting usually takes less than half a minute and shows in [Jobs](jobs.md), where you can cancel it. It needs about 1.3 GB of free memory: with less, it does not start and says so. It waits while a performance's takes are being analyzed.
 
-Nothing changes in your ads until you choose. The **Cutout** and the **Card** show side by side, each on a backdrop. Look at the edges and at thin parts such as straps, cables and handles:
+Nothing changes in your ads until you choose. The **Cutout** and the **Card** show side by side, each on a backdrop. Look at the edges and at thin parts such as straps, cables and handles. **Enlarge the cutout** opens the cutout over the window, on a dark or a light backdrop: what was left of the photo's background shows on one of them.
 
 - **Use the cutout** keeps it. Every color in it is the photo's own; Bardo only made the rest see-through and never draws anything new. Your file stays exactly as it was.
 - **Stay with the card** drops it, and the photo stays as it was.
 
-One of the two is marked **Suggested**. It is the card when something in the cutout looks wrong, and Bardo says what: it runs off the photo's edge, is in several pieces, is half see-through, or took nearly the whole photo or almost nothing. That is a hint, and the choice is yours. A cutout that is wrong can also come without a warning, so always look.
+The card is marked **Suggested** when something in the cutout looks wrong, and Bardo says what: the product touches the photo's edge, the cutout is in several pieces, is half see-through, or took nearly the whole photo or almost nothing. That is a hint, and the choice is yours. A cutout that is wrong can also come without a warning, so always look.
 
-A kept cutout is what product shots and the end card show first; **Layout** on a scene can still make that one a **Card**. The pictures already composed read **To compose** until you compose them again, for free; when you choose in a product shot's inspector, Bardo does it at once. Whatever is drawn or animated from the photo keeps using your own file. **Go back to the card** removes the cutout. Duplicating the product, linked copies and backups carry it; a product saved to a file does not, so it can be cut again where the file is opened.
+A kept cutout is what product shots and the end card show first; **Layout** on a scene can still make that one a **Card**. The pictures already composed read **To compose** until you compose them again, for free; when you choose in a product shot's inspector, Bardo does it at once. Whatever is drawn or animated from the photo keeps using your own file. **See the cutout** opens the one in use, and **Go back to the card** removes it. Duplicating the product, linked copies and backups carry it; a product saved to a file does not, so it can be cut again where the file is opened.
 
 <a id="concept"></a>
 ## A concept image for an idea

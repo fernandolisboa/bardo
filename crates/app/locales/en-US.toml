@@ -4175,7 +4175,7 @@ body = "Up to three images, each a photo of the product or a screen of the app. 
 
 [tour.products.cutout]
 title = "Cut out the product"
-body = "Cut out takes the product off the photo's background, on your computer and for free, so an ad shows it standing on a backdrop. The first time, it downloads the model that does it. The cutout then shows beside the card: use it, or stay with the card. Works with the product alone in the photo, on a plain surface or against a wall."
+body = "Cut out takes the product off the photo's background, on your computer and for free, so an ad shows it standing on a backdrop. The first time, it downloads the model that does it. The cutout then shows beside the card: see it large, then use it, or stay with the card. Works with the product alone in the photo, on a plain surface or against a wall."
 
 [tour.products.actions]
 title = "The product's menu"
@@ -5348,7 +5348,7 @@ add_image = "Add image…"
 kind_hint = "A photo shows the product, its packaging or a place. A screen is a screenshot of an app or site: Bardo only ever shows it as it is and never redraws it."
 cut_out = "Cut out"
 size = "{width}×{height} px"
-remove_image = "Remove"
+remove_image = "Remove image"
 confirmed_at = "Use confirmed {when}"
 rights_title = "Pictures you may use"
 rights_hint = "Bardo keeps your confirmation, with its time, beside each picture."
@@ -5976,11 +5976,18 @@ stayed_notice = "The photo stays a card."
 kept = "Ads show it cut out. Your file is unchanged."
 remove = "Go back to the card"
 removed_notice = "The cutout was removed. The photo is a card again."
+enlarge = "Enlarge the cutout"
+see = "See the cutout"
+close_up_hint = "Look along the edges on both backdrops: what was left of the photo's background shows on one of them."
+ground_dark = "Dark backdrop"
+ground_light = "Light backdrop"
+close_up_close = "Close"
+close_up_failed = "The picture could not be made. Close this and try again."
 
 [product.cutout.doubt]
 nothing_found = "Almost nothing was found in the photo."
 whole_photo = "Nearly the whole photo was taken for the product."
-runs_to_edge = "The cutout runs off the photo's edge."
+runs_to_edge = "The product touches the photo's edge, so part of it may be missing."
 undecided = "Much of the cutout is half see-through."
 many_pieces = "The cutout is in several pieces."
 

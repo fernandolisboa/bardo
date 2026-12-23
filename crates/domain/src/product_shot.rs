@@ -335,6 +335,11 @@ pub trait ShotComposer: Send + Sync {
     /// text, which the media engine sets on it.
     fn compose_card(&self, recipe: &CardRecipe<'_>) -> Result<ComposedPicture, ShotError>;
 
+    /// `picture` (a composed one's bytes) scaled down smoothly to `width`
+    /// pixels wide, as a PNG file's bytes (#300); as it is when it is no
+    /// wider.
+    fn scaled_down(&self, picture: &[u8], width: u32) -> Result<Vec<u8>, ShotError>;
+
     /// `image` (the file's bytes) as the cutout model takes it (#300):
     /// upright, stretched to `size` (width, height).
     fn cutout_photo(&self, image: &[u8], size: (u32, u32)) -> Result<CutoutPhoto, ShotError>;

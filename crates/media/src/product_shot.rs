@@ -83,6 +83,16 @@ impl ShotComposer for ProductShots {
         Ok(read(image)?.pixels().any(|pixel| pixel[3] != u8::MAX))
     }
 
+    fn scaled_down(&self, picture: &[u8], width: u32) -> Result<Vec<u8>, ShotError> {
+        let decoded = read(picture)?;
+        if decoded.width() <= width {
+            return Ok(picture.to_vec());
+        }
+        let height = f64::from(decoded.height()) * f64::from(width) / f64::from(decoded.width());
+        let small = scaled(decoded, width.max(1), (height.round() as u32).max(1));
+        png_of(&image::DynamicImage::ImageRgba8(small).into_rgb8())
+    }
+
     fn compose_card(&self, recipe: &CardRecipe<'_>) -> Result<ComposedPicture, ShotError> {
         let (width, height) = (recipe.layout.width, recipe.layout.height);
         let product = match (recipe.product, recipe.layout.product) {
