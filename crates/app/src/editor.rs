@@ -1787,6 +1787,14 @@ impl PerformedCut {
     }
 }
 
+/// The file a cut's voice is read from, and what is said in it: each word
+/// with its start and end in the file.
+struct Voice<'a> {
+    file: &'a str,
+    duration: Duration,
+    said: Vec<(&'a str, Duration, Duration)>,
+}
+
 /// The project a proxies job serves.
 #[derive(Deserialize)]
 struct ProjectOf {
@@ -2077,30 +2085,31 @@ impl Bardo {
             .collect();
         // The voice of the cut and what it says: a highlight's own words
         // are read as a narration's (#708).
-        let voice: Option<(&str, Duration, Vec<(&str, Duration, Duration)>)> =
-            match (&piece, &narration) {
-                (Some(piece), _) => Some((
-                    &piece.voice,
-                    piece.length,
-                    piece
-                        .words
-                        .iter()
-                        .map(|word| (word.text.as_str(), word.start, word.end))
-                        .collect(),
-                )),
-                (None, Some(narration)) => Some((
-                    &narration.audio_file,
-                    narration.duration,
-                    narration
-                        .words()
-                        .map(|(text, timing)| (text, timing.start, timing.end))
-                        .collect(),
-                )),
-                (None, None) => None,
-            };
-        let narration_track = voice.as_ref().map(|(file, duration, said)| {
+        let voice = match (&piece, &narration) {
+            (Some(piece), _) => Some(Voice {
+                file: &piece.voice,
+                duration: piece.length,
+                said: piece
+                    .words
+                    .iter()
+                    .map(|word| (word.text.as_str(), word.start, word.end))
+                    .collect(),
+            }),
+            (None, Some(narration)) => Some(Voice {
+                file: &narration.audio_file,
+                duration: narration.duration,
+                said: narration
+                    .words()
+                    .map(|(text, timing)| (text, timing.start, timing.end))
+                    .collect(),
+            }),
+            (None, None) => None,
+        };
+        let narration_track = voice.as_ref().map(|voice| {
             let words = timeline.as_ref().map_or_else(Vec::new, |timeline| {
-                said.iter()
+                voice
+                    .said
+                    .iter()
                     .filter_map(|&(text, start, end)| {
                         let start = timeline.on_narration(start)?;
                         // A word cut short ends where its piece does.
@@ -2117,16 +2126,16 @@ impl Bardo {
                     .collect()
             });
             NarrationTrack {
-                file: (*file).to_owned(),
-                duration: *duration,
+                file: voice.file.to_owned(),
+                duration: voice.duration,
                 words,
-                peaks: peaks(file),
+                peaks: peaks(voice.file),
             }
         });
         let words = || {
             voice
                 .iter()
-                .flat_map(|(_, _, said)| said)
+                .flat_map(|voice| &voice.said)
                 .map(|&(_, start, end)| (start, end))
         };
         let word_boundaries = timeline
