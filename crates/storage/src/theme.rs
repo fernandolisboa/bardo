@@ -1,6 +1,6 @@
 use bardo_domain::{
-    CaptionHighlight, CaptionStyle, MotionDefault, MotionPattern, OwnCut, Transition,
-    TransitionKind,
+    CaptionHighlight, CaptionStyle, GuideRendererId, MotionDefault, MotionPattern, OwnCut,
+    Transition, TransitionKind, VideoModels,
 };
 use bardo_domain::{
     ChannelId, Confidence, EvidenceScope, JobId, Money, Niche, PerformanceEvidence,
@@ -754,6 +754,62 @@ impl ThemeRepository for Database {
         Ok(())
     }
 
+    fn own_models(&self, id: VideoProjectId) -> Result<VideoModels, RepositoryError> {
+        type Pair = (Option<String>, Option<String>);
+        let row: Option<(Pair, Pair, Pair, Option<String>)> = self
+            .conn()
+            .query_row(
+                "SELECT own_text_provider, own_text_model, own_picture_provider,
+                        own_picture_model, own_clip_provider, own_clip_model,
+                        own_guide_renderer
+                 FROM video_project WHERE id = ?1",
+                [id.to_string()],
+                |row| {
+                    Ok((
+                        (row.get(0)?, row.get(1)?),
+                        (row.get(2)?, row.get(3)?),
+                        (row.get(4)?, row.get(5)?),
+                        row.get(6)?,
+                    ))
+                },
+            )
+            .optional()
+            .map_err(boxed)?;
+        let Some((text, picture, clip, guide)) = row else {
+            return Ok(VideoModels::default());
+        };
+        Ok(VideoModels {
+            text: crate::channel::text_model(text)?,
+            picture: crate::channel::picture_model(picture)?,
+            clip: crate::channel::clip_model(clip)?,
+            // A renderer of a newer Bardo follows Settings: both draw the
+            // same guide, and neither is paid.
+            guide: guide.as_deref().and_then(GuideRendererId::from_code),
+        })
+    }
+
+    fn set_own_models(&self, id: VideoProjectId, own: &VideoModels) -> Result<(), RepositoryError> {
+        self.conn()
+            .execute(
+                "UPDATE video_project SET own_text_provider = ?2, own_text_model = ?3,
+                     own_picture_provider = ?4, own_picture_model = ?5, own_clip_provider = ?6,
+                     own_clip_model = ?7, own_guide_renderer = ?8
+                 WHERE id = ?1",
+                params![
+                    id.to_string(),
+                    own.text.as_ref().map(|model| model.provider().code()),
+                    own.text.as_ref().map(|model| model.model()),
+                    own.picture.as_ref().map(|model| model.provider().code()),
+                    own.picture.as_ref().map(|model| model.model()),
+                    own.clip.as_ref().map(|model| model.provider().code()),
+                    own.clip.as_ref().map(|model| model.model()),
+                    own.guide.map(GuideRendererId::code),
+                ],
+            )
+            .map_err(boxed)?;
+        Ok(())
+    }
+
     fn project_opened(
         &self,
         id: VideoProjectId,
@@ -1227,6 +1283,52 @@ mod tests {
             .execute("UPDATE video_project SET visual_style = 'holo-9000'", [])
             .unwrap();
         assert_eq!(stored(), Some(StyleChoice::FromNotes));
+    }
+
+    #[test]
+    fn a_video_keeps_its_own_models_or_follows_its_channel() {
+        let (db, channel) = setup();
+        let [project, other] = ["The lost cosmonauts", "The first dog"].map(|title| {
+            let mut approved = theme(&channel, title, 0);
+            db.save_themes(std::slice::from_ref(&approved)).unwrap();
+            let project = approved.approve(time(1_800_000_200)).unwrap();
+            db.start_project(&approved, &project).unwrap();
+            project
+        });
+        assert_eq!(db.own_models(project.id).unwrap(), VideoModels::default());
+        let own = VideoModels {
+            text: Some(
+                bardo_domain::TextModelRef::new(
+                    bardo_domain::TextProvider::Google,
+                    "gemini-4-neon",
+                )
+                .unwrap(),
+            ),
+            picture: Some(
+                bardo_domain::ImageModelRef::new(bardo_domain::Provider::OpenAi, "gpt-image/high")
+                    .unwrap(),
+            ),
+            clip: Some(
+                bardo_domain::ClipModelRef::new(bardo_domain::Provider::Kling, "kling-3.0/1080p")
+                    .unwrap(),
+            ),
+            guide: Some(GuideRendererId::Cpp),
+        };
+        db.set_own_models(project.id, &own).unwrap();
+        assert_eq!(db.own_models(project.id).unwrap(), own);
+        assert!(db.own_models(other.id).unwrap().is_empty());
+        // One follows again, the others stay.
+        let without_text = VideoModels { text: None, ..own };
+        db.set_own_models(project.id, &without_text).unwrap();
+        assert_eq!(db.own_models(project.id).unwrap(), without_text);
+
+        // A provider this Bardo does not know is never read as another.
+        db.conn()
+            .execute_batch(
+                "UPDATE video_project SET own_text_provider = 'mistral', own_text_model = 'large'",
+            )
+            .unwrap();
+        assert!(db.own_models(project.id).is_err());
     }
 
     #[test]

@@ -662,6 +662,7 @@ impl Bardo {
 
     /// The project's thumbnail card.
     pub fn thumbnail(&self, project: VideoProjectId) -> Result<ThumbnailView, ThumbnailError> {
+        let _writing = self.writing_for(project);
         let project = self.thumbnail_project(project)?;
         let template = self.channel_template(TemplateKind::Thumbnail, project.channel)?;
         let rendered = self.render_thumbnail_prompt(&project, &template)?;
@@ -699,6 +700,7 @@ impl Bardo {
         project: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, ThumbnailError> {
+        let _writing = self.writing_for(project);
         let project = self.thumbnail_project(project)?;
         if self.thumbnail_busy(project.id) {
             return Err(ThumbnailError::Busy);

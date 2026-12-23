@@ -144,6 +144,7 @@ mod touches;
 mod tours;
 mod updates;
 mod uploads;
+mod video_models;
 mod video_summary;
 mod voice_samples;
 mod world;
@@ -453,7 +454,8 @@ pub use style_settings::{
 pub use take_analysis::{AnalysisStatus, TakeAnalysisView};
 pub use templates::{TemplateError, TemplateInUse, default_template};
 pub use text_choice::{
-    AiChoice, AiChoiceError, OtherProviders, TextResearcher, TextWriter, main_models, model_name,
+    AiChoice, AiChoiceError, OtherProviders, TextResearcher, TextWriter, Writing, main_models,
+    model_name, writing_with,
 };
 pub use themes::{LineStyle, SUGGESTIONS_PER_RUN, ThemeError, ThemesView};
 pub use thumbnails::{
@@ -474,6 +476,7 @@ pub use uploads::{
     AdUploadChoices, DraftNote, SpecProblem, UploadBlock, UploadChoices, UploadReview,
     UploadReviewError, UploadState, upload_state,
 };
+pub use video_models::{ClipOption, ModelFrom, TextOption, VideoModelsError, VideoModelsView};
 pub use video_summary::VideoSummary;
 pub use voice_samples::{SampleAudio, SamplePlayer, VoiceSample, VoiceSampleError, VoiceSampling};
 pub use world::{PictureView, SavedToWorld, WhoAppears, WorldError, WorldItemCard};
@@ -1195,6 +1198,8 @@ pub struct Bardo {
     claude_route: claude_route::ClaudeRouteHandle,
     /// The picture model in force, shared with the jobs (#573).
     pictures: pictures::PictureChoice,
+    /// What each video is made with (#607).
+    video_choices: video_models::ModelsOfVideos,
     tours: TourBook,
     profile: UserProfile,
     catalog: Catalog,
@@ -1698,6 +1703,11 @@ impl Bardo {
             in_use: staged_in_use,
             world: world_book.clone(),
         };
+        let video_choices = video_models::ModelsOfVideos {
+            choice: claude_route.choice.clone(),
+            themes: Arc::clone(&themes),
+            channels: Arc::clone(&channels),
+        };
         let pictures = pictures::PictureChoice {
             images: Arc::clone(&providers.images),
             choice: claude_route.choice.clone(),
@@ -2098,6 +2108,7 @@ impl Bardo {
                     makings: making_handler,
                 }),
                 &cost_book,
+                &video_choices,
             ),
             job_settings,
             redactor,
@@ -2190,6 +2201,7 @@ impl Bardo {
             antigravity: providers.antigravity,
             claude_route,
             pictures,
+            video_choices,
             claude_code: providers.claude_code,
             tours,
             profile,

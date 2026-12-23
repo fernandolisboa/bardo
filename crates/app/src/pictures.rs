@@ -2,8 +2,9 @@
 //!
 //! Every picture Bardo draws (a scene, a portrait, a world picture, a
 //! thumbnail, a backdrop, a persona's look, a product's concept) is drawn
-//! with the **picture model in force**: the channel's own choice when the
-//! picture is for a video of a channel that has one, else the user's
+//! with the **picture model in force**: the video's own choice (#607), else
+//! the channel's when the picture is for a video of a channel that has one,
+//! else the user's
 //! default (Settings › API keys › *Who does the AI work*), else the
 //! catalog's default, Nano Banana 3. A saved choice its provider retired
 //! reads as the model the provider names in its place; a choice no
@@ -121,8 +122,8 @@ impl From<PictureModelError> for JobFailure {
             PictureModelError::NotOffered(model) => JobFailure::new(
                 JobFailureKind::NotAllowed,
                 format!(
-                    "the picture model {} is no longer offered: choose another in Settings \
-                     or the channel, then try again",
+                    "the picture model {} is no longer offered: choose another for the \
+                     video, its channel or in Settings, then try again",
                     model.model()
                 ),
             ),
@@ -153,10 +154,24 @@ impl PictureChoice {
             Some(video) => self.video_choice(video)?,
             None => None,
         };
+        self.resolved(channel.as_ref())
+    }
+
+    /// The model a video with `details` that picked none of its own is
+    /// drawn with (#607).
+    pub(crate) fn in_force_for_details(
+        &self,
+        details: Option<&bardo_domain::ChannelDetails>,
+    ) -> Result<ImageModelRef, PictureModelError> {
+        self.resolved(details.and_then(|details| details.picture_model()))
+    }
+
+    /// `chosen`, else the user's default, else the catalog's.
+    fn resolved(&self, chosen: Option<&ImageModelRef>) -> Result<ImageModelRef, PictureModelError> {
         let default = self.choice.now().picture;
         let models = self.images.models();
         let retired = self.images.retired();
-        picture_model_in_force(&models, &retired, channel.as_ref(), default.as_ref())
+        picture_model_in_force(&models, &retired, chosen, default.as_ref())
             .map(|now| now.model.id.clone())
             .map_err(PictureModelError::NotOffered)
     }
@@ -175,21 +190,22 @@ impl PictureChoice {
                 .and_then(|channel| channel.details.picture_model().cloned()),
             None => None,
         };
-        let default = self.choice.now().picture;
-        let models = self.images.models();
-        let retired = self.images.retired();
-        picture_model_in_force(&models, &retired, chosen.as_ref(), default.as_ref())
-            .map(|now| now.model.id.clone())
-            .map_err(PictureModelError::NotOffered)
+        self.resolved(chosen.as_ref())
     }
 
-    /// The picture model the settings `video` reads name, if any.
+    /// The picture model `video` picked for itself (#607), else the one the
+    /// settings it reads name, if any.
     fn video_choice(
         &self,
         video: VideoProjectId,
     ) -> Result<Option<ImageModelRef>, PictureModelError> {
         let unreadable =
             |error: bardo_domain::RepositoryError| PictureModelError::Unreadable(error.to_string());
+        if !self.choice.channel_only()
+            && let Some(own) = self.themes.own_models(video).map_err(unreadable)?.picture
+        {
+            return Ok(Some(own));
+        }
         let Some(project) = self.themes.project(video).map_err(unreadable)? else {
             return Ok(None);
         };
@@ -369,6 +385,17 @@ impl crate::Bardo {
             .collect()
     }
 
+    /// `picture_options` for a video of the open project: its own key
+    /// makes a model ready too (#607).
+    pub(crate) fn picture_options_for_work(&self) -> Vec<PictureOption> {
+        let mut options = self.picture_options();
+        for option in &mut options {
+            option.ready =
+                self.work_key_state(option.model.id.provider()) != crate::KeyState::NotSet;
+        }
+        options
+    }
+
     /// The default picture model in force: the user's choice, or the
     /// catalog's default. `Err` names a saved choice no provider offers.
     pub fn picture_model(&self) -> Result<ImageModelRef, PictureModelError> {
@@ -387,6 +414,18 @@ impl crate::Bardo {
                 .map(|model| model.id.clone())
                 .unwrap_or_else(default_picture)
         })
+    }
+
+    /// The model `job` draws `video`'s pictures with when run again: the
+    /// one it was queued with, whatever was picked since.
+    pub(crate) fn retry_picture_model(
+        &self,
+        job: &bardo_domain::Job,
+        video: VideoProjectId,
+    ) -> ImageModelRef {
+        self.pictures
+            .pinned_or(job.payload(), || self.pictures.in_force(Some(video)))
+            .unwrap_or_else(|_| self.estimate_picture_model(Some(video)))
     }
 
     /// The picture model a picture for `video` is drawn with now.

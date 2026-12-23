@@ -2130,6 +2130,7 @@ impl Bardo {
         capture: &Capture,
         controls: &[ControlVideoView],
     ) -> Result<PerformedView, CaptureError> {
+        let _writing = self.writing_for(capture.project);
         let project = capture.project;
         let video = self
             .themes
@@ -2526,6 +2527,7 @@ impl Bardo {
         index: usize,
         consent: BudgetConsent,
     ) -> Result<JobId, CaptureError> {
+        let _writing = self.writing_for(project);
         let (capture, view) = self.performed_take(project, index)?;
         let model = Self::check_take(&view)?;
         self.require_take_key(Provider::Claude)?;
@@ -2689,6 +2691,7 @@ impl Bardo {
         step: TakeStep,
         consent: BudgetConsent,
     ) -> Result<(Capture, TakePayload), CaptureError> {
+        let _writing = self.writing_for(project);
         let (capture, _) = self.current_capture(project)?;
         let controls = self.control_views(&capture)?;
         let performed = self.performed_view(&capture, &controls)?;

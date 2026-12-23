@@ -42,7 +42,7 @@ Nenhum dos dois é possível enquanto algo está pendente, e o diálogo lista o 
 
 Ao lado do nome do projeto, os fatos do cabeçalho resumem o que o vídeo é e como ele é feito: quem narra, o formato, a duração, o estilo visual, o modo e quanto o vídeo inteiro vai custar diante do teto (com marca e cor de alerta quando passa dele). Passe o mouse sobre um fato para ver qual configuração ele é. Os fatos que não cabem numa janela estreita esperam atrás de **+N**: passe o mouse sobre ele para ler. Cada valor é o do próprio vídeo ou, se ele não escolheu, o do canal.
 
-**Editar**, o lápis depois dos fatos, abre as configurações numa janela por cima da tela, e um clique em qualquer fato também. **Vídeo** tem o [narrador](#narrator), o [formato](#format), a [duração](#length) e o [estilo visual](#style), depois [Estilo deste vídeo](#learned-style); **Produção e gasto** tem o [modo](#mode), o [teto](#mode) e quanto o vídeo inteiro vai custar. Cada configuração tem o rótulo em cima; o que explica o narrador, o formato, a duração ou o estilo visual aparece embaixo dos quatro enquanto você está nesse campo, com **Mais no guia**, e o modo mantém o seu ⓘ, porque define quanto o vídeo custa. Os fatos acompanham cada mudança; **Fechar** ou Esc fecham a janela, e ela também fecha quando você troca de vídeo, vai para outra tela ou começa um tour.
+**Editar**, o lápis depois dos fatos, abre as configurações numa janela por cima da tela, e um clique em qualquer fato também. **Vídeo** tem o [narrador](#narrator), o [formato](#format), a [duração](#length) e o [estilo visual](#style), depois vêm os [modelos](#models) e o [Estilo deste vídeo](#learned-style); **Produção e gasto** tem o [modo](#mode), o [teto](#mode) e quanto o vídeo inteiro vai custar. Cada configuração tem o rótulo em cima; o que explica o narrador, o formato, a duração ou o estilo visual aparece embaixo dos quatro enquanto você está nesse campo, com **Mais no guia**, e o modo mantém o seu ⓘ, porque define quanto o vídeo custa. Os fatos acompanham cada mudança; **Fechar** ou Esc fecham a janela, e ela também fecha quando você troca de vídeo, vai para outra tela ou começa um tour.
 
 O que o teto tem a dizer e precisa de você (o teto padrão oferecido a um vídeo antigo, um vídeo acima do teto) aparece como aviso sobre a etapa, em qualquer etapa aberta.
 
@@ -71,6 +71,24 @@ A duração define só quanto dura o próximo roteiro e a [estimativa do vídeo 
 **Estilo visual**, ao lado da duração, diz como as imagens deste vídeo são desenhadas, a menos que o estilo aprendido dele tenha o [Visual](styles.md#learned-look) ligado: o resumo então mostra o visual aprendido. **Do canal** segue o [estilo visual](channels.md#style) do canal; escolha qualquer um dos 26 estilos, ou **Pelas notas do canal**, só para este vídeo. O menu filtra enquanto você digita.
 
 O estilo vale para o que for desenhado a seguir: o próximo plano de cenas, as próximas imagens de cena, retratos do elenco e fundo de miniatura. Nada do que já foi desenhado muda, e trocar não custa nada. Quando o vídeo tem imagens em outro estilo, a etapa [Cenas](scenes.md#style) diz quantas são e oferece desenhá-las de novo. Uma [versão](script.md#versions) em outro idioma começa no estilo do vídeo de onde veio, seja qual for o do canal dela, para as imagens que ela traz continuarem combinando.
+
+<a id="models"></a>
+## Modelos
+
+**Modelos de IA**, nas configurações do vídeo, diz com o que este vídeo é feito:
+
+- **Texto**: o modelo que escreve o roteiro, o plano de cenas, os prompts, os títulos e as descrições, confere as afirmações e responde no chat da cena.
+- **Imagens**: o modelo que desenha as cenas, o elenco e o fundo da miniatura.
+- **Clipes**: o modelo que anima as cenas, um passo de cada vez, como em [Canais](channels.md#model-picker).
+- **Guias de movimento**: o renderizador que desenha os [guias de movimento](motion-guide-settings.md#default) dele.
+
+Cada um começa em **(padrão)**: o vídeo segue o [canal](channels.md#defaults), e o canal segue as [Configurações](ai-providers.md). Escolha outro e ele vale só para este vídeo; a primeira opção do menu volta a seguir. Toda opção mostra o preço: de um roteiro, de uma imagem, de um clipe de 5 segundos. Só dá para escolher um modelo com a chave salva ou com o plano conectado. Os modelos que um vídeo escolheu para si entram nos fatos ao lado do nome dele.
+
+O modelo de clipes do próprio vídeo vem antes do que o [modo](#mode) dele usa, e o modo continua dizendo quais cenas são animadas; uma cena que escolheu o seu modelo em [Clipes](clips.md#model) fica com ele. Quanto o vídeo inteiro vai custar, em cada modo, é calculado com os modelos escolhidos aqui.
+
+Uma mudança vale para o que o vídeo fizer dali em diante. O que já está feito fica, e as imagens e os clipes que já estão na fila também; uma tarefa de texto lê a escolha quando começa. O Bardo nunca troca de modelo sozinho: se a chave do modelo escolhido sumiu, a tarefa para e diz qual salvar.
+
+Para fazer todo vídeo com os modelos do canal, deixe **Modelos de IA de cada vídeo** em **Sempre os do canal** em [Configurações › Chaves de API](ai-providers.md#per-video). Os [cortes](highlights.md) que viram vídeo seguem o canal deles.
 
 <a id="learned-style"></a>
 ## Estilo deste vídeo
@@ -104,6 +122,8 @@ Depois que um vídeo com cenas compostas é exportado, enviado ou ligado à publ
 - **Tudo animado**: todas as cenas animadas pelo Kling 2.6 em 720p.
 - **Tudo animado, premium**: todas as cenas animadas pelo Kling 3.0 em 1080p.
 - **Tudo animado, modelo do canal**: todas as cenas animadas pelo [modelo de vídeo](channels.md#defaults) do canal, como fazem os canais criados antes dos modos.
+
+Um modelo de clipes escolhido para este vídeo em [Modelos](#models) anima essas cenas no lugar do que o modo usa.
 
 **Do canal** segue o [modo de produção](channels.md#production) do canal. Cada opção do menu mostra quanto o vídeo inteiro custaria naquele modo, e a linha embaixo mostra o total do modo escolhido e quanto já foi gasto. A estimativa soma o que falta fazer (roteiro, narração, plano de cenas, imagens e retratos, e os clipes que o modo faz) pela [tabela de preços](bardo:go/costs), então ela cai conforme o vídeo é feito. Antes de existir roteiro, ela supõe a [duração](#length) do vídeo, ou um minuto para um Short e oito para um vídeo longo; depois, quanto o roteiro dura lido. Com a tabela de preços que vem com o Bardo, um Short inteiro custa cerca de US$ 1,65 no Econômico, US$ 2,45 com o gancho animado, US$ 5,85 tudo animado e US$ 8,35 no premium; um vídeo longo, cerca de US$ 9, US$ 10, US$ 43 e US$ 63. Um vídeo de 30 segundos custa cerca de US$ 1,05 no Econômico e US$ 1,90 com o gancho animado; um de 3 minutos, cerca de US$ 3,85 e US$ 4,70. O Kling 2.6 faz clipes de 5 ou 10 segundos, então uma cena de 6 segundos paga por 10. Quando o canal faz [primeiro um rascunho](channels.md#clip-drafts), cada clipe que falta conta como o rascunho em 480p mais a versão final, e um rascunho já feito conta a final que ainda deve enquanto o modelo puder fazê-la.
 

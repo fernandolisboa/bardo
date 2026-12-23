@@ -580,6 +580,9 @@ pub enum Control {
     ResearchProvider,
     /// Settings › API keys: the picture model (#573).
     PictureModel,
+    /// Settings › API keys: whether each video can have its own models
+    /// (#607).
+    ModelsPerVideo,
     /// Settings › API keys: who transcribes recordings (#574).
     TranscriptionProvider,
     /// Settings › API keys: the model ElevenLabs' voices read with (#732).
@@ -972,7 +975,7 @@ pub const PROJECTS: Tour = {
     const HEADER: WhenMissing = WhenMissing::LightPart(TourAnchor::Header);
     Tour {
         id: TourId::Projects,
-        version: 11,
+        version: 12,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "switcher", control(Control::ProjectSwitcher))

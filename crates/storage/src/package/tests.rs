@@ -1812,7 +1812,7 @@ fn the_styles_in_use_travel_with_the_global_style_they_point_at() {
 }
 
 #[test]
-fn a_video_s_own_cut_settings_travel_with_it() {
+fn a_video_s_own_cut_settings_and_models_travel_with_it() {
     use bardo_domain::{
         CaptionStyle, MotionDefault, MotionPattern, MotionStrength, OwnCut, ThemeRepository,
         Transition, TransitionKind,
@@ -1828,6 +1828,18 @@ fn a_video_s_own_cut_settings_travel_with_it() {
         )),
     };
     source.db.set_own_cut(source.seeded.video, &own).unwrap();
+    let models = bardo_domain::VideoModels {
+        text: Some(
+            bardo_domain::TextModelRef::new(bardo_domain::TextProvider::OpenAi, "gpt-6.3-astra")
+                .unwrap(),
+        ),
+        guide: Some(bardo_domain::GuideRendererId::Cpp),
+        ..Default::default()
+    };
+    source
+        .db
+        .set_own_models(source.seeded.video, &models)
+        .unwrap();
     let (package, _) = source.export();
 
     let (db, imported) = import_into_clean(&source, package);
@@ -1838,6 +1850,7 @@ fn a_video_s_own_cut_settings_travel_with_it() {
         .unwrap();
     let video = bardo_domain::VideoProjectId::from(uuid::Uuid::parse_str(&video).unwrap());
     assert_eq!(db.own_cut(video).unwrap(), own);
+    assert_eq!(db.own_models(video).unwrap(), models);
 }
 
 #[test]

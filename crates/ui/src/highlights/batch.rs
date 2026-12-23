@@ -1278,11 +1278,10 @@ impl HighlightsScreen {
                     cx,
                 ))
         });
-        let posts = batch
-            .options
-            .goal
-            .writes_posts()
-            .then(|| kit::field_note(tr(bardo, Text::BatchPostsSend), cx));
+        let posts = batch.options.goal.writes_posts().then(|| {
+            let _writing = bardo_app::writing_with(plan.writer.clone());
+            kit::field_note(tr(bardo, Text::BatchPostsSend), cx)
+        });
         let size = bardo.size_text(plan.disk);
         let free = plan.free.map(|free| bardo.size_text(free));
         let room = |text: Text| {

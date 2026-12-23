@@ -6,7 +6,7 @@ group: getting-started
 
 # Choose who does the AI work
 
-Bardo writes all its text with one provider: video ideas, scripts, scene plans, prompts, titles and descriptions, the scene chat and the answers of Ask Bardo. **Claude** is the default. If you already pay **OpenAI** or **Google**, either can write instead, with your own key. Research on the web, for [dossiers](dossier.md) and [product sheets](products.md), is a choice of its own, and so are the model that draws every picture and who writes down what a capture says.
+Unless a channel or a video picks another, Bardo writes all its text with one provider: video ideas, scripts, scene plans, prompts, titles and descriptions, the scene chat and the answers of Ask Bardo. **Claude** is the default. If you already pay **OpenAI** or **Google**, either can write instead, with your own key. Research on the web, for [dossiers](dossier.md) and [product sheets](products.md), is a choice of its own, and so are the model that draws every picture and who writes down what a capture says.
 
 These choices are in [Settings › API keys](bardo:go/settings/keys), under **Who does the AI work**. Until you change them, nothing changes.
 
@@ -22,6 +22,8 @@ These choices are in [Settings › API keys](bardo:go/settings/keys), under **Wh
 A provider whose key is not saved yet can't be picked; the field says which key to save. A new choice applies to the next request. A job that is running when you change it fails at its next request with nothing sent, so no job is ever split between two providers; retry it to run it with the new choice.
 
 Bardo's templates were tuned on Claude. Another provider writes from the same templates, so read what it writes before you build on it.
+
+A [channel](channels.md#defaults) can pick its own text model, and so can a [video](projects.md#models), Claude's among them. A task of that video is then written, priced and recorded with it. Video ideas, ad angles, research and Ask Bardo stay with the choice made here.
 
 <a id="model"></a>
 ## Main model
@@ -41,7 +43,7 @@ The quick model answers the short questions of Ask Bardo when you picked the qui
 **Research on the web** ([show me](bardo:show/settings/keys#research-provider)) picks who searches the web and reads pages for a dossier's passes and a product's research:
 
 - **Claude**, the default, with your Claude key. On the Claude plan too, research stays on the key.
-- **OpenAI**, with your OpenAI key and OpenAI's web search, at the main model you picked when OpenAI also writes (else GPT-6.2 Sol). Each search or page OpenAI opens costs US$ 0.01 on top of the tokens; the estimate shows the most a research can cost.
+- **OpenAI**, with your OpenAI key and OpenAI's web search, at the main model picked here when OpenAI also writes (else GPT-6.2 Sol). Each search or page OpenAI opens costs US$ 0.01 on top of the tokens; the estimate shows the most a research can cost.
 - **Gemini** is listed but can't be picked: Google takes no limit on how many searches a research runs or how much of each page it reads, so a research there would have no ceiling on its cost.
 
 Choosing who writes never changes who researches, and the other way round. A dossier pass researches with the research provider, then the text provider writes up what it found, so both keys must be saved.
@@ -58,6 +60,16 @@ Choosing who writes never changes who researches, and the other way round. A dos
 The menu shows what one scene picture costs with each model. A model whose provider's key is not saved is listed and can't be picked: it says which key to save. A [channel](channels.md#defaults) can pick its own model, which its videos draw with instead of this one.
 
 A picture job never changes model by itself. It draws with the model in force when it starts, paid with that model's key; without the key, it stops and says which one to save. A model its provider retires draws as the one the provider names in its place; a choice no provider offers any more stops the job with that reason until you pick another. [Costs](costs.md) and each picture's details name the model that drew it, and the estimate before each job prices the model it will use.
+
+<a id="per-video"></a>
+## AI models of each video
+
+The text model, the picture model and the video model chosen here and on a [channel](channels.md#defaults) are where each video starts. **AI models of each video** ([show me](bardo:show/settings/keys#models-per-video)) says whether a video can have its own:
+
+- **Each video can pick**, the default: a video's settings have a [Models](projects.md#models) group. A video that picks nothing follows its channel.
+- **Always the channel's**: no video asks, and every one is made with its channel's models. What videos had picked is kept, and used again when you change this back.
+
+A scene that picked its own video model keeps it either way.
 
 <a id="transcription"></a>
 ## Transcription

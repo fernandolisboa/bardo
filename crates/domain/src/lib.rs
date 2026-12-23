@@ -181,6 +181,7 @@ mod transition;
 mod update;
 mod upload;
 mod video_analyst;
+mod video_models;
 mod video_reader;
 mod visual_style;
 mod voice;
@@ -769,6 +770,7 @@ pub use video_analyst::{
     AnalysisAnswer, AnalysisRequest, AnalysisSource, AnalysisTurns, Excerpt, ProviderFile,
     ProviderFileRepository, StagedSource, Staging, UnfollowedTurns, VideoAnalyst, VideoFile,
 };
+pub use video_models::{TextModelRef, VideoModels};
 pub use video_reader::{
     Crop, FramesRead, LocalVideo, ReadFrame, VideoReadError, VideoReader, WAV_BYTES_PER_SECOND,
 };

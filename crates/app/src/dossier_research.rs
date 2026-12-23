@@ -1924,6 +1924,7 @@ impl Bardo {
         video: VideoProjectId,
         depth: ResearchDepth,
     ) -> Result<(SpendEstimate, Option<Money>), DossierError> {
+        let _writing = self.writing_for(video);
         let video = self.dossier_video(video)?;
         let topic = self.research_topic(&video)?;
         let passes = depth.passes();
@@ -1953,6 +1954,7 @@ impl Bardo {
         instruction: &str,
         consent: BudgetConsent,
     ) -> Result<JobId, DossierError> {
+        let _writing = self.writing_for(video);
         let video = self.dossier_video(video)?;
         let dossier = self
             .dossiers
@@ -2009,6 +2011,7 @@ impl Bardo {
         &self,
         video: VideoProjectId,
     ) -> Result<(SpendEstimate, Option<Money>), DossierError> {
+        let _writing = self.writing_for(video);
         let video = self.dossier_video(video)?;
         let dossier = self
             .dossiers
@@ -2040,6 +2043,7 @@ impl Bardo {
         instruction: &str,
         consent: BudgetConsent,
     ) -> Result<JobId, DossierError> {
+        let _writing = self.writing_for(video);
         let video = self.dossier_video(video)?;
         let dossier = self
             .dossiers

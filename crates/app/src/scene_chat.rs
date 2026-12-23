@@ -1292,6 +1292,7 @@ impl Bardo {
         project: VideoProjectId,
         index: usize,
     ) -> Result<SceneChatView, SceneChatError> {
+        let _writing = self.writing_for(project);
         let video = self.scenes_project(project)?;
         let plan = self.own_plan(project)?;
         let scene = plan.scene(index).map_err(SceneError::from)?;
@@ -1437,6 +1438,7 @@ impl Bardo {
         text: &str,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneChatError> {
+        let _writing = self.writing_for(project);
         let video = self.scenes_project(project)?;
         let plan = self.own_plan(project)?;
         self.chat_open(&plan, index, target)?;
@@ -1511,6 +1513,7 @@ impl Bardo {
         option: usize,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneChatError> {
+        let _writing = self.writing_for(project);
         let video = self.scenes_project(project)?;
         let plan = self.own_plan(project)?;
         let mut reply = self
@@ -1617,6 +1620,7 @@ impl Bardo {
         index: usize,
         agreed: Option<Money>,
     ) -> Result<bool, SceneChatError> {
+        let _writing = self.writing_for(plan.project);
         let video = self.scenes_project(plan.project)?;
         let Some(call) = self.scene_clip_call(&video, plan, index)? else {
             return Ok(false);

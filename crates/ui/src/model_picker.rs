@@ -42,6 +42,9 @@ pub struct ModelPicker {
     pub disabled: bool,
     /// Smaller buttons, for a row in a list.
     pub compact: bool,
+    /// What a clip with each model costs, worded; empty where the place
+    /// says the price itself.
+    pub prices: Vec<(ClipModelRef, String)>,
     pub on_pick: OnModel,
 }
 
@@ -59,6 +62,7 @@ impl ModelPicker {
             follow: None,
             disabled: false,
             compact: false,
+            prices: Vec::new(),
             on_pick,
         }
     }
@@ -76,6 +80,12 @@ impl ModelPicker {
 
     pub fn compact(mut self) -> Self {
         self.compact = true;
+        self
+    }
+
+    /// Says each model's price beside the choice that leads to it.
+    pub fn prices(mut self, prices: Vec<(ClipModelRef, String)>) -> Self {
+        self.prices = prices;
         self
     }
 
@@ -208,7 +218,16 @@ impl ModelPicker {
                     let to =
                         pick_model(options, from.as_ref(), LevelPick::Part(level, part)).cloned();
                     let checked = current.is_some_and(|current| current.name.part(level) == part);
-                    items.push((part_label(part), checked, to));
+                    let price = to
+                        .as_ref()
+                        .and_then(|to| self.prices.iter().find(|(model, _)| model == to));
+                    let title = match price {
+                        Some((_, price)) => {
+                            SharedString::from(format!("{} — {price}", part_label(part)))
+                        }
+                        None => part_label(part),
+                    };
+                    items.push((title, checked, to));
                 }
             }
         }

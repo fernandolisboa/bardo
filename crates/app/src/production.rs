@@ -22,6 +22,7 @@ use bardo_domain::{
 };
 
 use crate::costs::{BudgetConsent, CapReached, PlannedCall, SpendEstimate};
+use crate::video_models::OwnClip;
 use crate::{Bardo, KeyState, ScriptError};
 
 /// About how many characters a second of narration reads, before the
@@ -117,6 +118,9 @@ struct VideoWork {
     /// Whether the channel makes drafts first (#604): a clip left to make
     /// is then a draft and its final.
     drafts: bool,
+    /// The clip model the video picked for itself (#607): it comes before
+    /// every mode's.
+    own_clip: OwnClip,
 }
 
 impl Bardo {
@@ -212,6 +216,7 @@ impl Bardo {
     /// The project's mode, its estimate in every mode and its cap.
     pub fn production(&self, project: VideoProjectId) -> Result<ProductionView, ScriptError> {
         let project = self.production_project(project)?;
+        let _writing = self.writing_for(project.id);
         let channel_mode = self
             .video_details(&project)?
             .map_or(ProductionMode::default(), |details| details.production());
@@ -237,6 +242,7 @@ impl Bardo {
 
     /// What the rest of `project` would cost in its mode.
     fn remaining_in_mode(&self, project: &VideoProject) -> Result<Money, RepositoryError> {
+        let _writing = self.writing_for(project.id);
         let work = self.video_work(project)?;
         let models = self.clip_models();
         let channel_model = self.channel_clip_model(&models, project)?;
@@ -256,6 +262,7 @@ impl Bardo {
                 scenes: Vec::new(),
                 stretch: self.channel_clip_stretch(project)?,
                 drafts: self.channel_clip_drafts(project)?,
+                own_clip: self.own_clip(&self.clip_models(), project.id)?,
             });
         }
         let format = self.video_format(project)?;
@@ -417,6 +424,7 @@ impl Bardo {
             scenes,
             stretch: self.channel_clip_stretch(project)?,
             drafts: self.channel_clip_drafts(project)?,
+            own_clip: self.own_clip(&self.clip_models(), project.id)?,
         })
     }
 
@@ -428,7 +436,11 @@ impl Bardo {
         models: &[ClipModel],
         channel_model: Option<&ClipModel>,
     ) -> Result<ModeEstimate, RepositoryError> {
-        let default = Self::mode_clip_model(mode, models, channel_model);
+        let default = match &work.own_clip {
+            OwnClip::Is(model, _) => Some(&**model),
+            OwnClip::Gone => None,
+            OwnClip::Follows => Self::mode_clip_model(mode, models, channel_model),
+        };
         let retired = self.retired_clip_models();
         let mut calls = work.calls.clone();
         let mut clips = 0;
@@ -538,6 +550,7 @@ impl Bardo {
         if consent == BudgetConsent::Confirmed {
             return Ok(Ok(()));
         }
+        let _writing = self.writing_for(project);
         let video = self.themes.project(project)?;
         // The video's own project pays, whichever project is open.
         let owner = video

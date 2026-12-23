@@ -30,6 +30,9 @@ pub enum ChannelError {
     /// The chosen picture model is not one the providers offer (#573).
     #[error("picture model not offered")]
     PictureModelNotOffered,
+    /// The chosen text model is not one the providers offer (#607).
+    #[error("text model not offered")]
+    TextModelNotOffered,
     /// *No project* is open while the profile has projects: a new channel
     /// has no project to join.
     #[error("no project is open")]
@@ -50,6 +53,7 @@ impl ChannelError {
             ChannelError::ClipModelNotOffered => Some(Text::ChannelClipModelNotOffered),
             ChannelError::TakeModelNotOffered => Some(Text::ChannelTakeModelNotOffered),
             ChannelError::PictureModelNotOffered => Some(Text::ChannelPictureModelNotOffered),
+            ChannelError::TextModelNotOffered => Some(Text::ChannelTextModelNotOffered),
             ChannelError::NeedsProject => Some(Text::ChannelNeedsProject),
             ChannelError::Repository(_) => Some(Text::ChannelNotSaved),
         }
@@ -88,6 +92,7 @@ impl Bardo {
         draft.picture_model = draft
             .picture_model
             .map(|model| self.picture_model_now(&model).unwrap_or(model));
+        draft.text_model = draft.text_model.map(|model| self.text_model_now(&model));
         draft
     }
 
@@ -230,7 +235,12 @@ impl Bardo {
                 Some(model) if !self.offers_picture_model(model) => {
                     Err(ChannelError::PictureModelNotOffered)
                 }
-                _ => Ok(()),
+                _ => match details.text_model() {
+                    Some(model) if !self.offers_text_model(model) => {
+                        Err(ChannelError::TextModelNotOffered)
+                    }
+                    _ => Ok(()),
+                },
             },
         }
     }
@@ -359,6 +369,7 @@ mod tests {
             clip_model: None,
             take_model: None,
             picture_model: None,
+            text_model: None,
             caption_style: Default::default(),
             caption_highlight: Default::default(),
             transition: Default::default(),

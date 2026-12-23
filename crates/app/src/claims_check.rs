@@ -678,6 +678,7 @@ impl Bardo {
         script: Option<&Script>,
         brief: Option<&ScriptBrief>,
     ) -> Result<Option<ScriptClaims>, ScriptError> {
+        let _writing = self.writing_for(project.id);
         let (Some(script), Some(brief)) = (script, brief) else {
             return Ok(None);
         };
@@ -736,6 +737,7 @@ impl Bardo {
         project: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, ScriptError> {
+        let _writing = self.writing_for(project);
         let project = self
             .themes
             .project(project)?

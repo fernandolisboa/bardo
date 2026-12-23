@@ -140,7 +140,7 @@ mod tests {
             made_at: SystemTime::UNIX_EPOCH,
         };
         db.save_highlight_piece(&piece).unwrap();
-        let migration = include_str!("../migrations/0153_highlight_touches.sql");
+        let migration = include_str!("../migrations/0154_highlight_touches.sql");
         let start = migration.find("UPDATE highlight_piece").unwrap();
         let end = migration.find("-- The user's lists").unwrap();
         db.conn().execute_batch(&migration[start..end]).unwrap();

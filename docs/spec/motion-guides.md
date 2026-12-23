@@ -32,7 +32,7 @@ Give the video model the scene's camera, lens, blocking and cut timing as a pict
 
 - *Motion guide (Rust)*: on or off. On by default. Draws any size; uses the graphics card, or the processor when there is none.
 - *Motion guide (C++)*: on or off. On by default. The reference engine as it is: draws 1920 × 1080 only, which the row says.
-- *Default renderer*: Rust, C++ or *Ask each time* (offered only with both on). Rust by default.
+- *Default renderer*: Rust, C++ or *Ask each time* (offered only with both on). Rust by default. A video may have its own among those on (#607, `docs/spec/openai-and-google.md`, *Models per video*).
 - Both off: guides are not offered anywhere.
 
 ## Flow

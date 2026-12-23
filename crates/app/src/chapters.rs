@@ -505,6 +505,7 @@ impl Bardo {
 
     /// The project's chapters card.
     pub fn chapters(&self, project: VideoProjectId) -> Result<ChaptersView, ChaptersError> {
+        let _writing = self.writing_for(project);
         let project = self.chapters_project(project)?;
         let long = self.video_format(&project)? == VideoFormat::Long;
         let narration = self.narrations.narration(project.id)?;
@@ -586,6 +587,7 @@ impl Bardo {
         project: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, ChaptersError> {
+        let _writing = self.writing_for(project);
         let project = self.chapters_project(project)?;
         if self.work_busy(&Work::Chapters(project.id.to_string())) {
             return Err(ChaptersError::Busy);

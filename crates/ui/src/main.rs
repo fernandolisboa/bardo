@@ -41,6 +41,7 @@ mod performance;
 mod persona_look;
 mod personas;
 mod picture_picker;
+mod priced_picker;
 mod privacy;
 mod product_concept;
 mod product_cutout;

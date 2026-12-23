@@ -323,7 +323,7 @@ impl Bardo {
             if drawn {
                 Vec::new()
             } else {
-                vec![backdrop_call(&self.estimate_picture_model(Some(project)))]
+                vec![backdrop_call(&self.retry_picture_model(job, project))]
             },
         ))
     }
