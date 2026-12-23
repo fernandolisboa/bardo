@@ -46,6 +46,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   default; Google refuses it in the European Economic Area, Switzerland
   and the United Kingdom. The privacy policy says what is sent, so Bardo
   asks you to accept it again.
+- **A long camera label no longer squeezes its value** (#773): in a
+  scene's camera lines, a value the label leaves too little room for now
+  takes a line of its own under it, instead of wrapping a few letters to
+  a line.
 
 ### Highlights
 

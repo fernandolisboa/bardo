@@ -153,6 +153,45 @@ pub fn facts_line(facts: &[Fact], cx: &App) -> Div {
     line
 }
 
+/// The room a [`labelled`] value and what ends its line keep, in px at
+/// 100% interface size: about three words of a value beside a short
+/// button.
+const LABELLED_ROOM: f32 = 200.;
+
+/// A label, its value and what stands at the line's end (a quiet
+/// button): the value follows the label while [`LABELLED_ROOM`] is left
+/// for it, and takes a line of its own under the label when a longer
+/// label, a translation or a narrow column leaves less. The value always
+/// wraps between words, never a few letters to a line.
+pub fn labelled(
+    label: impl Into<SharedString>,
+    value: impl IntoElement,
+    end: Option<impl IntoElement>,
+) -> Div {
+    h_flex()
+        .w_full()
+        .flex_wrap()
+        .gap_x_2()
+        .items_center()
+        .text_caption()
+        .child(
+            div()
+                .flex_none()
+                .max_w_full()
+                .font_semibold()
+                .child(label.into()),
+        )
+        .child(
+            h_flex()
+                .flex_1()
+                .min_w(scaled(LABELLED_ROOM))
+                .gap_2()
+                .items_center()
+                .child(div().flex_1().min_w_0().child(value))
+                .children(end.map(|end| div().flex_none().child(end))),
+        )
+}
+
 /// One choice of a [`segmented`] control.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Segment {
