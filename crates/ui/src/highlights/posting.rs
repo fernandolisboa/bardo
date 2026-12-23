@@ -5,7 +5,7 @@
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use bardo_app::bardo_domain::{
     CalendarProblem, MOST_POSTS_A_DAY, Network, Placement, PostingOrder, SourceVideoId,
@@ -14,13 +14,13 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, GuidePlace, MadePost, NetworkLimit,
     PlannedHighlight, PostBlock, PostReview, PostingChecks, PostingChoices, PostingDraft,
-    PostingFound, PostingOffer, PostingReview, SettingsTab, Text, TourAnchor, UploadBlock,
-    UploadReviewError, UploadState, planned_posts,
+    PostingFound, PostingOffer, PostingReview, PostingTally, SettingsTab, Text, TourAnchor,
+    UploadBlock, UploadReviewError, UploadState, planned_posts,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
-    Disableable as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
+    Disableable as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -34,14 +34,14 @@ use crate::guide;
 use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::metrics::upload_label;
+use crate::metrics::{upload_label, upload_tone};
 use crate::parts::{Form, FormField, FormGroup, FormHeading};
 use crate::projects::{credits_line, synthetic_reasons};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
 
 /// How wide a field for a time of day is, and one for a date.
-const TIME_FIELD: f32 = 92.;
+const TIME_FIELD: f32 = 116.;
 const DATE_FIELD: f32 = 120.;
 /// How long posts are read or started for before the window has a turn, and
 /// how long that turn is.
@@ -59,7 +59,10 @@ enum Step {
 
 /// What came of a batch the user confirmed.
 struct Went {
-    count: usize,
+    /// Those that started; how each stands is read as it is said.
+    posts: Vec<(VideoProjectId, Network)>,
+    /// How many the review left out.
+    left_out: usize,
     refused: Vec<SharedString>,
 }
 
@@ -327,6 +330,13 @@ impl HighlightsScreen {
             cx.notify();
             return;
         }
+        // The box of another one may hold a time not applied yet.
+        if self.posting.changing.is_some() {
+            self.apply_time(cx);
+            if self.posting.changing.is_some() {
+                return;
+            }
+        }
         let (day, time) = self.bardo.read(cx).publish_time_fields(highlight.at);
         self.posting
             .new_day
@@ -347,6 +357,20 @@ impl HighlightsScreen {
         };
         let day = self.posting.new_day.read(cx).value();
         let time = self.posting.new_time.read(cx).value();
+        // Nothing was typed over the calendar's: it stays the calendar's.
+        let same = self.posting.planned.as_ref().is_ok_and(|planned| {
+            planned.iter().any(|highlight| {
+                highlight.project == video
+                    && (!highlight.is_timed()
+                        || self.bardo.read(cx).publish_time_fields(highlight.at)
+                            == (day.to_string(), time.to_string()))
+            })
+        });
+        if same {
+            self.posting.changing = None;
+            cx.notify();
+            return;
+        }
         match self.bardo.read(cx).coming_time(&day, &time) {
             Ok(at) => {
                 self.posting.changing = None;
@@ -366,13 +390,20 @@ impl HighlightsScreen {
     /// Reads every post for the review: what takes time on another thread,
     /// then one post at a time, so the window goes on drawing.
     fn review_posting(&mut self, cx: &mut Context<Self>) {
+        // A time typed and not applied is the one meant: it is taken, or
+        // the review waits for it to be put right.
+        if self.posting.changing.is_some() {
+            self.apply_time(cx);
+            if self.posting.changing.is_some() {
+                return;
+            }
+        }
         // The list may have stood open past some of its times.
         self.plan_posting(cx);
         let Ok(planned) = &self.posting.planned else {
             return;
         };
         let posts = planned_posts(planned);
-        self.posting.changing = None;
         self.posting.step = Step::Checking;
         self.posting.checks = Some(cx.spawn(async move |this, cx| {
             let mut checks = PostingChecks::default();
@@ -470,6 +501,7 @@ impl HighlightsScreen {
             ..self.posting.choices
         };
         let posts = review.posts.clone();
+        let left_out = review.left_out.len();
         let count = posts.len();
         self.leave_posting();
         self.posting.went.remove(&source);
@@ -477,7 +509,7 @@ impl HighlightsScreen {
         self.form_scroll.set_offset(Default::default());
         // Not kept by the form: leaving the screen does not cut it short.
         cx.spawn(async move |this, cx| {
-            let mut went = 0;
+            let mut went = Vec::new();
             let mut refused = Vec::new();
             let mut left = posts.iter().enumerate().peekable();
             while let Some((ix, _)) = left.peek() {
@@ -491,7 +523,7 @@ impl HighlightsScreen {
                         && let Some((_, post)) = left.next()
                     {
                         match bardo.start_post(post, choices) {
-                            Ok(_) => went += 1,
+                            Ok(_) => went.push((post.post.project, post.post.network)),
                             Err(error) => refused.push(refusal(bardo, post, &error)),
                         }
                     }
@@ -507,7 +539,8 @@ impl HighlightsScreen {
                 this.posting.went.insert(
                     source,
                     Went {
-                        count: went,
+                        posts: went,
+                        left_out,
                         refused,
                     },
                 );
@@ -570,26 +603,44 @@ impl HighlightsScreen {
             );
             return Some(working(says.into()).into_any_element());
         }
-        let went = self.posting.went.get(&self.posting.source?)?;
-        let says = match went.count {
-            0 => None,
-            1 => Some(bardo.text(Text::PostingDoneOne).into_owned()),
-            count => Some(bardo.text_with(Text::PostingDoneMany, &[("count", &count.to_string())])),
-        };
-        let nothing = says.is_none() && went.refused.is_empty();
-        Some(
+        let made = &self.posting.made;
+        let zone = (made.values().flatten())
+            .any(|post| post.state.as_ref().and_then(time_of).is_some())
+            .then(|| times_zone(bardo, cx));
+        let went = (self.posting.source).and_then(|source| self.posting.went.get(&source));
+        if went.is_none() && zone.is_none() {
+            return None;
+        }
+        let said = went.map(|went| {
+            let states = went.posts.iter().filter_map(|(video, network)| {
+                let posts = made.get(video)?;
+                let post = posts.iter().find(|post| post.network == *network)?;
+                post.state.as_ref()
+            });
+            let tally = PostingTally::of(states);
+            if went.posts.is_empty() && went.refused.is_empty() {
+                return kit::notice(Tone::Neutral, tr(bardo, Text::PostingNoneWent), cx);
+            }
+            let tone = match tally {
+                PostingTally { needs_you: 1.., .. } => Tone::Warning,
+                PostingTally { coming: 1.., .. } => Tone::Info,
+                _ => Tone::Success,
+            };
+            let says = bardo.posting_tally_text(tally, went.left_out);
             v_flex()
                 .gap_2()
-                .children(says.map(|says| kit::notice(Tone::Success, says, cx)))
-                .children(
-                    nothing
-                        .then(|| kit::notice(Tone::Neutral, tr(bardo, Text::PostingNoneWent), cx)),
-                )
+                .children((!says.is_empty()).then(|| kit::notice(tone, says, cx)))
                 .children(
                     went.refused
                         .iter()
                         .map(|why| kit::notice(Tone::Warning, why.clone(), cx)),
                 )
+        });
+        Some(
+            v_flex()
+                .gap_2()
+                .children(said)
+                .children(zone)
                 .into_any_element(),
         )
     }
@@ -608,13 +659,7 @@ impl HighlightsScreen {
                 Some(state) => upload_label(bardo, state),
                 None => tr(bardo, Text::PostingLinked),
             };
-            let when = match &post.state {
-                Some(
-                    UploadState::Scheduled(at) | UploadState::Due(at) | UploadState::Missed(at),
-                ) => Some(*at),
-                Some(UploadState::OverLimit { until, .. }) => Some(*until),
-                _ => None,
-            };
+            let when = post.state.as_ref().and_then(time_of);
             let says = match when {
                 Some(at) => bardo.text_with(
                     Text::PostingWhenOn,
@@ -629,14 +674,35 @@ impl HighlightsScreen {
                     &[("network", &network), ("state", &state)],
                 ),
             };
-            match post.state {
-                Some(UploadState::Failed { .. } | UploadState::Missed(_)) => {
-                    kit::field_error(says, cx)
+            let tone = post.state.as_ref().map_or(Tone::Success, upload_tone);
+            let why = match &post.state {
+                Some(UploadState::Failed { failure, .. }) => {
+                    Some(bardo.upload_failure_text(failure, post.network))
                 }
-                _ => kit::field_note(says, cx),
-            }
+                _ => None,
+            };
+            h_flex()
+                .gap_1()
+                .items_start()
+                .child(
+                    Icon::new(tone.icon())
+                        .flex_none()
+                        .mt(kit::scaled(2.))
+                        .size(kit::scaled(12.))
+                        .text_color(tone.ink(cx)),
+                )
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .child(match tone {
+                            Tone::Danger => kit::field_error(says, cx),
+                            _ => kit::field_note(says, cx),
+                        })
+                        .children(why.map(|why| kit::field_note(why, cx))),
+                )
         });
-        Some(v_flex().children(lines).into_any_element())
+        Some(v_flex().gap_1().children(lines).into_any_element())
     }
 
     /// The calendar and its list, or the review, in the tab's place while
@@ -1084,6 +1150,13 @@ impl HighlightsScreen {
             ],
             groups: Vec::new(),
         };
+        if review
+            .posts
+            .iter()
+            .any(|post| post.post.at.or(post.goes).is_some())
+        {
+            form.notices.push(times_zone(bardo, cx).into_any_element());
+        }
         if !review.unwatched.is_empty() {
             let says = bardo.text_with(
                 Text::PostingUnwatched,
@@ -1276,6 +1349,7 @@ impl HighlightsScreen {
         body.push(
             v_flex()
                 .gap_3()
+                .children((count > 0).then(|| self.totals(review, cx)))
                 .children(
                     (count > 0).then(|| {
                         kit::notice(Tone::Warning, tr(bardo, Text::PostingIrreversible), cx)
@@ -1288,15 +1362,38 @@ impl HighlightsScreen {
         body
     }
 
+    /// How many posts each account gets, and from when to when.
+    fn totals(&self, review: &PostingReview, cx: &App) -> gpui_kit::Div {
+        let bardo = self.bardo.read(cx);
+        let lines = Network::ALL.into_iter().filter_map(|network| {
+            let posts = (review.posts.iter()).filter(|post| post.post.network == network);
+            let count = posts.clone().count();
+            let account = account_name(bardo, posts.clone().next()?);
+            let times = posts.filter_map(|post| post.post.at);
+            let (first, last) = (times.clone().min(), times.max());
+            let time = |at: Option<_>| at.map(|at| bardo.short_time_text(at)).unwrap_or_default();
+            Some(bardo.text_with(
+                match count {
+                    _ if first.is_none() => Text::PostingTotalDrafts,
+                    1 => Text::PostingTotalOne,
+                    _ => Text::PostingTotal,
+                },
+                &[
+                    ("account", &account),
+                    ("count", &count.to_string()),
+                    ("first", &time(first)),
+                    ("last", &time(last)),
+                ],
+            ))
+        });
+        v_flex()
+            .gap_1()
+            .children(lines.map(|says| div().text_body().child(SharedString::from(says))))
+    }
+
     /// The name of a post: its video's title and the account it goes to.
     fn post_head(&self, post: &PostReview, cx: &App) -> gpui_kit::Div {
         let bardo = self.bardo.read(cx);
-        let network = bardo.text(Text::NetworkName(post.post.network));
-        let handle = post
-            .review
-            .as_ref()
-            .map(|review| format!(" · @{}", review.handle.trim_start_matches('@')))
-            .unwrap_or_default();
         v_flex()
             .child(
                 div()
@@ -1306,7 +1403,7 @@ impl HighlightsScreen {
                     .text_ellipsis()
                     .child(SharedString::from(post.post.title.clone())),
             )
-            .child(kit::field_note(format!("{network}{handle}"), cx))
+            .child(kit::field_note(account_name(bardo, post), cx))
     }
 
     /// A post that does not go, and why.
@@ -1465,7 +1562,7 @@ impl HighlightsScreen {
             .child(
                 v_flex()
                     .gap_1()
-                    .child(h_flex().child(synthetic))
+                    .child(h_flex().child(synthetic.min_w_0()))
                     .children(
                         review
                             .voice_disclosure
@@ -1495,13 +1592,40 @@ fn refusal(bardo: &Bardo, post: &PostReview, error: &UploadReviewError) -> Share
         .into()
 }
 
+/// The account a post goes to: its network and handle.
+fn account_name(bardo: &Bardo, post: &PostReview) -> String {
+    let network = bardo.text(Text::NetworkName(post.post.network));
+    match &post.review {
+        Some(review) => format!("{network} · @{}", review.handle.trim_start_matches('@')),
+        None => network.into_owned(),
+    }
+}
+
+/// Whose clock the times around it are in.
+fn times_zone(bardo: &Bardo, cx: &App) -> gpui_kit::Div {
+    let zone = bardo.time_zone_text();
+    kit::field_note(
+        bardo.text_with(Text::PostingTimesIn, &[("zone", &zone)]),
+        cx,
+    )
+}
+
+/// When a post not made yet goes, or was to go.
+fn time_of(state: &UploadState) -> Option<SystemTime> {
+    match state {
+        UploadState::Scheduled(at) | UploadState::Due(at) | UploadState::Missed(at) => Some(*at),
+        UploadState::OverLimit { until, .. } => Some(*until),
+        _ => None,
+    }
+}
+
 /// Something is under way.
 fn working(says: SharedString) -> gpui_kit::Div {
     h_flex()
         .gap_2()
         .items_center()
         .child(Spinner::new().small())
-        .child(div().text_body().child(says))
+        .child(div().flex_1().min_w_0().text_body().child(says))
 }
 
 fn open_accounts(id: impl Into<gpui_kit::ElementId>, bardo: &Bardo) -> AnyElement {

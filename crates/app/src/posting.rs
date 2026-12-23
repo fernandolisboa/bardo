@@ -369,6 +369,40 @@ pub struct MadePost {
     pub state: Option<UploadState>,
 }
 
+/// How the posts of a confirmed batch stand now. One the user cancelled
+/// since is in none of them.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PostingTally {
+    pub coming: usize,
+    pub sent: usize,
+    /// Failed, missed or kept private.
+    pub needs_you: usize,
+}
+
+impl PostingTally {
+    pub fn of<'a>(states: impl IntoIterator<Item = &'a UploadState>) -> Self {
+        let mut tally = Self::default();
+        for state in states {
+            match state {
+                UploadState::Published | UploadState::DraftSent => tally.sent += 1,
+                UploadState::Failed { .. }
+                | UploadState::Missed(_)
+                | UploadState::Restricted
+                | UploadState::StillProcessing => tally.needs_you += 1,
+                UploadState::Stopped => {}
+                UploadState::Waiting
+                | UploadState::Uploading(_)
+                | UploadState::Retrying
+                | UploadState::Processing
+                | UploadState::OverLimit { .. }
+                | UploadState::Scheduled(_)
+                | UploadState::Due(_) => tally.coming += 1,
+            }
+        }
+        tally
+    }
+}
+
 /// What the user picks for all the posts of a batch at once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PostingChoices {
@@ -1126,6 +1160,24 @@ impl Bardo {
                 ],
             ),
         }
+    }
+}
+
+impl Bardo {
+    /// How a confirmed batch stands, with how many its review left out;
+    /// empty when there is nothing to say.
+    pub fn posting_tally_text(&self, tally: PostingTally, left_out: usize) -> String {
+        [
+            (Text::PostingTallyNeedsYou, tally.needs_you),
+            (Text::PostingTallyComing, tally.coming),
+            (Text::PostingTallySent, tally.sent),
+            (Text::PostingTallyLeftOut, left_out),
+        ]
+        .into_iter()
+        .filter(|(_, count)| *count > 0)
+        .map(|(text, count)| self.text_with(text, &[("count", &count.to_string())]))
+        .collect::<Vec<_>>()
+        .join(" ")
     }
 }
 

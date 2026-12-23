@@ -372,7 +372,7 @@ pub use pointers::{
 pub use posting::{
     MadePost, NetworkLimit, PlannedHighlight, PlannedPost, PostBlock, PostReview, PostingAccount,
     PostingChecks, PostingChoices, PostingDraft, PostingFound, PostingOffer, PostingReview,
-    PostingVideo, planned_posts,
+    PostingTally, PostingVideo, planned_posts,
 };
 pub use primary::{Lead, Leads, Rank};
 pub use product_concepts::{ConceptError, ConceptView};

@@ -848,3 +848,29 @@ fn each_limit_and_problem_is_said_with_its_numbers() {
         assert!(!s.app.calendar_problem_text(problem).is_empty());
     }
 }
+
+#[test]
+fn a_confirmed_batch_says_what_became_of_it_and_never_that_all_is_well_over_a_failure() {
+    let s = loose();
+    let failed = UploadState::Failed {
+        failure: UploadFailure::QuotaExceeded,
+        retryable: false,
+    };
+    let at = SystemTime::now();
+    let states = [
+        failed,
+        UploadState::Missed(at),
+        UploadState::Scheduled(at),
+        UploadState::Published,
+        UploadState::Stopped,
+    ];
+    let tally = PostingTally::of(&states);
+    assert_eq!((tally.needs_you, tally.coming, tally.sent), (2, 1, 1));
+    let says = s.app.posting_tally_text(tally, 3);
+    assert_eq!(
+        says,
+        "Need you: 2. The reason is on each video below. Scheduled or on their way: 1. \
+         Posted, or in your TikTok inbox: 1. Left out by the review: 3."
+    );
+    assert_eq!(s.app.posting_tally_text(PostingTally::default(), 0), "");
+}
