@@ -694,7 +694,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.02"
-text = "One review shows of each post what the review of a single one shows (title, text, tags, credit, file, account, moment, disclosure); closed or sent back to the list, no post and no job exists; confirmed, there is one of each per post."
+text = "One review shows of each post what the review of a single one shows (title, text, tags, credit, file, account, moment, disclosure); closed or sent back to the list, no post and no job exists; confirmed, there is one of each per post. A post that failed after its file or its request reached the network is not offered by Schedule… again; one that failed or was cancelled before is."
 place = "Highlights"
 route = "journey"
 ticket = 537
@@ -718,7 +718,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.05"
-text = "Bardo closed, the agent on, the clock moved over three days: every post goes once at its local time, over a clock change too."
+text = "Bardo closed, the agent on, the clock moved over three days: every Instagram and X post goes once at its local time, over a clock change too, and a YouTube video already up is public at its own. TikTok drafts still held go when Bardo opens."
 place = "Publish"
 route = "journey"
 ticket = 537

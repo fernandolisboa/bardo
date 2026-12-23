@@ -65,14 +65,15 @@ pub enum CalendarProblem {
 }
 
 /// The next `count` times of a calendar that starts on `first_day` and
-/// posts at each of `times` every day, in order. Slots before `from` are
-/// passed over, so a calendar that starts today starts with the times still
-/// to come.
+/// posts at each of `times` every day, in order. The first day is today, at
+/// `now`, or later. Slots before `from` are passed over, so a calendar that
+/// starts today starts with the times still to come.
 pub fn posting_slots(
     first_day: &str,
     times: &[String],
     order: DateOrder,
     zone: &Zone,
+    now: SystemTime,
     from: SystemTime,
     count: usize,
 ) -> Result<Vec<SystemTime>, CalendarProblem> {
@@ -89,7 +90,7 @@ pub fn posting_slots(
     if clock.is_empty() {
         return Err(CalendarProblem::Time(0));
     }
-    let today = timestamp(from).to_zoned(zone.0.clone()).date();
+    let today = timestamp(now).to_zoned(zone.0.clone()).date();
     if date < today {
         return Err(CalendarProblem::FirstDay(ScheduleProblem::Past));
     }
@@ -280,7 +281,32 @@ mod tests {
         count: usize,
     ) -> Result<Vec<SystemTime>, CalendarProblem> {
         let times: Vec<String> = times.iter().map(|time| (*time).to_owned()).collect();
-        posting_slots(first, &times, DateOrder::DayFirst, zone, utc(from), count)
+        posting_slots(
+            first,
+            &times,
+            DateOrder::DayFirst,
+            zone,
+            utc(from),
+            utc(from),
+            count,
+        )
+    }
+
+    #[test]
+    fn today_is_a_first_day_until_midnight() {
+        let zone = zone("America/Sao_Paulo");
+        // 23:45 on the 5th there: the first slot half an hour away is the 6th's.
+        let now = utc("2026-10-06T02:45:00Z");
+        let slots = posting_slots(
+            "05/10/2026",
+            &["9:00".to_owned()],
+            DateOrder::DayFirst,
+            &zone,
+            now,
+            now + POSTING_LEAD,
+            1,
+        );
+        assert_eq!(slots, Ok(vec![utc("2026-10-06T12:00:00Z")]));
     }
 
     #[test]

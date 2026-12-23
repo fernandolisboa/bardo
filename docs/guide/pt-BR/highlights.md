@@ -190,17 +190,17 @@ Primeiro o calendário:
 - **Primeiro dia**: um horário que já passou, ou que está a menos de 30 minutos, é pulado, e o próximo é usado.
 - **Ordem**: os melhores primeiro, pela nota, ou na ordem em que aparecem no vídeo de origem.
 
-A lista abaixo mostra o que cai em cada dia. O lápis em um vídeo muda o dia, o horário e as contas dele; o X tira o vídeo, e os seguintes avançam. Um horário que você definiu à mão fica onde você pôs. Os vídeos que não estão prontos, e os que já foram para todas as contas, são contados embaixo da lista.
+A lista abaixo mostra o que cai em cada dia. O lápis em um vídeo muda o dia, o horário e as contas dele; o X tira o vídeo, e os seguintes avançam. Um horário que você definiu à mão fica onde você pôs. Os vídeos que não estão prontos, e os que já foram para todas as contas ou têm um envio para concluir, são contados embaixo da lista.
 
 **Revisar os posts** lê os arquivos e o limite de cada rede, e então mostra cada post como [um envio sozinho mostraria](connect-youtube.md#upload): o título, o texto, as tags, o crédito, o arquivo, a conta e quando sai, com o aviso de IA para marcar. **Mostrar o post** abre tudo. Um post que não pode ir fica em **Ficam de fora**, com o motivo, e os outros vão sem ele. Os vídeos que ninguém assistiu até o fim são citados, e vão assim mesmo.
 
 Cada rede tem o seu jeito:
 
-- **YouTube** recebe o vídeo agora, deixa privado e publica no horário, mesmo com o computador desligado. O Google deixa um projeto enviar 100 vídeos por dia; o que não cabe sobe em outro dia, e fica de fora quando isso seria depois do horário dele.
-- **Instagram** e **X** não aceitam horário de apps, então o próprio Bardo publica: deixe-o aberto, ou ligue o [agente em segundo plano](background-agent.md). A revisão mostra quantos posts o Instagram ainda aceita em 24 horas e deixa de fora os que não cabem. O X cobra por post, e a revisão soma todos.
-- **TikTok** recebe rascunhos, nunca um horário: eles vão para a caixa de entrada do seu app do TikTok, onde você publica. Ele aceita até 5 em 24 horas, então o Bardo envia os que cabem e segura os outros até haver espaço.
+- **YouTube** recebe o vídeo agora, deixa privado e publica no horário, mesmo com o computador desligado. O Google deixa um projeto enviar 100 vídeos por dia; o que não cabe sobe em outro dia, com o Bardo aberto (o agente em segundo plano não envia), e fica de fora quando isso seria depois do horário dele.
+- **Instagram** e **X** não aceitam horário de apps, então o próprio Bardo publica: deixe-o aberto, ou ligue o [agente em segundo plano](background-agent.md). A revisão mostra quantos posts o Instagram ainda aceita em 24 horas e deixa de fora os que não cabem. O X cobra por post, e a revisão soma todos, com os que você agendou antes.
+- **TikTok** recebe rascunhos, nunca um horário: eles vão para a caixa de entrada do seu app do TikTok, onde você publica. Ele aceita até 5 em 24 horas, então o Bardo envia os que cabem e segura os outros até haver espaço. Deixe o Bardo aberto para eles: o agente em segundo plano não envia rascunhos.
 
-**Confirmar** envia ou agenda tudo o que está em **O que vai**. A partir daí cada post fica na etapa **Publicar** do vídeo dele, onde você muda o horário ou cancela, e o vídeo de origem mostra o estado de cada um. Um post que falhou pode ser agendado de novo.
+**Confirmar** envia ou agenda tudo o que está em **O que vai**. A partir daí cada post fica na etapa **Publicar** do vídeo dele, onde você muda o horário ou cancela, e o vídeo de origem mostra o estado de cada um. Um post que falhou ou foi cancelado pode ser agendado de novo aqui, desde que nada dele tenha chegado à rede. Quando algo pode ter chegado, conclua na etapa **Publicar** do vídeo, onde o Bardo verifica antes, para nada sair duas vezes.
 
 Em **Sem projeto** não há canal, então não há contas nem o que agendar: abra um vídeo para exportar o arquivo.
 

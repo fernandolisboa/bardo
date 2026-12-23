@@ -1162,6 +1162,7 @@ pub enum Text {
     PostingBardoPostsAgent,
     PostingOpenAccounts,
     PostingOpenPrivacy,
+    PostingCostScheduled,
     PostingLinked,
     PostingOrderName(PostingOrder),
     /// Why a post of a batch is left out: what only the batch says.
@@ -7101,6 +7102,7 @@ impl Text {
             Text::PostingBardoPostsAgent => "highlight.post.bardo_posts_agent",
             Text::PostingOpenAccounts => "highlight.post.open_accounts",
             Text::PostingOpenPrivacy => "highlight.post.open_privacy",
+            Text::PostingCostScheduled => "highlight.post.cost_scheduled",
             Text::PostingLinked => "highlight.post.linked",
             Text::PostingSpecs => "highlight.post.block.specs",
             Text::PostingProblems => "highlight.post.block.problems",
@@ -12915,6 +12917,7 @@ mod tests {
             Text::PostingBardoPostsAgent,
             Text::PostingOpenAccounts,
             Text::PostingOpenPrivacy,
+            Text::PostingCostScheduled,
             Text::PostingLinked,
             Text::PostingSpecs,
             Text::PostingProblems,

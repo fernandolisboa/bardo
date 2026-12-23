@@ -190,17 +190,17 @@ First the calendar:
 - **First day**: a time that has passed, or is less than 30 minutes away, is skipped, and the next one is used.
 - **Order**: the best first, by their score, or as they come in the source.
 
-The list below shows what falls on each day. The pencil on a video changes its day, its time and the accounts it goes to; the X takes it out, and those after it move up. A time you set by hand stays where you put it. Videos that are not finished, and those that already went to every account, are counted under the list.
+The list below shows what falls on each day. The pencil on a video changes its day, its time and the accounts it goes to; the X takes it out, and those after it move up. A time you set by hand stays where you put it. Videos that are not finished, and those that already went to every account or have an upload to finish, are counted under the list.
 
 **Review the posts** reads the files and each network's limit, and then shows every post as [one upload would show it](connect-youtube.md#upload): the title, the text, the tags, the credit, the file, the account and when it goes, with the AI disclosure to tick. **Show the post** opens the whole of it. A post that cannot go is under **Left out**, with the reason, and the others go without it. Videos nobody watched to the end are named, and go all the same.
 
 Each network has its own way:
 
-- **YouTube** takes the video now, keeps it private and publishes it at its time, even with your computer off. Google lets a project send 100 videos a day; what does not fit goes up on a later day, and is left out when that would be after its time.
-- **Instagram** and **X** take no time from apps, so Bardo posts them itself: keep it open, or turn the [background agent](background-agent.md) on. The review shows how many posts Instagram still takes in 24 hours and leaves out those that do not fit. X bills each post, and the review adds them up.
-- **TikTok** takes drafts, never a time: they go to the inbox of your TikTok app, where you post them. It takes up to 5 in 24 hours, so Bardo sends those that fit and holds the rest until there is room.
+- **YouTube** takes the video now, keeps it private and publishes it at its time, even with your computer off. Google lets a project send 100 videos a day; what does not fit goes up on a later day, with Bardo open (the background agent does not send it), and is left out when that would be after its time.
+- **Instagram** and **X** take no time from apps, so Bardo posts them itself: keep it open, or turn the [background agent](background-agent.md) on. The review shows how many posts Instagram still takes in 24 hours and leaves out those that do not fit. X bills each post, and the review adds them up, with those you scheduled before.
+- **TikTok** takes drafts, never a time: they go to the inbox of your TikTok app, where you post them. It takes up to 5 in 24 hours, so Bardo sends those that fit and holds the rest until there is room. Keep Bardo open for them: the background agent does not send drafts.
 
-**Confirm** sends or schedules everything under **What goes**. From then on each post is on its video's **Publish** stage, where you change its time or cancel it, and the source shows the state of each one on the video. A post that failed can be scheduled again.
+**Confirm** sends or schedules everything under **What goes**. From then on each post is on its video's **Publish** stage, where you change its time or cancel it, and the source shows the state of each one on the video. A post that failed or was cancelled can be scheduled again here, as long as nothing of it reached the network. When something may have, finish it on the video's **Publish** stage, where Bardo checks first, so nothing is posted twice.
 
 Under **No project** there is no channel, so there are no accounts and nothing to schedule: open a video to export its file.
 

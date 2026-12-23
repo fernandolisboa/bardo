@@ -5,8 +5,8 @@
 use bardo_domain::{
     ConnectedIdentity, ConnectionSecrets, ConnectionStatus, Job, JobKind, JobState, MakingGoal,
     NetworkConnection, NetworkConnectionRepository, ProjectFiles, Provider, PublicationRepository,
-    SecretText, TIKTOK_DRAFT_WINDOW, TokenGrant, TokenSet, UploadErrorKind, parse_rfc3339,
-    prepare_at,
+    SecretText, TIKTOK_DRAFT_WINDOW, TokenGrant, TokenSet, UploadErrorKind, VideoState,
+    parse_rfc3339, prepare_at,
 };
 use bardo_media::ffmpeg::{AudioStream, MediaInfo, VideoStream};
 
@@ -16,6 +16,7 @@ use crate::highlight_batches::tests::channel_with;
 use crate::highlight_videos::tests::{Setup, in_a_channel, loose};
 use crate::source_videos::tests::secs;
 use crate::testing::arriving::wait_until;
+use crate::uploads::testing::{Attempt, FakeUploader};
 
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 const HOUR: Duration = Duration::from_secs(60 * 60);
@@ -422,34 +423,173 @@ fn a_post_that_changed_since_the_review_is_refused_alone() {
     assert_eq!(s.uploads().len(), 2);
 }
 
-#[test]
-fn what_failed_can_go_again_and_what_may_be_there_cannot() {
-    let s = ready(&[Network::YouTube], 3);
-    let review = s.reviewed(&s.draft());
-    s.confirm(&review);
-    wait_until("they went", || {
-        s.uploads().iter().all(|job| !job.state().is_active())
+/// The upload of one video stopped the way `how` sets up, and
+/// whether a batch offers it to `network` again.
+fn stopped(network: Network, at_once: bool, how: impl Fn(&FakeUploader)) -> (Setup, bool) {
+    let s = ready(&[network], 1);
+    let mut review = s.reviewed(&s.draft());
+    how(match network {
+        Network::YouTube => &s.h.uploader,
+        Network::InstagramReels => &s.h.reels,
+        Network::TikTok => &s.h.tiktok,
+        _ => &s.h.x,
     });
-    let failures = [
-        UploadFailure::RenderChanged,
-        UploadFailure::Job(JobFailureKind::AnswerLost),
-    ];
-    for (post, failure) in review.posts.iter().zip(failures) {
-        let mut publication = s
-            .app
-            .publications
-            .publications(post.post.project)
-            .unwrap()
-            .remove(0);
-        publication.upload_mut().unwrap().status = UploadStatus::Failed(failure);
-        s.app.publications.save_publication(&publication).unwrap();
+    if at_once {
+        review.posts[0].post.at = None;
     }
-    let offer = s.offer();
-    assert_eq!((offer.videos.len(), offer.posted), (1, 2));
-    assert_eq!(offer.videos[0].project, review.posts[0].post.project);
+    let started = s.confirm(&review);
+    assert!(started[0].is_ok(), "{started:?}");
+    let project = review.posts[0].post.project;
+    wait_until("it stopped", || {
+        matches!(
+            s.state_of(project, network),
+            Some(UploadState::Failed { .. })
+        )
+    });
+    let offered = !s.offer().videos.is_empty();
+    if !offered {
+        let again = s
+            .app
+            .start_post(&review.posts[0], PostingChoices::default());
+        assert!(matches!(again, Err(UploadReviewError::Changed)));
+        assert_eq!(s.uploads().len(), 1, "never a second one");
+    }
+    (s, offered)
+}
+
+#[test]
+fn what_may_be_on_the_network_is_never_sent_again_by_a_batch() {
+    // The file went, and what became of it could not be read.
+    for network in [Network::YouTube, Network::TikTok] {
+        let (_, offered) = stopped(network, true, |fake| {
+            let signed_out = Err(UploadErrorKind::SignedOut);
+            fake.states.lock().unwrap().push_back(signed_out);
+        });
+        assert!(!offered, "{network:?} has the file");
+        // Its last bytes may have arrived.
+        let (_, offered) = stopped(network, true, |fake| {
+            fake.will(Attempt::FailAfter(1, UploadErrorKind::Refused));
+        });
+        assert!(!offered, "{network:?} may have the file");
+    }
+    // The post was asked for, and no answer came.
+    for network in [Network::InstagramReels, Network::X] {
+        let (_, offered) = stopped(network, true, |fake| {
+            let lost = Err(UploadErrorKind::AnswerLost);
+            fake.publishes.lock().unwrap().push_back(lost);
+        });
+        assert!(!offered, "{network:?} may have the post");
+    }
+}
+
+#[test]
+fn what_never_became_a_post_can_go_again() {
+    // Stopped before the first byte.
+    let (s, offered) = stopped(Network::YouTube, false, |fake| {
+        let refused = Err(UploadErrorKind::QuotaExceeded);
+        fake.limits.lock().unwrap().push_back(refused);
+    });
+    assert!(offered);
+    let project = s.offer().videos[0].project;
     let review = s.reviewed(&s.draft());
     assert!(review.posts[0].review.as_ref().unwrap().replaces.is_some());
     assert!(s.confirm(&review)[0].is_ok());
+    wait_until("the second try went", || {
+        s.state_of(project, Network::YouTube)
+            .is_some_and(|state| !matches!(state, UploadState::Failed { .. }))
+    });
+    // The network has it and said no.
+    let (_, offered) = stopped(Network::YouTube, false, |fake| {
+        let failed = Ok(VideoState::Failed("no sound".into()));
+        fake.states.lock().unwrap().push_back(failed);
+    });
+    assert!(offered);
+    // Bardo asks for the post apart from the file, and never did.
+    for network in [Network::InstagramReels, Network::X] {
+        let (_, offered) = stopped(network, true, |fake| {
+            let signed_out = Err(UploadErrorKind::SignedOut);
+            fake.states.lock().unwrap().push_back(signed_out);
+        });
+        assert!(offered, "{network:?} has no post");
+    }
+}
+
+#[test]
+fn a_draft_cancelled_while_it_waited_is_offered_again_and_the_next_looks_for_its_place() {
+    let s = ready(&[Network::TikTok], 7);
+    let review = s.reviewed(&s.draft());
+    assert!(s.confirm(&review).iter().all(Result::is_ok));
+    let waits = |job: &Job| job.state() == JobState::Queued && job.run_at().is_some();
+    wait_until("two wait", || {
+        s.uploads().iter().filter(|job| waits(job)).count() == 2
+    });
+    let soon = SystemTime::now() + HOUR + Duration::from_secs(60);
+    let held: Vec<_> = s.uploads().into_iter().filter(waits).collect();
+    assert!(
+        held.iter().all(|job| job.run_at().unwrap() < soon),
+        "each looks again within the hour, whatever is ahead of it"
+    );
+    s.app.cancel_job(held[0].id()).unwrap();
+    let offer = s.offer();
+    assert_eq!((offer.videos.len(), offer.posted), (1, 6));
+    assert_eq!(offer.videos[0].project, review.posts[5].post.project);
+}
+
+#[test]
+fn the_agent_leaves_held_drafts_and_later_uploads_to_the_window() {
+    // They have no due time of Bardo's: what the review says of keeping it
+    // open depends on this.
+    let s = ready(&[Network::TikTok], 6);
+    let review = s.reviewed(&s.draft());
+    s.confirm(&review);
+    for post in &review.posts {
+        let made = s.app.publications.publications(post.post.project).unwrap();
+        assert_eq!(made[0].due(), None);
+    }
+    let s = ready(&[Network::YouTube], 1);
+    let mut review = s.reviewed(&s.draft());
+    review.posts[0].goes = Some(SystemTime::now() + HOUR);
+    s.confirm(&review);
+    let made = (s.app.publications)
+        .publications(review.posts[0].post.project)
+        .unwrap();
+    assert_eq!(made[0].due(), None);
+    assert!(s.uploads()[0].run_at().is_some());
+}
+
+#[test]
+fn a_second_batch_counts_what_the_first_scheduled() {
+    let s = ready(&[Network::InstagramReels, Network::X], 3);
+    s.app.set_budget(Provider::X, "0.5").unwrap();
+    let mut draft = s.draft();
+    let ids: Vec<_> = (draft.offer.videos.iter())
+        .map(|video| video.project)
+        .collect();
+    let day = SystemTime::now() + 3 * DAY;
+    for (ix, id) in ids.iter().enumerate() {
+        draft.set_time(*id, day + ix as u32 * HOUR);
+    }
+    let (mut first, mut second) = (draft.clone(), draft);
+    first.remove(ids[2]);
+    second.remove(ids[0]);
+    second.remove(ids[1]);
+    let read = |draft: &PostingDraft| {
+        s.h.reels.limits.lock().unwrap().push_back(Ok(limit(0, 2)));
+        s.reviewed(draft)
+    };
+    let review = read(&first);
+    assert_eq!((review.posts.len(), review.cost_scheduled), (4, 0));
+    assert!(!review.asks(), "two posts fit the budget");
+    assert!(s.confirm(&review).iter().all(Result::is_ok));
+    let review = read(&second);
+    assert_eq!(review.left_out.len(), 1);
+    assert_eq!(review.left_out[0].block, Some(PostBlock::PublishingLimit));
+    assert_eq!(review.cost_scheduled, 2);
+    assert_eq!(
+        review.cost.as_ref().unwrap().total(),
+        bardo_domain::Money::from_micros(600_000)
+    );
+    assert!(review.asks(), "the three together do not");
 }
 
 #[test]

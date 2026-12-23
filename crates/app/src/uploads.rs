@@ -786,8 +786,9 @@ fn is_zero(n: &u32) -> bool {
 /// a network that keeps dropping it won't take it on the next try either.
 const MAX_RESTARTS: u32 = 2;
 
-/// When an upload TikTok refused for its drafts cap tries again, when
-/// Bardo's own drafts do not fill the cap.
+/// How often an upload that waits for TikTok's drafts cap looks for a
+/// place: Bardo's own drafts may not fill it, and those ahead may be
+/// cancelled.
 const RECHECK_DRAFTS: Duration = Duration::from_secs(60 * 60);
 
 /// Why a job waits queued: the publishing limit, read again `until` (Unix
@@ -948,13 +949,44 @@ fn creator_jobs(jobs: Vec<Job>, network: Network, creator: &str) -> Vec<(Job, Up
             })
         })
         .map(|job| {
-            let checkpoint = job
-                .checkpoint()
-                .and_then(|text| serde_json::from_str(text).ok())
-                .unwrap_or_default();
+            let checkpoint = checkpoint_of(&job);
             (job, checkpoint)
         })
         .collect()
+}
+
+fn checkpoint_of(job: &Job) -> UploadCheckpoint {
+    job.checkpoint()
+        .and_then(|text| serde_json::from_str(text).ok())
+        .unwrap_or_default()
+}
+
+/// Whether `job` asked for a post and never knew the end of it.
+pub(crate) fn asked_for_post(job: &Job) -> bool {
+    checkpoint_of(job).posting.is_some()
+}
+
+/// Whether the network may have a post of the upload `job` stopped at.
+/// Where the file is the post (YouTube, TikTok), a session is enough, since
+/// the answer to its last bytes may have been lost; elsewhere what was sent
+/// is no post until Bardo asks for it.
+pub(crate) fn may_be_there(job: &Job, network: Network) -> bool {
+    let Ok(payload) = serde_json::from_str::<UploadPayload>(job.payload()) else {
+        return true;
+    };
+    let checkpoint = checkpoint_of(job);
+    if checkpoint.posting.is_some() {
+        return true;
+    }
+    // A job that only goes on with a video sent before: what became of it
+    // is in the job that sent it.
+    if checkpoint.dropped.is_none() && payload.video.is_some() {
+        return true;
+    }
+    !network.schedules_in_app()
+        && (checkpoint.video.is_some()
+            || !checkpoint.sessions.is_empty()
+            || job.external_handle().is_some())
 }
 
 /// The drafts of `jobs` (see [`creator_jobs`]) in the inbox's window, and how
@@ -1416,9 +1448,32 @@ impl UploadHandler {
     /// Leaves the job queued until `held.until`, keeping where it got.
     fn hold(
         cx: &mut JobContext,
+        checkpoint: UploadCheckpoint,
+        held: Held,
+        size: u64,
+    ) -> Result<(), JobFailure> {
+        Self::hold_and_look(cx, checkpoint, held, size, from_millis(held.until))
+    }
+
+    /// Leaves a draft queued for its place in the inbox. One may free
+    /// before `held.until`, when an upload ahead of it is cancelled, so it
+    /// looks now and then.
+    fn hold_draft(
+        cx: &mut JobContext,
+        checkpoint: UploadCheckpoint,
+        held: Held,
+        size: u64,
+    ) -> Result<(), JobFailure> {
+        let again = from_millis(held.until).min(SystemTime::now() + RECHECK_DRAFTS);
+        Self::hold_and_look(cx, checkpoint, held, size, again)
+    }
+
+    fn hold_and_look(
+        cx: &mut JobContext,
         mut checkpoint: UploadCheckpoint,
         held: Held,
         size: u64,
+        again: SystemTime,
     ) -> Result<(), JobFailure> {
         checkpoint.held = Some(held);
         let progress = match checkpoint.video {
@@ -1427,7 +1482,7 @@ impl UploadHandler {
         };
         cx.save_checkpoint(to_json(&checkpoint), progress)
             .map_err(unexpected)?;
-        cx.defer(from_millis(held.until));
+        cx.defer(again);
         Ok(())
     }
 
@@ -1843,20 +1898,20 @@ impl JobHandler for UploadHandler {
             // published. One scheduled for later reads it then.
             let early = due.is_some_and(|due| SystemTime::now() < due);
             if live_session(cx, &checkpoint).is_none() && !early {
-                match self.limit_hold(uploader.as_ref(), &account, &payload) {
-                    Ok(Some(held)) => return Self::hold(cx, checkpoint, held, payload.size),
-                    Ok(None) => {}
-                    Err(_) if cx.should_stop() => return Ok(()),
-                    Err(error) => return Err(self.failed(publication_id, job, &error, network)),
-                }
-                // A draft of a batch waits for its place here, without
-                // asking TikTok for one it would refuse.
+                // A draft of a batch waits for its place here, asking
+                // nobody: TikTok would refuse it, and may be out of reach.
                 if network.uploads_drafts()
                     && let DraftRoom::Full { .. } =
                         self.room_for_draft(&account, job, &payload.destination, SystemTime::now())
                 {
                     let held = self.drafts_hold(&account, job, &payload.destination);
-                    return Self::hold(cx, checkpoint, held, payload.size);
+                    return Self::hold_draft(cx, checkpoint, held, payload.size);
+                }
+                match self.limit_hold(uploader.as_ref(), &account, &payload) {
+                    Ok(Some(held)) => return Self::hold(cx, checkpoint, held, payload.size),
+                    Ok(None) => {}
+                    Err(_) if cx.should_stop() => return Ok(()),
+                    Err(error) => return Err(self.failed(publication_id, job, &error, network)),
                 }
             }
             checkpoint.held = None;
@@ -1878,7 +1933,7 @@ impl JobHandler for UploadHandler {
                         None => UploadCheckpoint::default(),
                     };
                     let held = self.drafts_hold(&account, job, &payload.destination);
-                    return Self::hold(cx, checkpoint, held, payload.size);
+                    return Self::hold_draft(cx, checkpoint, held, payload.size);
                 }
                 // Not retryable: the publish time passed before the video
                 // went, and the user reviews the upload with a new one.
@@ -2363,14 +2418,6 @@ impl Bardo {
         self.text_with(Text::UploadIssue, &[("issue", issue)])
     }
 
-    fn upload_target(
-        &self,
-        project: VideoProjectId,
-        network: Network,
-    ) -> Result<ExportTarget, UploadReviewError> {
-        target_on(&self.export_view(project)?, network)
-    }
-
     /// The upload review of the project's account on `network`.
     pub fn upload_review(
         &self,
@@ -2554,15 +2601,31 @@ impl Bardo {
                 })
             })
             .flat_map(|job| {
-                let checkpoint: UploadCheckpoint = job
-                    .checkpoint()
-                    .and_then(|text| serde_json::from_str(text).ok())
-                    .unwrap_or_default();
+                let checkpoint = checkpoint_of(job);
                 if checkpoint.sessions.is_empty() && job.state().is_active() {
                     return vec![job.run_at().unwrap_or(now).max(now)];
                 }
                 checkpoint.sessions.into_iter().map(from_millis).collect()
             })
+            .collect()
+    }
+
+    /// The posts X will bill that wait for their time or are on their way,
+    /// and are not in Costs yet.
+    pub(crate) fn scheduled_post_calls(&self) -> Vec<PlannedCall> {
+        self.jobs()
+            .iter()
+            .filter(|job| job.kind() == JobKind::Upload && job.state().is_active())
+            .filter(|job| {
+                !checkpoint_of(job)
+                    .posting
+                    .is_some_and(|posting| posting.recorded)
+            })
+            .filter_map(|job| serde_json::from_str::<UploadPayload>(job.payload()).ok())
+            .filter(|payload| {
+                (payload.network.parse::<Network>()).is_ok_and(|network| network.bills_posts())
+            })
+            .map(|payload| post_call(&payload.description))
             .collect()
     }
 
@@ -2602,16 +2665,12 @@ impl Bardo {
     /// The check [`Bardo::upload_review`] would make of the project's file
     /// for `network`, to run on another thread first; `None` when it is
     /// made, or there is none to make.
-    pub(crate) fn spec_check(
-        &self,
-        project: VideoProjectId,
-        network: Network,
-    ) -> Option<SpecCheck> {
+    pub(crate) fn spec_check(&self, view: &ExportView, network: Network) -> Option<SpecCheck> {
         if !network.uploads_reels() && !network.uploads_drafts() {
             return None;
         }
-        let target = self.upload_target(project, network).ok()?;
-        let render = target.render?;
+        let project = view.project;
+        let render = target_on(view, network).ok()?.render?;
         let size = self.files.size(project, &render.file).ok()?;
         let checked = self
             .spec_checks

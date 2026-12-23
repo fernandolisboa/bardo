@@ -13,9 +13,9 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, GuidePlace, MadePost, NetworkLimit,
-    PlannedHighlight, PostBlock, PostReview, PostingChoices, PostingDraft, PostingFound,
-    PostingOffer, PostingReview, SettingsTab, Text, TourAnchor, UploadBlock, UploadReviewError,
-    UploadState, planned_posts,
+    PlannedHighlight, PostBlock, PostReview, PostingChecks, PostingChoices, PostingDraft,
+    PostingFound, PostingOffer, PostingReview, SettingsTab, Text, TourAnchor, UploadBlock,
+    UploadReviewError, UploadState, planned_posts,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
@@ -73,6 +73,8 @@ pub(super) struct Posting {
     source: Option<SourceVideoId>,
     /// What there is to post: `None` under *No project*.
     offer: Option<PostingOffer>,
+    /// Why what there is to post could not be read.
+    unread: Option<Text>,
     /// Where the posts of each video made are.
     made: HashMap<VideoProjectId, Vec<MadePost>>,
     draft: Option<PostingDraft>,
@@ -90,7 +92,9 @@ pub(super) struct Posting {
     new_time: Entity<InputState>,
     /// The fields show something else than the draft.
     stale: bool,
-    went: Option<Went>,
+    /// What came of the last batch of each source, until the user saw it
+    /// and left, or confirmed another.
+    went: HashMap<SourceVideoId, Went>,
     /// Reading for the review; dropped when the user leaves it.
     checks: Option<Task<()>>,
     /// The posts being started, whatever the screen shows: which one, of
@@ -141,6 +145,7 @@ impl Posting {
         Self {
             source: None,
             offer: None,
+            unread: None,
             made: HashMap::new(),
             draft: None,
             planned: Ok(Vec::new()),
@@ -155,7 +160,7 @@ impl Posting {
             new_day,
             new_time,
             stale: false,
-            went: None,
+            went: HashMap::new(),
             checks: None,
             starting: None,
             _changes: changes,
@@ -183,10 +188,13 @@ impl HighlightsScreen {
     /// Another source is open, or none. Posts being started go on.
     pub(super) fn show_posting(&mut self, source: Option<SourceVideoId>) {
         let posting = &mut self.posting;
+        if let Some(left) = posting.source.filter(|left| source != Some(*left)) {
+            posting.went.remove(&left);
+        }
         posting.source = source;
         posting.offer = None;
+        posting.unread = None;
         posting.made.clear();
-        posting.went = None;
         self.leave_posting();
     }
 
@@ -208,8 +216,14 @@ impl HighlightsScreen {
         };
         let bardo = self.bardo.read(cx);
         match bardo.posting_offer(source) {
-            Ok(offer) => self.posting.offer = offer,
-            Err(error) => tracing::warn!("what there is to post was not read: {error}"),
+            Ok(offer) => {
+                self.posting.offer = offer;
+                self.posting.unread = None;
+            }
+            Err(error) => {
+                tracing::warn!("what there is to post was not read: {error}");
+                self.posting.unread = Some(error.message());
+            }
         }
         match bardo.made_posts(videos) {
             Ok(made) => self.posting.made = made,
@@ -261,7 +275,6 @@ impl HighlightsScreen {
         self.leave_results();
         self.stop_playing();
         self.leave_posting();
-        self.posting.went = None;
         self.posting.draft = Some(self.bardo.read(cx).posting_draft(offer));
         self.posting.stale = true;
         self.plan_posting(cx);
@@ -353,14 +366,32 @@ impl HighlightsScreen {
     /// Reads every post for the review: what takes time on another thread,
     /// then one post at a time, so the window goes on drawing.
     fn review_posting(&mut self, cx: &mut Context<Self>) {
+        // The list may have stood open past some of its times.
+        self.plan_posting(cx);
         let Ok(planned) = &self.posting.planned else {
             return;
         };
         let posts = planned_posts(planned);
-        let checks = self.bardo.read(cx).posting_checks(&posts);
         self.posting.changing = None;
         self.posting.step = Step::Checking;
         self.posting.checks = Some(cx.spawn(async move |this, cx| {
+            let mut checks = PostingChecks::default();
+            let mut videos = posts.chunk_by(|a, b| a.project == b.project).peekable();
+            while videos.peek().is_some() {
+                let read = this.update(cx, |this, cx| {
+                    let bardo = this.bardo.read(cx);
+                    let began = Instant::now();
+                    while began.elapsed() < STRETCH
+                        && let Some(video) = videos.next()
+                    {
+                        checks.join(bardo.posting_checks(video));
+                    }
+                });
+                if read.is_err() {
+                    return;
+                }
+                cx.background_executor().timer(BREATH).await;
+            }
             let found = cx
                 .background_executor()
                 .spawn(async move { checks.run() })
@@ -441,7 +472,7 @@ impl HighlightsScreen {
         let posts = review.posts.clone();
         let count = posts.len();
         self.leave_posting();
-        self.posting.went = None;
+        self.posting.went.remove(&source);
         self.posting.starting = Some((0, count, source));
         self.form_scroll.set_offset(Default::default());
         // Not kept by the form: leaving the screen does not cut it short.
@@ -472,12 +503,14 @@ impl HighlightsScreen {
             }
             let _ = this.update(cx, |this, cx| {
                 this.posting.starting = None;
-                if this.posting.source == Some(source) {
-                    this.posting.went = Some(Went {
+                // Another source may be open by now: this one keeps it.
+                this.posting.went.insert(
+                    source,
+                    Went {
                         count: went,
                         refused,
-                    });
-                }
+                    },
+                );
                 cx.emit(BatchesMoved);
                 this.load_batch(cx);
             });
@@ -496,6 +529,9 @@ impl HighlightsScreen {
         }
         let bardo = self.bardo.read(cx);
         let note = |text: Text| kit::field_note(tr(bardo, text), cx).into_any_element();
+        if let Some(why) = self.posting.unread {
+            return Some(kit::field_error(tr(bardo, why), cx).into_any_element());
+        }
         let Some(offer) = &self.posting.offer else {
             return Some(note(Text::PostingNoProject));
         };
@@ -534,7 +570,7 @@ impl HighlightsScreen {
             );
             return Some(working(says.into()).into_any_element());
         }
-        let went = self.posting.went.as_ref()?;
+        let went = self.posting.went.get(&self.posting.source?)?;
         let says = match went.count {
             0 => None,
             1 => Some(bardo.text(Text::PostingDoneOne).into_owned()),
@@ -1140,6 +1176,11 @@ impl HighlightsScreen {
         {
             any = true;
             group = group.body(cost);
+            if review.cost_scheduled > 0 {
+                let count = review.cost_scheduled.to_string();
+                let says = bardo.text_with(Text::PostingCostScheduled, &[("count", &count)]);
+                group = group.body(kit::field_note(says, cx));
+            }
         }
         if any {
             form.groups.push(group);

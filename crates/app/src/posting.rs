@@ -25,7 +25,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    CalendarProblem, DateOrder, JobFailureKind, JobId, Network, NetworkAccount, NetworkAccountId,
+    CalendarProblem, DateOrder, Job, JobId, Network, NetworkAccount, NetworkAccountId,
     POSTING_LEAD, PostingOrder, Publication, PublishingLimit, RenderId, RepositoryError,
     ScheduleProblem, SourceVideoId, TIKTOK_PENDING_DRAFTS, UploadFailure, UploadStatus,
     VideoProjectId, VideoUploader, YOUTUBE_UPLOADS_A_DAY, Zone, default_first_day,
@@ -35,7 +35,9 @@ use bardo_domain::{
 
 use crate::connections::Connections;
 use crate::export::{ExportError, ExportView};
-use crate::uploads::{SpecCheck, SpecProblem, access_token, post_call, upload_state_in};
+use crate::uploads::{
+    SpecCheck, SpecProblem, access_token, asked_for_post, may_be_there, post_call, upload_state_in,
+};
 use crate::{
     Bardo, BudgetConsent, ConnectionState, HighlightError, MadeState, SpendEstimate, Text,
     UploadBlock, UploadChoices, UploadReview, UploadReviewError, UploadState,
@@ -246,6 +248,7 @@ impl PostingDraft {
                 &self.times,
                 dates,
                 zone,
+                now,
                 now + POSTING_LEAD,
                 videos.len(),
             )?
@@ -424,8 +427,11 @@ pub struct PostingReview {
     /// The titles of the highlights that go and nobody watched.
     pub unwatched: Vec<String>,
     pub limits: Vec<NetworkLimit>,
-    /// What the X posts cost together.
+    /// What the X posts cost together, with those scheduled before.
     pub cost: Option<SpendEstimate>,
+    /// The X posts scheduled before that `cost` counts: their money is not
+    /// spent yet, so the budget alone would not know of them.
+    pub cost_scheduled: usize,
 }
 
 impl PostingReview {
@@ -447,6 +453,7 @@ impl PostingReview {
 }
 
 /// What the review reads that takes time, to run on another thread.
+#[derive(Default)]
 pub struct PostingChecks {
     specs: Vec<SpecCheck>,
     limits: Vec<LimitRead>,
@@ -466,6 +473,16 @@ pub struct PostingFound {
 }
 
 impl PostingChecks {
+    /// These and `more`: an account's limit is read once.
+    pub fn join(&mut self, more: PostingChecks) {
+        self.specs.extend(more.specs);
+        for read in more.limits {
+            if !(self.limits.iter()).any(|limit| limit.account.id == read.account.id) {
+                self.limits.push(read);
+            }
+        }
+    }
+
     /// Blocks on ffprobe and on the network. A limit that cannot be read is
     /// left out: the review says so.
     pub fn run(self) -> PostingFound {
@@ -504,16 +521,34 @@ impl PostingChecks {
 }
 
 /// Whether a batch may send a video to a network that has `publication` of
-/// it already: only when nothing of it can be there.
-fn may_go_again(publication: &Publication) -> bool {
-    !publication.is_missed()
-        && publication.upload().is_some_and(|upload| {
-            matches!(
-                &upload.status,
-                UploadStatus::Failed(failure)
-                    if *failure != UploadFailure::Job(JobFailureKind::AnswerLost)
-            )
-        })
+/// it already: only when nothing of it can be there. Anything else goes on
+/// from the video's Publish stage, which asks the network first.
+fn may_go_again(publication: &Publication, jobs: &[Job]) -> bool {
+    if publication.is_missed() {
+        return false;
+    }
+    let Some(upload) = publication.upload() else {
+        return false;
+    };
+    let job = jobs.iter().find(|job| job.id() == upload.job);
+    if job.is_some_and(|job| job.state().is_active()) {
+        return false;
+    }
+    match &upload.status {
+        // The network has the file and will not make a post of it.
+        UploadStatus::Failed(UploadFailure::ProcessingFailed(_) | UploadFailure::Rejected(_)) => {
+            !job.is_some_and(asked_for_post)
+        }
+        // Stopped by the user, by the job or before either: the job knows
+        // how far it got. Without it, nobody does.
+        UploadStatus::Failed(_)
+        | UploadStatus::Queued
+        | UploadStatus::Uploading
+        | UploadStatus::Processing => {
+            job.is_some_and(|job| !may_be_there(job, publication.network()))
+        }
+        _ => false,
+    }
 }
 
 impl Bardo {
@@ -564,6 +599,7 @@ impl Bardo {
                 Some((highlight.id.to_string(), score))
             })
             .collect();
+        let jobs = self.jobs();
         for made in self.made_videos(source)? {
             if !matches!(made.state, MadeState::Made(goal) if goal.renders()) {
                 offer.not_ready += 1;
@@ -578,7 +614,7 @@ impl Bardo {
                     posted
                         .iter()
                         .filter(|publication| publication.network() == *network)
-                        .all(|publication| self.may_post_again(publication))
+                        .all(|publication| may_go_again(publication, &jobs))
                 })
                 .collect();
             if open.is_empty() && !offer.accounts.is_empty() {
@@ -624,10 +660,7 @@ impl Bardo {
     }
 
     fn may_post_again(&self, publication: &Publication) -> bool {
-        may_go_again(publication)
-            && publication
-                .upload()
-                .is_some_and(|upload| !self.job_active(upload.job))
+        may_go_again(publication, &self.jobs())
     }
 
     /// A draft of `offer`: every connected account, three a day from
@@ -663,12 +696,25 @@ impl Bardo {
         draft.highlights(self.date_order(), &self.zone, SystemTime::now())
     }
 
-    /// Reads what the review of `posts` needs off the UI thread.
+    /// What the review of `posts` needs read off the UI thread. Each video
+    /// is read once: with many, take one at a time and join what they
+    /// need ([`PostingChecks::join`]).
     pub fn posting_checks(&self, posts: &[PlannedPost]) -> PostingChecks {
-        let specs = posts
-            .iter()
-            .filter_map(|post| self.spec_check(post.project, post.network))
-            .collect();
+        let mut specs = Vec::new();
+        for posts in posts.chunk_by(|a, b| a.project == b.project) {
+            let mut checked = posts
+                .iter()
+                .map(|post| post.network)
+                .filter(|network| network.uploads_reels() || network.uploads_drafts())
+                .peekable();
+            if checked.peek().is_none() {
+                continue;
+            }
+            // The review says what could not be read.
+            if let Ok(view) = self.export_view(posts[0].project) {
+                specs.extend(checked.filter_map(|network| self.spec_check(&view, network)));
+            }
+        }
         let mut limits: Vec<LimitRead> = Vec::new();
         for post in posts.iter().filter(|post| post.network.uploads_reels()) {
             let Some(account) = self.posting_account(post) else {
@@ -794,8 +840,10 @@ impl Bardo {
                 unwatched.push((post.post.project, post.post.title.clone()));
             }
         }
+        let (cost, cost_scheduled) = self.posting_cost(&posts)?;
         Ok(PostingReview {
-            cost: self.posting_cost(&posts)?,
+            cost,
+            cost_scheduled,
             unwatched: unwatched.into_iter().map(|(_, title)| title).collect(),
             posts,
             left_out,
@@ -907,11 +955,11 @@ impl Bardo {
     }
 
     /// What the posts X bills cost together, against its budget and each
-    /// video's own cap.
+    /// video's own cap, and how many scheduled before are counted in it.
     fn posting_cost(
         &self,
         posts: &[PostReview],
-    ) -> Result<Option<SpendEstimate>, UploadReviewError> {
+    ) -> Result<(Option<SpendEstimate>, usize), UploadReviewError> {
         let mut calls = Vec::new();
         let mut cap = None;
         let mut payer = None;
@@ -941,11 +989,14 @@ impl Bardo {
             calls.push(call);
         }
         if calls.is_empty() {
-            return Ok(None);
+            return Ok((None, 0));
         }
+        let scheduled = self.scheduled_post_calls();
+        let count = scheduled.len();
+        calls.extend(scheduled);
         let mut estimate = self.estimate_for(payer, &calls)?;
         estimate.cap = cap;
-        Ok(Some(estimate))
+        Ok((Some(estimate), count))
     }
 
     /// Starts one post of a review the user confirmed. Reads it all again:
