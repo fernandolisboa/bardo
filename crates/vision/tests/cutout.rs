@@ -48,29 +48,32 @@ fn cut(name: &str) -> (f64, Vec<CutoutDoubt>) {
 #[test]
 #[ignore = "needs the converted cutout model; the cutout-models workflow runs it"]
 fn products_on_a_plain_ground_are_cut_and_the_memory_fits() {
-    #[cfg(target_os = "linux")]
-    let mut stayed = Vec::new();
     for name in ["bottle-1.jpg", "glass-4.jpg", "plain-1.jpg", "white-3.jpg"] {
+        #[cfg(target_os = "linux")]
+        let before = {
+            // The peak counts from here: what the app looks for is the
+            // memory one cut adds to what the process already holds.
+            std::fs::write("/proc/self/clear_refs", "5").unwrap();
+            memory("VmRSS:")
+        };
         let (covered, doubts) = cut(name);
         assert!((0.03..0.85).contains(&covered), "{name}: {covered}");
         assert_eq!(doubts, [], "{name}");
         #[cfg(target_os = "linux")]
-        stayed.push(memory("VmRSS:") >> 20);
-    }
-    #[cfg(target_os = "linux")]
-    {
-        let peak = memory("VmHWM:");
-        println!("peak {} MB, after each {stayed:?} MB", peak >> 20);
-        assert!(
-            peak < bardo_vision::CUTOUT_MEMORY,
-            "{peak} bytes at the most"
-        );
-        // Left to itself, glibc keeps a different share of what was freed on
-        // every run. Told to give large blocks back, what stays is what the
-        // cutter kept, and that has to be no model.
-        if std::env::var_os("MALLOC_MMAP_THRESHOLD_").is_some() {
-            let most = stayed.iter().max().unwrap();
-            assert!(*most < 400, "{most} MB stayed after a cut");
+        {
+            let added = memory("VmHWM:").saturating_sub(before);
+            let stayed = memory("VmRSS:") >> 20;
+            println!("{name}: added {} MB, {stayed} MB after", added >> 20);
+            assert!(
+                added < bardo_vision::CUTOUT_MEMORY,
+                "{name} added {added} bytes"
+            );
+            // Left to itself, glibc keeps a different share of what was
+            // freed on every run. Told to give large blocks back, what
+            // stays is what the cutter kept, and that has to be no model.
+            if std::env::var_os("MALLOC_MMAP_THRESHOLD_").is_some() {
+                assert!(stayed < 400, "{name}: {stayed} MB stayed");
+            }
         }
     }
 }
