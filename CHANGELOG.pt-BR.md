@@ -277,6 +277,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Bardo pergunta **Continuar mesmo assim?** em vez de *Gerar mesmo
   assim?*, porque o que espera pode ser uma leitura, uma checagem ou um
   post.
+- **Dicas longas ficam na janela, os menus de escolha têm a mesma cara e
+  o modo aparece inteiro** (#779): uma dica longa, como a do **+N** no
+  cabeçalho de um vídeo, agora quebra em linhas em vez de sair de uma
+  janela estreita. Os menus que mostram um modelo têm a mesma aparência
+  das outras listas ao lado e mostram cada preço inteiro. Nas
+  configurações de um vídeo, **Modo** ocupa uma linha própria e não é
+  mais cortado; quanto o vídeo inteiro custa nele, e a chave que falta,
+  ficam logo abaixo. Um botão pressionado, ligado ou com o menu aberto
+  continua legível nos temas de alto contraste.
 
 ### Cenas compostas
 

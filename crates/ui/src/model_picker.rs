@@ -242,22 +242,18 @@ impl ModelPicker {
         // is without opening.
         let single = items.len() <= 1 && follow.is_none();
         let on_pick = Rc::clone(&self.on_pick);
-        let mut button = kit::button(
-            ElementId::Name(format!("{}-{}", self.id, level.code()).into()),
-            label,
-            kit::Rank::Secondary,
-        )
-        .disabled(self.disabled || single);
-        button = if self.compact {
-            button.xsmall()
+        let id = ElementId::Name(format!("{}-{}", self.id, level.code()).into());
+        let button = if single {
+            kit::choice_held(id, label)
         } else {
-            button.small()
-        };
+            kit::choice_button(id, label)
+        }
+        .disabled(self.disabled || single)
+        .when(self.compact, |button| button.xsmall());
         let control: AnyElement = if single {
             button.into_any_element()
         } else {
             button
-                .dropdown_caret(true)
                 .dropdown_menu(move |menu, _, _| {
                     let mut menu = menu.scrollable(true);
                     if let Some(follow) = &follow {

@@ -123,6 +123,46 @@ impl<T: Clone + PartialEq> SearchableListItem for Choice<T> {
 
 type ChoiceSelect<T> = Entity<SelectState<SearchableVec<Choice<T>>>>;
 
+/// One production mode of the video's settings: its row says what the
+/// whole video would cost in it, and which key it lacks; closed, the
+/// select names the mode alone, as the line under it says the rest (#779).
+#[derive(Clone)]
+struct ModeOption {
+    value: Option<ProductionMode>,
+    name: SharedString,
+    title: SharedString,
+}
+
+impl SearchableListItem for ModeOption {
+    type Value = Option<ProductionMode>;
+
+    fn title(&self) -> SharedString {
+        self.title.clone()
+    }
+
+    fn display_title(&self) -> Option<AnyElement> {
+        Some(self.name.clone().into_any_element())
+    }
+
+    fn value(&self) -> &Self::Value {
+        &self.value
+    }
+}
+
+/// What keeps `mode` from running now: the key it lacks, or the account
+/// not signed in.
+fn mode_lacks(bardo: &Bardo, view: &ProductionView, mode: ProductionMode) -> Option<String> {
+    let provider = view.estimate(mode)?.missing_key?;
+    Some(bardo.text_with(
+        if provider.signs_in() {
+            Text::ProjectModeMissingSignIn
+        } else {
+            Text::ProjectModeMissingKey
+        },
+        &[("provider", &bardo.text(Text::ProviderName(provider)))],
+    ))
+}
+
 /// What the Publish stage's retention was read for: the project and the
 /// latest metrics sync, with its state.
 type PostRetentionKey = (
@@ -184,7 +224,7 @@ pub struct ProjectsScreen {
     style_select: ChoiceSelect<Option<StyleChoice>>,
     /// The project's production mode: the channel's (`None`) or its own,
     /// each with what the whole video would cost in it.
-    mode_select: ChoiceSelect<Option<ProductionMode>>,
+    mode_select: Entity<SelectState<SearchableVec<ModeOption>>>,
     /// The project's mode, its estimates and its cap.
     production: Option<ProductionView>,
     /// The video's spend cap, as the user types it.
@@ -668,11 +708,7 @@ impl ProjectsScreen {
             cx.subscribe_in(
                 &mode_select,
                 window,
-                |this,
-                 _,
-                 event: &SelectEvent<SearchableVec<Choice<Option<ProductionMode>>>>,
-                 window,
-                 cx| {
+                |this, _, event: &SelectEvent<SearchableVec<ModeOption>>, window, cx| {
                     if let SelectEvent::Confirm(Some(mode)) = event {
                         this.set_mode(*mode, window, cx);
                     }
@@ -1694,23 +1730,21 @@ impl ProjectsScreen {
         let amount = |view: &ProductionView, mode: ProductionMode| {
             bardo.money(view.total(mode).unwrap_or_default())
         };
-        let title = |view: &ProductionView, mode: ProductionMode, name: String| {
+        let option = |view: &ProductionView, value: Option<ProductionMode>, name: String| {
+            let mode = value.unwrap_or(view.channel_mode);
             let mut title = bardo.text_with(
                 Text::ProjectModeOption,
                 &[("mode", &name), ("amount", &amount(view, mode))],
             );
-            if let Some(provider) = view.estimate(mode).and_then(|e| e.missing_key) {
+            if let Some(lacks) = mode_lacks(bardo, view, mode) {
                 title.push_str(" · ");
-                title.push_str(&bardo.text_with(
-                    if provider.signs_in() {
-                        Text::ProjectModeMissingSignIn
-                    } else {
-                        Text::ProjectModeMissingKey
-                    },
-                    &[("provider", &bardo.text(Text::ProviderName(provider)))],
-                ));
+                title.push_str(&lacks);
             }
-            SharedString::from(title)
+            ModeOption {
+                value,
+                name: SharedString::from(name),
+                title: SharedString::from(title),
+            }
         };
         let choices = production.as_ref().map(|view| {
             let channel = bardo.text_with(
@@ -1721,19 +1755,12 @@ impl ProjectsScreen {
                 )],
             );
             SearchableVec::new(
-                std::iter::once(Choice {
-                    value: None,
-                    title: title(view, view.channel_mode, channel),
-                })
-                .chain(ProductionMode::ALL.map(|mode| Choice {
-                    value: Some(mode),
-                    title: title(
-                        view,
-                        mode,
-                        bardo.text(Text::ProductionModeName(mode)).into_owned(),
-                    ),
-                }))
-                .collect::<Vec<_>>(),
+                std::iter::once(option(view, None, channel))
+                    .chain(ProductionMode::ALL.map(|mode| {
+                        let name = bardo.text(Text::ProductionModeName(mode)).into_owned();
+                        option(view, Some(mode), name)
+                    }))
+                    .collect::<Vec<_>>(),
             )
         });
         let placeholder = tr(bardo, Text::SpendCapPlaceholder);
@@ -3119,7 +3146,7 @@ impl ProjectsScreen {
         let partial = production
             .estimate(production.mode)
             .is_some_and(|estimate| estimate.partial);
-        let estimate = bardo.text_with(
+        let mut estimate = bardo.text_with(
             if partial {
                 Text::ProjectEstimatePartial
             } else {
@@ -3130,6 +3157,11 @@ impl ProjectsScreen {
                 ("spent", &bardo.money(production.spent)),
             ],
         );
+        // The closed select names the mode alone.
+        if let Some(lacks) = mode_lacks(bardo, production, production.mode) {
+            estimate.push_str(" · ");
+            estimate.push_str(&lacks);
+        }
         let over = production.over_cap().then(|| {
             kit::notice(
                 Tone::Warning,
@@ -3177,43 +3209,17 @@ impl ProjectsScreen {
                         .child(group_caption(bardo, Text::ProjectSettingsProduction, cx))
                         .child(info),
                 )
+                // On a line of its own, as wide as the two columns of
+                // *Video* above: the longest name is wider than one.
                 .child(
-                    h_flex()
-                        .flex_wrap()
-                        .gap_x_3()
-                        .gap_y_2()
-                        .items_end()
-                        .child(
-                            field(
-                                Text::ProjectMode,
-                                kit::select(&self.mode_select)
-                                    .menu_width(kit::scaled_px(560.))
-                                    .into_any_element(),
-                            )
-                            .w(kit::scaled(260.))
-                            .max_w_full(),
-                        )
-                        .child(field(
-                            Text::SpendCap,
-                            h_flex()
-                                .gap_1()
-                                .items_center()
-                                .child(
-                                    div()
-                                        .w(kit::scaled(90.))
-                                        .child(kit::input(&self.spend_cap_input)),
-                                )
-                                .child(
-                                    kit::button(
-                                        "save-spend-cap",
-                                        tr(bardo, Text::SaveSpendCap),
-                                        kit::Rank::Quiet,
-                                    )
-                                    .on_click(save),
-                                )
-                                .children(default)
-                                .into_any_element(),
-                        )),
+                    field(
+                        Text::ProjectMode,
+                        kit::select(&self.mode_select)
+                            .menu_width(kit::scaled_px(600.))
+                            .into_any_element(),
+                    )
+                    .w(kit::scaled(532.))
+                    .max_w_full(),
                 )
                 .child(
                     div()
@@ -3222,6 +3228,30 @@ impl ProjectsScreen {
                         .child(estimate),
                 )
                 .children(self.over_mode_note(bardo, cx))
+                .child(
+                    field(
+                        Text::SpendCap,
+                        h_flex()
+                            .gap_1()
+                            .items_center()
+                            .child(
+                                div()
+                                    .w(kit::scaled(90.))
+                                    .child(kit::input(&self.spend_cap_input)),
+                            )
+                            .child(
+                                kit::button(
+                                    "save-spend-cap",
+                                    tr(bardo, Text::SaveSpendCap),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(save),
+                            )
+                            .children(default)
+                            .into_any_element(),
+                    )
+                    .pt_1(),
+                )
                 .children(over)
                 .children(note)
                 .into_any_element(),
