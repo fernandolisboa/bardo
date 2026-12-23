@@ -46,7 +46,7 @@ const BLENDSHAPE_SUBSET: [usize; 146] = [
 /// A rectangle in shares of the image, turned by `rotation` radians
 /// around its center (MediaPipe's NormalizedRect).
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Rect {
+pub(crate) struct Rect {
     x: f32,
     y: f32,
     w: f32,
@@ -54,9 +54,18 @@ struct Rect {
     rotation: f32,
 }
 
+/// The whole image.
+const WHOLE: Rect = Rect {
+    x: 0.5,
+    y: 0.5,
+    w: 1.0,
+    h: 1.0,
+    rotation: 0.0,
+};
+
 #[derive(Clone, Debug)]
-struct Detection {
-    score: f32,
+pub(crate) struct Detection {
+    pub(crate) score: f32,
     /// Center x, y and size w, h in shares of the image.
     bbox: [f32; 4],
     /// Eyes, nose tip, mouth, ear tragions.
@@ -326,69 +335,47 @@ impl Smoother {
     }
 }
 
-/// The face pipeline with its three sessions.
-pub(crate) struct OnnxFaceTracker {
+/// The two models every face is found and read with.
+pub(crate) struct FaceNets {
     detector: Model,
     landmarks: Model,
-    blendshapes: Model,
-    info: ModelInfo,
-    device: Device,
     anchors: Vec<Anchor>,
-    track: Option<Rect>,
-    smoother: Smoother,
     det_in: Vec<f32>,
     lm_in: Vec<f32>,
 }
 
-impl OnnxFaceTracker {
-    pub(crate) fn new(
-        detector: Model,
-        landmarks: Model,
-        blendshapes: Model,
-        info: ModelInfo,
-    ) -> OnnxFaceTracker {
-        let device = detector
-            .device()
-            .clone()
-            .slower(landmarks.device().clone())
-            .slower(blendshapes.device().clone());
-        OnnxFaceTracker {
+/// The face pipeline with its three sessions.
+pub(crate) struct OnnxFaceTracker {
+    nets: FaceNets,
+    blendshapes: Model,
+    info: ModelInfo,
+    device: Device,
+    track: Option<Rect>,
+    smoother: Smoother,
+}
+
+impl FaceNets {
+    pub(crate) fn new(detector: Model, landmarks: Model) -> FaceNets {
+        FaceNets {
             detector,
             landmarks,
-            blendshapes,
-            info,
-            device,
             anchors: anchors(),
-            track: None,
-            smoother: Smoother::new(),
             det_in: vec![0.0; DETECTOR_SIZE * DETECTOR_SIZE * 3],
             lm_in: vec![0.0; LANDMARK_SIZE * LANDMARK_SIZE * 3],
         }
     }
 
-    fn refresh_device(&mut self) {
-        self.device = self
-            .detector
+    /// Where the slower of the two runs.
+    fn device(&self) -> Device {
+        self.detector
             .device()
             .clone()
             .slower(self.landmarks.device().clone())
-            .slower(self.blendshapes.device().clone());
-    }
-
-    fn detect(&mut self, frame: &RgbFrame) -> Result<Vec<Detection>, VisionError> {
-        let full = Rect {
-            x: 0.5,
-            y: 0.5,
-            w: 1.0,
-            h: 1.0,
-            rotation: 0.0,
-        };
-        self.detect_rect(frame, &full)
     }
 
     /// Faces BlazeFace finds in an upright rect of the frame, in shares of
     /// the whole frame.
-    fn detect_rect(
+    pub(crate) fn detect_rect(
         &mut self,
         frame: &RgbFrame,
         region: &Rect,
@@ -434,7 +421,7 @@ impl OnnxFaceTracker {
         Ok(weighted_nms(dets))
     }
 
-    fn rect_from_detection(d: &Detection, width: u32, height: u32) -> Rect {
+    pub(crate) fn rect_from_detection(d: &Detection, width: u32, height: u32) -> Rect {
         let r = Rect {
             x: d.bbox[0],
             y: d.bbox[1],
@@ -445,7 +432,7 @@ impl OnnxFaceTracker {
         transform(r, 1.5, width, height)
     }
 
-    fn rect_from_landmarks(lm: &[[f32; 3]], width: u32, height: u32) -> Rect {
+    pub(crate) fn rect_from_landmarks(lm: &[[f32; 3]], width: u32, height: u32) -> Rect {
         let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
         for p in lm {
             x0 = x0.min(p[0]);
@@ -468,7 +455,7 @@ impl OnnxFaceTracker {
         transform(r, 1.5, width, height)
     }
 
-    fn landmarks_in(
+    pub(crate) fn landmarks_in(
         &mut self,
         frame: &RgbFrame,
         rect: &Rect,
@@ -505,6 +492,28 @@ impl OnnxFaceTracker {
             blendshapes: [0.0; 52],
         }))
     }
+}
+
+impl OnnxFaceTracker {
+    pub(crate) fn new(nets: FaceNets, blendshapes: Model, info: ModelInfo) -> OnnxFaceTracker {
+        let device = nets.device().slower(blendshapes.device().clone());
+        OnnxFaceTracker {
+            nets,
+            blendshapes,
+            info,
+            device,
+            track: None,
+            smoother: Smoother::new(),
+        }
+    }
+
+    fn refresh_device(&mut self) {
+        self.device = self.nets.device().slower(self.blendshapes.device().clone());
+    }
+
+    fn detect(&mut self, frame: &RgbFrame) -> Result<Vec<Detection>, VisionError> {
+        self.nets.detect_rect(frame, &WHOLE)
+    }
 
     fn blendshapes_of(
         &mut self,
@@ -527,7 +536,7 @@ impl OnnxFaceTracker {
     }
 }
 
-fn region_of(d: &Detection) -> Region {
+pub(crate) fn region_of(d: &Detection) -> Region {
     Region {
         x: d.bbox[0],
         y: d.bbox[1],
@@ -536,7 +545,7 @@ fn region_of(d: &Detection) -> Region {
     }
 }
 
-fn rect_of(region: &Region) -> Rect {
+pub(crate) fn rect_of(region: &Region) -> Rect {
     Rect {
         x: region.x,
         y: region.y,
@@ -568,16 +577,16 @@ impl FaceTracker for OnnxFaceTracker {
             && self.track.is_none()
             && let Some(region) = head()?
         {
-            detections = self.detect_rect(frame, &rect_of(&region))?;
+            detections = self.nets.detect_rect(frame, &rect_of(&region))?;
             detected = detected.max(detections.len());
         }
         let rect = match (self.track, detections.first()) {
             (Some(r), _) => Some(r),
-            (None, Some(d)) => Some(Self::rect_from_detection(d, frame.width, frame.height)),
+            (None, Some(d)) => Some(FaceNets::rect_from_detection(d, frame.width, frame.height)),
             (None, None) => None,
         };
         let mut mesh = match rect {
-            Some(rect) => self.landmarks_in(frame, &rect)?,
+            Some(rect) => self.nets.landmarks_in(frame, &rect)?,
             None => None,
         };
         if mesh.is_none() && self.track.is_some() {
@@ -586,19 +595,19 @@ impl FaceTracker for OnnxFaceTracker {
             if detections.is_empty()
                 && let Some(region) = head()?
             {
-                detections = self.detect_rect(frame, &rect_of(&region))?;
+                detections = self.nets.detect_rect(frame, &rect_of(&region))?;
                 detected = detected.max(detections.len());
             }
             if let Some(d) = detections.first() {
-                let rect = Self::rect_from_detection(d, frame.width, frame.height);
-                mesh = self.landmarks_in(frame, &rect)?;
+                let rect = FaceNets::rect_from_detection(d, frame.width, frame.height);
+                mesh = self.nets.landmarks_in(frame, &rect)?;
             }
         }
         match mesh.as_mut() {
             Some(mesh) => {
                 // The next frame's crop follows the raw points, as MediaPipe
                 // tracks; the points given out are smoothed.
-                self.track = Some(Self::rect_from_landmarks(
+                self.track = Some(FaceNets::rect_from_landmarks(
                     &mesh.landmarks,
                     frame.width,
                     frame.height,
@@ -624,7 +633,7 @@ impl FaceTracker for OnnxFaceTracker {
     }
 
     fn detect_in(&mut self, frame: &RgbFrame, region: &Region) -> Result<Vec<Region>, VisionError> {
-        let found = self.detect_rect(frame, &rect_of(region))?;
+        let found = self.nets.detect_rect(frame, &rect_of(region))?;
         self.refresh_device();
         Ok(found.iter().map(region_of).collect())
     }

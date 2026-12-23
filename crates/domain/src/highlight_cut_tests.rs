@@ -408,6 +408,61 @@ fn a_saved_cut_opens_on_its_piece_with_the_voice_it_has_now() {
     assert_eq!(Timeline::restore(&narrated, &scenes, &said, &media), None);
 }
 
+#[test]
+fn a_highlight_follows_who_speaks_and_each_shot_takes_a_pick_that_undoes() {
+    let piece = piece();
+    let mut timeline = Timeline::highlight_cut(&piece, AspectRatio::Vertical);
+    assert_eq!(timeline.video()[0].framing, Framing::Follow);
+    // A 16:9 frame shows the picture whole, as it does any other.
+    assert_eq!(
+        timeline.video()[0].framing_in(AspectRatio::Landscape),
+        Framing::Fit
+    );
+    let first = timeline.clone();
+    let pick = |shot, window| Edit::SetShotWindow {
+        shot: ms(shot),
+        window,
+    };
+    let face = ShotWindow::Face(1);
+    let undo = timeline.apply(&pick(2, Some(face))).unwrap();
+    assert_eq!(timeline.windows().get(&ms(2)), Some(&face));
+    assert_ne!(timeline, first);
+    assert_eq!(
+        timeline.apply(&pick(2, Some(face))),
+        Err(EditError::NoChange)
+    );
+    let back = timeline
+        .apply(&pick(2, Some(ShotWindow::CENTERED)))
+        .unwrap();
+    timeline.apply(&back).unwrap();
+    assert_eq!(timeline.windows().get(&ms(2)), Some(&face));
+    // Cutting the stretch in two leaves the shot's pick to both halves, and
+    // it is saved with the cut.
+    timeline.apply(&split(Track::Video, 0, ms(10_000))).unwrap();
+    let basis = CutBasis::Highlight { piece: piece.id };
+    let saved = timeline.to_saved(piece.project, piece.owner, basis, SystemTime::UNIX_EPOCH);
+    let restored = Timeline::restore_highlight(&saved, &piece, &[]).unwrap();
+    assert_eq!(restored, timeline);
+    assert_eq!(restored.windows(), timeline.windows());
+    timeline
+        .apply(&Edit::Join {
+            track: Track::Video,
+            index: 0,
+        })
+        .unwrap();
+    timeline.apply(&undo).unwrap();
+    assert_eq!(timeline, first);
+    assert_eq!(timeline.apply(&pick(2, None)), Err(EditError::NoChange));
+
+    // A cut of scenes has no shots to pick a window for.
+    let scenes = plan(vec![scene(0, 2_000)]);
+    let mut narrated = Timeline::rough_cut(&scenes, &narration(2_000), AspectRatio::Vertical);
+    assert_eq!(
+        narrated.apply(&pick(0, Some(face))),
+        Err(EditError::NoSuchItem)
+    );
+}
+
 /// A small generator of its own (xorshift64*), so a failure is the same
 /// failure again.
 struct Dice(u64);

@@ -1309,9 +1309,9 @@ pub(crate) mod testing {
     use std::time::Duration;
 
     use bardo_domain::{
-        DepthEstimator, DepthMap, Device, FACE_LANDMARKS, FaceMesh, FaceObservation, FaceTracker,
-        MASK_FACE_SKIN, ModelFile, ModelInfo, PersonMask, PersonSegmenter, Region, RgbFrame,
-        VisionError, VisionModels,
+        DepthEstimator, DepthMap, Device, FACE_LANDMARKS, FaceFollower, FaceMesh, FaceObservation,
+        FaceTracker, MASK_FACE_SKIN, ModelFile, ModelInfo, PersonMask, PersonSegmenter, Region,
+        RgbFrame, SeenFace, VisionError, VisionModels,
     };
 
     fn model(name: &str) -> ModelInfo {
@@ -1324,6 +1324,9 @@ pub(crate) mod testing {
             }],
         }
     }
+
+    /// The faces in a video at each moment.
+    pub(crate) type FacesAt = fn(Duration) -> Vec<SeenFace>;
 
     /// What the fake models share with the test.
     #[derive(Default)]
@@ -1343,6 +1346,12 @@ pub(crate) mod testing {
         pub(crate) hold_at: Mutex<Option<u32>>,
         pub(crate) hold: AtomicBool,
         pub(crate) holding: AtomicU32,
+        /// The faces a follower sees at each moment (#710); none unless set.
+        pub(crate) followed: Mutex<Option<FacesAt>>,
+        /// The shots followers were told of, over every run.
+        pub(crate) shots: AtomicU32,
+        /// Followers fail at a picture while set.
+        pub(crate) follower_fails: AtomicBool,
     }
 
     /// The vision models, faked: every frame shows the faces `Seen` says,
@@ -1432,6 +1441,31 @@ pub(crate) mod testing {
                 .map_err(|_| VisionError::State("not a fake tracker".into()))?;
             self.frames = u32::from_le_bytes(bytes);
             Ok(())
+        }
+    }
+
+    struct Follower {
+        seen: Arc<Seen>,
+    }
+
+    impl FaceFollower for Follower {
+        fn follow(
+            &mut self,
+            _frame: &RgbFrame,
+            at: Duration,
+        ) -> Result<Vec<SeenFace>, VisionError> {
+            if self.seen.follower_fails.load(Ordering::SeqCst) {
+                return Err(VisionError::Failed("the detector gave no output".into()));
+            }
+            while self.seen.hold.load(Ordering::SeqCst) {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            let faces = *self.seen.followed.lock().unwrap();
+            Ok(faces.map(|faces| faces(at)).unwrap_or_default())
+        }
+
+        fn new_shot(&mut self) {
+            self.seen.shots.fetch_add(1, Ordering::SeqCst);
         }
     }
 
@@ -1548,6 +1582,13 @@ pub(crate) mod testing {
                 model: model("Face Landmarker"),
                 device: device(&self.seen),
                 frames: 0,
+            }))
+        }
+
+        fn face_follower(&self) -> Result<Box<dyn FaceFollower>, VisionError> {
+            self.check()?;
+            Ok(Box::new(Follower {
+                seen: Arc::clone(&self.seen),
             }))
         }
 

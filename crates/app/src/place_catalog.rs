@@ -485,7 +485,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 264] = [
+    pub const ALL: [Control; 265] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -638,6 +638,7 @@ impl Control {
         Control::EditorCaptions,
         Control::EditorAspect,
         Control::EditorFinish,
+        Control::EditorFraming,
         Control::EditorMotion,
         Control::EditorPerformed,
         Control::EditorSuggestions,
@@ -909,6 +910,7 @@ impl Control {
             Control::EditorCaptions => "editor-captions",
             Control::EditorAspect => "editor-aspect",
             Control::EditorFinish => "editor-finish",
+            Control::EditorFraming => "editor-framing",
             Control::EditorMotion => "editor-motion",
             Control::EditorPerformed => "editor-performed",
             Control::EditorSuggestions => "editor-suggestions",

@@ -480,13 +480,15 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// video was opened last (#397), and a composed scene's marks (#473),
 /// and the tracks meter (#569), and the interface size (#408), and the text and research providers
 /// (#570), and the OpenAI route (#572), and the picture model's columns (#573), and the transcription provider and the
-/// music tracks' structure and hearing (#574), and the Google AI plan (#577) and the Google route (#578), and the clip drafts (#604), the video analysis provider (#588) and the scene camera and clip references (#605), and the motion guide renderers (#624), and the scene motion guide (#625), and the index leads' switches (#672), and the cast's three-view sheets (#680), and a shot's layout and a picture's see-through pixels (#320), and the narration model (#732), and highlights (#707), and what a follow-on extends (#494); the rate and media tables' rebuilds
+/// music tracks' structure and hearing (#574), and the Google AI plan (#577) and the Google route (#578), and the clip drafts (#604), the video analysis provider (#588) and the scene camera and clip references (#605), and the motion guide renderers (#624), and the scene motion guide (#625), and the index leads' switches (#672), and the cast's three-view sheets (#680), and a shot's layout and a picture's see-through pixels (#320), and the narration model (#732), and highlights (#707) with the faces of their pieces (#710), and what a follow-on extends (#494); the rate and media tables' rebuilds
 /// stay, as an older database's rows all fit them.
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "ALTER TABLE scene DROP COLUMN extends_before;
+        "ALTER TABLE timeline DROP COLUMN shot_windows;
+         DROP TABLE piece_faces;
+         ALTER TABLE scene DROP COLUMN extends_before;
          DROP TABLE highlight_video;
          DROP TABLE highlight_piece;
          DROP TABLE highlight;

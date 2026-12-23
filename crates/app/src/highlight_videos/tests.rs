@@ -19,9 +19,9 @@ use crate::source_videos::tests::{Videos, add, project, secs};
 use crate::testing::arriving;
 use crate::{ExportTarget, NextStep, Removable, Stage, StageState, StepKind};
 
-struct Setup {
-    h: Harness,
-    app: Bardo,
+pub(crate) struct Setup {
+    pub(crate) h: Harness,
+    pub(crate) app: Bardo,
     listener: Arc<Listener>,
     files: Videos,
     path: PathBuf,
@@ -67,7 +67,7 @@ fn in_a_channel() -> Setup {
     })
 }
 
-fn loose() -> Setup {
+pub(crate) fn loose() -> Setup {
     setup(|app| app.open_loose_videos().unwrap())
 }
 
@@ -82,7 +82,7 @@ impl Setup {
     }
 
     /// Everything said in the source, a word a second.
-    fn read(&self) {
+    pub(crate) fn read(&self) {
         let source = self.app.own_source(self.source).unwrap();
         let range = SourceRange {
             start: Duration::ZERO,
@@ -111,7 +111,7 @@ impl Setup {
     }
 
     /// Half a minute of it, marked by hand and named.
-    fn marked(&self) -> HighlightId {
+    pub(crate) fn marked(&self) -> HighlightId {
         let id = self
             .app
             .mark_highlight(self.source, secs(60), secs(90))
@@ -122,7 +122,7 @@ impl Setup {
         id
     }
 
-    fn make(&self) -> VideoProjectId {
+    pub(crate) fn make(&self) -> VideoProjectId {
         let video = self
             .app
             .make_highlight(self.marked(), false, BudgetConsent::Ask)
@@ -132,11 +132,11 @@ impl Setup {
         video
     }
 
-    fn wait(&self, video: VideoProjectId) -> Job {
+    pub(crate) fn wait(&self, video: VideoProjectId) -> Job {
         arriving::ended(&self.app, self.app.making_job(video).unwrap().id())
     }
 
-    fn stage(&self, video: VideoProjectId) -> HighlightStage {
+    pub(crate) fn stage(&self, video: VideoProjectId) -> HighlightStage {
         self.app.highlight_stage(video).unwrap().unwrap()
     }
 
@@ -151,7 +151,7 @@ impl Setup {
     }
 
     /// The stages, each with where it stands.
-    fn stages(&self, video: VideoProjectId) -> Vec<(Stage, StageState)> {
+    pub(crate) fn stages(&self, video: VideoProjectId) -> Vec<(Stage, StageState)> {
         self.app
             .stages_of(video)
             .unwrap()

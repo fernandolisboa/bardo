@@ -31,3 +31,7 @@ Performance capture (#186) analyses each take on the computer: a face mesh for M
 ## Amendment (2026-12, #257)
 
 The pin moves to `=2.0.0-rc.15` (ONNX Runtime 1.31.0). Rust 1.100 nests each build script's output folder one level deeper, and rc.12's `copy-dylibs` step then looked for the profile folder in the wrong place and failed every Windows build; rc.15 finds it under both layouts, so the Windows workflows build on stable Rust again. rc.15 asks for an ONNX Runtime environment when a session is built: the `vision` crate holds one for the whole process. Everything else in this decision stands.
+
+## Amendment (2026-12, #710)
+
+The face detector and mesh also serve highlights: they follow every face of a piece, not only a performer's, at 12 pictures a second and in one session each, to tell who speaks (`docs/spec/highlights.md`, *Options*, as built). The person mask is not used there: faces too small to find are left alone. What a take's analysis gives is unchanged, and no model is added.

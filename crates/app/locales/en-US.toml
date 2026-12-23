@@ -2095,6 +2095,20 @@ landscape_hint = "Applies in 9:16. In 16:9 the clip fits the frame."
 drag_hint = "Drag the picture in the preview, or use − and +, to place the 9:16 window."
 fit_hint = "The whole picture shows, with bars above and below."
 source = "16:9 source · cropped area dimmed"
+blur = "Over a blur"
+blur_hint = "The whole picture shows over a blur of itself, in place of bars."
+follow = "Who speaks"
+follow_hint = "In each shot, the 9:16 window holds the person who speaks and goes after them if they move."
+shot = "Shot {n} of {total}"
+auto = "Automatic"
+person = "Person {n}"
+centered = "Centered"
+shot_hint = "Click a face or drag the window in the preview. It changes this shot only."
+nobody_speaks = "Nobody is seen speaking in this shot, so the window holds the largest face."
+nobody = "No face was found in this shot. Drag the window in the preview to place it."
+not_looked = "Bardo has not looked for who speaks in this video yet. Start it in the Highlight stage, or drag the window in the preview."
+no_shot = "Move the playhead onto the clip to see and change its shots."
+whole = "Whole picture · cropped area dimmed"
 
 [editor.mix]
 inspector_track = "Track"
@@ -3871,7 +3885,7 @@ name = "Highlight tour"
 
 [tour.highlight.cut]
 title = "Where it was cut from"
-body = "The part of the longer video this one is. Bardo cuts it into a file of its own, so the source and its file may go. Then open it in the editor: the voice and the captions are already there."
+body = "The part of the longer video this one is. Bardo cuts it into a file of its own, so the source and its file may go, and frames it on whoever speaks. Then open it in the editor: the voice and the captions are already there."
 
 [tour.highlight.credit]
 title = "The credit"
@@ -4176,7 +4190,7 @@ body = "Captions follow the narration's words. Select one to edit its text, timi
 
 [tour.editor-more.framing]
 title = "16:9 or 9:16"
-body = "The frame shape of the whole cut. In 9:16, the selected clip shows its crop window over the picture: drag it to choose what stays in view, or pick Fit or Fill in the inspector."
+body = "The frame shape of the whole cut. In 9:16, the selected clip shows its crop window over the picture: drag it to choose what stays in view, or pick Fit, Over a blur or Fill in the inspector. In a highlight, the window follows who speaks, and you can change it shot by shot."
 
 [tour.editor-more.motion]
 title = "Motion on stills"
@@ -8293,6 +8307,13 @@ open_source = "Open the source"
 source_gone = "The source is no longer in Highlights. This video does not need it."
 no_words = "Nothing was read in this part, so the video has no captions."
 cutting = "Cutting the highlight"
+following = "Looking for who speaks"
+followed = "The vertical frame follows who speaks. Any shot can be changed in the editor."
+followed_nobody = "No face was found, so the vertical frame stays in the middle. You can place it in the editor."
+not_followed = "The vertical frame waits in the middle: Bardo has not looked for who speaks yet."
+not_followed_models = "The vertical frame waits in the middle: the face models are missing on this computer, or did not run. Reinstall Bardo to put them back, then look again."
+not_followed_file = "The vertical frame waits in the middle: the video could not be read while looking for who speaks."
+follow = "Look for who speaks"
 stopping = "Stopping…"
 failed = "The highlight was not cut."
 stopped = "Stopped before the highlight was cut."

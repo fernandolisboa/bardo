@@ -15,6 +15,7 @@ mod credits;
 mod encoders;
 mod finish;
 mod frames;
+mod graph;
 mod join;
 mod listening;
 mod picture;
@@ -49,7 +50,7 @@ pub use proxy::{ProxyCodec, ProxySettings};
 pub use reading::{READ_SOUND_RATE, wav};
 pub use render::{
     AudioClip, AudioTrack, ClipSource, Dip, Duck, Framing, Loudness, LoudnessTarget, Motion,
-    Output, RenderPlan, Slowed, Transition, VideoClip, View,
+    Output, PathPoint, RenderPlan, Slowed, Transition, VideoClip, View,
 };
 pub use sound::SOUND_RATE;
 pub use thumbnail::ThumbnailSpec;

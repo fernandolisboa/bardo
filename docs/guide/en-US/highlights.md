@@ -141,7 +141,7 @@ What is marked shows over the player, where you can play it. Press **Mark as a h
 <a id="make"></a>
 ## Make a video of a highlight
 
-Every highlight under **Kept** has **Make video**. The video belongs to the source's channel, or is a loose one under **No project**, and it opens at once on its [Highlight](highlight.md) stage while Bardo cuts it: vertical, with captions in the channel's style, the source's voice and its credit. From there you edit, render and publish it.
+Every highlight under **Kept** has **Make video**. The video belongs to the source's channel, or is a loose one under **No project**, and it opens at once on its [Highlight](highlight.md) stage while Bardo cuts it: vertical, framed on [who speaks](highlight.md#who-speaks), with captions in the channel's style, the source's voice and its credit. From there you edit, render and publish it.
 
 - When what is said in it was already read, making the video costs nothing.
 - When it was not, as with a highlight marked before the video was read, the open highlight says how much sound goes to the transcription provider and what it costs. **Make video** has it heard for the captions, and **Make without captions** sends nothing.

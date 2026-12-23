@@ -1,7 +1,8 @@
 //! Local vision models for performance capture (ADR-0024): the face mesh,
 //! the depth map and the person mask of each take, run on the computer
 //! through ONNX Runtime, on DirectML where it starts and on the CPU
-//! otherwise.
+//! otherwise. The faces of a highlight are followed with the same models
+//! (#710).
 //!
 //! The models are pinned in `models.toml` and mirrored as assets of the
 //! release it names; `tools/convert.py` makes them from their sources,
@@ -10,6 +11,7 @@
 
 mod depth;
 mod face;
+mod following;
 mod frame;
 mod mask;
 mod runtime;
@@ -21,7 +23,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use bardo_domain::{
-    DepthEstimator, FaceTracker, ModelFile, ModelInfo, PersonSegmenter, VisionError, VisionModels,
+    DepthEstimator, FaceFollower, FaceTracker, ModelFile, ModelInfo, PersonSegmenter, VisionError,
+    VisionModels,
 };
 use sha2::Digest as _;
 
@@ -281,10 +284,18 @@ impl VisionModels for OnnxVision {
         ];
         // Small models: one thread is faster than several (the spike).
         Ok(Box::new(face::OnnxFaceTracker::new(
-            self.load(FILES[0], 1)?,
-            self.load(FILES[1], 1)?,
+            face::FaceNets::new(self.load(FILES[0], 1)?, self.load(FILES[1], 1)?),
             self.load(FILES[2], 1)?,
             self.info(&FILES)?,
+        )))
+    }
+
+    fn face_follower(&self) -> Result<Box<dyn FaceFollower>, VisionError> {
+        Ok(Box::new(following::OnnxFaceFollower::new(
+            face::FaceNets::new(
+                self.load("face_detector.onnx", 1)?,
+                self.load("face_landmarks_detector.onnx", 1)?,
+            ),
         )))
     }
 

@@ -50,15 +50,15 @@ use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
 use bardo_domain::{
-    AspectRatio, AudioLane, CaptionHighlight, CaptionSpan, CaptionStyle, ContentLanguage, CutBasis,
-    DuckEnvelope, Ducking, Edge, Edit, EditError, FPS, Finish, Framing, Generation, HighlightPiece,
-    HighlightVideo, History, ItemRef, Job, JobKind, JobState, LaneMix, MediaAsset, MediaAssetId,
-    MediaKind, Motion, MotionDefault, MotionKind, MotionPattern, MotionStrength, MotionView,
-    Narration, NarrationRepository, PerformedClip, PerformedPlace, PerformedSync, Picture,
-    PlayedTransition, ProjectFiles, RepositoryError, Scene, ScenePlanRepository, Shift,
-    ThemeRepository, Timeline, TimelineRepository, Track, Transition, VideoFormat, VideoItem,
-    VideoProject, VideoProjectId, VideoSource, frame_at, frame_time, min_length, nearest_frame,
-    snap,
+    AspectRatio, AudioLane, CaptionHighlight, CaptionSpan, CaptionStyle, ContentLanguage,
+    CropPosition, CutBasis, DuckEnvelope, Ducking, Edge, Edit, EditError, FPS, Finish, Framing,
+    Generation, HighlightPiece, HighlightVideo, History, ItemRef, Job, JobKind, JobState, LaneMix,
+    MediaAsset, MediaAssetId, MediaKind, Motion, MotionDefault, MotionKind, MotionPattern,
+    MotionStrength, MotionView, Narration, NarrationRepository, PerformedClip, PerformedPlace,
+    PerformedSync, Picture, PictureSize, PieceFaces, PlayedTransition, ProjectFiles, Region,
+    RepositoryError, Scene, ScenePlanRepository, Shift, ShotWindow, ThemeRepository, Timeline,
+    TimelineRepository, Track, Transition, VideoFormat, VideoItem, VideoProject, VideoProjectId,
+    VideoSource, frame_at, frame_time, min_length, nearest_frame, position_on, snap,
 };
 use bardo_media::ffmpeg::{
     self, AudioClip, AudioTrack, CaptionLine, CaptionTrack, ClipSource, Dip, Duck, FramePoll,
@@ -370,6 +370,9 @@ pub struct EditorView {
     /// The highlight the video is, whose source the preview credits over
     /// the picture as the render does (#709), and in which language.
     pub highlight: Option<(HighlightVideo, ContentLanguage)>,
+    /// A highlight's shots and the faces in them, which its vertical frame
+    /// follows (#710). One shot of nobody while nobody looked.
+    pub faces: Option<Arc<PieceFaces>>,
 }
 
 impl EditorView {
@@ -513,6 +516,12 @@ pub enum EditAction {
         index: usize,
         framing: Framing,
     },
+    /// What the window of a highlight's shot holds, by when the shot starts
+    /// in the piece; `None` goes back to following who speaks (#710).
+    SetShotWindow {
+        shot: Duration,
+        window: Option<ShotWindow>,
+    },
     /// Places an imported file on `track` at the playhead: footage on the
     /// video track at the nearest cut, audio on the music or SFX track.
     Place {
@@ -586,7 +595,62 @@ pub fn media_framing(framing: Framing) -> ffmpeg::Framing {
             ffmpeg::Framing::Crop { x, y }
         }
         Framing::Fit => ffmpeg::Framing::Fit,
+        Framing::Blur => ffmpeg::Framing::Blur,
+        // Only a highlight's piece has someone to follow
+        // (`followed_framing`).
+        Framing::Follow => ffmpeg::Framing::Crop { x: 0.5, y: 0.5 },
     }
+}
+
+/// The way of the 9:16 window over a clip of a highlight's piece, from
+/// `start` to `end` of the piece: who speaks, and what the user picked.
+fn followed_framing(
+    faces: &PieceFaces,
+    timeline: &Timeline,
+    start: Duration,
+    end: Duration,
+) -> ffmpeg::Framing {
+    let path = faces.window_path(start, end, timeline.windows(), AspectRatio::Vertical);
+    match path[..] {
+        [] => media_framing(Framing::Follow),
+        [only] => media_framing(Framing::Crop(only.position)),
+        _ => ffmpeg::Framing::Path(
+            path.iter()
+                .map(|point| {
+                    let (x, y) = point.position.fractions();
+                    ffmpeg::PathPoint { at: point.at, x, y }
+                })
+                .collect(),
+        ),
+    }
+}
+
+/// The shot of a highlight under the playhead, in a selected clip whose
+/// window follows who speaks: what the inspector and the preview let the
+/// user change (#710).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShotInHand {
+    /// The selected clip.
+    pub clip: usize,
+    /// Its place among the shots the clip shows, from 0, and how many there
+    /// are.
+    pub place: usize,
+    pub shots: usize,
+    /// When it starts in the piece: what [`EditAction::SetShotWindow`]
+    /// takes.
+    pub starts: Duration,
+    /// Where each face of the shot is at the playhead, from left to right.
+    pub faces: Vec<Region>,
+    /// Which of them speaks, where that is known.
+    pub speaking: Option<usize>,
+    /// The face the window holds, if it holds one.
+    pub held: Option<usize>,
+    /// What the user picked; `None` follows who speaks.
+    pub pick: Option<ShotWindow>,
+    /// Where the window is at the playhead.
+    pub position: CropPosition,
+    /// The size of the picture the window is over.
+    pub picture: PictureSize,
 }
 
 /// A preview playing (or about to: waiting for its first picture and
@@ -617,6 +681,9 @@ pub struct Editor {
     playing: Option<Playing>,
     /// The one picture asked for while paused.
     still: Option<FrameStream>,
+    /// The whole picture under the playhead, on its way, while the window
+    /// of a highlight's shot is in hand ([`Editor::shot_in_hand`]).
+    whole: Option<FrameStream>,
     /// The last preview problem, until the next play or seek.
     error: Option<Text>,
     /// The edits of this session, to undo and redo.
@@ -899,6 +966,9 @@ impl Editor {
                 let framing = if composed { Framing::Fit } else { framing };
                 (Edit::SetFraming { index, framing }, None)
             }
+            EditAction::SetShotWindow { shot, window } => {
+                (Edit::SetShotWindow { shot, window }, None)
+            }
             EditAction::Place { asset, track } => {
                 let asset = &self
                     .view
@@ -1047,6 +1117,78 @@ impl Editor {
             .then_some(index)
     }
 
+    /// The shot under the playhead, while a clip of a highlight's piece is
+    /// selected there and its 9:16 window follows who speaks (#710).
+    pub fn shot_in_hand(&self) -> Option<ShotInHand> {
+        let clip = self.selected_clip()?;
+        let timeline = self.view.timeline.as_ref()?;
+        let item = timeline.video().get(clip)?;
+        let on_it = item.at <= self.playhead && self.playhead < item.end();
+        if !on_it || !item.is_piece() || item.framing_in(self.aspect()) != Framing::Follow {
+            return None;
+        }
+        let faces = self.view.faces.as_ref()?;
+        let start = item.source_start();
+        let shots = faces.shots_in(start, start + item.duration);
+        let at = start + (self.playhead - item.at);
+        let number = faces.shot_at(at);
+        let shot = faces.shots.get(number)?;
+        let pick = timeline.windows().get(&shot.range.start).copied();
+        let path = faces.window_in(number, pick, AspectRatio::Vertical);
+        Some(ShotInHand {
+            clip,
+            place: number.saturating_sub(shots.start),
+            shots: shots.len(),
+            starts: shot.range.start,
+            faces: shot
+                .faces
+                .iter()
+                .filter_map(|face| face.region_at(at))
+                .collect(),
+            speaking: shot.speaking,
+            held: match pick {
+                Some(ShotWindow::At(_)) => None,
+                Some(ShotWindow::Face(face)) if face < shot.faces.len() => Some(face),
+                Some(ShotWindow::Face(_)) | None => shot.led_by(),
+            },
+            pick,
+            position: position_on(&path, at).unwrap_or(CropPosition::CENTER),
+            picture: faces.picture,
+        })
+    }
+
+    /// Moves the playhead to where the shot before (or after) the one in
+    /// hand starts in the selected clip.
+    pub fn step_shot(&mut self, forward: bool) {
+        let Some(shot) = self.shot_in_hand() else {
+            return;
+        };
+        let place = match forward {
+            true => shot.place + 1,
+            false => match shot.place.checked_sub(1) {
+                Some(place) => place,
+                None => return,
+            },
+        };
+        let to = (|| {
+            let item = self.view.timeline.as_ref()?.video().get(shot.clip)?;
+            let start = item.source_start();
+            let faces = self.view.faces.as_ref()?;
+            let number = faces.shots_in(start, start + item.duration).nth(place)?;
+            let starts = faces.shots[number].range.start.max(start);
+            // The first frame that shows it.
+            let to = item.at + (starts - start);
+            let frame = frame_at(to);
+            Some(match frame_time(frame) + Duration::from_nanos(1) < to {
+                true => frame_time(frame + 1),
+                false => frame_time(frame),
+            })
+        })();
+        if let Some(to) = to {
+            self.seek(to);
+        }
+    }
+
     pub fn error(&self) -> Option<Text> {
         self.error
     }
@@ -1063,13 +1205,17 @@ impl Editor {
 
     /// Whether `tick` has work: a preview playing or a picture coming.
     pub fn needs_ticks(&self) -> bool {
-        self.playing.is_some() || self.still.is_some()
+        self.playing.is_some() || self.still.is_some() || self.whole.is_some()
     }
 
     /// Selects an item of the timeline, or nothing.
     pub fn select(&mut self, item: Option<ItemRef>) {
+        let had = self.selection;
         self.selection = item.filter(|&item| self.view.span(item).is_some());
         self.lane = None;
+        if self.selection != had {
+            self.show_whole();
+        }
     }
 
     /// Picks an audio lane to show its mix in the inspector, or none.
@@ -1162,6 +1308,7 @@ impl Editor {
     fn start_playing(&mut self) -> Result<(), EditorError> {
         self.error = None;
         self.still = None;
+        self.whole = None;
         let plan = self.preview_plan().ok_or(EditorError::PreviewNotReady)?;
         let frames =
             self.media
@@ -1196,6 +1343,7 @@ impl Editor {
         if self.playing.take().is_some() {
             // On a frame, so playing again starts on a whole one.
             self.playhead = frame_time(frame_at(self.playhead));
+            self.show_whole();
         }
     }
 
@@ -1246,8 +1394,64 @@ impl Editor {
         }
     }
 
+    /// Asks for the whole picture under the playhead, if a shot of it is in
+    /// hand: what its window is over. Nothing goes on without it.
+    fn show_whole(&mut self) {
+        self.whole = None;
+        if self.playing.is_some() || !self.can_play() {
+            return;
+        }
+        let Some((plan, at, size)) = self.whole_plan() else {
+            return;
+        };
+        match self.media.preview(&plan, at, size, (FPS, 1)) {
+            Ok(stream) => self.whole = Some(stream),
+            Err(error) => tracing::warn!(%error, "the whole picture of a shot was not read"),
+        }
+    }
+
+    /// The clip in hand alone and whole, in its own shape; where the
+    /// playhead is in it; and the size to show it in.
+    fn whole_plan(&self) -> Option<(RenderPlan, Duration, FrameSize)> {
+        let shot = self.shot_in_hand()?;
+        let item = self.view.timeline.as_ref()?.video().get(shot.clip)?;
+        let mut plan = timeline_plan(
+            &self.view,
+            &*self.files,
+            AspectRatio::Landscape,
+            PlanMedia::Proxies,
+        )?;
+        let mut clip = plan.video.swap_remove(shot.clip);
+        clip.transition = None;
+        plan.video = vec![clip];
+        plan.audio = Vec::new();
+        plan.captions = None;
+        let lines = PREVIEW_LANDSCAPE.1;
+        let across = f64::from(lines) * f64::from(shot.picture.width)
+            / f64::from(shot.picture.height.max(1));
+        let across = (across / 2.0).round().clamp(1.0, f64::from(lines) * 2.0) as u32 * 2;
+        Some((plan, self.playhead - item.at, FrameSize::new(across, lines)))
+    }
+
+    /// The whole picture under the playhead, once it is read: call it every
+    /// frame while `needs_ticks`.
+    pub fn tick_whole(&mut self) -> Option<VideoFrame> {
+        match self.whole.as_ref()?.poll_frame() {
+            FramePoll::Ready(frame) => {
+                self.whole = None;
+                Some(frame)
+            }
+            FramePoll::Waiting => None,
+            FramePoll::Ended => {
+                self.whole = None;
+                None
+            }
+        }
+    }
+
     /// Asks for the picture under the playhead.
     fn show_still(&mut self) {
+        self.show_whole();
         self.still = None;
         if !self.can_play() {
             return;
@@ -1362,8 +1566,9 @@ impl Editor {
     /// Takes a fresh view, keeping the playhead and selection where they
     /// still fit, and shows the picture again if the timeline changed.
     fn update(&mut self, view: EditorView) {
-        let mut changed =
-            view.timeline != self.view.timeline || view.proxies_ready != self.view.proxies_ready;
+        let mut changed = view.timeline != self.view.timeline
+            || view.proxies_ready != self.view.proxies_ready
+            || view.faces != self.view.faces;
         let was_unready = !self.can_play();
         self.view = view;
         // A previewed bridge used, discarded or off its cut since.
@@ -1384,6 +1589,7 @@ impl Editor {
         if !self.can_play() {
             self.playing = None;
             self.still = None;
+            self.whole = None;
         } else if changed || was_unready {
             self.restart();
         }
@@ -1436,14 +1642,15 @@ pub(crate) fn timeline_plan(
                 None => ClipSource::Black,
             };
             let into = timeline.transition_into(index);
+            // A clip plays on for the transition on each side of it.
+            let before = into.map_or(Duration::ZERO, |t| t.cut - t.start);
+            let after = (index + 1 < timeline.video().len())
+                .then(|| timeline.transition_into(index + 1))
+                .flatten()
+                .map_or(Duration::ZERO, |t| t.end - t.cut);
             // A still moves for its whole time on screen: from the start
             // of the transition into it to the end of the one out of it.
-            let shown_for = into.map_or(Duration::ZERO, |t| t.cut - t.start)
-                + item.duration
-                + (index + 1 < timeline.video().len())
-                    .then(|| timeline.transition_into(index + 1))
-                    .flatten()
-                    .map_or(Duration::ZERO, |t| t.end - t.cut);
+            let shown_for = before + item.duration + after;
             let motion = item
                 .played_motion()
                 .filter(|_| matches!(source, ClipSource::Still(_)))
@@ -1465,7 +1672,18 @@ pub(crate) fn timeline_plan(
                 source,
                 start: item.source_start(),
                 duration: item.duration,
-                framing: media_framing(item.framing_in(aspect)),
+                framing: match (item.framing_in(aspect), &view.faces) {
+                    (Framing::Follow, Some(faces)) if item.is_piece() => {
+                        let start = item.source_start();
+                        followed_framing(
+                            faces,
+                            timeline,
+                            start.saturating_sub(before),
+                            start + item.duration + after,
+                        )
+                    }
+                    (framing, _) => media_framing(framing),
+                },
                 transition: into.map(media_transition),
                 motion,
                 slowed,
@@ -2176,6 +2394,15 @@ impl Bardo {
             Some(timeline) if !project.is_highlight() => self.reuse_of(project.id, timeline)?,
             _ => None,
         };
+        let faces = match &piece {
+            Some(piece) => {
+                let kept = self.highlight_pieces.piece_faces(piece.id)?;
+                Some(Arc::new(kept.unwrap_or_else(|| {
+                    PieceFaces::unseen(piece.id, PictureSize::new(1920, 1080), piece.length)
+                })))
+            }
+            None => None,
+        };
         let highlight = match project.is_highlight() {
             true => self.highlight_videos.highlight_video(project.id)?,
             false => None,
@@ -2187,6 +2414,7 @@ impl Bardo {
         Ok(EditorView {
             reuse,
             highlight,
+            faces,
             bridges,
             suggestions,
             has_performed: !performed.places.is_empty(),
@@ -2235,6 +2463,7 @@ impl Bardo {
             lane: None,
             playing: None,
             still: None,
+            whole: None,
             error: None,
             history: History::default(),
             snapping: true,
@@ -2408,14 +2637,19 @@ impl Bardo {
             return Ok(());
         }
         let mut history = editor.history.clone();
+        let windows = timeline.windows().clone();
+        // Items may have moved: the selection goes, a picked lane stays. A
+        // shot's window moves none, and is looked at with its clip selected.
+        let after_undo = |timeline: &Timeline| {
+            (editor.lane.is_none() && *timeline.windows() == windows).then_some(None)
+        };
         let made = match change {
-            // Items may have moved: the selection goes, a picked lane stays.
             Change::Action(EditAction::Undo) => history
                 .undo(&mut timeline)
-                .map(|done| (done, editor.lane.is_none().then_some(None))),
+                .map(|done| (done, after_undo(&timeline))),
             Change::Action(EditAction::Redo) => history
                 .redo(&mut timeline)
-                .map(|done| (done, editor.lane.is_none().then_some(None))),
+                .map(|done| (done, after_undo(&timeline))),
             Change::Action(action) => {
                 let (edit, selection) = editor.edit_for(action)?;
                 history
@@ -2730,7 +2964,8 @@ pub(crate) mod testing {
         pub(crate) reference_videos: Mutex<HashMap<PathBuf, MediaInfo>>,
         /// The analysis copies made: of what, from when, how long, where.
         pub(crate) analysis_copies: Mutex<Vec<AnalysisCopy>>,
-        /// Where an analysis copy says the shot changes.
+        /// Where an analysis copy, or a highlight's piece (#710), says the
+        /// shot changes.
         pub(crate) shot_changes: Mutex<Vec<Duration>>,
         /// The stretches of source videos (#706) whose sound was written,
         /// and whose shots were looked for.
@@ -3598,6 +3833,13 @@ pub(crate) mod testing {
                 }
                 std::thread::sleep(Duration::from_millis(2));
             }
+            // A piece's are told by the test; a source's come every minute.
+            if source
+                .file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with("piece-"))
+            {
+                return Ok(self.shot_changes.lock().unwrap().clone());
+            }
             Ok((1..)
                 .map(|minute| Duration::from_secs(60 * minute))
                 .skip_while(|at| *at < start)
@@ -4036,14 +4278,14 @@ mod tests {
                 .plan
                 .video
                 .iter()
-                .map(|clip| clip.framing)
+                .map(|clip| clip.framing.clone())
                 .collect()
         };
         let center = ffmpeg::Framing::Crop { x: 0.5, y: 0.5 };
         assert_eq!(
             framings(&editor, &h)[..3],
             [
-                center,
+                center.clone(),
                 ffmpeg::Framing::Crop { x: 0.0, y: 0.5 },
                 ffmpeg::Framing::Fit
             ]
@@ -4057,7 +4299,10 @@ mod tests {
 
         app.edit(&mut editor, EditAction::Undo).unwrap();
         app.edit(&mut editor, EditAction::Undo).unwrap();
-        assert_eq!(framings(&editor, &h)[..3], [center, center, center]);
+        assert_eq!(
+            framings(&editor, &h)[..3],
+            [center.clone(), center.clone(), center]
+        );
         app.edit(&mut editor, EditAction::Redo).unwrap();
         assert_eq!(
             framings(&editor, &h)[1],
