@@ -40,11 +40,13 @@ The quick model answers the short questions of Ask Bardo when you picked the qui
 <a id="checks"></a>
 ## AI checks
 
-**AI checks** ([show me](bardo:show/settings/keys#ai-checks)) picks which model checks what was written. It covers three checks, and nothing else is checked by AI:
+**AI checks** ([show me](bardo:show/settings/keys#ai-checks)) picks which model checks what was written. It covers three checks:
 
 - the [dossier check](script.md#dossier-check) of a script;
 - the [claims check](script.md#claims) of an ad's script and of its [post texts](uploading.md#ad-review);
 - the [media review](dossier.md#media-review) of the pictures and footage found.
+
+A motion guide is still checked by the model that writes it. Nothing else is checked by AI.
 
 **Same as the writer**, the default, has the text model check its own work. Any other model of the list can check instead, and a model from another company may catch what the writer missed; it is never required. The menu shows what checking one script costs with each. A model whose provider's key is not saved is listed and can't be picked: it says which key to save.
 

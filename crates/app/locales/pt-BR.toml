@@ -3499,7 +3499,7 @@ over_mode = "As cenas animadas usam {model}, escolhido para este vídeo, no luga
 
 [checker]
 label = "Revisão por IA"
-hint = "Confere um roteiro com o dossiê, o roteiro e os textos de post de um anúncio com as afirmações dele, e a mídia encontrada. Nada mais é conferido por IA."
+hint = "Confere roteiros com o dossiê, anúncios com as afirmações deles e a mídia encontrada. Nada mais é conferido por IA, a não ser os guias de movimento, pelo modelo que os escreve."
 about = "O modelo que confere o que outro escreveu. Em O mesmo que escreve, o modelo de texto confere o próprio trabalho. Um modelo de outra empresa pode achar o que quem escreveu deixou passar. A revisão aponta e nunca reescreve. As Configurações têm o padrão, um canal pode escolher o seu, e um vídeo também."
 writer = "O mesmo que escreve"
 per_check = "cerca de {price} para conferir um roteiro"

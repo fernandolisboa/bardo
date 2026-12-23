@@ -2680,14 +2680,13 @@ impl SettingsScreen {
             }),
         );
         FormField::new(tr(bardo, Text::CheckerLabel), h_flex().child(picker))
-            .info(guide::info(
-                bardo,
-                "checker-info",
-                tr(bardo, Text::CheckerAbout),
-                guide::refs::AI_CHECKS,
-            ))
             .failed(Self::choice_message(self.checker_said, bardo).or(gone))
-            .hint(FieldHint::always(tr(bardo, Text::CheckerHint)))
+            .hint(FieldHint::while_focused(
+                tr(bardo, Text::CheckerHint),
+                tr(bardo, Text::GuideMoreInGuide),
+                guide::refs::AI_CHECKS,
+                true,
+            ))
             .anchor(TourAnchor::Control(Control::AiChecks))
     }
 
