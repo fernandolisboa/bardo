@@ -11,7 +11,8 @@ use std::sync::Arc;
 
 use crate::{
     CreditField, HighlightFrame, HighlightId, HighlightMaking, ProfileId, RepositoryError,
-    SourceCredit, SourceRange, SourceVideoId, Touches, VideoProject, VideoProjectId, VideoSettings,
+    SoundtrackId, SourceCredit, SourceRange, SourceVideoId, Touches, VideoProject, VideoProjectId,
+    VideoSettings, VoiceOrder,
 };
 
 /// Whom a highlight's video credits, as text; empty where nothing is said.
@@ -133,6 +134,14 @@ pub struct HighlightVideo {
     pub captions: bool,
     /// The text and rhythm of its first cut (#713).
     pub touches: Touches,
+    /// What its making does to the voice (#714); `None` leaves it as
+    /// filmed.
+    pub voice: Option<VoiceOrder>,
+    /// The soundtrack under it, while that is kept.
+    pub soundtrack: Option<SoundtrackId>,
+    /// Its own copy of the soundtrack, among the video's media; `None` until
+    /// it has it.
+    pub soundtrack_file: Option<String>,
 }
 
 /// Persistence port for the videos made from highlights.
@@ -164,6 +173,15 @@ pub trait HighlightVideoRepository: Send + Sync {
     /// Saves the credit and its places, and nothing else: a source's credit
     /// corrected meanwhile stays when the video follows it.
     fn save_highlight_credit(&self, video: &HighlightVideo) -> Result<(), RepositoryError>;
+
+    /// Saves which soundtrack plays under the video, and the video's copy
+    /// of it.
+    fn save_highlight_soundtrack(
+        &self,
+        project: VideoProjectId,
+        soundtrack: Option<SoundtrackId>,
+        file: Option<&str>,
+    ) -> Result<(), RepositoryError>;
 }
 
 impl<T: HighlightVideoRepository + ?Sized> HighlightVideoRepository for Arc<T> {
@@ -193,6 +211,15 @@ impl<T: HighlightVideoRepository + ?Sized> HighlightVideoRepository for Arc<T> {
 
     fn save_highlight_credit(&self, video: &HighlightVideo) -> Result<(), RepositoryError> {
         (**self).save_highlight_credit(video)
+    }
+
+    fn save_highlight_soundtrack(
+        &self,
+        project: VideoProjectId,
+        soundtrack: Option<SoundtrackId>,
+        file: Option<&str>,
+    ) -> Result<(), RepositoryError> {
+        (**self).save_highlight_soundtrack(project, soundtrack, file)
     }
 }
 

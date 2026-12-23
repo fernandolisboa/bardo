@@ -856,3 +856,100 @@ fn a_render_carries_its_mark_its_bar_its_card_and_its_tones() {
         "{heard:?}"
     );
 }
+
+/// Where each beep of `samples` starts, one channel at 48 kHz.
+fn beeps(samples: &[i16]) -> Vec<f64> {
+    let mut starts = Vec::new();
+    let mut quiet = usize::MAX;
+    for (index, sample) in samples.iter().enumerate() {
+        if sample.abs() > 3_000 {
+            if quiet > 4_800 {
+                starts.push(index as f64 / 48_000.0);
+            }
+            quiet = 0;
+        } else {
+            quiet = quiet.saturating_add(1);
+        }
+    }
+    starts
+}
+
+#[test]
+fn another_voice_laid_over_a_pieces_keeps_every_word_in_its_place() {
+    use bardo_media::voice::{delay, part, sample_at};
+
+    let ffmpeg = ffmpeg();
+    let dir = scratch("voice");
+    let (source, sent, answer, first, second) = (
+        dir.join("source.flac"),
+        dir.join("sent.wav"),
+        dir.join("answer.mp3"),
+        dir.join("piece-1.flac"),
+        dir.join("piece-1-voice-2.flac"),
+    );
+    // A quarter of a second of sound every second, in two channels.
+    let made = Command::new(ffmpeg.ffmpeg_path())
+        .args(["-v", "error", "-y", "-nostdin", "-f", "lavfi", "-i"])
+        .arg("aevalsrc='if(lt(mod(t+0.6,1),0.25),0.4*sin(2*PI*330*t),0)':s=44100:d=12")
+        .args(["-ac", "2"])
+        .arg(&source)
+        .output()
+        .unwrap();
+    assert!(made.status.success());
+    let sound = ffmpeg.read_voice(&source).unwrap();
+    assert_eq!((sound.channels, sound.len()), (2, 12 * 48_000));
+    ffmpeg.write_voice(&sound, &first).unwrap();
+    assert_eq!(ffmpeg.read_voice(&first).unwrap(), sound, "nothing is lost");
+
+    // Two stretches go to a provider, which answers in another voice.
+    let stretches = [secs(1.0)..secs(4.5), secs(7.0)..secs(9.5)];
+    let gap = secs(0.3);
+    let asked = part(
+        &stretches.clone().map(|range| sound.mono(&range)),
+        gap,
+        Duration::ZERO,
+    );
+    std::fs::write(&sent, asked.wav()).unwrap();
+    let voiced = Command::new(ffmpeg.ffmpeg_path())
+        .args(["-v", "error", "-y", "-nostdin", "-i"])
+        .arg(&sent)
+        .args(["-af", "aeval=0.6*val(0)*sin(2*PI*150*t)"])
+        // No header that says how much of its start is the encoder's own.
+        .args(["-ar", "44100", "-b:a", "128k", "-write_xing", "0"])
+        .arg(&answer)
+        .output()
+        .unwrap();
+    assert!(
+        voiced.status.success(),
+        "{}",
+        String::from_utf8_lossy(&voiced.stderr)
+    );
+    let answered = ffmpeg.read_voice(&answer).unwrap();
+    assert_eq!(answered.channels, 1);
+    let late = delay(&asked.samples, &answered.samples);
+    let mut voice = sound.clone();
+    let mut at = Duration::ZERO;
+    for range in &stretches {
+        voice.lay(range, &answered.samples, sample_at(at) + late, true);
+        at += range.end - range.start + gap;
+    }
+    ffmpeg.write_voice(&voice, &second).unwrap();
+    let kept = ffmpeg.read_voice(&second).unwrap();
+    assert_eq!(kept.len(), sound.len(), "as long as it was");
+    let whole = secs(0.0)..secs(12.0);
+    let (was, is) = (beeps(&sound.mono(&whole)), beeps(&kept.mono(&whole)));
+    assert_eq!(was.len(), is.len());
+    for (was, is) in was.iter().zip(&is) {
+        assert!((was - is).abs() < 0.012, "a word at {was} is said at {is}");
+    }
+    // What was not sent is as it was, to the sample.
+    for (from, to) in [(0.0, 1.0), (4.5, 7.0), (9.5, 12.0)] {
+        let place = |at: f64| (at * 48_000.0) as usize * 2;
+        assert_eq!(
+            kept.samples[place(from)..place(to)],
+            sound.samples[place(from)..place(to)]
+        );
+    }
+    assert_ne!(kept.samples, sound.samples);
+    let _ = std::fs::remove_dir_all(&dir);
+}

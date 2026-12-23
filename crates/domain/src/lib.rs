@@ -125,6 +125,7 @@ mod performed;
 mod performed_cut;
 mod persona;
 mod persona_look;
+mod piece_voice;
 mod plan;
 mod post_insights;
 mod posting;
@@ -158,6 +159,7 @@ mod schedule;
 mod script;
 mod sharing;
 mod shot_look;
+mod soundtrack;
 mod source_link;
 mod source_video;
 mod speech;
@@ -405,8 +407,8 @@ pub use highlight::{
 pub use highlight_making::{
     BatchOptions, BlockedNetwork, HighlightFrame, HighlightMaking, HighlightMakingRepository,
     HighlightOptions, KeyOf, MakingGoal, MakingHalt, MakingProgress, MakingStep, NextMove,
-    OPTION_SET_NAME_LIMIT, OptionSet, OptionSetId, StepStanding, StepStandings, left_out_from_json,
-    left_out_json, next_move, option_set_name,
+    OPTION_SET_NAME_LIMIT, OptionSet, OptionSetId, SoundOptions, StepStanding, StepStandings,
+    left_out_from_json, left_out_json, next_move, option_set_name,
 };
 pub use highlight_piece::{
     HighlightPiece, HighlightPieceId, HighlightPieceRepository, PIECE_SPARE, in_piece, piece_range,
@@ -546,6 +548,10 @@ pub use persona_look::{
     LookImage, LookImageError, LookSource, MAX_LOOK_DESCRIPTION, MAX_LOOK_PROMPT, PersonaLook,
     UnknownLookSource, look_description,
 };
+pub use piece_voice::{
+    NewVoice, PieceVoice, PieceVoiceId, VOICE_GAP, VOICE_MARGIN, VoiceChoice, VoiceOrder,
+    VoicePart, VoiceTreatment, joined, voice_parts, voice_spans, with_margin,
+};
 pub use plan::{
     Credits, PlanAccount, PlanConsentRequest, PlanGrant, PlanIdentity, PlanSession, PlanSignIn,
     SignInContext,
@@ -682,6 +688,10 @@ pub use sharing::{
 pub use shot_look::{
     BackdropDirection, BackdropId, DeviceKind, ProductLayout, ShotBackdrop, ShotBackdropDrawing,
     ShotColor, ShotLook, ShotPlacement,
+};
+pub use soundtrack::{
+    ComposedFrom, MAX_SOUNDTRACK_BYTES, SOUNDTRACK_NAME_LIMIT, Soundtrack, SoundtrackId,
+    SoundtrackKept, SoundtrackRepository, soundtrack_name,
 };
 pub use source_link::{CreditLookup, LinkNetwork, LookupError, SourceLink};
 pub use source_video::{
