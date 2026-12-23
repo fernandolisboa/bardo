@@ -2653,14 +2653,14 @@ impl SettingsScreen {
         let screen = cx.entity().downgrade();
         let bardo = self.bardo.read(cx);
         let chosen = bardo.settings_checker();
-        let gone = (!bardo.offers_checker(&chosen))
-            .then(|| chosen.model())
-            .flatten()
-            .map(|model| tr(bardo, Text::CheckerGone(model.provider())));
+        let options = bardo.checker_options();
+        let held = bardo
+            .checker_held(&chosen, &options)
+            .map(|held| tr(bardo, held.message()));
         let picker = crate::priced_picker::checker_picker(
             bardo,
             "checker",
-            bardo.checker_options(),
+            options,
             Some(chosen),
             None,
             &bardo.settings_text_model(),
@@ -2679,8 +2679,8 @@ impl SettingsScreen {
                 });
             }),
         );
-        FormField::new(tr(bardo, Text::CheckerLabel), h_flex().child(picker))
-            .failed(Self::choice_message(self.checker_said, bardo).or(gone))
+        FormField::new(tr(bardo, Text::CheckerLabel), picker)
+            .failed(Self::choice_message(self.checker_said, bardo).or(held))
             .hint(FieldHint::while_focused(
                 tr(bardo, Text::CheckerHint),
                 tr(bardo, Text::GuideMoreInGuide),

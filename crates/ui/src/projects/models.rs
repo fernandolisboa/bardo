@@ -6,8 +6,8 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{Checker, ClipModelRef, GuideRendererId, ModelName, VideoProjectId};
 use bardo_app::{
-    Bardo, ClipOption, ModelFrom, Text, VideoModelsError, VideoModelsView, Writing, model_name,
-    working_with,
+    Bardo, CheckerError, ClipOption, ModelFrom, Text, VideoModelsError, VideoModelsView, Writing,
+    model_name, working_with,
 };
 use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -39,6 +39,13 @@ impl ProjectsScreen {
         )
     }
 
+    /// The model that checks what is written for the video, by name.
+    pub(super) fn checker_name(&self) -> Option<String> {
+        let view = self.models.as_ref()?;
+        let model = view.checker.model().unwrap_or(&view.text);
+        Some(model_name(model.model()).to_owned())
+    }
+
     /// Changes one of the video's models and re-reads what it changes: its
     /// estimates and what its stages offer.
     fn set_model(
@@ -51,6 +58,8 @@ impl ProjectsScreen {
             return;
         };
         let said = set(self.bardo.read(cx), id).err();
+        // A check refused for who was to do it.
+        self.check_refused = None;
         self.load(window, cx);
         self.error = said.map(|error| error.message());
         cx.notify();
@@ -142,9 +151,22 @@ impl ProjectsScreen {
             .and_then(|option| picture_picker::picture_price(bardo, option));
         let text_gone =
             (!bardo.offers_text_model(&view.text)).then(|| warning(Text::VideoModelsTextGone));
-        let check_price = checker_price(bardo, &view.checkers, &view.checker, &view.text);
-        let checker_gone =
-            (!bardo.offers_checker(&view.checker)).then(|| warning(Text::CheckerVideoGone));
+        let checker_held =
+            bardo
+                .checker_held(&view.checker, &view.checkers)
+                .map(|held| match held {
+                    CheckerError::Gone(_) => Text::CheckerVideoGone,
+                    CheckerError::MissingKey(_) => held.message(),
+                });
+        // The writer's price names the model it is, which its label does not.
+        let check_price = checker_price(bardo, &view.checkers, &view.checker, &view.text)
+            .filter(|_| checker_held.is_none())
+            .map(|price| match view.checker {
+                Checker::SameAsWriter => {
+                    format!("{} · {price}", model_name(view.text.model()))
+                }
+                Checker::Model(_) => price,
+            });
         let picture_gone = (view.own.picture.is_some() && view.picture.is_none())
             .then(|| warning(Text::VideoModelsPictureGone));
         let clip_gone = (view.own.clip.is_some() && view.clip.is_none())
@@ -180,8 +202,23 @@ impl ProjectsScreen {
                         .child(
                             setting(Text::CheckerLabel, checker)
                                 .children(check_price.map(said))
-                                .children(checker_gone)
-                                .child(caption(bardo, Text::CheckerHint)),
+                                .children(checker_held.map(warning))
+                                .child(
+                                    h_flex()
+                                        .gap_1()
+                                        .items_start()
+                                        .child(
+                                            div()
+                                                .min_w_0()
+                                                .child(caption(bardo, Text::CheckerHint)),
+                                        )
+                                        .child(guide::info(
+                                            bardo,
+                                            "video-checker-info",
+                                            tr(bardo, Text::CheckerAbout),
+                                            guide::refs::AI_CHECKS,
+                                        )),
+                                ),
                         )
                         .child(
                             setting(Text::VideoModelsPicture, picture)

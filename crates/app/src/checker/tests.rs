@@ -326,6 +326,19 @@ fn a_checker_without_its_key_stops_the_start_by_name_and_sends_nothing() {
                 .unwrap_err(),
         );
         assert_eq!(s.asked(writer) + s.asked(checker), 0);
+        // The places it is picked at say so before anything is started.
+        let held = |checker: &Checker| s.app.checker_held(checker, &s.app.checker_options());
+        assert_eq!(
+            held(&Checker::Model(default_of(checker))),
+            Some(CheckerError::MissingKey(checker))
+        );
+        assert_eq!(held(&Checker::Model(default_of(writer))), None);
+        assert_eq!(held(&Checker::SameAsWriter), None);
+        let gone = TextModelRef::new(checker, "nobody-offers-this").unwrap();
+        assert_eq!(
+            held(&Checker::Model(gone)),
+            Some(CheckerError::Gone(checker))
+        );
         // One way out: the writer checks.
         s.app.set_checker(Checker::SameAsWriter).unwrap();
         assert_eq!(s.write(&video).state(), JobState::Done);

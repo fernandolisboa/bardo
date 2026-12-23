@@ -101,9 +101,9 @@ impl<M: Clone + PartialEq + 'static> PricedPicker<M> {
                 }
                 for (title, checked, held, model) in &items {
                     menu = match held {
-                        Some(reason) => {
-                            menu.item(kit::menu_item_held(title.clone(), reason.clone()))
-                        }
+                        Some(reason) => menu.item(
+                            kit::menu_item_held(title.clone(), reason.clone()).checked(*checked),
+                        ),
                         None => {
                             let on_pick = Rc::clone(&on_pick);
                             let model = model.clone();

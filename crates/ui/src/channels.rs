@@ -12,7 +12,9 @@ use bardo_app::bardo_domain::{
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::ProjectId;
-use bardo_app::{Bardo, ChannelError, Control, Destination, GuideRef, MoveBlock, Text, TourAnchor};
+use bardo_app::{
+    Bardo, ChannelError, CheckerError, Control, Destination, GuideRef, MoveBlock, Text, TourAnchor,
+};
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -1551,19 +1553,25 @@ impl ChannelsScreen {
 
     /// Who does the channel's AI checks (#787): the default in Settings,
     /// whoever writes the channel, or a model of its own.
-    fn checker_picker(&self, cx: &mut Context<Self>) -> AnyElement {
+    /// With it, why who checks as the form stands could not check now.
+    fn checker_picker(&self, cx: &mut Context<Self>) -> (AnyElement, Option<Text>) {
         let screen = cx.entity().downgrade();
         let bardo = self.bardo.read(cx);
+        let options = bardo.checker_options();
+        let followed = bardo.settings_checker();
+        let held = bardo
+            .checker_held(self.checker.as_ref().unwrap_or(&followed), &options)
+            .map(CheckerError::message);
         let writer = self
             .text_model
             .clone()
             .unwrap_or_else(|| bardo.settings_text_model());
-        crate::priced_picker::checker_picker(
+        let picker = crate::priced_picker::checker_picker(
             bardo,
             "channel-checker",
-            bardo.checker_options(),
+            options,
             self.checker.clone(),
-            Some((Text::ChannelPictureModelDefault, &bardo.settings_checker())),
+            Some((Text::ChannelPictureModelDefault, &followed)),
             &writer,
             Rc::new(move |checker, _, cx| {
                 let _ = screen.update(cx, |this, cx| {
@@ -1574,7 +1582,8 @@ impl ChannelsScreen {
                     cx.notify();
                 });
             }),
-        )
+        );
+        (picker, held)
     }
 
     /// Whether the form holds something the saved channel does not:
@@ -1589,7 +1598,7 @@ impl ChannelsScreen {
         let (clip_picker, take_picker) = self.model_pickers(cx);
         let picture_picker = self.picture_picker(cx);
         let text_picker = self.text_picker(cx);
-        let checker_picker = self.checker_picker(cx);
+        let (checker_picker, checker_held) = self.checker_picker(cx);
         let project = self.render_project(cx);
         let graphics = self
             .graphics
@@ -1771,6 +1780,7 @@ impl ChannelsScreen {
                                 Text::CheckerAbout,
                                 guide::refs::AI_CHECKS,
                             ))
+                            .failed(checker_held.map(|held| tr(bardo, held)))
                             .hint(FieldHint::always(tr(bardo, Text::CheckerHint)))
                             .wide(),
                     )

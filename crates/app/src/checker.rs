@@ -10,12 +10,13 @@
 //! other model checks in its place, not even the one that writes.
 
 use bardo_domain::{
-    ApiKey, JobFailure, JobFailureKind, ProfileId, ProjectId, Provider, SecretStore, TextProvider,
+    ApiKey, Checker, JobFailure, JobFailureKind, ProfileId, ProjectId, Provider, SecretStore,
+    TextProvider,
 };
 
 use crate::costs::{PlannedCall, Role};
 use crate::text_choice::{AiChoiceHandle, Writing, checking_now, offered, writing_now};
-use crate::{Bardo, KeyState, Text};
+use crate::{Bardo, CheckerOption, KeyState, Text};
 
 /// Why the model picked for the AI checks cannot do them now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -91,6 +92,24 @@ impl Bardo {
         } else {
             CheckHeld::WriterKey
         })
+    }
+
+    /// Why `checker` could not check now, for the places it is picked at:
+    /// its model is no longer offered, or `options` says its key is not
+    /// saved. The writer's own key is the text model's to speak of.
+    pub fn checker_held(
+        &self,
+        checker: &Checker,
+        options: &[CheckerOption],
+    ) -> Option<CheckerError> {
+        let model = checker.model()?;
+        if !self.offers_checker(checker) {
+            return Some(CheckerError::Gone(model.provider()));
+        }
+        options
+            .iter()
+            .any(|option| option.model == *model && !option.ready)
+            .then(|| CheckerError::MissingKey(model.provider()))
     }
 
     /// [`Self::checker_ready`] for work that writes and then checks: said
