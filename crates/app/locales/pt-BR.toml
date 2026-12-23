@@ -3513,7 +3513,7 @@ narration_hint = "O modelo com que suas vozes da ElevenLabs leem. O Eleven v4 é
 video_analysis_label = "Análise de vídeo"
 video_analysis_hint = "Quem analisa os arquivos de vídeo de onde um estilo é aprendido. Links do YouTube sempre vão para o Google."
 per_video_label = "Modelos de cada vídeo"
-per_video_hint = "Se as configurações de um vídeo podem escolher o modelo de texto, de imagem e de vídeo dele e o renderizador dos guias de movimento. Com os do canal sempre, o que os vídeos já escolheram fica guardado, sem uso."
+per_video_hint = "Se as configurações de um vídeo podem escolher o modelo de texto, de imagem e de vídeo dele e o renderizador dos guias de movimento. Em Sempre os do canal, o que os vídeos já escolheram fica guardado, sem uso."
 per_video_on = "Cada vídeo pode escolher"
 per_video_off = "Sempre os do canal"
 
