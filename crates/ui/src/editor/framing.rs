@@ -17,7 +17,7 @@ use bardo_app::{
 use gpui_kit::component::{IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Bounds, ClickEvent, ImageSource, MouseButton, MouseDownEvent, MouseMoveEvent,
+    AnyElement, Bounds, ClickEvent, Hsla, ImageSource, MouseButton, MouseDownEvent, MouseMoveEvent,
     MouseUpEvent, ObjectFit, Pixels, RenderImage, SharedString, canvas, div, img, px, relative,
 };
 
@@ -29,9 +29,12 @@ use crate::tour::Anchored as _;
 /// How far − and + move the window, in [`CROP_STEPS`].
 const CROP_STEP: i32 = 50;
 
-/// The narrowest preview that says what it shows: on a smaller one the words
-/// would hide the picture.
-const LABELED_FROM: Pixels = px(320.);
+/// The least room beside the window for the words that say what the preview
+/// shows: with less they would hide the window's edge and its captions.
+const LABELED_FROM: f32 = 230.;
+
+/// How far the pointer goes with a face before it drags the window it is in.
+const DRAG_FROM: f32 = 4.;
 
 /// How tall a face's number is.
 const NUMBER: f32 = 16.;
@@ -47,10 +50,22 @@ pub(super) struct CropDrag {
     index: usize,
     /// When the highlight's shot it is dragged in starts (#710).
     shot: Option<Duration>,
+    /// The face it was taken by, which gets the window if it is let go
+    /// where it was pressed.
+    face: Option<usize>,
+    /// Whether the pointer went far enough to be a drag.
+    moved: bool,
     from: (f32, f32),
     start: CropPosition,
     /// Where the window is now.
     position: CropPosition,
+}
+
+impl CropDrag {
+    /// Whether it moves the window, or may still be a click on a face.
+    fn is_under_way(&self) -> bool {
+        self.moved || self.face.is_none()
+    }
 }
 
 /// A clip's crop window as the preview shows it over its picture.
@@ -97,7 +112,7 @@ impl EditorScreen {
                 behind: self.whole.clone().map(ImageSource::Render),
                 source: shot.picture,
                 position: drag.map_or(shot.position, |drag| drag.position),
-                dragging: drag.is_some(),
+                dragging: drag.is_some_and(|drag| drag.is_under_way()),
                 shot: Some(shot),
             });
         }
@@ -113,7 +128,7 @@ impl EditorScreen {
             behind: Some(thumbnail.into()),
             source: SOURCE,
             position: drag.map_or(position, |drag| drag.position),
-            dragging: drag.is_some(),
+            dragging: drag.is_some_and(|drag| drag.is_under_way()),
             shot: None,
         })
     }
@@ -160,12 +175,14 @@ impl EditorScreen {
             }),
         };
         let bounds = self.framing_box.clone();
-        let wide = |bounds: Bounds<Pixels>| bounds.size.width >= LABELED_FROM;
-        let labeled = wide(bounds.get());
+        let free = left.max(1. - left - width);
+        let roomy =
+            move |bounds: Bounds<Pixels>| f32::from(bounds.size.width) * free >= LABELED_FROM;
+        let labeled = roomy(bounds.get());
         let measure = canvas(
             move |measured, window, _| {
                 bounds.set(measured);
-                if wide(measured) != labeled {
+                if roomy(measured) != labeled {
                     window.on_next_frame(|window, _| window.refresh());
                 }
             },
@@ -191,10 +208,9 @@ impl EditorScreen {
                     .left(relative(left))
                     .w(relative(width))
                     .overflow_hidden()
-                    .border_1()
-                    .border_color(color(TEXT))
                     .cursor_ew_resize()
                     .children(content)
+                    .child(outlined(div(), gpui_kit::white()).absolute().inset_0())
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |this, event: &MouseDownEvent, _, cx| {
@@ -202,6 +218,8 @@ impl EditorScreen {
                             this.crop_drag = Some(CropDrag {
                                 index,
                                 shot,
+                                face: None,
+                                moved: false,
                                 from: (event.position.x.into(), event.position.y.into()),
                                 start,
                                 position: start,
@@ -215,9 +233,9 @@ impl EditorScreen {
                     .shot
                     .as_ref()
                     .filter(|_| !framed.dragging)
-                    .map(|shot| self.render_faces(shot, bardo, cx)),
+                    .map(|shot| self.render_faces(shot, start, bardo, cx)),
             )
-            // On the side the window leaves free; over it where it is wide.
+            // On the side the window leaves free.
             .when(labeled, |frame| {
                 frame.child(
                     label(tr(bardo, says), TEXT_2)
@@ -249,8 +267,13 @@ impl EditorScreen {
                     return;
                 }
                 let (x, y): (f32, f32) = (event.position.x.into(), event.position.y.into());
-                let dx = f64::from((x - drag.from.0) / width) * f64::from(source.width);
-                let dy = f64::from((y - drag.from.1) / height) * f64::from(source.height);
+                let (x, y) = (x - drag.from.0, y - drag.from.1);
+                drag.moved |= x.hypot(y) >= DRAG_FROM;
+                if !drag.is_under_way() {
+                    return;
+                }
+                let dx = f64::from(x / width) * f64::from(source.width);
+                let dy = f64::from(y / height) * f64::from(source.height);
                 drag.position = drag.start.dragged(source, AspectRatio::Vertical, dx, dy);
                 cx.notify();
             }))
@@ -266,32 +289,45 @@ impl EditorScreen {
 
     /// The faces of the shot in hand over the whole picture, numbered as the
     /// inspector names them; the one the window holds stands out, and a
-    /// click gives the window to another.
-    fn render_faces(&self, shot: &ShotInHand, bardo: &Bardo, cx: &Context<Self>) -> AnyElement {
+    /// click gives the window, now at `position`, to another. One in the
+    /// window is also what a hand takes to drag it by.
+    fn render_faces(
+        &self,
+        shot: &ShotInHand,
+        position: CropPosition,
+        bardo: &Bardo,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let window = crop_window(shot.picture, AspectRatio::Vertical, position);
+        let across = |pixels: u32| pixels as f32 / shot.picture.width.max(1) as f32;
+        let (left, right) = (across(window.x), across(window.x + window.width));
+        let (index, starts) = (shot.clip, shot.starts);
         let tall: f32 = self.framing_box.get().size.height.into();
         let faces = shot.faces.iter().enumerate().map(|(n, face)| {
-            // Over the face, unless the picture ends there.
-            let room = (face.y - face.height / 2.) * tall >= NUMBER;
+            // Over the face, as far as the picture goes.
+            let room = ((face.y - face.height / 2.) * tall).clamp(0., NUMBER);
+            let in_window = face.x + face.width / 2. > left && face.x - face.width / 2. < right;
             let held = shot.held == Some(n);
-            let ink = if held { ACCENT } else { TEXT };
+            let ink = if held {
+                color(ACCENT)
+            } else {
+                gpui_kit::white()
+            };
             let pick = EditAction::SetShotWindow {
                 shot: shot.starts,
                 window: Some(ShotWindow::Face(n)),
             };
-            div()
+            outlined(div(), ink)
                 .id(("shot-face", n))
                 .absolute()
                 .left(relative(face.x - face.width / 2.))
                 .top(relative(face.y - face.height / 2.))
                 .w(relative(face.width))
                 .h(relative(face.height))
-                .rounded(px(4.))
-                .border_1()
-                .border_color(color(ink))
                 .child(
                     label((n + 1).to_string(), TEXT)
                         .absolute()
-                        .top(px(if room { -NUMBER } else { 0. }))
+                        .top(px(-room))
                         .left_0()
                         .h(px(NUMBER))
                         .px_1()
@@ -305,10 +341,30 @@ impl EditorScreen {
                         .cursor_pointer()
                         .hover(|style| style.border_color(color(ACCENT)))
                         .aria_label(person(bardo, n))
-                        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.edit(pick, cx);
-                        }))
+                        .on_mouse_down(
+                            MouseButton::Left,
+                            cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                                cx.stop_propagation();
+                                if in_window {
+                                    this.crop_drag = Some(CropDrag {
+                                        index,
+                                        shot: Some(starts),
+                                        face: Some(n),
+                                        moved: false,
+                                        from: (event.position.x.into(), event.position.y.into()),
+                                        start: position,
+                                        position,
+                                    });
+                                }
+                            }),
+                        )
+                        // One in the window gets it as the button comes up
+                        // (`drop_crop`).
+                        .when(!in_window, |outline| {
+                            outline.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.edit(pick, cx);
+                            }))
+                        })
                 })
         });
         div()
@@ -324,7 +380,10 @@ impl EditorScreen {
             return;
         };
         cx.notify();
-        if drag.position != drag.start {
+        if let (Some(face), Some(shot), false) = (drag.face, drag.shot, drag.moved) {
+            let window = Some(ShotWindow::Face(face));
+            self.edit(EditAction::SetShotWindow { shot, window }, cx);
+        } else if drag.position != drag.start {
             let action = match drag.shot {
                 Some(shot) => EditAction::SetShotWindow {
                     shot,
@@ -562,6 +621,18 @@ fn person(bardo: &Bardo, n: usize) -> SharedString {
     bardo
         .text_with(Text::EditorFramingPerson, &[("n", &(n + 1).to_string())])
         .into()
+}
+
+/// `shape` with a line that shows over any picture in any theme: a dark one
+/// runs inside it, for where the picture is as bright.
+fn outlined(shape: gpui_kit::Div, line: Hsla) -> gpui_kit::Div {
+    shape.border_1().border_color(line).child(
+        div()
+            .absolute()
+            .inset_0()
+            .border_1()
+            .border_color(gpui_kit::black().opacity(0.6)),
+    )
 }
 
 /// One of a row of choices.

@@ -546,7 +546,7 @@ evidence = ["video", "file"]
 
 [[check]]
 id = "Q710.02"
-text = "With the clip selected, the preview shows the whole picture with a numbered outline per face. A click on the other face, a drag of the window, − and +, *Centered* and *Automatic* each change the shot under the playhead alone, and each is undone and there after a restart."
+text = "With the clip selected, the preview shows the whole picture with a numbered outline per face. A click on the other face, a drag of the window (by a face in it too), − and +, *Centered* and *Automatic* each change the shot under the playhead alone, and each is undone and there after a restart."
 place = "Editor"
 route = "journey"
 ticket = 536
