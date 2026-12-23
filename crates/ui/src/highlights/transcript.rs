@@ -117,6 +117,7 @@ impl SourceTab {
             | Control::SourceActions => Some(Self::Details),
             Control::SourceFind
             | Control::SourceBatch
+            | Control::BatchTouches
             | Control::SourceResults
             | Control::SourcePosting
             | Control::SourceHighlights => Some(Self::Highlights),

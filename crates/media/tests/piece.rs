@@ -691,7 +691,14 @@ fn a_cut_of_many_close_clips_lines_up() {
     let ffmpeg = ffmpeg();
     let dir = scratch("many");
     let source = dir.join("talk.mp4");
-    sample(&ffmpeg, &source, "", &H264, 0.0, &["-g", "150", "-c:a", "aac"]);
+    sample(
+        &ffmpeg,
+        &source,
+        "",
+        &H264,
+        0.0,
+        &["-g", "150", "-c:a", "aac"],
+    );
     let cut = cut(&ffmpeg, &dir, &source, 5.0, 60.0);
     let begin = cut.piece.start.as_secs_f64();
     let mut whole = plan(&cut.picture, &cut.sound, Duration::ZERO, 1.0);
@@ -722,8 +729,14 @@ fn a_cut_of_many_close_clips_lines_up() {
     let (seen, heard) = seen_and_heard(&ffmpeg, &whole);
     // A clip that starts on a flash turns white where it starts.
     for at in &expected {
-        assert!(seen.iter().any(|seen| (seen - at).abs() <= FRAME), "{seen:?} {at}");
-        assert!(heard.iter().any(|heard| (heard - at).abs() <= FRAME), "{heard:?} {at}");
+        assert!(
+            seen.iter().any(|seen| (seen - at).abs() <= FRAME),
+            "{seen:?} {at}"
+        );
+        assert!(
+            heard.iter().any(|heard| (heard - at).abs() <= FRAME),
+            "{heard:?} {at}"
+        );
     }
     let frames = ffmpeg
         .preview(&whole, Duration::ZERO, FrameSize::new(64, 36), (30, 1))
@@ -741,7 +754,15 @@ fn a_render_carries_its_mark_its_bar_its_card_and_its_tones() {
     let cut = cut(&ffmpeg, &dir, &source, 34.0, 12.0);
     let mark = dir.join("a mark, 100%.png");
     let made = Command::new(ffmpeg.ffmpeg_path())
-        .args(["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=200x100"])
+        .args([
+            "-v",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=red:s=200x100",
+        ])
         .args(["-frames:v", "1"])
         .arg(&mark)
         .status()
@@ -823,5 +844,8 @@ fn a_render_carries_its_mark_its_bar_its_card_and_its_tones() {
             .fold(0.0_f32, |most, sample| most.max(sample.abs()))
     };
     let heard = [loud(0.1, 0.9), loud(1.1, 1.4), loud(1.6, 5.9)];
-    assert!(heard[0] < 0.01 && heard[1] > 0.05 && heard[2] < 0.01, "{heard:?}");
+    assert!(
+        heard[0] < 0.01 && heard[1] > 0.05 && heard[2] < 0.01,
+        "{heard:?}"
+    );
 }

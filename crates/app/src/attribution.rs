@@ -23,7 +23,7 @@ use bardo_domain::{
     AspectRatio, BankCode, BankError, BankKeys, CardPage, ContentLanguage, Credit, FoundKind,
     HighlightVideo, KeyNeed, LicenceRecord, MediaAsset, MediaAssetId, MediaBank, MediaKind,
     MediaRights, ON_SCREEN_START, OnScreenCredit, PageChange, PostCredits, ProfileId,
-    RenderAttribution, RepositoryError, VideoProject, VideoProjectId, block_fingerprint,
+    RenderAttribution, RepositoryError, Touches, VideoProject, VideoProjectId, block_fingerprint,
     card_length, card_pages, first_appearances, page_change, source_on_screen,
 };
 use bardo_media::ffmpeg::{ClipSource, CreditPlace, CreditText, Framing, RenderPlan, VideoClip};
@@ -158,7 +158,7 @@ impl AttributionSource {
         plan.credits.extend(
             self.highlight
                 .as_ref()
-                .and_then(|video| source_over(video, self.language, plan.duration())),
+                .and_then(|video| source_over(video, self.language, &plan)),
         );
         if self.rights.on_screen.is_empty() {
             return plan;
@@ -207,13 +207,29 @@ impl AttributionSource {
     }
 }
 
-/// A highlight's source over a cut of `length`, for as long as the user
-/// chose: renders and the editor's preview draw it the same.
+/// `video` with its source's title and author as `touches` let them be
+/// read: masked words are masked in its credit too. The address stays, or
+/// it would lead nowhere.
+pub(crate) fn masked_source(mut video: HighlightVideo, touches: &Touches) -> HighlightVideo {
+    if touches.masked.is_some() {
+        video.credit.title = touches.masked_text(&video.credit.title);
+        video.credit.author = touches.masked_text(&video.credit.author);
+    }
+    video
+}
+
+/// A highlight's source over `plan`, for as long as the user chose, and
+/// never over its end card, which names it: renders and the editor's
+/// preview draw it the same.
 pub(crate) fn source_over(
     video: &HighlightVideo,
     language: ContentLanguage,
-    length: Duration,
+    plan: &RenderPlan,
 ) -> Option<CreditText> {
+    let length = match &plan.extras.end_card {
+        Some(card) => card.at,
+        None => plan.duration(),
+    };
     let duration = match video.places.on_screen {
         OnScreenCredit::Off => return None,
         OnScreenCredit::Start => ON_SCREEN_START.min(length),
@@ -493,7 +509,10 @@ impl Bardo {
             dramatized,
             language,
             highlight: if project.is_highlight() {
-                self.highlight_videos.highlight_video(project.id)?
+                let touches = self.highlight_touches(project.id)?;
+                self.highlight_videos
+                    .highlight_video(project.id)?
+                    .map(|video| masked_source(video, &touches))
             } else {
                 None
             },

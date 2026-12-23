@@ -159,12 +159,38 @@ Depois que você mantém alguns, **Criar N cortes…**, no topo da aba **Cortes*
 - **Formato**: 9:16 ou 16:9.
 - **Quadro vertical**, no formato vertical: seguir quem fala, mostrar a imagem inteira sobre um desfoque dela, ou ficar no centro.
 - **Sobre a imagem**, **Crédito** e **Mostrar legendas**: onde o crédito aparece, e se há legendas. **Criar vídeo** em um corte só usa as escolhas de sempre: vertical, seguindo quem fala, com legendas.
+- **Texto** e **Ritmo**: o que vai sobre a imagem e o que fica fora do corte, tudo desligado no começo. Veja [Texto e ritmo](#touches).
 
 O Bardo lembra as últimas opções de cada canal. Para guardar várias, clique em **Salvar estas opções…** e dê um nome; depois escolha em **Opções salvas**. Os nomes e as últimas opções de cada canal também vão no [arquivo de configurações](backup.md).
 
 Antes de você confirmar, o formulário mostra quanto todos custam juntos, quanto ocupam no disco e quanto há livre. Quando falta ler uma parte do som, **Ler antes o que falta** manda ouvir para fazer as legendas; sem isso, esses trechos ficam sem elas. Se passar de um orçamento, ou se um dos vídeos passar do próprio teto, o Bardo pergunta. Uma chave que falta é dita aqui, antes de começar.
 
 Cada corte segue sozinho. Feche o Bardo no meio e o resto continua quando você abrir de novo, sem pagar duas vezes.
+
+<a id="touches"></a>
+## Texto e ritmo
+
+Todo corte pode levar texto sobre a imagem e perder o que o deixa lento. Escolha para todos ao [criar de uma vez](#batch), ou em um vídeo só, na aba **Texto e ritmo** do [editor](editor.md). Ali cada opção é uma chave: ligue ou desligue quando quiser, e **Desfazer** volta atrás. O resto da sua montagem fica como está. Nada disso custa dinheiro nem sai do seu computador.
+
+**Texto**
+
+- **Frase de abertura na tela**: a frase de abertura do corte perto do topo, nos **Primeiros 3 segundos** ou **O tempo todo**. No editor você muda o que ela diz.
+- **Barra de progresso**: uma linha fina embaixo que se enche enquanto o vídeo toca, na cor de destaque do canal.
+- **Marca do canal no canto**: uma imagem pequena sua. Escolha uma vez para o canal, em PNG ou JPG; um PNG de fundo transparente fica melhor. Trocar depois não mexe nos vídeos já criados.
+- **Cartão final**: 3 segundos depois da última palavra com o nome do canal e onde está o vídeo completo, tirado do [crédito](#credit) do vídeo de origem. A música continua por baixo.
+- **Cobrir palavras**: um bipe cobre no som cada palavra da sua lista, e asteriscos a cobrem nas legendas, na frase de abertura, no crédito e nos posts. Os posts que você escreveu ficam guardados como estão, então desligar traz as palavras de volta. Um endereço da web nunca muda. Um asterisco no fim cobre tudo o que começa com a palavra: `idiot*` cobre *idiota* e *idiotas*. A lista começa vazia.
+
+**Ritmo**
+
+- **Encurtar pausas longas**: um silêncio de mais de 0,7 segundo vira 0,25. Risos e aplausos ficam.
+- **Tirar vícios de fala**: *hum*, *né*, *hã* e parecidos saem, com a imagem deles. Uma palavra que também tem sentido, como *tipo*, só sai quando é dita solta, entre vírgulas ou silêncios. Para trazer uma de volta, arraste a ponta do clipe ao lado sobre o vão.
+- **Abrir com a frase mais forte**: a frase que sustenta o corte toca primeiro, e depois o corte desde o começo. Não é oferecida quando o Bardo não conhece essa frase, como em um corte marcado à mão, ou quando ela é dita nos 3 primeiros segundos.
+
+Pausas, vícios de fala e palavras cobertas são encontrados a partir do que foi dito, então um vídeo criado sem legendas não tem nenhum deles.
+
+A lista de palavras a cobrir é uma para tudo, e há uma lista de vícios de fala para cada idioma em que o Bardo faz vídeos. Separe as palavras por vírgulas. Uma lista que você muda vale para todo corte criado dali em diante, e para o que você está editando; os outros ficam com as palavras com que foram criados. **Voltar à lista original** desfaz as suas mudanças nos vícios de fala. As listas vão no [arquivo de configurações](backup.md).
+
+**No TikTok**, a marca e o cartão final ficam de fora: o TikTok não deixa um app postar arquivos com nome, logo ou convite colocados por cima. O arquivo dele é feito sem os dois, e os das outras redes levam ambos. Um vídeo sem canal não tem nenhum dos dois, já que eles são do canal.
 
 <a id="results"></a>
 ## Os vídeos criados

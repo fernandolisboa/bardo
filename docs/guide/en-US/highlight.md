@@ -24,7 +24,7 @@ Once cut, the video needs neither the source nor its file. Remove the source, mo
 
 If the source is removed before the cut ends, there is nothing left to cut from: delete the video, or add the source again and make a new one.
 
-**Open in the editor** is the next step, and **Go to render** takes the cut as it is. The [editor](editor.md) opens on a vertical cut that already has the voice in it, with captions in the channel's style when what is said was read. There you trim, frame, title and add music as in any video.
+**Open in the editor** is the next step, and **Go to render** takes the cut as it is. The [editor](editor.md) opens on a vertical cut that already has the voice in it, with captions in the channel's style when what is said was read. There you trim, frame, title and add music as in any video. Its **Text and rhythm** tab adds an opening line, a progress bar, the channel's mark or an end card, covers words, and takes out long pauses and fillers ([what each one does](highlights.md#touches)). The card says which of them are on.
 
 <a id="who-speaks"></a>
 ## Who speaks

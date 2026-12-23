@@ -64,7 +64,7 @@ built = true
 id = "Q713"
 title = "Text and rhythm"
 issues = [713]
-built = false
+built = true
 
 [[line]]
 id = "Q714"
@@ -744,7 +744,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q713.01"
-text = "Opening line, progress bar, channel mark and end card go on and off on a made highlight, in preview and in the file, and the rest of the cut stays."
+text = "In the editor's *Text and rhythm*, the opening line (first 3 seconds, all along), progress bar, channel mark and end card go on and off on a made highlight, in the preview and in the file, and the rest of the cut stays. Undo takes each back at once."
 place = "Highlight"
 route = "journey"
 ticket = 536
@@ -752,7 +752,7 @@ evidence = ["screen", "file"]
 
 [[check]]
 id = "Q713.02"
-text = "Long pauses shortened and filler words removed, in English and in Portuguese: the words left are whole, picture and sound together, no click; the list is edited and one *tipo* that means something is put back."
+text = "Long pauses shortened and filler words left out, in English and in Portuguese: the words left are whole, picture and sound together, no click. The list is edited in the editor. One *tipo* that means something stays, and one left out comes back when the clip beside it is dragged over the gap."
 place = "Highlight"
 route = "journey"
 ticket = 536
@@ -760,7 +760,7 @@ evidence = ["file", "state"]
 
 [[check]]
 id = "Q713.03"
-text = "Opening on the strongest line plays it first and then the start; switched off, the cut is as before."
+text = "Opening on the strongest line plays it first and then the start; switched off, the cut is as before. A highlight marked by hand says it has no such line."
 place = "Highlight"
 route = "journey"
 ticket = 536
@@ -768,11 +768,35 @@ evidence = ["video", "state"]
 
 [[check]]
 id = "Q713.04"
-text = "A word of the user's list is bleeped in the sound, masked in the captions and in every post, also in its plural and with a capital."
+text = "A word of the user's list is covered by a tone in the sound and by asterisks in the captions, the opening line and every post, also with a capital, and in its plural when the entry ends in an asterisk. An address in the post stays whole. Switched off, the posts read as they were written."
 place = "Highlight"
 route = "journey"
 ticket = 536
 evidence = ["file", "screen"]
+
+[[check]]
+id = "Q713.05"
+text = "With the mark and the end card on, a channel with TikTok and another network renders two files: TikTok's has neither and is 3 seconds shorter, the other has both, and the review says why."
+place = "Render"
+route = "journey"
+ticket = 536
+evidence = ["file", "screen"]
+
+[[check]]
+id = "Q713.06"
+text = "A batch made with every option of *Text* and *Rhythm* on gives videos that have them, and the channel remembers the choice. A changed filler list serves the new videos and leaves those made before as they were; *Put the original list back* brings the first one."
+place = "Highlights"
+route = "journey"
+ticket = 536
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q713.07"
+text = "The lists of words changed on one copy of Bardo arrive on another with the settings file."
+place = "Settings"
+route = "journey"
+ticket = 536
+evidence = ["state"]
 
 # --- 714 --------------------------------------------------------------
 

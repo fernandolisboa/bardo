@@ -52,22 +52,24 @@ use std::time::{Duration, Instant, SystemTime};
 use bardo_domain::{
     AspectRatio, AudioLane, CaptionHighlight, CaptionSpan, CaptionStyle, ContentLanguage,
     CropPosition, CutBasis, DuckEnvelope, Ducking, Edge, Edit, EditError, FPS, Finish, Framing,
-    Generation, HighlightPiece, HighlightVideo, History, ItemRef, Job, JobKind, JobState, LaneMix,
-    MediaAsset, MediaAssetId, MediaKind, Motion, MotionDefault, MotionKind, MotionPattern,
+    Generation, Graphics, HighlightPiece, HighlightVideo, History, ItemRef, Job, JobKind, JobState,
+    LaneMix, MediaAsset, MediaAssetId, MediaKind, Motion, MotionDefault, MotionKind, MotionPattern,
     MotionStrength, MotionView, Narration, NarrationRepository, PerformedClip, PerformedPlace,
     PerformedSync, Picture, PictureSize, PieceFaces, PlayedTransition, ProjectFiles, Region,
     RepositoryError, Scene, ScenePlanRepository, Shift, ShotWindow, ThemeRepository, Timeline,
     TimelineRepository, Track, Transition, VideoFormat, VideoItem, VideoProject, VideoProjectId,
     VideoSource, frame_at, frame_time, min_length, nearest_frame, position_on, snap,
+    source_on_end_card,
 };
 use bardo_media::ffmpeg::{
-    self, AudioClip, AudioTrack, CaptionLine, CaptionTrack, ClipSource, Dip, Duck, FramePoll,
-    FrameSize, FrameStream, MediaError, RenderPlan, VideoClip, VideoFrame,
+    self, AudioClip, AudioTrack, CaptionLine, CaptionTrack, ClipSource, CreditPlace, CreditText,
+    Dip, Duck, Extras, FramePoll, FrameSize, FrameStream, MediaError, RenderPlan, VideoClip,
+    VideoFrame,
 };
 use bardo_media::{AudioOutput, MediaEngine, StreamPlayback};
 use serde::Deserialize;
 
-use crate::attribution::source_over;
+use crate::attribution::{masked_source, source_over};
 use crate::cut_suggestions::SuggestionsView;
 use crate::proxies::{Peaks, ProxiesCheckpoint, ProxiesPayload, ProxyKind, ProxyOrder, proxy_name};
 use crate::scenes::to_json;
@@ -370,6 +372,9 @@ pub struct EditorView {
     /// The highlight the video is, whose source the preview credits over
     /// the picture as the render does (#709), and in which language.
     pub highlight: Option<(HighlightVideo, ContentLanguage)>,
+    /// The channel's colours, which a highlight's progress bar and end card
+    /// take (#713).
+    pub graphics: Graphics,
     /// A highlight's shots and the faces in them, which its vertical frame
     /// follows (#710). One shot of nobody while nobody looked.
     pub faces: Option<Arc<PieceFaces>>,
@@ -1239,8 +1244,12 @@ impl Editor {
             None => timeline_plan(&self.view, &*self.files, aspect, PlanMedia::Proxies),
         }?;
         if let Some((video, language)) = &self.view.highlight {
-            plan.credits
-                .extend(source_over(video, *language, plan.duration()));
+            let touches = self.view.timeline.as_ref().map(Timeline::touches);
+            let video = match touches {
+                Some(touches) => &masked_source(video.clone(), touches),
+                None => video,
+            };
+            plan.credits.extend(source_over(video, *language, &plan));
         }
         Some(plan)
     }
@@ -1750,17 +1759,20 @@ pub(crate) fn timeline_plan(
         lines: view
             .captions
             .iter()
-            .map(|span| CaptionLine {
-                text: captions.lines()[span.index].text.clone(),
-                at: span.at,
-                duration: span.duration,
-                // Times only for a highlight, so a plan without one is
-                // written down as before.
-                words: if captions.highlight().is_on() {
-                    timeline.caption_word_starts(span)
-                } else {
-                    Vec::new()
-                },
+            .filter_map(|span| {
+                let shown = timeline.shown_caption(span)?;
+                Some(CaptionLine {
+                    text: shown.text,
+                    at: span.at,
+                    duration: span.duration,
+                    // Times only for a highlight, so a plan without one is
+                    // written down as before.
+                    words: if captions.highlight().is_on() {
+                        shown.starts
+                    } else {
+                        Vec::new()
+                    },
+                })
             })
             .collect(),
     });
@@ -1769,9 +1781,71 @@ pub(crate) fn timeline_plan(
         audio,
         captions,
         skipped: Duration::ZERO,
-        credits: Vec::new(),
-        extras: Default::default(),
+        credits: opening_line(timeline).into_iter().collect(),
+        extras: extras(view, timeline, files),
     })
+}
+
+/// A highlight's opening line over its cut, while it shows.
+fn opening_line(timeline: &Timeline) -> Option<CreditText> {
+    let (at, duration) = timeline.opening_line_span()?;
+    let touches = timeline.touches();
+    Some(CreditText {
+        lines: vec![touches.masked_text(touches.line.trim())],
+        at,
+        duration,
+        place: CreditPlace::Opening,
+    })
+}
+
+/// What else a highlight's cut draws and plays (#713): the channel's mark
+/// and the progress bar until the last clip ends, the end card after it, and
+/// a tone where a word is covered, as loud as the voice is.
+fn extras(view: &EditorView, timeline: &Timeline, files: &dyn ProjectFiles) -> Extras {
+    let Some((video, language)) = &view.highlight else {
+        return Extras::default();
+    };
+    let project = view.project.id;
+    let touches = timeline.touches();
+    let until = timeline.video_end();
+    let colours = &view.graphics.colours;
+    let mix = timeline.mix();
+    let voice = AudioLane::Narration;
+    Extras {
+        mark: touches
+            .mark
+            .as_ref()
+            .filter(|mark| files.exists(project, mark))
+            .map(|mark| ffmpeg::Mark {
+                source: files.path(project, mark),
+                until,
+            }),
+        bar: touches.progress_bar.then(|| ffmpeg::ProgressBar {
+            colour: colours.accent.packed(),
+            until,
+            elapsed: Duration::ZERO,
+        }),
+        end_card: timeline
+            .end_card_span()
+            .map(|(at, duration)| ffmpeg::EndCard {
+                at,
+                duration,
+                name: touches.masked_text(&view.channel_name),
+                lines: source_on_end_card(&masked_source(video.clone(), touches).credit, *language),
+                ground: colours.ground.packed(),
+                ink: colours.ink.packed(),
+            }),
+        tones: timeline
+            .covers()
+            .into_iter()
+            .filter(|_| mix.is_audible(voice))
+            .map(|(at, duration)| ffmpeg::Tone {
+                at,
+                duration,
+                gain_db: mix.lane(voice).gain.db(),
+            })
+            .collect(),
+    }
 }
 
 /// A transition as the media engine plays it.
@@ -1955,6 +2029,7 @@ fn highlight_cut(
         cut = cut
             .with_piece_framing(video.frame.framing())
             .with_captions_shown(video.captions);
+        cut = cut.with_touches(video.touches.clone());
     }
     (new.start(cut, music), false)
 }
@@ -2424,6 +2499,10 @@ impl Bardo {
         });
         Ok(EditorView {
             reuse,
+            graphics: match highlight {
+                Some(_) => self.video_graphics(&project)?,
+                None => Graphics::default(),
+            },
             highlight,
             faces,
             bridges,
@@ -3459,6 +3538,19 @@ pub(crate) mod testing {
             jpeg.extend((width as u16).to_be_bytes());
             std::fs::write(destination, jpeg)?;
             Ok(())
+        }
+
+        fn small_png(
+            &self,
+            source: &Path,
+            _side: u32,
+            destination: &Path,
+        ) -> Result<(), MediaError> {
+            self.check(source)?;
+            let picture = std::fs::read(source)?;
+            bardo_domain::image_dimensions(&picture)
+                .ok_or_else(|| MediaError::Io(std::io::Error::other("not a picture")))?;
+            Ok(std::fs::write(destination, picture)?)
         }
 
         fn frame_picture(

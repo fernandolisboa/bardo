@@ -226,7 +226,7 @@ pub use attribution::{
     Credit, Notice, PageChange, Placement, PostCredits, RenderAttribution, block_fingerprint,
     block_fits, card_always, card_length, card_pages, card_pointer, clean_post_text,
     first_appearances, footer_for, footer_with, needs_card, page_change, placement, short_address,
-    source_on_screen,
+    source_on_end_card, source_on_screen,
 };
 pub use backup::{
     AUTOMATIC_BACKUP_EVERY, AUTOMATIC_BACKUPS_KEPT, BackupError, BackupInfo, BackupOptions,
@@ -750,7 +750,8 @@ pub use timeline::{
     nearest_frame, snap, timecode,
 };
 pub use touches::{
-    ChannelMarkRepository, CutTracks, END_CARD_TIME, OPENING_LINE_START, OpeningLine, ShownCaption, TouchChoice, Touches,
+    ChannelMarkRepository, CutTracks, END_CARD_TIME, OPENING_LINE_START, OpeningLine, ShownCaption,
+    TouchChoice, Touches,
 };
 pub use tour::{TourId, TourProgress, TourProgressRepository, TourState};
 pub use transition::{PlayedTransition, Transition, TransitionKind, UnknownTransition};

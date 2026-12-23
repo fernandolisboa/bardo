@@ -493,7 +493,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 270] = [
+    pub const ALL: [Control; 272] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -609,6 +609,7 @@ impl Control {
         Control::SourceFind,
         Control::SourceHighlights,
         Control::SourceBatch,
+        Control::BatchTouches,
         Control::SourceResults,
         Control::SourcePosting,
         Control::SourceMark,
@@ -641,6 +642,7 @@ impl Control {
         Control::TemplateVariables,
         Control::TemplateActions,
         Control::EditorPreview,
+        Control::EditorTouches,
         Control::EditorTracks,
         Control::EditorTools,
         Control::EditorTransitions,
@@ -886,6 +888,7 @@ impl Control {
             Control::SourceFind => "source-find",
             Control::SourceHighlights => "source-highlights",
             Control::SourceBatch => "source-batch",
+            Control::BatchTouches => "batch-touches",
             Control::SourceResults => "source-results",
             Control::SourcePosting => "source-posting",
             Control::SourceMark => "source-mark",
@@ -918,6 +921,7 @@ impl Control {
             Control::TemplateVariables => "template-variables",
             Control::TemplateActions => "template-actions",
             Control::EditorPreview => "editor-preview",
+            Control::EditorTouches => "editor-touches",
             Control::EditorTracks => "editor-tracks",
             Control::EditorTools => "editor-tools",
             Control::EditorTransitions => "editor-transitions",

@@ -40,7 +40,8 @@ use crate::{
     AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, DuckEnvelope, Edge, Finish,
     Framing, HighlightPiece, HighlightPieceId, MediaAsset, MediaKind, Mix, Motion, MotionDefault,
     MotionKind, Narration, NarrationId, PlayedTransition, ProfileId, ReadWord, RepositoryError,
-    SavedCaptions, Scene, ScenePlan, ScenePlanId, ShotWindows, SourceRange, Touches, Transition, VideoProjectId,
+    SavedCaptions, Scene, ScenePlan, ScenePlanId, ShotWindows, SourceRange, Touches, Transition,
+    VideoProjectId,
 };
 
 /// The timeline's frame rate.

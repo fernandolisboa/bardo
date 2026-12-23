@@ -21,8 +21,8 @@ use serde::{Deserialize, Serialize};
 use crate::timeline::CutPiece;
 use crate::word_list::{filler_form, fillers, masked_words};
 use crate::{
-    AudioItem, CaptionSpan, ChannelId, ContentLanguage, RepositoryError, SourceRange, Timeline, VideoItem, frame_time,
-    frame_at, mask_text, min_length, nearest_frame, spoken_words,
+    AudioItem, CaptionSpan, ChannelId, ContentLanguage, RepositoryError, SourceRange, Timeline,
+    VideoItem, frame_at, frame_time, mask_text, min_length, nearest_frame, spoken_words,
 };
 
 /// How long the opening line shows when it does not stay.
@@ -480,9 +480,7 @@ impl Timeline {
         let mut from = Duration::ZERO;
         for item in &self.video {
             let end = item.start + item.duration;
-            let within = end
-                .min(line.end)
-                .saturating_sub(item.start.max(line.start));
+            let within = end.min(line.end).saturating_sub(item.start.max(line.start));
             if !item.is_piece() || item.start < from || within * 2 < item.duration {
                 break;
             }

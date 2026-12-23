@@ -579,8 +579,7 @@ impl Bardo {
     ) -> Result<TemplateValues, ThumbnailError> {
         let mut values = self.script_values(project)?;
         let title = self
-            .exports
-            .video_metadata(project.id)?
+            .posts_as_shown(project.id)?
             .into_iter()
             .find(|metadata| metadata.network == Network::YouTube)
             .map(|metadata| metadata.title().to_owned())

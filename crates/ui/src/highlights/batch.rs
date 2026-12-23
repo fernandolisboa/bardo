@@ -9,12 +9,13 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
-    BatchOptions, HighlightFrame, HighlightState, MakingGoal, MakingStep, OnScreenCredit,
-    OptionSet, OptionSetId, SourceVideoId, VideoFormat, VideoProjectId,
+    BatchOptions, ContentLanguage, HighlightFrame, HighlightState, MakingGoal, MakingStep,
+    OnScreenCredit, OpeningLine, OptionSet, OptionSetId, SourceVideoId, TouchChoice, VideoFormat,
+    VideoProjectId, WordList,
 };
 use bardo_app::{
-    Bardo, BatchPlan, BudgetConsent, Control, HighlightError, MadeState, MadeVideo, Played,
-    ResultPlayer, SpendEstimate, Text, TourAnchor,
+    Bardo, BatchPlan, BudgetConsent, Control, HighlightError, HighlightHome, MadeState, MadeVideo,
+    Played, ResultPlayer, SpendEstimate, Text, TourAnchor,
 };
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -26,8 +27,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Context, Entity, ImageSource, ObjectFit, RenderImage,
-    SharedString, Subscription, Window, div, img,
+    AnyElement, App, ClickEvent, Context, Entity, ImageSource, ObjectFit, PathPromptOptions,
+    RenderImage, SharedString, Subscription, Task, Window, div, img,
 };
 
 use super::HighlightsScreen;
@@ -42,7 +43,10 @@ use crate::parts::{Fact, Form, FormField, FormGroup, FormHeading};
 use crate::projects::on_screen_name;
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
+use crate::touches::{WordField, mark_picture};
 
+/// How large the channel's mark is beside its button.
+const MARK: f32 = 32.;
 /// How high the picture of a video made is.
 const PICTURE: f32 = 64.;
 /// The player's picture: how high, and the most it is wide.
@@ -122,6 +126,14 @@ pub(super) struct Batch {
     /// The name being typed for the options, when they are being saved.
     naming: bool,
     name: Entity<InputState>,
+    /// Whose the highlights are, and the picture of its mark.
+    home: Option<HighlightHome>,
+    mark: Option<ImageSource>,
+    masked: WordField,
+    fillers: WordField,
+    /// Why a mark or a list was not kept.
+    refused: Option<Text>,
+    dialog: Option<Task<()>>,
     /// What came of saving or deleting named options.
     said: Option<(Tone, Text)>,
     made: Vec<MadeVideo>,
@@ -144,7 +156,8 @@ impl Batch {
         let on_screen = picker(window, cx);
         let set = picker(window, cx);
         let name = cx.new(|cx| InputState::new(window, cx));
-        let changes = vec![
+        let [masked, fillers] = std::array::from_fn(|_| WordField::new(window, cx));
+        let mut changes = vec![
             cx.subscribe(
                 &frame,
                 |this, _, event: &SelectEvent<SearchableVec<Choice<HighlightFrame>>>, cx| {
@@ -193,6 +206,13 @@ impl Batch {
                 _ => {}
             }),
         ];
+        changes.extend([&masked, &fillers].map(|field| {
+            cx.subscribe(&field.input, |this, _, event, cx| {
+                if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+                    this.keep_lists(cx);
+                }
+            })
+        }));
         Self {
             source: None,
             asking: false,
@@ -209,6 +229,12 @@ impl Batch {
             picked: None,
             naming: false,
             name,
+            home: None,
+            mark: None,
+            masked,
+            fillers,
+            refused: None,
+            dialog: None,
             said: None,
             made: Vec::new(),
             playing: None,
@@ -235,6 +261,11 @@ impl Batch {
             });
         }
         self.stale = false;
+        self.masked.show(WordList::Masked, bardo, window, cx);
+        if let Some(home) = self.home {
+            self.fillers
+                .show(WordList::Fillers(home.language), bardo, window, cx);
+        }
         let bardo = bardo.read(cx);
         let frames = HighlightFrame::ALL
             .map(|frame| Choice {
@@ -370,6 +401,15 @@ impl HighlightsScreen {
             Ok(options) => batch.options = options,
             Err(error) => tracing::warn!("the last options were not read: {error}"),
         }
+        batch.home = bardo.highlight_home(source).ok();
+        batch.mark = (batch.home)
+            .and_then(|home| home.channel)
+            .and_then(|channel| mark_picture(bardo, channel));
+        batch.refused = None;
+        // They may have been changed in the editor meanwhile.
+        batch.masked.forget();
+        batch.fillers.forget();
+        batch.stale = true;
         batch.asking = true;
         batch.ask = None;
         batch.said = None;
@@ -444,9 +484,284 @@ impl HighlightsScreen {
         cx.notify();
     }
 
+    // Text and rhythm.
+
+    /// Keeps the lists of words as typed.
+    fn keep_lists(&mut self, cx: &mut Context<Self>) {
+        let bardo = self.bardo.read(cx);
+        let batch = &mut self.batch;
+        let kept = [batch.masked.keep(bardo, cx), batch.fillers.keep(bardo, cx)];
+        if kept.iter().any(|kept| *kept != Ok(None)) {
+            batch.refused = kept.into_iter().find_map(Result::err);
+            batch.stale = true;
+            cx.notify();
+        }
+    }
+
+    fn restore_fillers(&mut self, cx: &mut Context<Self>) {
+        let kept = self.batch.fillers.restore(self.bardo.read(cx));
+        self.batch.refused = kept.err();
+        self.batch.stale = true;
+        cx.notify();
+    }
+
+    /// Asks for the picture that is the channel's mark from now on.
+    fn choose_mark(&mut self, cx: &mut Context<Self>) {
+        let Some(channel) = self.batch.home.and_then(|home| home.channel) else {
+            return;
+        };
+        let chosen = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(tr(self.bardo.read(cx), Text::TouchesMarkChoose)),
+        });
+        self.batch.dialog = Some(cx.spawn(async move |this, cx| {
+            let chosen = chosen.await;
+            let _ = this.update(cx, |this, cx| {
+                this.batch.dialog = None;
+                let bardo = this.bardo.read(cx);
+                match chosen {
+                    Ok(Ok(Some(paths))) => {
+                        let set = paths
+                            .first()
+                            .map(|path| bardo.set_channel_mark(channel, path));
+                        this.batch.refused = set.and_then(Result::err).map(|error| error.message());
+                        if this.batch.home.and_then(|home| home.channel) == Some(channel) {
+                            this.batch.mark = mark_picture(bardo, channel);
+                        }
+                    }
+                    Ok(Err(_)) => this.batch.refused = Some(Text::FileDialogFailed),
+                    Ok(Ok(None)) | Err(_) => {}
+                }
+                cx.notify();
+            });
+        }));
+        cx.notify();
+    }
+
+    fn remove_mark(&mut self, cx: &mut Context<Self>) {
+        let Some(channel) = self.batch.home.and_then(|home| home.channel) else {
+            return;
+        };
+        let bardo = self.bardo.read(cx);
+        self.batch.refused = bardo.remove_channel_mark(channel).err().map(|error| {
+            tracing::warn!("a channel's mark was not removed: {error}");
+            Text::TouchesNotSaved
+        });
+        self.batch.mark = mark_picture(bardo, channel);
+        cx.notify();
+    }
+
+    /// The groups of the form for what goes over the picture and for what is
+    /// left out of the cut.
+    fn touch_groups(&self, cx: &Context<Self>) -> [FormGroup; 2] {
+        let bardo = self.bardo.read(cx);
+        let batch = &self.batch;
+        let touches = batch.options.options.touches;
+        let tick = |id: &'static str, name: Text, on: bool, set: fn(&mut TouchChoice, bool)| {
+            kit::checkbox(id, tr(bardo, name), on).on_click(cx.listener(
+                move |this, on: &bool, _, cx| {
+                    let on = *on;
+                    this.change_batch(|batch| set(&mut batch.options.touches, on), cx);
+                },
+            ))
+        };
+        let note = |text: Text| kit::field_note(tr(bardo, text), cx).into_any_element();
+        let opening = kit::segmented(
+            "batch-opening",
+            OpeningLine::ALL.map(|choice| tr(bardo, Text::TouchesOpeningChoice(choice))),
+            OpeningLine::ALL
+                .into_iter()
+                .position(|choice| choice == touches.opening),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(choice) = OpeningLine::ALL.get(*picked).copied() {
+                    this.change_batch(|batch| batch.options.touches.opening = choice, cx);
+                }
+            }),
+            cx,
+        );
+        let mut text = FormGroup::new(tr(bardo, Text::TouchesText))
+            .field(FormField::new(tr(bardo, Text::TouchesOpening), opening).wide())
+            .field(
+                FormField::unlabeled(tick(
+                    "batch-progress-bar",
+                    Text::TouchesProgressBar,
+                    touches.progress_bar,
+                    |touches, on| touches.progress_bar = on,
+                ))
+                .after([note(Text::TouchesProgressBarHint)])
+                .wide(),
+            );
+        let has_channel = batch.home.is_some_and(|home| home.channel.is_some());
+        if has_channel {
+            let mut mark = FormField::unlabeled(tick(
+                "batch-mark",
+                Text::TouchesMark,
+                touches.mark,
+                |touches, on| touches.mark = on,
+            ))
+            .wide();
+            if touches.mark {
+                mark = mark.after([self.mark_picker(cx)]);
+            }
+            text = text.field(mark).field(
+                FormField::unlabeled(tick(
+                    "batch-end-card",
+                    Text::TouchesEndCard,
+                    touches.end_card,
+                    |touches, on| touches.end_card = on,
+                ))
+                .after([note(Text::TouchesEndCardHint)])
+                .after((touches.mark || touches.end_card).then(|| note(Text::TouchesTikTok)))
+                .wide(),
+            );
+        } else {
+            text = text.body(note(Text::TouchesNoChannel));
+        }
+        let mut masks = FormField::unlabeled(tick(
+            "batch-masks",
+            Text::TouchesMasks,
+            touches.masks,
+            |touches, on| touches.masks = on,
+        ))
+        .after([note(Text::TouchesMasksHint)])
+        .wide();
+        if touches.masks {
+            masks = masks.after([self.list_field(&batch.masked, None, cx)]);
+        }
+        text = text.field(masks);
+
+        let mut fillers = FormField::unlabeled(tick(
+            "batch-fillers",
+            Text::TouchesFillers,
+            touches.fillers,
+            |touches, on| touches.fillers = on,
+        ))
+        .after([note(Text::TouchesFillersHint)])
+        .wide();
+        if touches.fillers
+            && let Some(home) = batch.home
+        {
+            fillers = fillers.after([self.list_field(&batch.fillers, Some(home.language), cx)]);
+        }
+        let rhythm = FormGroup::new(tr(bardo, Text::TouchesRhythm))
+            .field(
+                FormField::unlabeled(tick(
+                    "batch-pauses",
+                    Text::TouchesPauses,
+                    touches.pauses,
+                    |touches, on| touches.pauses = on,
+                ))
+                .after([note(Text::TouchesPausesHint)])
+                .wide(),
+            )
+            .field(fillers)
+            .field(
+                FormField::unlabeled(tick(
+                    "batch-strongest",
+                    Text::TouchesStrongest,
+                    touches.strongest,
+                    |touches, on| touches.strongest = on,
+                ))
+                .after([note(Text::TouchesStrongestHint)])
+                .wide(),
+            )
+            .bodies((batch.refused).map(|text| kit::notice(Tone::Danger, tr(bardo, text), cx)));
+        [text, rhythm]
+    }
+
+    /// The channel's mark, choosing it and removing it.
+    fn mark_picker(&self, cx: &Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let mark = self.batch.mark.clone();
+        let has = mark.is_some();
+        let choose = if has {
+            Text::TouchesMarkChange
+        } else {
+            Text::TouchesMarkChoose
+        };
+        v_flex()
+            .gap_2()
+            .children((!has).then(|| kit::field_note(tr(bardo, Text::TouchesMarkNone), cx)))
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .items_center()
+                    .children(mark.map(|mark| {
+                        kit::well(cx).p_1().child(
+                            img(mark)
+                                .size(kit::scaled(MARK))
+                                .object_fit(ObjectFit::Contain),
+                        )
+                    }))
+                    .child(
+                        kit::button("choose-mark", tr(bardo, choose), kit::Rank::Secondary)
+                            .disabled(self.batch.dialog.is_some())
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.choose_mark(cx)),
+                            ),
+                    )
+                    .children(has.then(|| {
+                        kit::icon_button(
+                            "remove-mark",
+                            Lucide::Trash,
+                            tr(bardo, Text::TouchesMarkRemove),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.remove_mark(cx)))
+                    })),
+            )
+            .into_any_element()
+    }
+
+    /// A list of words, to be changed: of fillers in `language`, or of the
+    /// words to cover.
+    fn list_field(
+        &self,
+        field: &WordField,
+        language: Option<ContentLanguage>,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let name = match language {
+            Some(language) => bardo.text_with(
+                Text::TouchesFillersList,
+                &[(
+                    "language",
+                    &bardo
+                        .text(Text::ContentLanguageName(language))
+                        .to_lowercase(),
+                )],
+            ),
+            None => bardo.text(Text::TouchesMasksList).into_owned(),
+        };
+        let restore = (language.is_some() && field.changed).then(|| {
+            h_flex().child(
+                kit::link("restore-fillers", tr(bardo, Text::TouchesListRestore))
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.restore_fillers(cx))),
+            )
+        });
+        v_flex()
+            .gap_1()
+            .child(kit::field_note(name, cx))
+            .child(kit::input(&field.input))
+            .children(
+                field
+                    .is_empty()
+                    .then(|| kit::field_note(tr(bardo, Text::TouchesMasksEmpty), cx)),
+            )
+            .child(kit::field_note(tr(bardo, Text::TouchesListHint), cx))
+            .children(restore)
+            .into_any_element()
+    }
+
     // Making.
 
     fn start_batch(&mut self, consent: BudgetConsent, cx: &mut Context<Self>) {
+        // What is still being typed counts.
+        self.keep_lists(cx);
         let Some(source) = self.batch.source else {
             return;
         };
@@ -734,6 +1049,11 @@ impl HighlightsScreen {
             self.batch.relabel(&bardo, window, cx);
         }
         let sets = self.sets_field(cx);
+        let [text, rhythm] = self.touch_groups(cx);
+        let touches = [
+            text.anchor(TourAnchor::Control(Control::BatchTouches)),
+            rhythm,
+        ];
         let bardo = self.bardo.read(cx);
         let batch = &self.batch;
         let options = batch.options.options;
@@ -820,7 +1140,9 @@ impl HighlightsScreen {
         Some(Form {
             heading: Some(heading),
             notices: Vec::new(),
-            groups: vec![group.anchor(TourAnchor::Control(Control::SourceBatch))],
+            groups: std::iter::once(group.anchor(TourAnchor::Control(Control::SourceBatch)))
+                .chain(touches)
+                .collect(),
         })
     }
 

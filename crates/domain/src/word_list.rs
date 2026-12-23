@@ -59,7 +59,17 @@ impl WordList {
                 "um", "uh", "uhm", "erm", "er", "hm", "hmm", "you know", "I mean", "like",
             ],
             WordList::Fillers(ContentLanguage::Portuguese) => &[
-                "né", "hã", "ãh", "ahn", "hum", "hm", "hmm", "uhm", "ahm", "tipo", "tipo assim",
+                "né",
+                "hã",
+                "ãh",
+                "ahn",
+                "hum",
+                "hm",
+                "hmm",
+                "uhm",
+                "ahm",
+                "tipo",
+                "tipo assim",
                 "sabe",
             ],
             WordList::Fillers(ContentLanguage::Spanish) => {
@@ -68,9 +78,9 @@ impl WordList {
             WordList::Fillers(ContentLanguage::German) => {
                 &["äh", "ähm", "öh", "öhm", "hm", "hmm", "ne", "halt"]
             }
-            WordList::Fillers(ContentLanguage::French) => {
-                &["euh", "heu", "hum", "hm", "hmm", "genre", "tu vois", "du coup"]
-            }
+            WordList::Fillers(ContentLanguage::French) => &[
+                "euh", "heu", "hum", "hm", "hmm", "genre", "tu vois", "du coup",
+            ],
         };
         words.iter().map(|word| (*word).to_owned()).collect()
     }
@@ -80,9 +90,7 @@ impl WordList {
 fn sounds(language: ContentLanguage) -> &'static [&'static str] {
     match language {
         ContentLanguage::English => &["um", "uh", "uhm", "erm", "er", "hm", "hmm"],
-        ContentLanguage::Portuguese => {
-            &["né", "hã", "ãh", "ahn", "hum", "hm", "hmm", "uhm", "ahm"]
-        }
+        ContentLanguage::Portuguese => &["né", "hã", "ãh", "ahn", "hum", "hm", "hmm", "uhm", "ahm"],
         ContentLanguage::Spanish => &["eh", "em", "ehm", "mm", "hm", "hmm"],
         ContentLanguage::German => &["äh", "ähm", "öh", "öhm", "hm", "hmm"],
         ContentLanguage::French => &["euh", "heu", "hum", "hm", "hmm"],
@@ -357,11 +365,17 @@ mod tests {
         assert_eq!(left_out("It was _ like _ huge", English), "like");
         assert_eq!(left_out("Do you know him", English), "");
         assert_eq!(
-            left_out("Um dia, tipo assim, foi legal né? Um tipo de coisa", Portuguese),
+            left_out(
+                "Um dia, tipo assim, foi legal né? Um tipo de coisa",
+                Portuguese
+            ),
             "tipo assim, né?",
             "one day, and a kind of thing, are said"
         );
-        assert_eq!(left_out("Tipo, um, sabe? eu fui", Portuguese), "Tipo, sabe?");
+        assert_eq!(
+            left_out("Tipo, um, sabe? eu fui", Portuguese),
+            "Tipo, sabe?"
+        );
         // One after another: the second needs no comma before it.
         assert_eq!(left_out("Um like, yes", English), "Um like,");
         assert_eq!(left_out("", English), "");
@@ -389,15 +403,24 @@ mod tests {
             mask_text("Damn! That's a d-damn #porra.", &masked),
             "D***! That's a d-d*** #p****."
         );
-        assert_eq!(mask_text("Son of a  gun, son of", &masked), "S** o* a  g**, son of");
+        assert_eq!(
+            mask_text("Son of a  gun, son of", &masked),
+            "S** o* a  g**, son of"
+        );
         assert_eq!(mask_text("Merdão, emerda", &masked), "M*****, emerda");
         assert_eq!(mask_text("coco e cocô", &masked), "coco e c***");
         assert_eq!(
-            mask_text("https://x.com/damn www.damn.com @damn (@damn) damn", &masked),
+            mask_text(
+                "https://x.com/damn www.damn.com @damn (@damn) damn",
+                &masked
+            ),
             "https://x.com/damn www.damn.com @damn (@damn) d***"
         );
         assert_eq!(mask_text("nothing", &[]), "nothing");
-        assert_eq!(mask_text("nothing * here", &list(&["*", " "])), "nothing * here");
+        assert_eq!(
+            mask_text("nothing * here", &list(&["*", " "])),
+            "nothing * here"
+        );
     }
 
     #[test]

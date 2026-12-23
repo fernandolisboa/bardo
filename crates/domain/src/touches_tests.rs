@@ -140,7 +140,10 @@ fn fillers_go_and_what_the_captions_say_with_them() {
             .filter_map(|span| Some(timeline.shown_caption(span)?.text))
             .collect()
     };
-    assert_eq!(said(&plain)[..2], ["Um, so I went home.", "It was, uh, damn cold."]);
+    assert_eq!(
+        said(&plain)[..2],
+        ["Um, so I went home.", "It was, uh, damn cold."]
+    );
     let clean = retouched(&plain, |touches| touches.fillers = list(&["um", "uh"]));
     assert_eq!(
         clips(&clean),
@@ -149,7 +152,10 @@ fn fillers_go_and_what_the_captions_say_with_them() {
     );
     let lines = said(&clean);
     assert_eq!(lines[0], "So I went home.");
-    assert!(lines[1..3].iter().all(|line| line == "It was, damn cold."), "{lines:?}");
+    assert!(
+        lines[1..3].iter().all(|line| line == "It was, damn cold."),
+        "{lines:?}"
+    );
     // One time to each word left.
     let span = clean.caption_spans()[0];
     let shown = clean.shown_caption(&span).unwrap();
@@ -158,7 +164,10 @@ fn fillers_go_and_what_the_captions_say_with_them() {
 
     // With the pauses, the silence around a filler goes too.
     let both = retouched(&clean, |touches| touches.pauses = true);
-    assert_eq!(clips(&both)[..3], [(10_367, 11_733), (12_867, 13_633), (14_500, 18_533)]);
+    assert_eq!(
+        clips(&both)[..3],
+        [(10_367, 11_733), (12_867, 13_633), (14_500, 18_533)]
+    );
     let fillers = retouched(&both, |touches| touches.pauses = false);
     assert_eq!(fillers.video(), clean.video());
     let off = retouched(&both, |touches| {
@@ -191,7 +200,10 @@ fn a_caption_the_user_wrote_keeps_their_words_and_a_filler_put_back_is_shown() {
         })
         .unwrap();
     let second = timeline.caption_spans()[1];
-    assert_eq!(timeline.shown_caption(&second).unwrap().text, "It was, uh, damn cold.");
+    assert_eq!(
+        timeline.shown_caption(&second).unwrap().text,
+        "It was, uh, damn cold."
+    );
 }
 
 #[test]
@@ -216,7 +228,10 @@ fn a_setting_changed_leaves_what_the_user_cut_as_it_is() {
     let off = retouched(&lit, |touches| touches.pauses = false);
     // Two clips framed apart do not come together, nor does what the user
     // took out come back; the end does.
-    assert_eq!(clips(&off), [(10_000, 11_733), (12_867, 18_533), (37_867, 40_000)]);
+    assert_eq!(
+        clips(&off),
+        [(10_000, 11_733), (12_867, 18_533), (37_867, 40_000)]
+    );
 }
 
 #[test]
@@ -228,7 +243,10 @@ fn the_strongest_line_opens_the_cut_and_then_it_plays_from_the_start() {
     assert_eq!(clips(&opened), [(24_900, 26_767), (10_000, 40_000)]);
     assert_eq!(opened.video()[1..].len(), 1);
     let spans = opened.caption_spans();
-    assert_eq!(opened.captions().lines()[spans[0].index].text, "That changed everything.");
+    assert_eq!(
+        opened.captions().lines()[spans[0].index].text,
+        "That changed everything."
+    );
 
     // It is as short as the rest, and stays when the pauses come back.
     let short = retouched(&opened, |touches| touches.pauses = true);
@@ -236,7 +254,10 @@ fn the_strongest_line_opens_the_cut_and_then_it_plays_from_the_start() {
     let long = retouched(&short, |touches| touches.pauses = false);
     assert_eq!(clips(&long)[1..], clips(&plain));
     let off = retouched(&short, |touches| touches.strongest = false);
-    assert_eq!(clips(&off), clips(&retouched(&plain, |touches| touches.pauses = true)));
+    assert_eq!(
+        clips(&off),
+        clips(&retouched(&plain, |touches| touches.pauses = true))
+    );
 
     // Taken out by hand, it is off, and undoing puts it on again.
     let mut by_hand = opened.clone();
@@ -352,8 +373,14 @@ fn the_opening_line_shows_at_the_start_or_throughout_and_never_over_the_card() {
     };
     let span = |touches| cut().with_touches(touches).opening_line_span();
     assert_eq!(span(line(OpeningLine::Off)), None);
-    assert_eq!(span(line(OpeningLine::Start)), Some((Duration::ZERO, OPENING_LINE_START)));
-    assert_eq!(span(line(OpeningLine::Throughout)), Some((Duration::ZERO, ms(30_000))));
+    assert_eq!(
+        span(line(OpeningLine::Start)),
+        Some((Duration::ZERO, OPENING_LINE_START))
+    );
+    assert_eq!(
+        span(line(OpeningLine::Throughout)),
+        Some((Duration::ZERO, ms(30_000)))
+    );
     let empty = Touches {
         line: "  ".into(),
         ..line(OpeningLine::Throughout)

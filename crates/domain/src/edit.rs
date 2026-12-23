@@ -34,10 +34,10 @@
 use std::time::Duration;
 
 use crate::{
-    AspectRatio, AudioItem, AudioLane, Caption, CaptionHighlight, CaptionStyle, CutTracks, DUCK_RANGE,
-    Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion, MotionDefault, ShotWindow,
-    Timeline, Touches, Transition, VideoItem, VideoSource, caption_text, frame_at, frame_time, min_length,
-    nearest_frame,
+    AspectRatio, AudioItem, AudioLane, Caption, CaptionHighlight, CaptionStyle, CutTracks,
+    DUCK_RANGE, Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion, MotionDefault,
+    ShotWindow, Timeline, Touches, Transition, VideoItem, VideoSource, caption_text, frame_at,
+    frame_time, min_length, nearest_frame,
 };
 
 /// Less than this left out of a generated track is cut without a fade:
@@ -685,9 +685,7 @@ impl Timeline {
                 count,
                 items,
             } => self.replace(*index, *count, items)?,
-            Edit::Retouch { touches, tracks } => {
-                self.set_touches(touches, tracks.as_deref())?
-            }
+            Edit::Retouch { touches, tracks } => self.set_touches(touches, tracks.as_deref())?,
         };
         self.relayout();
         Ok(undo)

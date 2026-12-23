@@ -1156,7 +1156,9 @@ fn audio_graph(plan: &RenderPlan, first_input: usize) -> (Vec<Input<'_>>, String
                 duration: end - clip.start,
             });
             if count > 1 {
-                let labels: String = (0..count).map(|clip| format!("[s{first}_{clip}]")).collect();
+                let labels: String = (0..count)
+                    .map(|clip| format!("[s{first}_{clip}]"))
+                    .collect();
                 chains.push(format!(
                     "[{}:a:0]asetpts=PTS-STARTPTS,asplit={count}{labels}",
                     first_input + inputs.len() - 1,
@@ -2268,13 +2270,22 @@ mod tests {
         }];
         let (inputs, graph) = video_graph(&plan, FrameSize::new(540, 960), (30, 1), "bgra", None);
         assert_eq!(inputs.len(), 3);
-        assert!(graph.contains("[0:v:0]settb=AVTB,split=3[p0_0][p0_1][p0_2]"), "{graph}");
+        assert!(
+            graph.contains("[0:v:0]settb=AVTB,split=3[p0_0][p0_1][p0_2]"),
+            "{graph}"
+        );
         assert!(graph.contains("[p0_1]setpts=PTS-2500000,fps=30/1:start_time=0"));
         assert!(graph.contains("[1:v:0]settb=AVTB,fps=30/1:start_time=0"));
         let (inputs, mix) = audio_graph(&plan, 3);
         assert_eq!(inputs.len(), 2);
-        assert_eq!((inputs[0].start, inputs[0].duration), (secs(10.0), secs(7.0)));
-        assert!(mix.contains("[3:a:0]asetpts=PTS-STARTPTS,asplit=3[s0_0][s0_1][s0_2]"), "{mix}");
+        assert_eq!(
+            (inputs[0].start, inputs[0].duration),
+            (secs(10.0), secs(7.0))
+        );
+        assert!(
+            mix.contains("[3:a:0]asetpts=PTS-STARTPTS,asplit=3[s0_0][s0_1][s0_2]"),
+            "{mix}"
+        );
         assert!(mix.contains("[s0_2]atrim=start=4.000000:duration=3.000000,asetpts"));
         assert!(mix.contains("[4:a:0]asetpts=PTS-STARTPTS"));
         assert!(mix.contains("[a0][a1][a2][a3]amix=inputs=4"));
@@ -2307,11 +2318,19 @@ mod tests {
             "yuv420p",
             Some("subtitles=x"),
         );
-        assert!(graph.contains("movie=filename=mark.png,format=rgba,scale=130:130"), "{graph}");
-        let over = graph.find("[unmarked][mark]overlay=x=W-w-65:y=278").unwrap();
+        assert!(
+            graph.contains("movie=filename=mark.png,format=rgba,scale=130:130"),
+            "{graph}"
+        );
+        let over = graph
+            .find("[unmarked][mark]overlay=x=W-w-65:y=278")
+            .unwrap();
         assert!(over < graph.find("subtitles=x").unwrap());
         let (inputs, mix) = audio_graph(&plan, 0);
-        assert!(mix.contains(&format!("[t0]amix=inputs={}", inputs.len() + 1)), "{mix}");
+        assert!(
+            mix.contains(&format!("[t0]amix=inputs={}", inputs.len() + 1)),
+            "{mix}"
+        );
         // Alone, it is the whole mix.
         plan.audio.clear();
         let (_, mix) = audio_graph(&plan, 0);
