@@ -927,7 +927,7 @@ fn describe_notes(product: &Product) -> String {
 /// What the angles are written for, loaded: a channel, or a loose
 /// audience of the product.
 enum AngleFor {
-    Channel(Channel),
+    Channel(Box<Channel>),
     Audience(LooseAudience),
 }
 
@@ -976,7 +976,7 @@ impl Bardo {
                 if !crate::usable_in(product.owner_project, Some(channel.project)) {
                     return Err(AdAngleError::ProductNotFound);
                 }
-                Ok(AngleFor::Channel(channel))
+                Ok(AngleFor::Channel(Box::new(channel)))
             }
             AngleTarget::Audience(id) => {
                 // A project's own product cannot reach a loose video.
@@ -1365,14 +1365,16 @@ impl Bardo {
             // A channel's angles show as they always did, even once the
             // channel moved away from the product's project: only new work
             // and approving are refused then.
-            Some(AngleTarget::Channel(id)) => Some(AngleFor::Channel(self.angle_channel(id)?)),
+            Some(AngleTarget::Channel(id)) => {
+                Some(AngleFor::Channel(Box::new(self.angle_channel(id)?)))
+            }
             Some(AngleTarget::Audience(id)) => {
                 Some(AngleFor::Audience(self.angle_audience(&product, id)?))
             }
             None => channels
                 .first()
                 .cloned()
-                .map(AngleFor::Channel)
+                .map(|channel| AngleFor::Channel(Box::new(channel)))
                 .or_else(|| audiences.first().cloned().map(AngleFor::Audience)),
         };
         let template = match &of {

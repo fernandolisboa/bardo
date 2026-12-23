@@ -27,4 +27,6 @@ Com os dois desligados, guias de movimento não são oferecidos em lugar nenhum,
 
 **Renderizador padrão** desenha todo guia, a menos que você escolha outro para ele: **Rust**, **C++** ou **Perguntar toda vez**. **Perguntar toda vez** só aparece com os dois renderizadores ligados. O Rust é o padrão até você mudar. Desligar o renderizador padrão torna padrão o que continua ligado, e a aba mostra isso na hora; ligá-lo de novo não o torna padrão outra vez. Se esta cópia do Bardo não tem o renderizador padrão, um aviso sob **Renderizador padrão** diz isso: guias desenhados com ele falham até você escolher outro, e nenhum entra no lugar sozinho.
 
+Um vídeo pode ter o seu próprio padrão entre os renderizadores ligados, em [Modelos](projects.md#models) nas configurações dele.
+
 Os renderizadores e o padrão vão no [arquivo de configurações](backup.md#settings-file) e em todo backup.

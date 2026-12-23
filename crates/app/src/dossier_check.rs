@@ -517,6 +517,7 @@ impl Bardo {
         project: &VideoProject,
         script: Option<&Script>,
     ) -> Result<Option<ScriptDossierCheck>, RepositoryError> {
+        let _writing = self.writing_for(project.id);
         let Some(script) = script else {
             return Ok(None);
         };
@@ -592,6 +593,7 @@ impl Bardo {
         project: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, ScriptError> {
+        let _writing = self.writing_for(project);
         let project = self
             .themes
             .project(project)?

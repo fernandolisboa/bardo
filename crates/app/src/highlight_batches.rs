@@ -67,6 +67,9 @@ pub struct BatchPlan {
     /// be told.
     pub disk: u64,
     pub free: Option<u64>,
+    /// Who writes its posts: the channel's text model, or `None` for
+    /// Settings'.
+    pub writer: Option<bardo_domain::TextModelRef>,
 }
 
 impl BatchPlan {
@@ -237,9 +240,15 @@ impl Bardo {
         let source = self.own_source(source)?;
         let channel = self.batch_channel(&source)?;
         let highlights = self.to_make(source.id)?;
+        // The videos will be the channel's, and follow its text model.
+        let _writing = match &channel {
+            Some(channel) => self.writing_for_channel(channel.id)?,
+            None => crate::writing_with(None),
+        };
         let (text, _) = self.whole_reading(&source)?;
         let provider = self.ai_choice().transcription;
         let mut plan = BatchPlan {
+            writer: crate::text_choice::writing_now(),
             highlights: highlights.iter().map(|highlight| highlight.id).collect(),
             unread: Duration::ZERO,
             unread_in: 0,
@@ -773,6 +782,7 @@ impl Bardo {
         provider: Provider,
         calls: &[PlannedCall],
     ) -> Result<Option<MakingHalt>, RepositoryError> {
+        let _writing = self.writing_for(making.project);
         if self.key_state_for(self.payer_of(making.project)?, provider) == KeyState::NotSet {
             return Ok(Some(MakingHalt::MissingKey {
                 step,
@@ -805,6 +815,7 @@ impl Bardo {
 
     fn start_batch_posts(&self, making: &HighlightMaking) -> Started {
         let step = MakingStep::Posts;
+        let _writing = self.writing_for(making.project);
         match self.generate_metadata(making.project, consent_of(making)) {
             Ok(_) => Started::Yes,
             Err(ExportError::Busy) => Started::Later,
@@ -977,11 +988,18 @@ impl Bardo {
         let mut left = Vec::new();
         let jobs = self.step_jobs();
         for making in &halted {
-            left.extend(self.batch_calls_left(making, &self.standings(making, &jobs)?)?);
+            let calls = self.batch_calls_left(making, &self.standings(making, &jobs)?)?;
+            // Each video's posts are written by its own channel's model.
+            let _writing = self.writing_for(making.project);
+            left.extend(calls.iter().map(|call| self.cost_book.routed(call)));
         }
+        // Every call already says who takes it: one left to Claude stays
+        // Claude's here, whoever writes for the rest of the app.
+        let writing = crate::writing_with(Some(crate::text_choice::claude()));
         if let Err(estimate) = self.check_budget_for(source.owner_project, &left, consent)? {
             return Err(HighlightError::OverBudget(estimate));
         }
+        drop(writing);
         let mut refused = None;
         for making in halted {
             // One that cannot go on leaves the others to.

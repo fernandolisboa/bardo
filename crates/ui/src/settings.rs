@@ -246,6 +246,7 @@ pub struct SettingsScreen {
     video_analysis_said: Option<AiChoiceError>,
     /// Why the last picture model picked was refused (#573).
     picture_said: Option<AiChoiceError>,
+    per_video_said: Option<AiChoiceError>,
     /// Why the Claude route's switches were not kept.
     switches_said: Option<Text>,
     /// What a refused change of the OpenAI route or its switches said
@@ -486,6 +487,7 @@ impl SettingsScreen {
             narration_said: None,
             video_analysis_said: None,
             picture_said: None,
+            per_video_said: None,
             switches_said: None,
             openai_route_said: None,
             openai_switches_said: None,
@@ -2862,6 +2864,38 @@ impl SettingsScreen {
             .anchor(TourAnchor::Control(Control::PictureModel))
     }
 
+    /// Whether each video can have its own models, or every video is made
+    /// with its channel's (#607).
+    fn models_per_video_field(&self, cx: &mut Context<Self>) -> FormField {
+        let bardo = self.bardo.read(cx);
+        let picker = kit::segmented(
+            "models-per-video",
+            [Text::ModelsPerVideoOn, Text::ModelsPerVideoOff]
+                .map(|label| kit::Segment::from(tr(bardo, label))),
+            Some(usize::from(!bardo.models_per_video())),
+            cx.listener(|this, picked: &usize, _, cx| {
+                let on = *picked == 0;
+                let set = this.bardo.update(cx, |bardo, cx| {
+                    let set = bardo.set_models_per_video(on);
+                    cx.notify();
+                    set
+                });
+                this.per_video_said = set.err();
+                cx.notify();
+            }),
+            cx,
+        );
+        FormField::new(tr(bardo, Text::ModelsPerVideoLabel), h_flex().child(picker))
+            .failed(Self::choice_message(self.per_video_said, bardo))
+            .hint(FieldHint::while_focused(
+                tr(bardo, Text::ModelsPerVideoHint),
+                tr(bardo, Text::GuideMoreInGuide),
+                guide::refs::MODELS_PER_VIDEO,
+                true,
+            ))
+            .anchor(TourAnchor::Control(Control::ModelsPerVideo))
+    }
+
     /// When the other Claude route takes over a request the first one
     /// refused (#549): one switch for each direction, both off until the
     /// user turns them on.
@@ -3218,6 +3252,7 @@ impl SettingsScreen {
         }
         work = work.field(self.research_provider_field(cx));
         work = work.field(self.picture_model_field(cx));
+        work = work.field(self.models_per_video_field(cx));
         work = work.field(self.transcription_provider_field(cx));
         work = work.field(self.narration_model_field(cx));
         work = work.field(self.video_analysis_provider_field(cx));

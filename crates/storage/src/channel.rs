@@ -1,8 +1,8 @@
 use bardo_domain::{
     Channel, ChannelDetails, ChannelDraft, ChannelId, ChannelRepository, ClipFit, ClipModelRef,
     Finish, Graphics, ImageModelRef, MotionDefault, PersonaId, ProfileId, ProjectId, Provider,
-    RepositoryError, ResearchDepth, StretchLimit, StyleChoice, Transition, TransitionKind,
-    VideoSettings,
+    RepositoryError, ResearchDepth, StretchLimit, StyleChoice, TextModelRef, TextProvider,
+    Transition, TransitionKind, VideoSettings,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use uuid::Uuid;
@@ -14,7 +14,7 @@ const SELECT_CHANNEL: &str = "SELECT id, profile_id, name, niche, aesthetic_note
      transition_frames, video_format, motion, motion_strength, caption_highlight, thumbnail_look, \
      take_provider, take_model, production_mode, visual_style, clip_fit, \
      clip_stretch_percent, owner_project_id, research_depth, finish, graphics, \
-     picture_provider, picture_model, clip_drafts, propose_composed \
+     picture_provider, picture_model, clip_drafts, propose_composed, text_provider, text_model \
      FROM channel";
 
 /// A channel row before its themes are attached.
@@ -26,6 +26,7 @@ struct ChannelRow {
     clip_model: (Option<String>, Option<String>),
     take_model: (Option<String>, Option<String>),
     picture_model: (Option<String>, Option<String>),
+    text_model: (Option<String>, Option<String>),
     caption_style: String,
     caption_highlight: String,
     thumbnail_look: String,
@@ -55,6 +56,7 @@ impl ChannelRow {
                 clip_model: (row.get(8)?, row.get(9)?),
                 take_model: (row.get(18)?, row.get(19)?),
                 picture_model: (row.get(28)?, row.get(29)?),
+                text_model: (row.get(32)?, row.get(33)?),
                 caption_style: row.get(10)?,
                 caption_highlight: row.get(16)?,
                 thumbnail_look: row.get(17)?,
@@ -121,6 +123,7 @@ impl ChannelRow {
         draft.clip_model = clip_model(self.clip_model)?;
         draft.take_model = clip_model(self.take_model)?;
         draft.picture_model = picture_model(self.picture_model)?;
+        draft.text_model = text_model(self.text_model)?;
         draft.caption_style = self.caption_style.parse().map_err(boxed)?;
         draft.caption_highlight = self.caption_highlight.parse().map_err(boxed)?;
         draft.thumbnail_look = self.thumbnail_look.parse().map_err(boxed)?;
@@ -165,7 +168,7 @@ const SELECT_SETTINGS: &str = "SELECT project_id, project_id, name, niche, aesth
      transition, transition_frames, video_format, motion, motion_strength, caption_highlight, \
      thumbnail_look, take_provider, take_model, production_mode, visual_style, clip_fit, \
      clip_stretch_percent, project_id, NULL, finish, graphics, picture_provider, picture_model, \
-     clip_drafts, propose_composed, angle \
+     clip_drafts, propose_composed, text_provider, text_model, angle \
      FROM video_settings WHERE project_id = ?1";
 
 /// The settings `video` holds itself, if any.
@@ -175,7 +178,7 @@ pub(crate) fn video_settings(
 ) -> Result<Option<VideoSettings>, RepositoryError> {
     let row = conn
         .query_row(SELECT_SETTINGS, [video], |row| {
-            Ok((ChannelRow::read(row)?, row.get::<_, String>(32)?))
+            Ok((ChannelRow::read(row)?, row.get::<_, String>(34)?))
         })
         .optional()
         .map_err(boxed)?;
@@ -201,9 +204,9 @@ pub(crate) fn save_video_settings(
              transition, transition_frames, video_format, motion, motion_strength,
              caption_highlight, thumbnail_look, take_provider, take_model, production_mode,
              visual_style, clip_fit, clip_stretch_percent, finish, graphics, picture_provider,
-             picture_model, clip_drafts, propose_composed)
+             picture_model, clip_drafts, propose_composed, text_provider, text_model)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
-                 ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30)",
+                 ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32)",
         params![
             video,
             settings.angle,
@@ -235,6 +238,8 @@ pub(crate) fn save_video_settings(
             details.picture_model().map(ImageModelRef::model),
             details.clip_drafts(),
             details.propose_composed(),
+            details.text_model().map(|model| model.provider().code()),
+            details.text_model().map(TextModelRef::model),
         ],
     )
     .map_err(boxed)?;
@@ -275,6 +280,27 @@ pub(crate) fn picture_model(
         (None, None) => Ok(None),
         _ => Err(boxed(InvalidRow(
             "a picture model without its provider".into(),
+        ))),
+    }
+}
+
+/// A text model as stored (#607): provider and model, both or neither. A
+/// provider this Bardo does not know is refused, never read as Claude: the
+/// text would go to a provider the user did not pick for it.
+pub(crate) fn text_model(
+    (provider, model): (Option<String>, Option<String>),
+) -> Result<Option<TextModelRef>, RepositoryError> {
+    match (provider, model) {
+        (Some(code), Some(model)) => {
+            let provider = TextProvider::ALL
+                .into_iter()
+                .find(|provider| provider.code() == code)
+                .ok_or_else(|| boxed(InvalidRow(format!("an unknown text provider: {code}"))))?;
+            TextModelRef::new(provider, &model).map(Some).map_err(boxed)
+        }
+        (None, None) => Ok(None),
+        _ => Err(boxed(InvalidRow(
+            "a text model without its provider".into(),
         ))),
     }
 }
@@ -330,9 +356,11 @@ impl ChannelRepository for Database {
                                   take_provider, take_model, production_mode, visual_style,
                                   clip_fit, clip_stretch_percent, owner_project_id,
                                   research_depth, finish, graphics, picture_provider,
-                                  picture_model, clip_drafts, propose_composed)
+                                  picture_model, clip_drafts, propose_composed,
+                                  text_provider, text_model)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                     ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32)
+                     ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32,
+                     ?33, ?34)
              ON CONFLICT (id) DO UPDATE SET
                  owner_project_id = excluded.owner_project_id,
                  name = excluded.name,
@@ -364,6 +392,8 @@ impl ChannelRepository for Database {
                  picture_model = excluded.picture_model,
                  clip_drafts = excluded.clip_drafts,
                  propose_composed = excluded.propose_composed,
+                 text_provider = excluded.text_provider,
+                 text_model = excluded.text_model,
                  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
             params![
                 id,
@@ -398,6 +428,8 @@ impl ChannelRepository for Database {
                 details.picture_model().map(ImageModelRef::model),
                 details.clip_drafts(),
                 details.propose_composed(),
+                details.text_model().map(|model| model.provider().code()),
+                details.text_model().map(TextModelRef::model),
             ],
         )
         .map_err(boxed)?;
@@ -446,6 +478,7 @@ mod tests {
                 ClipModelRef::new(Provider::Higgsfield, "bytedance/seedance-2.5/video-edit")
                     .unwrap(),
             ),
+            text_model: Some(TextModelRef::new(TextProvider::OpenAi, "gpt-6.3-astra").unwrap()),
             picture_model: Some(
                 ImageModelRef::new(Provider::OpenAi, "gpt-image-2.6-sunburst/high").unwrap(),
             ),

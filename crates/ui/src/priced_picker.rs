@@ -1,0 +1,185 @@
+//! A menu of models each named with what it costs (#573, #607): the
+//! picture and text model pickers and the motion guide renderer's. A model
+//! that cannot be picked is listed and says why.
+
+use std::rc::Rc;
+
+use bardo_app::bardo_domain::TextModelRef;
+use bardo_app::{Bardo, Text, TextOption};
+use gpui_kit::component::menu::DropdownMenu as _;
+use gpui_kit::component::{Disableable as _, Sizable as _};
+use gpui_kit::prelude::*;
+use gpui_kit::{AnyElement, App, SharedString, Window};
+
+use crate::kit;
+
+/// What picking a model does: `None` follows the default.
+pub type OnPriced<M> = Rc<dyn Fn(Option<M>, &mut Window, &mut App)>;
+
+/// One model of the menu.
+pub struct PricedOption<M> {
+    pub model: M,
+    pub title: String,
+    /// What it costs, as a sentence's end: "about $0.04 a picture".
+    pub price: Option<String>,
+    /// Why it cannot be picked now.
+    pub held: Option<String>,
+}
+
+/// A menu's state for one render.
+pub struct PricedPicker<M> {
+    pub id: SharedString,
+    pub options: Vec<PricedOption<M>>,
+    /// The model picked; `None` follows the default.
+    pub value: Option<M>,
+    /// What a picked model nobody offers any more goes by.
+    pub gone: SharedString,
+    /// The choice that follows a default, worded. `None`: no default to
+    /// follow.
+    pub follow: Option<SharedString>,
+    /// The model that choice is today, whose price it shows.
+    pub followed: Option<M>,
+    /// The closed button's words while following, where `follow` is too
+    /// long for it. `None`: `follow`.
+    pub closed: Option<SharedString>,
+    pub on_pick: OnPriced<M>,
+}
+
+impl<M: Clone + PartialEq + 'static> PricedPicker<M> {
+    /// The button naming the choice in force, that opens every model.
+    pub fn render(self) -> AnyElement {
+        let following = self.value.is_none();
+        let priced = |title: String, price: &Option<String>| match price {
+            Some(price) => SharedString::from(format!("{title} — {price}")),
+            None => SharedString::from(title),
+        };
+        let follow = self.follow;
+        let label = match (&self.value, &follow) {
+            (Some(model), _) => self
+                .options
+                .iter()
+                .find(|option| option.model == *model)
+                .map_or(self.gone, |option| SharedString::from(option.title.clone())),
+            (None, Some(follow)) => self.closed.unwrap_or_else(|| follow.clone()),
+            (None, None) => SharedString::default(),
+        };
+        let follow = follow.map(|follow| {
+            let price = self
+                .options
+                .iter()
+                .find(|option| Some(&option.model) == self.followed.as_ref())
+                .and_then(|option| option.price.clone());
+            priced(follow.to_string(), &price)
+        });
+        let items: Vec<(SharedString, bool, Option<SharedString>, M)> = self
+            .options
+            .into_iter()
+            .map(|option| {
+                (
+                    priced(option.title, &option.price),
+                    self.value.as_ref() == Some(&option.model),
+                    option.held.map(SharedString::from),
+                    option.model,
+                )
+            })
+            .collect();
+        let on_pick = self.on_pick;
+        kit::button(self.id, label, kit::Rank::Secondary)
+            .small()
+            .disabled(items.is_empty() && follow.is_none())
+            .dropdown_caret(true)
+            .dropdown_menu(move |menu, _, _| {
+                let mut menu = menu.scrollable(true);
+                if let Some(follow) = &follow {
+                    let on_pick = Rc::clone(&on_pick);
+                    menu = menu
+                        .item(
+                            kit::menu_item(follow.clone())
+                                .checked(following)
+                                .on_click(move |_, window, cx| on_pick(None, window, cx)),
+                        )
+                        .separator();
+                }
+                for (title, checked, held, model) in &items {
+                    menu = match held {
+                        Some(reason) => {
+                            menu.item(kit::menu_item_held(title.clone(), reason.clone()))
+                        }
+                        None => {
+                            let on_pick = Rc::clone(&on_pick);
+                            let model = model.clone();
+                            menu.item(kit::menu_item(title.clone()).checked(*checked).on_click(
+                                move |_, window, cx| on_pick(Some(model.clone()), window, cx),
+                            ))
+                        }
+                    };
+                }
+                menu
+            })
+            .into_any_element()
+    }
+}
+
+/// `model` by name and provider: "GPT-6.2 Sol · OpenAI".
+pub fn text_model_title(bardo: &Bardo, model: &TextModelRef) -> String {
+    format!(
+        "{} · {}",
+        bardo_app::model_name(model.model()),
+        bardo.text(Text::ProviderName(model.provider().provider()))
+    )
+}
+
+/// What writing with `option` costs, worded.
+pub fn text_price(bardo: &Bardo, option: &TextOption) -> Option<String> {
+    if option.on_plan {
+        return Some(bardo.text(Text::VideoModelsOnPlan).into_owned());
+    }
+    option.per_script.map(|price| {
+        bardo.text_with(
+            Text::VideoModelsPerScript,
+            &[("price", &bardo.money(price))],
+        )
+    })
+}
+
+/// The text model's menu (#607): `follow` words the default and names the
+/// model it is today.
+pub fn text_model_picker(
+    bardo: &Bardo,
+    id: &'static str,
+    options: Vec<TextOption>,
+    value: Option<TextModelRef>,
+    follow: (Text, &TextModelRef),
+    on_pick: OnPriced<TextModelRef>,
+) -> AnyElement {
+    let (text, followed) = follow;
+    let worded = |model: &str| SharedString::from(bardo.text_with(text, &[("model", model)]));
+    PricedPicker {
+        id: SharedString::from(id),
+        gone: value
+            .as_ref()
+            .map(|model| SharedString::from(model.model().to_owned()))
+            .unwrap_or_default(),
+        options: options
+            .into_iter()
+            .map(|option| PricedOption {
+                title: text_model_title(bardo, &option.model),
+                price: text_price(bardo, &option),
+                held: (!option.ready).then(|| {
+                    let provider = option.model.provider().provider();
+                    bardo.text_with(
+                        Text::PictureModelNeedsKey,
+                        &[("provider", &bardo.text(Text::ProviderName(provider)))],
+                    )
+                }),
+                model: option.model,
+            })
+            .collect(),
+        value,
+        follow: Some(worded(&text_model_title(bardo, followed))),
+        closed: Some(worded(bardo_app::model_name(followed.model()))),
+        followed: Some(followed.clone()),
+        on_pick,
+    }
+    .render()
+}

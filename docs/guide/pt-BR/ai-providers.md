@@ -6,7 +6,7 @@ group: getting-started
 
 # Escolher quem faz o trabalho de IA
 
-O Bardo escreve todo o texto com um provedor só: ideias de vídeo, roteiros, planos de cenas, prompts, títulos e descrições, o chat da cena e as respostas do Pergunte ao Bardo. O **Claude** é o padrão. Se você já paga a **OpenAI** ou o **Google**, qualquer um dos dois pode escrever no lugar, com a sua própria chave. A pesquisa na web, para [dossiês](dossier.md) e [fichas de produto](products.md), é uma escolha à parte, e o modelo que desenha todas as imagens e quem escreve o que uma captura diz também.
+A não ser que um canal ou um vídeo escolha outro, o Bardo escreve todo o texto com um provedor só: ideias de vídeo, roteiros, planos de cenas, prompts, títulos e descrições, o chat da cena e as respostas do Pergunte ao Bardo. O **Claude** é o padrão. Se você já paga a **OpenAI** ou o **Google**, qualquer um dos dois pode escrever no lugar, com a sua própria chave. A pesquisa na web, para [dossiês](dossier.md) e [fichas de produto](products.md), é uma escolha à parte, e o modelo que desenha todas as imagens e quem escreve o que uma captura diz também.
 
 Essas escolhas ficam em [Configurações › Chaves de API](bardo:go/settings/keys), em **Quem faz o trabalho de IA**. Enquanto você não muda, nada muda.
 
@@ -22,6 +22,8 @@ Essas escolhas ficam em [Configurações › Chaves de API](bardo:go/settings/ke
 Um provedor cuja chave ainda não foi salva não pode ser escolhido; o campo diz qual chave salvar. Uma nova escolha vale a partir do próximo pedido. Uma tarefa que está rodando quando você troca falha no pedido seguinte sem enviar nada, então nenhuma tarefa fica dividida entre dois provedores; tente de novo para rodá-la com a nova escolha.
 
 Os modelos de texto do Bardo foram afinados no Claude. Outro provedor escreve a partir dos mesmos modelos, então leia o que ele escreve antes de seguir em cima disso.
+
+Um [canal](channels.md#defaults) pode escolher o seu próprio modelo de texto, e um [vídeo](projects.md#models) também, inclusive o do Claude. Uma tarefa desse vídeo é então escrita, calculada e registrada com ele. Ideias de vídeo, ângulos de anúncio, pesquisa e o Pergunte ao Bardo ficam com a escolha feita aqui.
 
 <a id="model"></a>
 ## Modelo principal
@@ -41,7 +43,7 @@ O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você
 **Pesquisa na web** ([mostrar](bardo:show/settings/keys#research-provider)) escolhe quem busca na web e lê páginas nas passadas de um dossiê e na pesquisa de um produto:
 
 - **Claude**, o padrão, com a sua chave do Claude. Com o plano Claude também a pesquisa continua na chave.
-- **OpenAI**, com a sua chave da OpenAI e a busca na web da OpenAI, no modelo principal que você escolheu quando a OpenAI também escreve (senão GPT-6.2 Sol). Cada busca ou página que a OpenAI abre custa US$ 0,01 além dos tokens; a estimativa mostra o máximo que uma pesquisa pode custar.
+- **OpenAI**, com a sua chave da OpenAI e a busca na web da OpenAI, no modelo principal escolhido aqui quando a OpenAI também escreve (senão GPT-6.2 Sol). Cada busca ou página que a OpenAI abre custa US$ 0,01 além dos tokens; a estimativa mostra o máximo que uma pesquisa pode custar.
 - **Gemini** aparece na lista, mas não pode ser escolhido: o Google não aceita limite de quantas buscas uma pesquisa faz nem de quanto de cada página ela lê, então uma pesquisa ali não teria teto de custo.
 
 Escolher quem escreve nunca muda quem pesquisa, e vice-versa. Uma passada do dossiê pesquisa com o provedor de pesquisa e depois o provedor de texto escreve o que ela achou, então as duas chaves precisam estar salvas.
@@ -58,6 +60,16 @@ Escolher quem escreve nunca muda quem pesquisa, e vice-versa. Uma passada do dos
 O menu mostra quanto custa uma imagem de cena com cada modelo. Um modelo cujo provedor não tem chave salva aparece na lista e não pode ser escolhido: ele diz qual chave salvar. Um [canal](channels.md#defaults) pode escolher o seu próprio modelo, com que os vídeos dele desenham no lugar deste.
 
 Um trabalho de imagem nunca troca de modelo sozinho. Ele desenha com o modelo em vigor quando começa, pago com a chave desse modelo; sem a chave, ele para e diz qual salvar. Um modelo que o provedor descontinua desenha como o que o provedor indica no lugar; uma escolha que nenhum provedor oferece mais para o trabalho com esse motivo até você escolher outra. [Custos](costs.md) e os detalhes de cada imagem dizem o modelo que a desenhou, e a estimativa antes de cada trabalho já conta o modelo que ele vai usar.
+
+<a id="per-video"></a>
+## Modelos de IA de cada vídeo
+
+O modelo de texto, o de imagem e o de vídeo escolhidos aqui e em um [canal](channels.md#defaults) são de onde cada vídeo parte. **Modelos de IA de cada vídeo** ([mostrar](bardo:show/settings/keys#models-per-video)) diz se um vídeo pode ter os seus:
+
+- **Cada vídeo pode escolher**, o padrão: as configurações de um vídeo têm um grupo [Modelos](projects.md#models). Um vídeo que não escolhe nada segue o canal.
+- **Sempre os do canal**: nenhum vídeo pergunta, e todos são feitos com os modelos do canal. O que os vídeos tinham escolhido fica guardado e volta a valer quando você muda isto de volta.
+
+Uma cena que escolheu o seu modelo de vídeo fica com ele nos dois casos.
 
 <a id="transcription"></a>
 ## Transcrição

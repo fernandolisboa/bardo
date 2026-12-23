@@ -655,6 +655,7 @@ impl Bardo {
 
     /// The project's script screen.
     pub fn script(&self, project: VideoProjectId) -> Result<ScriptView, ScriptError> {
+        let _writing = self.writing_for(project);
         let project = self.own_project(project)?;
         // A version is adapted again from what it carried.
         let (template, estimate, brief) = match self.localizations.localization(project.id)? {
@@ -765,6 +766,7 @@ impl Bardo {
         project: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, ScriptError> {
+        let _writing = self.writing_for(project);
         let project = self.own_project(project)?;
         if self.work_busy(&Work::Script(project.id.to_string())) {
             return Err(ScriptError::Busy);

@@ -169,6 +169,7 @@ pub mod refs {
     pub const PROJECTS_FORMAT: GuideRef = at("projects", "format");
     pub const PROJECTS_LENGTH: GuideRef = at("projects", "length");
     pub const PROJECTS_STYLE: GuideRef = at("projects", "style");
+    pub const PROJECTS_MODELS: GuideRef = at("projects", "models");
     pub const PROJECTS_MODE: GuideRef = at("projects", "mode");
     pub const PROJECTS_LEARNED_STYLE: GuideRef = at("projects", "learned-style");
     pub const DOSSIER_START: GuideRef = at("dossier", "start");
@@ -373,6 +374,7 @@ pub mod refs {
     pub const NARRATION_MODEL: GuideRef = at("ai-providers", "narration-model");
     pub const VIDEO_ANALYSIS_PROVIDER: GuideRef = at("ai-providers", "video-analysis");
     pub const PICTURE_MODEL: GuideRef = at("ai-providers", "pictures");
+    pub const MODELS_PER_VIDEO: GuideRef = at("ai-providers", "per-video");
     pub const SETTINGS_INTERFACE_STYLE: GuideRef = at("settings", "interface-style");
     pub const SETTINGS_FOLLOW: GuideRef = at("settings", "follow");
     pub const SETTINGS_ACCENT: GuideRef = at("settings", "accent");
@@ -405,7 +407,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 220] = [
+    pub const ALL: [GuideRef; 222] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
@@ -431,6 +433,7 @@ pub mod refs {
         PROJECTS_NARRATOR,
         PROJECTS_LENGTH,
         PROJECTS_STYLE,
+        PROJECTS_MODELS,
         PROJECTS_MODE,
         PROJECTS_LEARNED_STYLE,
         STYLES_LEARNED_LOOK,
@@ -607,6 +610,7 @@ pub mod refs {
         NARRATION_MODEL,
         VIDEO_ANALYSIS_PROVIDER,
         PICTURE_MODEL,
+        MODELS_PER_VIDEO,
         SETTINGS_INTERFACE_STYLE,
         SETTINGS_FOLLOW,
         SETTINGS_ACCENT,

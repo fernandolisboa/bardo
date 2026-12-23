@@ -210,6 +210,10 @@ pub struct UserProfile {
     /// channel names its own (#573, ADR-0061 §8); `None` for the catalog's
     /// default. Read through [`crate::picture_model_in_force`].
     pub picture_model: Option<crate::ImageModelRef>,
+    /// Whether a video may be made with models of its own (#607): on until
+    /// the user turns it off, and then every video is made with its
+    /// channel's. What a video picked is kept for when it is on again.
+    pub models_per_video: bool,
     /// Which motion guide renderers are on and which draws by default
     /// (#624): both on, Rust by default, until the user changes them in
     /// Settings › Motion guides.
@@ -268,6 +272,7 @@ impl UserProfile {
             google_route: crate::ClaudeRoute::ApiKey,
             google_switches: crate::ClaudeRouteSwitches::default(),
             picture_model: None,
+            models_per_video: true,
             guide_renderers: crate::GuideRendererSettings::default(),
             index_leads: crate::IndexSwitches::default(),
             privacy: None,

@@ -542,10 +542,11 @@ impl Bardo {
         plan: &ScenePlan,
         clips: &crate::ClipsView,
         index: usize,
+        pick: GuidePick,
     ) -> Result<GuideOffer, SceneGuideError> {
         let scene = plan.scene(index).map_err(SceneError::from)?;
         let none = |why| Ok(GuideOffer::None(why));
-        let renderer = match self.guide_pick() {
+        let renderer = match pick {
             GuidePick::Hidden => return none(GuideUnavailable::RenderersOff),
             GuidePick::Use(renderer) => Some(renderer),
             GuidePick::Ask => None,
@@ -658,8 +659,10 @@ impl Bardo {
             .cloned();
         let clips = self.clips_view(&video, Some(&plan))?;
         let path = |file: &str| self.files.path(project, file);
+        let _writing = self.writing_for(project);
+        let pick = self.guide_pick_for(project)?;
         Ok(SceneGuideView {
-            offer: self.guide_offer(&video, &plan, &clips, index)?,
+            offer: self.guide_offer(&video, &plan, &clips, index, pick)?,
             file: guide.as_ref().map(|guide| path(&guide.file)),
             sheet: guide.as_ref().map(|guide| path(&guide.sheet)),
             sheet_size: guide.as_ref().and_then(sheet_size_of),
@@ -682,11 +685,14 @@ impl Bardo {
             .ok_or(SceneError::ProjectNotFound)?;
         let clips = self.clips_view(&video, Some(&plan))?;
         let path = |file: &str| self.files.path(project, file);
+        // Read once for the whole plan.
+        let _writing = self.writing_for(project);
+        let pick = self.guide_pick_for(project)?;
         (0..plan.scenes().len())
             .map(|index| {
                 let guide = plan.scenes()[index].motion_guide().cloned();
                 Ok(SceneGuideView {
-                    offer: self.guide_offer(&video, &plan, &clips, index)?,
+                    offer: self.guide_offer(&video, &plan, &clips, index, pick)?,
                     file: guide.as_ref().map(|guide| path(&guide.file)),
                     sheet: guide.as_ref().map(|guide| path(&guide.sheet)),
                     sheet_size: guide.as_ref().and_then(sheet_size_of),
@@ -755,13 +761,15 @@ impl Bardo {
         changing: Option<(&str, &str)>,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneGuideError> {
+        let _writing = self.writing_for(project);
         let plan = self.own_plan(project)?;
         let video = self
             .themes
             .project(project)?
             .ok_or(SceneError::ProjectNotFound)?;
         let clips = self.clips_view(&video, Some(&plan))?;
-        let shape = match self.guide_offer(&video, &plan, &clips, index)? {
+        let pick = self.guide_pick_for(project)?;
+        let shape = match self.guide_offer(&video, &plan, &clips, index, pick)? {
             GuideOffer::None(why) => return Err(SceneGuideError::NotOffered(why)),
             GuideOffer::Ready { shape, .. } => shape,
         };

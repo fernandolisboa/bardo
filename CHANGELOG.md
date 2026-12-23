@@ -261,6 +261,21 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   made or edited by hand. With the setting off, and in ads, the plan is asked
   for as before.
 
+### AI models of each video
+
+- **Each video can have its own models** (#607): a video's settings have an
+  **AI models** group that picks who writes it, who draws its pictures, who
+  animates its clips and who draws its motion guides, each with its price.
+  Until you pick, a video follows its channel and nothing changes. A model
+  you picked shows beside the video's name, counts in what the whole video
+  will cost, and applies to what is made from then on; what is made, and
+  pictures and clips in the queue, stay.
+- **A channel can have its own text model** (#607), beside its picture and
+  video models, so one channel can be written by Claude and another by
+  OpenAI or Gemini.
+- **AI models of each video**, under Settings › API keys, set to **Always
+  the channel's** makes every video with its channel's models (#607).
+
 ## 0.9.0
 
 ### Clips

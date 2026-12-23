@@ -550,6 +550,7 @@ impl Bardo {
         &self,
         video: VideoProjectId,
     ) -> Result<Option<MediaReviewPlan>, MediaPoolError> {
+        let _writing = self.writing_for(video);
         let video = self.pool_video(video)?;
         let Some(dossier) = self.dossiers.dossier(video)? else {
             return Ok(None);
@@ -574,6 +575,7 @@ impl Bardo {
         video: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, MediaReviewError> {
+        let _writing = self.writing_for(video);
         let video = self.pool_video(video)?;
         let dossier = self
             .dossiers

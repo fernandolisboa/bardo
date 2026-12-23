@@ -750,7 +750,7 @@ impl Bardo {
         video: &bardo_domain::VideoProject,
     ) -> Result<Vec<ClipModel>, RepositoryError> {
         let models = self.clip_models();
-        let channel = self.channel_clip_model(&models, video)?;
+        let channel = self.video_clip_model(&models, video)?;
         let mut usable: Vec<ClipModel> = models
             .into_iter()
             .filter(|model| {

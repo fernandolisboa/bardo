@@ -80,6 +80,7 @@ use crate::Text;
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::{JobContext, JobHandler};
 use crate::scenes::{id, parse, to_json, unexpected};
+use crate::video_models::OwnClip;
 use crate::{Bardo, KeyState, SceneError};
 
 mod paid;
@@ -4328,12 +4329,18 @@ impl Bardo {
         let retired = self.retired_clip_models();
         let (channel_model, channel_replaces) = self.channel_clip_choice(&models, project)?.unzip();
         let mode = self.production_mode(project)?;
-        let default_model = Self::mode_clip_model(mode, &models, channel_model.as_ref()).cloned();
-        // Only said when the channel's model is the one in use: the other
-        // modes bring their own.
-        let default_replaces = channel_replaces
-            .flatten()
-            .filter(|_| mode.clip_model().is_none());
+        let (default_model, default_replaces) = match self.own_clip(&models, project.id)? {
+            OwnClip::Is(model, replaces) => (Some(*model), replaces),
+            OwnClip::Gone => (None, None),
+            OwnClip::Follows => (
+                Self::mode_clip_model(mode, &models, channel_model.as_ref()).cloned(),
+                // Only said when the channel's model is the one in use:
+                // the other modes bring their own.
+                channel_replaces
+                    .flatten()
+                    .filter(|_| mode.clip_model().is_none()),
+            ),
+        };
         let Some(plan) = plan else {
             return Ok(ClipsView {
                 models,
@@ -4898,6 +4905,7 @@ impl Bardo {
         if view.scenes[index].is_busy() || scene.pending_clip().is_some() {
             return Err(SceneError::Busy);
         }
+        let _writing = self.writing_for(project);
         let shots = self
             .shot_fix_views(&plan, &view, index)
             .map_err(|_| SceneError::ShotNotFixable)?;

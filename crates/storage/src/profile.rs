@@ -28,7 +28,8 @@ impl ProfileRepository for Database {
                         transcription_provider, antigravity_path, google_plan_terms_at,
                         google_route, google_switch_to_plan, google_switch_to_key,
                         video_analysis_provider, guide_rust_on, guide_cpp_on, guide_default,
-                        index_papers_on, index_government_on, narration_model
+                        index_papers_on, index_government_on, narration_model,
+                        models_per_video
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -95,7 +96,7 @@ impl ProfileRepository for Database {
                             row.get::<_, String>(49)?,
                         ),
                         (row.get::<_, bool>(50)?, row.get::<_, bool>(51)?),
-                        row.get::<_, String>(52)?,
+                        (row.get::<_, String>(52)?, row.get::<_, bool>(53)?),
                     ))
                 },
             )
@@ -147,7 +148,7 @@ impl ProfileRepository for Database {
             video_analysis_provider,
             (guide_rust_on, guide_cpp_on, guide_default),
             (index_papers_on, index_government_on),
-            narration_model,
+            (narration_model, models_per_video),
         )) = row
         else {
             return Ok(None);
@@ -208,6 +209,7 @@ impl ProfileRepository for Database {
                 to_key: google_switch_to_key,
             },
             picture_model: crate::channel::picture_model(picture_model)?,
+            models_per_video,
             // A default a later Bardo wrote reads as Rust.
             guide_renderers: bardo_domain::GuideRendererSettings::new(
                 guide_rust_on,
@@ -253,11 +255,12 @@ impl ProfileRepository for Database {
                                            google_switch_to_plan, google_switch_to_key,
                                            video_analysis_provider, guide_rust_on,
                                            guide_cpp_on, guide_default, index_papers_on,
-                                           index_government_on, narration_model)
+                                           index_government_on, narration_model,
+                                           models_per_video)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
                          ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45,
-                         ?46, ?47, ?48, ?49, ?50, ?51, ?52, ?53)
+                         ?46, ?47, ?48, ?49, ?50, ?51, ?52, ?53, ?54)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -310,7 +313,8 @@ impl ProfileRepository for Database {
                      guide_default = excluded.guide_default,
                      index_papers_on = excluded.index_papers_on,
                      index_government_on = excluded.index_government_on,
-                     narration_model = excluded.narration_model",
+                     narration_model = excluded.narration_model,
+                     models_per_video = excluded.models_per_video",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -383,6 +387,7 @@ impl ProfileRepository for Database {
                     profile.index_leads.papers,
                     profile.index_leads.government,
                     profile.narration_model.code(),
+                    profile.models_per_video,
                 ],
             )
             .map_err(boxed)?;
@@ -509,6 +514,19 @@ mod tests {
         db.save(&profile).unwrap();
         let loaded = db.load_default().unwrap().unwrap();
         assert_eq!(loaded.narration_model, NarrationModel::V4);
+    }
+
+    #[test]
+    fn videos_may_pick_their_models_until_the_user_says_otherwise() {
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert!(loaded.models_per_video);
+        profile.models_per_video = false;
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert!(!loaded.models_per_video);
     }
 
     #[test]
