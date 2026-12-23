@@ -161,6 +161,9 @@ pub enum CaptureError {
     /// A cap that is not an amount, or under the lowest one.
     #[error("the cap is not a usable amount")]
     CapInvalid,
+    /// A cap that could be read two ways, or is out of range.
+    #[error("unusable cap: {0}")]
+    CapAmount(bardo_domain::MoneyError),
     #[error(transparent)]
     Template(#[from] crate::TemplateError),
     #[error(transparent)]
@@ -216,6 +219,7 @@ impl CaptureError {
             CaptureError::PreflightFailed => Text::PreflightFailedNote,
             CaptureError::OverCap(..) => Text::TakeCapReachedTitle,
             CaptureError::CapInvalid => Text::TakeCapInvalid,
+            CaptureError::CapAmount(error) => Text::MoneyError(*error),
             CaptureError::Template(error) => error.message(),
             CaptureError::Boundary(_) => Text::CaptureNoCutPoint,
             CaptureError::Repository(_) => Text::CaptureNotSaved,

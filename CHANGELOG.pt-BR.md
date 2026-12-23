@@ -297,6 +297,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
   mais cortado; quanto o vídeo inteiro custa nele, e a chave que falta,
   ficam logo abaixo. Um botão pressionado, ligado ou com o menu aberto
   continua legível nos temas de alto contraste.
+- **Valores em português ficam inteiros, e os campos deles usam vírgula**
+  (#782): com a interface em português, uma linha não termina mais entre
+  "US$" e o número, e um campo de valor (o teto de um vídeo, o teto das
+  tomadas interpretadas dele, orçamentos, tarifas) mostra 5,00 em vez de
+  5.00. Nos dois idiomas, vírgula e ponto são lidos como o mesmo valor.
+  Um valor que pode ser milhares ou decimais, como 1.000 ou 1,000, era
+  lido como um dólar; agora ele é recusado, com o jeito de digitar.
 
 ### Cenas compostas
 

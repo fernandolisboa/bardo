@@ -171,12 +171,12 @@ mod tests {
     fn budget(dollars: &str) -> Budget {
         Budget {
             provider: Provider::Claude,
-            monthly: Money::parse(dollars).unwrap(),
+            monthly: Money::from_decimal(dollars).unwrap(),
         }
     }
 
     fn money(dollars: &str) -> Money {
-        Money::parse(dollars).unwrap()
+        Money::from_decimal(dollars).unwrap()
     }
 
     #[test]

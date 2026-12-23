@@ -40,7 +40,7 @@ use bardo_domain::{
     ClipModelRef, CostPurpose, DEFAULT_TAKE_CAP, FaceLandmarks, ImageFormat, Job, JobFailure,
     JobFailureKind, JobId, JobKind, JobRepository, JobState, LookAssetKind, LookFace, LookSource,
     MAX_TAKE_PROMPT, MIN_TAKE_CAP, MediaAsset, MediaAssetId, MediaAssetRepository, MediaKind,
-    Metered, Money, Outbound, PerformedClip, PersonaId, PersonaLook, PersonaRepository,
+    Metered, Money, MoneyError, Outbound, PerformedClip, PersonaId, PersonaLook, PersonaRepository,
     PictureSize, Preflight, PreflightOverride, ProfileId, ProjectFiles, Provider, ProviderFailure,
     ProviderFailureKind, RepositoryError, RequestCancel, SecretStore, StagedFile, StagedUpload,
     StagingRepository, TakeGenerator, TakeInput, TakeMode, TakeModel, TakePrompt, TakePromptError,
@@ -3058,7 +3058,10 @@ impl Bardo {
     pub fn set_take_cap(&self, project: VideoProjectId, typed: &str) -> Result<(), CaptureError> {
         let cap = match typed.trim() {
             "" => None,
-            typed => Some(Money::parse(typed).map_err(|_| CaptureError::CapInvalid)?),
+            typed => Some(Money::parse(typed).map_err(|error| match error {
+                MoneyError::Required | MoneyError::Invalid => CaptureError::CapInvalid,
+                error => CaptureError::CapAmount(error),
+            })?),
         };
         if cap.is_some_and(|cap| cap < MIN_TAKE_CAP) {
             return Err(CaptureError::CapInvalid);
@@ -4661,6 +4664,23 @@ mod tests {
             s.app.set_take_cap(project, "lots"),
             Err(CaptureError::CapInvalid)
         ));
+        assert!(matches!(
+            s.app.set_take_cap(project, "1,000"),
+            Err(CaptureError::CapAmount(MoneyError::Ambiguous))
+        ));
+        // Either separator is the same amount, and the default left as the
+        // field shows it stays the default (#782).
+        for (typed, own, cents) in [
+            ("12,50", true, 1_250),
+            ("12.50", true, 1_250),
+            ("10,00", false, 1_000),
+            ("10.00", false, 1_000),
+        ] {
+            s.app.set_take_cap(project, typed).unwrap();
+            let saved = performed(&s, project);
+            assert_eq!(saved.own_cap, own, "{typed}");
+            assert_eq!(saved.spend.cap, Money::from_cents(cents), "{typed}");
+        }
         let spend = performed(&s, project).spend;
         assert_eq!(spend.cap, DEFAULT_TAKE_CAP);
         assert!(spend.to_come > Money::ZERO);

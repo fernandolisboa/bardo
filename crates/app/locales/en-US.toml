@@ -1962,7 +1962,8 @@ under = "under {amount}"
 
 [money.error]
 required = "Type an amount."
-invalid = "Type an amount in US dollars, like 12.50."
+invalid = "Type an amount in US dollars, like 12.50 or 1250."
+ambiguous = "Three digits after a point or a comma can mean thousands. Type 1250 for thousands, or 1.2500 for decimals."
 too_precise = "Use at most six decimal places."
 too_large = "That amount is too large."
 
