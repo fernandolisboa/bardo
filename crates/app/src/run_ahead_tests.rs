@@ -745,6 +745,7 @@ fn stop_starts_nothing_more_and_accepts_nothing() {
         ..RunAheadChoices::default()
     };
     app.start_run_ahead(video.id, &order(choices)).unwrap();
+    wait_until("the research runs", || !of_run(&app)[0].never_ran());
     app.stop_run_ahead(video.id).unwrap();
     assert_eq!(
         state(&app, video.id),
@@ -766,11 +767,41 @@ fn stop_starts_nothing_more_and_accepts_nothing() {
 }
 
 #[test]
+fn stop_cancels_a_step_that_waits_for_its_turn_and_continue_takes_it_again() {
+    let (h, app, video) = ready();
+    let others: Vec<_> = (0..app.job_settings().max_running)
+        .map(|_| app.start_test_job(crate::TestJob::succeeding()).unwrap())
+        .collect();
+    research_answers(&h, &["The crew was small."]);
+    h.answer(SCRIPT.into());
+    let choices = RunAheadChoices {
+        research: true,
+        depth: ResearchDepth::Quick,
+        marks: Marks::of(&[Mark::Fact]),
+        ..RunAheadChoices::default()
+    };
+    app.start_run_ahead(video.id, &order(choices)).unwrap();
+    assert!(of_run(&app)[0].never_ran());
+    app.stop_run_ahead(video.id).unwrap();
+    assert_eq!(of_run(&app)[0].state(), JobState::Cancelled);
+    for other in others {
+        app.cancel_job(other).unwrap();
+    }
+    assert!(h.text.requests().is_empty());
+
+    app.continue_run_ahead(video.id).unwrap();
+    assert_eq!(to_the_end(&app, video.id), RunState::Reached);
+    // The research, taken this time, and the script.
+    assert_eq!(of_run(&app).len(), 3);
+}
+
+#[test]
 fn a_script_that_arrives_after_stop_is_unseen() {
     let (h, app, video) = ready();
     h.answer(SCRIPT.into());
     h.text.hold();
     app.start_run_ahead(video.id, &script_only()).unwrap();
+    wait_until("the script is written", || !of_run(&app)[0].never_ran());
     app.stop_run_ahead(video.id).unwrap();
     h.text.let_go();
     done(&app, of_run(&app)[0].id());

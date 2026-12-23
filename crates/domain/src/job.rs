@@ -1237,6 +1237,11 @@ impl Job {
         self.progress
     }
 
+    /// Whether no run ever took it up: nothing of it was sent or paid for.
+    pub fn never_ran(&self) -> bool {
+        self.attempts() == 0 && self.checkpoint().is_none() && self.failure().is_none()
+    }
+
     /// Attempts started since the job was queued or last retried by hand.
     pub fn attempts(&self) -> u32 {
         self.attempts

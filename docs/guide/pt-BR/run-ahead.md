@@ -29,7 +29,7 @@ Uma linha sob as etapas do vídeo diz até onde ele vai, o passo em andamento, q
 
 Você pode continuar trabalhando. Enquanto uma tarefa sua roda no vídeo, ele espera; depois segue do vídeo como você deixou. O que você escreve, confirma ou aceita continua seu. Ele nunca substitui um roteiro ou uma entrada sua: quando um passo faria isso, ele para.
 
-**Parar** não começa nada novo. Um passo já enviado a um provedor termina sozinho, porque já foi pago, e o que ele salva fica como não visto. Para cancelar esse também, use [Tarefas](jobs.md#cancel).
+**Parar** não começa nada novo, e um passo que ainda esperava a vez em Tarefas é cancelado. Um passo já enviado a um provedor termina sozinho, porque já foi pago, e o que ele salva fica como não visto. Para cancelar esse também, use [Tarefas](jobs.md#cancel).
 
 Ele só segue com o Bardo aberto. Feche o Bardo e ele retoma quando você abrir de novo, sem dar nem pagar uma segunda vez um passo já terminado.
 

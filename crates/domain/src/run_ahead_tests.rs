@@ -1,5 +1,5 @@
 use super::*;
-use crate::Provider;
+use crate::{Mark, Provider};
 
 /// Every step there is, each reached from the one before it: a new one
 /// does not compile until it is listed here.
@@ -173,6 +173,26 @@ fn a_step_that_failed_or_was_cancelled_halts_it_even_beside_another_job() {
     // Continue settled it: it is history.
     facts.taken[0].0.settled = true;
     facts.busy = false;
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::WriteScript));
+}
+
+#[test]
+fn a_step_cancelled_before_it_ran_is_still_to_take() {
+    let choices = RunAheadChoices {
+        research: true,
+        marks: Marks::of(&[Mark::Fact]),
+        ..RunAheadChoices::default()
+    };
+    let mut facts = write();
+    facts.taken = vec![took(RunStepKind::Research, StepOutcome::NotStarted)];
+    assert_eq!(
+        choices.decide(&facts),
+        halted(HaltReason::Stopped, RunStepKind::Research)
+    );
+    facts.taken[0].0.settled = true;
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::Research));
+    // One that ran and was cancelled may have been paid for.
+    facts.taken[0].1 = StepOutcome::Cancelled;
     assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::WriteScript));
 }
 

@@ -254,6 +254,9 @@ pub enum StepOutcome {
     Failed,
     /// Its job was cancelled in Jobs.
     Cancelled,
+    /// Its job was cancelled before any run took it up: the step is still
+    /// to take, and nothing was paid for it.
+    NotStarted,
 }
 
 /// The video's next step, as a run ahead reads it.
@@ -445,7 +448,7 @@ impl RunAheadChoices {
         for (step, outcome) in facts.taken.iter().filter(|(step, _)| !step.settled) {
             let reason = match outcome {
                 StepOutcome::Failed => HaltReason::JobFailed,
-                StepOutcome::Cancelled => HaltReason::Stopped,
+                StepOutcome::Cancelled | StepOutcome::NotStarted => HaltReason::Stopped,
                 StepOutcome::Working | StepOutcome::Done => continue,
             };
             return RunMove::Halt(RunHalt::at(reason, step.kind));
@@ -468,7 +471,12 @@ impl RunAheadChoices {
             RunNext::Working => return RunMove::Wait,
             RunNext::Posted => return RunMove::Halt(RunHalt::new(HaltReason::Gone)),
         };
-        let taken = |kind| facts.taken.iter().any(|(step, _)| step.kind == kind);
+        let taken = |kind| {
+            facts
+                .taken
+                .iter()
+                .any(|(step, outcome)| step.kind == kind && *outcome != StepOutcome::NotStarted)
+        };
         // What comes before the script when the user asked for it, each once
         // in a run ahead: one that failed is retried from Jobs, never paid
         // for again from here.

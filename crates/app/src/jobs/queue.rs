@@ -1259,6 +1259,20 @@ impl JobQueue {
         Ok(())
     }
 
+    /// Cancels a job no run ever took up; one that started is left alone.
+    /// Whether it was cancelled.
+    pub(crate) fn cancel_unstarted(&self, id: JobId) -> Result<bool, JobActionError> {
+        // Under one lock, so it cannot start in between.
+        let mut state = self.shared.state();
+        let waits = state
+            .job_mut(id)
+            .is_some_and(|job| job.state() == JobState::Queued && job.never_ran());
+        if waits {
+            self.shared.transition_in(&mut state, id, Job::cancel)?;
+        }
+        Ok(waits)
+    }
+
     pub(crate) fn retry(&self, id: JobId) -> Result<(), JobActionError> {
         self.shared.by_hand_while(id, || {
             self.shared

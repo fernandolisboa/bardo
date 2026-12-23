@@ -29,7 +29,7 @@ A line under the video's stages says how far it goes, the step at work, what the
 
 You can keep working. While a job of yours runs on the video, it waits; then it goes on from the video as you left it. What you write, confirm or accept stays yours. It never replaces a script or an entry of yours: when a step would, it halts.
 
-**Stop** starts nothing new. A step already sent to a provider ends by itself, since it is paid for, and what it saves is there as unseen. To cancel it too, use [Jobs](jobs.md#cancel).
+**Stop** starts nothing new, and a step still waiting in Jobs for its turn is cancelled. A step already sent to a provider ends by itself, since it is paid for, and what it saves is there as unseen. To cancel it too, use [Jobs](jobs.md#cancel).
 
 It goes on only while Bardo is open. Close Bardo and it picks up when you open it again, without taking or paying for a finished step a second time.
 

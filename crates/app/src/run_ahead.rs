@@ -624,8 +624,9 @@ impl Bardo {
         Ok(id)
     }
 
-    /// Halts the video's run ahead: nothing new starts. A job it started
-    /// goes on, and what it saves is unseen.
+    /// Halts the video's run ahead: nothing new starts. A job it queued that
+    /// still waits for its turn is cancelled, so it is never paid for; one at
+    /// work goes on, and what it saves is unseen.
     pub fn stop_run_ahead(&self, video: VideoProjectId) -> Result<(), RepositoryError> {
         let Some(run) = self
             .runs_ahead
@@ -640,13 +641,20 @@ impl Bardo {
             .into_iter()
             .find(|job| self.at_work(job))
             .and_then(step_of);
+        let id = run.id;
         self.end_run(
             run,
             RunState::Halted(RunHalt {
                 reason: HaltReason::Stopped,
                 at: step,
             }),
-        )
+        )?;
+        for job in jobs.iter().filter(|job| job.run_ahead() == Some(id)) {
+            if let Err(error) = self.jobs.cancel_unstarted(job.id()) {
+                tracing::warn!(%error, "could not cancel a stopped run ahead's job");
+            }
+        }
+        Ok(())
     }
 
     /// Takes the video's halted run ahead on, with the choices and the
@@ -906,6 +914,7 @@ impl Bardo {
                     Some(job) if self.at_work(job) => StepOutcome::Working,
                     Some(job) => match job.state() {
                         JobState::Done => StepOutcome::Done,
+                        JobState::Cancelled if job.never_ran() => StepOutcome::NotStarted,
                         JobState::Cancelled => StepOutcome::Cancelled,
                         _ => StepOutcome::Failed,
                     },

@@ -276,6 +276,7 @@ Settled while building the first slice; where it differs from the sections above
 - **Steps and jobs.** Every job the run ahead starts is stored with its id as the job is queued, in one write. After a crash between the job and its step, the step is rebuilt from the job, so it is never taken twice.
 - **Its own entries.** The entries it may confirm are the ones its own research or story bible added, by the ids the job recorded. Should those be missing, it halts as *Yours to do*.
 - **Flags.** The check halts also when Script is the last stage. *Continue* settles the flags it showed; a script changed since is looked at again.
+- **Stop and the queue.** A job of its own that still waits for its turn when the user presses *Stop* is cancelled: nothing of it was sent. *Continue* takes that step again, a research or story bible included. One a run already took up is left to end.
 - **Gone or waiting.** A video archived, posted, moved or out of its channel ends it. A project archived or a folder not found only holds it: it goes on when the project is back.
 - **Unseen.** A script is known by its generation, so one written after it takes its place. The list shows a cost for the script alone: a research pays for all its entries together. A project shared or restored brings unseen states without the run ahead.
 - **Where the list opens.** From the strip, and from *Unseen: n* in the header's ⋯ menu, which stays once the strip is closed. The counts are part of the stages' own lines, whose click opens the stage.

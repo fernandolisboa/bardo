@@ -369,7 +369,15 @@ impl RunAheadPanel {
                     Text::RunAheadStripHalted,
                     &[("reason", &bardo.run_halt_reason(halt))],
                 ),
-                bardo.run_halt_advice(halt),
+                // Why its job failed, then what to do.
+                match view.job.as_ref().and_then(|job| job.failure()) {
+                    Some(failure) => format!(
+                        "{} {}",
+                        bardo.text(Text::JobFailureKindName(failure.kind)),
+                        bardo.run_halt_advice(halt)
+                    ),
+                    None => bardo.run_halt_advice(halt),
+                },
             ),
             (RunState::Reached, _) => (
                 tone_mark(Tone::Success, cx),
