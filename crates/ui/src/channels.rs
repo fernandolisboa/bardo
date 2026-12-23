@@ -766,6 +766,7 @@ impl ChannelsScreen {
         let kept = self
             .editing
             .is_some_and(|id| self.channels.iter().any(|channel| channel.id == id));
+        self.graphics.update(cx, |form, cx| form.recount(cx));
         if !kept && self.editing.is_some() {
             let moved = match &self.notice {
                 Some(Notice::Moved(text)) => Some(Notice::Moved(text.clone())),
@@ -1175,7 +1176,9 @@ impl ChannelsScreen {
         self.channels = channels;
         // Graphics typed and not saved stay while the style wrote none.
         if before != Some(details.graphics()) {
-            self.show_graphics(window, cx);
+            let graphics = details.graphics();
+            self.graphics
+                .update(cx, |form, cx| form.take_graphics(graphics, window, cx));
             self.pristine.graphics = Some(details.graphics());
         }
         self.sample_graphics(cx);

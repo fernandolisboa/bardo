@@ -744,8 +744,12 @@ impl Bardo {
             acknowledged: now.publishing.keys(),
             compose_look: Some(self.compose_look(&project)?),
         };
+        // Its composed clips are made by the job, in the look it holds.
+        let out = self.composed_graphics(&project)?;
         let job = Job::new(self.profile.id, JobKind::PlacementExport, to_json(&payload));
-        Ok(self.jobs.enqueue(job)?)
+        let id = self.jobs.enqueue(job)?;
+        self.keep_graphics(project.id, out);
+        Ok(id)
     }
 
     /// The `ad.txt` of one shape, in the interface language: the video,
@@ -1164,14 +1168,6 @@ impl JobHandler for PlacementHandler {
                     acknowledged: payload.acknowledged.clone(),
                 })
                 .map_err(unexpected)?;
-            if let Some(look) = &payload.compose_look {
-                crate::graphics::pin_once_out(
-                    &*self.scenes.themes,
-                    &*self.scenes.plans,
-                    project,
-                    &look.graphics,
-                );
-            }
             // Once the new one is recorded. A leftover only costs disk
             // space: an old video open in a player stays.
             if let Some(previous) = &order.previous

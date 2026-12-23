@@ -221,6 +221,27 @@ impl SceneHandler {
         Ok(look)
     }
 
+    /// Makes the clips that wait by the end of a scene images job that
+    /// failed before its last pass (#504). The job keeps its own failure: a
+    /// clip that fails here says so on its scene.
+    pub(crate) fn compose_after(&self, payload: &str) {
+        let composed = self.compose_look_of(payload).and_then(|order| {
+            let Some((project, plan, look)) = order else {
+                return Ok(Composed::Done);
+            };
+            let run = ComposeRun {
+                done: &mut 0,
+                total: &mut 0,
+                failed: &mut Vec::new(),
+                tried: &mut Vec::new(),
+            };
+            self.compose_waiting_clips(project, plan, &[], &look, &mut None, run)
+        });
+        if let Err(failure) = composed {
+            tracing::warn!("could not compose the scenes left: {}", failure.detail);
+        }
+    }
+
     /// Makes every composed clip `plan_id` waits for, those of `first`
     /// before the others: a scene is tried once for what it holds, and one
     /// changed meanwhile is tried again.

@@ -592,7 +592,7 @@ pub(crate) fn undo_for_tests(conn: &Connection) {
          DROP TABLE custom_bank;
          DROP TABLE credit_on_screen;
          ALTER TABLE render DROP COLUMN card_length_ns; ALTER TABLE render DROP COLUMN card;
-         ALTER TABLE render DROP COLUMN credited_files;
+         ALTER TABLE render DROP COLUMN credited_files; ALTER TABLE render DROP COLUMN graphics;
          ALTER TABLE user_profile DROP COLUMN media_review_model;
          DROP TABLE media_bank_switch; DROP TABLE media_search_tally; DROP TABLE media_candidate;
          DROP TABLE derived_clip; DROP TABLE declared_import; DROP TABLE licence_record;

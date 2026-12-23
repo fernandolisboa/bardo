@@ -63,6 +63,9 @@ pub struct Suggestions {
     pub own_cut: bool,
     /// Applying the graphics composes this many scenes again (#504).
     pub composes_again: usize,
+    /// The graphics it leaves hold a colour that reads poorly on its
+    /// ground: said before the click (#504).
+    pub reads_poorly: bool,
     /// The video is loose: it has no channel to go back to, only what it
     /// started with.
     pub loose: bool,
@@ -73,6 +76,12 @@ impl Suggestions {
     pub fn changes_anything(&self) -> bool {
         self.rows.iter().any(|row| row.changes)
     }
+}
+
+/// Whether `next`, new over `now`, holds a colour that reads poorly on
+/// its ground.
+fn leaves_poor(now: bardo_domain::Graphics, next: bardo_domain::Graphics) -> bool {
+    now != next && !next.contrast_warnings().is_empty()
 }
 
 /// What the screen names a setting's label.
@@ -225,6 +234,7 @@ impl Bardo {
                 true => 0,
                 false => self.scenes_following_graphics(channel.id)?,
             },
+            reads_poorly: leaves_poor(details.graphics(), applied.graphics()),
             loose: false,
         })
     }
@@ -327,6 +337,9 @@ impl Bardo {
             style: style.id,
             rows,
             composes_again,
+            reads_poorly: own_graphics
+                .zip(next_graphics)
+                .is_some_and(|(now, next)| leaves_poor(now, next)),
             cut_built: self.timelines.saved_timeline(video.id)?.is_some(),
             own_cut: !own.is_empty(),
             loose: video.is_loose(),
@@ -479,6 +492,27 @@ mod tests {
         assert_eq!(details(&app, &video), before);
         assert!(app.own_cut(video.id).unwrap().is_empty());
         assert_eq!(app.themes.project(video.id).unwrap().unwrap().format, None);
+    }
+
+    #[test]
+    fn a_suggestion_that_leaves_text_hard_to_read_says_so_before_the_click() {
+        let h = Harness::new();
+        let app = h.start();
+        let channel = project(&app).channel.unwrap();
+        let style = style(&app, &suggested());
+        let poorly = |ink| {
+            let suggested = SuggestedSettings {
+                accent: Some(Rgb(0xaa, 0x11, 0x11)),
+                ink,
+                ..suggested()
+            };
+            app.styles.save_suggested(style.id, &suggested).unwrap();
+            app.channel_suggestions(channel, style.id)
+                .unwrap()
+                .reads_poorly
+        };
+        assert!(!poorly(Some(Rgb(0x11, 0x11, 0x11))));
+        assert!(poorly(None), "the channel's pale ink on a white ground");
     }
 
     #[test]

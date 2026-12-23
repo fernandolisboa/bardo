@@ -2639,11 +2639,9 @@ impl Bardo {
         match self.jobs.enqueue(job) {
             Ok(id) => {
                 tracing::info!(network = now.network.code(), "queued an upload");
-                // From here its render may go out at any time: it keeps the
-                // graphics it was made with (#504).
-                if let Ok(Some(video)) = self.themes.project(now.project) {
-                    self.pin_published(&video);
-                }
+                // From here its render may go out at any time: the video
+                // keeps the graphics it was made in (#504).
+                self.keep_graphics(now.project, render.graphics);
                 Ok(id)
             }
             Err(error) => {

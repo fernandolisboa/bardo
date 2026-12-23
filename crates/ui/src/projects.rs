@@ -711,7 +711,8 @@ impl ProjectsScreen {
                 // Apply to this video may have set the format (#390) and
                 // the graphics of a loose one (#504).
                 this.fill_format(window, cx);
-                this.show_graphics(window, cx);
+                this.graphics
+                    .update(cx, |form, cx| form.refresh_video(window, cx));
                 cx.notify();
             },
         ));
@@ -721,6 +722,8 @@ impl ProjectsScreen {
             window,
             |this, _, _: &VideoGraphicsChanged, window, cx| {
                 this.load(window, cx);
+                this.learned_style
+                    .update(cx, |panel, cx| panel.read_suggestions(cx));
                 cx.notify();
             },
         ));
@@ -1664,6 +1667,9 @@ impl ProjectsScreen {
         }
         self.load(window, cx);
         self.fill_format(window, cx);
+        // The sample is in the video's shape.
+        self.graphics
+            .update(cx, |form, cx| form.refresh_video(window, cx));
         cx.notify();
     }
 

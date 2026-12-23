@@ -995,9 +995,9 @@ impl Bardo {
             },
         };
         self.publications.save_publication(&publication)?;
-        // Published: it keeps the graphics it has (#504).
+        // Published: it keeps the graphics it went out in (#504).
         if !known {
-            self.pin_published(&project);
+            self.keep_linked_graphics(&project, publication.render);
         }
         let readable = if publication.reads_insights() {
             self.account_access(publication.account) == OwnerAccess::Connected

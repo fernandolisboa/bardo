@@ -1141,12 +1141,49 @@ impl JobHandler for SceneHandler {
         match cx.kind() {
             JobKind::ScenePlan => self.plan(payload, cx),
             JobKind::ShotBackdrop => self.draw_backdrop(payload, cx.id()),
-            _ => self.draw(payload, cx.id(), Some(cx)),
+            _ => {
+                let drawn = self.draw(payload, cx.id(), Some(cx));
+                // A failure that stops every picture (a key, a budget)
+                // stops no composed clip: they are free.
+                if let Err(failure) = &drawn
+                    && !is_about_the_scene(failure.kind)
+                    && !matches!(
+                        failure.kind,
+                        // Told once every scene and clip was tried.
+                        JobFailureKind::Files
+                            | JobFailureKind::Media
+                            | JobFailureKind::PortraitMissing
+                    )
+                {
+                    self.compose_after(payload);
+                }
+                drawn
+            }
         }
     }
 }
 
 impl SceneHandler {
+    /// The video, the plan and the look the scene images job of `payload`
+    /// composes in; none for a job from before composed scenes.
+    pub(crate) fn compose_look_of(
+        &self,
+        payload: &str,
+    ) -> Result<
+        Option<(
+            VideoProjectId,
+            ScenePlanId,
+            crate::composed_scenes::ComposeLook,
+        )>,
+        JobFailure,
+    > {
+        let payload: ImagesPayload = parse(payload)?;
+        let Some(look) = payload.compose_look else {
+            return Ok(None);
+        };
+        Ok(Some((id(&payload.project)?, id(&payload.plan)?, look)))
+    }
+
     /// The look line drawn scene `index` of `plan` is drawn with: that of
     /// the found media right before it, else right after it, when its
     /// review wrote one that may reach a prompt (#444).

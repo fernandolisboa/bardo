@@ -33,7 +33,7 @@ evidence = ["screen", "state", "file"]
 
 [[check]]
 id = "Q504.04"
-text = "The exported video's settings say **Graphics kept from the published video** and how many scenes **Follow the channel's again** composes; a click composes them in the channel's graphics. Exporting it again keeps the new ones."
+text = "The exported video's settings say **Graphics kept from the published video** and how many scenes **Follow the channel's again** composes; a click composes them in the channel's graphics. Rendering and exporting it again keeps the new ones; exporting the old file without rendering keeps the old ones, and its scenes are composed in them again."
 place = "Videos"
 route = "journey"
 ticket = 533

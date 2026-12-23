@@ -5,8 +5,8 @@
 
 use bardo_domain::{
     AspectRatio, ChannelDetails, ChannelDraft, ChannelId, ContentLanguage, Graphics,
-    PinnedGraphicsRepository, RepositoryError, ScenePlan, ScenePlanRepository, VideoProject,
-    VideoProjectId, VideoSettings,
+    PinnedGraphicsRepository, RenderId, RenderRepository, RepositoryError, ScenePlan,
+    ScenePlanRepository, VideoProject, VideoProjectId, VideoSettings,
 };
 
 use crate::composed_scenes::ComposedPreview;
@@ -75,33 +75,6 @@ fn composed_scenes(plan: &ScenePlan) -> usize {
                     .is_some_and(|stored| stored.composition().is_some())
         })
         .count()
-}
-
-/// Keeps `graphics` as `video`'s copy once it is out, if it has a composed
-/// scene and keeps none yet. What goes out stands even when the copy
-/// cannot be kept.
-pub(crate) fn pin_once_out(
-    pins: &dyn PinnedGraphicsRepository,
-    plans: &dyn ScenePlanRepository,
-    video: VideoProjectId,
-    graphics: &Graphics,
-) {
-    let pin = || -> Result<(), RepositoryError> {
-        if pins.pinned_graphics(video)?.is_some() {
-            return Ok(());
-        }
-        let composed = plans
-            .scene_plan(video)?
-            .is_some_and(|plan| plan.scenes().iter().any(|scene| scene.is_composed_scene()));
-        if composed {
-            pins.pin_graphics(video, graphics)?;
-            tracing::info!("a video keeps the graphics it went out with");
-        }
-        Ok(())
-    };
-    if let Err(error) = pin() {
-        tracing::warn!("could not keep a video's graphics: {error}");
-    }
 }
 
 /// The `comparison` the forms draw as a sample, in `language`: no real
@@ -219,15 +192,12 @@ impl Bardo {
         }
     }
 
-    /// What `video` is pinned to when it goes out now: its graphics, when
-    /// it has a composed scene and keeps no copy yet.
-    pub(crate) fn graphics_going_out(
+    /// The graphics `video` reads now, when it has a composed scene: what a
+    /// file rendered now shows.
+    pub(crate) fn composed_graphics(
         &self,
         video: &VideoProject,
     ) -> Result<Option<Graphics>, RepositoryError> {
-        if self.themes.pinned_graphics(video.id)?.is_some() {
-            return Ok(None);
-        }
         let composed = self
             .scene_plans
             .scene_plan(video.id)?
@@ -238,12 +208,43 @@ impl Bardo {
         }
     }
 
-    /// Keeps `video`'s graphics as they are now: it is published.
-    pub(crate) fn pin_published(&self, video: &VideoProject) {
-        match self.video_graphics(video) {
-            Ok(graphics) => {
-                pin_once_out(&*self.themes, &*self.scene_plans, video.id, &graphics);
+    /// Keeps the graphics of the file going out (`out`) as `video`'s copy,
+    /// unless it keeps one already or the file shows no composed scene.
+    /// Scenes composed since in others are composed again in these. What
+    /// goes out stands even when the copy cannot be kept.
+    pub(crate) fn keep_graphics(&self, video: VideoProjectId, out: Option<Graphics>) {
+        let Some(graphics) = out else {
+            return;
+        };
+        let kept = self
+            .themes
+            .pinned_graphics(video)
+            .and_then(|pinned| match pinned {
+                Some(_) => Ok(false),
+                None => self.themes.pin_graphics(video, &graphics).map(|()| true),
+            });
+        match kept {
+            Ok(true) => {
+                tracing::info!("a video keeps the graphics it went out with");
+                self.compose_waiting_quietly(video);
             }
+            Ok(false) => {}
+            Err(error) => tracing::warn!("could not keep a video's graphics: {error}"),
+        }
+    }
+
+    /// Keeps the graphics of `render`, the file of `video` a post linked by
+    /// hand shows. A file rendered again since it was exported left no
+    /// record: the video keeps those it reads now.
+    pub(crate) fn keep_linked_graphics(&self, video: &VideoProject, render: RenderId) {
+        let out = self.renders.renders(video.id).and_then(|renders| {
+            match renders.into_iter().find(|one| one.id == render) {
+                Some(render) => Ok(render.graphics),
+                None => self.composed_graphics(video),
+            }
+        });
+        match out {
+            Ok(out) => self.keep_graphics(video.id, out),
             Err(error) => tracing::warn!("could not keep a video's graphics: {error}"),
         }
     }

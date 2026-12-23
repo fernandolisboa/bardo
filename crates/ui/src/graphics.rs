@@ -323,6 +323,49 @@ impl GraphicsForm {
         self.read_video(window, cx);
     }
 
+    /// Reads the video again after something else in its settings changed:
+    /// what is typed and not saved stays while its graphics are the same.
+    pub fn refresh_video(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Of::Video(video) = self.of else {
+            return;
+        };
+        let Ok(view) = self.bardo.read(cx).video_graphics_view(video) else {
+            return;
+        };
+        let now = |view: &VideoGraphicsView| (view.now, view.own, view.pinned);
+        if self.video.as_ref().map(now) != Some(now(&view)) {
+            self.notice = None;
+            self.read_video(window, cx);
+            return;
+        }
+        self.language = view.language;
+        self.aspect = view.aspect;
+        self.video = Some(view);
+        self.recount(cx);
+        self.draw_sample(cx);
+    }
+
+    /// Shows graphics just written to the channel; *Propose composed
+    /// scenes* stays as the user left it.
+    pub fn take_graphics(
+        &mut self,
+        graphics: Graphics,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let propose = self.propose_composed;
+        self.saved.graphics = graphics;
+        self.show_saved(window, cx);
+        self.propose_composed = propose;
+    }
+
+    /// Counts again the scenes saving composes: videos change elsewhere.
+    pub fn recount(&mut self, cx: &mut Context<Self>) {
+        self.recomposed = None;
+        self.count_recomposed(cx);
+        cx.notify();
+    }
+
     fn read_video(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Of::Video(video) = self.of else {
             return;

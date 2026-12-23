@@ -1841,8 +1841,6 @@ impl Bardo {
             owner: profile.id,
             exports: Arc::clone(&exports),
             renders: Arc::clone(&renders),
-            themes: Arc::clone(&themes),
-            plans: Arc::clone(&scene_plans),
             files: Arc::clone(&files),
             export_files: Arc::clone(&export_files),
         };

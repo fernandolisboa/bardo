@@ -26,3 +26,18 @@ WHERE COALESCE(own.graphics, channel.graphics, '') <> ''
               WHERE scene_plan.project_id = video.id
                 AND scene.kind = 'composed' AND scene.composed_file IS NOT NULL)
   AND NOT EXISTS (SELECT 1 FROM pinned_graphics WHERE pinned_graphics.project_id = video.id);
+
+-- The graphics a file's composed scenes were made in: what its video keeps
+-- once the file is out. The files made before this were made in those of
+-- today, for the same reason.
+ALTER TABLE render ADD COLUMN graphics TEXT;
+UPDATE render SET graphics = (
+    SELECT COALESCE(pinned.graphics, own.graphics, channel.graphics)
+    FROM video_project AS video
+    LEFT JOIN pinned_graphics AS pinned ON pinned.project_id = video.id
+    LEFT JOIN video_settings AS own ON own.project_id = video.id
+    LEFT JOIN channel ON channel.id = video.channel_id
+    WHERE video.id = render.project_id)
+WHERE EXISTS (SELECT 1 FROM scene_plan JOIN scene ON scene.plan_id = scene_plan.id
+              WHERE scene_plan.project_id = render.project_id
+                AND scene.kind = 'composed' AND scene.composed_file IS NOT NULL);

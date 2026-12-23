@@ -385,7 +385,7 @@ impl StyleUsePanel {
 
     /// Reads what *Apply* would do with the style in effect, and whether
     /// the video holds cut settings of its own.
-    fn read_suggestions(&mut self, cx: &mut Context<Self>) {
+    pub fn read_suggestions(&mut self, cx: &mut Context<Self>) {
         let style = self.in_effect().map(|used| used.style);
         let bardo = self.bardo.read(cx);
         self.own_cut = match self.target {
@@ -1072,6 +1072,16 @@ impl StyleUsePanel {
                             );
                             kit::notice(Tone::Info, line, cx).text_caption()
                         }))
+                        .when(suggestions.reads_poorly, |block| {
+                            block.child(
+                                kit::notice(
+                                    Tone::Warning,
+                                    tr(bardo, Text::GraphicsApplyReadsPoorly),
+                                    cx,
+                                )
+                                .text_caption(),
+                            )
+                        })
                         .when(suggestions.cut_built, |block| {
                             block.child(
                                 kit::notice(Tone::Warning, tr(bardo, Text::StyleApplyCutBuilt), cx)

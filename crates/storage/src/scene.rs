@@ -2574,7 +2574,9 @@ mod tests {
     fn the_migration_pins_the_videos_already_out_with_a_composed_scene() {
         use bardo_domain::{ChannelRepository, PinnedGraphicsRepository};
         let migration = include_str!("../migrations/0148_channel_graphics.sql");
-        let pin = &migration[migration.find("INSERT INTO pinned_graphics").unwrap()..];
+        let from = migration.find("INSERT INTO pinned_graphics").unwrap();
+        let to = migration.find("ALTER TABLE render").unwrap();
+        let pin = &migration[from..to];
         let s = setup();
         let plan = plan(&s);
         s.db.save_scene_plan(&plan).unwrap();
@@ -2601,6 +2603,23 @@ mod tests {
             s.db.pinned_graphics(video).unwrap(),
             Some(channel.details.graphics())
         );
+        // A file already rendered was made in those of today.
+        let backfill = &migration[migration.find("UPDATE render").unwrap()..];
+        run(&format!(
+            "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect,
+                                 resolution, codec, bitrate_kbps, max_duration_secs,
+                                 loudness_tenths, file, encoder, duration_ns, size_bytes,
+                                 cut, rendered_at)
+             VALUES ('r', '{video}', '{}', 'a', 'youtube', '9:16', 1080, 'h264', 8000, 60,
+                     -140, 'v.mp4', 'e', 1, 1, 'c', 1);",
+            s.project.owner
+        ));
+        run(backfill);
+        let made: Option<String> =
+            s.db.conn()
+                .query_row("SELECT graphics FROM render", [], |row| row.get(0))
+                .unwrap();
+        assert_eq!(made, Some(channel.details.graphics().to_json()));
         // Once: a copy already kept stays.
         run("UPDATE channel SET graphics = '';");
         run(pin);
