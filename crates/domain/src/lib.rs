@@ -358,7 +358,7 @@ pub use folders::{
 pub use follow_on::{FOLLOW_ON_END, FOLLOW_ON_PROMPT, follow_on_prompt, last_frame};
 pub use following::{
     FOLLOWING_FPS, FOLLOWING_SIDE, FaceFollower, FacePoint, FacesSeen, FollowedFace, FollowedShot,
-    PieceFaces, PieceFacesRepository, SeenFace, ShotWindow, ShotWindows, WindowPoint, position_on,
+    PieceFaces, SeenFace, ShotWindow, ShotWindows, WindowPoint, position_on,
 };
 pub use format::{AD_TAIL, UnknownVideoFormat, UnknownVideoLength, VideoFormat, VideoLength};
 pub use found_frame::{FrameRefusal, FrameRights};

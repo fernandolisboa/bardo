@@ -1524,6 +1524,16 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
             made_at: time(3),
         };
         source.db.save_highlight_piece(&piece).unwrap();
+        // What was found of the faces goes too: it costs minutes to find
+        // again, and says no more of anyone than the picture does.
+        source
+            .db
+            .save_piece_faces(&PieceFaces::unseen(
+                id,
+                PictureSize::new(1280, 720),
+                piece.length,
+            ))
+            .unwrap();
         let cut = Timeline::highlight_cut(&piece, AspectRatio::Vertical);
         let basis = CutBasis::Highlight { piece: id };
         let saved = cut.to_saved(project, source.owner, basis, time(4));
@@ -1548,6 +1558,12 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
     assert_eq!(piece.picture, format!("piece-{}.mp4", piece.id));
     assert_eq!(piece.words, pieces[0].words);
     assert_eq!(count(&db, "SELECT COUNT(*) FROM highlight_piece"), 1);
+    let faces = db.piece_faces(piece.id).unwrap().unwrap();
+    assert_eq!(
+        faces,
+        PieceFaces::unseen(piece.id, PictureSize::new(1280, 720), piece.length)
+    );
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM piece_faces"), 1);
     let saved = db.saved_timeline(project).unwrap().unwrap();
     let cut = Timeline::restore_highlight(&saved, &piece, &[]).unwrap();
     assert_eq!(cut, Timeline::highlight_cut(&piece, AspectRatio::Vertical));

@@ -419,10 +419,13 @@ fn a_highlight_follows_who_speaks_and_each_shot_takes_a_pick_that_undoes() {
         Framing::Fit
     );
     let first = timeline.clone();
-    let pick = |shot, window| Edit::SetShotWindow { shot, window };
+    let pick = |shot, window| Edit::SetShotWindow {
+        shot: ms(shot),
+        window,
+    };
     let face = ShotWindow::Face(1);
     let undo = timeline.apply(&pick(2, Some(face))).unwrap();
-    assert_eq!(timeline.windows().get(&2), Some(&face));
+    assert_eq!(timeline.windows().get(&ms(2)), Some(&face));
     assert_ne!(timeline, first);
     assert_eq!(
         timeline.apply(&pick(2, Some(face))),
@@ -432,7 +435,7 @@ fn a_highlight_follows_who_speaks_and_each_shot_takes_a_pick_that_undoes() {
         .apply(&pick(2, Some(ShotWindow::CENTERED)))
         .unwrap();
     timeline.apply(&back).unwrap();
-    assert_eq!(timeline.windows().get(&2), Some(&face));
+    assert_eq!(timeline.windows().get(&ms(2)), Some(&face));
     // Cutting the stretch in two leaves the shot's pick to both halves, and
     // it is saved with the cut.
     timeline.apply(&split(Track::Video, 0, ms(10_000))).unwrap();

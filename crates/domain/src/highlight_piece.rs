@@ -15,7 +15,7 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use crate::{ProfileId, ReadWord, RepositoryError, SourceRange, VideoProjectId};
+use crate::{PieceFaces, ProfileId, ReadWord, RepositoryError, SourceRange, VideoProjectId};
 
 uuid_id!(
     /// Identifies a highlight's piece: a piece cut anew is another one, and
@@ -102,6 +102,13 @@ pub trait HighlightPieceRepository: Send + Sync {
     /// Makes `piece` its video's, in place of any other, words and all. The
     /// same piece saved again, with another voice say, is still itself.
     fn save_highlight_piece(&self, piece: &HighlightPiece) -> Result<(), RepositoryError>;
+
+    /// The shots and faces found in the piece `piece` (#710), if it was
+    /// looked at.
+    fn piece_faces(&self, piece: HighlightPieceId) -> Result<Option<PieceFaces>, RepositoryError>;
+
+    /// Keeps what was found in a piece, in place of what was before.
+    fn save_piece_faces(&self, faces: &PieceFaces) -> Result<(), RepositoryError>;
 }
 
 impl<T: HighlightPieceRepository + ?Sized> HighlightPieceRepository for Arc<T> {
@@ -114,6 +121,14 @@ impl<T: HighlightPieceRepository + ?Sized> HighlightPieceRepository for Arc<T> {
 
     fn save_highlight_piece(&self, piece: &HighlightPiece) -> Result<(), RepositoryError> {
         (**self).save_highlight_piece(piece)
+    }
+
+    fn piece_faces(&self, piece: HighlightPieceId) -> Result<Option<PieceFaces>, RepositoryError> {
+        (**self).piece_faces(piece)
+    }
+
+    fn save_piece_faces(&self, faces: &PieceFaces) -> Result<(), RepositoryError> {
+        (**self).save_piece_faces(faces)
     }
 }
 

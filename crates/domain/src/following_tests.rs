@@ -308,7 +308,7 @@ fn what_the_user_picks_wins_in_its_shot_only() {
         faces.window_path(
             Duration::ZERO,
             at(10.0),
-            &ShotWindows::from([(1, pick)]),
+            &ShotWindows::from([(at(5.0), pick)]),
             AspectRatio::Vertical,
         )
     };
@@ -334,7 +334,7 @@ fn a_clip_gets_the_part_of_the_way_it_plays() {
         Someone::sitting(0.75, &[]),
     ];
     let faces = look(10.0, &[5.0], &people, &words(0.0, 10.0, None));
-    let picks = ShotWindows::from([(1, ShotWindow::Face(1))]);
+    let picks = ShotWindows::from([(at(5.0), ShotWindow::Face(1))]);
     let part = |start, end| faces.window_path(at(start), at(end), &picks, AspectRatio::Vertical);
     assert_eq!(part(1.0, 4.0).len(), 1);
     assert!(holds(&part(1.0, 4.0), 2.0, 0.25));

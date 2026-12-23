@@ -4,7 +4,8 @@ use bardo_domain::{
     AspectRatio, AudioLane, Caption, CaptionHighlight, CaptionStyle, CropPosition, CutBasis,
     Decibels, Ducking, Finish, Framing, HighlightPieceId, LaneMix, Mix, Motion, NarrationId,
     Picture, ProfileId, RepositoryError, SavedAudioItem, SavedCaptions, SavedTimeline,
-    SavedVideoItem, ScenePlanId, TimelineRepository, Transition, TransitionKind, VideoProjectId,
+    SavedVideoItem, ScenePlanId, ShotWindow, ShotWindows, TimelineRepository, Transition,
+    TransitionKind, VideoProjectId,
 };
 use rusqlite::{OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -52,12 +53,17 @@ pub(crate) fn lane_named(name: &str) -> Result<AudioLane, RepositoryError> {
 
 const CROP: &str = "crop";
 const FIT: &str = "fit";
+const BLUR: &str = "blur";
+const FOLLOW: &str = "follow";
 
 /// A framing as stored: its kind and, for a crop, its position.
 pub(crate) fn framing_columns(framing: Framing) -> (&'static str, u16, u16) {
+    let centred = |kind| (kind, CropPosition::CENTER.x(), CropPosition::CENTER.y());
     match framing {
         Framing::Crop(position) => (CROP, position.x(), position.y()),
-        Framing::Fit => (FIT, CropPosition::CENTER.x(), CropPosition::CENTER.y()),
+        Framing::Fit => centred(FIT),
+        Framing::Blur => centred(BLUR),
+        Framing::Follow => centred(FOLLOW),
     }
 }
 
@@ -66,8 +72,52 @@ pub(crate) fn framing(kind: &str, x: i64, y: i64) -> Result<Framing, RepositoryE
     match kind {
         CROP => Ok(Framing::Crop(CropPosition::new(step(x)?, step(y)?))),
         FIT => Ok(Framing::Fit),
+        BLUR => Ok(Framing::Blur),
+        FOLLOW => Ok(Framing::Follow),
         other => Err(invalid(format!("a framing named {other}"))),
     }
+}
+
+/// A pick for a shot as stored: when the shot starts, what kind of pick it
+/// is, and its numbers.
+type PickRow = (i64, String, Vec<u16>);
+
+const FACE: &str = "face";
+const AT: &str = "at";
+
+fn shot_windows_column(windows: &ShotWindows) -> Result<String, RepositoryError> {
+    let rows = windows
+        .iter()
+        .map(|(shot, window)| {
+            Ok(match window {
+                ShotWindow::Face(face) => (
+                    nanos(*shot)?,
+                    FACE.to_owned(),
+                    vec![u16::try_from(*face).map_err(boxed)?],
+                ),
+                ShotWindow::At(position) => (
+                    nanos(*shot)?,
+                    AT.to_owned(),
+                    vec![position.x(), position.y()],
+                ),
+            })
+        })
+        .collect::<Result<Vec<PickRow>, RepositoryError>>()?;
+    serde_json::to_string(&rows).map_err(boxed)
+}
+
+fn shot_windows(column: &str) -> Result<ShotWindows, RepositoryError> {
+    serde_json::from_str::<Vec<PickRow>>(column)
+        .map_err(boxed)?
+        .into_iter()
+        .map(
+            |(shot, kind, numbers)| match (kind.as_str(), &numbers[..]) {
+                (FACE, [face]) => Ok((duration(shot)?, ShotWindow::Face(usize::from(*face)))),
+                (AT, [x, y]) => Ok((duration(shot)?, ShotWindow::At(CropPosition::new(*x, *y)))),
+                _ => Err(invalid(format!("a shot's window named {kind}"))),
+            },
+        )
+        .collect()
 }
 
 /// A transition as stored: its kind and length in frames, both NULL for a
@@ -176,7 +226,7 @@ impl TimelineRepository for Database {
             .query_row(
                 "SELECT profile_id, scene_plan_id, narration_id, updated_at, duck_music,
                         duck_depth_tenths, has_captions, captions_shown, caption_style, aspect,
-                        caption_highlight, finish, piece_id
+                        caption_highlight, finish, piece_id, shot_windows
                  FROM timeline WHERE project_id = ?1",
                 [&project_id],
                 |row| {
@@ -194,7 +244,7 @@ impl TimelineRepository for Database {
                             row.get::<_, String>(10)?,
                         ),
                         row.get::<_, String>(9)?,
-                        row.get::<_, String>(11)?,
+                        (row.get::<_, String>(11)?, row.get::<_, String>(13)?),
                     ))
                 },
             )
@@ -205,7 +255,7 @@ impl TimelineRepository for Database {
             (duck, depth),
             (has_captions, captions_shown, caption_style, caption_highlight),
             aspect,
-            finish,
+            (finish, windows),
         )) = head
         else {
             return Ok(None);
@@ -328,6 +378,7 @@ impl TimelineRepository for Database {
             aspect: aspect.parse::<AspectRatio>().map_err(boxed)?,
             // A finish of a newer Bardo grades nothing.
             finish: Finish::from_code(&finish).unwrap_or_default(),
+            windows: shot_windows(&windows)?,
             updated_at: from_unix_millis(updated_at),
         };
         for row in rows {
@@ -395,8 +446,9 @@ pub(crate) fn write_timeline(
     tx.execute(
         "INSERT INTO timeline (project_id, profile_id, scene_plan_id, narration_id, updated_at,
                                duck_music, duck_depth_tenths, has_captions, captions_shown,
-                               caption_style, aspect, caption_highlight, finish, piece_id)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                               caption_style, aspect, caption_highlight, finish, piece_id,
+                               shot_windows)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
         params![
             project,
             timeline.owner.to_string(),
@@ -429,6 +481,7 @@ pub(crate) fn write_timeline(
                 CutBasis::Plan { .. } => None,
                 CutBasis::Highlight { piece } => Some(piece.to_string()),
             },
+            shot_windows_column(&timeline.windows)?,
         ],
     )
     .map_err(boxed)?;
@@ -725,6 +778,13 @@ pub(crate) mod tests {
             }),
             aspect: AspectRatio::Vertical,
             finish: Finish::Cinematic,
+            windows: ShotWindows::from([
+                (Duration::ZERO, ShotWindow::Face(2)),
+                (
+                    Duration::from_nanos(4_033_333_333),
+                    ShotWindow::At(CropPosition::new(125, 500)),
+                ),
+            ]),
             updated_at: time(1_800_000_002_000),
         }
     }
@@ -806,6 +866,18 @@ pub(crate) mod tests {
         // As a cut saved by an older Bardo: no lane rows.
         db.conn().execute("DELETE FROM timeline_lane", []).unwrap();
         assert_eq!(db.saved_timeline(project.id).unwrap(), Some(saved));
+    }
+
+    #[test]
+    fn every_way_to_fill_a_frame_comes_back() {
+        let db = Database::open_in_memory().unwrap();
+        let project = project(&db);
+        let mut cut = cut(&project);
+        for framing in [Framing::Blur, Framing::Follow] {
+            cut.video[1].framing = framing;
+            db.save_timeline(&cut).unwrap();
+            assert_eq!(db.saved_timeline(project.id).unwrap(), Some(cut.clone()));
+        }
     }
 
     #[test]

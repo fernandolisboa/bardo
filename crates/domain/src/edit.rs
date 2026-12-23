@@ -296,10 +296,10 @@ pub enum Edit {
         index: usize,
         framing: Framing,
     },
-    /// Picks the window of one shot of a highlight's piece, by its number,
-    /// in place of who speaks there; `None` goes back to following (#710).
+    /// Picks the window of one shot of a highlight's piece, by when it
+    /// starts, in place of who speaks there; `None` goes back to following (#710).
     SetShotWindow {
-        shot: usize,
+        shot: Duration,
         window: Option<ShotWindow>,
     },
     /// Sets the transition into a video item from the one before (`None`
@@ -1126,7 +1126,7 @@ impl Timeline {
 
     fn set_shot_window(
         &mut self,
-        shot: usize,
+        shot: Duration,
         window: Option<ShotWindow>,
     ) -> Result<Edit, EditError> {
         // Only a highlight's cut has shots to follow in.

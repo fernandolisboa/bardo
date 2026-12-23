@@ -15,8 +15,8 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use crate::{
-    CropPosition, FrameShape, HighlightPieceId, PictureSize, ReadWord, Region, RepositoryError,
-    RgbFrame, SourceRange, VisionError, crop_window,
+    CropPosition, FrameShape, HighlightPieceId, PictureSize, ReadWord, Region, RgbFrame,
+    SourceRange, VisionError, crop_window,
 };
 
 /// How many pictures a second faces are looked for in: enough to see a
@@ -184,9 +184,10 @@ impl ShotWindow {
     pub const CENTERED: ShotWindow = ShotWindow::At(CropPosition::CENTER);
 }
 
-/// The user's picks, by the shot's number from 0. A shot without one
-/// follows who speaks.
-pub type ShotWindows = BTreeMap<usize, ShotWindow>;
+/// The user's picks, by when their shot starts in the piece. A shot without
+/// one follows who speaks. Not by its number: where the piece is looked at
+/// again and a shot turns out to be several, a pick stays where it was made.
+pub type ShotWindows = BTreeMap<Duration, ShotWindow>;
 
 /// One place of a window on its way: it goes straight from one to the next,
 /// and jumps where two are at the same moment.
@@ -203,6 +204,9 @@ pub struct PieceFaces {
     pub piece: HighlightPieceId,
     /// The size of the piece's picture.
     pub picture: PictureSize,
+    /// Whether faces were looked for. Without the models on the computer
+    /// only the shots are known, and every window waits in the middle.
+    pub looked: bool,
     /// The whole piece, one shot after the other, at least one.
     pub shots: Vec<FollowedShot>,
 }
@@ -214,6 +218,7 @@ impl PieceFaces {
         PieceFaces {
             piece,
             picture,
+            looked: false,
             shots: vec![FollowedShot {
                 range: SourceRange {
                     start: Duration::ZERO,
@@ -289,7 +294,11 @@ impl PieceFaces {
         for number in self.shots_in(start, end) {
             let from = self.shots[number].range.start.max(start);
             let to = self.shots[number].range.end.min(end);
-            let whole = self.window_in(number, picks.get(&number).copied(), target);
+            let whole = self.window_in(
+                number,
+                picks.get(&self.shots[number].range.start).copied(),
+                target,
+            );
             let (Some(first), Some(last)) = (position_on(&whole, from), position_on(&whole, to))
             else {
                 continue;
@@ -626,6 +635,7 @@ impl FacesSeen {
         PieceFaces {
             piece,
             picture,
+            looked: true,
             shots,
         }
     }
@@ -840,23 +850,4 @@ fn by_phrase(tracks: &[Track], words: &[&ReadWord]) -> Vec<Said> {
             (start, end, face)
         })
         .collect()
-}
-
-/// Persistence port for the faces of highlights' pieces.
-pub trait PieceFacesRepository: Send + Sync {
-    /// What was found in the piece `piece`, if it was looked at.
-    fn piece_faces(&self, piece: HighlightPieceId) -> Result<Option<PieceFaces>, RepositoryError>;
-
-    /// Keeps what was found in a piece, in place of what was before.
-    fn save_piece_faces(&self, faces: &PieceFaces) -> Result<(), RepositoryError>;
-}
-
-impl<T: PieceFacesRepository + ?Sized> PieceFacesRepository for std::sync::Arc<T> {
-    fn piece_faces(&self, piece: HighlightPieceId) -> Result<Option<PieceFaces>, RepositoryError> {
-        (**self).piece_faces(piece)
-    }
-
-    fn save_piece_faces(&self, faces: &PieceFaces) -> Result<(), RepositoryError> {
-        (**self).save_piece_faces(faces)
-    }
 }
