@@ -1486,6 +1486,73 @@ mod tests {
     }
 
     #[test]
+    fn highlights_there_are_know_their_language_and_their_strongest_line() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        let before = MIGRATIONS
+            .iter()
+            .position(|sql| sql.contains("CREATE TABLE word_list"))
+            .unwrap();
+        for sql in &MIGRATIONS[..before] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", before as i64)
+            .unwrap();
+        conn.execute_batch(
+            "INSERT INTO user_profile (id, ui_language) VALUES ('p', 'en-US');
+             INSERT INTO project (id, profile_id, name, color, created_at)
+             VALUES ('pr', 'p', 'Space', 'teal', 0);
+             INSERT INTO channel (id, profile_id, name, niche, aesthetic_notes, language, country,
+                 owner_project_id)
+             VALUES ('c', 'p', 'Space', '', '', 'pt', 'BR', 'pr');
+             INSERT INTO video_project (id, profile_id, channel_id, niche, title, created_at)
+             VALUES ('v', 'p', 'c', 'space', 'Probe', 0), ('w', 'p', 'c', 'space', 'Own', 0);
+             INSERT INTO timeline (project_id, profile_id, piece_id, scene_plan_id,
+                 narration_id, updated_at)
+             VALUES ('v', 'p', 'piece', NULL, NULL, 7), ('w', 'p', NULL, 'plan', 'voice', 7);
+             INSERT INTO source_video (id, profile_id, file_name, size_bytes, fingerprint,
+                 length_ms, width, height, rate_num, rate_den, video_codec, audio_codec,
+                 sample_rate, audio_channels, path, added_at, updated_at)
+             VALUES ('s', 'p', 'talk.mp4', 1, 'f', 90000, 16, 9, 25, 1, 'h264', 'aac', 48000, 2,
+                 '/talk.mp4', 0, 0);
+             INSERT INTO highlight (id, source_id, start_ms, end_ms, title, opening, reason,
+                 origin, state, edited, strongest_start_ms, strongest_end_ms, created_at,
+                 updated_at)
+             VALUES ('h', 's', 30000, 60000, 'T', 'O', 'R', 'found', 'kept', 0, 40000, 43000, 0,
+                 0);
+             INSERT INTO highlight_video (project_id, profile_id, highlight_id, source_id,
+                 source_file, start_ms, end_ms, opening, author, title, address, own_credit,
+                 credit_in_text, credit_screen, credit_card)
+             VALUES ('v', 'p', 'h', 's', 'talk.mp4', 30000, 60000, 'O', '', '', '', 0, 1, 'start',
+                 0);
+             INSERT INTO highlight_piece (project_id, id, profile_id, picture, voice, from_ns,
+                 length_ns, start_ns, end_ns, words, made_at)
+             VALUES ('v', 'piece', 'p', 'a.mp4', 'a.flac', 10000000000, 70000000000, 20000000000,
+                 50000000000, '[]', 0);",
+        )
+        .unwrap();
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+        run(&mut conn).unwrap();
+        let text = |sql: &str| -> String { conn.query_row(sql, [], |row| row.get(0)).unwrap() };
+        let spoken = r#"{"language":"pt"}"#;
+        assert_eq!(text("SELECT touches FROM highlight_video"), spoken);
+        assert_eq!(
+            text("SELECT touches FROM timeline WHERE project_id = 'v'"),
+            spoken
+        );
+        assert_eq!(
+            text("SELECT touches FROM timeline WHERE project_id = 'w'"),
+            "{}"
+        );
+        assert_eq!(
+            text(
+                "SELECT strongest_start_ns || ' ' || strongest_end_ns || ' ' || sounds
+                 FROM highlight_piece"
+            ),
+            "30000000000 33000000000 []"
+        );
+    }
+
+    #[test]
     fn running_twice_is_a_no_op() {
         let mut conn = Connection::open_in_memory().unwrap();
         run(&mut conn).unwrap();

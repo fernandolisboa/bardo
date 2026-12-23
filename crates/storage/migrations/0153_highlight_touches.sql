@@ -8,6 +8,18 @@
 ALTER TABLE highlight_video ADD COLUMN touches TEXT NOT NULL DEFAULT '{}';
 ALTER TABLE timeline ADD COLUMN touches TEXT NOT NULL DEFAULT '{}';
 
+-- Which fillers go depends on what is spoken: the videos there are speak
+-- their own language, or their channel's.
+UPDATE highlight_video SET touches = json_object('language', spoken.language)
+FROM (SELECT video.id, COALESCE(own.language, channel.language) AS language
+      FROM video_project AS video
+      LEFT JOIN video_settings AS own ON own.project_id = video.id
+      LEFT JOIN channel ON channel.id = video.channel_id) AS spoken
+WHERE spoken.id = highlight_video.project_id AND spoken.language IS NOT NULL;
+UPDATE timeline SET touches = made.touches
+FROM highlight_video AS made
+WHERE made.project_id = timeline.project_id AND timeline.piece_id IS NOT NULL;
+
 -- Where a piece's strongest sentence is said, in the piece's own time; both
 -- NULL for a highlight marked by hand.
 ALTER TABLE highlight_piece ADD COLUMN strongest_start_ns INTEGER;
