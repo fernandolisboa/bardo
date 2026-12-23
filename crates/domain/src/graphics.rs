@@ -5,6 +5,7 @@
 //! exported with. Not a *look*, which is what a picture is drawn in.
 
 use std::fmt;
+use std::str::FromStr;
 
 use serde_json::{Map, Value};
 
@@ -45,6 +46,30 @@ impl Rgb {
     }
 }
 
+impl Rgb {
+    /// Its colour `share` of the way to `other` (0 is itself, 1 the
+    /// other), channel by channel.
+    pub fn towards(self, other: Rgb, share: f64) -> Rgb {
+        let mix = |a: u8, b: u8| {
+            let (a, b) = (f64::from(a), f64::from(b));
+            (a + (b - a) * share.clamp(0.0, 1.0)).round() as u8
+        };
+        Rgb(
+            mix(self.0, other.0),
+            mix(self.1, other.1),
+            mix(self.2, other.2),
+        )
+    }
+}
+
+impl FromStr for Rgb {
+    type Err = ();
+
+    fn from_str(text: &str) -> Result<Self, ()> {
+        Self::parse(text).ok_or(())
+    }
+}
+
 impl fmt::Display for Rgb {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "#{:02x}{:02x}{:02x}", self.0, self.1, self.2)
@@ -65,21 +90,94 @@ pub struct GraphicsColours {
     pub muted: Rgb,
 }
 
+impl GraphicsColours {
+    /// Whether `colour` is under `ratio`:1 on a ground, the first or the
+    /// gradient's second.
+    pub fn reads_poorly(&self, colour: Rgb, ratio: f64) -> bool {
+        std::iter::once(self.ground)
+            .chain(self.ground_end)
+            .any(|ground| ground.contrast(colour) < ratio)
+    }
+}
+
 /// A display typeface for titles and big numbers and a text typeface for
 /// labels and lines, shipped with Bardo under the SIL Open Font License.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum TypePair {
-    /// Anton Regular and Poppins Bold, the fonts `bardo-media` ships.
+    /// Anton and Poppins Bold: tall, condensed titles.
     #[default]
     Poster,
+    /// Inter, extra bold and semibold: a clean sans.
+    Clean,
+    /// Abril Fatface and Literata: a high-contrast serif over a text one.
+    Editorial,
+    /// JetBrains Mono, bold and regular: every sign as wide as the next.
+    Technical,
+}
+
+/// The kind of type a type pair is, and the kind the analyses of a
+/// reference video name for its on-screen text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TypeKind {
+    Condensed,
+    Sans,
+    Serif,
+    Monospace,
+}
+
+impl TypeKind {
+    pub const ALL: [TypeKind; 4] = [
+        TypeKind::Condensed,
+        TypeKind::Sans,
+        TypeKind::Serif,
+        TypeKind::Monospace,
+    ];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            TypeKind::Condensed => "condensed",
+            TypeKind::Sans => "sans",
+            TypeKind::Serif => "serif",
+            TypeKind::Monospace => "monospace",
+        }
+    }
+
+    /// The type pair of this kind.
+    pub fn pair(self) -> TypePair {
+        match self {
+            TypeKind::Condensed => TypePair::Poster,
+            TypeKind::Sans => TypePair::Clean,
+            TypeKind::Serif => TypePair::Editorial,
+            TypeKind::Monospace => TypePair::Technical,
+        }
+    }
+}
+
+impl FromStr for TypeKind {
+    type Err = ();
+
+    fn from_str(code: &str) -> Result<Self, ()> {
+        Self::ALL
+            .into_iter()
+            .find(|kind| kind.code() == code)
+            .ok_or(())
+    }
 }
 
 impl TypePair {
-    pub const ALL: [TypePair; 1] = [TypePair::Poster];
+    pub const ALL: [TypePair; 4] = [
+        TypePair::Poster,
+        TypePair::Clean,
+        TypePair::Editorial,
+        TypePair::Technical,
+    ];
 
     pub fn code(self) -> &'static str {
         match self {
             TypePair::Poster => "poster",
+            TypePair::Clean => "clean",
+            TypePair::Editorial => "editorial",
+            TypePair::Technical => "technical",
         }
     }
 
@@ -163,17 +261,13 @@ impl Graphics {
     /// The contrast warnings of its colours, by the WCAG relative
     /// luminance formula.
     pub fn contrast_warnings(&self) -> Vec<ContrastWarning> {
-        let grounds: Vec<Rgb> = std::iter::once(self.colours.ground)
-            .chain(self.colours.ground_end)
-            .collect();
-        let under = |colour: Rgb, ratio: f64| grounds.iter().any(|g| g.contrast(colour) < ratio);
         [
             (ContrastWarning::Ink, self.colours.ink, 4.5),
             (ContrastWarning::Accent, self.colours.accent, 3.0),
             (ContrastWarning::Muted, self.colours.muted, 3.0),
         ]
         .into_iter()
-        .filter(|(_, colour, ratio)| under(*colour, *ratio))
+        .filter(|(_, colour, ratio)| self.colours.reads_poorly(*colour, *ratio))
         .map(|(warning, _, _)| warning)
         .collect()
     }
@@ -264,6 +358,7 @@ const fn starting(
     ink: Rgb,
     accent: Rgb,
     muted: Rgb,
+    type_pair: TypePair,
     corners: Corners,
     weight: LineWeight,
 ) -> StartingGraphics {
@@ -277,7 +372,7 @@ const fn starting(
                 accent,
                 muted,
             },
-            type_pair: TypePair::Poster,
+            type_pair,
             corners,
             weight,
         },
@@ -286,8 +381,8 @@ const fn starting(
 
 /// The starting graphics a new channel takes from (the first no other
 /// channel of the profile uses). Each passes the form's contrast checks;
-/// a test holds them to it. Only *Poster* ships for now: the graphics
-/// slice (#504) adds type pairs and may move entries onto them.
+/// a test holds them to it. Until #504 every entry was in *Poster*, so a
+/// channel made before it holds an entry's colours with that pair.
 pub const STARTING_GRAPHICS: [StartingGraphics; 8] = [
     // Deep night blue with a warm gold: explainers, science, history.
     starting(
@@ -297,6 +392,7 @@ pub const STARTING_GRAPHICS: [StartingGraphics; 8] = [
         Rgb(0xf4, 0xf1, 0xea),
         Rgb(0xf2, 0xb1, 0x34),
         Rgb(0x9a, 0xa3, 0xb5),
+        TypePair::Poster,
         Corners::Soft,
         LineWeight::Regular,
     ),
@@ -308,6 +404,7 @@ pub const STARTING_GRAPHICS: [StartingGraphics; 8] = [
         Rgb(0x16, 0x16, 0x16),
         Rgb(0xc8, 0x2f, 0x2f),
         Rgb(0x5c, 0x5a, 0x55),
+        TypePair::Editorial,
         Corners::Square,
         LineWeight::Regular,
     ),
@@ -319,6 +416,7 @@ pub const STARTING_GRAPHICS: [StartingGraphics; 8] = [
         Rgb(0xe8, 0xf0, 0xea),
         Rgb(0x3d, 0xdc, 0x84),
         Rgb(0x8c, 0x99, 0x91),
+        TypePair::Technical,
         Corners::Square,
         LineWeight::Thin,
     ),
@@ -330,6 +428,7 @@ pub const STARTING_GRAPHICS: [StartingGraphics; 8] = [
         Rgb(0xfb, 0xee, 0xe8),
         Rgb(0xff, 0x7a, 0x5c),
         Rgb(0xc4, 0xa7, 0xbf),
+        TypePair::Poster,
         Corners::Round,
         LineWeight::Regular,
     ),
@@ -341,6 +440,7 @@ pub const STARTING_GRAPHICS: [StartingGraphics; 8] = [
         Rgb(0xf3, 0xef, 0xdf),
         Rgb(0xf0, 0xa2, 0x3b),
         Rgb(0x9d, 0xb3, 0xa4),
+        TypePair::Poster,
         Corners::Soft,
         LineWeight::Bold,
     ),
@@ -352,6 +452,7 @@ pub const STARTING_GRAPHICS: [StartingGraphics; 8] = [
         Rgb(0x1f, 0x2a, 0x2e),
         Rgb(0x0f, 0x6e, 0x75),
         Rgb(0x5f, 0x66, 0x66),
+        TypePair::Clean,
         Corners::Round,
         LineWeight::Regular,
     ),
@@ -363,6 +464,7 @@ pub const STARTING_GRAPHICS: [StartingGraphics; 8] = [
         Rgb(0xff, 0xff, 0xff),
         Rgb(0xff, 0xd6, 0x00),
         Rgb(0x9e, 0x9e, 0x9e),
+        TypePair::Poster,
         Corners::Square,
         LineWeight::Bold,
     ),
@@ -374,6 +476,7 @@ pub const STARTING_GRAPHICS: [StartingGraphics; 8] = [
         Rgb(0xee, 0xf2, 0xf6),
         Rgb(0x5e, 0xb8, 0xff),
         Rgb(0x9a, 0xa8, 0xb8),
+        TypePair::Clean,
         Corners::Soft,
         LineWeight::Thin,
     ),
@@ -418,10 +521,16 @@ impl<T: PinnedGraphicsRepository + ?Sized> PinnedGraphicsRepository for std::syn
 
 /// The graphics a new channel starts with: the first starting graphics no
 /// channel of the profile uses (`taken`), or the first when all are taken.
+/// Colours decide: a channel that changed its type or corners, or was made
+/// while every entry was in *Poster*, still uses its entry.
 pub fn starting_graphics(taken: &[Graphics]) -> Graphics {
     STARTING_GRAPHICS
         .iter()
-        .find(|start| !taken.contains(&start.graphics))
+        .find(|start| {
+            !taken
+                .iter()
+                .any(|graphics| graphics.colours == start.graphics.colours)
+        })
         .unwrap_or(&STARTING_GRAPHICS[0])
         .graphics
 }
@@ -455,7 +564,7 @@ mod tests {
         }
         let text = Graphics::default().to_json();
         assert_eq!(
-            Graphics::from_json(&text.replace("poster", "inter")),
+            Graphics::from_json(&text.replace("poster", "gothic")),
             None,
             "a type pair of a newer Bardo"
         );
@@ -503,5 +612,55 @@ mod tests {
         assert_eq!(starting_graphics(&all[..1]), all[1]);
         assert_eq!(starting_graphics(&[all[0], all[2]]), all[1]);
         assert_eq!(starting_graphics(&all), all[0], "all taken: the first");
+        // Paper as it was before #504, in Poster, still takes Paper.
+        let old = Graphics {
+            type_pair: TypePair::Poster,
+            ..all[1]
+        };
+        assert_ne!(old, all[1]);
+        assert_eq!(starting_graphics(&[all[0], old]), all[2]);
+    }
+
+    #[test]
+    fn every_type_pair_has_a_kind_and_a_starting_graphics() {
+        let of_kinds = TypeKind::ALL.map(TypeKind::pair);
+        assert_eq!(of_kinds, TypePair::ALL);
+        for kind in TypeKind::ALL {
+            assert_eq!(kind.code().parse(), Ok(kind));
+        }
+        assert_eq!("unsure".parse::<TypeKind>(), Err(()));
+        for pair in TypePair::ALL {
+            assert_eq!(TypePair::from_code(pair.code()), Some(pair));
+            assert!(
+                STARTING_GRAPHICS
+                    .iter()
+                    .any(|start| start.graphics.type_pair == pair),
+                "{pair:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_contrast_limits_are_the_ones_named() {
+        // Greys on white around 4.5:1 and 3:1.
+        let on_white = |ink: u8, line: u8| Graphics {
+            colours: GraphicsColours {
+                ground: Rgb(255, 255, 255),
+                ground_end: None,
+                ink: Rgb(ink, ink, ink),
+                accent: Rgb(line, line, line),
+                muted: Rgb(line, line, line),
+            },
+            ..Graphics::default()
+        };
+        assert_eq!(on_white(0x76, 0x94).contrast_warnings(), []);
+        assert_eq!(
+            on_white(0x77, 0x95).contrast_warnings(),
+            [
+                ContrastWarning::Ink,
+                ContrastWarning::Accent,
+                ContrastWarning::Muted
+            ]
+        );
     }
 }

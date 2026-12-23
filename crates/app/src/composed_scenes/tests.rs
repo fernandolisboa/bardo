@@ -229,7 +229,7 @@ fn a_version_keeps_the_composition_with_its_entries_renamed_and_composes_again()
 }
 
 /// Waits until no job of `app` runs and returns the ones that ran.
-fn settle(app: &Bardo) -> Vec<bardo_domain::Job> {
+pub(crate) fn settle(app: &Bardo) -> Vec<bardo_domain::Job> {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         let jobs = app.jobs();

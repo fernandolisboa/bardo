@@ -504,6 +504,10 @@ impl Builder<'_> {
     }
 
     fn fit(&mut self, face: Face, text: &str, rule: FitRule, width: f32) -> Block {
+        let rule = FitRule {
+            floor: rule.floor * face.floor_share(self.shaper.pair()),
+            ..rule
+        };
         let fitted = self.shaper.fit(face, text, rule.scaled(self.unit), width);
         if !fitted.fits {
             self.misfits
@@ -555,7 +559,7 @@ impl Builder<'_> {
         width: f32,
     ) -> Block {
         let scaled = FitRule::new(
-            (rule.nominal * scale).max(rule.floor),
+            (rule.nominal * scale).max(rule.floor * face.floor_share(self.shaper.pair())),
             rule.floor,
             rule.lines,
         );

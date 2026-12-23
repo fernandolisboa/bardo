@@ -168,14 +168,23 @@ impl Bardo {
             .filter(|channel| channel.owner == self.profile.id)
             .ok_or(ChannelError::NotFound)?;
         let mut draft = self.with_current_clip_model(draft);
-        // A form that does not show the graphics keeps them as they are.
-        draft.graphics = draft.graphics.or(Some(channel.details.graphics()));
+        // A draft that does not say the graphics, or whether composed scenes
+        // are proposed, keeps them as they are.
+        let before = channel.details.graphics();
+        draft.graphics = draft.graphics.or(Some(before));
+        draft.propose_composed = draft
+            .propose_composed
+            .or(Some(channel.details.propose_composed()));
         let details = ChannelDetails::validate(draft).map_err(ChannelError::Invalid)?;
         self.ensure_name_free(&details, Some(id))?;
         self.ensure_own_persona(&details, channel.project)?;
         self.ensure_offered_clip_model(&details)?;
         channel.details = details;
         self.channels.save(&channel)?;
+        // The composed scenes of its videos follow, for free (#504).
+        if channel.details.graphics() != before {
+            self.recompose_channel(channel.id);
+        }
         Ok(channel)
     }
 
@@ -350,6 +359,7 @@ mod tests {
             research_depth: None,
             finish: Default::default(),
             graphics: None,
+            propose_composed: None,
         }
     }
 

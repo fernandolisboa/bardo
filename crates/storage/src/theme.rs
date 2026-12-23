@@ -522,6 +522,23 @@ impl ThemeRepository for Database {
         crate::channel::video_settings(&self.conn(), &id.to_string())
     }
 
+    fn save_video_settings(
+        &self,
+        id: VideoProjectId,
+        settings: &VideoSettings,
+    ) -> Result<(), RepositoryError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        let video = id.to_string();
+        if crate::channel::video_settings(&tx, &video)?.is_none() {
+            return Err(invalid(
+                "a video that follows its channel holds no settings",
+            ));
+        }
+        crate::channel::save_video_settings(&tx, &video, settings)?;
+        tx.commit().map_err(boxed)
+    }
+
     fn move_loose(&self, id: VideoProjectId, channel: ChannelId) -> Result<(), RepositoryError> {
         let mut conn = self.conn();
         let tx = conn.transaction().map_err(boxed)?;
@@ -855,6 +872,18 @@ mod tests {
         );
         assert!(db.projects(channel.id).unwrap().is_empty());
         assert_eq!(db.video_settings(video.id).unwrap(), Some(settings.clone()));
+        // Its settings can be saved again (#504).
+        let settings = VideoSettings {
+            details: ChannelDetails::validate(ChannelDraft {
+                graphics: Some(bardo_domain::STARTING_GRAPHICS[3].graphics),
+                propose_composed: Some(false),
+                ..ChannelDraft::from(&settings.details)
+            })
+            .unwrap(),
+            ..settings
+        };
+        db.save_video_settings(video.id, &settings).unwrap();
+        assert_eq!(db.video_settings(video.id).unwrap(), Some(settings.clone()));
         assert_eq!(
             bardo_domain::VideoFolders::video_folder_path(&db, video.id),
             Some(folder.join(bardo_domain::video_folder_name(&video.title, video.id)))
@@ -897,6 +926,9 @@ mod tests {
         let mut t = theme(&channel, "Apollo 11", 0);
         let project = t.approve(time(1_800_000_050)).unwrap();
         db.start_project(&t, &project).unwrap();
+        assert_eq!(db.video_settings(project.id).unwrap(), None);
+        let (_, settings) = loose_settings("Another");
+        assert!(db.save_video_settings(project.id, &settings).is_err());
         assert_eq!(db.video_settings(project.id).unwrap(), None);
         assert!(db.loose_projects(channel.owner).unwrap().is_empty());
     }

@@ -533,6 +533,11 @@ struct ExportPayload {
     #[serde(default)]
     queued_at: u64,
     orders: Vec<ExportOrder>,
+    /// The graphics its composed scenes had when it was queued (#504, as
+    /// stored): the video keeps them once exported. None with no composed
+    /// scene, or when it keeps some already.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    graphics: Option<String>,
 }
 
 /// The networks an export job has written, by network code.
@@ -848,6 +853,9 @@ pub(crate) struct ExportHandler {
     pub(crate) owner: ProfileId,
     pub(crate) exports: Arc<dyn ExportRepository>,
     pub(crate) renders: Arc<dyn RenderRepository>,
+    /// Where an exported video's graphics are kept (#504).
+    pub(crate) themes: Arc<dyn bardo_domain::ThemeRepository>,
+    pub(crate) plans: Arc<dyn bardo_domain::ScenePlanRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) export_files: Arc<dyn ExportFiles>,
 }
@@ -885,6 +893,13 @@ impl JobHandler for ExportHandler {
             // does not put back what it replaced.
             if !newer {
                 self.export_one(project, &payload.package, network, order)?;
+                if let Some(graphics) = payload
+                    .graphics
+                    .as_deref()
+                    .and_then(bardo_domain::Graphics::from_json)
+                {
+                    crate::graphics::pin_once_out(&*self.themes, &*self.plans, project, &graphics);
+                }
             }
             checkpoint.done.push(order.network.clone());
             let progress = Progress::of(checkpoint.done.len() as u64, total);
@@ -1620,6 +1635,9 @@ impl Bardo {
             package: now.package.clone(),
             queued_at: unix_millis(SystemTime::now()),
             orders,
+            graphics: self
+                .graphics_going_out(&project)?
+                .map(|graphics| graphics.to_json()),
         };
         let job = Job::new(self.profile.id, JobKind::Export, to_json(&payload));
         Ok(self.jobs.enqueue(job)?)

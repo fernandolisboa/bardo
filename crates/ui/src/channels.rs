@@ -1117,6 +1117,7 @@ impl ChannelsScreen {
             // Not on this form: a new channel takes its starting graphics,
             // an edited one keeps its own.
             graphics: None,
+            propose_composed: None,
             name: self.name.read(cx).value().to_string(),
             niche: self.niche.read(cx).value().to_string(),
             themes: self

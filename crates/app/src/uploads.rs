@@ -2639,6 +2639,11 @@ impl Bardo {
         match self.jobs.enqueue(job) {
             Ok(id) => {
                 tracing::info!(network = now.network.code(), "queued an upload");
+                // From here its render may go out at any time: it keeps the
+                // graphics it was made with (#504).
+                if let Ok(Some(video)) = self.themes.project(now.project) {
+                    self.pin_published(&video);
+                }
                 Ok(id)
             }
             Err(error) => {
@@ -3191,11 +3196,16 @@ pub(crate) mod tests {
     pub(crate) fn ready() -> Setup {
         let s = rendered();
         generated(&s);
+        write_render_file(&s);
+        connect(&s);
+        s
+    }
+
+    /// The file of the video's render, as the fake sidecar leaves none.
+    pub(crate) fn write_render_file(s: &Setup) {
         s.h.files
             .write(s.project.id, "render-youtube.mp4", FILE)
             .unwrap();
-        connect(&s);
-        s
     }
 
     pub(crate) fn connect(s: &Setup) {

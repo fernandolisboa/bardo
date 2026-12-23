@@ -688,6 +688,14 @@ pub trait ThemeRepository: crate::PinnedGraphicsRepository + Send + Sync {
     /// that was loose before it moved; `None` for every other video.
     fn video_settings(&self, id: VideoProjectId) -> Result<Option<VideoSettings>, RepositoryError>;
 
+    /// Saves the settings a video holds itself; refused for a video that
+    /// holds none (it follows its channel).
+    fn save_video_settings(
+        &self,
+        id: VideoProjectId,
+        settings: &VideoSettings,
+    ) -> Result<(), RepositoryError>;
+
     /// Gives a loose video to `channel`; it keeps its settings, and its
     /// media follows by the media move.
     fn move_loose(&self, id: VideoProjectId, channel: ChannelId) -> Result<(), RepositoryError>;
@@ -728,6 +736,14 @@ impl<T: ThemeRepository + ?Sized> ThemeRepository for Arc<T> {
 
     fn video_settings(&self, id: VideoProjectId) -> Result<Option<VideoSettings>, RepositoryError> {
         (**self).video_settings(id)
+    }
+
+    fn save_video_settings(
+        &self,
+        id: VideoProjectId,
+        settings: &VideoSettings,
+    ) -> Result<(), RepositoryError> {
+        (**self).save_video_settings(id, settings)
     }
 
     fn move_loose(&self, id: VideoProjectId, channel: ChannelId) -> Result<(), RepositoryError> {

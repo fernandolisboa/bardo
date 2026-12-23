@@ -366,7 +366,7 @@ pub use framing::{
 pub use generation::{Generation, GenerationId, TemplateUsed};
 pub use graphics::{
     ContrastWarning, Corners, Graphics, GraphicsColours, LineWeight, PinnedGraphicsRepository, Rgb,
-    STARTING_GRAPHICS, StartingGraphics, TypePair, starting_graphics,
+    STARTING_GRAPHICS, StartingGraphics, TypeKind, TypePair, starting_graphics,
 };
 pub use guide_renderers::{GuideDefault, GuidePick, GuideRendererSettings};
 pub use help_question::{

@@ -2,28 +2,48 @@
 //! `docs/spec/learned-styles.md`, ADR-0052 decision 14).
 //!
 //! *Apply to this channel*, in a channel's *Default style*, writes the
-//! suggested format, caption style and highlight, transition and motion
-//! to the channel. *Apply to this video*, in *Style for this video*,
+//! suggested format, caption style and highlight, transition, motion and
+//! graphics (#504) to the channel. *Apply to this video*, in *Style for this video*,
 //! writes the format to the video and gives it its own captions,
 //! highlight, transition and motion ([`OwnCut`]); a video with none of
-//! its own follows its channel. Nothing is applied without the click, a
+//! its own follows its channel. Graphics go to a video only when it holds
+//! settings of its own (a loose one): a channel's video follows its
+//! channel's. Nothing is applied without the click, a
 //! cut already built is not changed, and nothing reaches a narrator.
 
 use bardo_domain::{
     ChannelDetails, ChannelDraft, ChannelId, LearnedStyle, LearnedStyleId, MotionPattern, OwnCut,
-    SuggestedSetting, SuggestedSettings, VideoFormat, VideoProjectId,
+    Rgb, SuggestedSetting, SuggestedSettings, VideoFormat, VideoProjectId,
 };
 
 use crate::style_in_use::StyleUseError;
 use crate::{Bardo, Text};
+
+/// What a setting holds, as the screen shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SettingValue {
+    /// One of Bardo's own choices, by its name.
+    Named(Text),
+    /// A colour of the graphics: shown with a swatch.
+    Colour(Rgb),
+}
+
+impl SettingValue {
+    pub fn label(self, bardo: &Bardo) -> String {
+        match self {
+            SettingValue::Named(text) => bardo.text(text).into_owned(),
+            SettingValue::Colour(colour) => colour.to_string(),
+        }
+    }
+}
 
 /// One suggested setting beside what is in place now.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SuggestionRow {
     pub setting: SuggestedSetting,
     /// What the channel or the video has now.
-    pub now: Text,
-    pub suggested: Text,
+    pub now: SettingValue,
+    pub suggested: SettingValue,
     /// The line of the analyses it comes from, when the writing gave one.
     pub reason: Option<String>,
     /// Whether applying changes it.
@@ -41,6 +61,8 @@ pub struct Suggestions {
     pub cut_built: bool,
     /// The video holds captions, a transition or motion of its own.
     pub own_cut: bool,
+    /// Applying the graphics composes this many scenes again (#504).
+    pub composes_again: usize,
     /// The video is loose: it has no channel to go back to, only what it
     /// started with.
     pub loose: bool,
@@ -62,6 +84,10 @@ pub fn setting_label(setting: SuggestedSetting) -> Text {
         SuggestedSetting::Transition => Text::StyleSuggestedTransition,
         SuggestedSetting::Motion => Text::StyleSuggestedMotion,
         SuggestedSetting::MotionStrength => Text::StyleSuggestedStrength,
+        SuggestedSetting::Ground => Text::StyleSuggestedGround,
+        SuggestedSetting::Ink => Text::StyleSuggestedInk,
+        SuggestedSetting::Accent => Text::StyleSuggestedAccent,
+        SuggestedSetting::Type => Text::StyleSuggestedType,
     }
 }
 
@@ -76,22 +102,44 @@ pub fn motion_pattern_name(pattern: MotionPattern) -> Text {
 
 /// The name of what `suggested` suggests for `setting`; `None` when it
 /// says nothing about it.
-pub fn suggested_value(suggested: &SuggestedSettings, setting: SuggestedSetting) -> Option<Text> {
+pub fn suggested_value(
+    suggested: &SuggestedSettings,
+    setting: SuggestedSetting,
+) -> Option<SettingValue> {
+    let named = |text: Option<Text>| text.map(SettingValue::Named);
+    let colour = |colour: Option<Rgb>| colour.map(SettingValue::Colour);
     match setting {
-        SuggestedSetting::Format => suggested.format.map(Text::VideoFormatName),
-        SuggestedSetting::CaptionStyle => suggested.caption_style.map(Text::CaptionStyleName),
-        SuggestedSetting::CaptionHighlight => {
-            suggested.caption_highlight.map(Text::CaptionHighlightName)
+        SuggestedSetting::Format => named(suggested.format.map(Text::VideoFormatName)),
+        SuggestedSetting::CaptionStyle => {
+            named(suggested.caption_style.map(Text::CaptionStyleName))
         }
-        SuggestedSetting::Transition => suggested.transition.map(Text::TransitionName),
-        SuggestedSetting::Motion => suggested.motion.map(motion_pattern_name),
-        SuggestedSetting::MotionStrength => suggested.motion_strength.map(Text::MotionStrengthName),
+        SuggestedSetting::CaptionHighlight => {
+            named(suggested.caption_highlight.map(Text::CaptionHighlightName))
+        }
+        SuggestedSetting::Transition => named(suggested.transition.map(Text::TransitionName)),
+        SuggestedSetting::Motion => named(suggested.motion.map(motion_pattern_name)),
+        SuggestedSetting::MotionStrength => {
+            named(suggested.motion_strength.map(Text::MotionStrengthName))
+        }
+        SuggestedSetting::Ground => colour(suggested.ground),
+        SuggestedSetting::Ink => colour(suggested.ink),
+        SuggestedSetting::Accent => colour(suggested.accent),
+        SuggestedSetting::Type => named(
+            suggested
+                .type_kind
+                .map(|kind| Text::TypePairName(kind.pair())),
+        ),
     }
 }
 
 /// The value `details` (with `format`) holds for `setting`.
-fn value_in(details: &ChannelDetails, format: VideoFormat, setting: SuggestedSetting) -> Text {
-    match setting {
+fn value_in(
+    details: &ChannelDetails,
+    format: VideoFormat,
+    setting: SuggestedSetting,
+) -> SettingValue {
+    let graphics = details.graphics();
+    SettingValue::Named(match setting {
         SuggestedSetting::Format => Text::VideoFormatName(format),
         SuggestedSetting::CaptionStyle => Text::CaptionStyleName(details.caption_style()),
         SuggestedSetting::CaptionHighlight => {
@@ -100,7 +148,11 @@ fn value_in(details: &ChannelDetails, format: VideoFormat, setting: SuggestedSet
         SuggestedSetting::Transition => Text::TransitionName(details.transition().kind),
         SuggestedSetting::Motion => motion_pattern_name(details.motion().pattern),
         SuggestedSetting::MotionStrength => Text::MotionStrengthName(details.motion().strength),
-    }
+        SuggestedSetting::Ground => return SettingValue::Colour(graphics.colours.ground),
+        SuggestedSetting::Ink => return SettingValue::Colour(graphics.colours.ink),
+        SuggestedSetting::Accent => return SettingValue::Colour(graphics.colours.accent),
+        SuggestedSetting::Type => Text::TypePairName(graphics.type_pair),
+    })
 }
 
 /// The rows of `suggested` against what is in place: `now` (with its
@@ -169,6 +221,10 @@ impl Bardo {
             ),
             cut_built: false,
             own_cut: false,
+            composes_again: match applied.graphics() == details.graphics() {
+                true => 0,
+                false => self.scenes_following_graphics(channel.id)?,
+            },
             loose: false,
         })
     }
@@ -244,9 +300,33 @@ impl Bardo {
         let then_own = style.suggested.own_cut(&details, OwnCut::default());
         let then = then_own.over(&details);
         let then_format = style.suggested.format.unwrap_or(format);
+        // Only a video with settings of its own holds graphics; any other
+        // follows its channel's, and is offered none.
+        let held = self.themes.video_settings(video.id)?;
+        let own_graphics = held.as_ref().map(|held| held.details.graphics());
+        let next_graphics = own_graphics.map(|now| style.suggested.graphics_over(now));
+        let with = |details: &ChannelDetails, graphics: Option<bardo_domain::Graphics>| {
+            let kept = details.graphics();
+            details.clone().with_graphics(graphics.unwrap_or(kept))
+        };
+        let mut rows = rows(
+            &style.suggested,
+            (&with(&details, own_graphics), format),
+            (&with(&then, next_graphics), then_format),
+        );
+        rows.retain(|row| held.is_some() || !row.setting.is_graphics());
+        let composes_again = match own_graphics != next_graphics
+            && self.themes.pinned_graphics(video.id)?.is_none()
+        {
+            true => self
+                .video_graphics_view(video.id)
+                .map_or(0, |view| view.composed),
+            false => 0,
+        };
         Ok(Suggestions {
             style: style.id,
-            rows: rows(&style.suggested, (&details, format), (&then, then_format)),
+            rows,
+            composes_again,
             cut_built: self.timelines.saved_timeline(video.id)?.is_some(),
             own_cut: !own.is_empty(),
             loose: video.is_loose(),
@@ -274,6 +354,18 @@ impl Bardo {
         }
         if applied != own {
             self.themes.set_own_cut(video.id, &applied)?;
+        }
+        if let Some(held) = self.themes.video_settings(video.id)? {
+            let graphics = style.suggested.graphics_over(held.details.graphics());
+            let own = crate::OwnGraphics {
+                graphics,
+                propose_composed: held.details.propose_composed(),
+            };
+            self.save_video_graphics(video.id, own)
+                .map_err(|error| match error {
+                    crate::GraphicsError::Repository(error) => StyleUseError::Repository(error),
+                    _ => StyleUseError::VideoNotFound,
+                })?;
         }
         tracing::info!("applied a style's suggested settings to a video");
         Ok(applied)
@@ -318,6 +410,10 @@ mod tests {
             transition: Some(TransitionKind::FadeWhite),
             motion: Some(MotionPattern::Varied),
             motion_strength: Some(MotionStrength::Strong),
+            ground: Some(Rgb(0xff, 0xff, 0xff)),
+            ink: Some(Rgb(0x11, 0x11, 0x11)),
+            accent: None,
+            type_kind: Some(bardo_domain::TypeKind::Serif),
             reasons: Default::default(),
         };
         suggested.reasons[1] = "Big words in the middle of the frame.".to_owned();
@@ -394,10 +490,16 @@ mod tests {
         let style = style(&app, &suggested());
 
         let shown = app.channel_suggestions(channel, style.id).unwrap();
-        assert_eq!(shown.rows.len(), 6);
+        assert_eq!(shown.rows.len(), 9);
         let format = &shown.rows[0];
-        assert_eq!(format.now, Text::VideoFormatName(VideoFormat::Long));
-        assert_eq!(format.suggested, Text::VideoFormatName(VideoFormat::Short));
+        assert_eq!(
+            format.now,
+            SettingValue::Named(Text::VideoFormatName(VideoFormat::Long))
+        );
+        assert_eq!(
+            format.suggested,
+            SettingValue::Named(Text::VideoFormatName(VideoFormat::Short))
+        );
         assert!(format.changes);
         assert_eq!(
             shown.rows[1].reason.as_deref(),
@@ -420,6 +522,10 @@ mod tests {
             stored.motion(),
             MotionDefault::new(MotionPattern::Varied, MotionStrength::Strong)
         );
+        let graphics = stored.graphics();
+        assert_eq!(graphics.colours.ground, Rgb(0xff, 0xff, 0xff));
+        assert_eq!(graphics.colours.accent, before.graphics().colours.accent);
+        assert_eq!(graphics.type_pair, bardo_domain::TypePair::Editorial);
         assert_eq!(stored.name(), before.name());
         assert_eq!(stored.default_persona(), before.default_persona());
         // Applied, nothing is left to change.
@@ -443,6 +549,10 @@ mod tests {
         let shown = app.video_suggestions(video.id, style.id).unwrap();
         assert!(!shown.cut_built && !shown.own_cut && !shown.loose);
         assert!(shown.changes_anything());
+        assert!(
+            shown.rows.iter().all(|row| !row.setting.is_graphics()),
+            "a channel's video follows its channel's graphics"
+        );
 
         let own = app.apply_suggestions_to_video(video.id, style.id).unwrap();
         assert_eq!(app.own_cut(video.id).unwrap(), own);
@@ -549,8 +659,21 @@ mod tests {
         app.styles.save_suggested(global.id, &suggested()).unwrap();
         let shown = app.video_suggestions(loose.id, global.id).unwrap();
         assert!(shown.loose && !shown.own_cut);
+        // A loose video holds its own graphics: they are offered it.
+        assert_eq!(
+            shown
+                .rows
+                .iter()
+                .filter(|row| row.setting.is_graphics())
+                .count(),
+            3
+        );
         app.apply_suggestions_to_video(loose.id, global.id).unwrap();
         assert_eq!(details(&app, &loose).caption_style(), CaptionStyle::Punch);
+        assert_eq!(
+            details(&app, &loose).graphics().colours.ink,
+            Rgb(0x11, 0x11, 0x11)
+        );
         app.clear_own_cut(loose.id).unwrap();
         assert!(app.own_cut(loose.id).unwrap().is_empty());
     }

@@ -977,6 +977,11 @@ struct ChannelEntry {
     /// graphics and one already here keeps its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     graphics: Option<String>,
+    /// Whether the scene planner may propose composed scenes (#504).
+    /// Missing from files made before the switch: off for a new channel,
+    /// as those channels' plans had none; one already here keeps its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    propose_composed: Option<bool>,
     #[serde(default)]
     accounts: Vec<AccountEntry>,
     /// The default learned style (#383), by name: the style of that name
@@ -1175,6 +1180,7 @@ impl ChannelEntry {
                 .graphics
                 .as_deref()
                 .and_then(bardo_domain::Graphics::from_json),
+            propose_composed: self.propose_composed,
         })
     }
 
@@ -1675,6 +1681,7 @@ impl Bardo {
                     .map(|depth| depth.code().to_owned()),
                 finish: Some(details.finish().code().to_owned()),
                 graphics: Some(details.graphics().to_json()),
+                propose_composed: Some(details.propose_composed()),
                 accounts,
                 default_style: self.default_style_entry(channel.id),
             });
@@ -2563,7 +2570,15 @@ impl Bardo {
             Some(existing) => self.update_channel(existing.id, draft),
             // The project found above, so the file's project is looked up
             // (and made) once.
-            None => self.create_channel_at(owner, draft),
+            None => {
+                // A file made before the switch: its channels' plans held
+                // no composed scene.
+                let draft = ChannelDraft {
+                    propose_composed: draft.propose_composed.or(Some(false)),
+                    ..draft
+                };
+                self.create_channel_at(owner, draft)
+            }
         }
         .map_err(|_| failed)?;
         if let Some(style) = &entry.default_style {
@@ -2757,6 +2772,36 @@ pub(crate) mod tests {
             .find(|channel| channel.details.same_name("Canal"))
             .unwrap();
         assert_eq!(channel.details.graphics(), chosen);
+        assert!(channel.details.propose_composed(), "on, as in the source");
+    }
+
+    #[test]
+    fn a_channel_from_a_file_made_before_the_switch_proposes_no_composed_scenes() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = Harness::new();
+        let app = source.start();
+        app.create_channel(ChannelDraft {
+            name: "Canal".into(),
+            propose_composed: Some(false),
+            ..ChannelDraft::default()
+        })
+        .unwrap();
+        let path = export(&app, &ticked(&app.settings_to_export()), dir.path());
+        let target = Harness::new();
+        let mut other = target.start();
+        let file = open(&other, &path);
+        let all = ticked(&other.settings_to_import(&file));
+        other.import_settings(&file, &all);
+        let channel = other
+            .all_channels()
+            .unwrap()
+            .into_iter()
+            .find(|channel| channel.details.same_name("Canal"))
+            .unwrap();
+        assert!(!channel.details.propose_composed(), "off travels too");
+        let old: ChannelEntry =
+            serde_json::from_str(r#"{"name": "Old", "language": "en", "country": "US"}"#).unwrap();
+        assert_eq!(old.draft(None).unwrap().propose_composed, None);
     }
 
     #[test]

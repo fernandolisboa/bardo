@@ -104,6 +104,10 @@ pub struct ChannelDraft {
     /// (a form that does not show them keeps them); validated alone, the
     /// first of the catalog.
     pub graphics: Option<crate::Graphics>,
+    /// Whether the scene planner is told about composed scenes and may
+    /// propose them (#504). `None` for a new channel's: on; on an edit,
+    /// what the channel has.
+    pub propose_composed: Option<bool>,
 }
 
 /// Why a draft is not a valid channel. One entry per offending field, so a
@@ -157,6 +161,7 @@ pub struct ChannelDetails {
     research_depth: Option<crate::ResearchDepth>,
     finish: crate::Finish,
     graphics: crate::Graphics,
+    propose_composed: bool,
 }
 
 impl ChannelDetails {
@@ -229,6 +234,7 @@ impl ChannelDetails {
             research_depth: draft.research_depth,
             finish: draft.finish,
             graphics: draft.graphics.unwrap_or_default(),
+            propose_composed: draft.propose_composed.unwrap_or(true),
         })
     }
 
@@ -358,6 +364,11 @@ impl ChannelDetails {
         self
     }
 
+    /// Whether the scene planner may propose composed scenes (#504).
+    pub fn propose_composed(&self) -> bool {
+        self.propose_composed
+    }
+
     /// The limit the channel's next clips stretch within; `None` when
     /// every clip covers its scene.
     pub fn clip_stretch(&self) -> Option<StretchLimit> {
@@ -402,6 +413,7 @@ impl From<&ChannelDetails> for ChannelDraft {
             research_depth: details.research_depth,
             finish: details.finish,
             graphics: Some(details.graphics),
+            propose_composed: Some(details.propose_composed),
         }
     }
 }
@@ -619,8 +631,12 @@ mod tests {
             research_depth: None,
             finish: crate::Finish::Cinematic,
             graphics: Some(crate::STARTING_GRAPHICS[3].graphics),
+            propose_composed: Some(false),
         })
         .unwrap();
+        assert!(!details.propose_composed());
+        let fresh = ChannelDetails::validate(draft("New")).unwrap();
+        assert!(fresh.propose_composed(), "on for a new channel");
         assert_eq!(details.graphics(), crate::STARTING_GRAPHICS[3].graphics);
         assert_eq!(details.clip_fit(), ClipFit::Cover);
         assert_eq!(details.stretch_limit(), StretchLimit::new(25));

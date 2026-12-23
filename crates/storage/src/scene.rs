@@ -2569,4 +2569,44 @@ mod tests {
         s.db.unpin_graphics(video).unwrap();
         assert_eq!(s.db.pinned_graphics(video).unwrap(), None);
     }
+
+    #[test]
+    fn the_migration_pins_the_videos_already_out_with_a_composed_scene() {
+        use bardo_domain::{ChannelRepository, PinnedGraphicsRepository};
+        let migration = include_str!("../migrations/0148_channel_graphics.sql");
+        let pin = &migration[migration.find("INSERT INTO pinned_graphics").unwrap()..];
+        let s = setup();
+        let plan = plan(&s);
+        s.db.save_scene_plan(&plan).unwrap();
+        let video = s.project.id;
+        let run = |sql: &str| s.db.conn().execute_batch(sql).unwrap();
+        run(pin);
+        assert_eq!(s.db.pinned_graphics(video).unwrap(), None, "not out");
+        run(&format!(
+            "INSERT INTO export (project_id, network, profile_id, account_id, package,
+                                 video_file, render_id, post, exported_at)
+             VALUES ('{video}', 'youtube', '{}', 'a', 'p', 'v.mp4', 'r', '', 1);",
+            s.project.owner
+        ));
+        run(pin);
+        assert_eq!(
+            s.db.pinned_graphics(video).unwrap(),
+            None,
+            "no composed scene"
+        );
+        run("UPDATE scene SET kind = 'composed', composed_file = 'c.mp4' WHERE position = 0;");
+        run(pin);
+        let channel = s.db.get(s.project.channel.unwrap()).unwrap().unwrap();
+        assert_eq!(
+            s.db.pinned_graphics(video).unwrap(),
+            Some(channel.details.graphics())
+        );
+        // Once: a copy already kept stays.
+        run("UPDATE channel SET graphics = '';");
+        run(pin);
+        assert_eq!(
+            s.db.pinned_graphics(video).unwrap(),
+            Some(channel.details.graphics())
+        );
+    }
 }

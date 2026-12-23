@@ -1068,6 +1068,10 @@ pub(crate) fn out_of_date(what: &str) -> JobFailure {
 #[derive(Clone)]
 pub(crate) struct SceneHandler {
     pub(crate) owner: ProfileId,
+    /// The video and its channel, whose graphics its composed scenes are
+    /// drawn in (#504).
+    pub(crate) themes: Arc<dyn bardo_domain::ThemeRepository>,
+    pub(crate) channels: Arc<dyn bardo_domain::ChannelRepository>,
     /// The dossier's media pool (#444): a drawn scene next to found
     /// footage is drawn with that footage's look line.
     pub(crate) media_pool: Arc<dyn bardo_domain::MediaPoolRepository>,
@@ -1100,6 +1104,24 @@ pub(crate) struct SceneHandler {
     /// Whether the video's project folder is there (#348): a file that
     /// will not read is let go only when it is.
     pub(crate) folders: Arc<crate::folders::FolderWatch>,
+}
+
+/// Counts one step of a scene images job done, of `total`.
+pub(crate) fn image_step(
+    cx: &mut Option<&mut JobContext>,
+    done: &mut usize,
+    total: usize,
+) -> Result<(), JobFailure> {
+    *done += 1;
+    match cx.as_mut() {
+        Some(cx) => cx
+            .save_checkpoint(
+                format!("{} of {} images", done, total),
+                Progress::of(*done as u64, total as u64),
+            )
+            .map_err(unexpected),
+        None => Ok(()),
+    }
 }
 
 impl SceneHandler {
@@ -1655,18 +1677,7 @@ impl SceneHandler {
                 None => Ok(()),
             }
         };
-        let step = |cx: &mut Option<&mut JobContext>, done: &mut usize, total: usize| {
-            *done += 1;
-            match cx.as_mut() {
-                Some(cx) => cx
-                    .save_checkpoint(
-                        format!("{} of {} images", done, total),
-                        Progress::of(*done as u64, total as u64),
-                    )
-                    .map_err(unexpected),
-                None => Ok(()),
-            }
-        };
+        let step = image_step;
         // Product shots first: they are free and need no key (#278).
         let product = payload
             .product
@@ -1688,53 +1699,25 @@ impl SceneHandler {
         }
         // Composed clips next, free too and before any picture paid for
         // (#503): the scenes listed when the job was started, then any
-        // other that waits by now. A scene is tried once for what it
-        // holds; one changed meanwhile is tried again.
+        // other that waits by now.
+        let mut tried_clips: Vec<(usize, String)> = Vec::new();
         if let Some(look) = &payload.compose_look {
-            let mut tried: Vec<(usize, String)> = Vec::new();
-            loop {
-                let Some(plan) = self.saved_plan(project, plan_id)? else {
-                    return Ok(());
-                };
-                let narration = self.narrations.narration(project).map_err(unexpected)?;
-                let next = payload
-                    .composed
-                    .iter()
-                    .copied()
-                    .chain(0..plan.scenes().len())
-                    .find_map(|index| {
-                        let scene = plan.scenes().get(index)?;
-                        let order =
-                            crate::composed_scenes::ClipOrder::of(scene, narration.as_ref(), look)?;
-                        let wanted = (index, order.fingerprint.clone());
-                        (scene.needs_composing(Some(&order.fingerprint))
-                            && !tried.contains(&wanted))
-                        .then_some(wanted)
-                    });
-                let Some(next) = next else {
-                    break;
-                };
-                let index = next.0;
-                tried.push(next);
-                total += 1;
-                if cx.as_ref().is_some_and(|cx| cx.should_stop()) {
-                    return Ok(());
-                }
-                match self.compose_clip(project, plan_id, index, look, cx.as_deref(), (done, total))
-                {
-                    Ok(crate::composed_scenes::Composed::Done) => {}
-                    Ok(crate::composed_scenes::Composed::Stopped) => return Ok(()),
-                    Err(failure)
-                        if matches!(
-                            failure.kind,
-                            JobFailureKind::Files | JobFailureKind::Media
-                        ) =>
-                    {
-                        failed.push(failure)
-                    }
-                    Err(failure) => return Err(failure),
-                }
-                step(&mut cx, &mut done, total)?;
+            let run = crate::composed_scenes::ComposeRun {
+                done: &mut done,
+                total: &mut total,
+                failed: &mut failed,
+                tried: &mut tried_clips,
+            };
+            match self.compose_waiting_clips(
+                project,
+                plan_id,
+                &payload.composed,
+                look,
+                &mut cx,
+                run,
+            )? {
+                crate::composed_scenes::Composed::Done => {}
+                crate::composed_scenes::Composed::Stopped => return Ok(()),
             }
         }
         for &member in &payload.portraits {
@@ -2302,6 +2285,21 @@ impl SceneHandler {
                 }
             }
             step(&mut cx, &mut done, total)?;
+        }
+        // The graphics may have changed while the pictures were drawn, and
+        // no other job of the video could start meanwhile (#504).
+        if let Some(look) = &payload.compose_look {
+            let run = crate::composed_scenes::ComposeRun {
+                done: &mut done,
+                total: &mut total,
+                failed: &mut failed,
+                tried: &mut tried_clips,
+            };
+            if let crate::composed_scenes::Composed::Stopped =
+                self.compose_waiting_clips(project, plan_id, &[], look, &mut cx, run)?
+            {
+                return Ok(());
+            }
         }
         if failed.is_empty() && waiting.is_empty() {
             return Ok(());

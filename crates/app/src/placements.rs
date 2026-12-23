@@ -1164,6 +1164,14 @@ impl JobHandler for PlacementHandler {
                     acknowledged: payload.acknowledged.clone(),
                 })
                 .map_err(unexpected)?;
+            if let Some(look) = &payload.compose_look {
+                crate::graphics::pin_once_out(
+                    &*self.scenes.themes,
+                    &*self.scenes.plans,
+                    project,
+                    &look.graphics,
+                );
+            }
             // Once the new one is recorded. A leftover only costs disk
             // space: an old video open in a player stays.
             if let Some(previous) = &order.previous
@@ -1713,6 +1721,11 @@ mod tests {
 
         let drawn = h.media.composed.lock().unwrap()[made..].to_vec();
         assert_eq!(drawn.len(), all.len(), "one clip per shape");
+        assert_eq!(
+            app.themes.pinned_graphics(project.id).unwrap(),
+            Some(app.video_graphics(&project).unwrap()),
+            "it keeps the graphics it went out with"
+        );
         let calls = h.media.renders();
         for ((call, shape), clip_drawn) in calls.iter().zip(all).zip(&drawn) {
             assert_eq!(clip_drawn.size, shape.size(), "{shape}");

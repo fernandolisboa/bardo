@@ -16,8 +16,8 @@ use std::time::SystemTime;
 use serde_json::{Value, json};
 
 use crate::{
-    CaptionHighlight, CaptionStyle, LearnedStyleText, MotionPattern, MotionStrength, StyleField,
-    StyleSection, TransitionKind, VideoFormat, drop_long_quotes,
+    CaptionHighlight, CaptionStyle, LearnedStyleText, MotionPattern, MotionStrength, Rgb,
+    StyleField, StyleSection, TransitionKind, TypeKind, VideoFormat, drop_long_quotes,
 };
 
 /// The concrete choices a style points to, among the ones Bardo already
@@ -33,9 +33,15 @@ pub struct SuggestedSettings {
     pub transition: Option<TransitionKind>,
     pub motion: Option<MotionPattern>,
     pub motion_strength: Option<MotionStrength>,
+    /// The ground, ink and accent of the graphics (#504), and the kind of
+    /// their type, as seen in the reference videos' on-screen text.
+    pub ground: Option<Rgb>,
+    pub ink: Option<Rgb>,
+    pub accent: Option<Rgb>,
+    pub type_kind: Option<TypeKind>,
     /// Why each one is suggested: one line of what the analyses saw, in
     /// the order of [`SuggestedSetting::ALL`]; empty when not told.
-    pub reasons: [String; 6],
+    pub reasons: [String; 10],
 }
 
 /// One of the settings a style suggests (#390).
@@ -47,17 +53,41 @@ pub enum SuggestedSetting {
     Transition,
     Motion,
     MotionStrength,
+    /// The graphics' ground.
+    Ground,
+    /// The graphics' ink.
+    Ink,
+    /// The graphics' accent.
+    Accent,
+    /// The graphics' type pair, by its kind.
+    Type,
 }
 
 impl SuggestedSetting {
-    pub const ALL: [SuggestedSetting; 6] = [
+    pub const ALL: [SuggestedSetting; 10] = [
         SuggestedSetting::Format,
         SuggestedSetting::CaptionStyle,
         SuggestedSetting::CaptionHighlight,
         SuggestedSetting::Transition,
         SuggestedSetting::Motion,
         SuggestedSetting::MotionStrength,
+        SuggestedSetting::Ground,
+        SuggestedSetting::Ink,
+        SuggestedSetting::Accent,
+        SuggestedSetting::Type,
     ];
+
+    /// Whether it is part of the graphics, which a channel or a video
+    /// with settings of its own holds, and a channel's video never does.
+    pub fn is_graphics(self) -> bool {
+        matches!(
+            self,
+            SuggestedSetting::Ground
+                | SuggestedSetting::Ink
+                | SuggestedSetting::Accent
+                | SuggestedSetting::Type
+        )
+    }
 
     /// Its key in an answer and in what is stored.
     pub fn code(self) -> &'static str {
@@ -68,6 +98,10 @@ impl SuggestedSetting {
             SuggestedSetting::Transition => "transition",
             SuggestedSetting::Motion => "motion",
             SuggestedSetting::MotionStrength => "motion_strength",
+            SuggestedSetting::Ground => "graphics_ground",
+            SuggestedSetting::Ink => "graphics_ink",
+            SuggestedSetting::Accent => "graphics_accent",
+            SuggestedSetting::Type => "graphics_type",
         }
     }
 
@@ -107,6 +141,10 @@ impl SuggestedSettings {
             SuggestedSetting::Transition => self.transition.is_some(),
             SuggestedSetting::Motion => self.motion.is_some(),
             SuggestedSetting::MotionStrength => self.motion_strength.is_some(),
+            SuggestedSetting::Ground => self.ground.is_some(),
+            SuggestedSetting::Ink => self.ink.is_some(),
+            SuggestedSetting::Accent => self.accent.is_some(),
+            SuggestedSetting::Type => self.type_kind.is_some(),
         }
     }
 
@@ -125,6 +163,14 @@ impl SuggestedSettings {
             codes.push(NONE);
             json!({ "type": "string", "enum": codes })
         };
+        // Structured outputs hold no pattern to every provider: the format
+        // is said, and a colour written another way is no suggestion.
+        let colour = || {
+            json!({
+                "type": "string",
+                "description": "an sRGB colour as #rrggbb, or unsure",
+            })
+        };
         let motions: Vec<&'static str> = MotionPattern::all()
             .into_iter()
             .map(MotionPattern::code)
@@ -140,6 +186,10 @@ impl SuggestedSettings {
                 "transition": choice(TransitionKind::ALL.map(TransitionKind::code).to_vec()),
                 "motion": choice(motions),
                 "motion_strength": choice(MotionStrength::ALL.map(MotionStrength::code).to_vec()),
+                "graphics_ground": colour(),
+                "graphics_ink": colour(),
+                "graphics_accent": colour(),
+                "graphics_type": choice(TypeKind::ALL.map(TypeKind::code).to_vec()),
                 "why": {
                     "type": "object",
                     "properties": SuggestedSetting::ALL
@@ -152,7 +202,8 @@ impl SuggestedSettings {
             },
             "required": [
                 "format", "caption_style", "caption_highlight", "transition", "motion",
-                "motion_strength", "why",
+                "motion_strength", "graphics_ground", "graphics_ink", "graphics_accent",
+                "graphics_type", "why",
             ],
             "additionalProperties": false,
         })
@@ -171,6 +222,10 @@ impl SuggestedSettings {
             transition: code(value, "transition"),
             motion: code(value, "motion"),
             motion_strength: code(value, "motion_strength"),
+            ground: code(value, "graphics_ground"),
+            ink: code(value, "graphics_ink"),
+            accent: code(value, "graphics_accent"),
+            type_kind: code(value, "graphics_type"),
             reasons: Default::default(),
         };
         // A reason is one line, without long quotes, kept only beside its
@@ -216,6 +271,16 @@ impl SuggestedSettings {
             "motion_strength",
             self.motion_strength.map(MotionStrength::code),
         );
+        put("graphics_type", self.type_kind.map(TypeKind::code));
+        for (field, colour) in [
+            ("graphics_ground", self.ground),
+            ("graphics_ink", self.ink),
+            ("graphics_accent", self.accent),
+        ] {
+            if let Some(colour) = colour {
+                stored.insert(field.to_owned(), Value::from(colour.to_string()));
+            }
+        }
         let why: serde_json::Map<String, Value> = self
             .suggests()
             .filter_map(|setting| {
@@ -526,6 +591,10 @@ mod tests {
                 "transition": "crossfade",
                 "motion": "varied",
                 "motion_strength": "unsure",
+                "graphics_ground": "#10261C",
+                "graphics_ink": "cream",
+                "graphics_accent": "unsure",
+                "graphics_type": "serif",
                 "why": {
                     "format": "  Vertical,\n under a minute. ",
                     "caption_style": "Big bold words, \"one two three four five six seven eight nine\" said.",
@@ -533,6 +602,10 @@ mod tests {
                     "transition": "Soft dissolves between scenes.",
                     "motion": "Slow pushes on every still.",
                     "motion_strength": "Not told.",
+                    "graphics_ground": "Titles sit on a dark green card.",
+                    "graphics_ink": "Cream letters.",
+                    "graphics_accent": "",
+                    "graphics_type": "Titles in a serif.",
                 },
             },
         })
@@ -564,6 +637,11 @@ mod tests {
                 transition: Some(TransitionKind::Crossfade),
                 motion: Some(MotionPattern::Varied),
                 motion_strength: None,
+                ground: Some(Rgb(0x10, 0x26, 0x1c)),
+                // A colour not written as asked is no suggestion.
+                ink: None,
+                accent: None,
+                type_kind: Some(TypeKind::Serif),
                 reasons: [
                     "Vertical, under a minute.".to_owned(),
                     // A long quote is a line of the video: it goes.
@@ -573,6 +651,10 @@ mod tests {
                     "Slow pushes on every still.".to_owned(),
                     // No reason stays beside a setting not suggested.
                     String::new(),
+                    "Titles sit on a dark green card.".to_owned(),
+                    String::new(),
+                    String::new(),
+                    "Titles in a serif.".to_owned(),
                 ],
             }
         );
