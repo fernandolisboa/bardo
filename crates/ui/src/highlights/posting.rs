@@ -1,0 +1,1438 @@
+//! Posting a batch (#712): *Schedule…* over the videos made, the calendar
+//! with its list, and the one review of every post. What goes, when, and
+//! what holds a post back lives in `bardo_app`.
+
+use std::cell::Cell;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+use std::time::Duration;
+
+use bardo_app::bardo_domain::{
+    CalendarProblem, MOST_POSTS_A_DAY, Network, Placement, PostingOrder, SourceVideoId,
+    VideoProjectId,
+};
+use bardo_app::{
+    Bardo, BudgetConsent, Control, Destination, GuidePlace, MadePost, NetworkLimit,
+    PlannedHighlight, PostBlock, PostReview, PostingChoices, PostingDraft, PostingFound,
+    PostingOffer, PostingReview, SettingsTab, Text, TourAnchor, UploadBlock, UploadState,
+    planned_posts,
+};
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::spinner::Spinner;
+use gpui_kit::component::{
+    Disableable as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
+};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Context, Entity, SharedString, Subscription, Task, Window, div,
+};
+
+use super::HighlightsScreen;
+use super::transcript::SourceTab;
+use crate::batches::BatchesMoved;
+use crate::guide;
+use crate::icons::Lucide;
+use crate::kit::TextRoles as _;
+use crate::kit::{self, Tone};
+use crate::metrics::upload_label;
+use crate::parts::{Form, FormField, FormGroup, FormHeading};
+use crate::projects::{credits_line, synthetic_reasons};
+use crate::shell::tr;
+use crate::spend::{budget_question, estimate_note};
+
+/// How wide a field for a time of day is, and one for a date.
+const TIME_FIELD: f32 = 92.;
+const DATE_FIELD: f32 = 120.;
+/// How long the window has to itself between one post and the next.
+const BREATH: Duration = Duration::from_millis(4);
+
+/// Where the user is, from the calendar to the last post.
+enum Step {
+    /// Laying it out.
+    List,
+    /// The files and the limits are being read.
+    Checking,
+    Review(Box<PostingReview>),
+}
+
+/// What came of a batch the user confirmed.
+struct Went {
+    count: usize,
+    refused: Vec<SharedString>,
+}
+
+/// The highlight whose day and time are being typed.
+struct Changing {
+    video: VideoProjectId,
+    problem: Option<Text>,
+}
+
+pub(super) struct Posting {
+    source: Option<SourceVideoId>,
+    /// What there is to post: `None` under *No project*.
+    offer: Option<PostingOffer>,
+    /// Where the posts of each video made are.
+    made: HashMap<VideoProjectId, Vec<MadePost>>,
+    draft: Option<PostingDraft>,
+    planned: Result<Vec<PlannedHighlight>, CalendarProblem>,
+    step: Step,
+    choices: PostingChoices,
+    /// The posts of the review shown whole.
+    shown: HashSet<(VideoProjectId, Network)>,
+    asks: bool,
+    reveal_ask: Rc<Cell<bool>>,
+    first_day: Entity<InputState>,
+    times: Vec<Entity<InputState>>,
+    changing: Option<Changing>,
+    new_day: Entity<InputState>,
+    new_time: Entity<InputState>,
+    /// The fields show something else than the draft.
+    stale: bool,
+    went: Option<Went>,
+    /// Reading for the review; dropped when the user leaves it.
+    checks: Option<Task<()>>,
+    /// The posts being started, whatever the screen shows: which one, of
+    /// how many, and of which source.
+    starting: Option<(usize, usize, SourceVideoId)>,
+    _changes: Vec<Subscription>,
+}
+
+impl Posting {
+    pub(super) fn new(window: &mut Window, cx: &mut Context<HighlightsScreen>) -> Self {
+        let mut input = || cx.new(|cx| InputState::new(window, cx));
+        let (first_day, new_day, new_time) = (input(), input(), input());
+        let times: Vec<_> = (0..MOST_POSTS_A_DAY).map(|_| input()).collect();
+        let mut changes = vec![cx.subscribe(&first_day, |this, field, event, cx| {
+            if let InputEvent::Change = event {
+                let typed = field.read(cx).value().to_string();
+                this.change_posting(|draft| draft.first_day = typed, cx);
+            }
+        })];
+        for (ix, field) in times.iter().enumerate() {
+            changes.push(cx.subscribe(field, move |this, field, event, cx| {
+                if let InputEvent::Change = event {
+                    let typed = field.read(cx).value().to_string();
+                    this.change_posting(
+                        |draft| {
+                            if let Some(time) = draft.times.get_mut(ix) {
+                                *time = typed;
+                            }
+                        },
+                        cx,
+                    );
+                }
+            }));
+        }
+        for field in [&new_day, &new_time] {
+            changes.push(cx.subscribe(field, |this, _, event, cx| match event {
+                InputEvent::PressEnter { .. } => this.apply_time(cx),
+                InputEvent::Change => {
+                    if let Some(changing) = this.posting.changing.as_mut()
+                        && changing.problem.take().is_some()
+                    {
+                        cx.notify();
+                    }
+                }
+                _ => {}
+            }));
+        }
+        Self {
+            source: None,
+            offer: None,
+            made: HashMap::new(),
+            draft: None,
+            planned: Ok(Vec::new()),
+            step: Step::List,
+            choices: PostingChoices::default(),
+            shown: HashSet::new(),
+            asks: false,
+            reveal_ask: Rc::default(),
+            first_day,
+            times,
+            changing: None,
+            new_day,
+            new_time,
+            stale: false,
+            went: None,
+            checks: None,
+            starting: None,
+            _changes: changes,
+        }
+    }
+
+    fn is_open(&self) -> bool {
+        self.draft.is_some()
+    }
+
+    fn is_starting(&self) -> bool {
+        self.starting.is_some()
+    }
+
+    /// The posts left out before anything is read: none of the accounts
+    /// picked goes.
+    fn posts(&self) -> usize {
+        self.planned
+            .as_ref()
+            .map_or(0, |planned| planned.iter().map(|p| p.networks.len()).sum())
+    }
+}
+
+impl HighlightsScreen {
+    /// Another source is open, or none. Posts being started go on.
+    pub(super) fn show_posting(&mut self, source: Option<SourceVideoId>) {
+        let posting = &mut self.posting;
+        posting.source = source;
+        posting.offer = None;
+        posting.made.clear();
+        posting.went = None;
+        self.leave_posting();
+    }
+
+    fn leave_posting(&mut self) {
+        let posting = &mut self.posting;
+        posting.draft = None;
+        posting.step = Step::List;
+        posting.checks = None;
+        posting.changing = None;
+        posting.shown.clear();
+        posting.asks = false;
+        posting.choices = PostingChoices::default();
+    }
+
+    /// Asks again for what there is to post, and where the posts are.
+    pub(super) fn load_posting(&mut self, videos: &[VideoProjectId], cx: &mut Context<Self>) {
+        let Some(source) = self.posting.source else {
+            return;
+        };
+        let bardo = self.bardo.read(cx);
+        match bardo.posting_offer(source) {
+            Ok(offer) => self.posting.offer = offer,
+            Err(error) => tracing::warn!("what there is to post was not read: {error}"),
+        }
+        match bardo.made_posts(videos) {
+            Ok(made) => self.posting.made = made,
+            Err(error) => tracing::warn!("the posts of a source were not read: {error}"),
+        }
+        // The review keeps what the user is reading: each post is read
+        // again as it starts.
+        if let (Some(draft), Some(offer), Step::List) = (
+            self.posting.draft.as_mut(),
+            self.posting.offer.as_ref(),
+            &self.posting.step,
+        ) {
+            draft.refresh(offer.clone());
+            self.plan_posting(cx);
+        }
+    }
+
+    fn plan_posting(&mut self, cx: &App) {
+        if let Some(draft) = &self.posting.draft {
+            self.posting.planned = self.bardo.read(cx).planned_highlights(draft);
+        }
+    }
+
+    fn change_posting(&mut self, change: impl FnOnce(&mut PostingDraft), cx: &mut Context<Self>) {
+        let Some(draft) = self.posting.draft.as_mut() else {
+            return;
+        };
+        let before = draft.clone();
+        change(draft);
+        if *draft == before {
+            return;
+        }
+        self.plan_posting(cx);
+        cx.notify();
+    }
+
+    fn open_posting(&mut self, cx: &mut Context<Self>) {
+        let Some(offer) = self.posting.offer.clone() else {
+            return;
+        };
+        self.keep_words(cx);
+        self.finding.stop_asking();
+        self.close_batch(cx);
+        // Posting takes the whole tab, the player's foot included.
+        self.leave_results();
+        self.stop_playing();
+        self.leave_posting();
+        self.posting.went = None;
+        self.posting.draft = Some(self.bardo.read(cx).posting_draft(offer));
+        self.posting.stale = true;
+        self.plan_posting(cx);
+        self.form_scroll.set_offset(Default::default());
+        cx.notify();
+    }
+
+    pub(super) fn close_posting(&mut self, cx: &mut Context<Self>) {
+        if self.posting.is_open() {
+            self.leave_posting();
+            self.form_scroll.set_offset(Default::default());
+            cx.notify();
+        }
+    }
+
+    /// The fields show the draft: after it opened, or its number of posts
+    /// a day changed.
+    fn fill_posting(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !std::mem::take(&mut self.posting.stale) {
+            return;
+        }
+        let Some(draft) = &self.posting.draft else {
+            return;
+        };
+        let mut texts = vec![(self.posting.first_day.clone(), draft.first_day.clone())];
+        texts.extend(
+            self.posting
+                .times
+                .iter()
+                .cloned()
+                .zip(draft.times.iter().cloned()),
+        );
+        for (field, text) in texts {
+            field.update(cx, |field, cx| field.set_value(text, window, cx));
+        }
+    }
+
+    // One highlight.
+
+    fn change_time(
+        &mut self,
+        highlight: &PlannedHighlight,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if (self.posting.changing.as_ref())
+            .is_some_and(|changing| changing.video == highlight.project)
+        {
+            self.posting.changing = None;
+            cx.notify();
+            return;
+        }
+        let (day, time) = self.bardo.read(cx).publish_time_fields(highlight.at);
+        self.posting
+            .new_day
+            .update(cx, |field, cx| field.set_value(day, window, cx));
+        self.posting
+            .new_time
+            .update(cx, |field, cx| field.set_value(time, window, cx));
+        self.posting.changing = Some(Changing {
+            video: highlight.project,
+            problem: None,
+        });
+        cx.notify();
+    }
+
+    fn apply_time(&mut self, cx: &mut Context<Self>) {
+        let Some(video) = self.posting.changing.as_ref().map(|c| c.video) else {
+            return;
+        };
+        let day = self.posting.new_day.read(cx).value();
+        let time = self.posting.new_time.read(cx).value();
+        match self.bardo.read(cx).coming_time(&day, &time) {
+            Ok(at) => {
+                self.posting.changing = None;
+                self.change_posting(|draft| draft.set_time(video, at), cx);
+            }
+            Err(problem) => {
+                if let Some(changing) = self.posting.changing.as_mut() {
+                    changing.problem = Some(Text::ScheduleProblem(problem));
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    // The review.
+
+    /// Reads every post for the review: what takes time on another thread,
+    /// then one post at a time, so the window goes on drawing.
+    fn review_posting(&mut self, cx: &mut Context<Self>) {
+        let Ok(planned) = &self.posting.planned else {
+            return;
+        };
+        let posts = planned_posts(planned);
+        let checks = self.bardo.read(cx).posting_checks(&posts);
+        self.posting.changing = None;
+        self.posting.step = Step::Checking;
+        self.posting.checks = Some(cx.spawn(async move |this, cx| {
+            let found = cx
+                .background_executor()
+                .spawn(async move { checks.run() })
+                .await;
+            let kept = this.update(cx, |this, cx| {
+                this.bardo.read(cx).posting_checked(&found);
+            });
+            if kept.is_err() {
+                return;
+            }
+            let mut reviews = Vec::with_capacity(posts.len());
+            for post in posts {
+                let Ok(review) = this.update(cx, |this, cx| this.bardo.read(cx).review_post(post))
+                else {
+                    return;
+                };
+                reviews.push(review);
+                cx.background_executor().timer(BREATH).await;
+            }
+            let _ = this.update(cx, |this, cx| this.reviewed(reviews, &found, cx));
+        }));
+        self.form_scroll.set_offset(Default::default());
+        cx.notify();
+    }
+
+    fn reviewed(&mut self, posts: Vec<PostReview>, found: &PostingFound, cx: &mut Context<Self>) {
+        self.posting.step = match self.bardo.read(cx).posting_review(posts, found) {
+            Ok(review) => Step::Review(Box::new(review)),
+            Err(error) => {
+                tracing::warn!("a batch of posts was not reviewed: {error}");
+                self.finding.say(error.message());
+                Step::List
+            }
+        };
+        self.form_scroll.set_offset(Default::default());
+        cx.notify();
+    }
+
+    fn back_to_posting_list(&mut self, cx: &mut Context<Self>) {
+        self.posting.step = Step::List;
+        self.posting.checks = None;
+        self.posting.asks = false;
+        self.posting.shown.clear();
+        self.load_batch(cx);
+        self.form_scroll.set_offset(Default::default());
+        cx.notify();
+    }
+
+    /// The one confirmation: starts every post under *What goes*, one at a
+    /// time. One that is refused is named and the rest go on.
+    fn confirm_posting(&mut self, consent: BudgetConsent, cx: &mut Context<Self>) {
+        let Some(source) = self.posting.source else {
+            return;
+        };
+        let Step::Review(review) = &self.posting.step else {
+            return;
+        };
+        if self.posting.is_starting() || review.posts.is_empty() {
+            return;
+        }
+        if review.asks() && consent != BudgetConsent::Confirmed {
+            self.posting.asks = true;
+            self.posting.reveal_ask.set(true);
+            cx.notify();
+            return;
+        }
+        let choices = PostingChoices {
+            budget: consent,
+            ..self.posting.choices
+        };
+        let posts = review.posts.clone();
+        let count = posts.len();
+        self.leave_posting();
+        self.posting.went = None;
+        self.posting.starting = Some((0, count, source));
+        self.form_scroll.set_offset(Default::default());
+        // Not kept by the form: leaving the screen does not cut it short.
+        cx.spawn(async move |this, cx| {
+            let mut went = 0;
+            let mut refused = Vec::new();
+            for (ix, post) in posts.iter().enumerate() {
+                let started = this.update(cx, |this, cx| {
+                    this.posting.starting = Some((ix + 1, count, source));
+                    cx.notify();
+                    let bardo = this.bardo.read(cx);
+                    bardo.start_post(post, choices).map_err(|error| {
+                        tracing::info!("a post of a batch did not start: {error}");
+                        let network = bardo.text(Text::NetworkName(post.post.network));
+                        let reason = bardo.text(error.message());
+                        SharedString::from(bardo.text_with(
+                            Text::PostingRefused,
+                            &[
+                                ("title", &post.post.title),
+                                ("network", &network),
+                                ("reason", &reason),
+                            ],
+                        ))
+                    })
+                });
+                match started {
+                    Ok(Ok(_)) => went += 1,
+                    Ok(Err(why)) => refused.push(why),
+                    Err(_) => return,
+                }
+                cx.background_executor().timer(BREATH).await;
+            }
+            let _ = this.update(cx, |this, cx| {
+                this.posting.starting = None;
+                if this.posting.source == Some(source) {
+                    this.posting.went = Some(Went {
+                        count: went,
+                        refused,
+                    });
+                }
+                cx.emit(BatchesMoved);
+                this.load_batch(cx);
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    // Drawing.
+
+    /// *Schedule…*, or why it is not there. Nothing while no video is
+    /// finished.
+    pub(super) fn posting_way(&self, leads: bool, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if self.posting.is_starting() {
+            return None;
+        }
+        let bardo = self.bardo.read(cx);
+        let note = |text: Text| kit::field_note(tr(bardo, text), cx).into_any_element();
+        let Some(offer) = &self.posting.offer else {
+            return Some(note(Text::PostingNoProject));
+        };
+        if offer.accounts.is_empty() {
+            return Some(
+                v_flex()
+                    .gap_1()
+                    .items_start()
+                    .child(note(Text::PostingNoAccounts))
+                    .child(open_accounts("posting-accounts", bardo))
+                    .into_any_element(),
+            );
+        }
+        if offer.videos.is_empty() {
+            return (offer.posted > 0 && offer.not_ready == 0).then(|| note(Text::PostingAllWent));
+        }
+        let button = kit::button(
+            "schedule-posts",
+            tr(bardo, Text::PostingButton),
+            kit::lead_if(leads, kit::Lead::NextStep),
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.open_posting(cx)));
+        Some(kit::anchor(TourAnchor::Control(Control::SourcePosting), button).into_any_element())
+    }
+
+    /// How the posts just confirmed are going, over the videos made.
+    pub(super) fn posting_said(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        if let Some((number, count, _)) = self.posting.starting {
+            let says = bardo.text_with(
+                Text::PostingWorking,
+                &[
+                    ("number", &number.to_string()),
+                    ("count", &count.to_string()),
+                ],
+            );
+            return Some(working(says.into()).into_any_element());
+        }
+        let went = self.posting.went.as_ref()?;
+        let says = match went.count {
+            0 => None,
+            1 => Some(bardo.text(Text::PostingDoneOne).into_owned()),
+            count => Some(bardo.text_with(Text::PostingDoneMany, &[("count", &count.to_string())])),
+        };
+        let nothing = says.is_none() && went.refused.is_empty();
+        Some(
+            v_flex()
+                .gap_2()
+                .children(says.map(|says| kit::notice(Tone::Success, says, cx)))
+                .children(
+                    nothing
+                        .then(|| kit::notice(Tone::Neutral, tr(bardo, Text::PostingNoneWent), cx)),
+                )
+                .children(
+                    went.refused
+                        .iter()
+                        .map(|why| kit::notice(Tone::Warning, why.clone(), cx)),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// Where the posts of a video made are, a line for each network.
+    pub(super) fn made_posts(&self, video: VideoProjectId, cx: &App) -> Vec<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        self.posting
+            .made
+            .get(&video)
+            .into_iter()
+            .flatten()
+            .map(|post| {
+                let network = bardo.text(Text::NetworkName(post.network));
+                let state = match &post.state {
+                    Some(state) => upload_label(bardo, state),
+                    None => tr(bardo, Text::PostingLinked),
+                };
+                let when = match &post.state {
+                    Some(
+                        UploadState::Scheduled(at) | UploadState::Due(at) | UploadState::Missed(at),
+                    ) => Some(*at),
+                    Some(UploadState::OverLimit { until, .. }) => Some(*until),
+                    _ => None,
+                };
+                let says = match when {
+                    Some(at) => bardo.text_with(
+                        Text::PostingWhenOn,
+                        &[
+                            ("network", &network),
+                            ("state", &state),
+                            ("when", &bardo.short_time_text(at)),
+                        ],
+                    ),
+                    None => bardo.text_with(
+                        Text::PostingOnNetwork,
+                        &[("network", &network), ("state", &state)],
+                    ),
+                };
+                kit::field_note(says, cx).into_any_element()
+            })
+            .collect()
+    }
+
+    /// The calendar and its list, or the review, in the tab's place while
+    /// it is open.
+    pub(super) fn posting_form(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<(Form, Vec<AnyElement>)> {
+        if !self.posting.is_open() || self.tab != SourceTab::Highlights {
+            return None;
+        }
+        self.fill_posting(window, cx);
+        Some(match &self.posting.step {
+            Step::List | Step::Checking => (self.calendar_form(cx), self.posting_list(cx)),
+            Step::Review(review) => (self.review_form(review, cx), self.review_body(review, cx)),
+        })
+    }
+
+    fn calendar_form(&self, cx: &mut Context<Self>) -> Form {
+        let bardo = self.bardo.read(cx);
+        let draft = self.posting.draft.as_ref().expect("open");
+        let checking = matches!(self.posting.step, Step::Checking);
+        let accounts = v_flex()
+            .gap_1()
+            .children(draft.offer.accounts.iter().map(|account| {
+                let network = account.network;
+                let name = bardo.text(Text::NetworkName(network));
+                let handle = account.handle.trim_start_matches('@');
+                let tick = kit::checkbox(
+                    ("posting-account", network as usize),
+                    format!("{name} · @{handle}"),
+                    draft.posts_to(network),
+                )
+                .disabled(account.block.is_some() || checking)
+                .on_click(cx.listener(move |this, on: &bool, _, cx| {
+                    let on = *on;
+                    this.change_posting(|draft| draft.set_account(network, on), cx);
+                }));
+                let why = account.block.map(|block| {
+                    v_flex()
+                        .items_start()
+                        .child(kit::field_note(tr(bardo, Text::PostingBlock(block)), cx))
+                        .child(if block == PostBlock::Privacy {
+                            open_privacy(bardo).into_any_element()
+                        } else {
+                            open_accounts(("posting-connect", network as usize), bardo)
+                        })
+                });
+                v_flex().child(h_flex().child(tick)).children(why)
+            }));
+        let timed = draft.is_timed();
+        let problem = self.posting.planned.as_ref().err().copied();
+        let says = |problem: CalendarProblem| {
+            Some(SharedString::from(bardo.calendar_problem_text(problem)))
+        };
+        let a_day = kit::segmented(
+            "posting-a-day",
+            (1..=MOST_POSTS_A_DAY).map(|count| SharedString::from(count.to_string())),
+            draft.times.len().checked_sub(1),
+            cx.listener(|this, picked: &usize, _, cx| {
+                let times = this.bardo.read(cx).posting_times(*picked + 1);
+                this.posting.stale = true;
+                this.change_posting(|draft| draft.times = times, cx);
+            }),
+            cx,
+        );
+        let times = h_flex().flex_wrap().gap_2().children(
+            self.posting.times[..draft.times.len().min(MOST_POSTS_A_DAY)]
+                .iter()
+                .map(|field| {
+                    div()
+                        .w(kit::scaled(TIME_FIELD))
+                        .child(kit::input(field).disabled(checking))
+                }),
+        );
+        let zone = bardo.text_with(Text::PostingTimesZone, &[("zone", &bardo.time_zone_text())]);
+        let order = kit::segmented(
+            "posting-order",
+            PostingOrder::ALL.map(|order| tr(bardo, Text::PostingOrderName(order))),
+            PostingOrder::ALL
+                .into_iter()
+                .position(|order| order == draft.order),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(order) = PostingOrder::ALL.get(*picked).copied() {
+                    this.change_posting(|draft| draft.order = order, cx);
+                }
+            }),
+            cx,
+        );
+        let mut group = FormGroup::unnamed()
+            .field(FormField::new(tr(bardo, Text::PostingAccounts), accounts).wide());
+        if timed {
+            group = group
+                .field(FormField::new(tr(bardo, Text::PostingADay), a_day))
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::PostingFirstDay),
+                        div()
+                            .w(kit::scaled(DATE_FIELD))
+                            .child(kit::input(&self.posting.first_day).disabled(checking)),
+                    )
+                    .error(
+                        problem
+                            .filter(|p| matches!(p, CalendarProblem::FirstDay(_)))
+                            .and_then(says),
+                    ),
+                )
+                .field(
+                    FormField::new(tr(bardo, Text::PostingTimes), times)
+                        .error(
+                            problem
+                                .filter(|p| !matches!(p, CalendarProblem::FirstDay(_)))
+                                .and_then(says),
+                        )
+                        .after([kit::field_note(zone, cx)])
+                        .wide(),
+                );
+        }
+        group = group.field(FormField::new(tr(bardo, Text::PostingOrderLabel), order));
+        if draft.posts_to(Network::TikTok) {
+            group = group.body(kit::field_note(tr(bardo, Text::PostingDraftsOnly), cx));
+        }
+        let mut heading = FormHeading::new(tr(bardo, Text::PostingTitle));
+        heading.marks.push(
+            guide::info(
+                bardo,
+                "posting-info",
+                tr(bardo, Text::PostingHint),
+                guide::refs::HIGHLIGHTS_POSTING,
+            )
+            .into_any_element(),
+        );
+        Form {
+            heading: Some(heading),
+            notices: Vec::new(),
+            groups: vec![group.anchor(TourAnchor::Control(Control::SourcePosting))],
+        }
+    }
+
+    /// The highlights under the days they go on, and the way to the review.
+    fn posting_list(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let draft = self.posting.draft.as_ref().expect("open");
+        let checking = matches!(self.posting.step, Step::Checking);
+        let rows: Vec<AnyElement> = (self.posting.planned.iter().flatten().enumerate())
+            .map(|(ix, highlight)| self.posting_row(ix, highlight, draft, checking, cx))
+            .collect();
+        let bardo = self.bardo.read(cx);
+        let mut list = v_flex().gap_2();
+        let mut posts = 0;
+        let mut count = 0;
+        if let Ok(planned) = &self.posting.planned {
+            count = planned.len();
+            posts = self.posting.posts();
+            let mut day: Option<String> = None;
+            for (highlight, row) in planned.iter().zip(rows) {
+                let this_day = bardo.day_text(highlight.at);
+                if draft.is_timed() && day.as_ref() != Some(&this_day) {
+                    list = list.child(
+                        div()
+                            .text_caption()
+                            .font_semibold()
+                            .child(SharedString::from(this_day.clone())),
+                    );
+                    day = Some(this_day);
+                }
+                list = list.child(row);
+            }
+        }
+        let total = bardo.text_with(
+            if count == 1 {
+                Text::PostingListOne
+            } else {
+                Text::PostingListMany
+            },
+            &[("count", &count.to_string()), ("posts", &posts.to_string())],
+        );
+        let counted = |text: Text, count: usize| {
+            (count > 0).then(|| {
+                kit::field_note(bardo.text_with(text, &[("count", &count.to_string())]), cx)
+            })
+        };
+        let removed = counted(Text::PostingRemoved, draft.removed()).map(|note| {
+            h_flex()
+                .flex_wrap()
+                .gap_2()
+                .items_center()
+                .child(note.flex_none())
+                .child(
+                    kit::link("posting-restore", tr(bardo, Text::PostingRestore)).on_click(
+                        cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.change_posting(PostingDraft::restore, cx)
+                        }),
+                    ),
+                )
+        });
+        let ready = posts > 0 && !checking;
+        let review = kit::button(
+            "review-posts",
+            tr(bardo, Text::PostingReview),
+            kit::lead_if(ready, kit::Lead::Decision),
+        )
+        .disabled(!ready)
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.review_posting(cx)));
+        let close = kit::button(
+            "close-posting",
+            tr(bardo, Text::SourceCancel),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close_posting(cx)));
+        vec![
+            v_flex()
+                .gap_3()
+                .child(list)
+                .child(
+                    v_flex()
+                        .gap_1()
+                        .child(kit::field_note(total, cx))
+                        .children(removed)
+                        .children(counted(Text::PostingNotReady, draft.offer.not_ready))
+                        .children(counted(Text::PostingWent, draft.offer.posted)),
+                )
+                .children(checking.then(|| working(tr(bardo, Text::PostingChecking))))
+                .child(h_flex().flex_wrap().gap_2().child(review).child(close))
+                .into_any_element(),
+        ]
+    }
+
+    fn posting_row(
+        &self,
+        ix: usize,
+        highlight: &PlannedHighlight,
+        draft: &PostingDraft,
+        checking: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let video = highlight.project;
+        let named =
+            |text: Text| SharedString::from(bardo.text_with(text, &[("title", &highlight.title)]));
+        let changing = self
+            .posting
+            .changing
+            .as_ref()
+            .filter(|changing| changing.video == video);
+        let when = highlight
+            .is_timed()
+            .then(|| bardo.publish_time_fields(highlight.at).1);
+        let accounts: Vec<AnyElement> = if highlight.networks.is_empty() {
+            vec![kit::chip(Tone::Warning, tr(bardo, Text::PostingNoAccount), cx).into_any_element()]
+        } else {
+            highlight
+                .networks
+                .iter()
+                .map(|network| {
+                    kit::chip(Tone::Neutral, tr(bardo, Text::NetworkName(*network)), cx)
+                        .into_any_element()
+                })
+                .collect()
+        };
+        let change = kit::icon_button(
+            ("change-post", ix),
+            Lucide::Pencil,
+            named(Text::PostingChange),
+            kit::Rank::Quiet,
+        )
+        .disabled(checking)
+        .with_button(|button| gpui_kit::component::Selectable::selected(button, changing.is_some()))
+        .on_click({
+            let highlight = highlight.clone();
+            cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.change_time(&highlight, window, cx)
+            })
+        });
+        let remove = kit::icon_button(
+            ("remove-post", ix),
+            IconName::Close,
+            named(Text::PostingRemove),
+            kit::Rank::Quiet,
+        )
+        .disabled(checking)
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            this.posting.changing = None;
+            this.change_posting(|draft| draft.remove(video), cx)
+        }));
+        let by_hand = highlight
+            .by_hand
+            .then(|| kit::chip(Tone::Info, tr(bardo, Text::PostingByHand), cx));
+        kit::card(cx)
+            .p_2()
+            .gap_2()
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_start()
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_body()
+                                    .font_semibold()
+                                    .line_clamp(2)
+                                    .text_ellipsis()
+                                    .child(SharedString::from(match when {
+                                        Some(when) => format!("{when} · {}", highlight.title),
+                                        None => highlight.title.clone(),
+                                    })),
+                            )
+                            .child(
+                                h_flex()
+                                    .flex_wrap()
+                                    .gap_1()
+                                    .children(accounts)
+                                    .children(by_hand),
+                            ),
+                    )
+                    .child(h_flex().flex_none().child(change).child(remove)),
+            )
+            .children(changing.map(|changing| self.posting_change(highlight, draft, changing, cx)))
+            .into_any_element()
+    }
+
+    /// The day, the time and the accounts of one highlight, in its row.
+    fn posting_change(
+        &self,
+        highlight: &PlannedHighlight,
+        draft: &PostingDraft,
+        changing: &Changing,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let video = highlight.project;
+        let open = draft
+            .offer
+            .videos
+            .iter()
+            .find(|offered| offered.project == video)
+            .map(|offered| offered.open.as_slice())
+            .unwrap_or_default();
+        let accounts = draft
+            .offer
+            .accounts
+            .iter()
+            .filter(|account| account.block.is_none() && open.contains(&account.network))
+            .map(|account| {
+                let network = account.network;
+                h_flex().child(
+                    kit::checkbox(
+                        ("post-on", network as usize),
+                        tr(bardo, Text::NetworkName(network)),
+                        highlight.networks.contains(&network),
+                    )
+                    .on_click(cx.listener(move |this, on: &bool, _, cx| {
+                        let on = *on;
+                        this.change_posting(|draft| draft.tick(video, network, on), cx);
+                    })),
+                )
+            })
+            .collect::<Vec<_>>();
+        let times = highlight.is_timed().then(|| {
+            v_flex()
+                .gap_1()
+                .child(
+                    div()
+                        .text_caption()
+                        .font_semibold()
+                        .child(tr(bardo, Text::PostingNewTime)),
+                )
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_2()
+                        .items_center()
+                        .child(
+                            div()
+                                .w(kit::scaled(DATE_FIELD))
+                                .child(kit::input(&self.posting.new_day)),
+                        )
+                        .child(
+                            div()
+                                .w(kit::scaled(TIME_FIELD))
+                                .child(kit::input(&self.posting.new_time)),
+                        )
+                        .child(
+                            kit::button(
+                                "apply-time",
+                                tr(bardo, Text::PostingApply),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.apply_time(cx)),
+                            ),
+                        ),
+                )
+                .children(
+                    changing
+                        .problem
+                        .map(|problem| kit::field_error(tr(bardo, problem), cx)),
+                )
+                .children(highlight.by_hand.then(|| {
+                    h_flex().child(
+                        kit::link("clear-time", tr(bardo, Text::PostingBackToCalendar)).on_click(
+                            cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.posting.changing = None;
+                                this.change_posting(|draft| draft.clear_time(video), cx)
+                            }),
+                        ),
+                    )
+                }))
+        });
+        v_flex()
+            .gap_2()
+            .children(times)
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_caption()
+                            .font_semibold()
+                            .child(tr(bardo, Text::PostingAccounts)),
+                    )
+                    .children(accounts),
+            )
+            .into_any_element()
+    }
+
+    /// The head of the review: the limits, who was not watched, and what
+    /// is picked once for all of them.
+    fn review_form(&self, review: &PostingReview, cx: &mut Context<Self>) -> Form {
+        let bardo = self.bardo.read(cx);
+        let mut form = Form {
+            heading: Some(FormHeading::new(tr(bardo, Text::PostingReviewTitle))),
+            notices: vec![
+                kit::notice(Tone::Info, tr(bardo, Text::PostingReviewHint), cx).into_any_element(),
+            ],
+            groups: Vec::new(),
+        };
+        if !review.unwatched.is_empty() {
+            let says = bardo.text_with(
+                Text::PostingUnwatched,
+                &[("titles", &review.unwatched.join(", "))],
+            );
+            form.notices
+                .push(kit::notice(Tone::Warning, says, cx).into_any_element());
+        }
+        if !review.limits.is_empty() {
+            let lines = review.limits.iter().map(|limit| {
+                let tight = matches!(
+                    limit,
+                    NetworkLimit::YouTube { later: 1.., .. }
+                        | NetworkLimit::Instagram { left_out: 1.., .. }
+                        | NetworkLimit::TikTok { later: 1.., .. }
+                );
+                let says = bardo.network_limit_text(limit);
+                if tight {
+                    kit::notice(Tone::Warning, says, cx)
+                } else {
+                    kit::field_note(says, cx)
+                }
+            });
+            form.groups
+                .push(FormGroup::new(tr(bardo, Text::PostingLimits)).bodies(lines));
+        }
+        let mut group = FormGroup::new(tr(bardo, Text::PostingForAll));
+        let choices = self.posting.choices;
+        let mut any = false;
+        if review
+            .posts
+            .iter()
+            .any(|post| post.post.network.asks_made_for_kids())
+        {
+            any = true;
+            group = group.field(
+                FormField::unlabeled(
+                    kit::checkbox(
+                        "posting-kids",
+                        tr(bardo, Text::UploadMadeForKids),
+                        choices.made_for_kids,
+                    )
+                    .on_click(cx.listener(|this, on: &bool, _, cx| {
+                        this.posting.choices.made_for_kids = *on;
+                        cx.notify();
+                    })),
+                )
+                .after([kit::field_note(tr(bardo, Text::UploadMadeForKidsHint), cx)])
+                .wide(),
+            );
+        }
+        if review.goes_to(Network::InstagramReels) {
+            any = true;
+            group = group.field(
+                FormField::unlabeled(
+                    kit::checkbox(
+                        "posting-feed",
+                        tr(bardo, Text::UploadShareToFeed),
+                        choices.share_to_feed,
+                    )
+                    .on_click(cx.listener(|this, on: &bool, _, cx| {
+                        this.posting.choices.share_to_feed = *on;
+                        cx.notify();
+                    })),
+                )
+                .wide(),
+            );
+        }
+        if review.needs_bardo() {
+            any = true;
+            let names: Vec<String> = [Network::InstagramReels, Network::X]
+                .into_iter()
+                .filter(|network| review.goes_to(*network))
+                .map(|network| bardo.text(Text::NetworkName(network)).into_owned())
+                .collect();
+            let says = bardo.text_with(
+                if bardo.background_agent_on() {
+                    Text::PostingBardoPostsAgent
+                } else {
+                    Text::PostingBardoPosts
+                },
+                &[("networks", &names.join(", "))],
+            );
+            group = group.body(kit::notice(Tone::Info, says, cx));
+        }
+        if let Some(cost) = review
+            .cost
+            .as_ref()
+            .and_then(|cost| estimate_note(bardo, cost, Text::PostingCost, cx))
+        {
+            any = true;
+            group = group.body(cost);
+        }
+        if any {
+            form.groups.push(group);
+        }
+        form
+    }
+
+    fn review_body(&self, review: &PostingReview, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let posts: Vec<AnyElement> = review
+            .posts
+            .iter()
+            .enumerate()
+            .map(|(ix, post)| self.posting_post(ix, post, cx))
+            .collect();
+        let bardo = self.bardo.read(cx);
+        let heading = |text: Text, count: usize| {
+            h_flex()
+                .gap_2()
+                .items_center()
+                .child(kit::section_heading(tr(bardo, text)))
+                .child(kit::field_note(count.to_string(), cx).flex_none())
+        };
+        let mut body = Vec::new();
+        if !review.left_out.is_empty() {
+            body.push(
+                v_flex()
+                    .gap_2()
+                    .child(heading(Text::PostingLeftOut, review.left_out.len()))
+                    .children(review.left_out.iter().map(|post| self.left_out(post, cx)))
+                    .into_any_element(),
+            );
+        }
+        if review.posts.is_empty() {
+            body.push(
+                kit::notice(Tone::Neutral, tr(bardo, Text::PostingNothing), cx).into_any_element(),
+            );
+        } else {
+            body.push(
+                v_flex()
+                    .gap_2()
+                    .child(heading(Text::PostingGoing, review.posts.len()))
+                    .children(posts)
+                    .into_any_element(),
+            );
+        }
+        let count = review.posts.len();
+        let asks = self.posting.asks;
+        let ask = review.cost.as_ref().filter(|_| asks).map(|estimate| {
+            div()
+                .relative()
+                .child(budget_question(
+                    "posting-budget",
+                    bardo,
+                    estimate,
+                    cx,
+                    cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.confirm_posting(BudgetConsent::Confirmed, cx)
+                    }),
+                    cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.posting.asks = false;
+                        cx.notify();
+                    }),
+                ))
+                .child(kit::reveal_once(
+                    Rc::clone(&self.posting.reveal_ask),
+                    Some(&self.form_scroll),
+                ))
+        });
+        let ready = count > 0 && !asks && !self.posting.is_starting();
+        let confirm = (count > 0).then(|| {
+            kit::button(
+                "confirm-posts",
+                if count == 1 {
+                    tr(bardo, Text::PostingConfirmOne)
+                } else {
+                    bardo
+                        .text_with(Text::PostingConfirmMany, &[("count", &count.to_string())])
+                        .into()
+                },
+                kit::lead_if(ready, kit::Lead::Decision),
+            )
+            .disabled(!ready)
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.confirm_posting(BudgetConsent::Ask, cx)
+            }))
+        });
+        let back = kit::button(
+            "back-to-posts",
+            tr(bardo, Text::PostingBack),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.back_to_posting_list(cx)));
+        body.push(
+            v_flex()
+                .gap_3()
+                .children(
+                    (count > 0).then(|| {
+                        kit::notice(Tone::Warning, tr(bardo, Text::PostingIrreversible), cx)
+                    }),
+                )
+                .children(ask)
+                .child(h_flex().flex_wrap().gap_2().children(confirm).child(back))
+                .into_any_element(),
+        );
+        body
+    }
+
+    /// The name of a post: its video's title and the account it goes to.
+    fn post_head(&self, post: &PostReview, cx: &App) -> gpui_kit::Div {
+        let bardo = self.bardo.read(cx);
+        let network = bardo.text(Text::NetworkName(post.post.network));
+        let handle = post
+            .review
+            .as_ref()
+            .map(|review| format!(" · @{}", review.handle.trim_start_matches('@')))
+            .unwrap_or_default();
+        v_flex()
+            .child(
+                div()
+                    .text_body()
+                    .font_semibold()
+                    .line_clamp(2)
+                    .text_ellipsis()
+                    .child(SharedString::from(post.post.title.clone())),
+            )
+            .child(kit::field_note(format!("{network}{handle}"), cx))
+    }
+
+    /// A post that does not go, and why.
+    fn left_out(&self, post: &PostReview, cx: &App) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let review = post.review.as_ref();
+        let network = post.post.network;
+        let (text, details): (Text, Vec<String>) = match post.block {
+            Some(PostBlock::Upload(UploadBlock::Specs)) => (
+                Text::PostingSpecs,
+                review
+                    .map(|review| {
+                        let specs = review.spec_problems.iter();
+                        specs.map(|problem| bardo.spec_text(problem)).collect()
+                    })
+                    .unwrap_or_default(),
+            ),
+            Some(PostBlock::Upload(UploadBlock::Problems)) => (
+                Text::PostingProblems,
+                review
+                    .map(|review| {
+                        let problems = review.problems.iter();
+                        problems
+                            .map(|problem| bardo.metadata_problem_text(*problem, network))
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+            ),
+            Some(block) => (Text::PostingBlock(block), Vec::new()),
+            None => (Text::PostingBlock(PostBlock::Unreadable), Vec::new()),
+        };
+        kit::card(cx)
+            .p_2()
+            .gap_1()
+            .child(self.post_head(post, cx))
+            .child(kit::notice(Tone::Warning, tr(bardo, text), cx))
+            .children(details.into_iter().map(|text| kit::field_note(text, cx)))
+            .into_any_element()
+    }
+
+    /// A post that goes, with what the review of a single upload shows.
+    fn posting_post(&self, ix: usize, post: &PostReview, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let Some(review) = &post.review else {
+            return div().into_any_element();
+        };
+        let network = post.post.network;
+        let key = (post.post.project, network);
+        let whole = self.posting.shown.contains(&key);
+        let when = |text: Text| {
+            let time = |at: Option<_>| at.map(|at| bardo.publish_time_text(at)).unwrap_or_default();
+            // A draft has one moment: when it goes.
+            let (when, goes) = (time(post.post.at.or(post.goes)), time(post.goes));
+            bardo.text_with(text, &[("when", &when), ("goes", &goes)])
+        };
+        let when = when(match (network.uploads_drafts(), post.goes) {
+            (true, None) => Text::PostingDraftNow,
+            (true, Some(_)) => Text::PostingDraftLater,
+            (false, _) if network.schedules_in_app() => Text::PostingAtBardo,
+            (false, None) => Text::PostingAtYouTube,
+            (false, Some(_)) => Text::PostingAtYouTubeLater,
+        });
+        let caption = |text: SharedString| div().text_caption().font_semibold().child(text);
+        let row = |name: Text, value: String| {
+            v_flex()
+                .gap_1()
+                .child(caption(tr(bardo, name)))
+                .child(div().text_body().child(SharedString::from(value)))
+        };
+        let written = review.post.as_ref();
+        let title = written.and_then(|written| written.title.clone());
+        let text = written.and_then(|written| written.text.clone());
+        let words = text.map(|text| {
+            let well = kit::well(cx).text_caption();
+            if whole {
+                well.child(SharedString::from(text))
+            } else {
+                well.child(
+                    div()
+                        .line_clamp(3)
+                        .text_ellipsis()
+                        .child(SharedString::from(text)),
+                )
+            }
+        });
+        let file = review.render.as_ref().map(|render| {
+            let (width, height) = render.preset.dimensions();
+            row(
+                Text::UploadFieldFile,
+                format!(
+                    "{} · {width}×{height} · {} · {}",
+                    render.file,
+                    bardo.clock(render.duration.as_secs()),
+                    bardo.render_file_line(render)
+                ),
+            )
+        });
+        let tags = written
+            .filter(|written| !written.tags.is_empty() && network == Network::YouTube)
+            .map(|written| row(Text::MetadataFieldTags, written.tags.join(", ")));
+        let credits = (review.placement != Placement::None)
+            .then(|| credits_line(bardo, review))
+            .flatten()
+            .map(|says| row(Text::CreditsTitle, says.to_string()));
+        let label = if review.is_reel() {
+            Text::UploadAiLabel
+        } else if review.is_post() {
+            Text::UploadPostAiLabel
+        } else if review.is_draft() {
+            Text::UploadDraftAiLabel
+        } else {
+            Text::UploadSynthetic
+        };
+        let synthetic = kit::checkbox(("post-synthetic", ix), tr(bardo, label), post.synthetic)
+            .on_click(cx.listener(move |this, on: &bool, _, cx| {
+                if let Step::Review(review) = &mut this.posting.step
+                    && let Some(post) = review.posts.get_mut(ix)
+                {
+                    post.synthetic = *on;
+                }
+                cx.notify();
+            }));
+        let more = kit::link(
+            ("show-post", ix),
+            tr(
+                bardo,
+                if whole {
+                    Text::PostingHidePost
+                } else {
+                    Text::PostingShowPost
+                },
+            ),
+        )
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            if !this.posting.shown.remove(&key) {
+                this.posting.shown.insert(key);
+            }
+            cx.notify();
+        }));
+        kit::card(cx)
+            .p_2()
+            .gap_2()
+            .child(self.post_head(post, cx))
+            .child(div().text_body().child(SharedString::from(when)))
+            .children(
+                review
+                    .replaces
+                    .is_some()
+                    .then(|| kit::field_note(tr(bardo, Text::PostingAgain), cx)),
+            )
+            .children(title.map(|title| row(Text::MetadataFieldTitle, title)))
+            .children(words)
+            .when(whole, |card| {
+                card.children(tags).children(credits).children(file)
+            })
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(h_flex().child(synthetic))
+                    .children(
+                        review
+                            .voice_disclosure
+                            .then(|| kit::field_note(tr(bardo, Text::UploadSyntheticOn), cx)),
+                    )
+                    .children(synthetic_reasons(bardo, &review.synthetic_reasons)),
+            )
+            .child(h_flex().child(more))
+            .into_any_element()
+    }
+}
+
+/// Something is under way.
+fn working(says: SharedString) -> gpui_kit::Div {
+    h_flex()
+        .gap_2()
+        .items_center()
+        .child(Spinner::new().small())
+        .child(div().text_body().child(says))
+}
+
+fn open_accounts(id: impl Into<gpui_kit::ElementId>, bardo: &Bardo) -> AnyElement {
+    kit::link(id, tr(bardo, Text::PostingOpenAccounts))
+        .on_click(|_, window, cx| guide::go(GuidePlace::Screen(Destination::Accounts), window, cx))
+        .into_any_element()
+}
+
+fn open_privacy(bardo: &Bardo) -> impl IntoElement {
+    kit::link("posting-privacy", tr(bardo, Text::PostingOpenPrivacy))
+        .on_click(|_, window, cx| guide::go(GuidePlace::Settings(SettingsTab::About), window, cx))
+}

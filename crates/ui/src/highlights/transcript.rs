@@ -118,6 +118,7 @@ impl SourceTab {
             Control::SourceFind
             | Control::SourceBatch
             | Control::SourceResults
+            | Control::SourcePosting
             | Control::SourceHighlights => Some(Self::Highlights),
             Control::SourceRead
             | Control::SourcePeople

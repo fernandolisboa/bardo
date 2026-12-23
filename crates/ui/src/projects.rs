@@ -80,8 +80,10 @@ mod scene_chat;
 mod scenes;
 
 pub(crate) use composed_scenes::render_image;
+pub(crate) use found_scenes::synthetic_reasons;
 pub(crate) use highlight::on_screen_name;
 pub(crate) use scenes::{Frame, framed_picture};
+pub(crate) use upload::credits_line;
 mod stage_help;
 mod upload;
 mod versions;

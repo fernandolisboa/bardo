@@ -67,7 +67,7 @@ use bardo_domain::{
     SponsorError, TIKTOK_DRAFT_WINDOW, TIKTOK_PENDING_DRAFTS, ThumbnailOutcome, TikTokFile,
     TikTokSpecProblem, Upload, UploadError, UploadErrorKind, UploadFailure, UploadOutcome,
     UploadRun, UploadStatus, VideoProjectId, VideoState, VideoUpload, VideoUploader, Visibility,
-    check_publish_time, check_reel, check_tiktok, disclosure_step, draft_room, due_step,
+    check_publish_time, check_reel, check_tiktok, disclosure_step, draft_slots, due_step,
     mp4_layout, prepare_at, sponsor_ids, unacknowledged, video_container, x_post_model,
 };
 use serde::{Deserialize, Serialize};
@@ -270,8 +270,19 @@ impl UploadReview {
         }
     }
 
+    /// The connected account's id on the network.
+    pub(crate) fn destination(&self) -> &str {
+        &self.destination
+    }
+
     /// What keeps the account from uploading, first thing first.
     pub fn block(&self) -> Option<UploadBlock> {
+        self.block_of(false)
+    }
+
+    /// [`UploadReview::block`], but for the inbox's cap when the draft may
+    /// wait for its place (`hold_drafts`).
+    pub(crate) fn block_of(&self, hold_drafts: bool) -> Option<UploadBlock> {
         Some(match &self.connection {
             ConnectionState::Unavailable => UploadBlock::NotOffered,
             ConnectionState::NotConnected
@@ -279,7 +290,7 @@ impl UploadReview {
             | ConnectionState::Choosing { .. } => UploadBlock::NotConnected,
             ConnectionState::ReconnectNeeded { .. } => UploadBlock::ReconnectNeeded,
             ConnectionState::Connected { .. } if self.uploading => UploadBlock::Uploading,
-            ConnectionState::Connected { .. } if self.drafts_free_at.is_some() => {
+            ConnectionState::Connected { .. } if self.drafts_free_at.is_some() && !hold_drafts => {
                 UploadBlock::DraftLimit
             }
             ConnectionState::Connected { .. } if self.rendering => UploadBlock::Rendering,
@@ -319,6 +330,8 @@ impl UploadReview {
             cover: Duration::ZERO,
             budget: BudgetConsent::Ask,
             thumbnail: self.thumbnail.is_some(),
+            hold_draft: false,
+            starts_at: None,
         }
     }
 
@@ -365,6 +378,12 @@ pub struct UploadChoices {
     pub budget: BudgetConsent,
     /// The review's thumbnail goes with the upload (YouTube).
     pub thumbnail: bool,
+    /// A TikTok draft that finds the inbox full waits for its place, as the
+    /// review of its batch said (#712), rather than being refused.
+    pub hold_draft: bool,
+    /// The upload starts no earlier than this: the network's quota of the
+    /// day is used up (YouTube, #712).
+    pub starts_at: Option<SystemTime>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -623,6 +642,13 @@ fn due_state(publication: &Publication, job: Option<&Job>) -> Option<UploadState
         && job.run_at().is_some()
         && held(job).is_none();
     waiting.then_some(UploadState::Due(due))
+}
+
+/// Where an uploaded publication stands, with its job among `jobs`.
+pub(crate) fn upload_state_in(publication: &Publication, jobs: &[Job]) -> Option<UploadState> {
+    let upload = publication.upload()?;
+    let job = jobs.iter().find(|job| job.id() == upload.job);
+    Some(due_state(publication, job).unwrap_or_else(|| upload_state(upload, job)))
 }
 
 /// The upload job's payload: the publication it sends, the file and what
@@ -930,25 +956,55 @@ fn creator_jobs(jobs: Vec<Job>, network: Network, creator: &str) -> Vec<(Job, Up
         .collect()
 }
 
-/// Since when `job`'s drafts count against the inbox's cap: one from each
-/// session it started, since TikTok may hold each init's draft, and one
-/// from `now` while the job runs or waits before its first (it may start
-/// one any moment). A draft that failed after it started still counts.
-fn draft_times(job: &Job, checkpoint: &UploadCheckpoint, now: SystemTime) -> Vec<SystemTime> {
-    let mut times: Vec<SystemTime> = checkpoint
-        .sessions
+/// The drafts of `jobs` (see [`creator_jobs`]) in the inbox's window, and how
+/// many of them still wait to start their first. Each session a job started
+/// is one, since TikTok may hold each init's draft, even one that failed
+/// after it started; a job that runs or waits before its first may start one
+/// any moment.
+fn drafts_of(jobs: &[(Job, UploadCheckpoint)]) -> (Vec<SystemTime>, usize) {
+    let sent = jobs
         .iter()
-        .copied()
-        .map(from_millis)
+        .flat_map(|(_, checkpoint)| checkpoint.sessions.iter().copied().map(from_millis))
         .collect();
-    if times.is_empty() && job.state().is_active() {
-        times.push(now);
+    let waiting = jobs
+        .iter()
+        .filter(|(job, checkpoint)| checkpoint.sessions.is_empty() && job.state().is_active())
+        .count();
+    (sent, waiting)
+}
+
+/// The room the inbox has for the draft of `job`, once those before it went:
+/// of the uploads that wait to start one, only those queued before it count,
+/// so the first of several always goes when a place frees. `jobs` are in the
+/// order they were queued.
+fn room_for(jobs: Vec<(Job, UploadCheckpoint)>, job: JobId, now: SystemTime) -> DraftRoom {
+    let own = jobs.iter().position(|(other, _)| other.id() == job);
+    let ahead: Vec<_> = jobs
+        .into_iter()
+        .enumerate()
+        .filter(|(at, (other, checkpoint))| {
+            other.id() != job
+                && (!checkpoint.sessions.is_empty() || own.is_none_or(|own| *at < own))
+        })
+        .map(|(_, job)| job)
+        .collect();
+    let (sent, waiting) = drafts_of(&ahead);
+    next_draft(&sent, waiting, now)
+}
+
+/// The room left for one more draft after `waiting` others go.
+fn next_draft(sent: &[SystemTime], waiting: usize, now: SystemTime) -> DraftRoom {
+    let slots = draft_slots(sent, now, waiting + TIKTOK_PENDING_DRAFTS as usize);
+    match slots[waiting] {
+        at if at > now => DraftRoom::Full { at },
+        _ => DraftRoom::Room {
+            left: slots[waiting..].iter().filter(|at| **at <= now).count() as u32,
+        },
     }
-    times
 }
 
 /// The post X bills for `text`, as the budget check plans it.
-fn post_call(text: &str) -> PlannedCall {
+pub(crate) fn post_call(text: &str) -> PlannedCall {
     PlannedCall::new(Provider::X, CostPurpose::Post, 1).with_model(x_post_model(text))
 }
 
@@ -1316,12 +1372,14 @@ impl UploadHandler {
         }))
     }
 
-    /// How long an upload TikTok refused for its pending drafts cap waits:
-    /// until a place frees in the window when Bardo's other drafts to
-    /// `creator` fill it, else an hour (drafts from other apps fill it, and
-    /// Bardo cannot tell when they leave).
-    fn drafts_hold(&self, account: &NetworkAccount, job: JobId, creator: &str) -> Held {
-        let now = SystemTime::now();
+    /// The room in `creator`'s inbox for the draft of `job`.
+    fn room_for_draft(
+        &self,
+        account: &NetworkAccount,
+        job: JobId,
+        creator: &str,
+        now: SystemTime,
+    ) -> DraftRoom {
         let jobs = match self.jobs.list(account.owner) {
             Ok(jobs) => jobs,
             Err(error) => {
@@ -1329,12 +1387,16 @@ impl UploadHandler {
                 Vec::new()
             }
         };
-        let sent = creator_jobs(jobs, account.network, creator)
-            .into_iter()
-            .filter(|(other, _)| other.id() != job)
-            .flat_map(|(other, checkpoint)| draft_times(&other, &checkpoint, now))
-            .collect::<Vec<_>>();
-        let (until, frees) = match draft_room(&sent, now) {
+        room_for(creator_jobs(jobs, account.network, creator), job, now)
+    }
+
+    /// How long an upload TikTok refused for its pending drafts cap waits:
+    /// until a place frees in the window when Bardo's other drafts to
+    /// `creator` fill it, else an hour (drafts from other apps fill it, and
+    /// Bardo cannot tell when they leave).
+    fn drafts_hold(&self, account: &NetworkAccount, job: JobId, creator: &str) -> Held {
+        let now = SystemTime::now();
+        let (until, frees) = match self.room_for_draft(account, job, creator, now) {
             DraftRoom::Full { at } => (at, true),
             DraftRoom::Room { .. } => (now + RECHECK_DRAFTS, false),
         };
@@ -1786,6 +1848,15 @@ impl JobHandler for UploadHandler {
                     Err(_) if cx.should_stop() => return Ok(()),
                     Err(error) => return Err(self.failed(publication_id, job, &error, network)),
                 }
+                // A draft of a batch waits for its place here, without
+                // asking TikTok for one it would refuse.
+                if network.uploads_drafts()
+                    && let DraftRoom::Full { .. } =
+                        self.room_for_draft(&account, job, &payload.destination, SystemTime::now())
+                {
+                    let held = self.drafts_hold(&account, job, &payload.destination);
+                    return Self::hold(cx, checkpoint, held, payload.size);
+                }
             }
             checkpoint.held = None;
             self.update(publication_id, job, |p| {
@@ -1983,6 +2054,91 @@ impl JobHandler for UploadHandler {
     }
 }
 
+/// The check of one rendered file against its network's specs (a Reel's,
+/// TikTok's). It runs ffprobe, so a batch makes its own on another thread.
+pub(crate) struct SpecCheck {
+    project: VideoProjectId,
+    network: Network,
+    render: Render,
+    size: u64,
+    files: Arc<dyn ProjectFiles>,
+    media: Arc<dyn bardo_media::MediaEngine>,
+}
+
+impl SpecCheck {
+    /// The render and size it is of.
+    pub(crate) fn key(&self) -> (bardo_domain::RenderId, u64) {
+        (self.render.id, self.size)
+    }
+
+    pub(crate) fn run(&self) -> Vec<SpecProblem> {
+        if self.network.uploads_drafts() {
+            match self.read_tiktok() {
+                Some(file) => check_tiktok(&file),
+                None => vec![TikTokSpecProblem::Unreadable],
+            }
+            .into_iter()
+            .map(SpecProblem::TikTok)
+            .collect()
+        } else {
+            match self.read_reel() {
+                Some(file) => check_reel(&file),
+                None => vec![ReelSpecProblem::Unreadable],
+            }
+            .into_iter()
+            .map(SpecProblem::Reel)
+            .collect()
+        }
+    }
+
+    fn read_tiktok(&self) -> Option<TikTokFile> {
+        let mut file = self.files.open(self.project, &self.render.file).ok()?;
+        let container = video_container(&mut file).ok()?;
+        let info = match self
+            .media
+            .probe(&self.files.path(self.project, &self.render.file))
+        {
+            Ok(info) => info,
+            Err(error) => {
+                tracing::warn!("could not probe the render for TikTok's specs: {error}");
+                return None;
+            }
+        };
+        Some(TikTokFile {
+            container,
+            codec: info.video.as_ref().map(|video| video.codec.clone()),
+            width: info.video.as_ref().map_or(0, |video| video.width),
+            height: info.video.as_ref().map_or(0, |video| video.height),
+            fps: info.video.as_ref().map_or(0.0, |video| video.fps()),
+            duration: info.duration,
+            size: self.size,
+        })
+    }
+
+    fn read_reel(&self) -> Option<ReelFile> {
+        let mut file = self.files.open(self.project, &self.render.file).ok()?;
+        let layout = mp4_layout(&mut file).ok()?;
+        let info = match self
+            .media
+            .probe(&self.files.path(self.project, &self.render.file))
+        {
+            Ok(info) => info,
+            Err(error) => {
+                tracing::warn!("could not probe the render for the Reel specs: {error}");
+                return None;
+            }
+        };
+        Some(ReelFile {
+            layout,
+            codec: info.video.as_ref().map(|video| video.codec.clone()),
+            width: info.video.as_ref().map_or(0, |video| video.width),
+            fps: info.video.as_ref().map_or(0.0, |video| video.fps()),
+            duration: info.duration,
+            size: self.size,
+        })
+    }
+}
+
 impl Bardo {
     /// Whether the network has an uploader.
     pub fn uploads_to(&self, network: Network) -> bool {
@@ -2015,12 +2171,7 @@ impl Bardo {
     /// Where an uploaded publication stands, with its job; `None` for a
     /// manual one.
     pub fn upload_state(&self, publication: &Publication) -> Option<UploadState> {
-        let upload = publication.upload()?;
-        let job = self.job(upload.job);
-        Some(
-            due_state(publication, job.as_ref())
-                .unwrap_or_else(|| upload_state(upload, job.as_ref())),
-        )
+        upload_state_in(publication, &self.jobs())
     }
 
     /// Why an upload to `network` failed, as the Publish stage says it.
@@ -2379,12 +2530,38 @@ impl Bardo {
     /// own: those waiting or on their way now, and those started in the last
     /// 24 hours (`bardo_domain::draft_room`).
     fn draft_room(&self, network: Network, creator: &str) -> DraftRoom {
-        let now = SystemTime::now();
-        let sent: Vec<SystemTime> = creator_jobs(self.jobs(), network, creator)
+        let (sent, waiting) = self.drafts_of(network, creator);
+        next_draft(&sent, waiting, SystemTime::now())
+    }
+
+    /// The drafts Bardo started in `creator`'s inbox, and how many more wait
+    /// to go.
+    pub(crate) fn drafts_of(&self, network: Network, creator: &str) -> (Vec<SystemTime>, usize) {
+        drafts_of(&creator_jobs(self.jobs(), network, creator))
+    }
+
+    /// When each of the profile's YouTube uploads started, or will: each
+    /// session the network opened for one takes a place in its day.
+    pub(crate) fn youtube_uploads(&self, now: SystemTime) -> Vec<SystemTime> {
+        self.jobs()
             .iter()
-            .flat_map(|(job, checkpoint)| draft_times(job, checkpoint, now))
-            .collect();
-        draft_room(&sent, now)
+            .filter(|job| job.kind() == JobKind::Upload)
+            .filter(|job| {
+                serde_json::from_str::<UploadPayload>(job.payload()).is_ok_and(|payload| {
+                    payload.network == Network::YouTube.code() && payload.video.is_none()
+                })
+            })
+            .flat_map(|job| {
+                let checkpoint: UploadCheckpoint = job
+                    .checkpoint()
+                    .and_then(|text| serde_json::from_str(text).ok())
+                    .unwrap_or_default();
+                if checkpoint.sessions.is_empty() && job.state().is_active() {
+                    return vec![job.run_at().unwrap_or(now).max(now)];
+                }
+                checkpoint.sessions.into_iter().map(from_millis).collect()
+            })
+            .collect()
     }
 
     /// What keeps `render` (of `size` bytes) from meeting `network`'s
@@ -2407,71 +2584,53 @@ impl Bardo {
         if let Some(problems) = checked.get(&key) {
             return problems.clone();
         }
-        let problems: Vec<SpecProblem> = if network.uploads_drafts() {
-            match self.read_tiktok(project, render, size) {
-                Some(file) => check_tiktok(&file),
-                None => vec![TikTokSpecProblem::Unreadable],
-            }
-            .into_iter()
-            .map(SpecProblem::TikTok)
-            .collect()
-        } else {
-            match self.read_reel(project, render, size) {
-                Some(file) => check_reel(&file),
-                None => vec![ReelSpecProblem::Unreadable],
-            }
-            .into_iter()
-            .map(SpecProblem::Reel)
-            .collect()
-        };
+        let problems = SpecCheck {
+            project,
+            network,
+            render: render.clone(),
+            size,
+            files: Arc::clone(&self.files),
+            media: Arc::clone(&self.media),
+        }
+        .run();
         checked.insert(key, problems.clone());
         problems
     }
 
-    fn read_tiktok(
+    /// The check [`Bardo::upload_review`] would make of the project's file
+    /// for `network`, to run on another thread first; `None` when it is
+    /// made, or there is none to make.
+    pub(crate) fn spec_check(
         &self,
         project: VideoProjectId,
-        render: &Render,
-        size: u64,
-    ) -> Option<TikTokFile> {
-        let mut file = self.files.open(project, &render.file).ok()?;
-        let container = video_container(&mut file).ok()?;
-        let info = match self.media.probe(&self.files.path(project, &render.file)) {
-            Ok(info) => info,
-            Err(error) => {
-                tracing::warn!("could not probe the render for TikTok's specs: {error}");
-                return None;
-            }
-        };
-        Some(TikTokFile {
-            container,
-            codec: info.video.as_ref().map(|video| video.codec.clone()),
-            width: info.video.as_ref().map_or(0, |video| video.width),
-            height: info.video.as_ref().map_or(0, |video| video.height),
-            fps: info.video.as_ref().map_or(0.0, |video| video.fps()),
-            duration: info.duration,
+        network: Network,
+    ) -> Option<SpecCheck> {
+        if !network.uploads_reels() && !network.uploads_drafts() {
+            return None;
+        }
+        let (target, ..) = self.upload_target(project, network).ok()?;
+        let render = target.render?;
+        let size = self.files.size(project, &render.file).ok()?;
+        let checked = self
+            .spec_checks
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        (size > 0 && !checked.contains_key(&(render.id, size))).then(|| SpecCheck {
+            project,
+            network,
+            render,
             size,
+            files: Arc::clone(&self.files),
+            media: Arc::clone(&self.media),
         })
     }
 
-    fn read_reel(&self, project: VideoProjectId, render: &Render, size: u64) -> Option<ReelFile> {
-        let mut file = self.files.open(project, &render.file).ok()?;
-        let layout = mp4_layout(&mut file).ok()?;
-        let info = match self.media.probe(&self.files.path(project, &render.file)) {
-            Ok(info) => info,
-            Err(error) => {
-                tracing::warn!("could not probe the render for the Reel specs: {error}");
-                return None;
-            }
-        };
-        Some(ReelFile {
-            layout,
-            codec: info.video.as_ref().map(|video| video.codec.clone()),
-            width: info.video.as_ref().map_or(0, |video| video.width),
-            fps: info.video.as_ref().map_or(0.0, |video| video.fps()),
-            duration: info.duration,
-            size,
-        })
+    /// Keeps what a [`SpecCheck`] found, for the reviews to come.
+    pub(crate) fn spec_checked(&self, key: (bardo_domain::RenderId, u64), found: Vec<SpecProblem>) {
+        self.spec_checks
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .insert(key, found);
     }
 
     /// Starts the upload the user reviewed, with their choices. Refuses
@@ -2502,7 +2661,7 @@ impl Bardo {
         }
         // What is stored now, not what the screen last read.
         let now = self.upload_review(review.project, review.network)?;
-        if let Some(block) = now.block() {
+        if let Some(block) = now.block_of(choices.hold_draft) {
             return Err(UploadReviewError::Blocked(block));
         }
         if now.stamp != review.stamp || now.account != review.account {
@@ -2556,6 +2715,7 @@ impl Bardo {
         let starts_at = publish_at
             .filter(|_| now.network.schedules_in_app())
             .map(prepare_at)
+            .or(choices.starts_at)
             .filter(|start| *start > SystemTime::now());
         let reel = now.is_reel();
         if reel && choices.cover >= render.duration {
@@ -3514,6 +3674,8 @@ pub(crate) mod tests {
             share_to_feed: true,
             cover: Duration::ZERO,
             budget: BudgetConsent::Ask,
+            hold_draft: false,
+            starts_at: None,
             thumbnail: false,
         };
         let job = s.app.start_upload(&review, choices).unwrap();
@@ -5033,12 +5195,9 @@ mod tiktok_tests {
             job("-000AnotherCreator", &[millis(60)], false),
             job(OPEN_ID, &[], false),
         ];
-        let sent: Vec<SystemTime> = creator_jobs(jobs, Network::TikTok, OPEN_ID)
-            .iter()
-            .flat_map(|(job, checkpoint)| draft_times(job, checkpoint, now))
-            .collect();
-        assert_eq!(sent.len(), 3);
-        assert_eq!(draft_room(&sent, now), DraftRoom::Room { left: 2 });
+        let (sent, waiting) = drafts_of(&creator_jobs(jobs, Network::TikTok, OPEN_ID));
+        assert_eq!((sent.len(), waiting), (2, 1));
+        assert_eq!(next_draft(&sent, waiting, now), DraftRoom::Room { left: 2 });
         assert!(creator_jobs(Vec::new(), Network::TikTok, "").is_empty());
     }
 

@@ -105,7 +105,7 @@ A equipe do Google responde por e-mail; a página não dá um prazo.
 <a id="youtube-after"></a>
 ## YouTube: o que muda depois da aprovação
 
-- Seu projeto recebe a cota que os revisores concederam, na página **Cotas** do console do Google Cloud. O Bardo não faz contagem própria da cota do YouTube: ele descobre o limite pelas respostas do YouTube, então usa o novo na hora.
+- Seu projeto recebe a cota que os revisores concederam, na página **Cotas** do console do Google Cloud. Em um envio sozinho, o Bardo descobre o limite pelas respostas do YouTube, então usa o novo na hora. Só ao [agendar muitos cortes juntos](highlights.md#posting) ele conta com os 100 envios por dia de costume, para distribuí-los pelos dias.
 - Sob a regra de 2020, os envios a partir daí ficam públicos ou não listados como você escolheu. Os vídeos já mantidos privados continuam privados: deixe-os públicos no YouTube Studio.
 - Nada muda no Bardo nem nas configurações dele. O Google pode auditar o projeto de novo mais tarde; mantenha a política de privacidade e as regras das políticas em dia.
 

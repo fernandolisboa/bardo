@@ -254,6 +254,18 @@ As built (#710), *Follow who speaks* and *Whole picture over a blur of itself*:
 - TikTok takes drafts to the creator's inbox, at most 5 pending in 24 hours, and none can be scheduled: Bardo sends within the cap and holds the rest.
 - Highlights nobody has watched are named in the review. That does not stop them.
 
+As built (#712), over the results of #711:
+
+- **What is offered.** The source's videos that are finished: rendered, with nothing of their batch left to do. The accounts are the channel's networks Bardo uploads to, one of each, so Kick is not there. A video already posted to a network, on its way there, missed, or whose answer was lost, is not offered to it again; one whose upload failed or was cancelled is, and the new post replaces the old one. Under *No project*, with no account, or once everything went, the place says so in the button's stead.
+- **The calendar.** One to six times a day, in the computer's zone. A video takes one slot and goes to every account picked at that moment. A slot less than 30 minutes away is skipped. A time that a clock change skips moves to the first one after the gap, and one that happens twice is the first of the two. The channel's best hours are not guessed: the times start from fixed ones and the user types over them.
+- **The list.** Changing a video's day and time by hand holds it there; the others keep their slots. Removing one closes the gap. The draft lives while the form is open and is kept nowhere.
+- **TikTok.** A draft has no time and goes as soon as the inbox has room, in the order of the list. The upload job itself holds a draft that would be the sixth in 24 hours, counting those Bardo sent, until the oldest leaves the window; so a single upload waits the same way instead of being refused. A video that only goes to TikTok shows no time.
+- **YouTube.** Up to 100 uploads a day, by YouTube's day (Pacific time), counting what this Bardo sent. What does not fit starts at the next day's reset, and is left out when that is too late for its time.
+- **Instagram.** The account's own limit is read once for the review, off the window's thread, and what would pass it in any 24 hours is left out. When it cannot be read the review says so and stops nothing: the post still waits at its time.
+- **X.** The review adds up what X bills for all of them and asks once when that would pass the budget.
+- **The review** reads each post as a single upload does, file included, and shows the title, text, tags, credit, file, account, moment and disclosure. *Made for kids* and *Share to feed* are answered once for all of them; the disclosure stays per post, since it depends on what is in the video. Each post is checked once more as it starts: one that changed since is refused, named, and the rest go on.
+- **After the confirmation** each is an ordinary publication and upload job, changed and cancelled on its video's Publish stage. The results show where each one is. Nothing new is stored: no table, no job kind.
+
 ## Moments seen, not said
 
 Later, for what words do not show (a play in a match, a reaction, a game): the video analyst (ADR-0052) watches the source and returns moments with their times, which join the suggestions and are ranked with them.

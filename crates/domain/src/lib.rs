@@ -126,6 +126,7 @@ mod persona;
 mod persona_look;
 mod plan;
 mod post_insights;
+mod posting;
 mod preflight;
 mod product;
 mod product_sheet;
@@ -542,6 +543,11 @@ pub use plan::{
 pub use post_insights::{
     Insights, InsightsReader, MEDIA_PAGES, MediaItem, MediaLookup, MediaPage, PostNumbers,
     PostReading, find_media, read_insights,
+};
+pub use posting::{
+    CalendarProblem, MOST_POSTS_A_DAY, POSTING_LEAD, PostingOrder, YOUTUBE_UPLOADS_A_DAY,
+    default_first_day, default_posting_hours, draft_slots, posting_slots, within_limit,
+    youtube_starts, youtube_uploads_today,
 };
 pub use preflight::{
     BodyFraming, HALF_BODY_FACE, LookFace, MAX_FAST_FRAMES, MAX_OUT_OF_FRAME, MIN_PREFLIGHT_FACE,

@@ -105,7 +105,7 @@ Google's team writes back by email; the page gives no expected time.
 <a id="youtube-after"></a>
 ## YouTube: what changes after approval
 
-- Your project gets the quota the reviewers granted, on the Google Cloud console's **Quotas** page. Bardo keeps no count of YouTube's quota of its own: it learns the limit from YouTube's answers, so it uses the new one at once.
+- Your project gets the quota the reviewers granted, on the Google Cloud console's **Quotas** page. For a single upload Bardo learns the limit from YouTube's answers, so it uses the new one at once. Only [scheduling many highlights together](highlights.md#posting) counts on the usual 100 uploads a day, to spread them over the days.
 - Under the 2020 rule, uploads from then on stay public or unlisted as you chose. Videos already kept private stay private: make them public in YouTube Studio.
 - Nothing changes in Bardo or its settings. Google may audit the project again later; keep the privacy policy and the policies' rules in place.
 

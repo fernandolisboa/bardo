@@ -58,7 +58,7 @@ built = true
 id = "Q712"
 title = "Posting a batch"
 issues = [712]
-built = false
+built = true
 
 [[line]]
 id = "Q713"
@@ -686,7 +686,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.01"
-text = "Schedule… lays ten highlights over two accounts at three a day from the day picked, best first; one is moved, one changes account, one is removed."
+text = "Schedule… lays ten highlights over two accounts at three a day from the day picked, best first; one is moved to another day, one loses an account, one is removed and put back; a time typed twice and a first day in the past are refused beside their field."
 place = "Highlights"
 route = "journey"
 ticket = 537
@@ -694,7 +694,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.02"
-text = "One review shows of each post what the review of a single one shows; nothing is sent before its confirmation."
+text = "One review shows of each post what the review of a single one shows (title, text, tags, credit, file, account, moment, disclosure); closed or sent back to the list, no post and no job exists; confirmed, there is one of each per post."
 place = "Highlights"
 route = "journey"
 ticket = 537
@@ -702,7 +702,7 @@ evidence = ["screen", "file"]
 
 [[check]]
 id = "Q712.03"
-text = "A blocked post is named and left out; the others go. Those nobody watched are named and go."
+text = "A post with no text, one whose file is gone and one over the network's length are left out with the reason; the others go. Those nobody watched are named and go. Afterwards each video shows where its posts are, and Schedule… offers only what is left."
 place = "Highlights"
 route = "journey"
 ticket = 537
@@ -710,7 +710,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.04"
-text = "YouTube's uploads a day, Instagram's window and TikTok's five pending drafts are shown before confirming and kept; TikTok's are sent as drafts, never with a time."
+text = "YouTube's uploads a day, Instagram's window and TikTok's five pending drafts are shown before confirming and kept; TikTok's are sent as drafts, never with a time, and the sixth waits in Jobs until the first is 24 hours old. X's total is shown and asks once over the budget."
 place = "Highlights"
 route = "journey"
 ticket = 537
