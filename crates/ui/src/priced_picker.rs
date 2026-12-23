@@ -6,8 +6,8 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::TextModelRef;
 use bardo_app::{Bardo, Text, TextOption};
+use gpui_kit::component::Disableable as _;
 use gpui_kit::component::menu::DropdownMenu as _;
-use gpui_kit::component::{Disableable as _, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, SharedString, Window};
 
@@ -84,10 +84,8 @@ impl<M: Clone + PartialEq + 'static> PricedPicker<M> {
             })
             .collect();
         let on_pick = self.on_pick;
-        kit::button(self.id, label, kit::Rank::Secondary)
-            .small()
+        kit::choice_button(self.id, label)
             .disabled(items.is_empty() && follow.is_none())
-            .dropdown_caret(true)
             .dropdown_menu(move |menu, _, _| {
                 let mut menu = menu.scrollable(true);
                 if let Some(follow) = &follow {

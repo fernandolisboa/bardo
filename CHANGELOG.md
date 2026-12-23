@@ -248,6 +248,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   a video's cap, or without a known price, Bardo asks **Continue anyway?**
   in place of *Generate anyway?*, since what waits may be a reading, a
   check or a post.
+- **Long tooltips stay in the window, menus of choices look alike, and
+  the mode shows in full** (#779): a long tooltip, such as the one of
+  the **+N** in a video's header, now wraps instead of running off a
+  narrow window. The menus that name a model look like the other
+  selects beside them. In a video's settings, **Mode** has a line of its
+  own and is no longer cut; what the whole video costs in it, and a
+  missing key, are said right under it.
 
 ### Composed scenes
 
