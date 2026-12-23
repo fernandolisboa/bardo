@@ -403,7 +403,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 218] = [
+    pub const ALL: [GuideRef; 220] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,

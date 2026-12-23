@@ -95,7 +95,7 @@ impl BatchReview {
 #[derive(Debug, Clone, PartialEq)]
 pub enum MadeState {
     /// A step is at work; its job, unless it is only still stopping.
-    Working(MakingStep, Option<Job>),
+    Working(MakingStep, Option<Box<Job>>),
     /// The step comes once the videos before it leave room for it.
     Waiting(MakingStep),
     Halted(MakingHalt),
@@ -954,7 +954,7 @@ impl Bardo {
         {
             return Ok(MadeState::Halted(halt));
         }
-        let working = |step| MadeState::Working(step, self.step_job(project, step));
+        let working = |step| MadeState::Working(step, self.step_job(project, step).map(Box::new));
         Ok(
             match (making.progress, next_move(making.goal, &standings)) {
                 (_, NextMove::Wait(step)) => working(step),
