@@ -10,7 +10,7 @@ use std::time::Instant;
 
 use bardo_domain::{CutoutDoubt, ProductCutter as _, ShotComposer as _};
 use bardo_media::ProductShots;
-use bardo_vision::{CUTOUT_MEMORY, OnnxCutter};
+use bardo_vision::OnnxCutter;
 
 /// How much of the frame the cutout covers and what the guard says of it.
 fn cut(name: &str) -> (f64, Vec<CutoutDoubt>) {
@@ -67,7 +67,10 @@ fn products_on_a_plain_ground_are_cut_and_the_memory_fits() {
         };
         let (peak, after) = (read("VmHWM:"), read("VmRSS:"));
         println!("peak {} MB, after {} MB", peak >> 20, after >> 20);
-        assert!(peak < CUTOUT_MEMORY, "{peak} bytes at the most");
+        assert!(
+            peak < bardo_vision::CUTOUT_MEMORY,
+            "{peak} bytes at the most"
+        );
         assert!(after < peak / 2, "{after} of {peak} bytes stayed");
     }
 }
