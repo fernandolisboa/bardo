@@ -87,7 +87,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
       - name: Cut real photos with it
         run: |
-          BARDO_CUTOUT_MODEL="$(ls "$PWD"/mirror/*.onnx)" \
+          export BARDO_CUTOUT_MODEL="$(ls "$PWD"/mirror/*.onnx)"
+          # As the app runs, for the most memory a cut takes.
+          cargo test --release -p bardo-vision --test cutout -- --ignored --nocapture
+          # With freed memory given back at once, for what stays after a cut.
+          MALLOC_MMAP_THRESHOLD_=131072 MALLOC_TRIM_THRESHOLD_=131072 \
             cargo test --release -p bardo-vision --test cutout -- --ignored --nocapture
       - uses: actions/upload-artifact@v4
         with:
