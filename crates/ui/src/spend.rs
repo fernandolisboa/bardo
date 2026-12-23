@@ -103,36 +103,18 @@ pub(crate) fn budget_notice(bardo: &Bardo, cx: &App) -> Option<AnyElement> {
 }
 
 pub(crate) fn over_line(bardo: &Bardo, provider: &ProviderEstimate) -> SharedString {
-    SharedString::from(bardo.text_with(
-        Text::BudgetReachedLine,
-        &[
-            (
-                "provider",
-                &bardo.paying_provider(provider.provider, provider.paid_by),
-            ),
-            ("spent", &bardo.money(provider.spent)),
-            ("budget", &bardo.money(provider.budget.unwrap_or_default())),
-            ("amount", &bardo.money(provider.amount.unwrap_or_default())),
-        ],
-    ))
+    SharedString::from(bardo.budget_reached_text(provider))
 }
 
 /// The video's cap, when the job would pass it, as one line.
 pub(crate) fn cap_line(bardo: &Bardo, estimate: &SpendEstimate) -> Option<AnyElement> {
-    estimate.cap.map(|cap| {
+    let line = bardo.cap_reached_text(estimate)?;
+    Some(
         div()
             .text_body()
-            .child(SharedString::from(bardo.text_with(
-                Text::CapReachedLine,
-                &[
-                    ("spent", &bardo.money(cap.spent)),
-                    ("cap", &bardo.money(cap.cap)),
-                    ("amount", &bardo.money(estimate.total())),
-                    ("rest", &bardo.money(cap.rest)),
-                ],
-            )))
-            .into_any_element()
-    })
+            .child(SharedString::from(line))
+            .into_any_element(),
+    )
 }
 
 /// The models of the estimate that no rate covers, one line each: what

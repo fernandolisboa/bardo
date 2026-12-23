@@ -772,17 +772,23 @@ impl Bardo {
                             Text::OverviewNextWithFinals,
                             &[
                                 ("step", &step),
-                                ("amount", &self.money(estimate.total())),
+                                (
+                                    "amount",
+                                    &self.amount_text(estimate.total(), estimate.at_most()),
+                                ),
                                 ("finals", &self.money(finals)),
                             ],
                         ),
                     (Some(estimate), None) if estimate.total() > Money::default() => self
                         .text_with(
-                            match estimate.at_most {
-                                true => Text::OverviewNextUpTo,
-                                false => Text::OverviewNextWithCost,
-                            },
-                            &[("step", &step), ("amount", &self.money(estimate.total()))],
+                            Text::OverviewNextWithCost,
+                            &[
+                                ("step", &step),
+                                (
+                                    "amount",
+                                    &self.amount_text(estimate.total(), estimate.at_most()),
+                                ),
+                            ],
                         ),
                     _ => self.text_with(Text::OverviewNextLabel, &[("step", &step)]),
                 }
@@ -835,19 +841,13 @@ impl Bardo {
     /// action may cost (#494), and what the drafts' finals add after it when
     /// there are any (#617): a draft is never shown as the whole price.
     pub fn about_with_finals(&self, estimate: &SpendEstimate, finals: Option<Money>) -> String {
-        let amount = estimate.total();
+        let amount = self.amount_text(estimate.total(), estimate.at_most());
         match finals.filter(|finals| *finals > Money::default()) {
             Some(finals) => self.text_with(
                 Text::OverviewAboutWithFinals,
-                &[
-                    ("amount", &self.money(amount)),
-                    ("finals", &self.money(finals)),
-                ],
+                &[("amount", &amount), ("finals", &self.money(finals))],
             ),
-            None if estimate.at_most => {
-                self.text_with(Text::EstimateMost, &[("most", &self.money(amount))])
-            }
-            None => self.text_with(Text::OverviewAbout, &[("amount", &self.money(amount))]),
+            None => amount,
         }
     }
 
@@ -997,6 +997,7 @@ mod tests {
                 budget: None,
                 level: None,
                 paid_by: bardo_domain::KeyPayer::App,
+                at_most: false,
             }],
             ..SpendEstimate::default()
         }

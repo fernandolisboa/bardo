@@ -71,7 +71,7 @@ impl SpendEstimate {
         let total = self.total();
         self.line(
             label,
-            match self.at_most {
+            match self.at_most() {
                 true => CostAmount::AtMost(total),
                 false => CostAmount::About(total),
             },
@@ -243,6 +243,49 @@ impl Catalog {
 }
 
 impl Bardo {
+    /// "about $1.40", or "up to" it for the most a step may cost (#494).
+    pub(crate) fn amount_text(&self, amount: Money, at_most: bool) -> String {
+        match at_most {
+            true => self.text_with(Text::EstimateMost, &[("most", &self.money(amount))]),
+            false => self.text_with(Text::EstimateAbout, &[("amount", &self.money(amount))]),
+        }
+    }
+
+    /// The budget a job would reach, as one line of the question before it.
+    pub fn budget_reached_text(&self, provider: &crate::ProviderEstimate) -> String {
+        let amount = provider.amount.unwrap_or_default();
+        self.text_with(
+            Text::BudgetReachedLine,
+            &[
+                (
+                    "provider",
+                    &self.paying_provider(provider.provider, provider.paid_by),
+                ),
+                ("spent", &self.money(provider.spent)),
+                ("budget", &self.money(provider.budget.unwrap_or_default())),
+                ("amount", &self.amount_text(amount, provider.at_most)),
+            ],
+        )
+    }
+
+    /// The video's cap, when the job would pass it, as one line.
+    pub fn cap_reached_text(&self, estimate: &SpendEstimate) -> Option<String> {
+        estimate.cap.map(|cap| {
+            self.text_with(
+                Text::CapReachedLine,
+                &[
+                    ("spent", &self.money(cap.spent)),
+                    ("cap", &self.money(cap.cap)),
+                    (
+                        "amount",
+                        &self.amount_text(estimate.total(), estimate.at_most()),
+                    ),
+                    ("rest", &self.money(cap.rest)),
+                ],
+            )
+        })
+    }
+
     /// A cost line in the interface language.
     pub fn cost_line_text(&self, line: &CostLine) -> String {
         self.catalog.cost_line(line)
@@ -290,6 +333,7 @@ mod tests {
             budget,
             level,
             paid_by: KeyPayer::App,
+            at_most: false,
         }
     }
 
@@ -298,7 +342,6 @@ mod tests {
             providers,
             cap: None,
             unpriced: Vec::new(),
-            at_most: false,
         }
     }
 

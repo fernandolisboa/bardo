@@ -4257,6 +4257,14 @@ impl ProjectsScreen {
                         guide::refs::CLIPS_FOLLOW_ON,
                     ))
             });
+            // On, but there is no clip to go on from yet (#494).
+            let extends_nothing = follow.extends_nothing.then(|| {
+                div()
+                    .pl_4()
+                    .text_caption()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(tr(bardo, Text::FollowOnExtendsNothing))
+            });
             // On, but it can't be made now: say why, so it can be turned
             // off.
             let refused = match follow.refused {
@@ -4272,6 +4280,7 @@ impl ProjectsScreen {
                     .child(switch)
                     .children(ends)
                     .children(extends)
+                    .children(extends_nothing)
                     .children(refused),
                 Some(&self.inspector_scroll),
             )

@@ -117,6 +117,9 @@ pub struct ProviderEstimate {
     /// Whose key would pay, so whose budget `spent` and `budget` are: the
     /// app's, or the project's own (#343).
     pub paid_by: KeyPayer,
+    /// Whether some of its calls is priced at the most it may cost (an
+    /// extended clip, #494): the amount is then said as *up to*.
+    pub at_most: bool,
 }
 
 /// What a planned generation would spend, per provider it calls.
@@ -128,9 +131,6 @@ pub struct SpendEstimate {
     /// The models it would call that no rate covers, each once: what they
     /// cost is unknown, so the amounts leave them out.
     pub unpriced: Vec<(Provider, String)>,
-    /// Whether some call is priced at the most it may cost (an extended
-    /// clip, #494): the total is then said as *up to*.
-    pub at_most: bool,
 }
 
 /// A job that would take its video's spend past the video's cap (#248).
@@ -151,6 +151,11 @@ impl SpendEstimate {
             .iter()
             .filter_map(|provider| provider.amount)
             .sum()
+    }
+
+    /// Whether the total is the most it may be, not what it usually is.
+    pub fn at_most(&self) -> bool {
+        self.providers.iter().any(|provider| provider.at_most)
     }
 
     /// Whether some call has no rate, so the total is short.
@@ -1380,6 +1385,7 @@ impl CostBook {
             }
             match providers.iter_mut().find(|p| p.provider == call.provider) {
                 Some(estimate) => {
+                    estimate.at_most |= call.at_most;
                     estimate.amount = estimate
                         .amount
                         .zip(amount)
@@ -1394,6 +1400,7 @@ impl CostBook {
                         budget: None,
                         level: None,
                         paid_by,
+                        at_most: call.at_most,
                     });
                 }
             }
@@ -1413,7 +1420,6 @@ impl CostBook {
             providers,
             cap: None,
             unpriced,
-            at_most: paid.iter().any(|call| call.at_most),
         })
     }
 }
@@ -2582,6 +2588,7 @@ pub(crate) mod tests {
                     budget: Some(Money::from_cents(500)),
                     level: Some(BudgetLevel::Warning),
                     paid_by: KeyPayer::App,
+                    at_most: false,
                 },
                 ProviderEstimate {
                     provider: Provider::TypeSafe,
@@ -2590,11 +2597,11 @@ pub(crate) mod tests {
                     budget: None,
                     level: None,
                     paid_by: KeyPayer::App,
+                    at_most: false,
                 },
             ],
             cap: None,
             unpriced: vec![(Provider::TypeSafe, "jev-next".into())],
-            at_most: false,
         };
         assert_eq!(estimate.total(), Money::from_cents(5));
         assert!(estimate.is_partial());

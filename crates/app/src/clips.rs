@@ -221,6 +221,9 @@ pub struct FollowOnView {
     /// extends clips.
     pub extends_offered: bool,
     pub extends_before: bool,
+    /// Whether that is on with no clip to go on from: the scene before
+    /// ends on a picture and no clip of it is being made.
+    pub extends_nothing: bool,
     /// Whether Bardo suggests it: the planner said the scene continues
     /// the one before.
     pub suggested: bool,
@@ -1410,22 +1413,28 @@ pub(crate) trait ClipRequests {
         handle: &ClipHandle,
         cx: &mut JobContext,
     ) -> Result<(), JobFailure> {
-        let billed = match self.call(generator, key, |key| {
-            generator.billed_seconds(key, &order.model, handle)
-        }) {
-            Ok(Some(billed)) => billed,
-            Ok(None) => {
-                tracing::warn!(scene = order.scene, "no usage was given for an extension");
-                return Ok(());
-            }
-            Err(failure) => {
+        let told = self
+            .call(generator, key, |key| {
+                generator.billed_seconds(key, &order.model, handle)
+            })
+            .unwrap_or_else(|failure| {
                 tracing::warn!(
                     scene = order.scene,
                     "could not read what an extension billed: {}",
                     failure.detail
                 );
-                return Ok(());
-            }
+                None
+            });
+        // An earlier attempt may have read it and stopped before Costs did.
+        let known = self
+            .run_of(order.scene)
+            .and_then(|run| run.extended.as_ref()?.billed);
+        let Some(billed) = told.or(known) else {
+            tracing::warn!(
+                scene = order.scene,
+                "an extension keeps the most it may cost"
+            );
+            return Ok(());
         };
         let run = self
             .run_of(order.scene)
@@ -3474,7 +3483,9 @@ impl ClipJob<'_> {
         let new = std::time::Duration::from_secs(run.seconds.into());
         let Some(from) = bardo_domain::new_seconds_from(info.duration, extended.sent(), new) else {
             return Ok(Err(
-                "the provider gave the clip before back with nothing new after it".to_owned(),
+                "the provider gave the clip before back with nothing new after it, or too \
+                 little to use"
+                    .to_owned(),
             ));
         };
         if from.is_zero() {
@@ -4418,15 +4429,17 @@ impl Bardo {
                 });
                 // The job at work on the scene, else the latest: an older
                 // job the user retried counts while it runs.
-                let covering = || {
-                    jobs.iter().rev().filter(|(_, payload)| {
+                let covering = |index: usize| {
+                    jobs.iter().rev().filter(move |(_, payload)| {
                         payload.plan == plan.id.to_string()
                             && payload.scenes.iter().any(|order| order.scene == index)
                     })
                 };
-                let job = covering()
+                let animating =
+                    |index: usize| covering(index).any(|(job, _)| job.state().is_active());
+                let job = covering(index)
                     .find(|(job, _)| job.state().is_active())
-                    .or_else(|| covering().next())
+                    .or_else(|| covering(index).next())
                     .map(|(job, _)| job.clone());
                 // A follow-on (#446): offered on a drawn scene after one
                 // with a picture whose frame may go to a video model.
@@ -4443,6 +4456,9 @@ impl Bardo {
                     ends_on_image: scene.ends_on_image(),
                     extends_offered: extends_offered.is_some(),
                     extends_before: scene.extends_before(),
+                    extends_nothing: extending.is_some()
+                        && matches!(start, Some(FrameSource::Still { .. }))
+                        && !animating(index - 1),
                     suggested: plan.suggests_follow_on(index) && refused.is_none(),
                     stale,
                     // Stale only because the scene before's new clip, which

@@ -264,7 +264,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q494.02"
-text = "Turned on, the scene's price becomes *up to* the new seconds plus the seconds of the clip before (10 at most), and the total for all the clips, the production mode's estimate and the budget question count that figure. Turned off, the price goes back. The choice holds after Bardo is closed and opened."
+text = "Turned on, the scene's price becomes *up to* the new seconds plus the seconds of the clip before (10 at most), and the total for all the clips, the production mode's estimate and the question on a budget or the cap count that figure and say *up to* too. Turned off, the price goes back. The choice holds after Bardo is closed and opened."
 place = "Clips, Production"
 route = "journey"
 ticket = 535
@@ -304,7 +304,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q494.07"
-text = "The scene before ends on a picture: the option is on, the clip is made from the picture's frame, and Costs has it at the ordinary price: the scene's own price stays *up to* the larger figure, since the scene before may still get a clip."
+text = "The scene before ends on a picture: the option is on, a line under it says the scene before has no clip yet, the clip is made from the picture's frame, and Costs has it at the ordinary price: the scene's own price stays *up to* the larger figure, since the scene before may still get a clip."
 place = "Clips, Costs"
 route = "journey"
 ticket = 535
@@ -320,7 +320,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q494.09"
-text = "Capture run: a real 3-second clip on **Gemini Omni Flash 720p** is made for one scene, and the next scene extends it by 3 seconds. The clip that arrives is only the new seconds and the movement goes on across the cut. Write down the seconds sent, the seconds asked for, the video tokens in the answer's usage and the charge on Google's usage page: they say whether Google bills only the new seconds or the whole video it returns (5,792 tokens a second at 720p), and Costs has the same figure."
+text = "Capture run: a real 4-second clip on **Gemini Omni Flash 720p** is made for one scene, and the next scene extends it by 3 seconds. The clip that arrives is only the new seconds and the movement goes on across the cut. Write down the seconds sent, the seconds asked for, the video tokens in the answer's usage and the charge on Google's usage page: they say whether Google bills only the new seconds or the whole video it returns (5,792 tokens a second at 720p), and Costs has the same figure."
 place = "Clips, Costs"
 route = "capture"
 ticket = 540
@@ -328,5 +328,5 @@ evidence = ["screen", "file", "state"]
 
 [[capture]]
 account = "google"
-what = "A 3 s clip on Omni 720p, and another that extends it by 3 s; up to 6 s are billed for the second"
+what = "A 4 s clip on Omni 720p, and another that extends it by 3 s; up to 7 s are billed for the second"
 estimate_usd = [0.5, 0.8]

@@ -91,8 +91,6 @@ pub enum Text {
     OverviewOpenVideo,
     /// The heading over the videos under the featured one.
     OverviewAlso,
-    /// A step's estimate beside its button: "about $1.40".
-    OverviewAbout,
     /// A clip step's estimate when its clips are drafts first (#617): the
     /// drafts, and what their finals add after them.
     OverviewAboutWithFinals,
@@ -100,8 +98,6 @@ pub enum Text {
     OverviewNextWithFinals,
     OverviewNextLabel,
     OverviewNextWithCost,
-    /// The same when the price is the most it may cost (#494).
-    OverviewNextUpTo,
     OverviewWorking,
     OverviewWaitingAt,
     OverviewWaiting,
@@ -1869,6 +1865,8 @@ pub enum Text {
     /// clips.
     FollowOnExtends,
     FollowOnExtendsHint,
+    /// The scene before ends on a picture for now.
+    FollowOnExtendsNothing,
     /// The planner said the scene continues the one before.
     FollowOnSuggested,
     /// A follow-on whose scene before now ends elsewhere.
@@ -6359,12 +6357,10 @@ impl Text {
             Text::OverviewOpen => "overview.open",
             Text::OverviewOpenVideo => "overview.open_video",
             Text::OverviewAlso => "overview.also",
-            Text::OverviewAbout => "overview.about",
             Text::OverviewAboutWithFinals => "overview.about_with_finals",
             Text::OverviewNextWithFinals => "overview.next_with_finals",
             Text::OverviewNextLabel => "overview.next",
             Text::OverviewNextWithCost => "overview.next_cost",
-            Text::OverviewNextUpTo => "overview.next_up_to",
             Text::OverviewWorking => "overview.working",
             Text::OverviewWaitingAt => "overview.waiting_at",
             Text::OverviewWaiting => "overview.waiting",
@@ -8681,6 +8677,7 @@ impl Text {
             Text::FollowOnEndsHint => "scenes.follow_on.ends_hint",
             Text::FollowOnExtends => "scenes.follow_on.extends",
             Text::FollowOnExtendsHint => "scenes.follow_on.extends_hint",
+            Text::FollowOnExtendsNothing => "scenes.follow_on.extends_nothing",
             Text::FollowOnSuggested => "scenes.follow_on.suggested",
             Text::FollowOnStale => "scenes.follow_on.stale",
             Text::FollowOnStaleHint => "scenes.follow_on.stale_hint",
@@ -11815,12 +11812,10 @@ mod tests {
             Text::OverviewOpen,
             Text::OverviewOpenVideo,
             Text::OverviewAlso,
-            Text::OverviewAbout,
             Text::OverviewAboutWithFinals,
             Text::OverviewNextWithFinals,
             Text::OverviewNextLabel,
             Text::OverviewNextWithCost,
-            Text::OverviewNextUpTo,
             Text::OverviewWorking,
             Text::OverviewWaitingAt,
             Text::OverviewWaiting,
@@ -13241,6 +13236,7 @@ mod tests {
             Text::FollowOnEndsHint,
             Text::FollowOnExtends,
             Text::FollowOnExtendsHint,
+            Text::FollowOnExtendsNothing,
             Text::FollowOnSuggested,
             Text::FollowOnStale,
             Text::FollowOnStaleHint,

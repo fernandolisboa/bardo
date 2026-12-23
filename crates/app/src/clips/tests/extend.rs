@@ -85,10 +85,18 @@ fn an_extension_hands_the_end_of_the_clip_over_and_keeps_the_new_seconds() {
     assert!(view.follow_on.extends_offered && view.follow_on.extends_before);
     assert!(view.price_up_to);
     let missing = app.scenes(project.id).unwrap().clips.missing_estimate;
-    assert!(
-        missing.unwrap().at_most,
-        "so is what animating the rest costs"
-    );
+    let mut missing = missing.expect("a clip to pay for");
+    assert!(missing.at_most(), "so is what animating the rest costs");
+    // And the questions before it say so.
+    let line = app.budget_reached_text(&missing.providers[0]);
+    assert!(line.contains("this costs up to $"), "{line}");
+    missing.cap = Some(crate::CapReached {
+        cap: Money::from_cents(1),
+        spent: Money::default(),
+        rest: Money::default(),
+    });
+    let line = app.cap_reached_text(&missing).unwrap();
+    assert!(line.contains("this step costs up to $"), "{line}");
 
     done(&app, app.generate_scene_clip(project.id, 1, ASK).unwrap());
 
@@ -293,4 +301,26 @@ fn a_cut_that_runs_a_frame_long_is_recorded_as_it_was_estimated() {
     let records = seconds_in_costs(&h, &project);
     let shown = u64::from(view.billed_seconds.unwrap());
     assert!(records.contains(&shown), "{shown}: {records:?}");
+}
+
+#[test]
+fn a_scene_before_with_no_clip_leaves_nothing_to_go_on_from_yet() {
+    let h = Harness::new();
+    let app = h.start();
+    let project = extending(&h, &app);
+    assert!(!next(&app, &project).follow_on.extends_nothing);
+    app.use_scene_still(project.id, 0).unwrap();
+    assert!(next(&app, &project).follow_on.extends_nothing);
+
+    // Off, there is nothing to say.
+    app.set_scene_extends_before(project.id, 1, false).unwrap();
+    assert!(!next(&app, &project).follow_on.extends_nothing);
+    app.set_scene_extends_before(project.id, 1, true).unwrap();
+
+    // With a clip on its way there is.
+    h.clips.hold(true);
+    let id = app.generate_scene_clip(project.id, 0, ASK).unwrap();
+    assert!(!next(&app, &project).follow_on.extends_nothing);
+    h.clips.hold(false);
+    done(&app, id);
 }
