@@ -290,11 +290,12 @@ pub use clip_reference::{
 pub use composition::{
     Bar, Body, COMPOSITION_FORMAT, COUNT, Composition, CompositionError, CompositionValue, Cue,
     DRAWABLE_SIGNS, Decimal, Design, ENTRANCE, ElementMotion, Entrance, Event, KeyNumber, Line,
-    MAX_COMPOSITION_BYTES, MAX_CUE_WORD, NotDecimal, NumberMarks, NumberValue, Quotation,
-    RESERVED_DESIGNS, SETTLE, SceneWord, SceneWords, StoredComposition, TextRefusal, UNCUED_STEP,
-    ValueField, ValueFlag, ValueFlagged, check_values, composed_fingerprint, composition_text,
-    drawable_set, entrances, fold_word, holds_digit, is_drawable, limits as composition_limits,
-    number_tokens, quotation_in, settled_at,
+    MAX_COMPOSITION_BYTES, MAX_CUE_WORD, NotDecimal, NumberMarks, NumberValue, PlannedEntry,
+    PlannedRefusal, PlannedSource, Quotation, RESERVED_DESIGNS, SETTLE, SceneWord, SceneWords,
+    StoredComposition, TextRefusal, UNCUED_STEP, ValueField, ValueFlag, ValueFlagged, check_values,
+    composed_fingerprint, composition_text, drawable_set, entrances, fold_word, holds_digit,
+    is_drawable, limits as composition_limits, number_tokens, planned_composition, quotation_in,
+    settled_at,
 };
 pub use connection::{
     AppCredentials, AppCredentialsFieldError, BrowserSignIn, ConnectedIdentity, ConnectionSecrets,
@@ -447,7 +448,7 @@ pub use media_bank::{
     FetchRefusal, FileFormat, FoundKind, KeyNeed, LeftOutCount, MediaBank, MediaCandidate,
     MediaPoolRepository, NETWORK_HOSTS, Orientation, PREVIEW_SIDE, PoolError, PoolThumbnails,
     RESULTS_PER_TERM, SearchQuery, SearchTally, Sifted, THUMBNAIL_CACHE_DAYS, THUMBNAIL_SIDE,
-    UnknownBank, addresses_in, candidate_of, clean_credit, copied_pool, fetch_limits,
+    UnknownBank, addresses_in, candidate_of, clean_credit, copied_pool, data_line, fetch_limits,
     found_credit_line, host_of, is_https, is_ip_literal, is_network_host, on_a_network, sift,
 };
 pub use media_review::{
@@ -630,10 +631,10 @@ pub use scene::{
     MAX_SCENE_OBJECTS, MAX_SCENE_PROPS, MAX_SENTENCE_WORDS, NEIGHBOUR_LOOK_LEAD, NoPendingClip,
     NoPendingImage, NoScenes, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot, OtherText,
     PRODUCT_MOTION_RULE, PRODUCT_REFERENCE_RULE, PaidPictures, Place, PlaceDraft, PlaceRecord,
-    PlanDraft, PortraitsUsed, ProductCheckError, ProductChecks, Scene, SceneCamera, SceneClip,
-    SceneDraft, SceneFieldError, SceneImage, SceneObject, ScenePlan, ScenePlanId, ScenePlanRecord,
-    ScenePlanRepository, ScenePrompt, SceneRecord, SceneSetting, Sentence, scene_image_prompt,
-    sentences,
+    PlanDraft, PlannedCompositions, PortraitsUsed, ProductCheckError, ProductChecks, Scene,
+    SceneCamera, SceneClip, SceneDraft, SceneFieldError, SceneImage, SceneObject, ScenePlan,
+    ScenePlanId, ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord, SceneSetting,
+    Sentence, scene_image_prompt, sentences,
 };
 pub use scene_chat::{
     Applied, CHAT_HISTORY_MESSAGES, ChatApplyError, ChatEntry, ChatOption, ChatOptionKind,

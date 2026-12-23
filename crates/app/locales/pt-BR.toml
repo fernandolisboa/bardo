@@ -113,7 +113,7 @@ weight = "Espessura das linhas"
 sample = "Cena de exemplo, grátis e desenhada neste computador"
 sample_failed = "Não foi possível desenhar o exemplo."
 propose = "Propor cenas compostas"
-propose_hint = "Deixa o planejador de cenas sugerir cenas compostas onde a narração traz um número ou uma lista. A escolha já fica salva; o planejador passa a usá-la numa próxima versão."
+propose_hint = "O planejador de cenas pode sugerir cenas compostas onde a narração traz um número, uma data, uma lista ou uma citação. Você pode voltar qualquer uma para Desenhada. Com isto ligado, o plano de cenas custa um pouco mais."
 recomposes_one = "Salvar compõe 1 cena de novo, de graça, nos vídeos que seguem este canal."
 recomposes_many = "Salvar compõe {n} cenas de novo, de graça, nos vídeos que seguem este canal."
 recomposes_none = "Nenhuma cena é composta de novo: nenhum vídeo em andamento que segue este canal tem cena composta."
@@ -604,7 +604,7 @@ narration_busy = "Há uma narração sendo feita para este projeto, e o que esta
 scenes_busy = "Há cenas, imagens ou clipes sendo feitos para este projeto, ou uma tarefa cancelada ainda está parando. Execute de novo quando terminarem, ou cancele antes."
 same_work = "Outra tarefa está trabalhando na mesma coisa agora, ou esta foi cancelada e ainda está parando. Execute de novo quando isso terminar, para nada ser pago duas vezes."
 over_budget = "O que falta desta tarefa precisa da sua confirmação de gasto. Tente de novo pelo painel de Tarefas, que pergunta."
-asks_first = "As cenas deste vídeo têm imagens ou clipes que executar isto de novo deixaria desatualizados ou descartaria. Comece pela etapa correspondente no projeto, que mostra o que está em jogo e pergunta antes."
+asks_first = "As cenas deste vídeo têm imagens, clipes ou cenas compostas feitas à mão que executar isto de novo deixaria desatualizados ou descartaria. Comece pela etapa correspondente no projeto, que mostra o que está em jogo e pergunta antes."
 
 [setup]
 step_by_step = "Passo a passo"
@@ -1299,6 +1299,10 @@ open_in_scenes = "Abrir em Cenas"
 open_in_clips = "Abrir em Clipes"
 replan_confirm = "Planejar de novo substitui estas cenas e os {n} arquivos de imagem e clipe delas."
 replan_confirm_button = "Planejar de novo e descartar os arquivos"
+replan_confirm_bare = "Planejar de novo substitui estas cenas."
+replan_by_hand_one = "Isso inclui 1 cena composta que você fez ou editou à mão, que se perde."
+replan_by_hand_many = "Isso inclui {n} cenas compostas que você fez ou editou à mão, que se perdem."
+replan_confirm_button_bare = "Planejar de novo e substituir as cenas"
 replan_cancel = "Manter estas cenas"
 planning = "Planejando as cenas…"
 drawing = "Desenhando as imagens…"
@@ -1564,7 +1568,7 @@ busy = "Já há cenas, imagens ou clipes sendo gerados para este projeto, ou uma
 narration_busy = "Há uma narração sendo feita para este projeto. Espere terminar, ou cancele no painel Tarefas: cenas planejadas, desenhadas ou animadas agora ficariam desatualizadas assim que ela ficasse pronta."
 plan_out_of_date = "Estas cenas estão desatualizadas: a narração mudou depois que elas foram planejadas, então uma imagem ou um clipe feito agora sairia nos tempos de uma narração que não existe mais. Ajuste as cenas à narração ou planeje de novo antes (numa versão, posicione as cenas)."
 other_text = "A narração lê outro texto, diferente daquele em que estas cenas foram planejadas, então elas não podem ser ajustadas a ela. Planeje de novo."
-would_discard_images = "Planejar de novo descarta as imagens e os clipes destas cenas. Confirme para continuar."
+would_discard_images = "Planejar de novo descarta estas cenas, com as imagens, os clipes e o que você compôs à mão. Confirme para continuar."
 nothing_to_generate = "Todas as cenas já têm imagem."
 nothing_to_review = "Não há imagem nova para revisar."
 not_loaded = "Não foi possível carregar as cenas. Tente de novo."
@@ -4073,7 +4077,7 @@ body = "Desenhar de novo faz uma nova imagem a partir do prompt, no estilo visua
 
 [tour.scenes.composed]
 title = "Uma cena composta"
-body = "Composta transforma a cena numa que o Bardo desenha no computador a partir do que você digita, no grafismo do canal: um título, um número em destaque, uma comparação, uma lista, uma linha do tempo ou uma citação. De graça, nunca enviada a um modelo e nunca animada. Escolha a palavra da narração em que cada elemento entra e, com um dossiê, a entrada confirmada de onde vem cada valor; o Bardo sinaliza um valor que nenhuma entrada apoia. Voltar a cena atrás mantém o desenho."
+body = "Composta transforma a cena numa que o Bardo desenha no computador a partir do que você digita, no grafismo do canal: um título, um número em destaque, uma comparação, uma lista, uma linha do tempo ou uma citação. De graça, nunca enviada a um modelo e nunca animada. Escolha a palavra da narração em que cada elemento entra e, com um dossiê, a entrada confirmada de onde vem cada valor; o Bardo sinaliza um valor que nenhuma entrada apoia. Com Propor cenas compostas ligado no canal, o próprio plano sugere algumas, com números e citações tirados só da narração ou do dossiê. Voltar a cena atrás mantém o desenho e o prompt."
 
 [tour.scenes.place]
 title = "Posicionar as cenas"
@@ -4332,7 +4336,7 @@ body = "Padrões de produção: o modelo que anima as imagens das cenas do canal
 
 [tour.channels.graphics]
 title = "Grafismo"
-body = "Como o Bardo desenha as cenas compostas do canal: as cores, as fontes, os cantos e as linhas, com um exemplo desenhado enquanto você muda e um aviso onde uma cor fica difícil de ler. Salvar uma mudança compõe de novo, de graça, as cenas dos vídeos que seguem o canal, depois de dizer quantas são; um vídeo publicado ou exportado mantém o seu."
+body = "Como o Bardo desenha as cenas compostas do canal, e se o plano de cenas pode propô-las: as cores, as fontes, os cantos e as linhas, com um exemplo desenhado enquanto você muda e um aviso onde uma cor fica difícil de ler. Salvar uma mudança compõe de novo, de graça, as cenas dos vídeos que seguem o canal, depois de dizer quantas são; um vídeo publicado ou exportado mantém o seu."
 
 [tour.channels.accounts]
 title = "Contas de rede"

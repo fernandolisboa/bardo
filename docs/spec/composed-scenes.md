@@ -197,7 +197,7 @@ A composed scene:
   - **A planned quotation** is kept only if its text, folded (case, accents, punctuation and typographic quotes dropped), is a run of the scene's narration or of its named entry's text.
   - Anything else Bardo cannot show as written (an unknown design, a composition that does not validate, a value or text over a limit, a number or quotation not found) makes the scene drawn, with its image prompt, as an unknown kind is today (ADR-0040 point 4). Nothing is shortened or rounded.
   - The *one in three* and *never in a row* rules are the model's to follow, not enforced: the user turns any scene back.
-- **Cost and size.** With proposals on, the plan's size (ADR-0031 point 5) grows by 350 tokens a scene at most (a full `timeline` with its cue phrases) and 60 a scene usually (about one scene in three, at about 180 tokens each), so its ceiling and its usual estimate rise; the entries block is counted in the request's input where the prompt is known. Nothing else is paid.
+- **Cost and size.** With proposals on, the plan's size (ADR-0031 point 5) grows by 350 tokens at most (a full `timeline` with its cue phrases) for one scene in three, and 60 a scene usually (about one scene in three, at about 180 tokens each), so its ceiling and its usual estimate rise; the entries block is counted in the request's input where the prompt is known. Nothing else is paid.
 
 ## The dossier tie
 
@@ -215,7 +215,7 @@ A composed scene:
 | Step | Paid | Model | Cost purpose | Limit |
 | --- | --- | --- | --- | --- |
 | Composing a clip | no | none | none | up to four drawing threads; one video's scenes in order |
-| Proposals in the plan | yes, inside the plan | the planner | as the plan | 350 more tokens a scene at most, 60 usually; the entries block as input |
+| Proposals in the plan | yes, inside the plan | the planner | as the plan | 350 more tokens at most for one scene in three, 60 a scene usually; the entries block as input |
 | Value check | no | none | none | every value of every composed scene |
 | Suggested graphics | yes, inside the style writing | as the style writing | as the style writing | a few fields more in its answer |
 
@@ -312,6 +312,17 @@ Settled in #504 (the graphics):
 - **Pinned** when an export (network folders or ads) or an upload is queued, or a post is linked, and only when the file shows a composed scene. A render keeps the graphics it was made in, and the copy is the one of the file going out, not what the video reads by then: scenes composed since in other graphics are composed again in the copy. A post linked to a file rendered again since keeps what the video reads now. A copy already kept is never replaced; dropping it and exporting again keeps that file's. The migration gives the files already rendered the graphics of today and pins the videos already out.
 - **A video with settings of its own** (a loose one, or one that was loose before it moved into a project) edits its own graphics; *Use the video's settings again* is its way back from a pinned copy.
 - **Suggested graphics** are four more suggested settings (`graphics_ground`, `graphics_ink`, `graphics_accent`, `graphics_type`). A suggested ground drops the gradient, and a muted colour that would read poorly on it is mixed again from the ink and the ground. They are offered to a channel and to a video with settings of its own, with a warning before the click when a colour would read poorly.
-- ***Propose composed scenes*** is on for a new channel and a new loose video, off for those made before and for a channel from a settings file that does not say; it is not shown on an ad. Until #474 its hint says the planner does not use it yet.
+- ***Propose composed scenes*** is on for a new channel and a new loose video, off for those made before and for a channel from a settings file that does not say; it is not shown on an ad. The planner reads it since #474.
+
+Settled in #474 (the planner):
+
+- **When it is asked.** With *Propose composed scenes* on, in a video that is no ad. Its size counts the 350 tokens for one scene in three, rounded up, the most the rules ask for: on every scene they would take ten minutes of video past the 64,000 tokens one answer is sized for. The request leaves four times that room, so an answer that proposes more still arrives. A video that would not fit with them (past about 165 scenes with Claude or OpenAI, 81 with Google, whose longest answer is half) is planned without them, never refused.
+- **The request.** The rules are the last block, after found media and reconstructions, and the entries follow them. The list holds the entries `{{dossier}}` gives the plan and no others.
+- **The schema.** `composed` is required and null for a drawn scene, one shape per design (`anyOf`), each with every field required and an optional text left empty: a model may skip an optional field it has a value for, or write it last. Each value's `entry` is a number, 0 for none, and ends its item.
+- **Reading it.** `domain::planned_composition` builds the composition a form would save and reads it as any other. An answer that writes what Bardo gives (`format`, a `cue` as an index) is refused. A scene that names a found medium and proposes a composition is composed, and keeps the medium for when it turns back.
+- **Where a number may come from.** A value, an event's *when* and text, a list line, a quotation, and what is written around them (a key number's prefix and unit, who said a quotation) are held to the narration or the entry they name; a title, a subtitle, a caption, a label, a comparison's unit and a footnote to the narration alone. Digits that read as no plain number (*A320*, *10.5.2*, *1,2,3*, *5½*, *3/4*, *-5*) must stand in the source just as they are. A value such as *2.000* in a language that groups thousands with a point is refused unless the source writes those three decimals (*2,000*): it would show two where two thousand was meant. A quotation's own digits are checked too, since folding drops the mark inside *24.9*.
+- **What it cannot see.** A number used for the wrong thing, a wrong unit in words, or a quotation given to the wrong person. The guide says to read each one; the value check flags what names no entry.
+- **Composing.** The plan's own job draws the clips as soon as the plan is saved, also when it is taken up again. A clip that fails is marked on its scene and does not undo the plan.
+- **By hand or not.** A scene keeps whether its composition is the planner's as proposed (`composition_proposed`); a form that saves another one makes it the user's for good. Planning again asks when the plan holds images or clips, or composed scenes made or edited by hand, and says how many of each. A composed scene's clip is not counted: it is drawn again for free. Every composition from before #474 counts as made by hand, and running a plan job again from Jobs is held the same way.
 
 The pacing check (#475) counts elements' entrance times as changes of picture once slice 2 is on `main`; the variety notice (#476) counts composed scenes in its share of scene kinds; posed characters (#482) amend this spec with the `character` design after #481.

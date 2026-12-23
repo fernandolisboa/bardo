@@ -1,0 +1,236 @@
+{
+ "story": "A probe leaves and is listened to for decades.",
+ "cast": [],
+ "places": [],
+ "props": [],
+ "scenes": [
+  {
+   "first_sentence": 0,
+   "prompt": "Scene 0 as a picture",
+   "cast": [],
+   "place": -1,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": {
+    "design": "key_number",
+    "title": "The launch",
+    "title_cue_words": "",
+    "prefix": "",
+    "value": "1977",
+    "unit": "",
+    "grouping": false,
+    "count": false,
+    "cue_words": "in 1977",
+    "entry": 0,
+    "caption": "",
+    "footnote": ""
+   }
+  },
+  {
+   "first_sentence": 1,
+   "prompt": "Scene 1 as a picture",
+   "cast": [],
+   "place": -1,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": {
+    "design": "comparison",
+    "title": "",
+    "title_cue_words": "",
+    "unit": "billion km",
+    "grouping": true,
+    "items": [
+     {
+      "label": "First",
+      "value": "24.9",
+      "cue_words": "24.9 billion",
+      "entry": 0
+     },
+     {
+      "label": "Second",
+      "value": "20.8",
+      "cue_words": "the second",
+      "entry": 0
+     }
+    ],
+    "footnote": ""
+   }
+  },
+  {
+   "first_sentence": 2,
+   "prompt": "Scene 2 as a picture",
+   "cast": [],
+   "place": -1,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": {
+    "design": "key_number",
+    "title": "",
+    "title_cue_words": "",
+    "prefix": "",
+    "value": "25",
+    "unit": "",
+    "grouping": true,
+    "count": true,
+    "cue_words": "",
+    "entry": 0,
+    "caption": "people waited",
+    "footnote": ""
+   }
+  },
+  {
+   "first_sentence": 3,
+   "prompt": "Scene 3 as a picture",
+   "cast": [],
+   "place": -1,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": {
+    "design": "quote",
+    "text": "We are made of star stuff",
+    "cue_words": "we are made",
+    "by": "Carl Sagan",
+    "role": "",
+    "by_cue_words": "Sagan",
+    "entry": 0,
+    "footnote": ""
+   }
+  },
+  {
+   "first_sentence": 4,
+   "prompt": "Scene 4 as a picture",
+   "cast": [],
+   "place": -1,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": {
+    "design": "key_number",
+    "title": "",
+    "title_cue_words": "",
+    "prefix": "",
+    "value": "160",
+    "unit": "bits per second",
+    "grouping": true,
+    "count": true,
+    "cue_words": "",
+    "entry": 0,
+    "caption": "",
+    "footnote": ""
+   }
+  },
+  {
+   "first_sentence": 5,
+   "prompt": "Scene 5 as a picture",
+   "cast": [],
+   "place": -1,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": {
+    "design": "quote",
+    "text": "The cosmos is within us",
+    "cue_words": "",
+    "by": "Carl Sagan",
+    "role": "",
+    "by_cue_words": "",
+    "entry": 0,
+    "footnote": ""
+   }
+  },
+  {
+   "first_sentence": 6,
+   "prompt": "Scene 6 as a picture",
+   "cast": [],
+   "place": -1,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": {
+    "design": "pie_chart",
+    "title": "Listening",
+    "title_cue_words": "",
+    "subtitle": "",
+    "subtitle_cue_words": "",
+    "footnote": ""
+   }
+  },
+  {
+   "first_sentence": 7,
+   "prompt": "Scene 7 as a picture",
+   "cast": [],
+   "place": -1,
+   "objects": [],
+   "props": [],
+   "motion": "Slow push in",
+   "continues": false,
+   "camera": {
+    "position": "",
+    "lens": "",
+    "move": "",
+    "learns": ""
+   },
+   "composed": {
+    "design": "title",
+    "title": "Still listening",
+    "title_cue_words": "tomorrow morning",
+    "subtitle": "",
+    "subtitle_cue_words": "",
+    "footnote": ""
+   }
+  }
+ ]
+}

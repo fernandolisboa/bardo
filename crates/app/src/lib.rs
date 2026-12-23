@@ -22,6 +22,7 @@ mod claude_route;
 mod clips;
 mod command_palette;
 mod composed_form;
+mod composed_plan;
 mod composed_scenes;
 mod connections;
 mod control_videos;
@@ -394,7 +395,7 @@ pub use scene_chat::{AppliedState, ChatAvailability, ChatLine, SceneChatError, S
 pub use scene_guides::{
     GuideOffer, GuideUnavailable, SceneGuideError, SceneGuideView, ShotFixView,
 };
-pub use scenes::{SceneError, ScenesView};
+pub use scenes::{ReplanLoss, SceneError, ScenesView};
 pub use scheduler::{MissedPost, MissedPostError};
 pub use schedules::{ScheduleError, ScheduleResult, ScheduleUpdate};
 pub use screen_help::{DossierHelp, DossierPage, DossierShown, MetricsHelp, PerformanceHelp};

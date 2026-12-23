@@ -1143,6 +1143,9 @@ pub struct Scene {
     /// What a version's copy of its composition asks the user to look at
     /// (#473): until its form is saved.
     composed_marks: ComposedMarks,
+    /// Whether its composition is the scene planner's, as it proposed it
+    /// (#474): until its form saves another.
+    composition_proposed: bool,
     /// Where the camera stands, its lens, how it moves and what the viewer
     /// learns (#605): as planned, then as the user edits it; empty in plans
     /// from before.
@@ -1385,6 +1388,7 @@ impl Scene {
             composition: None,
             composed_clip: None,
             composed_marks: ComposedMarks::default(),
+            composition_proposed: false,
             camera: SceneCamera::default(),
             image_references: Vec::new(),
             pending_references: Vec::new(),
@@ -1571,6 +1575,7 @@ impl Scene {
             composition: None,
             composed_clip: None,
             composed_marks: ComposedMarks::default(),
+            composition_proposed: false,
             camera: SceneCamera::default(),
             image_references: Vec::new(),
             pending_references: Vec::new(),
@@ -1645,6 +1650,25 @@ impl Scene {
             Some(_) => self.composed_marks,
             None => ComposedMarks::default(),
         }
+    }
+
+    /// The scene with whether its composition is the planner's own (#474),
+    /// as an adapter rebuilds it.
+    pub fn with_composition_proposed(mut self, proposed: bool) -> Self {
+        self.composition_proposed = proposed;
+        self
+    }
+
+    /// Whether its composition is the one the scene planner proposed, left
+    /// as it was: nobody's work is lost with it.
+    pub fn is_composition_proposed(&self) -> bool {
+        self.composition_proposed && self.composition.is_some()
+    }
+
+    /// Whether it is a composed scene someone made or edited by hand,
+    /// which planning the scenes again would lose.
+    pub fn is_composed_by_hand(&self) -> bool {
+        self.is_composed_scene() && !self.is_composition_proposed()
     }
 
     /// What a composed scene shows; kept while the scene is another kind.
@@ -2370,6 +2394,10 @@ pub struct SceneDraft {
     pub continues: bool,
     /// How it is shot (#605); empty when the planner said nothing.
     pub camera: SceneCamera,
+    /// The composition it proposes (#474), as the answer wrote it: read
+    /// only when the plan takes proposals ([`PlanDraft::composed`]), and
+    /// one Bardo cannot show as written makes a drawn scene.
+    pub composed: Option<serde_json::Value>,
 }
 
 /// A whole plan as the planner proposed it.
@@ -2387,6 +2415,20 @@ pub struct PlanDraft {
     /// holds, whose scene is drawn. Empty for a plan asked without them,
     /// whose scenes are all drawn.
     pub found: Vec<Option<FoundShot>>,
+    /// For a plan asked to propose composed scenes (#474): what their
+    /// numbers, quotations and entries are read against. `None` for every
+    /// other plan, whose answer makes no composed scene.
+    pub composed: Option<PlannedCompositions>,
+}
+
+/// What the compositions of a plan's answer are taken in with (#474).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlannedCompositions {
+    /// The video's language: how its narration writes numbers.
+    pub language: ContentLanguage,
+    /// The confirmed dossier entries the request listed, numbered from 1;
+    /// `None` for one that is gone or no longer confirmed.
+    pub entries: Vec<Option<crate::PlannedEntry>>,
 }
 
 /// The planner's answer has no usable scene.
@@ -2476,6 +2518,7 @@ struct PlannedStart {
     reconstruction: bool,
     continues: bool,
     camera: SceneCamera,
+    composed: Option<serde_json::Value>,
 }
 
 /// What a scene of an ad's plan is, from what the planner asked for: a
@@ -2529,7 +2572,10 @@ impl ScenePlan {
             scenes: mut drafts,
             product,
             found,
+            composed,
         } = draft;
+        // An ad's scenes are never composed by its planner (ADR-0057).
+        let composed = composed.filter(|_| product.is_none());
         let sentences = sentences(narration);
         drafts.sort_by_key(|draft| draft.first_sentence);
         let mut starts: Vec<PlannedStart> = Vec::new();
@@ -2554,6 +2600,7 @@ impl ScenePlan {
                     reconstruction: draft.reconstruction,
                     continues: draft.continues,
                     camera: draft.camera,
+                    composed: draft.composed,
                 });
             }
         }
@@ -2705,14 +2752,33 @@ impl ScenePlan {
                     .with_found_marks(true, start.reconstruction)
                     .with_follow_on(false, false, start.continues && index > 0)
                     .with_camera(start.camera.clone());
-                match shown {
+                let mut scene = match shown {
                     Some(shot) => {
                         let mut scene = scene.with_found(Some(shot));
                         scene.kind = SceneKind::Found;
                         scene
                     }
                     None => scene,
+                };
+                // A composition Bardo can show as written makes it a
+                // composed scene (#474), which keeps its prompt and found
+                // media for when it turns back.
+                let proposal = start.composed.as_ref().zip(composed.as_ref());
+                if let Some(composition) = proposal.and_then(|(answer, with)| {
+                    let words = SceneWords::of(text, &narration.words, scene.start, scene.end);
+                    let source = crate::PlannedSource {
+                        narration: &scene.text,
+                        words: &words,
+                        language: with.language,
+                        entries: &with.entries,
+                    };
+                    crate::planned_composition(answer, source).ok()
+                }) {
+                    scene.kind = SceneKind::Composed;
+                    scene.composition = Some(StoredComposition::of(composition));
+                    scene.composition_proposed = true;
                 }
+                scene
             })
             .collect();
         Ok(Self {
@@ -2745,6 +2811,7 @@ impl ScenePlan {
                 scenes: drafts,
                 product: None,
                 found: Vec::new(),
+                composed: None,
             },
             now,
         )
@@ -3382,6 +3449,15 @@ impl ScenePlan {
         Ok(true)
     }
 
+    /// How many composed scenes someone made or edited by hand (#474):
+    /// what planning the scenes again asks about besides their files.
+    pub fn composed_by_hand(&self) -> usize {
+        self.scenes
+            .iter()
+            .filter(|scene| scene.is_composed_by_hand())
+            .count()
+    }
+
     /// Makes scene `index` a composed scene (#472), of any plan, an ad's
     /// included: by hand, a path of its own, since an ad's planner is never
     /// offered the kind. It shows `composition`, or with `None` the last
@@ -3422,6 +3498,9 @@ impl ScenePlan {
         {
             return Ok(false);
         }
+        // The planner's composition stays the planner's while the form saves
+        // it as it was (#474).
+        scene.composition_proposed &= scene.composition.as_ref() == Some(&stored);
         scene.kind = SceneKind::Composed;
         scene.composition = Some(stored);
         scene.composed_marks = marks;
@@ -4866,6 +4945,7 @@ mod tests {
                     placed(3, "Close on the stove in the kitchen.", Some(0)),
                 ],
                 found: Vec::new(),
+                composed: None,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -4942,6 +5022,7 @@ mod tests {
                 scenes: (0..MAX_PLACES + 2)
                     .map(|index| placed(index, "A room.", Some(index)))
                     .collect(),
+                composed: None,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -4977,6 +5058,7 @@ mod tests {
                 scenes: (0..MAX_PLACES + 3)
                     .map(|index| placed(index, "A room.", Some(index.min(last))))
                     .collect(),
+                composed: None,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -5180,6 +5262,7 @@ mod tests {
                     place: Some(0),
                     ..cast_draft(0, "The chef plates a dish in the kitchen.", vec![0])
                 }],
+                composed: None,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -5311,6 +5394,7 @@ mod tests {
                         ..cast_draft(2, "The probe answers in the hangar.", vec![0])
                     },
                 ],
+                composed: None,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -5591,6 +5675,7 @@ mod tests {
                         ..placed(1, "The chef tastes it in the kitchen.", Some(0))
                     },
                 ],
+                composed: None,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -5648,6 +5733,7 @@ mod tests {
                     objects: vec![lamp, lamp, WorldItemId::new(), WorldItemId::new(), lamp],
                     ..placed(0, "The chef plates a dish in the kitchen.", Some(0))
                 }],
+                composed: None,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -6869,6 +6955,7 @@ mod tests {
                         ..cast_draft(start, "A dish in the kitchen.", Vec::new())
                     })
                     .collect(),
+                composed: None,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -7170,6 +7257,126 @@ mod tests {
             aspect: AspectRatio::Vertical,
             length: Duration::from_secs(4),
         }
+    }
+
+    /// A plan that takes composed scenes in, `STORY`'s language and no
+    /// entry, from `drafts`.
+    fn composed_plan(n: &Narration, drafts: Vec<SceneDraft>) -> ScenePlan {
+        ScenePlan::from_draft(
+            generation(n, Provider::Claude, "{}"),
+            n,
+            PlanDraft {
+                scenes: drafts,
+                found: vec![Some(FoundShot::picture(MediaAssetId::new(), "found.jpg"))],
+                composed: Some(PlannedCompositions {
+                    language: ContentLanguage::English,
+                    entries: Vec::new(),
+                }),
+                ..PlanDraft::default()
+            },
+            SystemTime::UNIX_EPOCH,
+        )
+        .unwrap()
+    }
+
+    fn proposing(first_sentence: usize, title: &str, cue: &str) -> SceneDraft {
+        SceneDraft {
+            composed: Some(serde_json::json!({
+                "design": "title", "title": title, "title_cue_words": cue, "footnote": "",
+                "subtitle": "", "subtitle_cue_words": ""
+            })),
+            ..showing(first_sentence, None, false)
+        }
+    }
+
+    #[test]
+    fn a_plan_takes_in_the_composed_scenes_it_can_show_as_written() {
+        let n = narration("One came first. Then two went far. The end.", 0);
+        let plan = composed_plan(
+            &n,
+            vec![
+                proposing(0, "The first", "came first"),
+                SceneDraft {
+                    found: Some(1),
+                    ..proposing(1, "Far away", "went")
+                },
+                proposing(2, "In 1977", ""),
+            ],
+        );
+        let [first, second, last] = plan.scenes() else {
+            panic!("{plan:?}");
+        };
+        assert!(first.is_composed_scene() && first.is_composition_proposed());
+        assert!(!first.is_composed_by_hand());
+        assert_eq!(first.prompt().as_str(), "Scene 0.", "it can be drawn");
+        let cue = |scene: &Scene| {
+            let composition = scene.composition().unwrap().composition().unwrap();
+            composition.title_cue.clone().map(|cue| (cue.at, cue.word))
+        };
+        assert_eq!(cue(first), Some((1, "came".into())));
+        // Counted in the scene's own words, not the narration's.
+        assert_eq!(cue(second), Some((2, "went".into())));
+        // Found media it named as well are kept for when it turns back.
+        assert!(second.is_composed_scene() && second.found().is_some());
+        // A year nobody said: drawn, with its prompt.
+        assert_eq!(last.kind(), SceneKind::Drawn);
+        assert_eq!(last.composition(), None);
+        assert_eq!(last.prompt().as_str(), "Scene 2.");
+    }
+
+    #[test]
+    fn a_plan_not_asked_for_composed_scenes_makes_none() {
+        let n = narration(STORY, 0);
+        let plan = found_plan(&n, Vec::new(), vec![proposing(0, "The first", "")]);
+        assert_eq!(plan.scenes()[0].kind(), SceneKind::Drawn);
+        assert_eq!(plan.scenes()[0].composition(), None);
+        // Nor does an ad's, whatever it is given.
+        let ad = ScenePlan::from_draft(
+            generation(&n, Provider::Claude, "{}"),
+            &n,
+            PlanDraft {
+                scenes: vec![proposing(0, "The first", "")],
+                product: Some(pictures(&[crate::ProductImageKind::Photo])),
+                composed: Some(PlannedCompositions {
+                    language: ContentLanguage::English,
+                    entries: Vec::new(),
+                }),
+                ..PlanDraft::default()
+            },
+            SystemTime::UNIX_EPOCH,
+        )
+        .unwrap();
+        assert!(
+            ad.scenes()
+                .iter()
+                .all(|scene| scene.composition().is_none())
+        );
+    }
+
+    #[test]
+    fn a_proposed_composition_is_the_planners_until_the_form_changes_it() {
+        let n = narration(STORY, 0);
+        let now = SystemTime::UNIX_EPOCH;
+        let mut plan = composed_plan(&n, vec![proposing(0, "The first", "")]);
+        let as_proposed = plan.scenes()[0]
+            .composition()
+            .and_then(StoredComposition::composition)
+            .unwrap()
+            .clone();
+        // Turned back and composed again, or saved as it was: still its.
+        plan.set_scene_drawn(0, now).unwrap();
+        assert!(!plan.scenes()[0].is_composed_by_hand());
+        plan.set_scene_composed(0, None, now).unwrap();
+        plan.set_scene_composed(0, Some(as_proposed.clone()), now)
+            .unwrap();
+        assert!(!plan.scenes()[0].is_composed_by_hand());
+        // Edited, and edited back: the user's.
+        plan.set_scene_composed(0, Some(key_number("3")), now)
+            .unwrap();
+        assert!(plan.scenes()[0].is_composed_by_hand());
+        plan.set_scene_composed(0, Some(as_proposed), now).unwrap();
+        assert!(plan.scenes()[0].is_composed_by_hand());
+        assert_eq!(plan.composed_by_hand(), 1);
     }
 
     #[test]

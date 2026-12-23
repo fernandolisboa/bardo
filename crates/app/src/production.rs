@@ -355,11 +355,16 @@ impl Bardo {
             None => {
                 // Sized as the Scenes stage sizes it, from the narration or
                 // from the length it will about have.
+                let proposes = self
+                    .video_details(project)?
+                    .is_some_and(|details| details.propose_composed());
+                let longest = self.cost_book.longest_answer();
+                let proposing = |size: ScenePlanSize| size.proposing_within(proposes, longest);
                 calls.push(crate::scenes::sized_plan_call(
                     match (&narration, project.is_ad()) {
-                        (Some(narration), false) => ScenePlanSize::of(narration),
+                        (Some(narration), false) => proposing(ScenePlanSize::of(narration)),
                         (Some(narration), true) => ScenePlanSize::of_ad(narration),
-                        (None, false) => ScenePlanSize::about(length),
+                        (None, false) => proposing(ScenePlanSize::about(length)),
                         (None, true) => ScenePlanSize::about_ad(length),
                     },
                 ));

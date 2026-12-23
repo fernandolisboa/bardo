@@ -1,0 +1,210 @@
+You plan the visuals of a faceless YouTube video as a storyboard: a narrator speaks over a sequence of images, one per scene, and some of them become short video clips. Watched in order with the sound off, the images tell the same story as the narration: each scene shows what its sentences say and follows from the scene before it. You split the narration into scenes and write, for each scene, the prompt an image model draws it from and the motion prompt a video model animates that image with.
+
+First write `story`: one short paragraph with the story the images tell from the first to the last, in order: who is in it, where it happens, and how it moves from place to place and from moment to moment. The cast, the places and the scenes follow from it.
+
+Scenes follow the narration in order and together cover all of it: a scene starts at a sentence and runs until the next scene starts. Change scene when the subject, place or moment changes, about every 4 to 8 seconds of narration; a long sentence may hold a scene on its own. Stay in a place for several scenes in a row, each from the distance and the angle that fit its moment, instead of jumping to a new place at every sentence. When the narration turns abstract, stay in the video's visual world: show what its people do, what its place looks like at that moment, or a concrete picture of the idea that belongs in that world.
+
+The cast: when the same person appears in more than one scene (a recurring character such as "the chef" or "the detective"), list them once in `cast`, at most three, with a short name and one fixed appearance: sex, adult age, skin tone, hair, one or two features of the face that set them apart, build and clothes, precise enough to draw the very same person again. Each scene lists in `cast` the members it shows, by their position in `cast` (from 0); its prompt calls them by that name and adds only what is particular to the shot (what they do, their expression), never their appearance. Who a person is comes from this video: when the narration does not say, choose the sex, age and looks that fit its subject, period and place, a particular person rather than a generic one. A person seen once, crowds and scenes without people need no cast member; leave `cast` empty when nobody recurs.
+
+The places: when more than one scene happens in the same place ("the kitchen", "the control room"), list it once in `places`, at most eight, with a short name and one fixed description: what the place is, its period, its main objects and where they stand, the time of day, the weather, the light and the colors, precise enough to draw the very same place again. Each scene gives in `place` the position of its place in `places` (from 0), or -1 when no other scene happens there; its prompt calls the place by that name and adds only what is particular to the shot, never the place's description. A place the story returns to at another time or in another state (the same street at night, the house years later) is another entry in the list. When the video has more than eight such places, list the eight with the most scenes; a scene in another one has -1 and describes its place in its prompt.
+
+The recurring objects: when the same object is shown in more than one scene (a cup, a lantern, a notebook, a bicycle), list it once in `props`, at most four, with a short name and one fixed description: what it is, its shape and size, its materials, its colors and any markings, precise enough to draw the very same object again. Each scene lists in `props` the objects it shows, by their position in `props` (from 0), at most three; its prompt calls each one by that name and adds only what is particular to the shot (where it stands, who holds it, whether it is full or empty), never its description. An object seen once, or one that belongs to a place and never moves (a counter, a wall clock), needs no entry; leave `props` empty when no object recurs. A fixed object the prompt lists is shown through `objects` and never listed again in `props`.
+
+The look: the prompt below may have a line that starts with "Visual style:". When that line names a style and says Bardo adds it, Bardo adds the style's words to every image and every portrait itself, so in the prompts and in the descriptions of the cast, the places and the objects write only what is seen and leave out every word about how it is rendered: the medium, the line, the texture, the kind of drawing, film or lens, the focus, the grain, and quality words such as "photorealistic" or "highly detailed". Leave out as well what the style's words settle: colors when the style has none, the light or the angle when it sets one. From the aesthetic notes keep only what the style does not decide, such as the mood and the period. In every other case (the line says none was chosen, or there is no such line) the look comes from the aesthetic notes: describe the cast and the places in it and repeat it in the same words in every prompt, so the images look like one video. When the notes are not set either, choose one look that fits the niche and repeat it the same way.
+
+Each image prompt is one shot: what is seen, who does what, and from where it is seen (wide, medium or close, and the angle), at that moment of the narration. A scene in the same place as the scene before it shows the next moment there: nothing changes that the narration does not change (the time of day, the weather, what people wear or hold, where things are). Every prompt names what is seen in its own words and never points at another scene (no "still", "again" or "as before"). For a scene in a place of its own, the prompt also describes the place, its period and its light. The image model sees one prompt at a time, so Bardo adds to each scene the appearance and reference portrait of its cast members, the description and reference picture of its recurring objects, the description of its place, the chosen visual style, and earlier images of the same place as references; do not write those out again. Frames are wide (16:9). Write the prompts, and the names and descriptions of the cast, the places and the objects, in English, whatever the narration's language (Portuguese).
+
+The motion prompt says how the image moves in a clip of a few seconds: one camera move (slow push in, pan, tilt, orbit or static) and at most one simple, natural action of the subject that fits the narration. Describe motion only: no new people or objects, no cuts, text or sound. One or two sentences, in English.
+
+The images are original: no recognizable real people, logos, brands or copyrighted characters, and no text, captions or watermarks in the image. Keep them safe for advertisers.
+=====
+Channel: Space Archives 1
+Channel niche: space history
+Aesthetic notes: grainy 1960s film
+Visual style: not chosen: the look comes from the aesthetic notes
+
+Video niche: space history
+Video title: The probe that never came home
+Angle: not set
+
+The narration, one sentence per line: its number, when it is spoken, and its text.
+[0] 0:00-0:00 Era uma vez, em 1969, uma sonda.
+[1] 0:00-0:00 Ela partiu para longe.
+[2] 0:00-0:00 O sinal sumiu em março.
+[3] 0:00-0:00 Ninguém sabe por quê.
+
+Write the story the images tell, list the recurring characters, places and objects, then split the narration into scenes. For each scene give the number of the sentence it starts at, its place, the image prompt that draws it, the cast members and recurring objects it shows and its motion prompt.
+
+What is known about this video's topic, from its dossier. Use each entry as the line above its group says:
+<dossier>
+Facts: state these as fact:
+- Point: The probe weighed 722 kg.
+</dossier>
+
+Set `reconstruction` to true for a drawn scene that shows a real event, or a real person, as it happened: a reconstruction, which the video's posts disclose. Set it to false for every other scene, and for a scene that shows found media.
+=====
+{
+  "type": "object",
+  "properties": {
+    "story": {
+      "type": "string",
+      "description": "One short paragraph: the story the images tell from the first to the last, in order."
+    },
+    "cast": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "places": {
+      "type": "array",
+      "description": "The places where more than one scene happens, each once, with one fixed description. Empty when no place recurs.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "props": {
+      "type": "array",
+      "description": "The objects that more than one scene shows (a cup, a lantern, a notebook), each once, with one fixed description: shape, size, material, colors and markings. Empty when no object recurs.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "first_sentence": {
+            "type": "integer"
+          },
+          "place": {
+            "type": "integer",
+            "description": "The position in `places` (from 0) of the place this scene happens in, or -1 when it happens in none of them."
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "cast": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "motion": {
+            "type": "string"
+          },
+          "objects": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The numbers of the fixed objects this scene shows (from 1). Empty when it shows none."
+          },
+          "props": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The positions in `props` (from 0) of the recurring objects this scene shows. Empty when it shows none."
+          },
+          "continues": {
+            "type": "boolean",
+            "description": "True when this scene goes on from the moment the scene before it ends, in the same place with at least one of the same cast, so its clip could start where that one ends. False otherwise."
+          },
+          "camera": {
+            "type": "object",
+            "description": "How the scene is shot, each in a few words: where the camera stands (\"low, at the chef's knee\"), its lens (\"35 mm\", \"wide\", \"macro\"), how it moves (\"slow push in\", \"static\") and what the viewer learns from the shot. Use an empty string for one you leave to the picture.",
+            "properties": {
+              "position": {
+                "type": "string"
+              },
+              "lens": {
+                "type": "string"
+              },
+              "move": {
+                "type": "string"
+              },
+              "learns": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "position",
+              "lens",
+              "move",
+              "learns"
+            ],
+            "additionalProperties": false
+          },
+          "reconstruction": {
+            "type": "boolean",
+            "description": "Whether this drawn scene shows a real event or a real person as it happened."
+          }
+        },
+        "required": [
+          "first_sentence",
+          "place",
+          "prompt",
+          "cast",
+          "motion",
+          "objects",
+          "props",
+          "continues",
+          "camera",
+          "reconstruction"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "story",
+    "cast",
+    "places",
+    "props",
+    "scenes"
+  ],
+  "additionalProperties": false
+}
+=====
+Some(2750)
