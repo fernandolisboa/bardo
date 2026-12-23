@@ -38,6 +38,7 @@ use bardo_domain::{ClaimError, ClaimKind, RestrictedCategory, SheetClaimError, S
 use bardo_domain::{ClipFit, StyleChoice, StyleSection, VisualStyle};
 use bardo_domain::{CommercialDisclosure, SponsorError};
 use bardo_domain::{Design, ValueFlag};
+use bardo_domain::{HighlightFrame, MakingGoal, MakingStep};
 use bardo_domain::{HighlightKind, LengthRefusal};
 use bardo_domain::{PictureOrigin, WorldItemFieldError};
 use bardo_domain::{
@@ -1025,6 +1026,69 @@ pub enum Text {
     HighlightMake,
     HighlightMakeTitle,
     HighlightMakeWhat,
+    BatchOne,
+    BatchMany,
+    BatchTitle,
+    BatchHint,
+    BatchSets,
+    BatchSetsPick,
+    BatchSetName,
+    BatchSetNameHint,
+    BatchSetSaveAs,
+    BatchSetSave,
+    BatchSetSaved,
+    BatchSetDelete,
+    BatchShape,
+    BatchShapeTall,
+    BatchShapeWide,
+    BatchFrameLabel,
+    BatchCaptions,
+    BatchCredit,
+    BatchGoal,
+    BatchHear,
+    BatchHearHint,
+    BatchPostsSend,
+    BatchFree,
+    BatchDisk,
+    BatchDiskAlone,
+    BatchDiskShort,
+    BatchNoKeyToHear,
+    BatchNoKeyForPosts,
+    BatchStartOne,
+    BatchStartMany,
+    BatchResults,
+    BatchResultsHint,
+    BatchPlayAll,
+    BatchPlayToWatch,
+    BatchPlaying,
+    BatchNext,
+    BatchPrevious,
+    BatchPlayPiece,
+    BatchClose,
+    BatchToWatch,
+    BatchWatched,
+    BatchWatchAll,
+    BatchPlay,
+    BatchOpen,
+    BatchAgain,
+    BatchContinue,
+    BatchAllAgain,
+    BatchStop,
+    BatchStopHint,
+    BatchMadeEdit,
+    BatchMadeRender,
+    BatchMadePosts,
+    BatchNotCut,
+    BatchHalted,
+    BatchBlocked,
+    BatchDoneCount,
+    BatchDoneStoppedOne,
+    BatchDoneStoppedMany,
+    BatchGates,
+    BatchNotStarted,
+    BatchOptionsName,
+    BatchNothingKept,
+    BatchNoOptions,
     HighlightMakeFree,
     HighlightMakeUnread,
     HighlightMakeWithout,
@@ -1144,6 +1208,16 @@ pub enum Text {
     HighlightsNotLoaded,
     HighlightLengthTimes,
     HighlightKindName(HighlightKind),
+    BatchFrame(HighlightFrame),
+    BatchGoalName(MakingGoal),
+    BatchGoalHint(MakingGoal),
+    BatchWorking(MakingStep),
+    BatchWaiting(MakingStep),
+    BatchFailed(MakingStep),
+    BatchStopped(MakingStep),
+    BatchOverBudget(MakingStep),
+    BatchDiskFull(MakingStep),
+    BatchMissingKey(MakingStep),
     HighlightLengthRefused(LengthRefusal),
     WorldNotLoaded,
     WorldNew,
@@ -6815,6 +6889,69 @@ impl Text {
             Text::HighlightMake => "highlight.make",
             Text::HighlightMakeTitle => "highlight.make_title",
             Text::HighlightMakeWhat => "highlight.make_what",
+            Text::BatchOne => "highlight.batch.one",
+            Text::BatchMany => "highlight.batch.many",
+            Text::BatchTitle => "highlight.batch.title",
+            Text::BatchHint => "highlight.batch.hint",
+            Text::BatchSets => "highlight.batch.sets",
+            Text::BatchSetsPick => "highlight.batch.sets_pick",
+            Text::BatchSetName => "highlight.batch.set_name",
+            Text::BatchSetNameHint => "highlight.batch.set_name_hint",
+            Text::BatchSetSaveAs => "highlight.batch.set_save_as",
+            Text::BatchSetSave => "highlight.batch.set_save",
+            Text::BatchSetSaved => "highlight.batch.set_saved",
+            Text::BatchSetDelete => "highlight.batch.set_delete",
+            Text::BatchShape => "highlight.batch.shape",
+            Text::BatchShapeTall => "highlight.batch.shape_tall",
+            Text::BatchShapeWide => "highlight.batch.shape_wide",
+            Text::BatchFrameLabel => "highlight.batch.frame_label",
+            Text::BatchCaptions => "highlight.batch.captions",
+            Text::BatchCredit => "highlight.batch.credit",
+            Text::BatchGoal => "highlight.batch.goal_label",
+            Text::BatchHear => "highlight.batch.hear",
+            Text::BatchHearHint => "highlight.batch.hear_hint",
+            Text::BatchPostsSend => "highlight.batch.posts_send",
+            Text::BatchFree => "highlight.batch.free",
+            Text::BatchDisk => "highlight.batch.disk",
+            Text::BatchDiskAlone => "highlight.batch.disk_alone",
+            Text::BatchDiskShort => "highlight.batch.disk_short",
+            Text::BatchNoKeyToHear => "highlight.batch.no_key_to_hear",
+            Text::BatchNoKeyForPosts => "highlight.batch.no_key_for_posts",
+            Text::BatchStartOne => "highlight.batch.start_one",
+            Text::BatchStartMany => "highlight.batch.start_many",
+            Text::BatchResults => "highlight.batch.results",
+            Text::BatchResultsHint => "highlight.batch.results_hint",
+            Text::BatchPlayAll => "highlight.batch.play_all",
+            Text::BatchPlayToWatch => "highlight.batch.play_to_watch",
+            Text::BatchPlaying => "highlight.batch.playing",
+            Text::BatchNext => "highlight.batch.next",
+            Text::BatchPrevious => "highlight.batch.previous",
+            Text::BatchPlayPiece => "highlight.batch.play_piece",
+            Text::BatchClose => "highlight.batch.close",
+            Text::BatchToWatch => "highlight.batch.to_watch",
+            Text::BatchWatched => "highlight.batch.watched",
+            Text::BatchWatchAll => "highlight.batch.watch_all",
+            Text::BatchPlay => "highlight.batch.play",
+            Text::BatchOpen => "highlight.batch.open",
+            Text::BatchAgain => "highlight.batch.again",
+            Text::BatchContinue => "highlight.batch.continue",
+            Text::BatchAllAgain => "highlight.batch.all_again",
+            Text::BatchStop => "highlight.batch.stop",
+            Text::BatchStopHint => "highlight.batch.stop_hint",
+            Text::BatchMadeEdit => "highlight.batch.made_edit",
+            Text::BatchMadeRender => "highlight.batch.made_render",
+            Text::BatchMadePosts => "highlight.batch.made_posts",
+            Text::BatchNotCut => "highlight.batch.not_cut",
+            Text::BatchHalted => "highlight.batch.halted",
+            Text::BatchBlocked => "highlight.batch.blocked",
+            Text::BatchDoneCount => "highlight.batch.done_count",
+            Text::BatchDoneStoppedOne => "highlight.batch.done_stopped_one",
+            Text::BatchDoneStoppedMany => "highlight.batch.done_stopped_many",
+            Text::BatchGates => "highlight.batch.gates",
+            Text::BatchNotStarted => "highlight.batch.not_started",
+            Text::BatchOptionsName => "highlight.batch.error_name",
+            Text::BatchNothingKept => "highlight.batch.error_nothing",
+            Text::BatchNoOptions => "highlight.batch.error_options",
             Text::HighlightMakeFree => "highlight.make_free",
             Text::HighlightMakeUnread => "highlight.make_unread",
             Text::HighlightMakeWithout => "highlight.make_without",
@@ -6933,6 +7070,36 @@ impl Text {
             Text::HighlightNotSaved => "highlight.error.not_saved",
             Text::HighlightsNotLoaded => "highlight.error.not_loaded",
             Text::HighlightLengthTimes => "highlight.error.length_times",
+            Text::BatchFrame(frame) => {
+                return format!("highlight.batch.frame.{}", frame.code()).into();
+            }
+            Text::BatchGoalName(goal) => {
+                return format!("highlight.batch.goal.{}", goal.code()).into();
+            }
+            Text::BatchGoalHint(goal) => {
+                return format!("highlight.batch.goal_hint.{}", goal.code()).into();
+            }
+            Text::BatchWorking(step) => {
+                return format!("highlight.batch.working.{}", step.code()).into();
+            }
+            Text::BatchWaiting(step) => {
+                return format!("highlight.batch.waiting.{}", step.code()).into();
+            }
+            Text::BatchFailed(step) => {
+                return format!("highlight.batch.failed.{}", step.code()).into();
+            }
+            Text::BatchStopped(step) => {
+                return format!("highlight.batch.stopped.{}", step.code()).into();
+            }
+            Text::BatchOverBudget(step) => {
+                return format!("highlight.batch.over_budget.{}", step.code()).into();
+            }
+            Text::BatchDiskFull(step) => {
+                return format!("highlight.batch.disk_full.{}", step.code()).into();
+            }
+            Text::BatchMissingKey(step) => {
+                return format!("highlight.batch.missing_key.{}", step.code()).into();
+            }
             Text::HighlightKindName(kind) => {
                 return format!("highlight.kind.{}", kind.code()).into();
             }
@@ -12442,6 +12609,69 @@ mod tests {
             Text::HighlightMake,
             Text::HighlightMakeTitle,
             Text::HighlightMakeWhat,
+            Text::BatchOne,
+            Text::BatchMany,
+            Text::BatchTitle,
+            Text::BatchHint,
+            Text::BatchSets,
+            Text::BatchSetsPick,
+            Text::BatchSetName,
+            Text::BatchSetNameHint,
+            Text::BatchSetSaveAs,
+            Text::BatchSetSave,
+            Text::BatchSetSaved,
+            Text::BatchSetDelete,
+            Text::BatchShape,
+            Text::BatchShapeTall,
+            Text::BatchShapeWide,
+            Text::BatchFrameLabel,
+            Text::BatchCaptions,
+            Text::BatchCredit,
+            Text::BatchGoal,
+            Text::BatchHear,
+            Text::BatchHearHint,
+            Text::BatchPostsSend,
+            Text::BatchFree,
+            Text::BatchDisk,
+            Text::BatchDiskAlone,
+            Text::BatchDiskShort,
+            Text::BatchNoKeyToHear,
+            Text::BatchNoKeyForPosts,
+            Text::BatchStartOne,
+            Text::BatchStartMany,
+            Text::BatchResults,
+            Text::BatchResultsHint,
+            Text::BatchPlayAll,
+            Text::BatchPlayToWatch,
+            Text::BatchPlaying,
+            Text::BatchNext,
+            Text::BatchPrevious,
+            Text::BatchPlayPiece,
+            Text::BatchClose,
+            Text::BatchToWatch,
+            Text::BatchWatched,
+            Text::BatchWatchAll,
+            Text::BatchPlay,
+            Text::BatchOpen,
+            Text::BatchAgain,
+            Text::BatchContinue,
+            Text::BatchAllAgain,
+            Text::BatchStop,
+            Text::BatchStopHint,
+            Text::BatchMadeEdit,
+            Text::BatchMadeRender,
+            Text::BatchMadePosts,
+            Text::BatchNotCut,
+            Text::BatchHalted,
+            Text::BatchBlocked,
+            Text::BatchDoneCount,
+            Text::BatchDoneStoppedOne,
+            Text::BatchDoneStoppedMany,
+            Text::BatchGates,
+            Text::BatchNotStarted,
+            Text::BatchOptionsName,
+            Text::BatchNothingKept,
+            Text::BatchNoOptions,
             Text::HighlightMakeFree,
             Text::HighlightMakeUnread,
             Text::HighlightMakeWithout,
@@ -14547,6 +14777,16 @@ mod tests {
         texts.extend([SponsorError::NotAnId, SponsorError::TooMany].map(Text::SponsorError));
         texts.extend(TemplateKind::ALL.map(Text::TemplateKindName));
         texts.extend(HighlightKind::ALL.map(Text::HighlightKindName));
+        texts.extend(HighlightFrame::ALL.map(Text::BatchFrame));
+        texts.extend(MakingGoal::ALL.map(Text::BatchGoalName));
+        texts.extend(MakingGoal::ALL.map(Text::BatchGoalHint));
+        texts.extend(MakingStep::ALL.map(Text::BatchWorking));
+        texts.extend(MakingStep::ALL.map(Text::BatchWaiting));
+        texts.extend(MakingStep::ALL.map(Text::BatchFailed));
+        texts.extend(MakingStep::ALL.map(Text::BatchStopped));
+        texts.extend(MakingStep::ALL.map(Text::BatchOverBudget));
+        texts.extend(MakingStep::ALL.map(Text::BatchDiskFull));
+        texts.extend(MakingStep::ALL.map(Text::BatchMissingKey));
         texts.extend(LengthRefusal::ALL.map(Text::HighlightLengthRefused));
         texts.extend(TemplateVariable::ALL.map(Text::TemplateVariableHint));
         texts.extend(TemplateProblem::ALL.map(Text::TemplateProblem));

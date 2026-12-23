@@ -510,7 +510,7 @@ struct ProjectOf {
 type TargetCards = (Vec<String>, Vec<(NetworkAccountId, CardOrder)>);
 
 impl Bardo {
-    fn latest_render_job(&self, project: VideoProjectId) -> Option<Job> {
+    pub(crate) fn latest_render_job(&self, project: VideoProjectId) -> Option<Job> {
         let project = project.to_string();
         self.jobs().into_iter().rev().find(|job| {
             job.kind() == JobKind::Render

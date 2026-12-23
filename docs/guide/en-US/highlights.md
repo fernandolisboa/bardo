@@ -8,7 +8,7 @@ tour: highlights
 
 # Highlights: the best moments of a long video
 
-**Highlights** starts from a long video: a podcast, an interview, a talk, a lesson, a stream. Such a video is a **source video**, and [Highlights](bardo:go/highlights) is where you keep them, for the open project and for **No project**. Bardo works out whom each is credited to, [reads it](#reading) (what is said, by whom, and where the shot changes) and [finds the parts](#find) worth a video of their own. You [review them](#review), or [mark one by hand](#mark). Each one you keep [becomes a video](#make), with captions and the credit in place. Only reading a source and finding its highlights cost money. [Show me the screen](bardo:tour/highlights).
+**Highlights** starts from a long video: a podcast, an interview, a talk, a lesson, a stream. Such a video is a **source video**, and [Highlights](bardo:go/highlights) is where you keep them, for the open project and for **No project**. Bardo works out whom each is credited to, [reads it](#reading) (what is said, by whom, and where the shot changes) and [finds the parts](#find) worth a video of their own. You [review them](#review), or [mark one by hand](#mark). Each one you keep [becomes a video](#make), with captions and the credit in place, by itself or [all of them at once](#batch). Reading a source and finding its highlights cost money, and so do the posts when you have them written. [Show me the screen](bardo:tour/highlights).
 
 <a id="sources"></a>
 ## Your source videos
@@ -149,6 +149,34 @@ Every highlight under **Kept** has **Make video**. The video belongs to the sour
 One highlight makes one video. From then on the highlight shows **Video made**, with **Open the video**, and its title, opening line and ends no longer change here: change them in the video. Delete the video, and the highlight is free again.
 
 The video keeps its own copy of everything, so it goes on working when you remove the source or its file.
+
+<a id="batch"></a>
+## Make all of them at once
+
+Once you have kept some, **Make N highlights…** at the top of the **Highlights** tab makes a video of every kept one that has none yet. You answer once for all of them:
+
+- **How far to go**. **Ready to edit** cuts each one and stops there. **Rendered** also makes the files for the channel's networks, or one file in the video's own shape when there is no account. **Rendered with posts written** also writes the titles and descriptions. Nothing is uploaded or scheduled: that stays with you.
+- **Shape**: 9:16 or 16:9.
+- **Vertical frame**, for a vertical shape: follow who speaks, show the whole picture over a blur of it, or stay in the middle.
+- **Over the picture**, **Credit** and **Show captions**: where the credit goes, and whether there are captions. **Make video** on a single highlight uses the usual choices: vertical, following who speaks, with captions.
+
+Bardo remembers the last options of each channel. To keep several, press **Save these options…** and give them a name; pick them later under **Saved options**. The names and each channel's last options go in the [settings file](backup.md) too.
+
+Before you confirm, the form shows what all of them cost together, how much disk they take and how much is free. When some of the sound was not read yet, **Read what is missing first** has it heard for the captions; without it, those parts have none. If it would pass a budget, or one of the videos would pass its own cap, Bardo asks. A missing key is said here, before anything starts.
+
+Each highlight goes on by itself. Close Bardo in the middle and the rest goes on when you open it again, without paying twice.
+
+<a id="results"></a>
+## The videos made
+
+The videos made from a source stand side by side under **Videos made**, each with what is being done or how far it got.
+
+- **Play all** plays them one after the other. A video is marked **To watch** until the finished one plays to its end, or until you press the check. One that is not rendered yet plays the part as it was filmed.
+- **Open** goes to the video, to edit, render and publish it like any other.
+- One that could not go on says why, and leaves the others alone: a file that is not where it was, no room on disk, a spending limit, a key, a provider that did not answer. **Try again** takes it on from where it stopped, and what was done and paid is kept.
+- When a quality check blocks a network, such as a highlight longer than X takes, the file for that network is not made and the video says so. When it blocks all of them, the video stays ready to edit.
+- **Stop** stops them all. What is made stays, and **Continue all that stopped** takes them on.
+- An archived video waits until you bring it back, without holding the others up. After you restore a backup, a batch that was going is stopped: look at the videos and press **Continue all that stopped**, so nothing is paid again without your asking.
 
 <a id="locate"></a>
 ## Find a file again

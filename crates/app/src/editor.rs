@@ -1935,11 +1935,12 @@ impl NewCut {
 
 /// The cut the highlight `project` plays now, and whether it is the one the
 /// user saved: the saved cut while it still fits the piece and the media,
-/// else the piece's stretch, started as any cut of the channel is (#708).
+/// else the piece's stretch, started as any cut of the channel is (#708)
+/// and as the video's options say (#711).
 fn highlight_cut(
     project: &VideoProject,
     channel: Option<&bardo_domain::ChannelDetails>,
-    piece: &HighlightPiece,
+    (piece, video): (&HighlightPiece, Option<&HighlightVideo>),
     saved: Option<&bardo_domain::SavedTimeline>,
     assets: &[MediaAsset],
     music: Option<&MediaAsset>,
@@ -1948,7 +1949,12 @@ fn highlight_cut(
         return (cut, true);
     }
     let new = NewCut::of(project, channel, saved);
-    let cut = Timeline::highlight_cut(piece, new.aspect);
+    let mut cut = Timeline::highlight_cut(piece, new.aspect);
+    if let Some(video) = video {
+        cut = cut
+            .with_piece_framing(video.frame.framing())
+            .with_captions_shown(video.captions);
+    }
     (new.start(cut, music), false)
 }
 
@@ -2110,12 +2116,16 @@ impl Bardo {
             ),
             None => PerformedCut::default(),
         };
+        let made_as = match &piece {
+            Some(_) => self.highlight_videos.highlight_video(project.id)?,
+            None => None,
+        };
         let (timeline, basis, cut_outdated) = match (&piece, &plan, &narration) {
             (Some(piece), ..) => {
                 let (timeline, restored) = highlight_cut(
                     &project,
                     channel.as_ref(),
-                    piece,
+                    (piece, made_as.as_ref()),
                     saved.as_ref(),
                     &assets,
                     music.as_ref(),

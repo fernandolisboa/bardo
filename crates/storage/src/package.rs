@@ -60,7 +60,7 @@ const CHUNK: usize = 1024 * 1024;
 /// Tables that never travel: the profile's own, secrets' companions,
 /// caches and the queue's bookkeeping. `job` travels apart (done ones
 /// only), `user_profile` as the one row the records hang from.
-const LEFT_OUT: [&str; 19] = [
+const LEFT_OUT: [&str; 21] = [
     "user_profile",
     "job",
     "network_connection",
@@ -86,6 +86,12 @@ const LEFT_OUT: [&str; 19] = [
     // folder is not packed either.
     "reference_board",
     "board_still",
+    // A batch is taken on where it was asked for: opened elsewhere, its
+    // videos are as far as they got (#711).
+    "highlight_making",
+    // Options saved under a name are the profile's, and go in the settings
+    // file.
+    "highlight_option_set",
 ];
 
 /// The library's items: owned by a project or global, carried when the

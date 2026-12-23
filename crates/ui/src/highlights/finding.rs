@@ -58,13 +58,13 @@ const WORDS_WIDTH: f32 = 190.;
 /// The room an end's name and time take: both rows of buttons line up.
 const END_WIDTH: f32 = 116.;
 /// How far into a highlight its picture is taken: past the cut.
-const PICTURE_AT: Duration = Duration::from_secs(1);
+pub(super) const PICTURE_AT: Duration = Duration::from_secs(1);
 
 /// One choice of a picker.
 #[derive(Clone, PartialEq)]
-struct Choice<T> {
-    value: T,
-    title: SharedString,
+pub(super) struct Choice<T> {
+    pub(super) value: T,
+    pub(super) title: SharedString,
 }
 
 impl<T: Clone + PartialEq + 'static> SearchableListItem for Choice<T> {
@@ -79,7 +79,7 @@ impl<T: Clone + PartialEq + 'static> SearchableListItem for Choice<T> {
     }
 }
 
-type Picker<T> = Entity<SelectState<SearchableVec<Choice<T>>>>;
+pub(super) type Picker<T> = Entity<SelectState<SearchableVec<Choice<T>>>>;
 
 /// The highlight that is open, with its fields.
 struct Opened {
@@ -123,7 +123,7 @@ pub(super) struct Finding {
     reveal_make: Rc<Cell<bool>>,
     /// Why this highlight was not made a video.
     not_made: Option<(HighlightId, Text)>,
-    pictures: MiniatureLoader,
+    pub(super) pictures: MiniatureLoader,
     /// The pictures listed last.
     pictured: Vec<(PathBuf, Duration)>,
     _changes: Vec<Subscription>,
@@ -143,6 +143,8 @@ struct SearchBlock {
     said: Vec<AnyElement>,
     form: Option<Form>,
     offer: Vec<AnyElement>,
+    /// The way to a batch stands among what it says already.
+    offers_batch: bool,
 }
 
 impl SearchBlock {
@@ -281,6 +283,12 @@ impl Finding {
             .update(cx, |input, cx| input.set_placeholder(looking, window, cx));
     }
 
+    /// Puts the search's form away.
+    pub(super) fn stop_asking(&mut self) {
+        self.asking = false;
+        self.ask = None;
+    }
+
     pub(super) fn say(&mut self, problem: Text) {
         self.problem = Some(problem);
     }
@@ -357,6 +365,7 @@ impl HighlightsScreen {
             tab.discarded = false;
             tab.looking
                 .update(cx, |input, cx| input.set_value("", window, cx));
+            self.show_batch(source, window, cx);
         }
         self.load_finding(cx);
         if let Some(id) = self.finding.opened_id() {
@@ -389,6 +398,12 @@ impl HighlightsScreen {
         }
         self.plan_making(cx);
         self.plan_search(cx);
+        self.load_batch(cx);
+    }
+
+    /// The highlights shown, with what a search left of them.
+    pub(super) fn shown_highlights(&self) -> Option<&HighlightsView> {
+        self.finding.view.as_ref()
     }
 
     /// Whether the open source's search or its reading is not as the tab
@@ -434,7 +449,7 @@ impl HighlightsScreen {
         });
     }
 
-    fn video_of(&self, id: HighlightId) -> Option<VideoProjectId> {
+    pub(super) fn video_of(&self, id: HighlightId) -> Option<VideoProjectId> {
         self.finding.view.as_ref()?.video_of(id)
     }
 
@@ -501,7 +516,7 @@ impl HighlightsScreen {
             && self.video_of(id).is_none()
     }
 
-    fn open_video(&self, video: VideoProjectId, cx: &mut Context<Self>) {
+    pub(super) fn open_video(&self, video: VideoProjectId, cx: &mut Context<Self>) {
         cx.emit(OpenVideo {
             video,
             stage: Some(Stage::Highlight),
@@ -796,6 +811,7 @@ impl HighlightsScreen {
         cx: &mut Context<Self>,
     ) -> Inspector {
         self.advance_player(window, cx);
+        self.advance_results(window, cx);
         self.want_pictures(cx);
         let mut inspector = Inspector::new(Vec::new());
         let problem = self.finding.problem.map(|text| {
@@ -808,7 +824,18 @@ impl HighlightsScreen {
                 Some(AskedFor::Video(id)) if self.makes_in_card(id)
             )
         });
-        let search = self.search_block(window, cx);
+        let mut search = self.search_block(window, cx);
+        // One form at a time: what the batch asks takes the search's place.
+        if let Some(form) = self.batch_form(window, cx) {
+            search = SearchBlock {
+                said: Vec::new(),
+                form: Some(form),
+                offer: self.batch_offer(cx),
+                offers_batch: true,
+            };
+        } else if !search.offers_batch {
+            search.offer.extend(self.batch_line(cx));
+        }
         let first = problem.into_iter().chain(ask).chain(search.said);
         // The form comes before the body: what was said goes over it.
         match search.form {
@@ -819,8 +846,12 @@ impl HighlightsScreen {
             None => inspector.body = first.collect(),
         }
         inspector.body.extend(search.offer);
+        inspector.body.extend(self.results(window, cx));
         inspector.body.extend(self.groups(window, cx));
-        inspector.pinned = self.player_foot(window, cx);
+        inspector.pinned = match self.results_foot(window, cx) {
+            Some(foot) => Some(foot),
+            None => self.player_foot(window, cx),
+        };
         inspector
     }
 
@@ -901,11 +932,18 @@ impl HighlightsScreen {
                 said: lines,
                 form: Some(self.search_form(window, cx)),
                 offer: self.search_offer(view, window, cx),
+                offers_batch: false,
             };
         }
         if !matches!(view.finding, FindingState::Unfinished(_)) {
+            let batch = self.batch_button(cx);
             let again = self.find_again(cx);
-            lines.push(lit(h_flex().child(again).into_any_element()));
+            let ways = h_flex().flex_wrap().gap_2().children(batch);
+            lines.push(ways.child(lit(again.into_any_element())).into_any_element());
+            return SearchBlock {
+                offers_batch: true,
+                ..SearchBlock::saying(lines)
+            };
         }
         SearchBlock::saying(lines)
     }
@@ -919,6 +957,7 @@ impl HighlightsScreen {
         )
         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
             this.finding.asking = true;
+            this.close_batch(cx);
             this.form_scroll.set_offset(Default::default());
             this.plan_search(cx);
         }))

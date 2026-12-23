@@ -4,12 +4,12 @@
 //! `bardo_app`; this file maps them to the screen.
 
 use bardo_app::bardo_domain::{
-    CreditPlaces, Job, JobFailureKind, JobId, JobState, OnScreenCredit, VideoCredit, VideoFormat,
-    VideoProjectId, source_on_screen,
+    CreditPlaces, Job, JobFailureKind, JobId, JobState, MakingStep, OnScreenCredit, VideoCredit,
+    VideoFormat, VideoProjectId, source_on_screen,
 };
 use bardo_app::{
-    BudgetConsent, Control, FollowingState, HighlightStage, JobActionError, MakingState, Pictured,
-    SpendEstimate, Stage, Text, TourAnchor, making_failure,
+    BudgetConsent, Control, FollowingState, HighlightError, HighlightStage, JobActionError,
+    MakingState, Pictured, SpendEstimate, Stage, Text, TourAnchor, making_failure,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
@@ -20,6 +20,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Entity, SharedString, Subscription, Window, div};
 
 use super::{OpenSource, ProjectsScreen, muted};
+use crate::batches::BatchesMoved;
 use crate::highlights::{how_it_goes, open_keys};
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
@@ -217,7 +218,23 @@ impl ProjectsScreen {
         let form = &mut self.highlight_form;
         form.problem = None;
         form.ask = None;
-        match self.bardo.read(cx).continue_making(id, consent) {
+        let bardo = self.bardo.read(cx);
+        let halted = (self.highlight.as_ref()).is_some_and(|stage| stage.halted.is_some());
+        if halted {
+            // One of a batch goes on to where it was to go.
+            match bardo.continue_batch(id, consent) {
+                Ok(()) => cx.emit(BatchesMoved),
+                Err(HighlightError::OverBudget(estimate)) => form.ask = Some(estimate),
+                Err(error) => {
+                    tracing::info!("a batch's video did not go on: {error}");
+                    form.problem = Some(error.message());
+                }
+            }
+            self.load(window, cx);
+            cx.notify();
+            return;
+        }
+        match bardo.continue_making(id, consent) {
             Ok(()) => {}
             Err(JobActionError::OverBudget(estimate)) => form.ask = Some(*estimate),
             Err(error) => {
@@ -235,6 +252,41 @@ impl ProjectsScreen {
         }
         self.load(window, cx);
         cx.notify();
+    }
+
+    /// A batch took one of its videos on, or stopped it: the stage says so.
+    pub fn batches_moved(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.highlight.is_some() {
+            self.load(window, cx);
+        }
+    }
+
+    /// Why the batch stopped at this one, and the way on.
+    fn halted(&self, says: &str, first: bool, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let asked = self.highlight_form.ask.is_some();
+        let rank: kit::Asked = if first {
+            kit::lead_if(!asked, kit::Lead::NextStep)
+        } else {
+            kit::Rank::Secondary.into()
+        };
+        v_flex()
+            .gap_2()
+            .child(kit::notice(
+                Tone::Warning,
+                SharedString::from(says.to_owned()),
+                cx,
+            ))
+            .child(
+                h_flex().child(
+                    kit::button("continue-batch", tr(bardo, Text::BatchAgain), rank)
+                        .disabled(asked)
+                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.cut_again(BudgetConsent::Ask, window, cx)
+                        })),
+                ),
+            )
+            .into_any_element()
     }
 
     /// The Highlight stage.
@@ -522,8 +574,33 @@ impl ProjectsScreen {
 
     /// How the cut goes, or the way on once it is there.
     fn making(&self, stage: &HighlightStage, cx: &mut Context<Self>) -> AnyElement {
+        let ready = stage.making == MakingState::Ready;
+        if let Some(says) = &stage.halted {
+            let lost = !stage.source_there && !ready;
+            let halted = (!lost).then(|| self.halted(says, !ready, cx));
+            let ways = (lost || ready).then(|| self.cut_stands(stage, cx));
+            return v_flex()
+                .gap_3()
+                .children(halted)
+                .children(ways)
+                .into_any_element();
+        }
+        self.cut_stands(stage, cx)
+    }
+
+    fn cut_stands(&self, stage: &HighlightStage, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         match &stage.making {
+            MakingState::Waiting => h_flex()
+                .gap_2()
+                .items_center()
+                .child(Spinner::new().small())
+                .child(
+                    div()
+                        .text_body()
+                        .child(tr(bardo, Text::BatchWaiting(MakingStep::Cut))),
+                )
+                .into_any_element(),
             MakingState::Ready => {
                 h_flex()
                     .flex_wrap()
@@ -780,7 +857,7 @@ fn leads_to_source(stage: &HighlightStage) -> bool {
     stage.source.is_some() && (stage.file_away || another)
 }
 
-fn on_screen_name(choice: OnScreenCredit) -> Text {
+pub(crate) fn on_screen_name(choice: OnScreenCredit) -> Text {
     match choice {
         OnScreenCredit::Off => Text::HighlightOnScreenOff,
         OnScreenCredit::Start => Text::HighlightOnScreenStart,

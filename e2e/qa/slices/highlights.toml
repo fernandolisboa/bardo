@@ -52,7 +52,7 @@ built = true
 id = "Q711"
 title = "Making a batch"
 issues = [711]
-built = false
+built = true
 
 [[line]]
 id = "Q712"
@@ -604,7 +604,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q711.01"
-text = "Make N highlights… shows the options, how far to go, one estimate with every paid step and the disk space, checked against the budgets; one confirmation starts all."
+text = "Make N highlights… shows the options, how far to go, one estimate with every paid step and the disk space beside what is free, checked against the budgets and each video's spend cap; a missing key is said there; one confirmation starts all."
 place = "Highlights"
 route = "journey"
 ticket = 535
@@ -612,7 +612,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q711.02"
-text = "Ten highlights, one of which fails: nine end rendered with their posts, the tenth says why and can be tried again alone. Nothing was uploaded."
+text = "Ten highlights, one of which fails: nine end rendered with their posts, the tenth says why in the results and in its Highlight stage, and *Try again* takes it on alone. Nothing was uploaded."
 place = "Highlights"
 route = "journey"
 ticket = 535
@@ -628,7 +628,7 @@ evidence = ["state", "file"]
 
 [[check]]
 id = "Q711.04"
-text = "The disk fills, and the month's budget is reached, half-way: those already made stay, the others wait with the reason."
+text = "The disk fills, and the month's budget is reached, half-way: those already made stay, the others halt with the reason, and *Continue all that stopped* takes them on once there is room."
 place = "Jobs"
 route = "journey"
 ticket = 535
@@ -636,7 +636,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q711.05"
-text = "A highlight a quality gate blocks stops at *ready to edit* and says which gate."
+text = "A highlight a quality gate blocks for one network is rendered for the others and says which was left out and why; one blocked for all stops at *ready to edit*."
 place = "Highlights"
 route = "journey"
 ticket = 536
@@ -673,6 +673,14 @@ place = "Highlights"
 route = "live-judgment"
 ticket = 540
 evidence = ["video", "file"]
+
+[[check]]
+id = "Q711.10"
+text = "*Stop* ends the running jobs of a batch and leaves no encoder behind; what was made stays, a video opened and rendered by hand in between no longer says it stopped, and the rest goes on from where it was."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
 
 # --- 712 --------------------------------------------------------------
 

@@ -197,6 +197,8 @@ pub mod refs {
     pub const GUIDE_DEFAULT: GuideRef = at("motion-guide-settings", "default");
     pub const HIGHLIGHT_VIDEO_CREDIT: GuideRef = at("highlight", "credit");
     pub const HIGHLIGHTS_MAKE: GuideRef = at("highlights", "make");
+    pub const HIGHLIGHTS_BATCH: GuideRef = at("highlights", "batch");
+    pub const HIGHLIGHTS_RESULTS: GuideRef = at("highlights", "results");
     pub const BRIEF_ANGLE: GuideRef = at("brief", "angle");
     pub const BRIEF_CLAIMS: GuideRef = at("brief", "claims");
     pub const BRIEF_WORDS: GuideRef = at("brief", "words");
@@ -401,7 +403,9 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 218] = [
+    pub const ALL: [GuideRef; 220] = [
+        HIGHLIGHTS_BATCH,
+        HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
         HIGHLIGHTS_FILE,
         HIGHLIGHTS_RANGE,

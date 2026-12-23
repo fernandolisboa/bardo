@@ -22,8 +22,8 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    Accent, Alternative, ApiKey, AppCredentials, AudienceSegment, BankCode, BankKey, Budget,
-    CaptionHighlight, CarriedSheet, ChannelDraft, ChatPlacement, Claim, ClaimId, ClaimKind,
+    Accent, Alternative, ApiKey, AppCredentials, AudienceSegment, BankCode, BankKey, BatchOptions,
+    Budget, CaptionHighlight, CarriedSheet, ChannelDraft, ChatPlacement, Claim, ClaimId, ClaimKind,
     ClaimRecord, ClaimSource, ClaimState, ClipFit, ClipModelRef, ConnectedIdentity,
     ConnectionStatus, DecisionEngineId, Density, GuideRendererId, InterfaceSize, Meter,
     MetricsSyncOnStart, Money, MotionDefault, Network, NetworkAccount, NetworkAccountDraft,
@@ -379,8 +379,18 @@ impl Drop for AppEntry {
     }
 }
 
+#[derive(Serialize, Deserialize)]
+struct HighlightSetEntry {
+    name: String,
+    options: serde_json::Value,
+}
+
 #[derive(Serialize, Deserialize, Default)]
 struct PreferencesEntry {
+    /// The options for highlights saved under a name (#711): each name with
+    /// them as they are stored.
+    #[serde(default)]
+    highlight_sets: Vec<HighlightSetEntry>,
     #[serde(default)]
     language: Option<String>,
     #[serde(default)]
@@ -990,6 +1000,10 @@ struct ChannelEntry {
     /// channel without a default: the channel here keeps what it has.
     #[serde(default)]
     default_style: Option<StyleEntry>,
+    /// The options its last highlights were made with (#711), as they are
+    /// stored.
+    #[serde(default)]
+    highlight_options: Option<serde_json::Value>,
 }
 
 /// A channel's default style: the style's name and the codes of the
@@ -1494,6 +1508,17 @@ impl Bardo {
                 start_screen: Some(profile.start_screen.code().to_owned()),
                 metrics_sync: Some(profile.metrics_sync.code().to_owned()),
                 cut_suggestion_floor: Some(profile.cut_suggestion_floor.value()),
+                highlight_sets: self
+                    .option_sets()
+                    .unwrap_or_default()
+                    .iter()
+                    .filter_map(|set| {
+                        Some(HighlightSetEntry {
+                            name: set.name.clone(),
+                            options: serde_json::from_str(&set.batch.to_json()).ok()?,
+                        })
+                    })
+                    .collect(),
                 screen_tours: Some(profile.offer_screen_tours),
                 auto_backup: Some(profile.auto_backup),
                 update_check: Some(profile.update_check),
@@ -1684,6 +1709,12 @@ impl Bardo {
                 propose_composed: Some(details.propose_composed()),
                 accounts,
                 default_style: self.default_style_entry(channel.id),
+                highlight_options: self
+                    .highlight_makings
+                    .last_options(self.profile.id, Some(channel.id))
+                    .ok()
+                    .flatten()
+                    .and_then(|batch| serde_json::from_str(&batch.to_json()).ok()),
             });
         }
         contents
@@ -2143,6 +2174,15 @@ impl Bardo {
             self.set_cut_suggestion_floor(Score::new(floor))
                 .map_err(failed)?;
         }
+        // One of the same name takes the file's options.
+        for set in &entry.highlight_sets {
+            let batch = BatchOptions::from_json(&set.options.to_string());
+            match self.save_option_set(&set.name, &batch) {
+                // A name this copy does not take leaves the rest to come.
+                Ok(_) | Err(crate::HighlightError::OptionsName) => {}
+                Err(_) => return Err(Text::SettingsFileItemFailed),
+            }
+        }
         if let Some(on) = entry.screen_tours {
             self.set_offer_screen_tours(on).map_err(failed)?;
         }
@@ -2583,6 +2623,12 @@ impl Bardo {
         .map_err(|_| failed)?;
         if let Some(style) = &entry.default_style {
             self.bring_default_style(&channel, style);
+        }
+        if let Some(options) = &entry.highlight_options {
+            let batch = BatchOptions::from_json(&options.to_string());
+            self.highlight_makings
+                .save_last_options(self.profile.id, Some(channel.id), &batch)
+                .map_err(|_| failed)?;
         }
         let mut sign_ins_failed = Vec::new();
         for network in entry.networks() {
@@ -3437,6 +3483,61 @@ pub(crate) mod tests {
                 style: here.id,
                 switches: StyleSwitches::of(&[StyleSection::Music]),
             })
+        );
+    }
+
+    #[test]
+    fn the_options_for_highlights_travel_the_channels_last_and_the_named_ones() {
+        use bardo_domain::{HighlightFrame, MakingGoal};
+        let dir = tempfile::tempdir().unwrap();
+        let source = Harness::new();
+        let app = source.start();
+        let channel = app
+            .create_channel(ChannelDraft {
+                name: "Canal".into(),
+                ..ChannelDraft::default()
+            })
+            .unwrap();
+        let mut last = BatchOptions {
+            goal: MakingGoal::Edit,
+            ..BatchOptions::default()
+        };
+        last.options.frame = HighlightFrame::Blur;
+        app.highlight_makings
+            .save_last_options(app.profile.id, Some(channel.id), &last)
+            .unwrap();
+        let named = BatchOptions {
+            goal: MakingGoal::Render,
+            ..BatchOptions::default()
+        };
+        app.save_option_set("Interviews", &named).unwrap();
+        // A name that cannot be one here leaves the others to come.
+        app.highlight_makings
+            .save_option_set(app.profile.id, " ", &named)
+            .unwrap();
+        let path = export(&app, &ticked(&app.settings_to_export()), dir.path());
+
+        let target = Harness::new();
+        let mut other = target.start();
+        other
+            .save_option_set("interviews", &BatchOptions::default())
+            .unwrap();
+        other
+            .save_option_set("Mine", &BatchOptions::default())
+            .unwrap();
+        let file = open(&other, &path);
+        let all = ticked(&other.settings_to_import(&file));
+        other.import_settings(&file, &all);
+        let sets = other.option_sets().unwrap();
+        assert_eq!(sets.len(), 2, "one of the same name is replaced");
+        assert!(sets.iter().any(|set| set.batch == named));
+        let arrived = other.all_channels().unwrap().remove(0);
+        assert_eq!(
+            other
+                .highlight_makings
+                .last_options(other.profile.id, Some(arrived.id))
+                .unwrap(),
+            Some(last)
         );
     }
 

@@ -116,6 +116,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   show its whole picture over a blur of itself, instead of bars. For
   videos made before this, press Look for who speaks in the Highlight
   stage.
+- **Make every highlight you kept, at once** (#711): Make N highlights…
+  asks once how far to go (ready to edit, rendered, or rendered with posts
+  written), the shape, the frame, the credit and the captions, and shows
+  what all of them cost and how much disk they take. Each then goes on by
+  itself: one that cannot says why and leaves the others alone, and closing
+  Bardo in the middle loses nothing and pays for nothing twice. The videos
+  stand side by side on the source, to play one after the other, marked To
+  watch until you have. Nothing is uploaded. Bardo remembers each channel's
+  options, and you can save others under a name; the settings file takes
+  both.
 
 ### Scenes
 

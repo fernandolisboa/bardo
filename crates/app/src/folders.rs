@@ -532,6 +532,13 @@ impl FolderWatch {
         self.read().waiting.holds(job)
     }
 
+    /// Whether every job of the video would wait: its folder cannot be
+    /// reached, or it or its project is archived.
+    pub(crate) fn holds_video(&self, video: VideoProjectId) -> bool {
+        let state = self.read();
+        state.waiting.videos.contains(&video) || state.archived.videos.contains(&video)
+    }
+
     /// Whether `job` waits because its project or video is archived.
     pub(crate) fn waits_archived(&self, job: &Job) -> bool {
         waits_while_archived(job.kind()) && self.read().archived.holds(job)
@@ -820,6 +827,11 @@ impl FolderNamer {
 }
 
 impl Bardo {
+    /// The bytes free on the drive that holds `folder`, when it can be told.
+    pub(crate) fn free_space(&self, folder: &Path) -> Option<u64> {
+        self.folder_book.disk.free_space(folder)
+    }
+
     /// Where new projects' folders go.
     pub fn base_folder(&self) -> BaseFolder {
         let book = &self.folder_book;
@@ -1390,6 +1402,10 @@ mod tests {
 
         fn exists(&self, path: &Path) -> bool {
             self.inner.exists(path)
+        }
+
+        fn free_space(&self, path: &Path) -> Option<u64> {
+            self.inner.free_space(path)
         }
 
         fn size(&self, path: &Path) -> std::io::Result<u64> {

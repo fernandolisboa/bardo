@@ -1201,6 +1201,18 @@ impl ControlPlayer {
         start: Duration,
     ) -> ControlPlayer {
         let files = (path.clone(), path);
+        Self::waiting_with_sound(media, audio, files, duration, size, start)
+    }
+
+    /// The same for a picture whose sound is a file of its own.
+    pub(crate) fn waiting_with_sound(
+        media: Arc<dyn MediaEngine>,
+        audio: Arc<dyn AudioOutput>,
+        files: (PathBuf, PathBuf),
+        duration: Duration,
+        size: (u32, u32),
+        start: Duration,
+    ) -> ControlPlayer {
         ControlPlayer {
             position: start,
             start,

@@ -11,6 +11,7 @@ mod appearance;
 mod appearance_choices;
 mod appearance_panel;
 mod backup;
+mod batches;
 mod brand;
 mod channels;
 mod command_palette;

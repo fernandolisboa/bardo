@@ -17,6 +17,7 @@ O primeiro cartão traz o vídeo de origem, o trecho dele que este vídeo é e o
 
 - **Parar** interrompe o corte. **Cortar de novo** continua de onde estava: o que já foi ouvido para as legendas fica guardado e não é pago outra vez.
 - Quando o arquivo do vídeo de origem não está mais onde estava, o cartão avisa. Encontre o arquivo no vídeo de origem com **Localizar…** e clique em **Cortar de novo**.
+- Um vídeo [criado junto com outros](highlights.md#batch) que não pôde continuar diz por quê aqui, e **Tentar de novo** segue de onde ele parou.
 - **Abrir o vídeo de origem** volta para ele em Cortes.
 
 Depois de cortado, o vídeo não precisa do vídeo de origem nem do arquivo dele. Remova o vídeo de origem, mude o arquivo de lugar ou apague: o vídeo continua funcionando.

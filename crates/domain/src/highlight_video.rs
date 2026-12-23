@@ -10,8 +10,8 @@
 use std::sync::Arc;
 
 use crate::{
-    CreditField, HighlightId, ProfileId, RepositoryError, SourceCredit, SourceRange, SourceVideoId,
-    VideoProject, VideoProjectId, VideoSettings,
+    CreditField, HighlightFrame, HighlightId, HighlightMaking, ProfileId, RepositoryError,
+    SourceCredit, SourceRange, SourceVideoId, VideoProject, VideoProjectId, VideoSettings,
 };
 
 /// Whom a highlight's video credits, as text; empty where nothing is said.
@@ -127,6 +127,10 @@ pub struct HighlightVideo {
     /// The credit is the video's own: the source's no longer reaches it.
     pub own_credit: bool,
     pub places: CreditPlaces,
+    /// How its first cut fills a 9:16 frame (#711).
+    pub frame: HighlightFrame,
+    /// Whether its first cut shows captions.
+    pub captions: bool,
 }
 
 /// Persistence port for the videos made from highlights.
@@ -145,12 +149,14 @@ pub trait HighlightVideoRepository: Send + Sync {
 
     /// Creates `project` and what it holds of its highlight, both or
     /// neither. A loose video comes with its settings and the folder its
-    /// own goes in. Refused when the highlight has a video already.
+    /// own goes in, and one of a batch with what the batch remembers of it.
+    /// Refused when the highlight has a video already.
     fn start_highlight_video(
         &self,
         project: &VideoProject,
         loose: Option<(&VideoSettings, &std::path::Path)>,
         video: &HighlightVideo,
+        making: Option<&HighlightMaking>,
     ) -> Result<bool, RepositoryError>;
 
     /// Saves the credit and its places, and nothing else: a source's credit
@@ -178,8 +184,9 @@ impl<T: HighlightVideoRepository + ?Sized> HighlightVideoRepository for Arc<T> {
         project: &VideoProject,
         loose: Option<(&VideoSettings, &std::path::Path)>,
         video: &HighlightVideo,
+        making: Option<&HighlightMaking>,
     ) -> Result<bool, RepositoryError> {
-        (**self).start_highlight_video(project, loose, video)
+        (**self).start_highlight_video(project, loose, video, making)
     }
 
     fn save_highlight_credit(&self, video: &HighlightVideo) -> Result<(), RepositoryError> {

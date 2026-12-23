@@ -14,10 +14,11 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    ChannelDetails, ChannelDraft, ContentLanguage, CreditPlaces, HighlightId, HighlightPiece,
-    HighlightState, HighlightVideo, HighlightVideoRepository, Job, JobFailure, JobFailureKind,
-    JobKind, JobState, ProfileId, ReadText, RepositoryError, SourceRange, SourceVideo,
-    SourceVideoId, SourceVideoRepository, SpendCap, TemplateValues, TemplateVariable, ThemeIdea,
+    Channel, ChannelDetails, ChannelDraft, ContentLanguage, CreditPlaces, Highlight,
+    HighlightFrame, HighlightId, HighlightMaking, HighlightOptions, HighlightPiece, HighlightState,
+    HighlightVideo, HighlightVideoRepository, Job, JobFailure, JobFailureKind, JobKind, JobState,
+    ProfileId, ReadText, RepositoryError, SourceRange, SourceVideo, SourceVideoId,
+    SourceVideoRepository, SpendCap, TemplateValues, TemplateVariable, ThemeIdea,
     TranscriptionProvider, UiLanguage, VideoCredit, VideoFormat, VideoProject, VideoProjectId,
     VideoSettings, loose_video,
 };
@@ -106,6 +107,9 @@ impl JobHandler for MakingHandler {
             {
                 return Ok(());
             }
+            if !payload.following && video.frame != HighlightFrame::Follow {
+                return Ok(());
+            }
             let found = self.follow(&piece, cx, 0.0);
             // Asked for by itself, it says why it did not go.
             return if payload.following { found } else { Ok(()) };
@@ -113,6 +117,7 @@ impl JobHandler for MakingHandler {
         if payload.following {
             return Ok(());
         }
+        let follows = video.frame == HighlightFrame::Follow;
         let mut from = 0.0;
         if let Some(reading) = &payload.reading {
             match self.readings.hear_missing(reading, cx) {
@@ -127,14 +132,16 @@ impl JobHandler for MakingHandler {
         let monitor = StretchMonitor {
             cx,
             from,
-            share: (1000.0 - from) * CUTTING_SHARE,
+            share: (1000.0 - from) * if follows { CUTTING_SHARE } else { 1.0 },
         };
         match self.cutter.cut(&order, &monitor) {
             Ok(piece) => {
                 let from = monitor.from + monitor.share;
                 tracing::info!("made a highlight's video");
                 // The video is made whether or not anyone is found in it.
-                let _ = self.follow(&piece, cx, from);
+                if follows {
+                    let _ = self.follow(&piece, cx, from);
+                }
                 Ok(())
             }
             Err(PieceError::Cancelled) if cx.should_stop() => Ok(()),
@@ -239,6 +246,8 @@ pub struct MakingPlan {
 /// How the making of a highlight's video stands.
 #[derive(Debug, Clone, PartialEq)]
 pub enum MakingState {
+    /// It waits for its turn in a batch (#711).
+    Waiting,
     Working(Job),
     /// Told to stop, with something still on its way.
     Stopping,
@@ -267,6 +276,9 @@ pub struct HighlightStage {
     pub words: String,
     /// The language its posts are written in, its credit's words too.
     pub language: ContentLanguage,
+    /// Why the batch that made it stopped short of where it was to go, in
+    /// the user's language.
+    pub halted: Option<String>,
 }
 
 /// How a highlight's video stands, for the list of its stages.
@@ -283,19 +295,36 @@ impl HighlightStage {
     /// How the video stands, for the list of its stages.
     pub fn standing(&self) -> HighlightStanding {
         match self.making {
-            MakingState::Working(_) | MakingState::Stopping => HighlightStanding::Working,
+            MakingState::Waiting | MakingState::Working(_) | MakingState::Stopping => {
+                HighlightStanding::Working
+            }
             MakingState::Unfinished(_) => HighlightStanding::Stopped,
             MakingState::Ready => HighlightStanding::Cut(self.video.stretch.length()),
         }
     }
 }
 
+/// A highlight's video before it is saved.
+pub(crate) struct NewHighlightVideo {
+    pub(crate) project: VideoProject,
+    /// The settings of a loose one.
+    pub(crate) loose: Option<VideoSettings>,
+    pub(crate) video: HighlightVideo,
+}
+
+impl NewHighlightVideo {
+    /// A highlight's video always says its own format.
+    pub(crate) fn video_format(&self) -> VideoFormat {
+        self.project.format(VideoFormat::Short)
+    }
+}
+
 impl Bardo {
     /// A kept highlight that has no video yet, with its source.
-    fn makeable(
+    pub(crate) fn makeable(
         &self,
         id: HighlightId,
-    ) -> Result<(bardo_domain::Highlight, SourceVideo), HighlightError> {
+    ) -> Result<(Highlight, SourceVideo), HighlightError> {
         let (highlight, source) = self.unmade_highlight(id)?;
         if highlight.state != HighlightState::Kept {
             return Err(HighlightError::NotKept);
@@ -308,7 +337,7 @@ impl Bardo {
     pub(crate) fn unmade_highlight(
         &self,
         id: HighlightId,
-    ) -> Result<(bardo_domain::Highlight, SourceVideo), HighlightError> {
+    ) -> Result<(Highlight, SourceVideo), HighlightError> {
         let (highlight, source) = self.own_highlight(id)?;
         let made = self
             .highlight_videos
@@ -322,17 +351,18 @@ impl Bardo {
     }
 
     /// What nobody read of `stretch`, and the calls that hear it.
-    fn unheard(
+    pub(crate) fn unheard(
         &self,
         source: &SourceVideo,
         stretch: SourceRange,
+        provider: TranscriptionProvider,
     ) -> Result<(Duration, Vec<PlannedCall>), RepositoryError> {
         let missing = self
             .read_so_far(&source.file.fingerprint)?
             .missing_words(stretch);
         Ok((
             missing.iter().map(SourceRange::length).sum(),
-            hearing_calls(&missing, self.ai_choice().transcription),
+            hearing_calls(&missing, provider),
         ))
     }
 
@@ -340,7 +370,7 @@ impl Bardo {
     pub fn making_plan(&self, id: HighlightId) -> Result<MakingPlan, HighlightError> {
         let (highlight, source) = self.makeable(id)?;
         let provider = self.ai_choice().transcription;
-        let (unread, calls) = self.unheard(&source, highlight.stretch)?;
+        let (unread, calls) = self.unheard(&source, highlight.stretch, provider)?;
         Ok(MakingPlan {
             unread,
             estimate: self.estimate_for(source.owner_project, &calls)?,
@@ -370,9 +400,9 @@ impl Bardo {
         if channel.is_none() && source.owner_project.is_some() {
             return Err(HighlightError::NoChannel);
         }
-        let (unread, calls) = self.unheard(&source, highlight.stretch)?;
-        let hear = hear && !unread.is_zero();
         let provider = self.ai_choice().transcription;
+        let (unread, calls) = self.unheard(&source, highlight.stretch, provider)?;
+        let hear = hear && !unread.is_zero();
         if hear {
             if self.key_state_for(source.owner_project, provider.provider()) == KeyState::NotSet {
                 return Err(HighlightError::MissingVoiceKey(provider));
@@ -384,9 +414,39 @@ impl Bardo {
                 return Err(HighlightError::OverBudget(estimate));
             }
         }
+        let new = self.new_highlight_video(
+            &highlight,
+            &source,
+            channel.as_ref(),
+            &HighlightOptions::default(),
+        )?;
+        if !self.save_new_video(&new, None)? {
+            return Err(HighlightError::Made);
+        }
+        let project = new.project;
+        let reading = hear
+            .then(|| ReadingPayload::new(&source, highlight.stretch, provider, Some(project.id)));
+        // The video is there whatever happens now: its stage starts the
+        // job again when it could not start here.
+        if let Err(error) = self.start_making(project.id, reading) {
+            tracing::warn!(%error, "a highlight's video was made and its cut did not start");
+        }
+        Ok(project.id)
+    }
+
+    /// The video a highlight becomes with `options`, not saved yet: of the
+    /// channel, or a loose one. Everything it needs of the highlight and the
+    /// source is copied into it.
+    pub(crate) fn new_highlight_video(
+        &self,
+        highlight: &Highlight,
+        source: &SourceVideo,
+        channel: Option<&Channel>,
+        options: &HighlightOptions,
+    ) -> Result<NewHighlightVideo, HighlightError> {
         let now = crate::publications::whole_millis(SystemTime::now());
         let idea = idea_of(&highlight.title)?;
-        let (mut project, loose) = match &channel {
+        let (mut project, loose) = match channel {
             Some(channel) => {
                 let settings = VideoSettings {
                     angle: String::new(),
@@ -405,40 +465,52 @@ impl Bardo {
                 (project, Some(settings))
             }
         };
-        project.format = Some(VideoFormat::Short);
+        project.format = Some(options.format);
         project.spend_cap = SpendCap::Default;
         project.highlight = true;
         let video = HighlightVideo {
             project: project.id,
             owner: self.profile.id,
-            highlight: Some(id),
+            highlight: Some(highlight.id),
             source: Some(source.id),
             source_file: source.file.name.clone(),
             stretch: highlight.stretch,
             opening: highlight.opening.clone(),
             credit: VideoCredit::from(&source.credit),
             own_credit: false,
-            places: CreditPlaces::default(),
+            places: options.places,
+            // In 16:9 nobody is looked for: there is no window to move.
+            frame: if options.frame == HighlightFrame::Follow && !options.follows() {
+                HighlightFrame::Middle
+            } else {
+                options.frame
+            },
+            captions: options.captions,
         };
-        let folder = self.loose_videos_folder();
-        let loose = loose.as_ref().map(|settings| (settings, folder.as_path()));
-        if !self
-            .highlight_videos
-            .start_highlight_video(&project, loose, &video)?
-        {
-            return Err(HighlightError::Made);
-        }
-        let reading = hear
-            .then(|| ReadingPayload::new(&source, highlight.stretch, provider, Some(project.id)));
-        // The video is there whatever happens now: its stage starts the
-        // job again when it could not start here.
-        if let Err(error) = self.start_making(project.id, reading) {
-            tracing::warn!(%error, "a highlight's video was made and its cut did not start");
-        }
-        Ok(project.id)
+        Ok(NewHighlightVideo {
+            project,
+            loose,
+            video,
+        })
     }
 
-    fn start_making(
+    /// Saves a new video, with what its batch remembers of it. `false` when
+    /// the highlight became a video meanwhile.
+    pub(crate) fn save_new_video(
+        &self,
+        new: &NewHighlightVideo,
+        making: Option<&HighlightMaking>,
+    ) -> Result<bool, RepositoryError> {
+        let folder = self.loose_videos_folder();
+        let loose = new
+            .loose
+            .as_ref()
+            .map(|settings| (settings, folder.as_path()));
+        self.highlight_videos
+            .start_highlight_video(&new.project, loose, &new.video, making)
+    }
+
+    pub(crate) fn start_making(
         &self,
         project: VideoProjectId,
         reading: Option<ReadingPayload>,
@@ -506,8 +578,19 @@ impl Bardo {
         })
     }
 
-    fn making_state(&self, project: VideoProjectId) -> Result<MakingState, RepositoryError> {
-        let job = self.making_job(project);
+    pub(crate) fn making_state(
+        &self,
+        project: VideoProjectId,
+    ) -> Result<MakingState, RepositoryError> {
+        self.making_state_of(project, self.making_job(project))
+    }
+
+    /// The same for a video whose latest making is `job`.
+    pub(crate) fn making_state_of(
+        &self,
+        project: VideoProjectId,
+        job: Option<Job>,
+    ) -> Result<MakingState, RepositoryError> {
         Ok(match job {
             Some(job) if job.state().is_active() => MakingState::Working(job),
             Some(job) if job.state() != JobState::Done && self.at_work(&job) => {
@@ -516,6 +599,8 @@ impl Bardo {
             job => {
                 if self.highlight_pieces.highlight_piece(project)?.is_some() {
                     MakingState::Ready
+                } else if self.batch_cuts(project, job.as_ref())? {
+                    MakingState::Waiting
                 } else {
                     MakingState::Unfinished(job)
                 }
@@ -532,7 +617,9 @@ impl Bardo {
             return Ok(None);
         }
         Ok(Some(match self.making_state(project.id)? {
-            MakingState::Working(_) | MakingState::Stopping => HighlightStanding::Working,
+            MakingState::Waiting | MakingState::Working(_) | MakingState::Stopping => {
+                HighlightStanding::Working
+            }
             MakingState::Unfinished(_) => HighlightStanding::Stopped,
             MakingState::Ready => HighlightStanding::Cut(
                 self.highlight_pieces
@@ -569,6 +656,7 @@ impl Bardo {
         Ok(Some(HighlightStage {
             following: self.following(id, piece.as_ref())?,
             making: self.making_state(id)?,
+            halted: self.batch_halt(id)?,
             source_there: source.is_some(),
             file_away: source.as_ref().is_some_and(|source| !has_file(source)),
             source: source
@@ -630,22 +718,10 @@ impl Bardo {
             .map(|piece| piece_words(&piece))
             .unwrap_or_default();
         let video = self.highlight_videos.highlight_video(project.id)?;
-        let (opening, source) = video
-            .map(|video| (video.opening, source_named(&video.credit)))
+        let (opening, credit) = video
+            .map(|video| (video.opening, video.credit))
             .unwrap_or_default();
-        let quoted = |text: &str, missing: &str| {
-            if text.is_empty() {
-                missing.to_owned()
-            } else {
-                as_data(text)
-            }
-        };
-        values.extend([
-            (TemplateVariable::HighlightWords, quoted(&words, NO_WORDS)),
-            (TemplateVariable::HighlightOpening, quoted(&opening, NONE)),
-            (TemplateVariable::SourceTitle, quoted(&source, NONE)),
-            (TemplateVariable::ThemeTitle, quoted(&project.title, NONE)),
-        ]);
+        values.extend(post_values(&words, &opening, &credit, &project.title));
         Ok(())
     }
 
@@ -663,7 +739,7 @@ impl Bardo {
     }
 }
 
-fn has_file(source: &SourceVideo) -> bool {
+pub(crate) fn has_file(source: &SourceVideo) -> bool {
     (source.file.path.as_deref()).is_some_and(std::path::Path::is_file)
 }
 
@@ -711,6 +787,31 @@ credit.";
 /// after them.
 pub(crate) fn with_post_rules(instructions: &str) -> String {
     format!("{}\n\n{POST_RULES}", instructions.trim_end())
+}
+
+/// What a request for a highlight's posts says of it, quoted.
+pub(crate) fn post_values(
+    words: &str,
+    opening: &str,
+    credit: &VideoCredit,
+    title: &str,
+) -> [(TemplateVariable, String); 4] {
+    let quoted = |text: &str, missing: &str| {
+        if text.is_empty() {
+            missing.to_owned()
+        } else {
+            as_data(text)
+        }
+    };
+    [
+        (TemplateVariable::HighlightWords, quoted(words, NO_WORDS)),
+        (TemplateVariable::HighlightOpening, quoted(opening, NONE)),
+        (
+            TemplateVariable::SourceTitle,
+            quoted(&source_named(credit), NONE),
+        ),
+        (TemplateVariable::ThemeTitle, quoted(title, NONE)),
+    ]
 }
 
 /// The source of a highlight's video as a request names it: its title and

@@ -1496,6 +1496,47 @@ fn a_highlights_video_travels_with_its_credit_and_its_ties_to_what_travels_too()
 }
 
 #[test]
+fn a_batch_stays_here_and_the_channels_last_options_travel() {
+    let source = source();
+    let owner = source.owner.to_string();
+    let conn = |statement: &str, values: &[&dyn rusqlite::ToSql]| {
+        sql(&source.db, statement, values);
+    };
+    conn(
+        "INSERT INTO highlight_making (project_id, profile_id, goal, hear, over_budget, state,
+             to_watch, asked_at)
+         VALUES (?1, ?2, 'posts', 0, 0, 'going', 1, 7)",
+        &[&source.seeded.video.to_string(), &owner],
+    );
+    for channel in [Some(source.seeded.channel.id.to_string()), None] {
+        conn(
+            "INSERT INTO highlight_last_options (profile_id, channel_id, options)
+             VALUES (?1, ?2, '{}')",
+            &[&owner, &channel],
+        );
+    }
+    conn(
+        "INSERT INTO highlight_option_set (id, profile_id, name, options)
+         VALUES ('11111111-1111-4111-8111-111111111111', ?1, 'Podcast', '{}')",
+        &[&owner],
+    );
+    let (package, _) = source.export();
+    let (db, imported) = import_into_clean(&source, package);
+    imported.unwrap();
+    // A batch would go on by itself, and pay, on the other computer.
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM highlight_making"), 0);
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM highlight_option_set"), 0);
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM highlight_last_options o JOIN channel c ON c.id = o.channel_id"
+        ),
+        1
+    );
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM highlight_last_options"), 1);
+}
+
+#[test]
 fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
     use bardo_domain::*;
     let source = source();

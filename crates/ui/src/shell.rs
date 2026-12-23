@@ -25,6 +25,7 @@ use crate::ad_angles::{OpenProject, Opens};
 use crate::appearance::look;
 use crate::appearance_choices;
 use crate::appearance_panel::{AppearanceButton, OpenAppearanceSettings};
+use crate::batches::{Batches, BatchesMoved};
 use crate::channels::ChannelsScreen;
 use crate::command_palette::{CommandPalette, OpenPalette, PaletteEvent, Where};
 use crate::costs::CostsScreen;
@@ -112,6 +113,8 @@ pub struct Shell {
     /// Scheduled posts that missed their time, over the window until the
     /// user decides on each or puts them off.
     missed: Entity<MissedPosts>,
+    /// Takes the highlights made in a batch on.
+    batches: Entity<Batches>,
     /// The newer release's notes, over the screens when the banner's "See
     /// what's new" opens them (#359).
     update_notes: Entity<crate::updates::UpdateNotes>,
@@ -183,6 +186,7 @@ impl Shell {
         let palette = cx.new(|cx| CommandPalette::new(bardo.clone(), window, cx));
         let jobs = cx.new(|cx| JobsPanel::new(bardo.clone(), window, cx));
         let missed = cx.new(|cx| MissedPosts::new(bardo.clone(), window, cx));
+        let batches = cx.new(|cx| Batches::new(bardo.clone(), cx));
         let update_notes = cx.new(|cx| crate::updates::UpdateNotes::new(bardo.clone(), cx));
         let guide = cx.new(|cx| Guide::new(bardo.clone(), missed.clone(), cx));
         let guide_screen = cx.new(|cx| GuideScreen::new(bardo.clone(), window, cx));
@@ -245,7 +249,23 @@ impl Shell {
                 }
                 // A job that moved may have missed its post's time.
                 this.missed.update(cx, |missed, cx| missed.jobs_moved(cx));
+                // And one that ended may have a batch's next step due.
+                this.batches
+                    .update(cx, |batches, cx| batches.jobs_moved(cx));
                 cx.notify();
+            }),
+            cx.subscribe_in(&batches, window, |this, _, _: &BatchesMoved, window, cx| {
+                this.highlights
+                    .update(cx, |highlights, cx| highlights.batches_moved(cx));
+                this.projects
+                    .update(cx, |projects, cx| projects.batches_moved(window, cx));
+                cx.notify();
+            }),
+            cx.subscribe(&highlights, |this, _, _: &BatchesMoved, cx| {
+                this.batches.update(cx, |batches, cx| batches.go_on(cx));
+            }),
+            cx.subscribe(&projects, |this, _, _: &BatchesMoved, cx| {
+                this.batches.update(cx, |batches, cx| batches.go_on(cx));
             }),
             // The Publish stage shows what the list decided.
             cx.subscribe_in(&missed, window, |this, _, _: &MissedChanged, window, cx| {
@@ -497,6 +517,7 @@ impl Shell {
             jobs,
             jobs_open: false,
             missed,
+            batches,
             update_notes,
             guide,
             guide_screen,
