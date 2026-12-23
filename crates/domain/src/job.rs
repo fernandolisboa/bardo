@@ -175,6 +175,9 @@ pub enum JobKind {
     /// *idea* and the image provider draw it (#280); it waits for the
     /// user's review.
     ProductConcept,
+    /// Cuts a product out of its photo with a local model (#300),
+    /// downloading the model first when it is not there.
+    ProductCutout,
     /// Has Claude answer the user's request about a scene's image with a
     /// question or a proposal (#368, ADR-0049); nothing else is paid until
     /// the user applies an option.
@@ -298,7 +301,7 @@ pub enum JobKind {
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 61] = [
+    pub const ALL: [JobKind; 62] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -340,6 +343,7 @@ impl JobKind {
         JobKind::ClaimsCheck,
         JobKind::ShotBackdrop,
         JobKind::ProductConcept,
+        JobKind::ProductCutout,
         JobKind::PlacementExport,
         JobKind::MoveMedia,
         JobKind::PackMedia,
@@ -406,6 +410,7 @@ impl JobKind {
             JobKind::ClaimsCheck => "claims_check",
             JobKind::ShotBackdrop => "shot_backdrop",
             JobKind::ProductConcept => "product_concept",
+            JobKind::ProductCutout => "product_cutout",
             JobKind::PlacementExport => "placement_export",
             JobKind::MoveMedia => "move_media",
             JobKind::PackMedia => "pack_media",
@@ -669,10 +674,19 @@ pub enum JobFailureKind {
     /// written. The user adds credit, or runs the job on the Google AI
     /// plan.
     GeminiCreditsUsedUp,
+    /// Too little memory is free for a local model (#300): nothing ran.
+    /// The user closes something and tries again.
+    LowMemory,
+    /// A local model could not be downloaded from Bardo's own releases
+    /// (#300). The user, who is watching, starts it again.
+    ModelDownload,
+    /// The cutout model found no product in the photo (#300): the photo
+    /// stays a card, and another run would find the same.
+    NothingToCut,
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 34] = [
+    pub const ALL: [JobFailureKind; 37] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -707,6 +721,9 @@ impl JobFailureKind {
         JobFailureKind::GooglePlanCannotTake,
         JobFailureKind::GeminiCreditsUsedUp,
         JobFailureKind::FolderAway,
+        JobFailureKind::LowMemory,
+        JobFailureKind::ModelDownload,
+        JobFailureKind::NothingToCut,
     ];
 
     /// Stable name stored in the database.
@@ -732,6 +749,9 @@ impl JobFailureKind {
             JobFailureKind::Checksum => "checksum",
             JobFailureKind::OffScript => "off_script",
             JobFailureKind::VisionModels => "vision_models",
+            JobFailureKind::LowMemory => "low_memory",
+            JobFailureKind::ModelDownload => "model_download",
+            JobFailureKind::NothingToCut => "nothing_to_cut",
             JobFailureKind::OutOfDate => "out_of_date",
             JobFailureKind::PortraitMissing => "portrait_missing",
             JobFailureKind::RealPerson => "real_person",
@@ -774,6 +794,9 @@ impl JobFailureKind {
             | JobFailureKind::Checksum
             | JobFailureKind::OffScript
             | JobFailureKind::VisionModels
+            | JobFailureKind::LowMemory
+            | JobFailureKind::ModelDownload
+            | JobFailureKind::NothingToCut
             | JobFailureKind::OutOfDate => false,
             JobFailureKind::PortraitMissing
             | JobFailureKind::RealPerson

@@ -159,6 +159,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   letra vistos no texto na tela dos vídeos de referência entram nos
   ajustes sugeridos, para um canal ou um vídeo avulso.
 
+### Anúncios
+
+- **Recorte um produto da foto** (#300): **Recortar**, embaixo de uma foto
+  nas imagens do produto e no inspetor de uma foto do produto, tira o
+  fundo da foto, e o produto fica em pé sobre o fundo do anúncio. Roda no
+  seu computador, de graça e sem chave. Você vê o recorte ao lado do
+  cartão e escolhe; o Bardo sugere o cartão quando algo no recorte parece
+  errado. Toda cor é da própria foto, e seu arquivo nunca é alterado. O
+  primeiro recorte baixa o modelo, de uns 90 MB, uma única vez. Funciona
+  para um produto sozinho e inteiro na foto, numa superfície lisa ou
+  contra uma parede.
+
 ### Backup
 
 - **A restauração não espera mais por uma tarefa parada** (#294): depois

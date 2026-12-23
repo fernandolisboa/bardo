@@ -1,0 +1,80 @@
+# A product cut out of its photo on the computer (ADR-0070): the checks of
+# #300. Guarded by `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q300"
+title = "A product cut out of its photo"
+issues = [300]
+built = true
+
+[[check]]
+id = "Q300.01"
+text = "With no model on the computer, **Cut out** under a photo of a product alone on a plain ground downloads it (about 90 MB, with progress in the panel and in Jobs) and then cuts. The cutout and the card show side by side, each over a backdrop, neither marked **Suggested**, and the window answers clicks all the while."
+place = "Products"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state", "file"]
+
+[[check]]
+id = "Q300.02"
+text = "**Use the cutout** keeps it: the ad's product shots and its end card read **To compose**, and composed again, for free, they show the product standing on the backdrop with no line of the old background. The photo's file has the same SHA-256 as before."
+place = "Products, Scenes, Costs"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state", "file"]
+
+[[check]]
+id = "Q300.03"
+text = "With the network off, a second photo is cut with the model already on the computer. Bardo's memory goes back to about what it was before the cut."
+place = "Products"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q300.04"
+text = "With no model on the computer and the network off, **Cut out** fails with a reason and offers **Cut out again**; cancelling the download half way stops it. Either way the photo stays a card and no file, whole or partial, is left in `%LOCALAPPDATA%\\Bardo\\models`."
+place = "Products, Jobs"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state", "file"]
+
+[[check]]
+id = "Q300.05"
+text = "Bardo is closed while a photo is being cut and opened again: the cut goes on by itself or offers **Cut out again**, and nothing in the ad has changed."
+place = "Products, Jobs"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q300.06"
+text = "With under 1.3 GB of memory free, **Cut out** does not start and says how much is free and how much it needs. While a performance's takes are analyzed, a cut waits and says so, and starts when they are done."
+place = "Products, Performance"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q300.07"
+text = "A photo whose product runs off its edge comes back with the card suggested and the reason in words. **Use the cutout** still keeps it, and **Go back to the card** takes it away again."
+place = "Products"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q300.08"
+text = "In the inspector of a product shot that shows a photo, **Cut out** works as in the product's images, and keeping the cutout composes the scenes that show it at once. A screen offers no **Cut out** anywhere."
+place = "Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q300.09"
+text = "The choice between the cutout and the card, in the product's images and in a scene's inspector, in the three interface styles, in a light and a dark theme, in both languages and at 640 × 600: nothing is cut off, both pictures show whole with smooth edges, and a suggested card is told apart without color alone. **Enlarge the cutout** shows the cutout on a dark and on a light backdrop, and **Esc** closes it."
+place = "Products, Scenes"
+route = "capture"
+ticket = 540
+evidence = ["screen"]

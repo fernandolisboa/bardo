@@ -1,0 +1,39 @@
+# The model that cuts a product out of its photo (ADR-0070, issue #300).
+# It is not among the models the installer bundles (models.toml): Bardo
+# downloads it on first use, from the mirror below, and keeps it with its
+# own data.
+#
+# The source is what tools/convert_cutout.py downloads, pinned by SHA-256,
+# and the upstream model code by commit. The [[model]] entry is the file
+# that script writes from them. Its hash is the pin: the cutout-models
+# workflow converts on a runner, publishes the file as the release that
+# `mirror` names only when it is this one byte for byte, and leaves a
+# release that exists as it is.
+#
+# Licenses: MIT, for the code and the weights. RMBG (CC BY-NC) must never
+# be added.
+mirror = "https://github.com/fernandolisboa/bardo/releases/download/cutout-models-1"
+
+[sources.birefnet_lite]
+name = "BiRefNet lite (Swin-T), general use"
+version = "aa62cd8"
+url = "https://huggingface.co/ZhengPeng7/BiRefNet_lite/resolve/aa62cd87eafb9cc43056d08ef3615a14628b831d/model.safetensors"
+sha256 = "4417d89795250e698c3cb0ae8df15743810065f646f48a694fdfa7ca052d0815"
+license = "MIT"
+license_url = "https://huggingface.co/ZhengPeng7/BiRefNet_lite"
+
+[sources.birefnet_lite.code]
+repo = "https://github.com/ZhengPeng7/BiRefNet.git"
+commit = "f7079632d681ecf12161fcea8905682934e59e51"
+license = "MIT"
+
+# A photo's bytes over 255, less `mean`, over `std`; height and width in
+# `input`.
+[[model]]
+file = "birefnet_lite_768x768.onnx"
+from = "birefnet_lite"
+input = [768, 768]
+mean = [0.485, 0.456, 0.406]
+std = [0.229, 0.224, 0.225]
+sha256 = "e51aa445c7ae5a1908f49d7ac7f3b1b2cb4313a356ad10d36052e4ea0d0fb667"
+size = 94677711

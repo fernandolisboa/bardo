@@ -65,6 +65,7 @@ pub(crate) struct BuiltInHandlers {
     pub(crate) sheets: crate::product_sheets::ProductSheetHandler,
     pub(crate) learnings: crate::style_learning::StyleLearningHandler,
     pub(crate) concepts: crate::product_concepts::ProductConceptHandler,
+    pub(crate) cutouts: crate::product_cutouts::ProductCutoutHandler,
     pub(crate) scene_chats: crate::scene_chat::SceneChatHandler,
     pub(crate) help: crate::help::HelpQuestionHandler,
     pub(crate) dossier_research: crate::dossier_research::DossierResearchHandler,
@@ -124,6 +125,7 @@ pub(crate) fn built_in_handlers(
         sheets,
         learnings,
         concepts,
+        cutouts,
         scene_chats,
         help,
         dossier_research,
@@ -189,6 +191,7 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::ProductResearch, Arc::new(sheets));
     handlers.insert(JobKind::StyleLearning, Arc::new(learnings));
     handlers.insert(JobKind::ProductConcept, Arc::new(concepts));
+    handlers.insert(JobKind::ProductCutout, Arc::new(cutouts));
     handlers.insert(JobKind::SceneChat, Arc::new(scene_chats));
     handlers.insert(JobKind::HelpQuestion, Arc::new(help));
     handlers.insert(JobKind::DossierResearch, Arc::new(dossier_research));
@@ -3209,6 +3212,7 @@ mod tests {
         let repositories = Repositories {
             backups: Arc::new(bardo_storage::MemoryBackups::default()),
             installers: Arc::new(bardo_storage::MemoryInstallers::default()),
+            models: Arc::new(bardo_storage::MemoryInstallers::default()),
             installer_runner: Arc::new(bardo_storage::MemoryInstallerRunner::default()),
             youtube_data: Arc::new(crate::testing::FakeYouTubeData::default()),
             profiles: Box::new(Arc::clone(db)),

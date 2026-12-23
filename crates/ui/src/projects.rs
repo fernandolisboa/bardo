@@ -19,7 +19,7 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{
     CaptureVoice, Channel, ChannelId, Generation, Job, JobKind, JobState, Narration,
-    NarrationSource, Network, NetworkAccountId, PersonaId, ProductionMode, Provider,
+    NarrationSource, Network, NetworkAccountId, PersonaId, ProductId, ProductionMode, Provider,
     RenderSettingsDraft, SceneFieldError, ScenePlanId, ScriptFieldError, SourceVideoId, SpendCap,
     StyleChoice, TemplateKind, VideoFormat, VideoLength, VideoMetadataDraft, VideoProject,
     VideoProjectId,
@@ -52,6 +52,7 @@ use crate::graphics::{GraphicsForm, VideoGraphicsChanged};
 use crate::icons::Lucide;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::parts::{Action, Fact, Header, More, MoreItem, OnClick, ScreenParts, Stages};
+use crate::product_cutout::CutoutPanel;
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -230,6 +231,9 @@ pub struct ProjectsScreen {
     stage: Stage,
     /// The scene open in the inspector at the Scenes and Clips stages.
     selected_scene: Option<usize>,
+    /// The cutouts of the photos the ad's product shots show (#300), by
+    /// product and photo.
+    cutouts: Vec<(ProductId, Entity<CutoutPanel>, Subscription)>,
     /// Takes ↑/↓ and Enter over the scenes.
     scene_keys: FocusHandle,
     /// Scrolls the scenes when their form (the table) lists them in a scroll
@@ -786,6 +790,7 @@ impl ProjectsScreen {
             project: None,
             stage: Stage::Script,
             selected_scene: None,
+            cutouts: Vec::new(),
             scene_keys: cx.focus_handle(),
             scene_scroll: ScrollHandle::new(),
             page_scroll: ScrollHandle::new(),
@@ -4281,6 +4286,7 @@ impl Render for ProjectsScreen {
         }
         self.read_field_focus(window, cx);
         self.drawn.clear();
+        self.follow_cutouts(window, cx);
         let mut parts = ScreenParts::new(self.header(cx));
         // The cap and the budgets speak over every stage (#366, #462),
         // and while the stages load.

@@ -1,8 +1,9 @@
 use bardo_domain::{
-    ConceptDrawing, JobId, MAX_PRODUCT_IMAGES, Product, ProductBrief, ProductConcept, ProductDraft,
-    ProductId, ProductImage, ProductImageId, ProductImageKind, ProductKind, ProductLogo,
-    ProductOwnership, ProductPicture, ProductRepository, ProductSheet, ProfileId, ProjectId,
-    RepositoryError, TemplateUsed, TemplateVersionId,
+    ConceptDrawing, CutoutDoubt, CutoutState, JobId, MAX_PRODUCT_IMAGES, PendingCutout, Product,
+    ProductBrief, ProductConcept, ProductDraft, ProductId, ProductImage, ProductImageId,
+    ProductImageKind, ProductKind, ProductLogo, ProductOwnership, ProductPicture,
+    ProductRepository, ProductSheet, ProfileId, ProjectId, RepositoryError, TemplateUsed,
+    TemplateVersionId, WaitingCutout,
 };
 use rusqlite::{OptionalExtension, Row, params};
 use uuid::Uuid;
@@ -108,6 +109,7 @@ struct ImageRow {
     image: Vec<u8>,
     confirmed_at: i64,
     see_through: Option<bool>,
+    cutout: Option<Vec<u8>>,
 }
 
 /// The stored picture through the domain's checks, with what was decided
@@ -132,6 +134,7 @@ impl ImageRow {
             image: row.get(3)?,
             confirmed_at: row.get(4)?,
             see_through: row.get(5)?,
+            cutout: row.get(6)?,
         })
     }
 
@@ -145,8 +148,23 @@ impl ImageRow {
             kind: ProductImageKind::from_code(&self.kind)
                 .ok_or_else(|| boxed(InvalidRow(format!("image kind {:?}", self.kind))))?,
             confirmed_at: from_unix_millis(self.confirmed_at),
+            cutout: self
+                .cutout
+                .map(ProductPicture::cutout)
+                .transpose()
+                .map_err(boxed)?,
         })
     }
+}
+
+/// A waiting cutout's doubts, one code per line.
+fn doubts_of(text: &str) -> Result<Vec<CutoutDoubt>, RepositoryError> {
+    text.lines()
+        .map(|code| {
+            CutoutDoubt::from_code(code)
+                .ok_or_else(|| boxed(InvalidRow(format!("cutout doubt {code:?}"))))
+        })
+        .collect()
 }
 
 impl ProductRepository for Database {
@@ -246,7 +264,7 @@ impl ProductRepository for Database {
         let conn = self.conn();
         let rows = conn
             .prepare(
-                "SELECT id, product_id, kind, image, confirmed_at, see_through
+                "SELECT id, product_id, kind, image, confirmed_at, see_through, cutout
                  FROM product_image WHERE product_id = ?1 ORDER BY position",
             )
             .and_then(|mut statement| {
@@ -292,8 +310,8 @@ impl ProductRepository for Database {
             .unwrap_or(taken.len() as i64);
         tx.execute(
             "INSERT INTO product_image (id, product_id, position, kind, image, format, width,
-                                        height, confirmed_at, see_through)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                                        height, confirmed_at, see_through, cutout)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             params![
                 image.id.to_string(),
                 product,
@@ -305,6 +323,7 @@ impl ProductRepository for Database {
                 image.picture.height(),
                 to_unix_millis(image.confirmed_at),
                 image.picture.see_through_decided(),
+                image.cutout.as_ref().map(ProductPicture::bytes),
             ],
         )
         .map_err(boxed)?;
@@ -544,6 +563,201 @@ impl ProductRepository for Database {
     fn save_concept(&self, concept: &ProductConcept) -> Result<(), RepositoryError> {
         self.save_concept_in(concept, KEPT)
     }
+
+    fn pending_cutouts(&self, product: ProductId) -> Result<Vec<PendingCutout>, RepositoryError> {
+        type CutoutRow = (String, Vec<u8>, String, Option<String>, i64);
+        let conn = self.conn();
+        let rows: Vec<CutoutRow> = conn
+            .prepare(
+                "SELECT c.image_id, c.picture, c.doubts, c.job_id, c.made_at
+                 FROM product_cutout c JOIN product_image i ON i.id = c.image_id
+                 WHERE i.product_id = ?1 ORDER BY i.position",
+            )
+            .and_then(|mut statement| {
+                statement
+                    .query_map([product.to_string()], |row| {
+                        Ok((
+                            row.get(0)?,
+                            row.get(1)?,
+                            row.get(2)?,
+                            row.get(3)?,
+                            row.get(4)?,
+                        ))
+                    })?
+                    .collect()
+            })
+            .map_err(boxed)?;
+        let uuid = |text: &str| Uuid::parse_str(text).map_err(boxed);
+        rows.into_iter()
+            .map(|(image, picture, doubts, job, made_at)| {
+                Ok(PendingCutout {
+                    image: ProductImageId::from(uuid(&image)?),
+                    product,
+                    picture: ProductPicture::cutout(picture).map_err(boxed)?,
+                    doubts: doubts_of(&doubts)?,
+                    job: job
+                        .as_deref()
+                        .map(|id| uuid(id).map(JobId::from))
+                        .transpose()?,
+                    made_at: from_unix_millis(made_at),
+                })
+            })
+            .collect()
+    }
+
+    fn cutout_states(&self, product: ProductId) -> Result<Vec<CutoutState>, RepositoryError> {
+        struct StateRow {
+            image: String,
+            kind: String,
+            see_through: Option<bool>,
+            /// Read only while nobody looked at its pixels (#320).
+            undecided: Option<Vec<u8>>,
+            kept: bool,
+            waiting: Option<(String, Option<String>, i64)>,
+        }
+        let rows: Vec<StateRow> = self
+            .conn()
+            .prepare(
+                "SELECT i.id, i.kind, i.see_through,
+                        CASE WHEN i.see_through IS NULL THEN i.image END,
+                        i.cutout IS NOT NULL, c.doubts, c.job_id, c.made_at
+                 FROM product_image i LEFT JOIN product_cutout c ON c.image_id = i.id
+                 WHERE i.product_id = ?1 ORDER BY i.position",
+            )
+            .and_then(|mut statement| {
+                statement
+                    .query_map([product.to_string()], |row| {
+                        let doubts: Option<String> = row.get(5)?;
+                        Ok(StateRow {
+                            image: row.get(0)?,
+                            kind: row.get(1)?,
+                            see_through: row.get(2)?,
+                            undecided: row.get(3)?,
+                            kept: row.get(4)?,
+                            waiting: match doubts {
+                                Some(doubts) => Some((doubts, row.get(6)?, row.get(7)?)),
+                                None => None,
+                            },
+                        })
+                    })?
+                    .collect()
+            })
+            .map_err(boxed)?;
+        let uuid = |text: &str| Uuid::parse_str(text).map_err(boxed);
+        rows.into_iter()
+            .map(|row| {
+                let kind = ProductImageKind::from_code(&row.kind)
+                    .ok_or_else(|| boxed(InvalidRow(format!("image kind {:?}", row.kind))))?;
+                let see_through = match (row.see_through, row.undecided) {
+                    (Some(decided), _) => decided,
+                    (None, Some(image)) => stored_picture(image, None)?.see_through(),
+                    (None, None) => false,
+                };
+                Ok(CutoutState {
+                    image: ProductImageId::from(uuid(&row.image)?),
+                    may_be_cut: kind == ProductImageKind::Photo && !see_through && !row.kept,
+                    kept: kind.is_photo() && row.kept,
+                    waiting: row
+                        .waiting
+                        .map(|(doubts, job, made_at)| {
+                            Ok::<_, RepositoryError>(WaitingCutout {
+                                doubts: doubts_of(&doubts)?,
+                                job: job
+                                    .as_deref()
+                                    .map(|id| uuid(id).map(JobId::from))
+                                    .transpose()?,
+                                made_at: from_unix_millis(made_at),
+                            })
+                        })
+                        .transpose()?,
+                })
+            })
+            .collect()
+    }
+
+    fn save_pending_cutout(&self, cutout: &PendingCutout) -> Result<bool, RepositoryError> {
+        let doubts: Vec<&str> = cutout.doubts.iter().map(|doubt| doubt.code()).collect();
+        let saved = self
+            .conn()
+            .execute(
+                "INSERT INTO product_cutout (image_id, picture, doubts, job_id, made_at)
+                 SELECT i.id, ?3, ?4, ?5, ?6 FROM product_image i
+                 WHERE i.id = ?2 AND i.product_id = ?1
+                 ON CONFLICT (image_id) DO UPDATE SET
+                     picture = excluded.picture,
+                     doubts = excluded.doubts,
+                     job_id = excluded.job_id,
+                     made_at = excluded.made_at",
+                params![
+                    cutout.product.to_string(),
+                    cutout.image.to_string(),
+                    cutout.picture.bytes(),
+                    doubts.join("\n"),
+                    cutout.job.map(|job| job.to_string()),
+                    to_unix_millis(cutout.made_at),
+                ],
+            )
+            .map_err(boxed)?;
+        Ok(saved > 0)
+    }
+
+    fn keep_pending_cutout(
+        &self,
+        product: ProductId,
+        image: ProductImageId,
+    ) -> Result<bool, RepositoryError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        let (product, image) = (product.to_string(), image.to_string());
+        let kept = tx
+            .execute(
+                "UPDATE product_image
+                 SET cutout = (SELECT picture FROM product_cutout WHERE image_id = ?2)
+                 WHERE id = ?2 AND product_id = ?1
+                   AND EXISTS (SELECT 1 FROM product_cutout WHERE image_id = ?2)",
+                params![product, image],
+            )
+            .map_err(boxed)?;
+        if kept == 0 {
+            return Ok(false);
+        }
+        tx.execute("DELETE FROM product_cutout WHERE image_id = ?1", [image])
+            .map_err(boxed)?;
+        tx.commit().map_err(boxed)?;
+        Ok(true)
+    }
+
+    fn remove_pending_cutout(
+        &self,
+        product: ProductId,
+        image: ProductImageId,
+    ) -> Result<bool, RepositoryError> {
+        let removed = self
+            .conn()
+            .execute(
+                "DELETE FROM product_cutout WHERE image_id = ?2
+                 AND EXISTS (SELECT 1 FROM product_image WHERE id = ?2 AND product_id = ?1)",
+                params![product.to_string(), image.to_string()],
+            )
+            .map_err(boxed)?;
+        Ok(removed > 0)
+    }
+
+    fn remove_cutout(
+        &self,
+        product: ProductId,
+        image: ProductImageId,
+    ) -> Result<bool, RepositoryError> {
+        let removed = self
+            .conn()
+            .execute(
+                "UPDATE product_image SET cutout = NULL
+                 WHERE id = ?2 AND product_id = ?1 AND cutout IS NOT NULL",
+                params![product.to_string(), image.to_string()],
+            )
+            .map_err(boxed)?;
+        Ok(removed > 0)
+    }
 }
 
 /// Where a concept image sits: kept, or waiting for review.
@@ -781,6 +995,105 @@ mod tests {
         assert_eq!(db.image_count(saved.id).unwrap(), 0);
         ProductRepository::delete(&db, saved.id).unwrap();
         assert_eq!(db.concept(saved.id).unwrap(), None);
+    }
+
+    fn cutout(image: &ProductImage, mark: u8, doubts: Vec<CutoutDoubt>) -> PendingCutout {
+        PendingCutout {
+            image: image.id,
+            product: image.product,
+            picture: ProductPicture::cutout(png(300, 700, mark)).unwrap(),
+            doubts,
+            job: Some(JobId::new()),
+            made_at: at(1_795_000_000 + u64::from(mark)),
+        }
+    }
+
+    #[test]
+    fn a_cutout_waits_beside_its_photo_until_it_is_kept_or_discarded() {
+        let (db, owner) = database_with_profile();
+        let saved = product(owner, "Lamp");
+        ProductRepository::save(&db, &saved).unwrap();
+        // One looked at and opaque, the other as its file declares (#320).
+        let mut photo = image(saved.id, 1, ProductImageKind::Photo);
+        photo.picture = photo.picture.decided(false);
+        let other = image(saved.id, 2, ProductImageKind::Photo);
+        db.add_image(&photo).unwrap();
+        db.add_image(&other).unwrap();
+
+        let first = cutout(&photo, 1, vec![]);
+        assert!(db.save_pending_cutout(&first).unwrap());
+        assert_eq!(
+            db.pending_cutouts(saved.id).unwrap(),
+            std::slice::from_ref(&first)
+        );
+        assert_eq!(db.images(saved.id).unwrap()[0].cutout, None, "not chosen");
+
+        // Cut again, the new one waits in its place.
+        let doubts = vec![CutoutDoubt::RunsToEdge, CutoutDoubt::ManyPieces];
+        let second = cutout(&photo, 2, doubts);
+        assert!(db.save_pending_cutout(&second).unwrap());
+        assert_eq!(
+            db.pending_cutouts(saved.id).unwrap(),
+            std::slice::from_ref(&second)
+        );
+
+        // The same, read without a picture.
+        let states = db.cutout_states(saved.id).unwrap();
+        let waiting = states[0].waiting.clone().unwrap();
+        assert_eq!(states[0].image, photo.id);
+        assert!(states[0].may_be_cut && !states[0].kept);
+        assert_eq!(waiting.doubts, second.doubts);
+        assert_eq!((waiting.job, waiting.made_at), (second.job, second.made_at));
+        assert!(!waiting.suggested());
+        assert!(states[1].waiting.is_none());
+        assert_eq!(states[1].may_be_cut, other.may_be_cut());
+
+        // Not through another product.
+        let stranger = product(owner, "Other");
+        ProductRepository::save(&db, &stranger).unwrap();
+        assert!(!db.keep_pending_cutout(stranger.id, photo.id).unwrap());
+        assert!(!db.remove_pending_cutout(stranger.id, photo.id).unwrap());
+
+        assert!(db.keep_pending_cutout(saved.id, photo.id).unwrap());
+        assert!(!db.keep_pending_cutout(saved.id, photo.id).unwrap());
+        assert_eq!(db.pending_cutouts(saved.id).unwrap(), []);
+        let images = db.images(saved.id).unwrap();
+        assert_eq!(images[0].cutout, Some(second.picture));
+        assert_eq!(images[0].picture, photo.picture, "the user's own file");
+        assert_eq!(images[1].cutout, None);
+        let states = db.cutout_states(saved.id).unwrap();
+        assert!(states[0].kept && !states[0].may_be_cut && states[0].waiting.is_none());
+
+        assert!(!db.remove_cutout(stranger.id, photo.id).unwrap());
+        assert!(db.remove_cutout(saved.id, photo.id).unwrap());
+        assert!(!db.remove_cutout(saved.id, photo.id).unwrap());
+        assert_eq!(db.images(saved.id).unwrap()[0].cutout, None);
+
+        db.save_pending_cutout(&first).unwrap();
+        assert!(db.remove_pending_cutout(saved.id, photo.id).unwrap());
+        assert!(!db.remove_pending_cutout(saved.id, photo.id).unwrap());
+    }
+
+    #[test]
+    fn a_cutout_goes_with_its_photo_and_a_copy_brings_its_own() {
+        let (db, owner) = database_with_profile();
+        let saved = product(owner, "Lamp");
+        ProductRepository::save(&db, &saved).unwrap();
+        let photo = image(saved.id, 1, ProductImageKind::Photo);
+        db.add_image(&photo).unwrap();
+        db.save_pending_cutout(&cutout(&photo, 1, vec![])).unwrap();
+        db.keep_pending_cutout(saved.id, photo.id).unwrap();
+
+        let copy = product(owner, "Lamp (2)");
+        ProductRepository::save(&db, &copy).unwrap();
+        let kept = db.images(saved.id).unwrap().remove(0);
+        db.add_image(&kept.for_product(copy.id)).unwrap();
+        assert_eq!(db.images(copy.id).unwrap()[0].cutout, kept.cutout);
+
+        db.save_pending_cutout(&cutout(&photo, 2, vec![])).unwrap();
+        db.remove_image(saved.id, photo.id).unwrap();
+        assert_eq!(db.pending_cutouts(saved.id).unwrap(), []);
+        assert!(!db.save_pending_cutout(&cutout(&photo, 3, vec![])).unwrap());
     }
 
     #[test]

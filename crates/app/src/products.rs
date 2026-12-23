@@ -560,6 +560,10 @@ impl Bardo {
             return Err(ProductError::ImageNotFound);
         }
         if self.products.set_image_kind(id, image, kind)? {
+            // A screen is never cut out: a cutout still waiting goes.
+            if kind == ProductImageKind::Screen {
+                self.products.remove_pending_cutout(id, image)?;
+            }
             Ok(())
         } else {
             Err(ProductError::ImageNotFound)
@@ -1161,6 +1165,39 @@ mod tests {
             concept: &bardo_domain::ProductConcept,
         ) -> Result<(), RepositoryError> {
             self.0.save_concept(concept)
+        }
+        fn pending_cutouts(
+            &self,
+            product: ProductId,
+        ) -> Result<Vec<bardo_domain::PendingCutout>, RepositoryError> {
+            self.0.pending_cutouts(product)
+        }
+        fn save_pending_cutout(
+            &self,
+            cutout: &bardo_domain::PendingCutout,
+        ) -> Result<bool, RepositoryError> {
+            self.0.save_pending_cutout(cutout)
+        }
+        fn keep_pending_cutout(
+            &self,
+            product: ProductId,
+            image: ProductImageId,
+        ) -> Result<bool, RepositoryError> {
+            self.0.keep_pending_cutout(product, image)
+        }
+        fn remove_pending_cutout(
+            &self,
+            product: ProductId,
+            image: ProductImageId,
+        ) -> Result<bool, RepositoryError> {
+            self.0.remove_pending_cutout(product, image)
+        }
+        fn remove_cutout(
+            &self,
+            product: ProductId,
+            image: ProductImageId,
+        ) -> Result<bool, RepositoryError> {
+            self.0.remove_cutout(product, image)
         }
     }
 

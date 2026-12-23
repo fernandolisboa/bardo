@@ -44,6 +44,9 @@ use crate::jobs::{JobContext, JobHandler};
 /// How long a depth analysis waits while another one runs.
 const DEPTH_WAIT: Duration = Duration::from_secs(5);
 
+/// How long an analysis waits while a product is cut out of its photo.
+const CUT_WAIT: Duration = Duration::from_secs(2);
+
 /// The share of a depth job's progress its first pass takes; joining the
 /// chunks into the take's files is the rest.
 const DEPTH_FIRST_PASS_PERMILLE: u64 = 900;
@@ -428,6 +431,8 @@ pub(crate) struct TakeAnalysisHandler {
     pub(crate) jobs: Arc<dyn JobRepository>,
     /// Held while a depth analysis runs: one at a time.
     pub(crate) depth_slot: Mutex<()>,
+    /// Keeps the analyses apart from a product's cutout (#300).
+    pub(crate) local_models: crate::product_cutouts::LocalModels,
 }
 
 impl JobHandler for TakeAnalysisHandler {
@@ -435,6 +440,10 @@ impl JobHandler for TakeAnalysisHandler {
         let work = AnalysisPayload::parse(payload)?.work()?;
         let Some(take) = self.current(&work)? else {
             self.remove_leftovers(&work);
+            return Ok(());
+        };
+        let Some(_beside_no_cut) = self.local_models.analyze() else {
+            cx.defer(SystemTime::now() + CUT_WAIT);
             return Ok(());
         };
         match work.part {

@@ -38,6 +38,7 @@ use crate::parts::{
     More, MoreItem, ScreenParts, Tile,
 };
 use crate::product_concept::ConceptSection;
+use crate::product_cutout::{CutoutChanged, CutoutPanel};
 use crate::product_sheet::SheetSection;
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
@@ -139,6 +140,9 @@ impl Tab {
 struct ShownImage {
     image: ProductImage,
     picture: Arc<Image>,
+    /// Its cutout (#300), under it.
+    cutout: Entity<CutoutPanel>,
+    _cutout: [Subscription; 2],
 }
 
 struct ShownLogo {
@@ -459,11 +463,11 @@ impl ProductsScreen {
         let old_logo = self.logo.take();
         let read = self.editing.map(|id| {
             let bardo = self.bardo.read(cx);
-            (bardo.product_images(id), bardo.product_logo(id))
+            (id, bardo.product_images(id), bardo.product_logo(id))
         });
         self.pictures_failed = false;
         match read {
-            Some((Ok(images), Ok(logo))) => {
+            Some((product, Ok(images), Ok(logo))) => {
                 self.images = images
                     .into_iter()
                     .map(
@@ -471,12 +475,30 @@ impl ProductsScreen {
                             Some(ix) => {
                                 let mut shown = kept.swap_remove(ix);
                                 shown.image = image;
+                                let cut_out = shown.image.cut_out();
+                                shown
+                                    .cutout
+                                    .update(cx, |panel, cx| panel.follow(cut_out, cx));
                                 shown
                             }
-                            None => ShownImage {
-                                picture: decoded(&image.picture),
-                                image,
-                            },
+                            None => {
+                                let bardo = self.bardo.clone();
+                                let id = image.id;
+                                let cutout = cx.new(|cx| CutoutPanel::new(bardo, product, id, cx));
+                                ShownImage {
+                                    picture: decoded(&image.picture),
+                                    _cutout: [
+                                        // The choice is wider than the photo.
+                                        cx.observe(&cutout, |_, _, cx| cx.notify()),
+                                        cx.subscribe(&cutout, |this, _, _: &CutoutChanged, cx| {
+                                            this.pictures_pending = true;
+                                            cx.notify();
+                                        }),
+                                    ],
+                                    cutout,
+                                    image,
+                                }
+                            }
                         },
                     )
                     .collect();
@@ -983,6 +1005,7 @@ impl ProductsScreen {
                 self.picture_notice = None;
                 if let Some(shown) = self.images.iter_mut().find(|s| s.image.id == image) {
                     shown.image.kind = kind;
+                    shown.cutout.update(cx, |panel, cx| panel.reread(cx));
                 }
             }
             Err(error) => {
@@ -1283,7 +1306,11 @@ impl ProductsScreen {
             &[("when", &bardo.product_time_text(image.confirmed_at))],
         );
         v_flex()
-            .w(kit::fixed(THUMBNAIL + 24.))
+            .when_else(
+                shown.cutout.read(cx).is_choosing(),
+                |tile| tile.w_full().max_w(kit::scaled(552.)),
+                |tile| tile.w(kit::fixed(THUMBNAIL + 24.)),
+            )
             .gap_1()
             .child(Self::thumbnail(&shown.picture, cx))
             .child(h_flex().child(kinds))
@@ -1306,7 +1333,8 @@ impl ProductsScreen {
                     .text_color(theme.muted_foreground)
                     .child(SharedString::from(confirmed)),
             )
-            .child(remove)
+            .child(shown.cutout.clone())
+            .child(div().pt_2().child(remove))
             .into_any_element()
     }
 
@@ -1355,6 +1383,15 @@ impl ProductsScreen {
     }
 
     fn render_images(&self, cx: &mut Context<Self>) -> AnyElement {
+        // What the first cut downloads is said once.
+        let mut told = false;
+        for shown in &self.images {
+            let offers = shown.cutout.read(cx).offers();
+            shown
+                .cutout
+                .update(cx, |panel, cx| panel.tell_download(offers && !told, cx));
+            told |= offers;
+        }
         let tiles: Vec<AnyElement> = self
             .images
             .iter()
@@ -2144,6 +2181,7 @@ impl Render for ProductsScreen {
                 | Control::ProductOwnership
                 | Control::ProductActions
                 | Control::ProductPictures
+                | Control::ProductCutOut
                 | Control::ProductLogo,
             )) => Some(Tab::Brief),
             _ => None,

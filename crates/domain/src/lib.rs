@@ -68,6 +68,7 @@ mod control_video;
 mod cost;
 mod cut_retention;
 mod cut_suggestion;
+mod cutout;
 mod decision;
 mod dossier;
 mod due;
@@ -325,6 +326,10 @@ pub use cut_suggestion::{
     ChunkLimits, CutCandidate, CutChunk, CutPlace, CutReasons, CutRules, CutSuggestion,
     CutSuggestionRepository, CutSuggestions, DEFAULT_CUT_FLOOR, STRONG_CUT, SuggestionStatus,
     cut_candidates, cut_chunks, cut_marker, open_candidates, place_cut,
+};
+pub use cutout::{
+    CUTOUT_MAX_BYTES, CUTOUT_MAX_SIDE, CutError, CutoutDoubt, CutoutMask, CutoutModel, CutoutPhoto,
+    CutoutState, PendingCutout, ProductCutter, WaitingCutout, cutout_shrink,
 };
 pub use decision::{
     Answer, ChoiceAnswer, Confidence, DecisionEngine, DecisionEngineId, Decisions, InvalidQuestion,
