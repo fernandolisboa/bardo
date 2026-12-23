@@ -1325,6 +1325,9 @@ pub(crate) mod testing {
         }
     }
 
+    /// The faces in a video at each moment.
+    pub(crate) type FacesAt = fn(Duration) -> Vec<SeenFace>;
+
     /// What the fake models share with the test.
     #[derive(Default)]
     pub(crate) struct Seen {
@@ -1344,7 +1347,7 @@ pub(crate) mod testing {
         pub(crate) hold: AtomicBool,
         pub(crate) holding: AtomicU32,
         /// The faces a follower sees at each moment (#710); none unless set.
-        pub(crate) followed: Mutex<Option<fn(Duration) -> Vec<SeenFace>>>,
+        pub(crate) followed: Mutex<Option<FacesAt>>,
         /// The shots followers were told of, over every run.
         pub(crate) shots: AtomicU32,
         /// Followers fail at a picture while set.

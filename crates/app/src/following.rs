@@ -182,7 +182,7 @@ fn looked_at_size(picture: PictureSize) -> (u32, u32) {
 #[derive(Debug, Clone, PartialEq)]
 pub enum FollowingState {
     /// It is being looked over again.
-    Working(Job),
+    Working(Box<Job>),
     /// It was looked over: how many windows it has, and whether anyone was
     /// found.
     Followed { shots: usize, anyone: bool },
@@ -206,7 +206,7 @@ impl Bardo {
             .as_ref()
             .filter(|job| job.state().is_active() || self.at_work(job))
         {
-            return Ok(Some(FollowingState::Working(job.clone())));
+            return Ok(Some(FollowingState::Working(Box::new(job.clone()))));
         }
         let faces = self.highlight_pieces.piece_faces(piece.id)?;
         Ok(Some(match faces.filter(|faces| faces.looked) {

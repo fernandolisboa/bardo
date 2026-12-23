@@ -46,7 +46,7 @@ calls = ["Posts of a highlight: Claude, OpenAI, Gemini"]
 id = "Q710"
 title = "Following who speaks"
 issues = [710]
-built = false
+built = true
 
 [[line]]
 id = "Q711"
@@ -546,7 +546,7 @@ evidence = ["video", "file"]
 
 [[check]]
 id = "Q710.02"
-text = "The user picks the other face, places the window by hand and goes back to the centre, per shot; each is undone."
+text = "With the clip selected, the preview shows the whole picture with a numbered outline per face. A click on the other face, a drag of the window, − and +, *Centered* and *Automatic* each change the shot under the playhead alone, and each is undone and there after a restart."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -554,7 +554,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q710.03"
-text = "A shot with no face, a drawing, and a computer with no models: the window is centred and nothing fails."
+text = "A shot with no face, a drawing, and a computer with no models: the video is made, the window is centred and nothing fails. With no models the Highlight stage says so, *Look for who speaks* says why it cannot, and a shot still takes a window by hand."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -562,7 +562,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q710.04"
-text = "The rendered file shows the window the preview showed; the whole picture over a blur of itself fills the frame with no bar."
+text = "The rendered file shows the window the preview showed; the whole picture over a blur of itself fills the frame with no bar, for a highlight's clip and for a scene's."
 place = "Render"
 route = "journey"
 ticket = 536
@@ -575,6 +575,30 @@ place = "Render"
 route = "live-judgment"
 ticket = 540
 evidence = ["file", "video"]
+
+[[check]]
+id = "Q710.06"
+text = "Stopped while it looks for who speaks, or closed there: the video is cut and opens in the editor with the window centred; *Look for who speaks*, or opening Bardo again, finishes it, the open editor takes the new windows, and a window placed by hand stays."
+place = "Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q710.07"
+text = "A cut made by an earlier version opens as it was: its scenes keep their windows, a highlight's untouched clip now reads *Who speaks* and stays centred until it is looked over, and one placed by hand keeps its place."
+place = "Editor"
+route = "journey"
+ticket = 538
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q710.08"
+text = "The Highlight stage and the editor's framing, with a shot in hand, read well in the three interface styles, light and dark, at 640 × 600 and in both languages: no label is cut and the shot's controls are reached by scrolling the inspector."
+place = "Editor"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
 
 # --- 711 --------------------------------------------------------------
 

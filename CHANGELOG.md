@@ -92,6 +92,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   source's credit reaches its videos and marks what carried the old one.
   The posts are written from what is said in it. Templates has a new kind
   for them, and the privacy policy says what is sent.
+- **The frame follows who speaks** (#710): in a vertical video made of a
+  highlight, each shot is framed on the person who is speaking, and the
+  frame glides after someone who moves. It is worked out on your computer,
+  at no cost, while the highlight is cut. In the editor, select the clip
+  to see the whole picture with its faces: click another face, drag the
+  frame, or center it, shot by shot, and undo it like any edit. With no
+  face to follow, the frame stays in the middle. Any clip in 9:16 can also
+  show its whole picture over a blur of itself, instead of bars. For
+  videos made before this, press Look for who speaks in the Highlight
+  stage.
 
 ### Scenes
 

@@ -97,6 +97,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   que levava o antigo. Os posts são escritos a partir do que é dito nele.
   Modelos tem um tipo novo para eles, e a política de privacidade diz o
   que é enviado.
+- **O quadro segue quem fala** (#710): em um vídeo vertical feito de um
+  corte, cada plano é enquadrado na pessoa que está falando, e o quadro
+  desliza atrás de quem se mexe. Tudo é feito no seu computador, sem
+  custo, enquanto o trecho é cortado. No editor, selecione o clipe para
+  ver a imagem inteira com os rostos: clique em outro rosto, arraste o
+  quadro ou volte para o centro, plano a plano, e desfaça como qualquer
+  edição. Sem um rosto para seguir, o quadro fica no meio. Qualquer clipe
+  em 9:16 também pode mostrar a imagem inteira sobre um desfoque dela
+  mesma, no lugar das faixas. Em vídeos feitos antes disso, clique em
+  Procurar quem fala na etapa Corte.
 
 ### Cenas
 

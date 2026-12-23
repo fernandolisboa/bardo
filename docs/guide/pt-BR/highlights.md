@@ -141,7 +141,7 @@ O que está marcado aparece em cima do player, onde você pode reproduzir. Cliqu
 <a id="make"></a>
 ## Criar um vídeo de um corte
 
-Todo corte em **Mantidos** tem **Criar vídeo**. O vídeo é do canal do vídeo de origem, ou avulso em **Sem projeto**, e abre na hora na etapa [Corte](highlight.md) enquanto o Bardo corta: vertical, com legendas no estilo do canal, a voz do vídeo de origem e o crédito. Dali você edita, renderiza e publica.
+Todo corte em **Mantidos** tem **Criar vídeo**. O vídeo é do canal do vídeo de origem, ou avulso em **Sem projeto**, e abre na hora na etapa [Corte](highlight.md) enquanto o Bardo corta: vertical, enquadrado em [quem fala](highlight.md#who-speaks), com legendas no estilo do canal, a voz do vídeo de origem e o crédito. Dali você edita, renderiza e publica.
 
 - Quando o que é dito nele já foi lido, criar o vídeo não custa nada.
 - Quando não foi, como em um corte marcado antes de o vídeo ser lido, o corte aberto diz quanto som vai para o provedor de transcrição e quanto custa. **Criar vídeo** manda ouvir para fazer as legendas, e **Criar sem legendas** não envia nada.

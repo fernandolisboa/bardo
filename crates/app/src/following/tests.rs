@@ -11,6 +11,7 @@ use std::sync::atomic::Ordering;
 use super::*;
 use crate::highlight_videos::tests::{Setup, loose};
 use crate::source_videos::tests::secs;
+use crate::take_analysis::testing::FacesAt;
 use crate::testing::arriving;
 use crate::{BudgetConsent, EditAction, Editor, HighlightStage, Stage, StageState};
 
@@ -39,7 +40,7 @@ fn two_people(at: Duration) -> Vec<SeenFace> {
 
 /// Bardo with a source read, whose pieces have a picture of 1920 × 1080
 /// that changes shot ten and twenty seconds into the highlight.
-fn ready(faces: Option<fn(Duration) -> Vec<SeenFace>>) -> Setup {
+fn ready(faces: Option<FacesAt>) -> Setup {
     let s = loose();
     s.read();
     s.h.media.probes.lock().unwrap().insert(

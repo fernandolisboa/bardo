@@ -133,7 +133,21 @@ O [cartão final](scenes.md#end-card) de um anúncio já diz a chamada para aç�
 
 A chave sobre a prévia define o formato do quadro do corte: 16:9 (horizontal) ou 9:16 (vertical). Um corte novo começa no formato do [vídeo](projects.md#format): 9:16 para um Short, 16:9 para um vídeo longo. Trocar é uma edição que dá para desfazer.
 
-No 9:16, um clipe cuja imagem é 16:9 é recortado dela. Selecione um clipe e deixe o cursor de reprodução nele: a prévia mostra a imagem inteira, escurecida fora da janela 9:16. Arraste a janela para escolher o que fica à vista, ou use o **Enquadramento** do inspetor: **Ajustar** mostra a imagem inteira com faixas em cima e embaixo, **Preencher** recorta no centro, e mover a janela deixa **Personalizado**. Um render 9:16 para uma rede também passa pela janela de recorte de cada clipe; um render 16:9 mostra cada imagem inteira, uma em pé com faixas nas laterais.
+No 9:16, um clipe cuja imagem é 16:9 é recortado dela. Selecione um clipe e deixe o cursor de reprodução nele: a prévia mostra a imagem inteira, escurecida fora da janela 9:16. Arraste a janela para escolher o que fica à vista, ou use o **Enquadramento** do inspetor: **Ajustar** mostra a imagem inteira com faixas em cima e embaixo, **Sobre desfoque** põe um desfoque da imagem no lugar das faixas, **Preencher** recorta no centro, e mover a janela deixa **Personalizado**. Um render 9:16 para uma rede também passa pela janela de recorte de cada clipe; um render 16:9 mostra cada imagem inteira, uma em pé com faixas nas laterais.
+
+<a id="who-speaks"></a>
+## Quem fala
+
+Um [corte de vídeo longo](highlight.md) começa em **Quem fala**: em cada plano, a janela fica na pessoa que está falando e desliza atrás dela se ela se mexe. Um plano, aqui, é um trecho com uma janela só: outro começa onde a imagem muda, ou onde outra pessoa passa a falar.
+
+Selecione o clipe e deixe o cursor de reprodução nele. A prévia mostra a imagem inteira, com um contorno numerado em cada rosto, e toca o vídeo vertical quando você reproduz. No inspetor, as setas vão de um plano ao outro, e cada plano aceita:
+
+- **Automático**: quem está falando. Quando ninguém é visto falando, o maior rosto.
+- **Pessoa 1**, **Pessoa 2** e assim por diante, da esquerda para a direita. Clicar em um rosto na prévia faz o mesmo.
+- **No centro**.
+- Um lugar seu: arraste a janela, ou use − e +.
+
+A mudança vale só para aquele plano e se desfaz como qualquer edição. **Ajustar** e **Sobre desfoque** valem para o clipe inteiro; [divida o clipe](#cuts) para usar em uma parte.
 
 <a id="finish"></a>
 ## Acabamento

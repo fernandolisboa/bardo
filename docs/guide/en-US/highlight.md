@@ -25,6 +25,14 @@ If the source is removed before the cut ends, there is nothing left to cut from:
 
 **Open in the editor** is the next step, and **Go to render** takes the cut as it is. The [editor](editor.md) opens on a vertical cut that already has the voice in it, with captions in the channel's style when what is said was read. There you trim, frame, title and add music as in any video.
 
+<a id="who-speaks"></a>
+## Who speaks
+
+Once the part is cut, Bardo looks for the faces in it and for who is speaking, so the vertical frame holds that person in each shot. It runs on your computer and costs nothing. The editor is where you [change a shot](editor.md#who-speaks).
+
+- When no face is found, the frame stays in the middle.
+- **Stop** leaves the video made, with the frame in the middle. **Look for who speaks** starts the search again. The same button is there when the search failed, and for videos made before Bardo could do this.
+
 <a id="credit"></a>
 ## The credit
 
