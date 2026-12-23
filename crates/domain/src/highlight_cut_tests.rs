@@ -33,6 +33,8 @@ fn piece() -> HighlightPiece {
             end: ms(51_713),
         },
         words,
+        strongest: None,
+        sounds: Vec::new(),
         made_at: SystemTime::UNIX_EPOCH,
     }
 }
@@ -53,7 +55,7 @@ fn split(track: Track, index: usize, at: Duration) -> Edit {
 /// clip in whole frames after the one before, each voice where it is put.
 /// Every frame of the piece must have the voice of its moment to within a
 /// frame, and every other must be silent.
-fn assert_together(timeline: &Timeline) {
+pub(crate) fn assert_together(timeline: &Timeline, length: Duration) {
     let heard = timeline.played_narration();
     for (index, item) in timeline.narration().iter().enumerate() {
         let shown = &timeline.video()[timeline.pictured_by(index).unwrap()];
@@ -73,7 +75,7 @@ fn assert_together(timeline: &Timeline) {
             if item.is_piece() {
                 let shown = item.start + frame_time(offset) + min_length() / 2;
                 // The very last frame of the piece may be cut short.
-                if shown + min_length() > ms(PIECE) && voices.is_empty() {
+                if shown + min_length() > length && voices.is_empty() {
                     continue;
                 }
                 assert_eq!(voices.len(), 1, "{at:?} of {timeline:#?}");
@@ -107,7 +109,7 @@ fn the_first_cut_plays_the_highlight_with_its_own_voice() {
     assert_eq!((voice.start, voice.duration), (ms(21_713), ms(30_000)));
     assert_eq!(timeline.duration(), ms(30_000));
     assert_eq!(timeline.files(), ["piece-1.mp4", "piece-1.flac"]);
-    assert_together(&timeline);
+    assert_together(&timeline, ms(PIECE));
 
     // A stretch that goes past what the piece came out with stops there,
     // on a whole frame.
@@ -143,7 +145,7 @@ fn what_is_done_to_a_stretch_is_done_to_its_voice() {
             .unwrap();
         assert_eq!(timeline.narration()[1].start, ms(22_713));
         assert_eq!(timeline.duration(), ms(27_000));
-        assert_together(&timeline);
+        assert_together(&timeline, ms(PIECE));
     }
 }
 
@@ -201,7 +203,7 @@ fn either_end_is_lengthened_into_the_spare_seconds_and_no_further() {
     let left = ms(PIECE) - (item.start + item.duration);
     assert!(left < min_length() * 2, "{left:?}");
     assert_eq!(frame_time(nearest_frame(item.duration)), item.duration);
-    assert_together(&timeline);
+    assert_together(&timeline, ms(PIECE));
 }
 
 #[test]
@@ -217,7 +219,7 @@ fn the_voice_waits_for_imported_media() {
     assert_eq!(voice[1].at, ms(14_000));
     assert_eq!(timeline.pictured_by(1), Some(2));
     assert_eq!(timeline.pictured_by(2), None);
-    assert_together(&timeline);
+    assert_together(&timeline, ms(PIECE));
     // A cut in the voice after it is one in the stretch it belongs to.
     timeline
         .apply(&split(Track::Narration, 1, ms(20_000)))
@@ -572,7 +574,7 @@ fn picture_and_voice_stay_together_through_any_edits_and_undos() {
                     }
                 }
             }
-            assert_together(&timeline);
+            assert_together(&timeline, ms(PIECE));
         }
         // What is left saves and opens as it is.
         let basis = CutBasis::Highlight { piece: piece.id };

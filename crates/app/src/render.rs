@@ -1838,6 +1838,7 @@ pub(crate) mod tests {
             captions: None,
             skipped: Duration::ZERO,
             credits: Vec::new(),
+            extras: Default::default(),
         };
         assert_eq!(fingerprint(&plan), fingerprint(&plan.clone()));
         assert_eq!(fingerprint(&plan).len(), 16);
@@ -1883,6 +1884,7 @@ pub(crate) mod tests {
             captions: None,
             skipped: Duration::ZERO,
             credits: Vec::new(),
+            extras: Default::default(),
         };
         assert_eq!(
             fingerprint(&plan("/home/a/Bardo/projects/p", "scene-1.png")),

@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use crate::{
     CreditField, HighlightFrame, HighlightId, HighlightMaking, ProfileId, RepositoryError,
-    SourceCredit, SourceRange, SourceVideoId, VideoProject, VideoProjectId, VideoSettings,
+    SourceCredit, SourceRange, SourceVideoId, Touches, VideoProject, VideoProjectId, VideoSettings,
 };
 
 /// Whom a highlight's video credits, as text; empty where nothing is said.
@@ -131,6 +131,8 @@ pub struct HighlightVideo {
     pub frame: HighlightFrame,
     /// Whether its first cut shows captions.
     pub captions: bool,
+    /// The text and rhythm of its first cut (#713).
+    pub touches: Touches,
 }
 
 /// Persistence port for the videos made from highlights.

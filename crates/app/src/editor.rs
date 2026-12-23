@@ -1770,6 +1770,7 @@ pub(crate) fn timeline_plan(
         captions,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     })
 }
 

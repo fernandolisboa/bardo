@@ -17,7 +17,8 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use super::captions::{CaptionFiles, CaptionTrack, escape_graph, escape_option, path_option};
-use super::credits::CreditText;
+use super::credits::{self, CreditText};
+use super::extras::Extras;
 use super::finish;
 use super::frames::{FrameSize, FrameStream};
 use super::graph::Graph;
@@ -45,6 +46,10 @@ pub struct RenderPlan {
     /// so plans from before read the same.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub credits: Vec<CreditText>,
+    /// A highlight's mark, bar, end card and tones (#713). Left out of a
+    /// plan with none, so plans from before read the same.
+    #[serde(default, skip_serializing_if = "Extras::is_empty")]
+    pub extras: Extras,
     /// How much picture the video makes before the plan's start, left out
     /// of what it shows: a plan starting inside a transition makes its
     /// video from where the transition starts, so the transition plays on
@@ -489,7 +494,8 @@ impl RenderPlan {
                 .captions
                 .as_ref()
                 .map(|captions| captions.starting_at(from)),
-            credits: super::credits::starting_at(&self.credits, from),
+            credits: credits::starting_at(&self.credits, from),
+            extras: self.extras.starting_at(from),
             skipped: made_from - video_from,
         }
     }
@@ -558,6 +564,32 @@ impl RenderPlan {
                 .map(move |clip| (clip, track.gain_db + clip.gain_db, track.duck.as_ref()))
         })
     }
+}
+
+/// How far apart two clips of one file may be read together: what lies
+/// between them is read for nothing.
+const READ_ACROSS: Duration = Duration::from_secs(5);
+
+/// How many clips from each on are read from one input, where the clip is
+/// the first of them; 0 for one read with a clip before it. A cut with its
+/// pauses taken out (#713) has dozens of clips of one file one after the
+/// other: a decoder and a line of arguments for each would not fit.
+fn read_together<T>(clips: &[T], follows: impl Fn(&T, &T) -> bool) -> Vec<usize> {
+    let mut runs = vec![0; clips.len()];
+    let mut first = 0;
+    for index in 0..clips.len() {
+        if index > 0 && !follows(&clips[index - 1], &clips[index]) {
+            first = index;
+        }
+        runs[first] += 1;
+    }
+    runs
+}
+
+/// Whether a clip that starts at `next` of its file can be read with the
+/// one that plays `start` for `duration` before it.
+fn reads_on(start: Duration, duration: Duration, next: Duration) -> bool {
+    next >= start && next <= start + duration + READ_ACROSS
 }
 
 /// One `-ss … -t … -i …` input.
@@ -792,6 +824,29 @@ fn video_graph<'a>(
     let (numerator, denominator) = fps;
     let mut inputs = Vec::new();
     let mut chains = Vec::new();
+    // A transition plays two clips at once, which would hold the frames
+    // between them in memory: those are read apart.
+    let alone = |index: usize| {
+        let has = |index: usize| {
+            plan.video
+                .get(index)
+                .is_some_and(|clip| clip.transition.is_some())
+        };
+        (index > 0 && has(index)) || has(index + 1)
+    };
+    let places: Vec<(usize, &VideoClip)> = plan.video.iter().enumerate().collect();
+    let runs = read_together(&places, |(one, before), (other, clip)| {
+        matches!((&before.source, &clip.source),
+            (ClipSource::Piece(a), ClipSource::Piece(b)) if a == b)
+            && before.finish == clip.finish
+            && before.offset == clip.offset
+            && !alone(*one)
+            && !alone(*other)
+            && reads_on(before.start, before.duration, clip.start)
+    });
+    // The input the clips of a run share, where it starts, and which of
+    // them comes next.
+    let mut shared: Option<(usize, Duration, usize)> = None;
     for (index, clip) in plan.video.iter().enumerate() {
         let into = clip.transition.filter(|_| index > 0);
         let before = into.map_or(Duration::ZERO, |t| t.before);
@@ -863,10 +918,21 @@ fn video_graph<'a>(
             continue;
         }
         let input = inputs.len();
+        if runs[index] > 1 {
+            let labels: String = (0..runs[index])
+                .map(|clip| format!("[p{input}_{clip}]"))
+                .collect();
+            chains.push(format!(
+                "[{input}:v:0]{conform}settb=AVTB,split={}{labels}",
+                runs[index]
+            ));
+            shared = Some((input, start, 0));
+        }
+        let from_shared = shared.filter(|_| runs[index] != 1);
         // A slowed clip is cut in the time it plays: what is read of its
         // file is shorter by as much as it is slowed.
         let in_source = |played: Duration| slowed.map_or(played, |slowed| slowed.in_source(played));
-        inputs.push(Input {
+        let read = Input {
             source: match &clip.source {
                 ClipSource::Video(path) => InputSource::File(path),
                 ClipSource::Piece(path) => InputSource::Clocked(path),
@@ -882,7 +948,24 @@ fn video_graph<'a>(
             // is left over.
             duration: in_source(before + clip.duration + after)
                 + slowed.map_or(Duration::ZERO, |_| SLOWED_READ_AHEAD),
-        });
+        };
+        // What the clip's frames come from, counted from its own start.
+        let read_from = match from_shared {
+            None => {
+                inputs.push(read);
+                format!("[{input}:v:0]{conform}settb=AVTB")
+            }
+            Some((input, from, place)) => {
+                if place == 0 {
+                    inputs.push(read);
+                }
+                shared = Some((input, from, place + 1));
+                format!(
+                    "[p{input}_{place}]setpts=PTS-{}",
+                    start.saturating_sub(from).as_micros()
+                )
+            }
+        };
         let framing = framing_filter(&clip.framing, index, width, height, &made);
         let held = if held > 0 {
             format!("start={held}:start_mode=clone:")
@@ -913,7 +996,7 @@ fn video_graph<'a>(
         // clip is exactly as many frames long as asked and the clips after
         // it stay in time with the audio.
         chains.push(format!(
-            "[{input}:v:0]{conform}settb=AVTB,{timing},\
+            "{read_from},{timing},\
              tpad={held}stop=-1:stop_mode=clone,trim=end_frame={frames},{framing},setsar=1,\
              {grade}format=yuv420p[v{index}]"
         ));
@@ -960,12 +1043,22 @@ fn video_graph<'a>(
     let overlay = overlay
         .map(|filter| format!("{filter},"))
         .unwrap_or_default();
+    // A mark goes over the picture and under the text.
+    let marked = match &plan.extras.mark {
+        Some(mark) => {
+            let top = credits::source_top(size);
+            let (picture, over) = mark.chains(&movie(&mark.source), size, top);
+            chains.push(picture);
+            format!("null[unmarked];[unmarked][mark]{over},")
+        }
+        None => String::new(),
+    };
     let labels = runs.concat();
     chains.push(if runs.len() == 1 {
-        format!("{labels}{skip}{overlay}format={pixel_format}[vout]")
+        format!("{labels}{skip}{marked}{overlay}format={pixel_format}[vout]")
     } else {
         format!(
-            "{labels}concat=n={}:v=1:a=0,{skip}{overlay}format={pixel_format}[vout]",
+            "{labels}concat=n={}:v=1:a=0,{skip}{marked}{overlay}format={pixel_format}[vout]",
             runs.len()
         )
     });
@@ -1038,12 +1131,48 @@ fn audio_graph(plan: &RenderPlan, first_input: usize) -> (Vec<Input<'_>>, String
     let total = seconds(plan.duration());
     let mut inputs = Vec::new();
     let mut chains = Vec::new();
-    for (index, (clip, gain_db, duck)) in plan.audio_clips().enumerate() {
-        inputs.push(Input {
-            source: InputSource::File(&clip.source),
-            start: clip.start,
-            duration: clip.duration,
-        });
+    let clips: Vec<_> = plan.audio_clips().collect();
+    let runs = read_together(&clips, |(before, ..), (clip, ..)| {
+        before.source == clip.source && reads_on(before.start, before.duration, clip.start)
+    });
+    for (index, (clip, gain_db, duck)) in clips.iter().enumerate() {
+        let (first, count) = match runs[index] {
+            0 => {
+                let first = runs[..index].iter().rposition(|run| *run > 0);
+                let first = first.unwrap_or_default();
+                (first, runs[first])
+            }
+            count => (index, count),
+        };
+        if first == index {
+            let end = clips[first..first + count]
+                .iter()
+                .map(|(clip, ..)| clip.start + clip.duration)
+                .max()
+                .unwrap_or_default();
+            inputs.push(Input {
+                source: InputSource::File(&clip.source),
+                start: clip.start,
+                duration: end - clip.start,
+            });
+            if count > 1 {
+                let labels: String = (0..count).map(|clip| format!("[s{first}_{clip}]")).collect();
+                chains.push(format!(
+                    "[{}:a:0]asetpts=PTS-STARTPTS,asplit={count}{labels}",
+                    first_input + inputs.len() - 1,
+                ));
+            }
+        }
+        let read_from = if count > 1 {
+            let from = (clip.start - clips[first].0.start).as_secs_f64();
+            format!(
+                "[s{first}_{}]atrim=start={from:.6}:duration={:.6},",
+                index - first,
+                clip.duration.as_secs_f64()
+            )
+        } else {
+            format!("[{}:a:0]", first_input + inputs.len() - 1)
+        };
         let delay = (clip.at.as_secs_f64() * f64::from(SAMPLE_RATE)).round() as u64;
         // After the delay the clip's time is the timeline's. Ten
         // milliseconds a step keeps the envelope's ramps smooth.
@@ -1055,19 +1184,24 @@ fn audio_graph(plan: &RenderPlan, first_input: usize) -> (Vec<Input<'_>>, String
             .map(|volume| format!(",asetnsamples=n=480,volume=eval=frame:volume='{volume}'"))
             .unwrap_or_default();
         chains.push(format!(
-            "[{}:a:0]asetpts=PTS-STARTPTS,\
+            "{read_from}asetpts=PTS-STARTPTS,\
              aformat=sample_fmts=fltp:sample_rates={SAMPLE_RATE}:channel_layouts=stereo,\
              volume={gain_db}dB{},adelay=delays={delay}S:all=1{ducked}[a{index}]",
-            first_input + index,
             fades(clip)
         ));
     }
+    let mut labels: String = (0..clips.len())
+        .map(|index| format!("[a{index}]"))
+        .collect();
+    for (index, tone) in plan.extras.tones.iter().enumerate() {
+        chains.push(format!("{}[t{index}]", tone.chain(SAMPLE_RATE)));
+        labels.push_str(&format!("[t{index}]"));
+    }
     let fit = format!("apad=whole_dur={total},atrim=duration={total}");
-    chains.push(match inputs.len() {
+    chains.push(match clips.len() + plan.extras.tones.len() {
         0 => format!("anullsrc=r={SAMPLE_RATE}:cl=stereo,atrim=duration={total}[amix]"),
-        1 => format!("[a0]{fit}[amix]"),
+        1 => format!("{labels}{fit}[amix]"),
         count => {
-            let labels: String = (0..count).map(|index| format!("[a{index}]")).collect();
             format!(
                 "{labels}amix=inputs={count}:duration=longest:dropout_transition=0:normalize=0,{fit}[amix]"
             )
@@ -1214,7 +1348,7 @@ impl Ffmpeg {
         // Silence has no loudness to bring anywhere: it renders as it is.
         let normalize = measured.filter(|(_, measured)| !measured.is_silent());
 
-        let captions = CaptionFiles::write(plan.captions.as_ref(), &plan.credits, output.size)?;
+        let captions = CaptionFiles::write(plan, output.size)?;
         let overlay = captions.as_ref().map(CaptionFiles::filter);
         let (mut inputs, video) =
             video_graph(plan, output.size, output.fps, "yuv420p", overlay.as_deref());
@@ -1278,7 +1412,7 @@ impl Ffmpeg {
     ) -> Result<FrameStream, MediaError> {
         let plan = plan.starting_at(from);
         plan.check()?;
-        let captions = CaptionFiles::write(plan.captions.as_ref(), &plan.credits, size)?;
+        let captions = CaptionFiles::write(&plan, size)?;
         let overlay = captions.as_ref().map(CaptionFiles::filter);
         let (inputs, video) = video_graph(&plan, size, fps, "bgra", overlay.as_deref());
         let graph = Graph::of(video)?;
@@ -1301,13 +1435,15 @@ impl Ffmpeg {
         let plan = plan.starting_at(from);
         plan.check()?;
         let (inputs, mix) = audio_graph(&plan, 0);
+        let graph = Graph::of(mix)?;
         let mut command = self.ffmpeg();
         push_inputs(&mut command, &inputs);
         command
-            .args(["-filter_complex", &mix, "-map", "[amix]"])
+            .args(graph.args())
+            .args(["-map", "[amix]"])
             .args(["-f", "f32le", "-ar", &SAMPLE_RATE.to_string(), "-ac", "2"])
             .arg("pipe:1");
-        process::spawn_pcm(command, 2, SAMPLE_RATE)
+        Ok(process::spawn_pcm(command, 2, SAMPLE_RATE)?.keeping(graph))
     }
 }
 
@@ -1397,6 +1533,7 @@ mod tests {
             captions: None,
             skipped: Duration::ZERO,
             credits: Vec::new(),
+            extras: Default::default(),
         }
     }
 
@@ -2101,6 +2238,84 @@ mod tests {
             "[a0][a1]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0,\
              apad=whole_dur=5.000000,atrim=duration=5.000000[amix]"
         ));
+    }
+
+    #[test]
+    fn clips_of_one_piece_one_after_the_other_are_read_once() {
+        let piece = |start: f64, duration: f64| VideoClip {
+            source: ClipSource::Piece("piece.mp4".into()),
+            ..video("piece.mp4", start, duration)
+        };
+        let voice = |start: f64, duration: f64, at: f64| audio("piece.flac", start, duration, at);
+        let mut plan = plan();
+        plan.video = vec![
+            piece(10.0, 2.0),
+            piece(12.5, 1.0),
+            piece(14.0, 3.0),
+            // Too far on, and then back.
+            piece(30.0, 1.0),
+            piece(5.0, 1.0),
+        ];
+        plan.audio = vec![AudioTrack {
+            clips: vec![
+                voice(10.0, 2.0, 0.0),
+                voice(12.5, 1.0, 2.0),
+                voice(14.0, 3.0, 3.0),
+                voice(30.0, 1.0, 6.0),
+            ],
+            gain_db: 0.0,
+            duck: None,
+        }];
+        let (inputs, graph) = video_graph(&plan, FrameSize::new(540, 960), (30, 1), "bgra", None);
+        assert_eq!(inputs.len(), 3);
+        assert!(graph.contains("[0:v:0]settb=AVTB,split=3[p0_0][p0_1][p0_2]"), "{graph}");
+        assert!(graph.contains("[p0_1]setpts=PTS-2500000,fps=30/1:start_time=0"));
+        assert!(graph.contains("[1:v:0]settb=AVTB,fps=30/1:start_time=0"));
+        let (inputs, mix) = audio_graph(&plan, 3);
+        assert_eq!(inputs.len(), 2);
+        assert_eq!((inputs[0].start, inputs[0].duration), (secs(10.0), secs(7.0)));
+        assert!(mix.contains("[3:a:0]asetpts=PTS-STARTPTS,asplit=3[s0_0][s0_1][s0_2]"), "{mix}");
+        assert!(mix.contains("[s0_2]atrim=start=4.000000:duration=3.000000,asetpts"));
+        assert!(mix.contains("[4:a:0]asetpts=PTS-STARTPTS"));
+        assert!(mix.contains("[a0][a1][a2][a3]amix=inputs=4"));
+
+        // A transition plays two at once: they are read apart.
+        plan.video[1].transition = transition(TransitionKind::Crossfade, 0.2, 0.2);
+        let (inputs, _) = video_graph(&plan, FrameSize::new(540, 960), (30, 1), "bgra", None);
+        assert_eq!(inputs.len(), 5);
+    }
+
+    #[test]
+    fn a_mark_goes_under_the_text_and_a_tone_into_the_mix() {
+        let mut plan = plan();
+        plan.extras = Extras {
+            mark: Some(crate::ffmpeg::Mark {
+                source: "mark.png".into(),
+                until: secs(3.0),
+            }),
+            tones: vec![crate::ffmpeg::Tone {
+                at: secs(1.0),
+                duration: secs(0.5),
+                gain_db: 0.0,
+            }],
+            ..Extras::default()
+        };
+        let (_, graph) = video_graph(
+            &plan,
+            FrameSize::new(1080, 1920),
+            (30, 1),
+            "yuv420p",
+            Some("subtitles=x"),
+        );
+        assert!(graph.contains("movie=filename=mark.png,format=rgba,scale=130:130"), "{graph}");
+        let over = graph.find("[unmarked][mark]overlay=x=W-w-65:y=278").unwrap();
+        assert!(over < graph.find("subtitles=x").unwrap());
+        let (inputs, mix) = audio_graph(&plan, 0);
+        assert!(mix.contains(&format!("[t0]amix=inputs={}", inputs.len() + 1)), "{mix}");
+        // Alone, it is the whole mix.
+        plan.audio.clear();
+        let (_, mix) = audio_graph(&plan, 0);
+        assert!(mix.contains(";[t0]apad"), "{mix}");
     }
 
     #[test]

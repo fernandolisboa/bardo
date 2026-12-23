@@ -66,6 +66,12 @@ impl Drop for PcmSender {
 }
 
 impl PcmStream {
+    /// Keeps `files` for as long as the stream, too.
+    pub(crate) fn keeping(mut self, files: impl Send + 'static) -> PcmStream {
+        self._producer = Some(Box::new((self._producer.take(), files)));
+        self
+    }
+
     /// A stream fed by a producer through the returned sender, holding up
     /// to `ahead` chunks. `producer` lives as long as the stream.
     pub(crate) fn channel(

@@ -1562,6 +1562,14 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
                 end: Duration::from_secs(22),
                 speaker: Some(1),
             }],
+            strongest: Some(SourceRange {
+                start: Duration::from_secs(21),
+                end: Duration::from_secs(26),
+            }),
+            sounds: vec![SourceRange {
+                start: Duration::from_secs(30),
+                end: Duration::from_secs(31),
+            }],
             made_at: time(3),
         };
         source.db.save_highlight_piece(&piece).unwrap();

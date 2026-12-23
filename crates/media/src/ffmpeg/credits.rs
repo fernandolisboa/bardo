@@ -11,6 +11,7 @@ use bardo_domain::{CARD_SIDE, CARD_TEXT, CARD_TOP};
 use serde::{Deserialize, Serialize};
 
 use super::captions::{ass_colour, ass_text, ass_time};
+use super::extras::{Extras, MARK_ROOM};
 use super::frames::FrameSize;
 
 /// A clip's credit letters, as a share of the frame's short side.
@@ -28,6 +29,29 @@ const SOURCE_SIDE: f64 = 0.06;
 const SOURCE_TOP_UPRIGHT: f64 = 0.145;
 const SOURCE_TOP: f64 = 0.1;
 
+/// An opening line's letters, as a share of the short side.
+const OPENING_TEXT: f64 = 0.06;
+/// How far down it starts, as a share of the height: under two lines of a
+/// source.
+const OPENING_TOP_UPRIGHT: f64 = 0.225;
+const OPENING_TOP: f64 = 0.23;
+/// Space beside it, as a share of the width.
+const OPENING_SIDE: f64 = 0.09;
+
+fn upright(size: FrameSize) -> bool {
+    size.height > size.width
+}
+
+/// How far down a source's line starts in frames of `size`, as a share of
+/// the height.
+pub(super) fn source_top(size: FrameSize) -> f64 {
+    if upright(size) {
+        SOURCE_TOP_UPRIGHT
+    } else {
+        SOURCE_TOP
+    }
+}
+
 /// Where a credit is drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CreditPlace {
@@ -40,6 +64,9 @@ pub enum CreditPlace {
     /// and further down: what the networks draw over the top of a vertical
     /// video does not cover it, and no clip's credit is under it.
     Source,
+    /// A highlight's opening line (#713): large, in the middle of the
+    /// width, under where a source is named.
+    Opening,
 }
 
 /// Credit text drawn over the plan's timeline from `at` for `duration`.
@@ -67,8 +94,9 @@ pub(super) fn starting_at(credits: &[CreditText], from: Duration) -> Vec<CreditT
         .collect()
 }
 
-/// The ASS script drawing `credits` on frames of `size`.
-pub(super) fn script(credits: &[CreditText], size: FrameSize) -> String {
+/// The ASS script drawing `credits`, and the bar and the card of `extras`,
+/// on frames of `size`.
+pub(super) fn script(credits: &[CreditText], extras: &Extras, size: FrameSize) -> String {
     let (width, height) = (f64::from(size.width), f64::from(size.height));
     let short = width.min(height);
     let px = |share: f64| (share * short).round().max(1.0);
@@ -93,7 +121,10 @@ pub(super) fn script(credits: &[CreditText], size: FrameSize) -> String {
          Style: Corner,Poppins,{small},{white},{white},{none},{band},-1,0,0,0,100,100,0,0,\
          4,{pad},0,7,{corner},{corner},{corner},1\n\
          Style: Source,Poppins,{source},{white},{white},{none},{band},-1,0,0,0,100,100,0,0,\
-         4,{pad},0,7,{source_side},{source_side},{source_top},1\n\
+         4,{pad},0,7,{source_side},{source_right},{source_top},1\n\
+         Style: Opening,Poppins,{opening},{white},{white},{none},{band},-1,0,0,0,100,100,0,0,\
+         4,{pad},0,8,{opening_side},{opening_side},{opening_top},1\n\
+         {extra_styles}\
          \n\
          [Events]\n\
          Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n",
@@ -103,12 +134,26 @@ pub(super) fn script(credits: &[CreditText], size: FrameSize) -> String {
         small = px(CORNER_TEXT),
         source = px(SOURCE_TEXT),
         source_side = px(SOURCE_SIDE),
-        source_top = if height > width {
-            SOURCE_TOP_UPRIGHT * height
+        // A mark in the other corner keeps its room.
+        source_right = px(if extras.mark.is_some() {
+            MARK_ROOM
         } else {
-            SOURCE_TOP * height
+            SOURCE_SIDE
+        }),
+        source_top = (source_top(size) * height).round(),
+        opening = px(OPENING_TEXT),
+        opening_side = (OPENING_SIDE * width).round(),
+        opening_top = if upright(size) {
+            OPENING_TOP_UPRIGHT * height
+        } else {
+            OPENING_TOP * height
         }
         .round(),
+        extra_styles = if extras.is_drawn() {
+            Extras::style(size)
+        } else {
+            String::new()
+        },
         none = ass_colour(0, 0.0),
         band = ass_colour(0, 0.6),
         pad = px(0.008),
@@ -122,6 +167,7 @@ pub(super) fn script(credits: &[CreditText], size: FrameSize) -> String {
             CreditPlace::Page => "Page",
             CreditPlace::Corner => "Corner",
             CreditPlace::Source => "Source",
+            CreditPlace::Opening => "Opening",
         };
         let text = credit
             .lines
@@ -132,12 +178,13 @@ pub(super) fn script(credits: &[CreditText], size: FrameSize) -> String {
         // A page never draws past the frame, whatever the fonts do.
         let clip = match credit.place {
             CreditPlace::Page => format!("{{\\clip(0,0,{},{})}}", size.width, size.height),
-            CreditPlace::Corner | CreditPlace::Source => String::new(),
+            CreditPlace::Corner | CreditPlace::Source | CreditPlace::Opening => String::new(),
         };
         script.push_str(&format!(
             "Dialogue: 0,{from},{to},{style},,0,0,0,,{clip}{text}\n"
         ));
     }
+    script.push_str(&extras.events(size));
     script
 }
 
@@ -161,6 +208,7 @@ mod tests {
                 credit(CreditPlace::Page, 10, 3),
                 credit(CreditPlace::Corner, 2, 4),
             ],
+            &Extras::default(),
             FrameSize::new(1080, 1920),
         );
         assert!(script.contains("PlayResX: 1080") && script.contains("PlayResY: 1920"));
@@ -174,6 +222,7 @@ mod tests {
     fn a_source_is_named_under_what_the_networks_draw_at_the_top() {
         let script = script(
             &[credit(CreditPlace::Source, 0, 5)],
+            &Extras::default(),
             FrameSize::new(1080, 1920),
         );
         assert!(script.contains("Style: Source,Poppins,49,"));

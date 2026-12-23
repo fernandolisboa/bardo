@@ -1915,6 +1915,7 @@ mod tests {
             }),
             skipped: Duration::ZERO,
             credits: Vec::new(),
+            extras: Default::default(),
         };
         without_captions_from(&mut plan, Duration::from_millis(2_000));
         let lines = plan.captions.unwrap().lines;

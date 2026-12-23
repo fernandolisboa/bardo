@@ -116,6 +116,7 @@ fn short_plan() -> RenderPlan {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 
@@ -522,6 +523,7 @@ fn music_plan() -> RenderPlan {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 
@@ -735,6 +737,7 @@ fn rough_cut_plan() -> RenderPlan {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 
@@ -802,6 +805,7 @@ fn captioned_plan(style: CaptionStyle) -> RenderPlan {
         }),
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 
@@ -1095,6 +1099,7 @@ fn renders_each_clip_through_its_crop_window_at_the_output_size() {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     };
     let ffmpeg = ffmpeg();
     let destination = scratch("framing").join("framed.mp4");
@@ -1189,6 +1194,7 @@ fn transition_plan(kind: TransitionKind) -> RenderPlan {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 
@@ -1308,6 +1314,7 @@ fn panning_plan() -> RenderPlan {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 
@@ -1469,6 +1476,7 @@ fn a_slowed_clip_plays_over_its_whole_length_and_repeats_no_frame() {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     };
     let frames = |plan: &RenderPlan, from: Duration| -> Vec<Vec<u8>> {
         ffmpeg()
@@ -1586,6 +1594,7 @@ fn a_slowed_clip_crossfades_with_stills_and_plain_clips() {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     };
     for rate in [(30, 1), (30_000, 1_001)] {
         let frames = ffmpeg()
@@ -2258,6 +2267,7 @@ fn finished_plan(source: ClipSource, seconds: f64, framing: Framing, finish: Fin
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 
