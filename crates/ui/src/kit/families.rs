@@ -156,7 +156,7 @@ pub fn facts_line(facts: &[Fact], cx: &App) -> Div {
 /// The room a [`labelled`] value and what ends its line keep, in px at
 /// 100% interface size: about three words of a value beside a short
 /// button.
-const LABELLED_ROOM: f32 = 200.;
+const LABELLED_ROOM: f32 = 180.;
 
 /// A label, its value and what stands at the line's end (a quiet
 /// button): the value follows the label while [`LABELLED_ROOM`] is left
