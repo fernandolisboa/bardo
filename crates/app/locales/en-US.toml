@@ -6395,6 +6395,10 @@ body = "The video you opened last comes first, with its channel, format and the 
 title = "The next step"
 body = "What moves the video on. Continue opens it at that stage, with what the step would cost beside it when it calls a paid provider; Open video shows it where you left it. A video waiting for nothing says so."
 
+[tour.overview.variety]
+title = "Much like the last videos"
+body = "When a channel's newest video repeats most of what its last ones do, this names what repeats. A name that is a link opens the place to change it; the title and the thumbnail wait for the render. It is a warning: nothing is blocked."
+
 [tour.overview.ideas]
 title = "Ideas waiting for you"
 body = "Themes still to rank, ranked themes to approve or discard, and approved themes whose video is gone. Open Ideas takes you to them."
@@ -7510,6 +7514,10 @@ body = "With a Firecrawl key saved, each research pass starts from records of re
 title = "Licenses of found media"
 body = "Pictures and footage from media banks come in only under these licenses, each credited. ShareAlike licenses are offered only when you allow them."
 
+[tour.dossier-settings.variety]
+title = "Variety notice"
+body = "How much a video must repeat of its channel's last videos before the Overview and the upload and export reviews say so, and how many videos they compare. Bardo's rule of thumb; it never blocks."
+
 [tour.dossier-settings.review-model]
 title = "Media review model"
 body = "Which model reads the candidates' thumbnails: the quick model, which costs little, or the main model, which reads more closely and costs more. Each review shows its price first."
@@ -7955,6 +7963,42 @@ person = "A picture on a side of this cut is found media in which the media revi
 share = "Someone else's material: {percent}% of the picture"
 hint = "The share of the cut's picture time that shows found media, clips made from it, and declared imports that are not your own. The narration, the editing and what changes from one video to the next are what make a video the channel's own."
 over = "{percent}% of this cut's picture is someone else's material, above your {threshold}% threshold. YouTube's reused content policy and its inauthentic content policy (which looks at whole channels of templated, mass-made videos), and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's and how much is made for it. Your narration, your editing and variety between videos are what make it your own; 40% is Bardo's rule of thumb, not a network's number. Nothing is blocked."
+
+[variety]
+over = "This video is much like the channel's last ones: {repeated} of the {compared} things Bardo compares are the same in most of the last {videos} videos."
+over_video = "\"{video}\" is much like the last videos of {channel}: {repeated} of the {compared} things Bardo compares are the same in most of the last {videos} videos."
+all = "This video is much like the channel's last ones: all {compared} things Bardo compares are the same in most of the last {videos} videos."
+all_video = "\"{video}\" is much like the last videos of {channel}: all {compared} things Bardo compares are the same in most of the last {videos} videos."
+quiet = "Nothing is blocked."
+why = "YouTube's channel monetization policies refuse channels whose videos feel interchangeable. The comparison and its {threshold}% limit are Bardo's rule of thumb, not a network's number. Nothing is blocked."
+repeats = "What repeats, and where to change it:"
+repeated = "{aspect} ({same} of {videos})"
+repeated_here = "{aspect} ({same} of {videos}), on this stage"
+repeated_later = "{aspect} ({same} of {videos}), on Publish after the render"
+repeated_template = "{aspect} ({same} of {videos}), for the next scripts"
+
+[variety.aspect]
+template = "Script template"
+script_length = "Script length"
+scene_count = "Number of scenes"
+visual_style = "Visual style"
+script_opening = "First words of the script"
+title_opening = "First words of the title"
+thumbnail_look = "Thumbnail look"
+scene_kinds = "Mix of scene kinds"
+music = "Music prompt"
+
+[variety.settings]
+title = "Variety notice"
+hint = "The Overview and the upload and export reviews say when a video repeats most of what its channel's last videos do. The percentage is how many of the things compared must repeat. Both numbers are Bardo's rule of thumb, not a network's. The notice never blocks."
+threshold = "Notice above"
+threshold_less = "Lower the variety threshold"
+threshold_more = "Raise the variety threshold"
+look_back = "Compared with"
+look_back_value = "the last {n} videos"
+look_back_less = "Compare with fewer videos"
+look_back_more = "Compare with more videos"
+not_saved = "Could not save the variety notice's settings."
 
 [synthetic]
 reasons_title = "The synthetic-content disclosure starts on because this real-facts cut shows:"

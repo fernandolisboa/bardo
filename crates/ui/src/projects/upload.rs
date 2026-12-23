@@ -1218,6 +1218,7 @@ impl ProjectsScreen {
                     cx,
                 )),
         );
+        card = card.children(self.variety_notice("upload-variety", review.variety.as_ref(), cx));
 
         if let Some(replaced) = &review.replaces {
             let text = if replaced.upload().is_some() {

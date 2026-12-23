@@ -497,7 +497,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 275] = [
+    pub const ALL: [Control; 277] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -537,6 +537,7 @@ impl Control {
         Control::SettingsIndexLeads,
         Control::SettingsLicences,
         Control::SettingsReviewModel,
+        Control::SettingsVariety,
         Control::SettingsMediaBanks,
         Control::SettingsBankKey,
         Control::SettingsCustomBanks,
@@ -713,6 +714,7 @@ impl Control {
         Control::OwnIdea,
         Control::OverviewVideos,
         Control::OverviewNextStep,
+        Control::OverviewVariety,
         Control::OverviewIdeas,
         Control::OverviewProject,
         Control::LibraryTabs,
@@ -819,6 +821,7 @@ impl Control {
             Control::SettingsIndexLeads => "settings-index-leads",
             Control::SettingsLicences => "settings-licences",
             Control::SettingsReviewModel => "settings-review-model",
+            Control::SettingsVariety => "settings-variety",
             Control::SettingsMediaBanks => "settings-media-banks",
             Control::SettingsBankKey => "settings-bank-key",
             Control::SettingsCustomBanks => "settings-custom-banks",
@@ -995,6 +998,7 @@ impl Control {
             Control::OwnIdea => "own-idea",
             Control::OverviewVideos => "overview-videos",
             Control::OverviewNextStep => "overview-next-step",
+            Control::OverviewVariety => "overview-variety",
             Control::OverviewIdeas => "overview-ideas",
             Control::OverviewProject => "overview-project",
             Control::LibraryTabs => "library-tabs",

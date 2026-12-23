@@ -336,6 +336,7 @@ pub mod refs {
     pub const UPLOADING_CHAPTERS: GuideRef = at("uploading", "chapters");
     pub const UPLOADING_THUMBNAIL: GuideRef = at("uploading", "thumbnail");
     pub const UPLOADING_DISCLOSURE: GuideRef = at("uploading", "disclosure");
+    pub const UPLOADING_VARIETY: GuideRef = at("uploading", "variety");
     pub const UPLOADING_REVIEW: GuideRef = at("uploading", "review");
     pub const UPLOADING_COMMERCIAL: GuideRef = at("uploading", "commercial");
     pub const UPLOADING_AD_REVIEW: GuideRef = at("uploading", "ad-review");
@@ -398,6 +399,7 @@ pub mod refs {
     pub const DOSSIER_SETTINGS_INDEX_LEADS: GuideRef = at("dossier-settings", "index-leads");
     pub const DOSSIER_SHARE_ALIKE: GuideRef = at("dossier-settings", "share-alike");
     pub const DOSSIER_SETTINGS_REUSE: GuideRef = at("dossier-settings", "reuse-threshold");
+    pub const DOSSIER_SETTINGS_VARIETY: GuideRef = at("dossier-settings", "variety");
     pub const EDITOR_REUSE: GuideRef = at("editor", "reuse");
     pub const CHANNELS_FINISH: GuideRef = at("channels", "finish");
     pub const CHANNELS_GRAPHICS: GuideRef = at("channels", "graphics");
@@ -407,7 +409,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 222] = [
+    pub const ALL: [GuideRef; 224] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
@@ -509,6 +511,7 @@ pub mod refs {
         SCENES_AD,
         SCENES_FOUND,
         DOSSIER_SETTINGS_REUSE,
+        DOSSIER_SETTINGS_VARIETY,
         EDITOR_REUSE,
         CHANNELS_FINISH,
         CHANNELS_GRAPHICS,
@@ -576,6 +579,7 @@ pub mod refs {
         UPLOADING_CHAPTERS,
         UPLOADING_THUMBNAIL,
         UPLOADING_DISCLOSURE,
+        UPLOADING_VARIETY,
         UPLOADING_REVIEW,
         UPLOADING_COMMERCIAL,
         UPLOADING_AD_REVIEW,

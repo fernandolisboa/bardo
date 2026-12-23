@@ -19,17 +19,17 @@ use std::rc::Rc;
 use bardo_app::bardo_domain::{
     Accent, AntigravityFailureKind, AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION,
     BytePlusField, BytePlusFieldError, ChatPlacement, ClaudeRoute, DecisionEngineId, Density,
-    HelpModel, IndexKind, InterfaceSize, KeyCheckOutcome, LicenceCode, MetricsSyncOnStart,
-    ModeChoice, NarrationModel, Network, PlanLimitStatus, Provider, ResearchDepth,
-    ResearchProvider, ReuseThreshold, ReviewModel, ScenesView, SidebarMode, StartScreen,
-    TextProvider, ThemeFamily, ThemeMode, TranscriptionProvider, UiLanguage, UiStyle, UiTheme,
-    VideoAnalysisProvider,
+    HelpModel, IndexKind, InterfaceSize, KeyCheckOutcome, LicenceCode, LookBack,
+    MetricsSyncOnStart, ModeChoice, NarrationModel, Network, PlanLimitStatus, Provider,
+    ResearchDepth, ResearchProvider, ReuseThreshold, ReviewModel, ScenesView, SidebarMode,
+    StartScreen, TextProvider, ThemeFamily, ThemeMode, TranscriptionProvider, UiLanguage, UiStyle,
+    UiTheme, VarietyThreshold, VideoAnalysisProvider,
 };
 use bardo_app::{
-    AgentStatus, AiChoiceError, AppCredentialsStatus, Bardo, ClaudeCodePick, ClaudePlanOutcome,
-    Control, Destination, DisplayInfo, GooglePlanOutcome, GpuInfo, GuideLink, GuidePlace, GuideRef,
-    KeyState, PlanError, PlanState, PlanStatus, ProviderKeyStatus, SettingsTab, SetupTarget, Text,
-    TourAnchor,
+    AgentStatus, AiChoiceError, AppCredentialsStatus, AppError, Bardo, ClaudeCodePick,
+    ClaudePlanOutcome, Control, Destination, DisplayInfo, GooglePlanOutcome, GpuInfo, GuideLink,
+    GuidePlace, GuideRef, KeyState, PlanError, PlanState, PlanStatus, ProviderKeyStatus,
+    SettingsTab, SetupTarget, Text, TourAnchor,
 };
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -276,6 +276,7 @@ pub struct SettingsScreen {
     review_model_error: Option<Text>,
     /// Why the reuse threshold could not be saved (#444).
     reuse_threshold_error: Option<Text>,
+    variety_error: Option<Text>,
     /// Which engine ranks themes and scores cut points.
     decision_engine: EngineSelect,
     /// Why the last decision engine choice was not saved.
@@ -504,6 +505,7 @@ impl SettingsScreen {
             index_lead_error: None,
             review_model_error: None,
             reuse_threshold_error: None,
+            variety_error: None,
             decision_engine,
             engine_error: None,
             analysis_limit,
@@ -4224,12 +4226,14 @@ impl SettingsScreen {
     /// Settings › Dossier: the default research depth (#436), the
     /// channels with a depth of their own, what a dossier sends, the
     /// indexes looked up for leads, the licences found media may have,
-    /// the review's model and the reuse notice's share.
+    /// the review's model, the reuse notice's share and what the variety
+    /// notice compares.
     fn render_dossier(&self, cx: &mut Context<Self>) -> AnyElement {
         let leads = self.index_leads_group(cx);
         let licences = self.licences_group(cx);
         let review = self.review_model_group(cx);
         let reuse = self.reuse_threshold_group(cx);
+        let variety = self.variety_group(cx);
         let bardo = self.bardo.read(cx);
         let current = bardo.research_depth();
         // What a mark beside a title or a choice said, under it, with the
@@ -4332,7 +4336,9 @@ impl SettingsScreen {
             )
             .anchor(TourAnchor::Control(Control::SettingsDossierSent));
         self.tab_form(
-            vec![research, channels, sent, leads, licences, review, reuse],
+            vec![
+                research, channels, sent, leads, licences, review, reuse, variety,
+            ],
             cx,
         )
     }
@@ -4459,6 +4465,107 @@ impl SettingsScreen {
                 FormField::unlabeled(stepper)
                     .failed(self.reuse_threshold_error.map(|error| tr(bardo, error))),
             )
+    }
+
+    fn set_variety(
+        &mut self,
+        set: impl FnOnce(&mut Bardo) -> Result<(), AppError>,
+        cx: &mut Context<Self>,
+    ) {
+        let saved = self.bardo.update(cx, |bardo, cx| {
+            let saved = set(bardo);
+            cx.notify();
+            saved
+        });
+        self.variety_error = saved.err().map(|_| Text::SettingsVarietyNotSaved);
+        cx.notify();
+    }
+
+    /// Settings › Dossier: the variety notice's threshold and how many of
+    /// the channel's last videos it compares with (#476).
+    fn variety_group(&self, cx: &mut Context<Self>) -> FormGroup {
+        let bardo = self.bardo.read(cx);
+        let threshold = bardo.variety_threshold();
+        let percent = i64::from(threshold.percent());
+        let step = i64::from(VarietyThreshold::STEP);
+        let look_back = bardo.variety_look_back();
+        let videos = look_back.videos() as i64;
+        let value = |text: String| div().font_semibold().child(SharedString::from(text));
+        let threshold_stepper = h_flex()
+            .gap_2()
+            .items_center()
+            .child(
+                kit::icon_button(
+                    "variety-threshold-less",
+                    IconName::Minus,
+                    tr(bardo, Text::SettingsVarietyThresholdLess),
+                    kit::Rank::Secondary,
+                )
+                .disabled(threshold.percent() <= VarietyThreshold::MIN)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.set_variety(|bardo| bardo.set_variety_threshold(percent - step), cx)
+                })),
+            )
+            .child(value(format!("{percent}%")))
+            .child(
+                kit::icon_button(
+                    "variety-threshold-more",
+                    IconName::Plus,
+                    tr(bardo, Text::SettingsVarietyThresholdMore),
+                    kit::Rank::Secondary,
+                )
+                .disabled(threshold.percent() >= VarietyThreshold::MAX)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.set_variety(|bardo| bardo.set_variety_threshold(percent + step), cx)
+                })),
+            );
+        let look_back_stepper = h_flex()
+            .gap_2()
+            .items_center()
+            .child(
+                kit::icon_button(
+                    "variety-look-back-less",
+                    IconName::Minus,
+                    tr(bardo, Text::SettingsVarietyLookBackLess),
+                    kit::Rank::Secondary,
+                )
+                .disabled(look_back.videos() <= usize::from(LookBack::MIN))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.set_variety(|bardo| bardo.set_variety_look_back(videos - 1), cx)
+                })),
+            )
+            .child(value(bardo.text_with(
+                Text::SettingsVarietyLookBackValue,
+                &[("n", &videos.to_string())],
+            )))
+            .child(
+                kit::icon_button(
+                    "variety-look-back-more",
+                    IconName::Plus,
+                    tr(bardo, Text::SettingsVarietyLookBackMore),
+                    kit::Rank::Secondary,
+                )
+                .disabled(look_back.videos() >= usize::from(LookBack::MAX))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.set_variety(|bardo| bardo.set_variety_look_back(videos + 1), cx)
+                })),
+            );
+        FormGroup::new(tr(bardo, Text::SettingsVariety))
+            .note(guide::hint(
+                bardo,
+                tr(bardo, Text::SettingsVarietyHint),
+                guide::refs::DOSSIER_SETTINGS_VARIETY,
+                true,
+            ))
+            .field(FormField::new(
+                tr(bardo, Text::SettingsVarietyThreshold),
+                threshold_stepper,
+            ))
+            .field(
+                FormField::new(tr(bardo, Text::SettingsVarietyLookBack), look_back_stepper)
+                    .failed(self.variety_error.map(|error| tr(bardo, error))),
+            )
+            .anchor(TourAnchor::Control(Control::SettingsVariety))
     }
 
     /// Settings › Dossier: which model the media review reads thumbnails

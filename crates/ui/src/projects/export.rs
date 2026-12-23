@@ -817,6 +817,7 @@ impl ProjectsScreen {
             view.reuse.as_ref(),
             cx,
         ));
+        notices.extend(self.variety_notice("export-variety", view.variety.as_ref(), cx));
         if view.generation().is_none()
             && !view.targets.is_empty()
             && !is_running(view.metadata_job.as_ref())

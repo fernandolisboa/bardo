@@ -146,6 +146,7 @@ mod touches;
 mod tours;
 mod updates;
 mod uploads;
+mod variety;
 mod video_models;
 mod video_summary;
 mod voice_samples;
@@ -482,6 +483,7 @@ pub use uploads::{
     AdUploadChoices, DraftNote, SpecProblem, UploadBlock, UploadChoices, UploadReview,
     UploadReviewError, UploadState, upload_state,
 };
+pub use variety::{VarietyNotice, VarietyPlace};
 pub use video_models::{ClipOption, ModelFrom, TextOption, VideoModelsError, VideoModelsView};
 pub use video_summary::VideoSummary;
 pub use voice_samples::{SampleAudio, SamplePlayer, VoiceSample, VoiceSampleError, VoiceSampling};

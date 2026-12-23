@@ -39,7 +39,7 @@ use crate::layout;
 use crate::library::{LibraryScope, ShowGlobal};
 use crate::missed::{MissedChanged, MissedPosts};
 use crate::network_accounts::OpenNetworkSettings;
-use crate::overview::{OpenIdeas, OpenLooseVideos, OpenVideo, OverviewScreen};
+use crate::overview::{OpenIdeas, OpenLooseVideos, OpenVarietyPlace, OpenVideo, OverviewScreen};
 use crate::parts::{BudgetMeter, Navigation, ShownPlace};
 use crate::performance::{OpenRetention, PerformanceScreen};
 use crate::personas::PersonasScreen;
@@ -215,6 +215,19 @@ impl Shell {
                 window,
                 |this, _, event: &OpenVideo, window, cx| {
                     this.open_video(event.video, event.stage, window, cx);
+                },
+            ),
+            // What a video repeats of its channel's last ones (#476): the
+            // place it is changed at.
+            cx.subscribe_in(
+                &overview,
+                window,
+                |this, _, event: &OpenVarietyPlace, window, cx| {
+                    let place = event.place;
+                    this.open_video(event.video, None, window, cx);
+                    this.projects.update(cx, |projects, cx| {
+                        projects.open_variety_place(place, window, cx)
+                    });
                 },
             ),
             cx.subscribe_in(&overview, window, |this, _, _: &OpenIdeas, window, cx| {

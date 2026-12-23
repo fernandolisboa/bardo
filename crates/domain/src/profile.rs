@@ -151,6 +151,12 @@ pub struct UserProfile {
     /// The reuse share above which a video shows the reuse notice (#444):
     /// 40% until the user changes it in Settings › Dossier.
     pub reuse_threshold: crate::ReuseThreshold,
+    /// The share of what Bardo compares between a channel's videos that
+    /// may repeat before the variety notice shows (#476), and how many of
+    /// the channel's last videos it compares with: 70% and 5 until the
+    /// user changes them in Settings › Dossier.
+    pub variety_threshold: crate::VarietyThreshold,
+    pub variety_look_back: crate::LookBack,
     /// The Claude Code file the user chose for the Claude plan (#547,
     /// ADR-0060): it wins over the installations Bardo finds. None until
     /// they choose one, and again once they ask to use the one found.
@@ -255,6 +261,8 @@ impl UserProfile {
             allow_share_alike: false,
             media_review_model: crate::ReviewModel::default(),
             reuse_threshold: crate::ReuseThreshold::default(),
+            variety_threshold: crate::VarietyThreshold::default(),
+            variety_look_back: crate::LookBack::default(),
             claude_code_path: None,
             claude_route: crate::ClaudeRoute::ApiKey,
             claude_switches: crate::ClaudeRouteSwitches::default(),

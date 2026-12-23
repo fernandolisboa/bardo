@@ -72,6 +72,27 @@ O arquivo de metadados de uma exportação diz onde ativar o rótulo em cada red
 
 Num vídeo cujo [dossiê](dossier.md#marks) usa *Fatos reais*, o aviso também vem ligado, com o motivo listado ao lado, quando o corte mostra uma [reconstituição](scenes.md#found) (uma cena desenhada de um acontecimento ou pessoa real), cenas desenhadas num visual que parece fotografia (um estilo do catálogo fotográfico, um visual aprendido ou um visual das notas do canal) ou um clipe que um modelo de vídeo fez a partir de mídia encontrada. Você pode desligá-lo; a revisão continua dizendo por que ele estava ligado. As revisões do envio e da exportação também mostram o [material de terceiros](editor.md#reuse) no corte.
 
+<a id="variety"></a>
+## Aviso de variedade
+
+As políticas de monetização de canais do YouTube recusam canais cujos vídeos parecem intercambiáveis. As revisões do envio e da exportação comparam o vídeo com os últimos que o canal fez (renderizados ou publicados, os cinco mais novos, a menos que você mude) e mostram um aviso quando ele repete a maior parte do que eles fazem. A [Visão geral](overview.md#variety) mostra o mesmo para um vídeo em andamento.
+
+O Bardo compara o que já guarda, neste computador, sem custo e sem IA:
+
+| O quê | Igual quando |
+| --- | --- |
+| Modelo do roteiro | o roteiro foi escrito com a mesma versão do mesmo [modelo](templates.md) |
+| Tamanho do roteiro, número de cenas | a diferença é de 10% ou menos, ou de uma cena |
+| Estilo visual | a maioria das cenas foi desenhada no mesmo visual |
+| Primeiras palavras do roteiro, do título | as três primeiras palavras coincidem; maiúsculas, pontuação e qual é o número não contam |
+| Visual da miniatura | a [miniatura](#thumbnail) salva usa o mesmo visual, com o texto no mesmo lugar |
+| Mistura de tipos de cena | cenas compostas, desenhadas, encontradas e animadas vêm nas mesmas partes, com folga de 10% |
+| Prompt da música | pelo menos metade das palavras mais longas é a mesma |
+
+Algo conta como repetido quando mais da metade desses últimos vídeos é igual a este naquilo. O que o vídeo ainda não tem fica de fora, e com menos de quatro coisas para comparar não há aviso. O aviso nomeia cada coisa que se repete, com quantos dos últimos vídeos a têm, e cada nome abre o lugar onde mudar; uma mudança no modelo vale para os próximos roteiros.
+
+O limite (75% do que foi comparado) e quantos vídeos entram na comparação são a regra prática do Bardo, não um número das redes; mude os dois em [Configurações › Dossiê](dossier-settings.md#variety). Um canal que mantém um formato de propósito fica abaixo do limite enquanto o que ele diz for novo. O aviso nunca bloqueia, e nada é enviado a lugar nenhum. Anúncios, [cortes](highlights.md) e vídeos soltos não são comparados, e um canal com menos vídeos do que a comparação pede não mostra nada.
+
 <a id="credits"></a>
 ## Créditos
 
