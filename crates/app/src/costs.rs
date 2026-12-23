@@ -2295,12 +2295,13 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn the_built_in_rates_price_every_seedance_clip_model() {
+    fn the_built_in_rates_price_every_clip_model_no_provider_quotes() {
         let second = |provider, model: &str| price(provider, model, Meter::VideoSeconds);
-        // ModelArk quotes nothing and a plan clip is priced in dollars by
+        // ModelArk and Kling quote nothing and a plan clip is priced in dollars by
         // the table alone: a model with no rate would be paid for unseen.
         for (provider, models) in [
             (Provider::BytePlus, bardo_ai::byteplus_clips::models()),
+            (Provider::Kling, bardo_ai::kling::models()),
             (
                 Provider::HiggsfieldPlan,
                 bardo_ai::higgsfield_plan::models(),
@@ -2311,8 +2312,17 @@ pub(crate) mod tests {
                 assert!(second(provider, id).is_some(), "{provider:?} {id}");
             }
         }
-        // The 2.6 series (#730).
+        // Seedance's 2.6 series (#730) and Kling's 4.0 (#731).
         for (provider, model, expected) in [
+            (Provider::Kling, "kling-4.0/720p", "0.157"),
+            (Provider::Kling, "kling-4.0/1080p", "0.235"),
+            (Provider::Kling, "kling-4.0-flash/720p", "0.094"),
+            (Provider::Higgsfield, "kling-video/v4.0/720p", "0.1257"),
+            (Provider::Higgsfield, "kling-video/v4.0/1080p", "0.1879"),
+            (Provider::Higgsfield, "kling-video/v4.0-flash/720p", "0.094"),
+            (Provider::HiggsfieldPlan, "kling4_0/720p", "0.1225"),
+            (Provider::HiggsfieldPlan, "kling4_0/1080p", "0.18375"),
+            (Provider::HiggsfieldPlan, "kling_4_0_flash/720p", "0.0735"),
             (Provider::BytePlus, "seedance-2-6-flash/720p", "0.1015"),
             (Provider::BytePlus, "seedance-2-6-flash/1080p", "0.2041"),
             (Provider::BytePlus, "seedance-2-6/720p", "0.2527"),

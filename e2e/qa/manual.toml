@@ -241,12 +241,13 @@ steps = [
   "**Settings › API keys › Higgsfield plan › Sign in**, then **Check credits**.",
   "On a scene with a person, make a **Seedance 2.5** draft (480p), then **Make the final**.",
   "Make one short clip on **Seedance 2.6 Flash 720p** for the same scene, and write down the credits it took.",
+  "Make one 3-second clip on **Kling 4.0 Flash 720p** for the same scene, and write down the credits it took.",
   "Make one clip on **Happy Wan** for the same scene, and one bridge over an abrupt cut with a plan model.",
   "Leave Bardo open for over an hour and press **Check credits** again.",
   "Open Higgsfield's library and its credit history.",
 ]
 expect = "Each clip was charged once, at about the credits shown before it; the person looks like the portrait; the hour-old sign-in still works. **Sign out** at the very end: the card says so and Higgsfield no longer lists Bardo."
-covers = ["S3.35-S3.42", "S7.224", "S7.381-S7.383", "S7.389", "S7.390", "S7.393", "Q730.08"]
+covers = ["S3.35-S3.42", "S7.224", "S7.381-S7.383", "S7.389", "S7.390", "S7.393", "Q730.08", "Q731.08"]
 
 [[item]]
 id = "M13"

@@ -220,3 +220,93 @@ place = "Clips, Costs"
 route = "real-account"
 ticket = 539
 evidence = ["screen"]
+
+[[line]]
+id = "Q731"
+title = "Kling 4.0 and 4.0 Flash for scene clips"
+built = true
+issues = [731]
+calls = ["Kling 4.0 and 4.0 Flash clips: Kling, the Higgsfield API, the Higgsfield plan"]
+why = "Models no recording was made with, that always make sound and cut a clip into shots unless the prompt says otherwise. The plan is its owner's, so it has no capture row."
+
+[[check]]
+id = "Q731.01"
+text = "**Video model** on a scene, and the clip model on Channels: Kling, Higgsfield and Higgsfield plan each list Kling **4.0** in 720p and 1080p and **4.0 Flash** in 720p, and Kling's default is still 3.0 720p. The price under a scene follows each choice: on Kling the clip's seconds times US$ 0.157, 0.235 and 0.094. The picker reads whole in the three styles, in both languages."
+place = "Channels, Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q731.02"
+text = "A scene drawn with a cast portrait, animated on Kling 4.0 720p with a Kling key on recordings: one request goes out, the clip waits for review, **References** lists the portrait, and Costs has one line at the price shown before. The recorded clip has a sound track: neither the preview in **Edit** nor the render plays it."
+place = "Clips, Edit, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state", "file"]
+
+[[check]]
+id = "Q731.03"
+text = "**Smooth with AI** on a cut: the model menu lists Kling 4.0 on each route whose key is saved, and never Kling 4.0 Flash."
+place = "Edit"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q731.04"
+text = "A profile saved before the change with Kling 3.0 on a channel and Kling 3.0 Omni on a scene: both keep their model and price, with no notice of a change, and the saved Kling key still passes **Test key**."
+place = "Channels, Clips, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q731.05"
+text = "Bardo is closed while a Kling 3.0 clip and a Kling 4.0 clip are being made, on recordings, then opened again: both arrive, each with one request and one cost."
+place = "Clips, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q731.06"
+text = "Capture run, Kling: a 3-second clip on **4.0 Flash 720p** of a scene with a drawn person, the portrait as its reference, and a 3-second one on **4.0 720p** that ends on a given frame. Both are taken, the first opens on the scene's image and its person looks like the portrait, the second ends on the frame, each is one shot with no cut, and the units charged are 0.6 and 1 a second."
+place = "Clips, Edit, Costs"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[check]]
+id = "Q731.07"
+text = "Capture run, Higgsfield API: a 3-second clip on **Kling 4.0 720p** of a scene with two drawn people who look nothing alike, both portraits as references. The estimate answers for that endpoint, the cost recorded is that quote, the clip opens on the scene's image in the scene's shape, each person keeps their own portrait's face (a swap means the pictures are counted from the first frame), and it is one shot with no cut."
+place = "Clips, Costs"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[check]]
+id = "Q731.08"
+text = "A real 3-second clip on **Kling 4.0 Flash 720p** on the Higgsfield plan: it is accepted with the scene's image as its first frame and the portrait beside it, the portrait is never a frame of the clip, and the credits charged are about 1.5 a second."
+place = "Clips, Costs"
+route = "real-account"
+ticket = 539
+evidence = ["screen"]
+
+[[check]]
+id = "Q731.09"
+text = "Kling refuses Kling 4.0 because the key only allows other network addresses (code 1305), on a recording: the scene says the key lacks access, with Kling's own reason under **Details**, nothing is added to Costs, and the clip in place stays."
+place = "Clips, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[capture]]
+account = "kling"
+what = "Two 3-second clips, on Kling 4.0 Flash with a reference and on Kling 4.0 ending on a frame"
+estimate_usd = [0.7, 0.8]
+
+[[capture]]
+account = "higgsfield"
+what = "A 3-second clip on Kling 4.0 with two references"
+estimate_usd = [0.3, 0.4]

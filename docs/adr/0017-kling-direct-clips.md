@@ -25,3 +25,8 @@ Kling runs two API designs side by side. The older one (`/v1/videos/image2video`
 - Kling deletes results after 30 days; Bardo downloads each clip as soon as it is ready, without sending the key to the CDN.
 - The answer Kling gives to a repeated custom task id is not documented. The adapter looks the task up after any refusal about the request, so it does not depend on the exact code; a real-key check confirms it.
 - Other Kling features (first and last frame, elements, motion control, native audio) can come later through the same adapter.
+
+## Later additions
+
+- Kling 3.0 Omni, with the scene's reference pictures (#619), and the last frame of a bridge (#362).
+- **Kling 4.0 (720p and 1080p) and 4.0 Flash (720p)** (#731), read in Kling's API reference on 2026-12-23. It is the same API, key and task query as above, so nothing changes for a saved key or a clip already being made. Two points of item 3 cannot be kept as settings: these models always make sound, at the same price, and split a clip into shots by themselves. Both are accepted. The edit never plays a clip's own sound, as with Gemini Omni's clips, and Bardo ends the prompt with a line asking for one continuous shot. A clip with references goes to `omni-video/{model}`, any other to `image-to-video/{model}`. Left out: 4K and HDR (a render is 1080p at most), middle frames, reference videos (priced by the seconds of both videos, which a per-second rate cannot tell) and Kling 4.5, which is a preview.

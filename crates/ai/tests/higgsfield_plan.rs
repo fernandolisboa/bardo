@@ -91,7 +91,7 @@ fn the_catalog_starts_with_kling_3_standard_and_names_the_plan() {
         models[0].durations,
         ClipDurations::Range { min: 3, max: 15 }
     );
-    assert_eq!(models.len(), 13);
+    assert_eq!(models.len(), 16);
     assert!(
         models
             .iter()
@@ -645,7 +645,7 @@ fn bridge(model: &str) -> ClipRequest {
 }
 
 #[test]
-fn every_plan_model_but_kling_2_6_ends_on_a_given_frame() {
+fn every_plan_model_but_kling_2_6_and_4_flash_ends_on_a_given_frame() {
     let ends: Vec<(String, bool)> = plan(&[])
         .models()
         .into_iter()
@@ -667,6 +667,9 @@ fn every_plan_model_but_kling_2_6_ends_on_a_given_frame() {
             ("happy_wan/1080p".to_owned(), true),
             ("wan2_7/1080p".to_owned(), true),
             ("minimax_hailuo/2.3".to_owned(), true),
+            ("kling4_0/720p".to_owned(), true),
+            ("kling4_0/1080p".to_owned(), true),
+            ("kling_4_0_flash/720p".to_owned(), false),
         ]
     );
 }
@@ -930,6 +933,9 @@ fn only_the_models_that_document_references_take_them_within_their_limits() {
     assert_eq!(of("seedance_2_6/1080p"), with_frames(30));
     assert_eq!(of("seedance_2_6_flash/720p"), with_frames(10));
     assert_eq!(of("seedance_2_6_flash/1080p"), with_frames(10));
+    assert_eq!(of("kling4_0/720p"), with_frames(10));
+    assert_eq!(of("kling4_0/1080p"), with_frames(10));
+    assert_eq!(of("kling_4_0_flash/720p"), with_frames(10));
     assert_eq!(of("seedance_2_0/1080p"), with_frames(9));
     assert_eq!(of("seedance_2_0_mini/720p"), with_frames(9));
     assert_eq!(
@@ -1037,6 +1043,60 @@ fn seedance_2_6_goes_with_its_frames_references_and_guide_at_its_resolution() {
 }
 
 #[test]
+fn kling_4_takes_references_in_the_mode_that_keeps_them_out_of_the_clip() {
+    for (id, model, resolution, last) in [
+        ("kling4_0/720p", "kling4_0", "720p", true),
+        ("kling4_0/1080p", "kling4_0", "1080p", true),
+        ("kling_4_0_flash/720p", "kling_4_0_flash", "720p", false),
+    ] {
+        let adapter = plan(&["submitted", "submitted"]);
+        let from_frames = ClipRequest {
+            last: last.then(|| bridge(id).last.unwrap()),
+            ..request(id)
+        };
+        let with_person = ClipRequest {
+            references: with_references(id, &[REF_A]).references,
+            ..from_frames.clone()
+        };
+        adapter.submit(&key(), &from_frames, "1").unwrap();
+        adapter.submit(&key(), &with_person, "2").unwrap();
+        let calls = tool_calls(&adapter);
+        let params = |n: usize| calls[n].1["requests"][0]["params"].clone();
+        let mut medias = vec![serde_json::json!({ "role": "start_image", "value": MEDIA })];
+        if last {
+            medias.push(serde_json::json!({ "role": "end_image", "value": LAST_MEDIA }));
+        }
+        let mut expected = serde_json::json!({
+            "model": model,
+            "mode": "image-to-video",
+            "prompt": format!("{}\n\nOne continuous shot, no cuts.", request(id).prompt),
+            "duration": request(id).seconds,
+            "aspect_ratio": request(id).aspect.code(),
+            "resolution": resolution,
+            "medias": medias,
+            "use_unlim": false,
+        });
+        assert_eq!(params(0), expected, "{id}: only what it documents");
+        // As `image_references` of image-to-video, the person would be a
+        // frame in the middle of the clip.
+        medias.push(serde_json::json!({ "role": "image_references", "value": REF_A }));
+        expected["mode"] = "reference-to-video".into();
+        expected["medias"] = medias.into();
+        assert_eq!(params(1), expected, "{id}");
+        // Ten pictures, the frames among them.
+        let room = 10 - 1 - usize::from(last);
+        let pictures = |n: usize| {
+            bardo_ai::higgsfield_plan::clip_params(&ClipRequest {
+                references: with_references(id, &vec![REF_A; n]).references,
+                ..from_frames.clone()
+            })
+        };
+        assert!(pictures(room).is_some(), "{id}");
+        assert!(pictures(room + 1).is_none(), "{id}");
+    }
+}
+
+#[test]
 fn happy_wan_opens_on_the_scene_picture_as_its_first_reference() {
     let adapter = plan(&["submitted", "submitted"]);
     adapter
@@ -1138,7 +1198,13 @@ fn the_seedance_and_happy_wan_models_take_a_motion_guide_as_a_reference_video() 
             .longest_ms,
         45_000
     );
-    for model in [DEFAULT_MODEL, "kling3_0/pro", "wan2_7/1080p"] {
+    for model in [
+        DEFAULT_MODEL,
+        "kling3_0/pro",
+        "wan2_7/1080p",
+        "kling4_0/720p",
+        "kling_4_0_flash/720p",
+    ] {
         assert_eq!(adapter.reference_videos(model), None, "{model}");
     }
 }
