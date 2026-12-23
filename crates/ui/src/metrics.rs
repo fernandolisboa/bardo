@@ -576,6 +576,7 @@ pub fn sync_notices(bardo: &Bardo, status: &MetricsStatus, id: &str, cx: &App) -
                 ))
                 .children(job.failure().map(|failure| {
                     div()
+                        .min_w_0()
                         .text_caption()
                         .child(tr(bardo, Text::JobFailureKindName(failure.kind)))
                 }))

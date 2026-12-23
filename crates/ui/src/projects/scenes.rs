@@ -12,9 +12,10 @@ use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
     AnimatedScenes, AspectRatio, BackdropDirection, CameraField, CastKind, CastMember, ChatTarget,
-    ClipModel, ClipStep, DraftFinal, GuideRendererId, Job, JobState, Money, ProductId,
-    ProductImageId, ProductImageKind, Scene, SceneClip, SceneImage, SceneKind, ScenesForm,
-    ShotBackdrop, ShotColor, ShotFixRefused, ShotLook, ShotPlacement, TemplateKind, VideoProjectId,
+    ClipModel, ClipStep, DraftFinal, GuideRendererId, Job, JobFailureKind, JobState, Money,
+    ProductId, ProductImageId, ProductImageKind, Scene, SceneClip, SceneImage, SceneKind,
+    ScenesForm, ShotBackdrop, ShotColor, ShotFixRefused, ShotLook, ShotPlacement, TemplateKind,
+    VideoProjectId,
 };
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -914,6 +915,16 @@ impl ProjectsScreen {
     /// while the scenes are out of date (#262).
     pub(super) fn paid(&self, button: Button, cx: &App) -> Button {
         button.disabled(self.held(cx).is_some())
+    }
+
+    /// Why scene `index`'s picture was not drawn. It shows while the job
+    /// that failed to draw it may still be trying again.
+    pub(super) fn scene_failure(&self, index: usize, kind: JobFailureKind) -> Text {
+        self.scenes
+            .as_ref()
+            .map_or(Text::JobFailureKindName(kind), |view| {
+                view.scene_failure(index, kind)
+            })
     }
 
     /// Why what [`Self::paid`] guards is held back, for the button's
@@ -1926,7 +1937,7 @@ impl ProjectsScreen {
                 format!(
                     "{} {}",
                     bardo.text(Text::SceneFailed),
-                    bardo.text(Text::JobFailureKindName(kind))
+                    bardo.text(self.scene_failure(index, kind))
                 ),
                 cx,
             )
@@ -2433,7 +2444,7 @@ impl ProjectsScreen {
                 format!(
                     "{} {}",
                     bardo.text(Text::SceneFailed),
-                    bardo.text(Text::JobFailureKindName(kind))
+                    bardo.text(self.scene_failure(index, kind))
                 ),
                 cx,
             )
@@ -3077,7 +3088,8 @@ impl ProjectsScreen {
         busy: bool,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        let plan = self.scenes.as_ref()?.plan.as_ref()?;
+        let view = self.scenes.as_ref()?;
+        let plan = view.plan.as_ref()?;
         let members: Vec<(usize, CastMember)> = scene
             .cast()
             .iter()
@@ -3158,7 +3170,7 @@ impl ProjectsScreen {
                         format!(
                             "{} {}",
                             bardo.text(texts.failed),
-                            bardo.text(Text::JobFailureKindName(kind))
+                            bardo.text(view.portrait_failure(member, kind))
                         ),
                         cx,
                     )
@@ -3472,20 +3484,12 @@ impl ProjectsScreen {
                             tr(bardo, Text::ScenesStopped),
                             cx,
                         ))
-                        .child(
-                            h_flex()
-                                .gap_1()
-                                .child(
-                                    div()
-                                        .text_caption()
-                                        .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
-                                )
-                                .child(kit::details(
-                                    "scenes-failure-details",
-                                    tr(bardo, Text::Details),
-                                    vec![SharedString::from(failure.detail.clone())],
-                                )),
-                        )
+                        .child(kit::failure(
+                            "scenes-failure-details",
+                            tr(bardo, Text::JobFailureKindName(failure.kind)),
+                            tr(bardo, Text::Details),
+                            failure.detail.clone(),
+                        ))
                         .into_any_element(),
                 )
             }

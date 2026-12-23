@@ -46,7 +46,7 @@ Fechar o Bardo não cancela nada: os clipes são retomados na próxima vez que e
 <a id="retry"></a>
 ## Tentar de novo
 
-Quando um provedor falha por um motivo passageiro (uma conexão que não pôde ser feita, servidor ocupado, limite de requisições), o Bardo tenta de novo sozinho, até quatro tentativas no total, esperando mais a cada vez, e a linha diz qual tentativa falhou. Quando a falha é duradoura, como uma chave que falta ou um login recusado, a tarefa para como **Com falha**, com o que deu errado e **Detalhes**.
+Quando um provedor falha por um motivo passageiro (uma conexão que não pôde ser feita, servidor ocupado, limite de requisições), o Bardo tenta de novo sozinho, até quatro tentativas no total, esperando mais a cada vez, e a linha diz qual tentativa falhou. Quando a falha é duradoura, como uma chave que falta ou um login recusado, a tarefa para como **Com falha**, com o que deu errado e **Detalhes**. Uma que gastou as tentativas para do mesmo jeito e diz para tentar de novo daqui a pouco: a essa altura nada mais está tentando, e **Tentar de novo** começa outra rodada.
 
 Um pedido pago de texto, imagem, voz ou música que foi enviado e ficou sem resposta não é repetido sozinho: o provedor pode ter feito o trabalho e cobrado por ele. A tarefa para como **Com falha** e diz isso, e [Custos](costs.md#spent) conta uma estimativa do que ele pode ter custado. Veja [Um pedido pago ficou sem resposta](troubleshooting.md#answer-lost).
 

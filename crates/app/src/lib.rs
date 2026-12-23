@@ -316,6 +316,7 @@ pub use i18n::{Catalog, Text, text_provider_name};
 pub use item_file::ItemFileError;
 pub use jobs::{
     ClaudeRouteOffer, JobActionError, JobContext, JobGroups, JobHandler, JobSettings, TestJob,
+    job_failure,
 };
 pub use learned_look::LookUse;
 pub use learned_styles::{LearnedStyleError, LearnedStyleUse, PendingReview};
