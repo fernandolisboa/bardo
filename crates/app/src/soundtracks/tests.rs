@@ -254,6 +254,38 @@ fn a_highlight_takes_another_soundtrack_or_none_and_keeps_its_cut() {
 }
 
 #[test]
+fn a_soundtrack_with_no_room_changes_nothing() {
+    let s = in_a_channel();
+    s.read();
+    let (own, track) = (imported(&s, "own.mp3"), imported(&s, "track.mp3"));
+    let video = s.make();
+    // The user's own music fills the track from the start.
+    let theirs = s
+        .app
+        .soundtrack_copier()
+        .copy(own.id, video)
+        .unwrap()
+        .unwrap();
+    let mut editor = s.app.open_editor(video).unwrap();
+    editor.seek(Duration::ZERO);
+    let place = EditAction::Place {
+        asset: theirs.id,
+        track: bardo_domain::Track::Music,
+    };
+    s.app.edit(&mut editor, place).unwrap();
+    let before = music(&s, video);
+    assert_eq!(before.len(), 1);
+    assert!(matches!(
+        s.app.set_highlight_soundtrack(video, Some(track.id)),
+        Err(HighlightError::NoRoomForSoundtrack)
+    ));
+    assert_eq!(music(&s, video), before);
+    let kept = s.app.highlight_videos.highlight_video(video).unwrap();
+    assert_eq!(kept.unwrap().soundtrack, None);
+    assert_eq!(s.app.editor_view(video).unwrap().media.len(), 1);
+}
+
+#[test]
 fn one_a_video_still_waits_for_stays() {
     let s = channel_with(&[]);
     s.keep(1);

@@ -644,7 +644,7 @@ impl Timeline {
     /// plays `previous`, the soundtrack it takes over from, comes out, and
     /// one shorter than the cut plays again until the cut ends. Music the
     /// user placed stays, and the soundtrack then plays once, where there
-    /// is room. `None` only takes `previous` out.
+    /// is room; with none, it is refused. `None` only takes `previous` out.
     pub fn lay_soundtrack(
         &self,
         previous: Option<&str>,
@@ -663,7 +663,17 @@ impl Timeline {
         let end = timeline.duration();
         let mut laid = timeline.use_music(None, asset)?;
         if !alone {
-            return Ok(laid);
+            // Music of the user's to the end of the cut leaves no room: the
+            // soundtrack does not play on after the picture.
+            let after = laid
+                .music
+                .iter()
+                .any(|item| item.file == asset.file && item.at >= end);
+            return if after {
+                Err(EditError::Overlaps)
+            } else {
+                Ok(laid)
+            };
         }
         loop {
             let at = laid.music.last().map_or(end, AudioItem::end);

@@ -202,7 +202,7 @@ Em **Som**, um corte pode ter a voz limpa ou trocada, e música por baixo. Escol
 
 - **Limpar** tira o ruído, a música e o eco em volta da voz.
 - **Trocar** diz as mesmas palavras, nos mesmos tempos, na voz de um dos seus [narradores](personas.md). Escolha um que tenha uma voz do ElevenLabs.
-- **Voz de quem**: **Todos**, ou uma das pessoas ouvidas no vídeo de origem. Os outros ficam como foram gravados. Onde duas pessoas falam ao mesmo tempo, as duas mudam.
+- **Voz de quem**: **Todos**, ou uma das pessoas ouvidas no vídeo de origem. Os outros ficam como foram gravados. Onde duas pessoas falam ao mesmo tempo, também fica como foi gravado.
 
 Quem faz os dois é o ElevenLabs, com a sua chave, pago por minuto. Só vai o que o corte toca, em partes quando é longo, e o preço aparece antes de você confirmar. A montagem e as legendas ficam no lugar, porque cada palavra mantém o seu tempo. O Bardo não oferece mudar o tom nem a velocidade.
 

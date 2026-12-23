@@ -32,6 +32,7 @@ use crate::highlights::HighlightError;
 use crate::jobs::work::Work;
 use crate::jobs::{JobContext, JobHandler};
 use crate::music_tracks::{MusicOffer, MusicUnavailable, music_call, music_usage};
+use crate::proxies::remove_media;
 use crate::{Bardo, KeyState, Text};
 
 /// The longest line a soundtrack is composed from, in characters.
@@ -654,15 +655,28 @@ impl Bardo {
         let view = self
             .editor_view(video)
             .map_err(|_| HighlightError::NotFound)?;
+        let laid = match (&view.timeline, view.basis) {
+            (Some(cut), Some(basis)) if edited => {
+                match cut.lay_soundtrack(before.soundtrack_file.as_deref(), asset.as_ref()) {
+                    Ok(laid) => Some((laid, basis)),
+                    Err(_) => {
+                        // Nothing changed, so its copy is of no use.
+                        if let Some(asset) = &asset {
+                            self.media_rights.remove_media_asset(video, asset.id)?;
+                            remove_media(self.files.as_ref(), video, &asset.file);
+                        }
+                        return Err(HighlightError::NoRoomForSoundtrack);
+                    }
+                }
+            }
+            _ => None,
+        };
         self.highlight_videos.save_highlight_soundtrack(
             video,
             id.map(|soundtrack| soundtrack.id),
             asset.as_ref().map(|asset| asset.file.as_str()),
         )?;
-        if let (true, Some(cut), Some(basis)) = (edited, &view.timeline, view.basis) {
-            let laid = cut
-                .lay_soundtrack(before.soundtrack_file.as_deref(), asset.as_ref())
-                .map_err(|_| HighlightError::NoRoomForSoundtrack)?;
+        if let Some((laid, basis)) = laid {
             self.save_cut(video, &laid, basis)?;
         }
         Ok(())
