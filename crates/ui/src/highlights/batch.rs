@@ -294,6 +294,7 @@ impl HighlightsScreen {
         batch.naming = false;
         batch.plan = None;
         batch.made.clear();
+        self.show_posting(source);
     }
 
     /// Asks again for the videos made, and for what the form would take.
@@ -305,6 +306,8 @@ impl HighlightsScreen {
             Ok(made) => self.batch.made = made,
             Err(error) => tracing::warn!("the videos made of a source were not read: {error}"),
         }
+        let videos: Vec<VideoProjectId> = self.batch.made.iter().map(|made| made.project).collect();
+        self.load_posting(&videos, cx);
         self.plan_batch(cx);
         cx.notify();
     }
@@ -1105,6 +1108,7 @@ impl HighlightsScreen {
             .filter(|made| made.plays && made.to_watch && !is_under_way(made))
             .map(|made| made.project)
             .collect();
+        let to_watch_left = to_watch.len();
         let several = playable.len() > 1;
         // With nothing left to make, watching comes next.
         let next = !goes_on && !to_watch.is_empty() && self.batch_count() == 0;
@@ -1174,11 +1178,19 @@ impl HighlightsScreen {
                 guide::refs::HIGHLIGHTS_RESULTS,
             ))
             .child(count.flex_none());
+        // Posting comes next once there is nothing left to make or watch.
+        let posts = (done > 0).then(|| {
+            self.posting_way(
+                !goes_on && to_watch_left == 0 && self.batch_count() == 0,
+                cx,
+            )
+        });
         let ways = h_flex()
             .flex_wrap()
             .gap_2()
             .items_center()
             .children(play)
+            .children(posts.flatten())
             .children(again)
             .children(stop)
             .children(watched);
@@ -1199,6 +1211,7 @@ impl HighlightsScreen {
                     .gap_2()
                     .child(heading)
                     .child(ways)
+                    .children(self.posting_said(cx))
                     .children(ask)
                     .child(tiles),
             )
@@ -1378,6 +1391,7 @@ impl HighlightsScreen {
             .children(progress)
             .children(why)
             .children(blocked)
+            .children(self.made_posts(video, cx))
             .children(ask)
             // At the foot of its tile, in line with the one beside it.
             .child(

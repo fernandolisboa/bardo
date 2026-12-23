@@ -126,6 +126,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   watch until you have. Nothing is uploaded. Bardo remembers each channel's
   options, and you can save others under a name; the settings file takes
   both.
+- **Schedule the posts of all your highlights from one review** (#712):
+  Schedule… lays the finished videos of a source over the days ahead, with
+  the accounts, how many a day, the times, the first day and the order you
+  pick, and you change or take out any of them. One review then shows every
+  post, what is left out and why, what each network still takes and what X
+  bills, and one confirmation sends or schedules them. YouTube publishes at
+  the time by itself, Bardo or the background agent posts on Instagram and
+  X, and TikTok gets drafts as its inbox has room.
 
 ### Scenes
 

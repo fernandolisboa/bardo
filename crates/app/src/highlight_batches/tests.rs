@@ -23,7 +23,7 @@ const GB: u64 = 1024 * 1024 * 1024;
 /// job to its end, until nothing goes on.
 impl Setup {
     /// Keeps `count` highlights of half a minute, one after the other.
-    fn keep(&self, count: u64) -> Vec<HighlightId> {
+    pub(crate) fn keep(&self, count: u64) -> Vec<HighlightId> {
         (0..count)
             .map(|n| {
                 let start = 5 + n * 50;
@@ -50,7 +50,7 @@ impl Setup {
         self.app.batch_plan(self.source, batch, hear).unwrap()
     }
 
-    fn start(&self, goal: MakingGoal) -> usize {
+    pub(crate) fn start(&self, goal: MakingGoal) -> usize {
         self.app
             .start_batch(self.source, &self.batch(goal), true, BudgetConsent::Ask)
             .unwrap()
@@ -78,14 +78,14 @@ impl Setup {
         self.h.db.makings_going(self.app.profile.id).unwrap().len()
     }
 
-    fn run(&self) {
+    pub(crate) fn run(&self) {
         arriving::wait_until("the batch ends", || {
             self.step();
             self.going() == 0 && self.quiet()
         });
     }
 
-    fn made(&self) -> Vec<MadeVideo> {
+    pub(crate) fn made(&self) -> Vec<MadeVideo> {
         self.app.made_videos(self.source).unwrap()
     }
 
@@ -108,7 +108,7 @@ impl Setup {
     }
 }
 
-fn channel_with(networks: &[Network]) -> Setup {
+pub(crate) fn channel_with(networks: &[Network]) -> Setup {
     let s = in_a_channel();
     s.read();
     let id = s.app.channels().unwrap()[0].id;

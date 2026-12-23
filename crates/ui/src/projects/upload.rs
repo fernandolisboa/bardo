@@ -36,11 +36,12 @@
 use std::time::SystemTime;
 
 use bardo_app::bardo_domain::{
-    JobId, PublicationId, ScheduleProblem, Visibility, format_cover_time, parse_cover_time,
+    JobId, Placement, PublicationId, ScheduleProblem, Visibility, format_cover_time,
+    parse_cover_time,
 };
 use bardo_app::{
-    AdUploadChoices, BudgetConsent, Control, MissedPostError, ScheduleError, ScheduleResult, Text,
-    TourAnchor, UploadBlock, UploadChoices, UploadReview, UploadReviewError, UploadState,
+    AdUploadChoices, Bardo, BudgetConsent, Control, MissedPostError, ScheduleError, ScheduleResult,
+    Text, TourAnchor, UploadBlock, UploadChoices, UploadReview, UploadReviewError, UploadState,
 };
 use gpui_kit::component::input::{Input, InputEvent};
 use gpui_kit::component::spinner::Spinner;
@@ -69,6 +70,27 @@ fn account_line(channel: &str, handle: &str) -> String {
     } else {
         format!("{channel} · {handle}")
     }
+}
+
+/// Where the credits of a post go (#442); nothing when it has none.
+pub(crate) fn credits_line(bardo: &Bardo, review: &UploadReview) -> Option<SharedString> {
+    Some(match review.placement {
+        Placement::Text => tr(bardo, Text::CreditsInText),
+        Placement::Card => {
+            let seconds = review
+                .render
+                .as_ref()
+                .map(|render| render.credits.card_length.as_secs())
+                .unwrap_or_default()
+                .to_string();
+            bardo
+                .text_with(Text::CreditsOnCard, &[("seconds", &seconds)])
+                .into()
+        }
+        Placement::OnScreen => tr(bardo, Text::CreditsOnScreen),
+        Placement::Missing => tr(bardo, Text::CreditsMissing),
+        Placement::None => return None,
+    })
 }
 
 /// What the user is doing to a scheduled upload, or to one that missed
@@ -949,25 +971,7 @@ impl ProjectsScreen {
         }
         // Where the credits go (#442): the text above already ends with
         // them, or with the line pointing at the card.
-        let credits = match review.placement {
-            bardo_app::bardo_domain::Placement::Text => Some(tr(bardo, Text::CreditsInText)),
-            bardo_app::bardo_domain::Placement::Card => {
-                let seconds = review
-                    .render
-                    .as_ref()
-                    .map(|render| render.credits.card_length.as_secs())
-                    .unwrap_or_default()
-                    .to_string();
-                Some(
-                    bardo
-                        .text_with(Text::CreditsOnCard, &[("seconds", &seconds)])
-                        .into(),
-                )
-            }
-            bardo_app::bardo_domain::Placement::OnScreen => Some(tr(bardo, Text::CreditsOnScreen)),
-            bardo_app::bardo_domain::Placement::Missing => Some(tr(bardo, Text::CreditsMissing)),
-            bardo_app::bardo_domain::Placement::None => None,
-        };
+        let credits = credits_line(bardo, review);
         if let Some(credits) = credits {
             card = card.child(row(Text::CreditsTitle, text(credits.to_string())));
         }

@@ -131,6 +131,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   depois do outro, marcados como Não assistido até você assistir. Nada é
   enviado. O Bardo lembra as opções de cada canal, e você pode salvar outras
   com um nome; o arquivo de configurações leva as duas.
+- **Agende os posts de todos os cortes com uma revisão só** (#712): Agendar…
+  distribui os vídeos prontos de um vídeo de origem pelos próximos dias, com
+  as contas, quantos por dia, os horários, o primeiro dia e a ordem que você
+  escolher, e você muda ou tira qualquer um. Uma revisão mostra então cada
+  post, o que fica de fora e por quê, o que cada rede ainda aceita e o que o
+  X cobra, e uma confirmação envia ou agenda todos. O YouTube publica no
+  horário sozinho, o Bardo ou o agente em segundo plano publica no Instagram
+  e no X, e o TikTok recebe rascunhos conforme há espaço na caixa de
+  entrada.
 
 ### Cenas
 

@@ -245,6 +245,25 @@ impl Bardo {
         self.catalog.date_time(&local_time(at, &self.zone))
     }
 
+    /// [`Bardo::publish_time`] of a moment still to come.
+    pub fn coming_time(&self, date: &str, time: &str) -> Result<SystemTime, ScheduleProblem> {
+        let at = self.publish_time(date, time)?;
+        check_publish_time(at, SystemTime::now())?;
+        Ok(at)
+    }
+
+    /// `at` in few words, e.g. `Sun, October 4, 6:00 PM`: the zone is said
+    /// where the time is picked.
+    pub fn short_time_text(&self, at: SystemTime) -> String {
+        format!("{}, {}", self.day_text(at), self.publish_time_fields(at).1)
+    }
+
+    /// The day of `at` in words, as the head of what goes on it, e.g. `Sun,
+    /// October 4`.
+    pub fn day_text(&self, at: SystemTime) -> String {
+        self.catalog.day(&local_time(at, &self.zone))
+    }
+
     /// The time zone in words, e.g. `America/Sao_Paulo, UTC−03:00`.
     pub fn time_zone_text(&self) -> String {
         self.catalog

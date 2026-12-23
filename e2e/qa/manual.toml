@@ -518,7 +518,6 @@ steps = [
 ]
 expect = "The calendar in Bardo and in YouTube Studio agree; TikTok drafts arrive and are not scheduled; by the last day every post went out once, with its credit."
 covers = ["Q712.07"]
-waits_on = 712
 
 # --- F. Three days later ----------------------------------------------
 
