@@ -542,6 +542,8 @@ help_question = "Resposta do Pergunte ao Bardo"
 dossier_research = "Pesquisa ou bíblia da história do dossiê"
 dossier_check = "Checagem do dossiê"
 highlight_making = "Produção de corte"
+highlight_voice = "Voz nova de um corte"
+soundtrack = "Composição de trilha"
 
 [job.state]
 queued = "Na fila"
@@ -7960,6 +7962,7 @@ reasons_title = "O aviso de conteúdo sintético vem marcado porque o corte dest
 reconstruction = "uma reconstituição: cena desenhada de um fato ou pessoa real"
 photographic = "cenas desenhadas num visual que parece foto"
 derived = "um clipe que um modelo de vídeo fez a partir de mídia encontrada"
+changed_voice = "O aviso de conteúdo sintético vem marcado porque a voz foi trocada pela de um narrador."
 
 [finish.name]
 none = "Nenhum"
@@ -8535,6 +8538,7 @@ disk = "Ocupa cerca de {size} no disco; há {free} livres."
 disk_alone = "Ocupa cerca de {size} no disco."
 disk_short = "Ocupa cerca de {size} e só há {free} livres. Os cortes que não couberem param ali e continuam quando houver espaço."
 no_key_to_hear = "Ler o que falta precisa de uma chave de {provider}. Salve em Configurações › Chaves de API ou desmarque Ler antes o que falta."
+no_key_for_voice = "Limpar ou trocar a voz precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API, ou deixe a voz como foi gravada."
 no_key_for_posts = "Escrever os posts precisa de uma chave de {provider}. Salve em Configurações › Chaves de API ou escolha ir só até Renderizado."
 start_one = "Criar {count} vídeo"
 start_many = "Criar {count} vídeos"
@@ -8571,6 +8575,74 @@ not_started = "A próxima etapa não começou. Tente de novo."
 error_name = "Dê a estas opções um nome de até 60 letras."
 error_nothing = "Todo corte que você manteve já é um vídeo."
 error_options = "Não foi possível ler as opções salvas."
+
+[highlight.sound]
+title = "Som"
+hint = "Nenhum corte e nenhuma legenda saem do lugar quando a voz muda, e voltar à voz gravada é grátis."
+voice = "Voz"
+narrator = "Voz do narrador"
+narrator_pick = "Escolher…"
+narrators_none = "Nenhum narrador daqui tem uma voz do ElevenLabs. Adicione um em Narradores."
+whose = "Voz de quem"
+everyone = "Todos"
+whose_hint = "Os outros ficam como foram gravados. Onde duas pessoas falam ao mesmo tempo, as duas mudam."
+sends = "Vão para {provider}: {length} de som."
+made_before = "Esta voz já está pronta, então usá-la é grátis."
+apply_clean = "Limpar a voz"
+apply_change = "Trocar a voz"
+apply_made = "Usar esta voz"
+versions = "Vozes prontas"
+version_filmed = "Como foi gravada"
+version_clean = "Limpa"
+version_changed = "Na voz de {narrator}"
+version_only = "{voice}, só {person}"
+use = "Usar"
+in_use = "Em uso"
+missing = "O corte cresceu depois que esta voz foi feita: {length} ainda tocam como foram gravados."
+rest = "Fazer o resto"
+working = "Fazendo a voz"
+failed = "A voz não foi feita."
+stopped = "Parou antes de fazer a voz. O que já foi pago fica guardado."
+no_narrator = "Escolha o narrador que empresta a voz."
+not_heard = "Ninguém do que foi escolhido fala neste corte."
+busy = "A voz deste corte já está sendo feita."
+no_key = "Salve uma chave do ElevenLabs em Configurações › Chaves de API para limpar ou trocar a voz."
+voice_gone = "O arquivo dessa voz não está na pasta do vídeo."
+track = "Trilha"
+track_none = "Nenhuma"
+track_hint = "Toca por baixo da voz e abaixa enquanto alguém fala."
+track_import = "Importar um arquivo…"
+track_compose = "Compor uma…"
+track_prompt = "Como ela soa"
+track_prompt_placeholder = "Piano calmo, lento e esperançoso"
+track_compose_hint = "Instrumental, com {length}. Paga uma vez, para quantos cortes você quiser. Esta linha vai para {provider}."
+track_compose_start = "Compor"
+track_composing = "Compondo a trilha"
+track_failed = "A trilha não foi composta."
+track_stopped = "Parou antes de compor a trilha."
+track_delete = "Excluir esta trilha"
+track_not_found = "Essa trilha não está mais aqui."
+track_unsupported = "O Bardo não toca esse arquivo. Escolha um arquivo de som, como MP3, WAV ou M4A."
+track_too_large = "Escolha um arquivo de som de até 40 MB."
+track_no_prompt = "Escreva como a trilha soa."
+track_busy = "Uma trilha já está sendo composta."
+track_awaited = "Um vídeo que ainda vai ser feito usa esta trilha. Exclua-a depois que ele for cortado."
+track_not_saved = "Não deu para salvar a trilha. Tente de novo."
+track_play_first = "Ouça esta trilha antes de usar: ela pode ter vocais."
+track_no_room = "Uma música que você colocou ocupa o começo da faixa de música. Mova ou exclua em Editar e tente de novo."
+track_removed = "Uma que você excluiu, ainda neste vídeo"
+track_short = "Mais curta que o pedido: ela repete para preencher"
+track_too_long = "{provider} compõe até {length}, e aqui precisa de mais."
+
+[highlight.sound.treatment]
+as_filmed = "Como foi gravada"
+clean = "Limpar"
+change = "Trocar"
+
+[highlight.sound.treatment_hint]
+as_filmed = "O som do vídeo de origem, como ele é."
+clean = "Tira ruído, música e eco em volta da voz. Esse som vai para o ElevenLabs."
+change = "As mesmas palavras nos mesmos tempos, na voz de um narrador. Esse som vai para o ElevenLabs, e o aviso de conteúdo sintético começa marcado na revisão do envio."
 
 [highlight.touches]
 text = "Texto"
@@ -8633,36 +8705,43 @@ posts = "Cada um é renderizado, e os títulos e as descrições são escritos. 
 
 [highlight.batch.working]
 cut = "Cortando"
+voice = "Fazendo a voz"
 render = "Renderizando"
 posts = "Escrevendo os posts"
 
 [highlight.batch.waiting]
 cut = "Esperando o corte"
+voice = "Esperando a voz"
 render = "Esperando o render"
 posts = "Esperando os posts"
 
 [highlight.batch.failed]
 cut = "O trecho não foi cortado."
+voice = "A voz não foi feita."
 render = "O vídeo não foi renderizado."
 posts = "Os posts não foram escritos."
 
 [highlight.batch.stopped]
 cut = "Parou antes do corte."
+voice = "Parou antes de fazer a voz."
 render = "Parou antes do render."
 posts = "Parou antes de escrever os posts."
 
 [highlight.batch.over_budget]
 cut = "Ler o que falta passaria de um orçamento ou do teto do vídeo, então o trecho não foi cortado."
+voice = "Fazer a voz passaria de um orçamento ou do teto do vídeo."
 render = "Renderizar passaria de um orçamento."
 posts = "Escrever os posts passaria de um orçamento ou do teto do vídeo."
 
 [highlight.batch.disk_full]
 cut = "Não há espaço no disco para o corte: ele ocupa cerca de {size}."
+voice = "Não há espaço no disco para a voz: ela ocupa cerca de {size}."
 render = "Não há espaço no disco para o render: ele ocupa cerca de {size}."
 posts = "Não há espaço no disco."
 
 [highlight.batch.missing_key]
 cut = "Ler o que falta precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
+voice = "Fazer a voz precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
 render = "Precisa de uma chave de {provider}."
 posts = "Escrever os posts precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
 

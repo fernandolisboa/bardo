@@ -118,6 +118,7 @@ impl SourceTab {
             Control::SourceFind
             | Control::SourceBatch
             | Control::BatchTouches
+            | Control::BatchSound
             | Control::SourceResults
             | Control::SourcePosting
             | Control::SourceHighlights => Some(Self::Highlights),
@@ -461,7 +462,7 @@ impl HighlightsScreen {
         self.load_transcript(false, cx);
         if self.finding_moved(cx) {
             self.load_finding(cx);
-        } else if self.batch_moves() {
+        } else if self.batch_moves() || self.batch_asks() {
             self.load_batch(cx);
         }
         cx.notify();
@@ -661,8 +662,9 @@ impl HighlightsScreen {
     }
 
     /// Stops the sound when nobody sees the player any more.
-    pub fn stop_playing(&mut self) {
+    pub fn stop_playing(&mut self, cx: &mut App) {
         self.stop_results();
+        self.batch.stop_soundtrack(cx);
         if let Some(player) = self.transcript.player.as_mut() {
             player.player.stop();
         }
@@ -770,7 +772,7 @@ impl HighlightsScreen {
         cx: &mut Context<Self>,
     ) {
         if self.plays_stretch(highlight) {
-            self.stop_playing();
+            self.stop_playing(cx);
             cx.notify();
             return;
         }

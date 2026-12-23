@@ -42,6 +42,9 @@ use crate::kit::{self, Tone};
 use crate::parts::{Fact, Form, FormField, FormGroup, FormHeading};
 use crate::projects::on_screen_name;
 use crate::shell::tr;
+use crate::sound::{
+    SoundtrackChosen, SoundtrackDeleted, SoundtrackPicker, Under, VoiceAsked, VoiceFields,
+};
 use crate::spend::{budget_question, estimate_note};
 use crate::touches::{WordField, mark_picture};
 
@@ -129,6 +132,9 @@ pub(super) struct Batch {
     on_screen: Picker<OnScreenCredit>,
     sets: Vec<OptionSet>,
     set: Picker<OptionSetId>,
+    /// What is asked of the voice, and the soundtrack.
+    voice: Entity<VoiceFields>,
+    soundtrack: Entity<SoundtrackPicker>,
     /// The named options picked, while nothing of them was changed.
     picked: Option<OptionSetId>,
     /// The name being typed for the options, when they are being saved.
@@ -152,7 +158,11 @@ pub(super) struct Batch {
 }
 
 impl Batch {
-    pub(super) fn new(window: &mut Window, cx: &mut Context<HighlightsScreen>) -> Self {
+    pub(super) fn new(
+        bardo: Entity<Bardo>,
+        window: &mut Window,
+        cx: &mut Context<HighlightsScreen>,
+    ) -> Self {
         fn picker<T: Clone + PartialEq + 'static>(
             window: &mut Window,
             cx: &mut Context<HighlightsScreen>,
@@ -164,6 +174,8 @@ impl Batch {
         let on_screen = picker(window, cx);
         let set = picker(window, cx);
         let name = cx.new(|cx| InputState::new(window, cx));
+        let voice = cx.new(|cx| VoiceFields::new(bardo.clone(), window, cx));
+        let soundtrack = cx.new(|cx| SoundtrackPicker::new(bardo, window, cx));
         let [masked, fillers] = std::array::from_fn(|_| WordField::new(window, cx));
         let mut changes = vec![
             cx.subscribe(
@@ -214,6 +226,25 @@ impl Batch {
                 _ => {}
             }),
         ];
+        changes.extend([
+            cx.subscribe(&voice, |this, _, VoiceAsked(asked), cx| {
+                let asked = *asked;
+                this.change_batch(|batch| batch.options.sound.voice = asked, cx);
+            }),
+            cx.subscribe(&soundtrack, |this, _, SoundtrackChosen(chosen), cx| {
+                let chosen = *chosen;
+                this.change_batch(|batch| batch.options.sound.soundtrack = chosen, cx);
+            }),
+            cx.subscribe(&soundtrack, |this, _, _: &SoundtrackDeleted, cx| {
+                // Named options may have it too.
+                if let Some(kept) = this.batch.kept(this.bardo.read(cx)) {
+                    this.batch.options = kept;
+                }
+                this.show_sound(cx);
+                this.plan_batch(cx);
+                cx.notify();
+            }),
+        ]);
         changes.extend([&masked, &fillers].map(|field| {
             cx.subscribe(&field.input, |this, _, event, cx| {
                 if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
@@ -234,6 +265,8 @@ impl Batch {
             on_screen,
             sets: Vec::new(),
             set,
+            voice,
+            soundtrack,
             picked: None,
             naming: false,
             name,
@@ -249,6 +282,22 @@ impl Batch {
             stale: true,
             _changes: changes,
         }
+    }
+
+    /// The options without what is not there any more.
+    fn kept(&self, bardo: &Bardo) -> Option<BatchOptions> {
+        let sound = self.options.options.sound;
+        let mut kept = bardo
+            .still_there(self.options, self.home.and_then(|home| home.project))
+            .map_err(|error| tracing::warn!("a narrator was not read: {error}"))
+            .ok()?;
+        // Of the source that is open, a person stays who they are.
+        kept.options.sound.voice.speaker = sound.voice.speaker;
+        Some(kept)
+    }
+
+    pub(super) fn stop_soundtrack(&self, cx: &mut App) {
+        self.soundtrack.update(cx, |picker, _| picker.stop());
     }
 
     /// The pickers follow the interface language and what is chosen.
@@ -347,6 +396,9 @@ impl HighlightsScreen {
         }
         let videos: Vec<VideoProjectId> = self.batch.made.iter().map(|made| made.project).collect();
         self.load_posting(&videos, cx);
+        if self.batch.asking {
+            self.show_sound(cx);
+        }
         self.plan_batch(cx);
         cx.notify();
     }
@@ -357,6 +409,11 @@ impl HighlightsScreen {
             .made
             .iter()
             .any(|made| matches!(made.state, MadeState::Working(..) | MadeState::Waiting(_)))
+    }
+
+    /// Whether the form is open: a soundtrack composed for it may come.
+    pub(super) fn batch_asks(&self) -> bool {
+        self.batch.asking
     }
 
     /// The kept highlights that are no video yet.
@@ -396,6 +453,36 @@ impl HighlightsScreen {
         cx.notify();
     }
 
+    /// The sound as the options have it, with whose voice can be lent, who
+    /// is heard and which soundtracks there are now.
+    fn show_sound(&mut self, cx: &mut Context<Self>) {
+        let Some(source) = self.batch.source else {
+            return;
+        };
+        let sound = self.batch.options.options.sound;
+        let project = self.batch.home.and_then(|home| home.project);
+        let bardo = self.bardo.read(cx);
+        let narrators = bardo.voice_narrators(project).unwrap_or_else(|error| {
+            tracing::warn!("the narrators were not read: {error}");
+            Vec::new()
+        });
+        let narrators = (narrators.iter())
+            .map(|persona| (persona.id, persona.details.name().to_owned()))
+            .collect();
+        let people = bardo.batch_people(source).unwrap_or_else(|error| {
+            tracing::warn!("who is heard was not read: {error}");
+            Vec::new()
+        });
+        let length = bardo.batch_soundtrack_length(source).unwrap_or_default();
+        self.batch.voice.update(cx, |fields, cx| {
+            fields.show(sound.voice, narrators, people, cx)
+        });
+        let under = sound.soundtrack.map_or(Under::Nothing, Under::Track);
+        self.batch
+            .soundtrack
+            .update(cx, |picker, cx| picker.show(under, project, length, cx));
+    }
+
     /// Opens the form with the options its channel used last.
     fn ask_batch(&mut self, cx: &mut Context<Self>) {
         let Some(source) = self.batch.source else {
@@ -423,6 +510,8 @@ impl HighlightsScreen {
         batch.said = None;
         batch.naming = false;
         batch.picked = None;
+        batch.soundtrack.update(cx, |picker, cx| picker.start(cx));
+        self.show_sound(cx);
         self.load_sets(cx);
         self.form_scroll.set_offset(Default::default());
         self.plan_batch(cx);
@@ -431,6 +520,7 @@ impl HighlightsScreen {
 
     pub(super) fn close_batch(&mut self, cx: &mut Context<Self>) {
         self.batch.asking = false;
+        self.batch.stop_soundtrack(cx);
         if matches!(&self.batch.ask, Some(asked) if asked.what == AskedFor::Start) {
             self.batch.ask = None;
         }
@@ -455,6 +545,11 @@ impl HighlightsScreen {
             return;
         };
         self.batch.options = set.batch;
+        self.batch.options.options.sound.voice.speaker = None;
+        if let Some(kept) = self.batch.kept(self.bardo.read(cx)) {
+            self.batch.options = kept;
+        }
+        self.show_sound(cx);
         self.batch.picked = Some(id);
         self.batch.said = None;
         self.batch.ask = None;
@@ -800,6 +895,7 @@ impl HighlightsScreen {
         match started {
             Ok(_) => {
                 self.batch.asking = false;
+                self.batch.stop_soundtrack(cx);
                 self.form_scroll.set_offset(Default::default());
                 cx.emit(BatchesMoved);
             }
@@ -876,7 +972,7 @@ impl HighlightsScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.stop_playing();
+        self.stop_playing(cx);
         self.close_results(window, cx);
         // One that does not play leaves the ones after it to.
         for at in at..queue.len() {
@@ -1077,9 +1173,13 @@ impl HighlightsScreen {
         }
         let sets = self.sets_field(cx);
         let [text, rhythm] = self.touch_groups(cx);
+        let sound = FormGroup::new(tr(self.bardo.read(cx), Text::SoundTitle))
+            .body(self.batch.voice.clone())
+            .body(self.batch.soundtrack.clone());
         let touches = [
             text.anchor(TourAnchor::Control(Control::BatchTouches)),
             rhythm,
+            sound.anchor(TourAnchor::Control(Control::BatchSound)),
         ];
         let bardo = self.bardo.read(cx);
         let batch = &self.batch;
@@ -1335,6 +1435,7 @@ impl HighlightsScreen {
                 let name = bardo.text(Text::ProviderName(*provider));
                 let text = match step {
                     MakingStep::Cut => Text::BatchNoKeyToHear,
+                    MakingStep::Voice => Text::BatchNoKeyForVoice,
                     MakingStep::Render | MakingStep::Posts => Text::BatchNoKeyForPosts,
                 };
                 let says = bardo.text_with(text, &[("provider", &name)]);

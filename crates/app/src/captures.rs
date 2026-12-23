@@ -1515,12 +1515,13 @@ impl Bardo {
 #[cfg(test)]
 pub(crate) mod testing {
     use std::sync::Mutex;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::Duration;
 
     use bardo_domain::{
-        ApiKey, ChangedSpeech, GenerationPresets, HeardWord, ProviderFailure, SpeechTranscriber,
-        Transcript, TranscriptionExtras, TranscriptionOffer, TranscriptionRequest,
-        VoiceChangeRequest, VoiceChanger, VoiceIsolator, VoiceRef,
+        ApiKey, ChangedSpeech, GenerationPresets, HeardWord, ProviderFailure, ProviderFailureKind,
+        SpeechTranscriber, Transcript, TranscriptionExtras, TranscriptionOffer,
+        TranscriptionRequest, VoiceChangeRequest, VoiceChanger, VoiceIsolator, VoiceRef,
     };
 
     use crate::testing::PART_AUDIO;
@@ -1626,6 +1627,20 @@ pub(crate) mod testing {
         pub(crate) max: Mutex<Option<Duration>>,
         pub(crate) failure: Mutex<Option<ProviderFailure>>,
         pub(crate) requests: Mutex<Vec<SeenChange>>,
+        /// Answers with what it was sent upside down and louder, as a WAV:
+        /// another voice, every word where it was.
+        pub(crate) echoes: AtomicBool,
+        /// The answers still to come before one fails, once.
+        pub(crate) fails_after: Mutex<Option<usize>>,
+    }
+
+    /// `wav` with each sample changed.
+    fn echo(wav: &[u8], change: fn(i16) -> i16) -> Vec<u8> {
+        let mut sound = crate::editor::testing::sound_of(wav);
+        for sample in &mut sound.samples {
+            *sample = change(*sample);
+        }
+        sound.wav()
     }
 
     impl VoiceChanger for FakeVoiceChanger {
@@ -1649,8 +1664,20 @@ pub(crate) mod testing {
             if let Some(failure) = self.failure.lock().unwrap().clone() {
                 return Err(failure);
             }
+            let left = self.fails_after.lock().unwrap().take();
+            if left == Some(0) {
+                return Err(ProviderFailure::new(
+                    ProviderFailureKind::Declined,
+                    "not this one",
+                ));
+            }
+            *self.fails_after.lock().unwrap() = left.map(|left| left - 1);
             Ok(ChangedSpeech {
-                audio: PART_AUDIO.to_vec(),
+                audio: if self.echoes.load(Ordering::SeqCst) {
+                    echo(request.audio, |sample| sample * -3)
+                } else {
+                    PART_AUDIO.to_vec()
+                },
                 model: "eleven_voice_changer_v2".into(),
             })
         }
@@ -1662,6 +1689,8 @@ pub(crate) mod testing {
     pub(crate) struct FakeVoiceIsolator {
         pub(crate) failure: Mutex<Option<ProviderFailure>>,
         pub(crate) requests: Mutex<Vec<usize>>,
+        /// Answers with what it was sent, quieter, as a WAV.
+        pub(crate) echoes: AtomicBool,
     }
 
     impl VoiceIsolator for FakeVoiceIsolator {
@@ -1675,7 +1704,11 @@ pub(crate) mod testing {
                 return Err(failure);
             }
             Ok(ChangedSpeech {
-                audio: PART_AUDIO.to_vec(),
+                audio: if self.echoes.load(Ordering::SeqCst) {
+                    echo(request.audio, |sample| sample / 2)
+                } else {
+                    PART_AUDIO.to_vec()
+                },
                 model: "audio_isolation".into(),
             })
         }

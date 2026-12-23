@@ -1,15 +1,16 @@
 //! The Highlight stage of a video that is a highlight (#709): the part of
 //! the source it was cut from, how the cut goes, what is said in it, and
-//! whom it credits and where. Cutting, crediting and the rules live in
+//! its voice and its soundtrack (#714), and whom it credits and where. Cutting, crediting and the rules live in
 //! `bardo_app`; this file maps them to the screen.
 
 use bardo_app::bardo_domain::{
-    CreditPlaces, Job, JobFailureKind, JobId, JobState, MakingStep, OnScreenCredit, VideoCredit,
-    VideoFormat, VideoProjectId, source_on_screen,
+    CreditPlaces, Job, JobFailureKind, JobId, JobState, MakingStep, OnScreenCredit, PieceVoiceId,
+    VideoCredit, VideoFormat, VideoProjectId, VoiceTreatment, source_on_screen,
 };
 use bardo_app::{
-    BudgetConsent, Control, FollowingState, HighlightError, HighlightStage, JobActionError,
-    MakingState, Pictured, SpendEstimate, Stage, Text, TourAnchor, making_failure,
+    Bardo, BudgetConsent, Control, FollowingState, HighlightError, HighlightStage, HighlightVoice,
+    JobActionError, MadeVoice, MakingState, Pictured, SpendEstimate, Stage, Text, TourAnchor,
+    VoicePlan, making_failure,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
@@ -26,7 +27,11 @@ use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::miniatures::MiniatureLoader;
 use crate::shell::tr;
-use crate::spend::budget_question;
+use crate::sound::{
+    SoundtrackChosen, SoundtrackDeleted, SoundtrackPicker, Under, VoiceAsked, VoiceFields,
+    speaker_name,
+};
+use crate::spend::{budget_question, estimate_note};
 use crate::touches::touches_on;
 
 /// What is said shows in this many lines, and all of it when asked for,
@@ -51,11 +56,77 @@ pub(super) struct CreditForm {
     problem: Option<Text>,
     /// Going on would pass a budget: what it costs, for the user to answer.
     ask: Option<SpendEstimate>,
+    sound: Sound,
     _typed: [Subscription; 3],
 }
 
+/// The highlight's voice and its soundtrack, as the stage shows them.
+struct Sound {
+    /// The voices there are; `None` until the highlight is cut.
+    view: Option<HighlightVoice>,
+    fields: Entity<VoiceFields>,
+    soundtrack: Entity<SoundtrackPicker>,
+    /// Whose voice the fields were set to, until another is taken.
+    set_to: Option<VideoProjectId>,
+    /// What doing what the fields ask takes.
+    plan: Option<Result<VoicePlan, Text>>,
+    /// The same for the rest of a cut that grew.
+    rest: Option<VoicePlan>,
+    /// It would pass a budget: what it costs, and whether it is the rest.
+    ask: Option<(SpendEstimate, bool)>,
+    problem: Option<Text>,
+    _changes: [Subscription; 3],
+}
+
+impl Sound {
+    fn new(bardo: &Entity<Bardo>, window: &mut Window, cx: &mut Context<ProjectsScreen>) -> Self {
+        let fields = cx.new(|cx| VoiceFields::new(bardo.clone(), window, cx));
+        let soundtrack = cx.new(|cx| SoundtrackPicker::new(bardo.clone(), window, cx));
+        let changes = [
+            cx.subscribe(
+                &fields,
+                |this: &mut ProjectsScreen, _, _: &VoiceAsked, cx| {
+                    let sound = &mut this.highlight_form.sound;
+                    sound.ask = None;
+                    sound.problem = None;
+                    this.plan_voice(cx);
+                    cx.notify();
+                },
+            ),
+            cx.subscribe(
+                &soundtrack,
+                |this: &mut ProjectsScreen, _, SoundtrackChosen(chosen), cx| {
+                    this.lay_soundtrack(*chosen, cx)
+                },
+            ),
+            cx.subscribe(
+                &soundtrack,
+                |this: &mut ProjectsScreen, _, _: &SoundtrackDeleted, cx| {
+                    this.reload_soon = true;
+                    cx.notify();
+                },
+            ),
+        ];
+        Self {
+            view: None,
+            fields,
+            soundtrack,
+            set_to: None,
+            plan: None,
+            rest: None,
+            ask: None,
+            problem: None,
+            _changes: changes,
+        }
+    }
+}
+
 impl CreditForm {
-    pub(super) fn new(window: &mut Window, cx: &mut Context<ProjectsScreen>) -> Self {
+    pub(super) fn new(
+        bardo: &Entity<Bardo>,
+        window: &mut Window,
+        cx: &mut Context<ProjectsScreen>,
+    ) -> Self {
         let [author, title, address] =
             std::array::from_fn(|_| cx.new(|cx| InputState::new(window, cx)));
         let typed = [&author, &title, &address].map(|input| {
@@ -75,6 +146,7 @@ impl CreditForm {
             pictures: MiniatureLoader::default(),
             problem: None,
             ask: None,
+            sound: Sound::new(bardo, window, cx),
             _typed: typed,
         }
     }
@@ -106,6 +178,7 @@ impl ProjectsScreen {
             }
         };
         self.want_highlight_picture(id, cx);
+        self.load_sound(id, cx);
         // Refilled only when the stored credit changes, so typing stays.
         if let Some(stage) = &self.highlight {
             let stored = (id, stage.video.credit.clone());
@@ -147,6 +220,13 @@ impl ProjectsScreen {
         form.all_words = false;
         form.problem = None;
         form.ask = None;
+        form.sound.view = None;
+        form.sound.set_to = None;
+        form.sound.ask = None;
+        form.sound.problem = None;
+        form.sound
+            .soundtrack
+            .update(cx, |picker, cx| picker.start(cx));
         self.highlight = None;
     }
 
@@ -340,11 +420,15 @@ impl ProjectsScreen {
             .into_iter()
             .chain(problem)
             .chain(ask)
+            .chain([lit(
+                TourAnchor::Control(Control::HighlightCut),
+                self.cut_card(stage, cx),
+            )])
+            .chain(
+                self.sound_card(cx)
+                    .map(|card| lit(TourAnchor::Control(Control::HighlightSound), card)),
+            )
             .chain([
-                lit(
-                    TourAnchor::Control(Control::HighlightCut),
-                    self.cut_card(stage, cx),
-                ),
                 lit(
                     TourAnchor::Control(Control::HighlightCredit),
                     self.credit_card(stage, cx),
@@ -486,7 +570,7 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let failure = match stage.following.as_ref()? {
             FollowingState::Working(job) => {
-                return Some(self.at_work(job, Text::HighlightFollowing, cx));
+                return Some(self.at_work("highlight-cut", job, Text::HighlightFollowing, cx));
             }
             FollowingState::Followed { anyone, .. } => {
                 let says = match anyone {
@@ -551,7 +635,13 @@ impl ProjectsScreen {
 
     /// A job of the highlight at work: what it does, how far it is and
     /// stopping it.
-    fn at_work(&self, job: &Job, usual: Text, cx: &mut Context<Self>) -> AnyElement {
+    fn at_work(
+        &self,
+        name: &'static str,
+        job: &Job,
+        usual: Text,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let percent = job.progress().percent();
         let id = job.id();
@@ -563,7 +653,7 @@ impl ProjectsScreen {
                     .gap_2()
                     .items_center()
                     .child(div().flex_1().child(kit::progress(
-                        "highlight-cut-progress",
+                        SharedString::from(format!("{name}-progress")),
                         f32::from(percent),
                         None,
                         cx,
@@ -571,7 +661,7 @@ impl ProjectsScreen {
                     .child(kit::field_note(format!("{percent}%"), cx).flex_none())
                     .child(
                         kit::button(
-                            "stop-highlight-cut",
+                            SharedString::from(format!("stop-{name}")),
                             tr(bardo, Text::ReadingStop),
                             kit::Rank::Quiet,
                         )
@@ -656,7 +746,7 @@ impl ProjectsScreen {
                     Some(_) => Text::HighlightFollowing,
                     None => Text::HighlightVideoCutting,
                 };
-                self.at_work(job, usual, cx)
+                self.at_work("highlight-cut", job, usual, cx)
             }
             // Nothing can be cut any more, so there is no button to try.
             MakingState::Unfinished(_) if !stage.source_there => {
@@ -723,6 +813,366 @@ impl ProjectsScreen {
                     .into_any_element()
             }
         }
+    }
+
+    // The voice and the soundtrack.
+
+    fn load_sound(&mut self, id: VideoProjectId, cx: &mut Context<Self>) {
+        let bardo = self.bardo.read(cx);
+        let view = match &self.highlight {
+            Some(_) => bardo.highlight_voice(id).unwrap_or_else(|error| {
+                tracing::warn!("a highlight's voices were not read: {error}");
+                None
+            }),
+            None => None,
+        };
+        let narrators = view.as_ref().map(|view| {
+            bardo.voice_narrators(view.project).unwrap_or_else(|error| {
+                tracing::warn!("the narrators were not read: {error}");
+                Vec::new()
+            })
+        });
+        let length = bardo.highlight_soundtrack_length(id).unwrap_or_default();
+        let sound = &mut self.highlight_form.sound;
+        if let (Some(view), Some(narrators)) = (&view, narrators) {
+            let choice = if sound.set_to == Some(id) {
+                sound.fields.read(cx).choice()
+            } else {
+                view.choice
+            };
+            sound.set_to = Some(id);
+            let narrators = (narrators.iter())
+                .map(|persona| (persona.id, persona.details.name().to_owned()))
+                .collect();
+            let people = view.people.clone();
+            sound
+                .fields
+                .update(cx, |fields, cx| fields.show(choice, narrators, people, cx));
+            let video = self.highlight.as_ref().map(|stage| &stage.video);
+            let under = match video.map(|video| (video.soundtrack, &video.soundtrack_file)) {
+                Some((Some(id), _)) => Under::Track(id),
+                Some((None, Some(_))) => Under::Removed,
+                _ => Under::Nothing,
+            };
+            let project = view.project;
+            sound
+                .soundtrack
+                .update(cx, |picker, cx| picker.show(under, project, length, cx));
+        }
+        self.highlight_form.sound.view = view;
+        self.plan_voice(cx);
+    }
+
+    fn plan_voice(&mut self, cx: &App) {
+        let bardo = self.bardo.read(cx);
+        let sound = &mut self.highlight_form.sound;
+        let (Some(id), Some(view)) = (sound.set_to, &sound.view) else {
+            return;
+        };
+        let choice = sound.fields.read(cx).choice();
+        sound.plan = Some(
+            bardo
+                .voice_plan(id, &choice)
+                .map_err(|error| error.message()),
+        );
+        sound.rest = (!view.missing.is_zero())
+            .then(|| bardo.rest_of_voice_plan(id).ok())
+            .flatten();
+    }
+
+    /// Does what the fields ask, or the rest of the voice in use.
+    fn treat_voice(
+        &mut self,
+        rest: bool,
+        consent: BudgetConsent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(id) = self.project else {
+            return;
+        };
+        let sound = &mut self.highlight_form.sound;
+        sound.ask = None;
+        sound.problem = None;
+        let choice = sound.fields.read(cx).choice();
+        let bardo = self.bardo.read(cx);
+        let done = if rest {
+            bardo.finish_voice(id, consent)
+        } else {
+            bardo.treat_voice(id, &choice, consent)
+        };
+        match done {
+            Ok(()) => {}
+            Err(HighlightError::OverBudget(estimate)) => sound.ask = Some((estimate, rest)),
+            Err(error) => {
+                tracing::info!("a highlight's voice was not made: {error}");
+                sound.problem = Some(error.message());
+            }
+        }
+        self.load(window, cx);
+        cx.notify();
+    }
+
+    fn use_voice(
+        &mut self,
+        voice: Option<PieceVoiceId>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(id) = self.project else {
+            return;
+        };
+        let used = self.bardo.read(cx).use_voice(id, voice);
+        let sound = &mut self.highlight_form.sound;
+        sound.ask = None;
+        sound.problem = used.err().map(|error| {
+            tracing::warn!("a highlight took no other voice: {error}");
+            error.message()
+        });
+        // The fields say what it plays now.
+        sound.set_to = None;
+        self.load(window, cx);
+        cx.notify();
+    }
+
+    fn lay_soundtrack(
+        &mut self,
+        chosen: Option<bardo_app::bardo_domain::SoundtrackId>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(id) = self.project else {
+            return;
+        };
+        if let Err(error) = self.bardo.read(cx).set_highlight_soundtrack(id, chosen) {
+            tracing::warn!("a highlight took no other soundtrack: {error}");
+            let problem = error.message();
+            (self.highlight_form.sound.soundtrack).update(cx, |picker, cx| picker.say(problem, cx));
+        }
+        self.reload_soon = true;
+        cx.notify();
+    }
+
+    /// The voice and the soundtrack of a highlight that is cut.
+    fn sound_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let sound = &self.highlight_form.sound;
+        let view = sound.view.as_ref()?;
+        let voices = (view.voices.len() > 1).then(|| self.voices(view, cx));
+        let missing = self.voice_missing(view, cx);
+        let job = view.job.as_ref().map(|job| self.voice_job(job, cx));
+        let apply = self.apply_voice(view, cx);
+        let bardo = self.bardo.read(cx);
+        Some(
+            kit::card(cx)
+                .p_4()
+                .gap_4()
+                .child(
+                    v_flex()
+                        .gap_1()
+                        .child(kit::section_heading(tr(bardo, Text::SoundTitle)))
+                        .child(kit::field_note(tr(bardo, Text::SoundHint), cx)),
+                )
+                .child(
+                    v_flex()
+                        .gap_3()
+                        .child(sound.fields.clone())
+                        .children(
+                            sound
+                                .problem
+                                .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
+                        )
+                        .children(missing)
+                        .children(job)
+                        .children(apply)
+                        .children(voices),
+                )
+                .child(sound.soundtrack.clone())
+                .into_any_element(),
+        )
+    }
+
+    /// What doing what the fields ask sends and costs, and its button.
+    fn apply_voice(&self, view: &HighlightVoice, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let sound = &self.highlight_form.sound;
+        if view.job.as_ref().is_some_and(|job| job.state().is_active()) {
+            return None;
+        }
+        let bardo = self.bardo.read(cx);
+        if let Some((estimate, rest)) = &sound.ask {
+            let rest = *rest;
+            return Some(budget_question(
+                "voice-budget",
+                bardo,
+                estimate,
+                cx,
+                cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.treat_voice(rest, BudgetConsent::Confirmed, window, cx)
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.highlight_form.sound.ask = None;
+                    cx.notify();
+                }),
+            ));
+        }
+        let plan = match sound.plan.as_ref()? {
+            Ok(plan) => plan,
+            Err(problem) => {
+                return Some(kit::field_note(tr(bardo, *problem), cx).into_any_element());
+            }
+        };
+        if plan.in_use {
+            return None;
+        }
+        let made = plan.sound.is_zero();
+        let treatment = sound.fields.read(cx).choice().treatment;
+        let says = match treatment {
+            _ if made => Text::SoundApplyMade,
+            VoiceTreatment::Change => Text::SoundApplyChange,
+            _ => Text::SoundApplyClean,
+        };
+        let note = if made {
+            (treatment != VoiceTreatment::AsFilmed)
+                .then(|| kit::field_note(tr(bardo, Text::SoundMadeBefore), cx).into_any_element())
+        } else {
+            Some(self.sends(plan, cx))
+        };
+        let keys = plan.missing_key.then(|| {
+            v_flex()
+                .gap_2()
+                .child(kit::notice(Tone::Warning, tr(bardo, Text::SoundNoKey), cx))
+                .child(h_flex().child(open_keys("open-keys-to-voice", kit::Rank::Secondary, bardo)))
+        });
+        let button = kit::button("treat-voice", tr(bardo, says), kit::Rank::Secondary)
+            .disabled(plan.missing_key)
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.treat_voice(false, BudgetConsent::Ask, window, cx)
+            }));
+        Some(
+            v_flex()
+                .gap_2()
+                .children(note)
+                .children(keys)
+                .child(h_flex().child(button))
+                .into_any_element(),
+        )
+    }
+
+    /// How much sound goes out, to whom and for how much.
+    fn sends(&self, plan: &VoicePlan, cx: &App) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let length = bardo.clock(plan.sound.as_millis().div_ceil(1000) as u64);
+        let provider = bardo.text(Text::ProviderName(
+            bardo_app::bardo_domain::Provider::ElevenLabs,
+        ));
+        v_flex()
+            .gap_1()
+            .child(kit::field_note(
+                bardo.text_with(
+                    Text::SoundSends,
+                    &[("length", &length), ("provider", &provider)],
+                ),
+                cx,
+            ))
+            .children(estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx))
+            .into_any_element()
+    }
+
+    /// The part of a cut that grew which still plays as filmed.
+    fn voice_missing(&self, view: &HighlightVoice, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let sound = &self.highlight_form.sound;
+        let plan = sound.rest.as_ref()?;
+        let bardo = self.bardo.read(cx);
+        let says = bardo.text_with(
+            Text::SoundMissing,
+            &[("length", &bardo.clock(view.missing.as_secs().max(1)))],
+        );
+        let held = plan.missing_key
+            || sound.ask.is_some()
+            || view.job.as_ref().is_some_and(|job| job.state().is_active());
+        Some(
+            v_flex()
+                .gap_2()
+                .child(kit::notice(Tone::Warning, says, cx))
+                .child(self.sends(plan, cx))
+                .child(
+                    h_flex().child(
+                        kit::button(
+                            "finish-voice",
+                            tr(bardo, Text::SoundRest),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(held)
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
+                                this.treat_voice(true, BudgetConsent::Ask, window, cx)
+                            },
+                        )),
+                    ),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// The voice being made, or why the last one was not.
+    fn voice_job(&self, job: &Job, cx: &mut Context<Self>) -> AnyElement {
+        if job.state().is_active() {
+            return self.at_work("voice", job, Text::SoundWorking, cx);
+        }
+        let bardo = self.bardo.read(cx);
+        let (tone, says) = match job.state() {
+            JobState::Failed => (Tone::Danger, Text::SoundFailed),
+            _ => (Tone::Neutral, Text::SoundStopped),
+        };
+        let details = job.failure().map(|failure| {
+            h_flex().child(kit::details(
+                "voice-failure",
+                tr(bardo, Text::Details),
+                vec![SharedString::from(failure.detail.clone())],
+            ))
+        });
+        v_flex()
+            .gap_1()
+            .child(kit::notice(tone, tr(bardo, says), cx))
+            .children(details)
+            .into_any_element()
+    }
+
+    /// The voices there are, each to be used for free.
+    fn voices(&self, view: &HighlightVoice, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let working = view.job.as_ref().is_some_and(|job| job.state().is_active());
+        let rows = view.voices.iter().enumerate().map(|(index, voice)| {
+            let id = voice.id;
+            let end = if voice.in_use {
+                kit::chip(Tone::Success, tr(bardo, Text::SoundInUse), cx).into_any_element()
+            } else {
+                kit::button(
+                    ("use-voice", index),
+                    tr(bardo, Text::SoundUse),
+                    kit::Rank::Secondary,
+                )
+                .disabled(working)
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.use_voice(id, window, cx)
+                }))
+                .into_any_element()
+            };
+            h_flex()
+                .gap_2()
+                .items_center()
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .text_body()
+                        .child(SharedString::from(voice_name(bardo, view, voice))),
+                )
+                .child(end)
+        });
+        v_flex()
+            .gap_2()
+            .child(caption(tr(bardo, Text::SoundVersions), cx))
+            .children(rows)
+            .into_any_element()
     }
 
     /// Whom the video credits: the source's credit, or one of its own.
@@ -853,6 +1303,27 @@ impl ProjectsScreen {
                     .child(kit::field_note(tr(bardo, Text::HighlightVideoCardHint), cx)),
             )
             .into_any_element()
+    }
+}
+
+/// A voice by what was done to it, and to whom.
+fn voice_name(bardo: &Bardo, view: &HighlightVoice, voice: &MadeVoice) -> String {
+    let Some(order) = &voice.order else {
+        return bardo.text(Text::SoundVersionFilmed).into_owned();
+    };
+    let name = match &order.change {
+        Some(new) => bardo.text_with(Text::SoundVersionChanged, &[("narrator", &new.narrator)]),
+        None => bardo.text(Text::SoundVersionClean).into_owned(),
+    };
+    let person = order
+        .speaker
+        .and_then(|number| view.people.iter().find(|person| person.number == number));
+    match person {
+        Some(person) => bardo.text_with(
+            Text::SoundVersionOnly,
+            &[("voice", &name), ("person", &speaker_name(bardo, person))],
+        ),
+        None => name,
     }
 }
 

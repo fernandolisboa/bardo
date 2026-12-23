@@ -17,8 +17,8 @@ use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
     BatchOptions, BlockedNetwork, Channel, Highlight, HighlightId, HighlightMaking, HighlightState,
-    Job, JobKind, JobState, KeyOf, MakingGoal, MakingHalt, MakingProgress, MakingStep,
-    NetworkAccountId, NextMove, OptionSet, OptionSetId, ProjectId, Provider, ReadText,
+    HighlightVideo, Job, JobKind, JobState, KeyOf, MakingGoal, MakingHalt, MakingProgress,
+    MakingStep, NetworkAccountId, NextMove, OptionSet, OptionSetId, ProjectId, Provider, ReadText,
     RenderPreset, RepositoryError, SourceRange, SourceVideo, SourceVideoId, SpendCap, StepStanding,
     StepStandings, TemplateValues, TemplateVariable, TranscriptionProvider, VideoFormat,
     VideoProjectId, next_move, option_set_name, piece_range,
@@ -30,6 +30,7 @@ use crate::export::metadata_call;
 use crate::highlight_videos::{
     MakingState, NewHighlightVideo, has_file, making_failure, post_values, with_post_rules,
 };
+use crate::highlight_voices::{self, voice_calls_ahead};
 use crate::highlights::{HighlightError, said_in};
 use crate::jobs::work::Work;
 use crate::readings::{ReadingPayload, reading_failure};
@@ -179,7 +180,35 @@ impl Bardo {
         Ok(self
             .highlight_makings
             .last_options(self.profile.id, channel)?
+            .map(|batch| self.still_there(batch, source.owner_project))
+            .transpose()?
             .unwrap_or_default())
+    }
+
+    /// `batch` without the narrator or the soundtrack it names when that is
+    /// gone, or not to be used here, and for everyone heard: a person's
+    /// number says who they are in one source only.
+    pub fn still_there(
+        &self,
+        mut batch: BatchOptions,
+        project: Option<ProjectId>,
+    ) -> Result<BatchOptions, HighlightError> {
+        let sound = &mut batch.options.sound;
+        sound.voice.speaker = None;
+        if let Some(narrator) = sound.voice.narrator
+            && !self
+                .voice_narrators(project)?
+                .iter()
+                .any(|persona| persona.id == narrator)
+        {
+            sound.voice.narrator = None;
+        }
+        if let Some(id) = sound.soundtrack
+            && self.usable_soundtrack(id).is_err()
+        {
+            sound.soundtrack = None;
+        }
+        Ok(batch)
     }
 
     pub fn option_sets(&self) -> Result<Vec<OptionSet>, RepositoryError> {
@@ -204,7 +233,7 @@ impl Bardo {
     }
 
     /// The kept highlights of `source` that are no video yet.
-    fn to_make(&self, source: SourceVideoId) -> Result<Vec<Highlight>, HighlightError> {
+    pub(crate) fn to_make(&self, source: SourceVideoId) -> Result<Vec<Highlight>, HighlightError> {
         let made = self.made_highlights(source)?;
         let mut kept: Vec<Highlight> = self
             .highlights
@@ -260,6 +289,7 @@ impl Bardo {
             free: self.free_space(&self.batch_folder(&source)),
         };
         let mut calls = Vec::new();
+        let mut voiced = false;
         let mut cap = None;
         for highlight in &highlights {
             let new =
@@ -268,6 +298,17 @@ impl Bardo {
             plan.unread += unread;
             plan.unread_in += usize::from(!unread.is_zero());
             let mut its = if hear { hearing } else { Vec::new() };
+            if let Some(order) = &new.video.voice {
+                let voice = voice_calls_ahead(
+                    order,
+                    &text.words,
+                    (highlight.stretch, source.file.facts.length),
+                    if hear { unread } else { Duration::ZERO },
+                );
+                voiced |= !voice.is_empty();
+                its.extend(voice);
+                plan.disk += voice_bytes(highlight.stretch);
+            }
             if batch.goal.writes_posts() {
                 its.push(self.posts_call_ahead(&new, &text, unread)?);
             }
@@ -297,6 +338,10 @@ impl Bardo {
         if hear && !plan.unread.is_zero() && unset(provider.provider()) {
             plan.missing_keys
                 .push((MakingStep::Cut, provider.provider()));
+        }
+        if voiced && unset(highlight_voices::PROVIDER) {
+            plan.missing_keys
+                .push((MakingStep::Voice, highlight_voices::PROVIDER));
         }
         if batch.goal.writes_posts() && !highlights.is_empty() && unset(Provider::Claude) {
             plan.missing_keys.push((
@@ -401,10 +446,10 @@ impl Bardo {
             return Err(HighlightError::FileMissing);
         }
         if let Some((step, provider)) = plan.missing_keys.first() {
-            return Err(if *step == MakingStep::Cut {
-                HighlightError::MissingVoiceKey(plan.provider)
-            } else {
-                HighlightError::MissingKey(*provider)
+            return Err(match step {
+                MakingStep::Cut => HighlightError::MissingVoiceKey(plan.provider),
+                MakingStep::Voice => HighlightError::NoVoiceKey,
+                MakingStep::Render | MakingStep::Posts => HighlightError::MissingKey(*provider),
             });
         }
         if consent == BudgetConsent::Ask && plan.estimate.asks() {
@@ -466,6 +511,7 @@ impl Bardo {
         for job in self.jobs().into_iter().rev() {
             let step = match job.kind() {
                 JobKind::HighlightMaking => MakingStep::Cut,
+                JobKind::HighlightVoice => MakingStep::Voice,
                 JobKind::Render => MakingStep::Render,
                 JobKind::Metadata => MakingStep::Posts,
                 _ => continue,
@@ -524,7 +570,18 @@ impl Bardo {
             StepStanding::Done => StepStanding::Failed,
             standing => standing,
         };
-        Ok(StepStandings { cut, render, posts })
+        let voice = match self.highlight_videos.highlight_video(project)? {
+            Some(video) if !self.voice_is_done(&video)? => {
+                of_job(jobs.of(project, MakingStep::Voice))
+            }
+            _ => StepStanding::Done,
+        };
+        Ok(StepStandings {
+            cut,
+            voice,
+            render,
+            posts,
+        })
     }
 
     /// Takes every batch one step on, wherever one is due: call it when
@@ -611,6 +668,7 @@ impl Bardo {
                     } else {
                         let started = match step {
                             MakingStep::Cut => self.start_batch_cut(&making),
+                            MakingStep::Voice => self.start_batch_voice(&making),
                             MakingStep::Render => match self.batch_review(making.project) {
                                 Ok(found) => {
                                     review = Some(found);
@@ -652,7 +710,10 @@ impl Bardo {
     }
 
     /// The source a highlight's video was made from, while it is there.
-    fn source_of(&self, project: VideoProjectId) -> Result<Option<SourceVideo>, RepositoryError> {
+    pub(crate) fn source_of(
+        &self,
+        project: VideoProjectId,
+    ) -> Result<Option<SourceVideo>, RepositoryError> {
         let video = self.highlight_videos.highlight_video(project)?;
         match video.and_then(|video| video.source) {
             Some(source) => self.source_videos.source_video(source),
@@ -686,6 +747,7 @@ impl Bardo {
                     }
                     None => 0,
                 },
+                MakingStep::Voice => voice_bytes(video.stretch),
                 MakingStep::Posts => 0,
             })
         };
@@ -729,7 +791,7 @@ impl Bardo {
                     .is_some_and(|job| job.state().is_active())
                     || self.project_uploading(making.project)
             }
-            MakingStep::Cut | MakingStep::Posts => false,
+            MakingStep::Cut | MakingStep::Voice | MakingStep::Posts => false,
         }
     }
 
@@ -774,6 +836,29 @@ impl Bardo {
         })
     }
 
+    fn start_batch_voice(&self, making: &HighlightMaking) -> Started {
+        let step = MakingStep::Voice;
+        let order = match self.highlight_videos.highlight_video(making.project) {
+            Ok(Some(HighlightVideo {
+                voice: Some(order), ..
+            })) => order,
+            _ => return Started::Later,
+        };
+        match self.make_voice(making.project, &order, consent_of(making)) {
+            Ok(()) => Started::Yes,
+            Err(HighlightError::VoiceBusy) => Started::Later,
+            Err(HighlightError::OverBudget(_)) => Started::Halted(MakingHalt::OverBudget { step }),
+            Err(HighlightError::NoVoiceKey) => Started::Halted(MakingHalt::MissingKey {
+                step,
+                provider: KeyOf(highlight_voices::PROVIDER),
+            }),
+            Err(error) => {
+                tracing::warn!(%error, "a batch's voice did not start");
+                Started::Halted(MakingHalt::NotStarted { step })
+            }
+        }
+    }
+
     /// Why `calls` of a step are not sent, if they are not.
     fn cannot_pay(
         &self,
@@ -796,7 +881,10 @@ impl Bardo {
     }
 
     /// The project whose keys pay for the video.
-    fn payer_of(&self, video: VideoProjectId) -> Result<Option<ProjectId>, RepositoryError> {
+    pub(crate) fn payer_of(
+        &self,
+        video: VideoProjectId,
+    ) -> Result<Option<ProjectId>, RepositoryError> {
         Ok(self
             .themes
             .project(video)?
@@ -906,6 +994,31 @@ impl Bardo {
                     calls.extend(hearing);
                 }
             }
+        }
+        if standings.voice != StepStanding::Done
+            && let Some(order) = &video.voice
+        {
+            // What of it is paid for already is known once it starts.
+            let piece = self.highlight_pieces.highlight_piece(making.project)?;
+            calls.extend(match (&piece, &source) {
+                (Some(piece), _) => voice_calls_ahead(
+                    order,
+                    &piece.words,
+                    (piece.stretch, piece.length),
+                    Duration::ZERO,
+                ),
+                (None, Some(source)) => voice_calls_ahead(
+                    order,
+                    &text.words,
+                    (video.stretch, source.file.facts.length),
+                    if making.hear.is_some() {
+                        unread
+                    } else {
+                        Duration::ZERO
+                    },
+                ),
+                (None, None) => Vec::new(),
+            });
         }
         if making.goal.writes_posts() && standings.posts != StepStanding::Done {
             let new = NewHighlightVideo {
@@ -1045,6 +1158,7 @@ impl Bardo {
     fn step_job(&self, project: VideoProjectId, step: MakingStep) -> Option<Job> {
         match step {
             MakingStep::Cut => self.making_job(project),
+            MakingStep::Voice => self.highlight_voice_job(project),
             MakingStep::Render => self.latest_render_job(project),
             MakingStep::Posts => self.metadata_job(project),
         }
@@ -1341,6 +1455,11 @@ fn piece_bytes(source: &SourceVideo, stretch: SourceRange) -> u64 {
     // A busier part than the average, and the keyframe it starts at.
     let picture = source.file.size as f64 * share.min(1.0) * 1.25;
     picture as u64 + piece.as_secs() * VOICE_BYTES
+}
+
+/// The bytes another voice takes for a piece of `stretch`.
+fn voice_bytes(stretch: SourceRange) -> u64 {
+    (stretch.length() + 2 * bardo_domain::PIECE_SPARE).as_secs() * VOICE_BYTES
 }
 
 fn render_bytes(presets: &[RenderPreset], length: Duration) -> u64 {

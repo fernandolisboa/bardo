@@ -1125,7 +1125,8 @@ impl Bardo {
     /// cannot tell (#282).
     pub fn needs_disclosure(&self, project: VideoProjectId) -> Result<bool, ExportError> {
         let project = self.export_project(project)?;
-        // The people of a highlight speak for themselves.
+        // The people of a highlight speak for themselves; a voice changed
+        // into another's is a reason of its own (`synthetic_reasons_of`).
         if project.is_highlight() {
             return Ok(false);
         }

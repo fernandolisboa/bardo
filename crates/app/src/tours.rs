@@ -326,6 +326,9 @@ pub enum Control {
     /// Highlights: the text and rhythm among the options of *Make N
     /// highlights…* (#713).
     BatchTouches,
+    /// Highlights: the voice and the soundtrack in the options of *Make N
+    /// highlights…* (#714).
+    BatchSound,
     /// Highlights: the videos made, side by side.
     SourceResults,
     /// Highlights: *Schedule…*, which posts them in a batch.
@@ -338,6 +341,8 @@ pub enum Control {
     HighlightCredit,
     /// Highlight: where the credit shows, each place with its switch.
     HighlightPlaces,
+    /// Highlight: the highlight's voice and its soundtrack (#714).
+    HighlightSound,
     /// Products: the brief, what the product is and who it is for.
     ProductBrief,
     /// Products: the facts the ad may state, one per line.

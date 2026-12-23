@@ -162,13 +162,20 @@ impl PieceCutter {
                 made_at: SystemTime::now(),
             };
             let before = self.pieces.highlight_piece(order.project)?;
+            let voices = match &before {
+                Some(before) => self.pieces.piece_voices(before.id)?,
+                None => Vec::new(),
+            };
             self.pieces.save_highlight_piece(&piece)?;
-            Ok((piece, before))
+            Ok((piece, before, voices))
         });
         match made {
-            Ok((piece, before)) => {
+            Ok((piece, before, voices)) => {
                 if let Some(before) = before {
-                    for file in [&before.picture, &before.voice] {
+                    // The voices made for it say what it said.
+                    let filmed = before.first_voice();
+                    let made = voices.iter().map(|voice| &voice.file);
+                    for file in [&before.picture, &filmed].into_iter().chain(made) {
                         remove_media(self.files.as_ref(), order.project, file);
                     }
                 }

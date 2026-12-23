@@ -87,6 +87,10 @@ pub(crate) enum Work {
     Highlights(String),
     /// The video of a highlight, being cut from its source (#709).
     Making(String),
+    /// Another voice for the video of a highlight (#714).
+    Voice(String),
+    /// A soundtrack being composed (#714): one at a time.
+    Soundtrack,
 }
 
 /// The fields the payloads of these jobs name what they work on with.
@@ -162,6 +166,8 @@ impl Work {
                 | JobKind::SourceReading
                 | JobKind::HighlightFinding
                 | JobKind::HighlightMaking
+                | JobKind::HighlightVoice
+                | JobKind::Soundtrack
         ) {
             return None;
         }
@@ -211,6 +217,8 @@ impl Work {
             JobKind::MediaReview => Self::MediaReview(on.project?),
             JobKind::SourceReading => Self::Reading(on.fingerprint?),
             JobKind::HighlightFinding => Self::Highlights(on.source?),
+            JobKind::HighlightVoice => Self::Voice(on.project?),
+            JobKind::Soundtrack => Self::Soundtrack,
             // One that hears its stretch first works on the file's reading.
             JobKind::HighlightMaking => match on.fingerprint {
                 Some(file) => Self::Reading(file),

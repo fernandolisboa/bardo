@@ -51,6 +51,8 @@ fn mark_file(picture: &[u8]) -> String {
 /// Whose the highlights of a source are: what their marks and lists go by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HighlightHome {
+    /// The project whose narrators can lend a voice, and whose keys pay.
+    pub project: Option<bardo_domain::ProjectId>,
     /// None for highlights of no channel.
     pub channel: Option<ChannelId>,
     pub language: ContentLanguage,
@@ -62,6 +64,7 @@ impl Bardo {
         let source = self.own_source(source)?;
         let channel = self.highlight_channel(&source)?;
         Ok(HighlightHome {
+            project: source.owner_project,
             channel: channel.as_ref().map(|channel| channel.id),
             language: channel.map_or_else(
                 || spoken_in(self.profile.ui_language),

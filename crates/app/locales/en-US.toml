@@ -542,6 +542,8 @@ help_question = "Ask Bardo answer"
 dossier_research = "Dossier research or story bible"
 dossier_check = "Dossier check"
 highlight_making = "Making a highlight"
+highlight_voice = "A new voice for a highlight"
+soundtrack = "Composing a soundtrack"
 
 [job.state]
 queued = "Queued"
@@ -7961,6 +7963,7 @@ reasons_title = "The synthetic-content disclosure starts on because this real-fa
 reconstruction = "a reconstruction: a drawn scene of a real event or person"
 photographic = "drawn scenes in a look that reads as a photograph"
 derived = "a clip a video model made from found media"
+changed_voice = "The synthetic-content disclosure starts on because the voice was changed into a narrator's."
 
 [finish.name]
 none = "None"
@@ -8536,6 +8539,7 @@ disk = "Takes about {size} on disk; {free} are free."
 disk_alone = "Takes about {size} on disk."
 disk_short = "It takes about {size} and only {free} are free. The highlights that do not fit stop there, and go on once there is room."
 no_key_to_hear = "Reading what is missing needs a key for {provider}. Save it in Settings › API keys, or untick Read what is missing first."
+no_key_for_voice = "Cleaning or changing the voice needs a key for {provider}. Save it in Settings › API keys, or keep the voice as filmed."
 no_key_for_posts = "Writing the posts needs a key for {provider}. Save it in Settings › API keys, or choose to go only as far as Rendered."
 start_one = "Make {count} video"
 start_many = "Make {count} videos"
@@ -8572,6 +8576,74 @@ not_started = "The next step did not start. Try again."
 error_name = "Give these options a name of up to 60 letters."
 error_nothing = "Every highlight you kept is a video already."
 error_options = "The saved options could not be read."
+
+[highlight.sound]
+title = "Sound"
+hint = "No cut or caption moves when the voice changes, and going back to it as filmed is free."
+voice = "Voice"
+narrator = "Narrator's voice"
+narrator_pick = "Choose…"
+narrators_none = "No narrator here has an ElevenLabs voice. Add one in Narrators."
+whose = "Whose voice"
+everyone = "Everyone"
+whose_hint = "The others stay as filmed. Where two people talk at once, both change."
+sends = "Goes to {provider}: {length} of sound."
+made_before = "This voice is already made, so using it is free."
+apply_clean = "Clean the voice"
+apply_change = "Change the voice"
+apply_made = "Use this voice"
+versions = "Voices made"
+version_filmed = "As filmed"
+version_clean = "Cleaned"
+version_changed = "In the voice of {narrator}"
+version_only = "{voice}, only {person}"
+use = "Use"
+in_use = "In use"
+missing = "The cut grew after this voice was made: {length} still play as filmed."
+rest = "Do the rest"
+working = "Making the voice"
+failed = "The voice was not made."
+stopped = "Stopped before the voice was made. What was paid for is kept."
+no_narrator = "Choose the narrator whose voice they get."
+not_heard = "Nobody chosen speaks in this highlight."
+busy = "This highlight's voice is already being made."
+no_key = "Save an ElevenLabs key in Settings › API keys to clean or change the voice."
+voice_gone = "That voice's file is missing from the video's folder."
+track = "Soundtrack"
+track_none = "None"
+track_hint = "It plays under the voice and goes down while someone speaks."
+track_import = "Import a file…"
+track_compose = "Compose one…"
+track_prompt = "What it sounds like"
+track_prompt_placeholder = "Calm piano, slow and hopeful"
+track_compose_hint = "Instrumental, {length} long. Paid once, for as many highlights as you like. This line goes to {provider}."
+track_compose_start = "Compose"
+track_composing = "Composing the soundtrack"
+track_failed = "The soundtrack was not composed."
+track_stopped = "Stopped before the soundtrack was composed."
+track_delete = "Delete this soundtrack"
+track_not_found = "That soundtrack is no longer there."
+track_unsupported = "Bardo cannot play that file. Choose a sound file, such as MP3, WAV or M4A."
+track_too_large = "Choose a sound file of up to 40 MB."
+track_no_prompt = "Write what the soundtrack sounds like."
+track_busy = "A soundtrack is already being composed."
+track_awaited = "A video still to be made uses this soundtrack. Delete it once that video is cut."
+track_not_saved = "The soundtrack could not be saved. Try again."
+track_play_first = "Play this soundtrack before using it: it may have vocals."
+track_no_room = "Music you placed fills the start of the music track. Move or delete it in Edit, then try again."
+track_removed = "One you deleted, still in this video"
+track_short = "Shorter than asked: it plays again to fill"
+track_too_long = "{provider} composes up to {length}, and that is not enough here."
+
+[highlight.sound.treatment]
+as_filmed = "As filmed"
+clean = "Clean it"
+change = "Change it"
+
+[highlight.sound.treatment_hint]
+as_filmed = "The sound of the source, as it is."
+clean = "Takes out the noise, music and echo around the voice. That sound goes to ElevenLabs."
+change = "The same words at the same times, in a narrator's voice. That sound goes to ElevenLabs, and the synthetic-content disclosure starts on in the upload review."
 
 [highlight.touches]
 text = "Text"
@@ -8634,36 +8706,43 @@ posts = "Each is rendered, and its titles and descriptions are written. You read
 
 [highlight.batch.working]
 cut = "Cutting"
+voice = "Making the voice"
 render = "Rendering"
 posts = "Writing the posts"
 
 [highlight.batch.waiting]
 cut = "Waiting to be cut"
+voice = "Waiting for its voice"
 render = "Waiting to be rendered"
 posts = "Waiting for its posts"
 
 [highlight.batch.failed]
 cut = "It was not cut."
+voice = "Its voice was not made."
 render = "It was not rendered."
 posts = "Its posts were not written."
 
 [highlight.batch.stopped]
 cut = "Stopped before it was cut."
+voice = "Stopped before its voice was made."
 render = "Stopped before it was rendered."
 posts = "Stopped before its posts were written."
 
 [highlight.batch.over_budget]
 cut = "Reading what is missing would pass a budget or the video's cap, so it was not cut."
+voice = "Making its voice would pass a budget or the video's cap."
 render = "Rendering it would pass a budget."
 posts = "Writing its posts would pass a budget or the video's cap."
 
 [highlight.batch.disk_full]
 cut = "There is no room on disk to cut it: it takes about {size}."
+voice = "There is no room on disk for its voice: it takes about {size}."
 render = "There is no room on disk to render it: it takes about {size}."
 posts = "There is no room on disk."
 
 [highlight.batch.missing_key]
 cut = "Reading what is missing needs a key for {provider}. Save it in Settings › API keys."
+voice = "Making its voice needs a key for {provider}. Save it in Settings › API keys."
 render = "It needs a key for {provider}."
 posts = "Writing its posts needs a key for {provider}. Save it in Settings › API keys."
 
