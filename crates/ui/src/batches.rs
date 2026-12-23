@@ -38,6 +38,7 @@ fn steps(bardo: &Bardo) -> Vec<(JobId, JobState)> {
                 job.kind(),
                 JobKind::HighlightMaking
                     | JobKind::HighlightVoice
+                    | JobKind::NarratedPart
                     | JobKind::Render
                     | JobKind::Metadata
             )

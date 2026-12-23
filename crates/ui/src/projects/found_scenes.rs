@@ -6,7 +6,7 @@
 use crate::kit::TextRoles as _;
 use std::time::Duration;
 
-use bardo_app::bardo_domain::{MediaAssetId, Scene};
+use bardo_app::bardo_domain::{MediaAssetId, Scene, SyntheticReason};
 use bardo_app::{Bardo, Control, FoundMedia, ReuseNotice, Stage, Text, TourAnchor, scene_states};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::{Disableable as _, Selectable as _, h_flex, v_flex};
@@ -99,19 +99,26 @@ pub(crate) fn reuse_notice(
 
 /// Why the synthetic-content disclosure starts on, as a review lists it
 /// beside the switch (#444).
-pub(crate) fn synthetic_reasons(
-    bardo: &Bardo,
-    reasons: &[bardo_app::bardo_domain::SyntheticReason],
-) -> Option<AnyElement> {
+pub(crate) fn synthetic_reasons(bardo: &Bardo, reasons: &[SyntheticReason]) -> Option<AnyElement> {
     if reasons.is_empty() {
         return None;
     }
-    // A highlight has this one alone, a sentence of its own (#714).
-    if reasons == [bardo_app::bardo_domain::SyntheticReason::ChangedVoice] {
+    // A highlight's reasons are sentences of their own (#714, #715).
+    let sentence = |reason: &SyntheticReason| {
+        matches!(
+            reason,
+            SyntheticReason::ChangedVoice | SyntheticReason::NarratedPart
+        )
+    };
+    if reasons.iter().all(sentence) {
+        let says = reasons
+            .iter()
+            .map(|reason| div().child(tr(bardo, Text::SyntheticReasonName(*reason))));
         return Some(
-            div()
+            v_flex()
+                .gap_1()
                 .text_caption()
-                .child(tr(bardo, Text::SyntheticReasonName(reasons[0])))
+                .children(says)
                 .into_any_element(),
         );
     }

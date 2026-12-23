@@ -9,9 +9,9 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
-    BatchOptions, ContentLanguage, HighlightFrame, HighlightState, MakingGoal, MakingStep,
-    OnScreenCredit, OpeningLine, OptionSet, OptionSetId, Provider, SourceVideoId, TouchChoice,
-    VideoFormat, VideoProjectId, WordList,
+    BatchOptions, ContentLanguage, HighlightFrame, HighlightState, MakingGoal, MakingHalt,
+    MakingStep, OnScreenCredit, OpeningLine, OptionSet, OptionSetId, Provider, SourceVideoId,
+    TouchChoice, VideoFormat, VideoProjectId, WordList,
 };
 use bardo_app::{
     Bardo, BatchPlan, BudgetConsent, Control, HighlightError, HighlightHome, MadeState, MadeVideo,
@@ -39,6 +39,7 @@ use crate::guide;
 use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::narrated::{PartOptions, PartsAsked};
 use crate::parts::{Fact, Form, FormField, FormGroup, FormHeading};
 use crate::projects::on_screen_name;
 use crate::shell::tr;
@@ -135,6 +136,8 @@ pub(super) struct Batch {
     /// What is asked of the voice, and the soundtrack.
     voice: Entity<VoiceFields>,
     soundtrack: Entity<SoundtrackPicker>,
+    /// What a narrator says around each (#715).
+    parts: Entity<PartOptions>,
     /// The named options picked, while nothing of them was changed.
     picked: Option<OptionSetId>,
     /// The name being typed for the options, when they are being saved.
@@ -175,7 +178,8 @@ impl Batch {
         let set = picker(window, cx);
         let name = cx.new(|cx| InputState::new(window, cx));
         let voice = cx.new(|cx| VoiceFields::new(bardo.clone(), window, cx));
-        let soundtrack = cx.new(|cx| SoundtrackPicker::new(bardo, window, cx));
+        let soundtrack = cx.new(|cx| SoundtrackPicker::new(bardo.clone(), window, cx));
+        let parts = cx.new(|cx| PartOptions::new(bardo, window, cx));
         let [masked, fillers] = std::array::from_fn(|_| WordField::new(window, cx));
         let mut changes = vec![
             cx.subscribe(
@@ -233,6 +237,10 @@ impl Batch {
                 let asked = *asked;
                 this.change_batch(|batch| batch.options.sound.voice = asked, cx);
             }),
+            cx.subscribe(&parts, |this, _, PartsAsked(asked), cx| {
+                let asked = *asked;
+                this.change_batch(|batch| batch.options.narration = asked, cx);
+            }),
             cx.subscribe(&soundtrack, |this, _, SoundtrackChosen(chosen), cx| {
                 let chosen = *chosen;
                 this.change_batch(|batch| batch.options.sound.soundtrack = chosen, cx);
@@ -269,6 +277,7 @@ impl Batch {
             set,
             voice,
             soundtrack,
+            parts,
             picked: None,
             naming: false,
             name,
@@ -475,7 +484,16 @@ impl HighlightsScreen {
             tracing::warn!("who is heard was not read: {error}");
             Vec::new()
         });
+        let readers = bardo.part_narrators(project).unwrap_or_else(|error| {
+            tracing::warn!("who can read was not read: {error}");
+            Vec::new()
+        });
         let length = bardo.batch_soundtrack_length(source).unwrap_or_default();
+        let narration = self.batch.options.options.narration;
+        let in_channel = self.batch.home.is_some_and(|home| home.channel.is_some());
+        self.batch.parts.update(cx, |parts, cx| {
+            parts.show(narration, &readers, in_channel, cx)
+        });
         self.batch.voice.update(cx, |fields, cx| {
             fields.show(sound.voice, narrators, people, cx)
         });
@@ -1186,9 +1204,12 @@ impl HighlightsScreen {
         let sound = FormGroup::new(tr(self.bardo.read(cx), Text::SoundTitle))
             .body(self.batch.voice.clone())
             .body(self.batch.soundtrack.clone());
+        let parts =
+            FormGroup::new(tr(self.bardo.read(cx), Text::PartTitle)).body(self.batch.parts.clone());
         let touches = [
             text.anchor(TourAnchor::Control(Control::BatchTouches)),
             rhythm,
+            parts.anchor(TourAnchor::Control(Control::BatchParts)),
             sound.anchor(TourAnchor::Control(Control::BatchSound)),
         ];
         let bardo = self.bardo.read(cx);
@@ -1465,6 +1486,27 @@ impl HighlightsScreen {
             };
             kit::field_note(says, cx)
         });
+        let narration = plan.narrator.as_ref().map(|narrator| {
+            let _writing = bardo_app::writing_with(plan.writer.clone());
+            let provider = narrator.details.voice().provider();
+            let provider = bardo.text(Text::ProviderName(provider));
+            let cost = &plan.narration_cost;
+            let says = if cost.is_partial() {
+                bardo.text_with(
+                    Text::BatchNarrationSendsUnpriced,
+                    &[("provider", &provider)],
+                )
+            } else {
+                bardo.text_with(
+                    Text::BatchNarrationSends,
+                    &[
+                        ("provider", &provider),
+                        ("cost", &bardo.money(cost.total())),
+                    ],
+                )
+            };
+            kit::field_note(says, cx)
+        });
         let posts = batch.options.goal.writes_posts().then(|| {
             let _writing = bardo_app::writing_with(plan.writer.clone());
             kit::field_note(tr(bardo, Text::BatchPostsSend), cx)
@@ -1490,6 +1532,7 @@ impl HighlightsScreen {
                 let text = match step {
                     MakingStep::Cut => Text::BatchNoKeyToHear,
                     MakingStep::Voice => Text::BatchNoKeyForVoice,
+                    MakingStep::Narration => Text::BatchNoKeyForNarration,
                     MakingStep::Render | MakingStep::Posts => Text::BatchNoKeyForPosts,
                 };
                 let says = bardo.text_with(text, &[("provider", &name)]);
@@ -1532,6 +1575,7 @@ impl HighlightsScreen {
                     v_flex()
                         .gap_1()
                         .children(voices)
+                        .children(narration)
                         .children(posts)
                         .child(disk)
                         .child(cost),
@@ -1596,7 +1640,10 @@ impl HighlightsScreen {
         let done = made.iter().filter(|made| has_arrived(made)).count();
         let stopped = made
             .iter()
-            .filter(|made| matches!(made.state, MadeState::Halted(_)))
+            .filter(|made| match made.state {
+                MadeState::Halted(halt) => halt != MakingHalt::TextToRead,
+                _ => false,
+            })
             .count();
         let goes_on = made.iter().any(is_under_way);
         let halted = made.iter().filter(|made| made.can_go_on).count();
@@ -1754,6 +1801,7 @@ impl HighlightsScreen {
             }
             MadeState::Working(step, _) => (Tone::Info, Text::BatchWorking(*step)),
             MadeState::Waiting(step) => (Tone::Neutral, Text::BatchWaiting(*step)),
+            MadeState::Halted(MakingHalt::TextToRead) => (Tone::Info, Text::BatchWaitsForYou),
             MadeState::Halted(_) => (Tone::Warning, Text::BatchHalted),
             MadeState::Made(goal) => (
                 Tone::Success,

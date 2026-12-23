@@ -1,9 +1,10 @@
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    Channel, ChannelDetails, ChannelDraft, ChannelRepository, Niche, ProfileId, ProfileRepository,
-    Project, ProjectDetails, ProjectDraft, ProjectRepository, Theme, ThemeIdea, ThemeRepository,
-    UiLanguage, UserProfile, VideoProjectId,
+    Channel, ChannelDetails, ChannelDraft, ChannelRepository, HighlightPiece, NarratedPart, Niche,
+    PartPlace, ProfileId, ProfileRepository, Project, ProjectDetails, ProjectDraft,
+    ProjectRepository, Provider, ReadPart, ReadWord, Theme, ThemeIdea, ThemeRepository, UiLanguage,
+    UserProfile, VideoProjectId, VoiceRef,
 };
 
 use super::*;
@@ -1583,7 +1584,11 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
                 piece.length,
             ))
             .unwrap();
-        let cut = Timeline::highlight_cut(&piece, AspectRatio::Vertical);
+        // What a narrator says before it goes too (#715).
+        let part = narrated(&piece);
+        assert!(source.db.save_narrated_part(&part).unwrap());
+        let cut = Timeline::highlight_cut(&piece, AspectRatio::Vertical)
+            .with_parts(std::slice::from_ref(&part));
         let basis = CutBasis::Highlight { piece: id };
         let saved = cut.to_saved(project, source.owner, basis, time(4));
         source.db.save_timeline(&saved).unwrap();
@@ -1613,6 +1618,7 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
     fs::write(folder.join(&pieces[0].picture), b"picture").unwrap();
     fs::write(folder.join(&pieces[0].voice), b"voice").unwrap();
     fs::write(folder.join(pieces[0].first_voice()), b"first").unwrap();
+    fs::write(folder.join(OPENING_FILE), b"opening").unwrap();
 
     let (package, _) = source.export();
     let (db, imported) = import_into_clean(&source, package);
@@ -1639,8 +1645,17 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
     );
     assert_eq!(count(&db, "SELECT COUNT(*) FROM piece_faces"), 1);
     let saved = db.saved_timeline(project).unwrap().unwrap();
-    let cut = Timeline::restore_highlight(&saved, &piece, &[]).unwrap();
-    assert_eq!(cut, Timeline::highlight_cut(&piece, AspectRatio::Vertical));
+    let parts = db.narrated_parts(project).unwrap();
+    assert_eq!(parts.len(), 1);
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM narrated_part"), 1);
+    let cut = Timeline::restore_highlight(&saved, &piece, &parts, &[]).unwrap();
+    assert!(cut.plays_part(PartPlace::Opening));
+    assert_eq!(
+        cut,
+        Timeline::highlight_cut(&piece, AspectRatio::Vertical).with_parts(&parts)
+    );
+    let opening = parts[0].read.as_ref().unwrap();
+    assert_eq!(opening.file, OPENING_FILE);
     let mut found = Vec::new();
     let mut folders = vec![source.dir.path().to_owned()];
     while let Some(folder) = folders.pop() {
@@ -1655,6 +1670,33 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
     }
     assert!(found.contains(&piece.picture) && found.contains(&piece.voice));
     assert!(found.contains(&piece.first_voice()), "going back is free");
+    assert!(found.iter().any(|name| name == OPENING_FILE));
+}
+
+const OPENING_FILE: &str = "narrated-opening-1.mp3";
+
+/// An opening read for the video of `piece`.
+fn narrated(piece: &HighlightPiece) -> NarratedPart {
+    NarratedPart {
+        text: "Why get up so early?".into(),
+        read: Some(ReadPart {
+            file: OPENING_FILE.into(),
+            text: "Why get up so early?".into(),
+            narrator: "Marina".into(),
+            voice: VoiceRef::new(Provider::ElevenLabs, "voice-1", "Marina").unwrap(),
+            model: "eleven_v4".into(),
+            realistic: true,
+            length: Duration::from_secs(2),
+            words: vec![ReadWord {
+                text: "Why".into(),
+                start: Duration::from_millis(100),
+                end: Duration::from_millis(400),
+                speaker: None,
+            }],
+            read_at: time(5),
+        }),
+        ..NarratedPart::new(piece.project, piece.owner, PartPlace::Opening)
+    }
 }
 
 #[test]

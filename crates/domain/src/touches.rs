@@ -21,8 +21,8 @@ use serde::{Deserialize, Serialize};
 use crate::timeline::CutPiece;
 use crate::word_list::{filler_form, fillers, masked_words};
 use crate::{
-    AudioItem, CaptionSpan, ChannelId, ContentLanguage, RepositoryError, SourceRange, Timeline,
-    VideoItem, frame_at, frame_time, mask_text, min_length, nearest_frame, spoken_words,
+    AudioItem, CaptionSpan, ChannelId, ContentLanguage, ReadWord, RepositoryError, SourceRange,
+    Timeline, VideoItem, frame_at, frame_time, mask_text, min_length, nearest_frame, spoken_words,
 };
 
 /// How long the opening line shows when it does not stay.
@@ -373,35 +373,32 @@ impl CutPiece {
         let start = line.start.saturating_sub(LINE_LEAD).max(before);
         (start + min_length() * 2 <= end).then_some(SourceRange { start, end })
     }
+}
 
-    /// The stretches of the piece covered by a tone, one to each run of
-    /// words with nothing said between.
-    fn covered(&self, masked: &[String]) -> Vec<SourceRange> {
-        let hit = masked_words(&self.words, masked);
-        self.words
-            .iter()
-            .enumerate()
-            .zip(hit)
-            .filter(|(_, hit)| *hit)
-            .map(|((index, word), _)| {
-                let before = index
-                    .checked_sub(1)
-                    .map_or(Duration::ZERO, |before| self.words[before].end);
-                let after = self
-                    .words
-                    .get(index + 1)
-                    .map_or(self.length, |next| next.start);
-                SourceRange {
-                    start: word
-                        .start
-                        .saturating_sub(COVER_BEFORE)
-                        .max(before)
-                        .min(word.start),
-                    end: (word.end + COVER_AFTER).min(after).max(word.end),
-                }
-            })
-            .collect()
-    }
+/// The stretches of a voice `length` long that says `words` covered by a
+/// tone, one to each run of words with nothing said between.
+fn covered(words: &[ReadWord], length: Duration, masked: &[String]) -> Vec<SourceRange> {
+    let hit = masked_words(words, masked);
+    words
+        .iter()
+        .enumerate()
+        .zip(hit)
+        .filter(|(_, hit)| *hit)
+        .map(|((index, word), _)| {
+            let before = index
+                .checked_sub(1)
+                .map_or(Duration::ZERO, |before| words[before].end);
+            let after = words.get(index + 1).map_or(length, |next| next.start);
+            SourceRange {
+                start: word
+                    .start
+                    .saturating_sub(COVER_BEFORE)
+                    .max(before)
+                    .min(word.start),
+                end: (word.end + COVER_AFTER).min(after).max(word.end),
+            }
+        })
+        .collect()
 }
 
 /// `item` without the stretches of `out` it plays: the clips left of it, on
@@ -463,7 +460,7 @@ impl Timeline {
     pub fn can_open_on_strongest(&self) -> bool {
         let start = self
             .video
-            .get(self.opener())
+            .get(self.lead() + self.opener())
             .filter(|item| item.is_piece())
             .map(|item| item.start);
         let line = self.piece.as_ref().and_then(CutPiece::opening_stretch);
@@ -478,7 +475,8 @@ impl Timeline {
         };
         let mut count = 0;
         let mut from = Duration::ZERO;
-        for item in &self.video {
+        let clips = &self.video[self.lead()..];
+        for item in clips {
             let end = item.start + item.duration;
             let within = end.min(line.end).saturating_sub(item.start.max(line.start));
             if !item.is_piece() || item.start < from || within * 2 < item.duration {
@@ -487,10 +485,9 @@ impl Timeline {
             from = end;
             count += 1;
         }
-        let goes_back = self
-            .video
+        let goes_back = clips
             .get(count)
-            .is_some_and(|next| next.is_piece() && next.start < self.video[0].start);
+            .is_some_and(|next| next.is_piece() && next.start < clips[0].start);
         if goes_back { count } else { 0 }
     }
 
@@ -539,7 +536,7 @@ impl Timeline {
         if rhythm {
             self.give_back(&piece, &piece.left_out(&self.touches));
         }
-        let opener = self.opener();
+        let (lead, opener) = (self.lead(), self.opener());
         let out = piece.left_out(&touches);
         let mut opened = false;
         if touches.strongest && opener == 0 && self.can_open_on_strongest() {
@@ -552,16 +549,16 @@ impl Timeline {
                     transition: None,
                     ..first.clone()
                 };
-                self.video.insert(0, opening);
+                self.video.insert(lead, opening);
                 opened = true;
             }
         } else if !touches.strongest {
-            self.video.drain(..opener);
+            self.video.drain(lead..lead + opener);
         }
         let cut = if rhythm {
             self.video.len()
         } else {
-            usize::from(opened)
+            lead + usize::from(opened)
         };
         let kept: Vec<VideoItem> = self
             .video
@@ -651,7 +648,7 @@ impl Timeline {
     /// Music that ran to `end`, where the cut was over, runs to where it is
     /// over now, as far as its file goes; no sound put on it before is left
     /// playing over nothing.
-    fn follow_the_end(&mut self, end: Duration) {
+    pub(crate) fn follow_the_end(&mut self, end: Duration) {
         let now = self.video_end() + self.end_card_time();
         for (lane, stretches) in [(&mut self.music, true), (&mut self.sfx, false)] {
             for item in lane.iter_mut() {
@@ -670,7 +667,10 @@ impl Timeline {
         let (Some(piece), Some(masked)) = (&self.piece, &self.touches.masked) else {
             return Vec::new();
         };
-        let words = piece.covered(masked);
+        let mut words = covered(&piece.words, piece.length, masked);
+        for part in &piece.parts {
+            words.extend(covered(&part.words, part.slot() + part.length, masked));
+        }
         let mut covers: Vec<(Duration, Duration)> = Vec::new();
         for item in &self.narration {
             let (from, to) = (item.start, item.start + item.duration);

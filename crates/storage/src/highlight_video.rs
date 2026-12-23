@@ -4,13 +4,14 @@
 
 use bardo_domain::{
     CreditPlaces, HighlightFrame, HighlightMaking, HighlightVideo, HighlightVideoRepository,
-    OnScreenCredit, ProfileId, RepositoryError, SoundtrackId, SourceRange, SourceVideoId, Touches,
-    VideoCredit, VideoProject, VideoProjectId, VideoSettings, VoiceOrder,
+    NarratedPart, OnScreenCredit, ProfileId, RepositoryError, SoundtrackId, SourceRange,
+    SourceVideoId, Touches, VideoCredit, VideoProject, VideoProjectId, VideoSettings, VoiceOrder,
 };
 use rusqlite::{OptionalExtension, Row, named_params};
 use uuid::Uuid;
 
 use crate::highlight_making::write_making;
+use crate::narrated_part::write_part;
 use crate::source_video::{duration, millis};
 use crate::theme::{insert_loose, insert_project_row};
 use crate::{Database, boxed};
@@ -131,6 +132,7 @@ impl HighlightVideoRepository for Database {
         loose: Option<(&VideoSettings, &std::path::Path)>,
         video: &HighlightVideo,
         making: Option<&HighlightMaking>,
+        parts: &[NarratedPart],
     ) -> Result<bool, RepositoryError> {
         let mut conn = self.conn();
         let tx = conn.transaction().map_err(boxed)?;
@@ -185,6 +187,9 @@ impl HighlightVideoRepository for Database {
         .map_err(boxed)?;
         if let Some(making) = making {
             write_making(&tx, making)?;
+        }
+        for part in parts {
+            write_part(&tx, part)?;
         }
         tx.commit().map_err(boxed)?;
         Ok(true)
@@ -275,6 +280,7 @@ pub(crate) mod tests {
                 Some((&settings, std::path::Path::new("Loose videos"))),
                 video,
                 None,
+                &[],
             )
             .unwrap()
     }

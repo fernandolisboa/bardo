@@ -3,7 +3,7 @@ use std::time::Duration;
 use bardo_domain::{
     AspectRatio, AudioLane, Caption, CaptionHighlight, CaptionStyle, CropPosition, CutBasis,
     Decibels, Ducking, Finish, Framing, HighlightPieceId, LaneMix, Mix, Motion, NarrationId,
-    Picture, ProfileId, RepositoryError, SavedAudioItem, SavedCaptions, SavedTimeline,
+    PartPlace, Picture, ProfileId, RepositoryError, SavedAudioItem, SavedCaptions, SavedTimeline,
     SavedVideoItem, ScenePlanId, ShotWindow, ShotWindows, TimelineRepository, Touches, Transition,
     TransitionKind, VideoProjectId,
 };
@@ -194,6 +194,7 @@ struct ItemRow {
     motion_strength: Option<String>,
     kept_as_is: bool,
     piece: bool,
+    part: Option<String>,
 }
 
 /// What a cut was made on, as stored: a plan with its narration, or a
@@ -226,7 +227,8 @@ impl TimelineRepository for Database {
             .query_row(
                 "SELECT profile_id, scene_plan_id, narration_id, updated_at, duck_music,
                         duck_depth_tenths, has_captions, captions_shown, caption_style, aspect,
-                        caption_highlight, finish, piece_id, shot_windows, touches
+                        caption_highlight, finish, piece_id, shot_windows, touches,
+                        parts
                  FROM timeline WHERE project_id = ?1",
                 [&project_id],
                 |row| {
@@ -248,6 +250,7 @@ impl TimelineRepository for Database {
                             row.get::<_, String>(11)?,
                             row.get::<_, String>(13)?,
                             row.get::<_, String>(14)?,
+                            row.get::<_, String>(15)?,
                         ),
                     ))
                 },
@@ -259,7 +262,7 @@ impl TimelineRepository for Database {
             (duck, depth),
             (has_captions, captions_shown, caption_style, caption_highlight),
             aspect,
-            (finish, windows, touches),
+            (finish, windows, touches, parts),
         )) = head
         else {
             return Ok(None);
@@ -300,7 +303,7 @@ impl TimelineRepository for Database {
             .prepare(
                 "SELECT track, scene, file, start_ns, at_ns, duration_ns, fade_in_ns, fade_out_ns,
                         framing, crop_x, crop_y, transition, transition_frames, motion,
-                        motion_strength, kept_as_is, piece
+                        motion_strength, kept_as_is, piece, part
                  FROM timeline_item
                  WHERE project_id = ?1 ORDER BY track, position",
             )
@@ -325,6 +328,7 @@ impl TimelineRepository for Database {
                     motion_strength: row.get(14)?,
                     kept_as_is: row.get(15)?,
                     piece: row.get(16)?,
+                    part: row.get(17)?,
                 })
             })
             .map_err(boxed)?
@@ -384,11 +388,18 @@ impl TimelineRepository for Database {
             finish: Finish::from_code(&finish).unwrap_or_default(),
             windows: shot_windows(&windows)?,
             touches: Touches::from_json(&touches),
+            parts: serde_json::from_str(&parts).map_err(boxed)?,
             updated_at: from_unix_millis(updated_at),
         };
         for row in rows {
             let picture = match (row.track.as_str(), row.scene, &row.file) {
-                (VIDEO, None, None) if row.piece => Some(Picture::Piece),
+                (VIDEO, None, None) if row.piece => Some(match &row.part {
+                    Some(part) => Picture::Narrated(
+                        PartPlace::from_code(part)
+                            .ok_or_else(|| invalid("a video item of an unknown part"))?,
+                    ),
+                    None => Picture::Piece,
+                }),
                 (VIDEO, Some(scene), None) => {
                     Some(Picture::Scene(usize::try_from(scene).map_err(boxed)?))
                 }
@@ -452,8 +463,9 @@ pub(crate) fn write_timeline(
         "INSERT INTO timeline (project_id, profile_id, scene_plan_id, narration_id, updated_at,
                                duck_music, duck_depth_tenths, has_captions, captions_shown,
                                caption_style, aspect, caption_highlight, finish, piece_id,
-                               shot_windows, touches)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+                               shot_windows, touches, parts)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
+                 ?17)",
         params![
             project,
             timeline.owner.to_string(),
@@ -488,6 +500,7 @@ pub(crate) fn write_timeline(
             },
             shot_windows_column(&timeline.windows)?,
             timeline.touches.to_json(),
+            serde_json::to_string(&timeline.parts).map_err(boxed)?,
         ],
     )
     .map_err(boxed)?;
@@ -531,9 +544,9 @@ pub(crate) fn write_timeline(
                 "INSERT INTO timeline_item
                      (project_id, track, position, scene, file, start_ns, at_ns, duration_ns,
                       fade_in_ns, fade_out_ns, framing, crop_x, crop_y, transition,
-                      transition_frames, motion, motion_strength, kept_as_is, piece)
+                      transition_frames, motion, motion_strength, kept_as_is, piece, part)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
-                         ?16, ?17, ?18, ?19)",
+                         ?16, ?17, ?18, ?19, ?20)",
             )
             .map_err(boxed)?;
         let mut at = Duration::ZERO;
@@ -544,7 +557,7 @@ pub(crate) fn write_timeline(
             let (scene, file) = match &item.picture {
                 Picture::Scene(scene) => (Some(i64::try_from(*scene).map_err(boxed)?), None),
                 Picture::Footage(file) => (None, Some(file)),
-                Picture::Piece => (None, None),
+                Picture::Piece | Picture::Narrated(_) => (None, None),
             };
             insert
                 .execute(params![
@@ -566,7 +579,11 @@ pub(crate) fn write_timeline(
                     motion,
                     motion_strength,
                     item.kept_as_is,
-                    item.picture == Picture::Piece,
+                    matches!(item.picture, Picture::Piece | Picture::Narrated(_)),
+                    match item.picture {
+                        Picture::Narrated(place) => Some(place.code()),
+                        _ => None,
+                    },
                 ])
                 .map_err(boxed)?;
             at += item.duration;
@@ -603,6 +620,7 @@ pub(crate) fn write_timeline(
                     None::<&str>,
                     false,
                     false,
+                    None::<&str>,
                 ])
                 .map_err(boxed)?;
         }
@@ -797,6 +815,7 @@ pub(crate) mod tests {
                 masked: Some(vec!["damn".into()]),
                 ..Touches::default()
             },
+            parts: Vec::new(),
             updated_at: time(1_800_000_002_000),
         }
     }
@@ -826,7 +845,8 @@ pub(crate) mod tests {
         saved.basis = CutBasis::Highlight { piece };
         saved.narration_items.clear();
         saved.video[0].picture = Picture::Piece;
-        saved.video[2].picture = Picture::Piece;
+        saved.video[2].picture = Picture::Narrated(PartPlace::Closing);
+        saved.parts = vec![(PartPlace::Closing, "narrated-closing-1.mp3".into())];
         db.save_timeline(&saved).unwrap();
         assert_eq!(db.saved_timeline(project.id).unwrap(), Some(saved));
 

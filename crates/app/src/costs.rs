@@ -524,6 +524,8 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         CostPurpose::HighlightFinding => tokens(20_000, 3_000),
         // Five highlights of a minute, four questions each.
         CostPurpose::HighlightRanking => tokens(3_000, 0),
+        // What a highlight says in, two sentences out.
+        CostPurpose::NarratedPart => tokens(1_200, 300),
         // The analyses of a style in, its six sections, render line and
         // suggested settings as JSON out (#385). The first real writing
         // replaces this.

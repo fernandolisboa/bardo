@@ -906,6 +906,7 @@ mod tests {
             aspect: AspectRatio::Vertical,
             windows: Default::default(),
             touches: Default::default(),
+            parts: Vec::new(),
             updated_at: time(1_800_000_030),
             finish: Finish::None,
         };

@@ -18,10 +18,10 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     BatchOptions, BlockedNetwork, Channel, Highlight, HighlightId, HighlightMaking, HighlightState,
     HighlightVideo, Job, JobKind, JobState, KeyOf, MakingGoal, MakingHalt, MakingProgress,
-    MakingStep, NetworkAccountId, NextMove, OptionSet, OptionSetId, ProjectId, Provider, ReadText,
-    RenderPreset, RepositoryError, SourceRange, SourceVideo, SourceVideoId, SpendCap, StepStanding,
-    StepStandings, TemplateValues, TemplateVariable, TranscriptionProvider, VideoFormat,
-    VideoProjectId, next_move, option_set_name, piece_range,
+    MakingStep, NetworkAccountId, NextMove, OptionSet, OptionSetId, Persona, ProjectId, Provider,
+    ReadText, RenderPreset, RepositoryError, SourceRange, SourceVideo, SourceVideoId, SpendCap,
+    StepStanding, StepStandings, TemplateValues, TemplateVariable, TranscriptionProvider,
+    VideoFormat, VideoProjectId, next_move, option_set_name, piece_range,
 };
 
 use crate::control_videos::ControlPlayer;
@@ -33,6 +33,7 @@ use crate::highlight_videos::{
 use crate::highlight_voices::{self, voice_calls_ahead};
 use crate::highlights::{HighlightError, said_in};
 use crate::jobs::work::Work;
+use crate::narrated_parts::{PartsDue, sentences_ahead};
 use crate::readings::{ReadingPayload, reading_failure};
 use crate::render::{CheckFound, RenderChecks, RenderError, RenderReview};
 use crate::{Bardo, ExportError, KeyState, Text};
@@ -46,6 +47,8 @@ const VOICE_BYTES: u64 = 110_000;
 const FILE_SOUND_BITS: u64 = 192_000;
 /// The characters said in a second, where nobody read them yet.
 const CHARS_PER_SECOND: u64 = 16;
+/// The bytes of a narrated part: half a minute of MP3.
+const NARRATED_BYTES: u64 = 512 * 1024;
 
 /// What a batch takes, before anything is made.
 #[derive(Debug, Clone, PartialEq)]
@@ -62,6 +65,10 @@ pub struct BatchPlan {
     /// estimate; zero when none is.
     pub voices: Duration,
     pub voices_cost: SpendEstimate,
+    /// Who reads what a narrator says around them, and what writing and
+    /// reading it costs of the estimate at most; `None` when nobody does.
+    pub narrator: Option<Persona>,
+    pub narration_cost: SpendEstimate,
     /// Every paid step of every one of them.
     pub estimate: SpendEstimate,
     /// How many files each is rendered into.
@@ -207,6 +214,15 @@ impl Bardo {
         {
             sound.voice.narrator = None;
         }
+        let narration = &mut batch.options.narration;
+        if let Some(narrator) = narration.narrator
+            && !self
+                .part_narrators(project)?
+                .iter()
+                .any(|persona| persona.id == narrator)
+        {
+            narration.narrator = None;
+        }
         if let Some(id) = sound.soundtrack
             && self.usable_soundtrack(id).is_err()
         {
@@ -288,6 +304,8 @@ impl Bardo {
             provider,
             voices: Duration::ZERO,
             voices_cost: SpendEstimate::default(),
+            narrator: None,
+            narration_cost: SpendEstimate::default(),
             estimate: SpendEstimate::default(),
             files: 0,
             missing_keys: Vec::new(),
@@ -296,6 +314,7 @@ impl Bardo {
         };
         let mut calls = Vec::new();
         let mut voice_calls = Vec::new();
+        let mut part_calls = Vec::new();
         let mut cap = None;
         for highlight in &highlights {
             let new =
@@ -316,6 +335,16 @@ impl Bardo {
                 its.extend(voice);
                 plan.disk += voice_bytes(highlight.stretch);
             }
+            let ahead = if hear { unread } else { Duration::ZERO };
+            let (said, narrator) = self.part_calls_ahead(
+                &new,
+                &batch.options.narration,
+                &sentences_ahead(highlight, &text, ahead, CHARS_PER_SECOND),
+                source.owner_project,
+            )?;
+            part_calls.extend(said.iter().cloned());
+            its.extend(said);
+            plan.narrator = plan.narrator.or(narrator);
             if batch.goal.writes_posts() {
                 its.push(self.posts_call_ahead(&new, &text, unread)?);
             }
@@ -350,6 +379,18 @@ impl Bardo {
             plan.missing_keys
                 .push((MakingStep::Voice, highlight_voices::PROVIDER));
         }
+        if let Some(narrator) = &plan.narrator {
+            let voice = narrator.details.voice().provider();
+            for (provider, shown) in [
+                (Provider::Claude, self.claude_route.choice.text().provider()),
+                (voice, voice),
+            ] {
+                if unset(provider) {
+                    plan.missing_keys.push((MakingStep::Narration, shown));
+                }
+            }
+        }
+        plan.narration_cost = self.estimate_for(source.owner_project, &part_calls)?;
         if batch.goal.writes_posts() && !highlights.is_empty() && unset(Provider::Claude) {
             plan.missing_keys.push((
                 MakingStep::Posts,
@@ -457,6 +498,10 @@ impl Bardo {
             return Err(match step {
                 MakingStep::Cut => HighlightError::MissingVoiceKey(plan.provider),
                 MakingStep::Voice => HighlightError::NoVoiceKey,
+                MakingStep::Narration if *provider == narrated_by(&plan) => {
+                    HighlightError::NoPartVoiceKey(*provider)
+                }
+                MakingStep::Narration => HighlightError::NoPartWriterKey,
                 MakingStep::Render | MakingStep::Posts => HighlightError::MissingKey(*provider),
             });
         }
@@ -520,6 +565,7 @@ impl Bardo {
             let step = match job.kind() {
                 JobKind::HighlightMaking => MakingStep::Cut,
                 JobKind::HighlightVoice => MakingStep::Voice,
+                JobKind::NarratedPart => MakingStep::Narration,
                 JobKind::Render => MakingStep::Render,
                 JobKind::Metadata => MakingStep::Posts,
                 _ => continue,
@@ -584,9 +630,19 @@ impl Bardo {
             }
             _ => StepStanding::Done,
         };
+        let narration = match self.parts_due(project)? {
+            PartsDue::None => StepStanding::Done,
+            PartsDue::Reading => StepStanding::ToRead,
+            PartsDue::Step(.., job) => match of_job(job.as_ref()) {
+                // What it made is not there: it is not made again unasked.
+                StepStanding::Done => StepStanding::Failed,
+                standing => standing,
+            },
+        };
         Ok(StepStandings {
             cut,
             voice,
+            narration,
             render,
             posts,
         })
@@ -646,6 +702,7 @@ impl Bardo {
                     continue;
                 }
                 NextMove::Stopped(step) => MakingHalt::Stopped { step },
+                NextMove::ToRead(_) => MakingHalt::TextToRead,
                 NextMove::Failed(step) => {
                     // Only what really did not fit is put on the disk.
                     let needed = self.step_bytes(&making, step);
@@ -677,6 +734,7 @@ impl Bardo {
                         let started = match step {
                             MakingStep::Cut => self.start_batch_cut(&making),
                             MakingStep::Voice => self.start_batch_voice(&making),
+                            MakingStep::Narration => self.start_batch_narration(&making),
                             MakingStep::Render => match self.batch_review(making.project) {
                                 Ok(found) => {
                                     review = Some(found);
@@ -749,6 +807,7 @@ impl Bardo {
                         let new = NewHighlightVideo {
                             project,
                             loose: None,
+                            parts: Vec::new(),
                             video,
                         };
                         render_bytes(&self.batch_presets(&new)?, new.video.stretch.length())
@@ -756,6 +815,7 @@ impl Bardo {
                     None => 0,
                 },
                 MakingStep::Voice => voice_bytes(video.stretch),
+                MakingStep::Narration => 2 * NARRATED_BYTES,
                 MakingStep::Posts => 0,
             })
         };
@@ -799,7 +859,9 @@ impl Bardo {
                     .is_some_and(|job| job.state().is_active())
                     || self.project_uploading(making.project)
             }
-            MakingStep::Cut | MakingStep::Voice | MakingStep::Posts => false,
+            MakingStep::Cut | MakingStep::Voice | MakingStep::Narration | MakingStep::Posts => {
+                false
+            }
         }
     }
 
@@ -865,6 +927,56 @@ impl Bardo {
                 Started::Halted(MakingHalt::NotStarted { step })
             }
         }
+    }
+
+    fn start_batch_narration(&self, making: &HighlightMaking) -> Started {
+        let step = MakingStep::Narration;
+        let halted = Started::Halted(MakingHalt::NotStarted { step });
+        let (place, part) = match self.parts_due(making.project) {
+            Ok(PartsDue::Step(place, part, _)) => (place, part),
+            Ok(_) => return Started::Later,
+            Err(error) => {
+                tracing::warn!(%error, "what a batch's narrator says could not be read");
+                return halted;
+            }
+        };
+        match self.start_batch_part(making.project, place, part, consent_of(making)) {
+            Ok(()) => Started::Yes,
+            Err(HighlightError::PartBusy) => Started::Later,
+            Err(HighlightError::OverBudget(_)) => Started::Halted(MakingHalt::OverBudget { step }),
+            Err(HighlightError::NoPartWriterKey) => {
+                let _writing = self.writing_for(making.project);
+                Started::Halted(MakingHalt::MissingKey {
+                    step,
+                    provider: KeyOf(self.claude_route.choice.text().provider()),
+                })
+            }
+            Err(HighlightError::NoPartVoiceKey(provider)) => {
+                Started::Halted(MakingHalt::MissingKey {
+                    step,
+                    provider: KeyOf(provider),
+                })
+            }
+            Err(error) => {
+                tracing::warn!(%error, "what a batch's narrator says did not start");
+                halted
+            }
+        }
+    }
+
+    /// Has a batch take `project` on again once the user has what its
+    /// narrator says read aloud, or removes it: its estimate was agreed to.
+    pub(crate) fn batch_goes_on_with(
+        &self,
+        project: VideoProjectId,
+    ) -> Result<(), RepositoryError> {
+        match self.highlight_makings.highlight_making(project)? {
+            Some(making) if making.progress == MakingProgress::Halted(MakingHalt::TextToRead) => {
+                self.keep_progress(making, MakingProgress::Going);
+            }
+            _ => {}
+        }
+        Ok(())
     }
 
     /// Why `calls` of a step are not sent, if they are not.
@@ -1029,10 +1141,14 @@ impl Bardo {
             };
             calls.extend(voice);
         }
+        if standings.narration != StepStanding::Done {
+            calls.extend(self.part_calls_to_go(making.project)?);
+        }
         if making.goal.writes_posts() && standings.posts != StepStanding::Done {
             let new = NewHighlightVideo {
                 project,
                 loose: None,
+                parts: Vec::new(),
                 video,
             };
             calls.push(self.posts_call_ahead(&new, &text, unread)?);
@@ -1064,6 +1180,12 @@ impl Bardo {
         }
         let next = next_move(making.goal, &standings);
         let past = match next {
+            NextMove::Failed(MakingStep::Narration) | NextMove::Stopped(MakingStep::Narration) => {
+                match self.parts_due(project)? {
+                    PartsDue::Step(.., job) => job.map(|job| job.id()),
+                    _ => making.past,
+                }
+            }
             NextMove::Failed(step) | NextMove::Stopped(step) => jobs.of(project, step).map(Job::id),
             // One still stopping is over with too, once it has stopped.
             NextMove::Wait(step) => jobs
@@ -1071,7 +1193,7 @@ impl Bardo {
                 .filter(|job| !job.state().is_active())
                 .map(Job::id)
                 .or(making.past),
-            NextMove::Start(_) | NextMove::Reached => making.past,
+            NextMove::Start(_) | NextMove::ToRead(_) | NextMove::Reached => making.past,
         };
         // A render that stays keeps what it left out.
         let left_out = if standings.render == StepStanding::Done {
@@ -1103,7 +1225,7 @@ impl Bardo {
             .makings_of(source.id)?
             .into_iter()
             .filter(|making| {
-                matches!(making.progress, MakingProgress::Halted(_))
+                matches!(making.progress, MakingProgress::Halted(halt) if halt != MakingHalt::TextToRead)
                     && !archived.contains(&making.project)
             })
             .collect();
@@ -1145,6 +1267,7 @@ impl Bardo {
                 NextMove::Wait(step)
                 | NextMove::Start(step)
                 | NextMove::Failed(step)
+                | NextMove::ToRead(step)
                 | NextMove::Stopped(step) => step,
                 NextMove::Reached => {
                     self.keep_progress(making, MakingProgress::Reached);
@@ -1168,6 +1291,10 @@ impl Bardo {
         match step {
             MakingStep::Cut => self.making_job(project),
             MakingStep::Voice => self.highlight_voice_job(project),
+            MakingStep::Narration => match self.parts_due(project) {
+                Ok(PartsDue::Step(.., job)) => job,
+                _ => None,
+            },
             MakingStep::Render => self.latest_render_job(project),
             MakingStep::Posts => self.metadata_job(project),
         }
@@ -1232,11 +1359,16 @@ impl Bardo {
         let halted = matches!(making.progress, MakingProgress::Halted(_));
         // The user may have taken a step by hand since: what stopped it is
         // over, and the rest is still to ask for.
-        let can_go_on = halted && !matches!(next, NextMove::Reached | NextMove::Wait(_));
+        let can_go_on = halted
+            && !matches!(
+                next,
+                NextMove::Reached | NextMove::Wait(_) | NextMove::ToRead(_)
+            );
         if let MakingProgress::Halted(halt) = making.progress
             && still_holds(&halt, &standings)
         {
-            return Ok((MadeState::Halted(halt), true));
+            // A text that waits is for the user to read, on the video itself.
+            return Ok((MadeState::Halted(halt), halt != MakingHalt::TextToRead));
         }
         let working =
             |step| MadeState::Working(step, jobs.of(project, step).cloned().map(Box::new));
@@ -1246,6 +1378,9 @@ impl Bardo {
                 (MakingProgress::Going, NextMove::Start(step)) => MadeState::Waiting(step),
                 (MakingProgress::Going, NextMove::Failed(step)) => {
                     MadeState::Halted(MakingHalt::Failed { step })
+                }
+                (MakingProgress::Going, NextMove::ToRead(_)) => {
+                    MadeState::Halted(MakingHalt::TextToRead)
                 }
                 (MakingProgress::Going, NextMove::Stopped(step)) => {
                     MadeState::Halted(MakingHalt::Stopped { step })
@@ -1275,6 +1410,18 @@ impl Bardo {
         })
     }
 
+    /// Whether a batch's video halted for the user to read what its
+    /// narrator says.
+    pub(crate) fn waits_for_text(&self, project: VideoProjectId) -> Result<bool, RepositoryError> {
+        let halt = MakingHalt::TextToRead;
+        Ok(match self.highlight_makings.highlight_making(project)? {
+            Some(making) if making.progress == MakingProgress::Halted(halt) => {
+                still_holds(&halt, &self.standings(&making, &self.step_jobs())?)
+            }
+            _ => false,
+        })
+    }
+
     /// Why a made video stopped, in the user's language.
     pub fn halt_text(&self, project: VideoProjectId, halt: &MakingHalt) -> String {
         let text = |text| self.text(text).into_owned();
@@ -1295,6 +1442,7 @@ impl Bardo {
                 }
             }
             MakingHalt::Stopped { step } => text(Text::BatchStopped(*step)),
+            MakingHalt::TextToRead => text(Text::BatchTextToRead),
             MakingHalt::Gates => text(Text::BatchGates),
             MakingHalt::OverBudget { step } => text(Text::BatchOverBudget(*step)),
             MakingHalt::DiskFull { step, needed } => self.text_with(
@@ -1390,6 +1538,15 @@ fn still_holds(halt: &MakingHalt, standings: &StepStandings) -> bool {
         standings.of(halt.step()),
         StepStanding::Done | StepStanding::Working
     )
+}
+
+/// The provider of the voice that reads what a plan's narrator says.
+fn narrated_by(plan: &BatchPlan) -> Provider {
+    plan.narrator
+        .as_ref()
+        .map_or(Provider::ElevenLabs, |narrator| {
+            narrator.details.voice().provider()
+        })
 }
 
 fn consent_of(making: &HighlightMaking) -> BudgetConsent {

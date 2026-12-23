@@ -77,6 +77,7 @@ mod miniatures;
 mod motion_guides;
 mod music_prompts;
 mod music_tracks;
+mod narrated_parts;
 mod narration_import;
 mod narrations;
 mod navigation;
@@ -339,6 +340,7 @@ pub use music_tracks::{
     GeneratedTrack, MusicMark, MusicOffer, MusicTrackError, MusicTrackPlayer, MusicTracksView,
     MusicUnavailable,
 };
+pub use narrated_parts::{PartChange, PartDraft, PartPlan, PartStep, PartView, PartsView};
 pub use narration_import::{MAX_RECORDING_BYTES, Recording};
 pub use narrations::{
     NarrationError, NarrationPlayer, NarrationView, PicturesAtStake, PicturesConsent,
@@ -639,6 +641,8 @@ pub struct Repositories {
     pub highlights: Arc<dyn bardo_domain::HighlightRepository>,
     /// What the videos that are highlights are cut from (#708).
     pub highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
+    /// What a narrator says around a highlight (#715).
+    pub narrated_parts: Arc<dyn bardo_domain::NarratedPartRepository>,
     pub highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
     /// Batches of highlights and their options (#711).
     pub highlight_makings: Arc<dyn bardo_domain::HighlightMakingRepository>,
@@ -813,6 +817,7 @@ impl Repositories {
             readings: Arc::clone(&db) as _,
             highlights: Arc::clone(&db) as _,
             highlight_pieces: Arc::clone(&db) as _,
+            narrated_parts: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,
             highlight_makings: Arc::clone(&db) as _,
             soundtracks: Arc::clone(&db) as _,
@@ -1118,6 +1123,7 @@ pub struct Bardo {
     readings: Arc<dyn bardo_domain::ReadingRepository>,
     highlights: Arc<dyn bardo_domain::HighlightRepository>,
     highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
+    narrated_parts: Arc<dyn bardo_domain::NarratedPartRepository>,
     highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
     highlight_makings: Arc<dyn bardo_domain::HighlightMakingRepository>,
     /// Music kept to lay under highlights (#714).
@@ -1305,6 +1311,7 @@ impl Bardo {
             readings,
             highlights,
             highlight_pieces,
+            narrated_parts,
             highlight_videos,
             highlight_makings,
             soundtracks,
@@ -1637,6 +1644,15 @@ impl Bardo {
             pieces: Arc::clone(&highlight_pieces),
             changer: Arc::clone(&providers.voice_changer),
             isolator: Arc::clone(&providers.voice_isolator),
+            secrets: Arc::clone(&secrets),
+            costs: cost_book.clone(),
+        };
+        let part_handler = crate::narrated_parts::PartHandler {
+            owner: profile.id,
+            parts: Arc::clone(&narrated_parts),
+            files: Arc::clone(&files),
+            text: Arc::clone(&providers.text),
+            speech: speakers.clone(),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
@@ -2144,6 +2160,7 @@ impl Bardo {
                     highlights: finding_handler,
                     makings: making_handler,
                     voices: voice_handler,
+                    narrated_parts: part_handler,
                     soundtracks: soundtrack_handler,
                 }),
                 &cost_book,
@@ -2169,6 +2186,7 @@ impl Bardo {
             readings,
             highlights,
             highlight_pieces,
+            narrated_parts,
             highlight_videos,
             highlight_makings,
             soundtracks,
@@ -5621,6 +5639,7 @@ mod tests {
             readings: Arc::clone(&db) as _,
             highlights: Arc::clone(&db) as _,
             highlight_pieces: Arc::clone(&db) as _,
+            narrated_parts: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,
             highlight_makings: Arc::clone(&db) as _,
             soundtracks: Arc::clone(&db) as _,

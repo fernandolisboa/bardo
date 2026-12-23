@@ -8,7 +8,7 @@ tour: highlight
 
 # Highlight: a video cut from a longer one
 
-A highlight you made into a video is an ordinary video with a short path: **Highlight**, **Edit**, **Render** and **Publish**. There is no script, narration or scene to make, because the picture and the voice are the source's. This first stage says where the video was cut from, how the cut goes, how it sounds and whom it credits. Making one starts in [Highlights](highlights.md#make). The stage lives at [Highlight](bardo:go/videos/highlight); while another kind of video is open, that link opens your newest highlight. [Show me the stage](bardo:tour/highlight).
+A highlight you made into a video is an ordinary video with a short path: **Highlight**, **Edit**, **Render** and **Publish**. There is no script, narration or scene to make, because the picture and the voice are the source's. This first stage says where the video was cut from, how the cut goes, what your channel says around it, how it sounds and whom it credits. Making one starts in [Highlights](highlights.md#make). The stage lives at [Highlight](bardo:go/videos/highlight); while another kind of video is open, that link opens your newest highlight. [Show me the stage](bardo:tour/highlight).
 
 <a id="cut"></a>
 ## The cut
@@ -33,6 +33,20 @@ Once the part is cut, Bardo looks for the faces in it and for who is speaking, s
 
 - When no face is found, the frame stays in the middle.
 - **Stop** leaves the video made, with the frame in the middle. **Look for who speaks** starts the search again. The same button is there when the search failed, and for videos made before Bardo could do this.
+
+<a id="narrated"></a>
+## The narrated opening and closing
+
+The **Narrated opening and closing** card has your narrator say one or two sentences **Before the highlight** and **After the highlight**. [What your channel adds](highlights.md#narrated) says what each choice does and what the networks ask of reused videos.
+
+- Pick **Context**, **A question** or **The channel's view** and press **Write it**, or press **Type it myself**. A text has up to 320 characters.
+- What was written waits under **What the narrator says**. The line under it says what it rests on: the sentence of the highlight, or that it is the channel's view. When it names something the highlight does not say, Bardo says so. Check it, or change the text and press **Save the text**.
+- **Have it read** has the narrator read it, after showing who reads and what it costs. The cut then starts or ends with it, with its captions.
+- Change the text and the video goes on playing the old one until you press **Have it read again**. **Write it again** has another text written, which waits for you too.
+- **Picture behind it** changes for free. Another **Narrator** needs a new reading.
+- **Remove** takes the text and its sound away, and the video is as it was without them. In the [editor](editor.md) it is one clip, which moves whole. When you take it out there, the card offers to **Put it back**.
+
+A soundtrack plays under the narrator too, and lowers as it does for any voice. The video changes, so a file already rendered is out of date until you render it again.
 
 <a id="sound"></a>
 ## The sound

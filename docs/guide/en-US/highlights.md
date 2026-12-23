@@ -160,6 +160,7 @@ Once you have kept some, **Make N highlights…** at the top of the **Highlights
 - **Vertical frame**, for a vertical shape: follow who speaks, show the whole picture over a blur of it, or stay in the middle.
 - **Over the picture**, **Credit** and **Show captions**: where the credit goes, and whether there are captions. **Make video** on a single highlight uses the usual choices: vertical, following who speaks, with captions.
 - **Text** and **Rhythm**: what goes over the picture and what is left out of the cut, all of it off to start with. See [Text and rhythm](#touches).
+- **Narrated opening and closing**: one or two sentences of your channel's own before the highlight, after it, or both. See [What your channel adds](#narrated).
 - **Sound**: the voice cleaned or changed, and a soundtrack under it. See [Voice and soundtrack](#sound).
 
 Bardo remembers the last options of each channel. To keep several, press **Save these options…** and give them a name; pick them later under **Saved options**. The names and each channel's last options go in the [settings file](backup.md) too.
@@ -192,6 +193,40 @@ Pauses, fillers and covered words are found from what was said, so a video made 
 The list of words to cover is one for everything, and there is a list of fillers for each language Bardo makes videos in. Separate the words with commas. A list you change is used by every highlight made from then on, and by the one you are editing; the others keep the words they were made with. **Put the original list back** undoes your changes to the fillers. The lists go in the [settings file](backup.md).
 
 **On TikTok**, the mark and the end card are left out: TikTok does not let an app post files with a name, a logo or an invitation added over them. Its file is made without the two, and the other networks' files carry them. A video of no channel has neither, since both are the channel's.
+
+<a id="narrated"></a>
+## What your channel adds
+
+A narrator of yours can say one or two sentences before the highlight, after it, or both. Choose it for all of them when you [make them at once](#batch), or on one video, in the [**Narrated opening and closing** card](highlight.md#narrated) of its Highlight stage. It starts at **Nothing**.
+
+**What it says**
+
+- **Context**: what somebody who has seen nothing else needs to know to follow the highlight.
+- **A question**: the one the highlight answers, or the one it leaves.
+- **The channel's view**: what your channel makes of what is said, worded as its own.
+
+Bardo has it written from what the highlight says, in the channel's language and the narrator's tone. On the video itself you can also type it yourself, which sends nothing to be written. Then the narrator reads it aloud. Both cost money, and both prices show before you confirm.
+
+**You read it first.** In a batch, each video stops with its text written and marked **Waits for you**. Open it, read or change the text, and press **Have it read**: the video then goes on by itself. Tick **Read it aloud without waiting for me** and only the doubtful ones stop: a text that names a person, a place or a number the highlight does not have, or that does not say where in the highlight it comes from.
+
+**What is seen and heard**
+
+- **Picture behind it**: the highlight **Held still**, **Blurred**, or **Playing, muted**.
+- The source's sound is silent under the narrator, and the captions show what the narrator says.
+- **Narrator**: the channel's, or any narrator of yours with a voice.
+
+A narrator whose voice is [marked as realistic](personas.md) turns the [synthetic-content disclosure](uploading.md#disclosure) on in the upload review, with the reason. You may turn it off there.
+
+<a id="reused"></a>
+## What the networks ask of reused videos
+
+This is what their pages said on December 23, 2026. Bardo holds nothing back because of it.
+
+- **YouTube** looks at *reused content* apart from copyright. A channel whose videos repeat what others made, with no significant commentary, change or value of its own, may lose its monetization, **even with the original creator's permission**. It accepts reused videos when viewers can tell there is a meaningful difference from the original, and names commentary and critical review among the examples. It also turns down what looks mass-produced from one template ([YouTube's monetization policies](https://support.google.com/youtube/answer/1311392)).
+- **Instagram** stops recommending, to people who do not follow them, accounts that keep posting what others made without changing it in a material way. It names a new voice over the video among the edits that make a video yours. As the press reported when the rule grew in April 2026, a watermark or another speed does not count ([Instagram on originality](https://creators.instagram.com/recommendations-and-Originality)).
+- **TikTok** keeps reused material *without anything new* out of its For You feed ([TikTok's guidelines](https://www.tiktok.com/community-guidelines/en/integrity-authenticity)).
+
+Of everything a highlight can have, this is the option that answers them: a view or a context that was not in the original. No network promises that it is enough, and the same sentence on every video adds little, so read what is written and make it yours.
 
 <a id="sound"></a>
 ## Voice and soundtrack

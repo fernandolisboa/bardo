@@ -53,6 +53,7 @@ use gpui_kit::{
 use crate::appearance::{self, EditorColor};
 use crate::guide;
 use crate::icons::Lucide;
+use crate::narrated::place_name;
 use crate::shell::tr;
 use crate::tour::Anchored as _;
 
@@ -1797,7 +1798,7 @@ impl EditorScreen {
                 // Whom the frame shows is what there is to do in a
                 // highlight's clip (#710).
                 let (framing_first, framing) = match clip.shows {
-                    ClipShows::Piece => (framing, None),
+                    ClipShows::Piece | ClipShows::Narrated(_) => (framing, None),
                     _ => (None, framing),
                 };
                 v_flex()
@@ -2983,6 +2984,10 @@ fn provenance_lines(bardo: &Bardo, clip: &ClipView) -> Vec<String> {
         lines.push(bardo.text(Text::EditorSourceFootage).into_owned());
         return lines;
     }
+    if let ClipShows::Narrated(_) = clip.shows {
+        lines.push(bardo.text(Text::EditorSourceNarrated).into_owned());
+        return lines;
+    }
     if clip.shows == ClipShows::Piece {
         lines.push(bardo.text(Text::EditorSourcePiece).into_owned());
         return lines;
@@ -3043,6 +3048,7 @@ fn problem_line(bardo: &Bardo, problem: &ClipProblem) -> String {
         ),
         ClipShows::Footage(name) => named(name),
         ClipShows::Piece => named(&bardo.text(Text::EditorPieceLabel)),
+        ClipShows::Narrated(place) => named(&bardo.text(place_name(*place))),
     }
 }
 
@@ -3084,6 +3090,7 @@ pub(crate) fn clip_name(bardo: &Bardo, clip: &ClipView) -> String {
         }
         ClipShows::Footage(name) => name.clone(),
         ClipShows::Piece => bardo.text(Text::EditorPieceLabel).into_owned(),
+        ClipShows::Narrated(place) => bardo.text(place_name(*place)).into_owned(),
     }
 }
 

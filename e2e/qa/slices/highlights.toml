@@ -77,8 +77,8 @@ calls = ["A cleaned voice in parts", "A changed voice for one speaker"]
 id = "Q715"
 title = "The channel's own part"
 issues = [715]
-built = false
-calls = ["An opening and a closing written: Claude, OpenAI, Gemini"]
+built = true
+calls = ["An opening and a closing written: Claude, OpenAI, Gemini", "An opening and a closing read: ElevenLabs, Google"]
 
 [[line]]
 id = "Q716"
@@ -860,7 +860,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q715.01"
-text = "An opening is written and shown before it is voiced; edited, it is voiced as edited. The user may tick to go straight on."
+text = "In a batch with an opening asked for, each video stops as *Waits for you* with its text written and nothing read aloud. Edited and read, it is voiced as edited and the video goes on by itself to the render. *Continue all that stopped* does not answer for the user."
 place = "Highlight"
 route = "journey"
 ticket = 535
@@ -868,15 +868,47 @@ evidence = ["screen", "file"]
 
 [[check]]
 id = "Q715.02"
-text = "The opening and the closing move whole in the editor, have captions of their own, and the highlight's sound waits for them."
+text = "With *Read it aloud without waiting for me* ticked, a text that rests on the highlight goes straight on, and one that names a person or a number the highlight does not have still waits, with the name in the warning."
+place = "Highlight"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q715.03"
+text = "The opening plays before the stretch and the closing after it, each with captions of its own and the source silent under it: held, blurred and playing muted. In the editor each moves whole, and taken out there it can be put back without being read again."
 place = "Editor"
 route = "journey"
 ticket = 536
 evidence = ["video", "file"]
 
 [[check]]
-id = "Q715.03"
-text = "A real opening adds a context, a question or a view, says nothing false about the speaker and does not repeat the first sentence."
+id = "Q715.04"
+text = "The text is changed after it was read: the cut plays the old one until *Have it read again*, whose price shows first. *Remove* leaves the video as it was, edits included, with none of its files left in the video's folder."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["file", "state"]
+
+[[check]]
+id = "Q715.05"
+text = "Bardo is closed while a text is being written and while it is being read, and opened again: Costs has each once."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["state"]
+
+[[check]]
+id = "Q715.06"
+text = "A narrator with a realistic voice turns the disclosure of synthetic content on in the review, with the reason; another does not, and neither does a part taken out of the cut."
+place = "Publish"
+route = "journey"
+ticket = 537
+evidence = ["screen"]
+
+[[check]]
+id = "Q715.07"
+text = "A real opening and a real closing, of each kind and in both languages, add a context, a question or a view, say nothing false about the speaker, do not repeat the first sentence, and sound right against the source's level."
 place = "Highlight"
 route = "live-judgment"
 ticket = 540
