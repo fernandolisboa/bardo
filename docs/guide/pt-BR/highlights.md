@@ -8,7 +8,7 @@ tour: highlights
 
 # Cortes: os melhores momentos de um vídeo longo
 
-**Cortes** parte de um vídeo longo: um podcast, uma entrevista, uma palestra, uma aula, uma live. Esse vídeo é um **vídeo de origem**, e [Cortes](bardo:go/highlights) é onde eles ficam, no projeto aberto e em **Sem projeto**. O Bardo descobre de quem são os créditos de cada um, [lê o vídeo](#reading) (o que é dito, por quem, e onde a câmera corta) e [encontra os trechos](#find) que merecem um vídeo próprio. Você [revisa os cortes](#review), ou [marca um à mão](#mark). Cada um que você mantém [vira um vídeo](#make), já com legendas e o crédito, sozinho ou [todos de uma vez](#batch). Ler um vídeo de origem e encontrar os cortes custam dinheiro, e os posts também, quando você pede para escrevê-los. [Mostrar a tela](bardo:tour/highlights).
+**Cortes** parte de um vídeo longo: um podcast, uma entrevista, uma palestra, uma aula, uma live. Esse vídeo é um **vídeo de origem**, e [Cortes](bardo:go/highlights) é onde eles ficam, no projeto aberto e em **Sem projeto**. O Bardo descobre de quem são os créditos de cada um, [lê o vídeo](#reading) (o que é dito, por quem, e onde a câmera corta) e [encontra os trechos](#find) que merecem um vídeo próprio. Você [revisa os cortes](#review), ou [marca um à mão](#mark). Cada um que você mantém [vira um vídeo](#make), já com legendas e o crédito, sozinho ou [todos de uma vez](#batch), e depois você [agenda os posts](#posting) com uma revisão só. Ler um vídeo de origem e encontrar os cortes custam dinheiro, e os posts também, quando você pede para escrevê-los. [Mostrar a tela](bardo:tour/highlights).
 
 <a id="sources"></a>
 ## Seus vídeos de origem
@@ -155,7 +155,7 @@ O vídeo guarda a própria cópia de tudo, então continua funcionando quando vo
 
 Depois que você mantém alguns, **Criar N cortes…**, no topo da aba **Cortes**, cria um vídeo de cada corte mantido que ainda não tem um. Você responde uma vez por todos:
 
-- **Até onde ir**. **Pronto para editar** corta cada um e para ali. **Renderizado** também faz os arquivos para as redes do canal, ou um arquivo no formato do próprio vídeo quando não há conta. **Renderizado com posts escritos** também escreve os títulos e as descrições. Nada é enviado nem agendado: isso continua com você.
+- **Até onde ir**. **Pronto para editar** corta cada um e para ali. **Renderizado** também faz os arquivos para as redes do canal, ou um arquivo no formato do próprio vídeo quando não há conta. **Renderizado com posts escritos** também escreve os títulos e as descrições. Nada é enviado nem agendado: isso é [Agendar…](#posting), depois.
 - **Formato**: 9:16 ou 16:9.
 - **Quadro vertical**, no formato vertical: seguir quem fala, mostrar a imagem inteira sobre um desfoque dela, ou ficar no centro.
 - **Sobre a imagem**, **Crédito** e **Mostrar legendas**: onde o crédito aparece, e se há legendas. **Criar vídeo** em um corte só usa as escolhas de sempre: vertical, seguindo quem fala, com legendas.
@@ -177,6 +177,32 @@ Os vídeos criados de um vídeo de origem ficam lado a lado em **Vídeos criados
 - Quando uma verificação de qualidade bloqueia uma rede, como um corte mais longo do que o X aceita, o arquivo daquela rede não é feito e o vídeo avisa. Quando bloqueia todas, o vídeo fica pronto para editar.
 - **Parar** para todos. O que já foi feito fica, e **Continuar todos os que pararam** segue com eles.
 - Um vídeo arquivado espera você trazê-lo de volta, sem atrasar os outros. Depois de restaurar um backup, um lote que estava andando fica parado: olhe os vídeos e aperte **Continuar todos os que pararam**, para nada ser pago de novo sem você pedir.
+
+<a id="posting"></a>
+## Agendar os posts de todos
+
+**Agendar…**, ao lado de **Reproduzir todos**, distribui os vídeos prontos pelos próximos dias, nas contas do canal do vídeo de origem. Nada é enviado até você confirmar, e você confirma uma vez por todos.
+
+Primeiro o calendário:
+
+- **Contas**: aquelas para onde os vídeos vão. Cada vídeo vai para todas no mesmo horário. Uma conta que não está pronta para publicar diz por quê. O Kick não aceita envios de apps, então não aparece aqui.
+- **Quantos por dia** e **Horários**: de 1 a 6 vídeos por dia, cada um no seu horário. Os horários são os do relógio do computador, e continuam os mesmos quando o horário de verão começa ou acaba.
+- **Primeiro dia**: um horário que já passou, ou que está a menos de 30 minutos, é pulado, e o próximo é usado.
+- **Ordem**: os melhores primeiro, pela nota, ou na ordem em que aparecem no vídeo de origem.
+
+A lista abaixo mostra o que cai em cada dia. O lápis em um vídeo muda o dia, o horário e as contas dele; o X tira o vídeo, e os seguintes avançam. Um horário que você definiu à mão fica onde você pôs. Os vídeos que não estão prontos, e os que já foram para todas as contas ou têm um envio para concluir, são contados embaixo da lista.
+
+**Revisar os posts** lê os arquivos e o limite de cada rede, e então mostra cada post como [um envio sozinho mostraria](connect-youtube.md#upload): o título, o texto, as tags, o crédito, o arquivo, a conta e quando sai, com o aviso de IA para marcar. **Mostrar o post** abre tudo. Um post que não pode ir fica em **Ficam de fora**, com o motivo, e os outros vão sem ele. Os vídeos que ninguém assistiu até o fim são citados, e vão assim mesmo.
+
+Cada rede tem o seu jeito:
+
+- **YouTube** recebe o vídeo agora, deixa privado e publica no horário, mesmo com o computador desligado. O Google deixa um projeto enviar 100 vídeos por dia; o que não cabe sobe em outro dia, com o Bardo aberto (o agente em segundo plano não envia), e fica de fora quando isso seria depois do horário dele.
+- **Instagram** e **X** não aceitam horário de apps, então o próprio Bardo publica: deixe-o aberto, ou ligue o [agente em segundo plano](background-agent.md). A revisão mostra quantos posts o Instagram ainda aceita em 24 horas e deixa de fora os que não cabem. O X cobra por post, e a revisão soma todos, com os que você agendou antes.
+- **TikTok** recebe rascunhos, nunca um horário: eles vão para a caixa de entrada do seu app do TikTok, onde você publica. Ele aceita até 5 em 24 horas, então o Bardo envia os que cabem e segura os outros até haver espaço. Deixe o Bardo aberto para eles: o agente em segundo plano não envia rascunhos.
+
+Antes do botão, uma linha por conta diz quantos posts ela recebe, de quando até quando. **Confirmar** envia ou agenda tudo o que está em **O que vai**. A partir daí cada post fica na etapa **Publicar** do vídeo dele, onde você muda o horário ou cancela, e o vídeo de origem mostra o estado de cada um, com quantos estão a caminho, quantos saíram e quantos precisam de você. Um post que falhou ou foi cancelado pode ser agendado de novo aqui, desde que nada dele tenha chegado à rede. Quando algo pode ter chegado, conclua na etapa **Publicar** do vídeo, onde o Bardo verifica antes, para nada sair duas vezes.
+
+Em **Sem projeto** não há canal, então não há contas nem o que agendar: abra um vídeo para exportar o arquivo.
 
 <a id="locate"></a>
 ## Encontrar um arquivo de novo

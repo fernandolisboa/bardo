@@ -200,6 +200,7 @@ pub mod refs {
     pub const HIGHLIGHTS_MAKE: GuideRef = at("highlights", "make");
     pub const HIGHLIGHTS_BATCH: GuideRef = at("highlights", "batch");
     pub const HIGHLIGHTS_RESULTS: GuideRef = at("highlights", "results");
+    pub const HIGHLIGHTS_POSTING: GuideRef = at("highlights", "posting");
     pub const BRIEF_ANGLE: GuideRef = at("brief", "angle");
     pub const BRIEF_CLAIMS: GuideRef = at("brief", "claims");
     pub const BRIEF_WORDS: GuideRef = at("brief", "words");

@@ -93,6 +93,7 @@ mod place_catalog;
 mod placements;
 mod plans;
 mod pointers;
+mod posting;
 mod primary;
 mod product_checks;
 mod product_concepts;
@@ -371,6 +372,11 @@ pub use plans::{
 };
 pub use pointers::{
     OfferKind, PointerError, PointerMove, PointerOffer, PointerTarget, PointerView,
+};
+pub use posting::{
+    MadePost, NetworkLimit, PlannedHighlight, PlannedPost, PostBlock, PostReview, PostingAccount,
+    PostingChecks, PostingChoices, PostingDraft, PostingFound, PostingOffer, PostingReview,
+    PostingTally, PostingVideo, planned_posts,
 };
 pub use primary::{Lead, Leads, Rank};
 pub use product_concepts::{ConceptError, ConceptView};

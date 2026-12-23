@@ -325,6 +325,8 @@ pub enum Control {
     SourceBatch,
     /// Highlights: the videos made, side by side.
     SourceResults,
+    /// Highlights: *Schedule…*, which posts them in a batch.
+    SourcePosting,
     /// Highlights: the player's buttons that mark one by hand.
     SourceMark,
     /// Highlight: what it was cut from, how the cut goes and what is said.
@@ -1342,7 +1344,7 @@ pub const HIGHLIGHTS: Tour = {
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Highlights,
-        version: 5,
+        version: 6,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "list", TourAnchor::Collection).learn(PAGE, "sources"),
@@ -1361,9 +1363,9 @@ pub const HIGHLIGHTS: Tour = {
             on(AT, "batch", control(Control::SourceBatch))
                 .missing(FORM)
                 .learn(PAGE, "batch"),
-            on(AT, "mark", control(Control::SourceMark))
+            on(AT, "posting", control(Control::SourcePosting))
                 .missing(FORM)
-                .learn(PAGE, "mark"),
+                .learn(PAGE, "posting"),
         ],
     }
 };

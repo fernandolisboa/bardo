@@ -9,6 +9,7 @@
 
 mod batch;
 mod finding;
+mod posting;
 mod transcript;
 
 pub(crate) use transcript::{how_it_goes, open_keys};
@@ -51,6 +52,7 @@ use crate::shell::tr;
 use crate::{guide, layout};
 use batch::Batch;
 use finding::Finding;
+use posting::Posting;
 use transcript::{SourceTab, Transcript};
 
 /// How long the link's field rests, while an address is typed letter by
@@ -181,6 +183,7 @@ pub struct HighlightsScreen {
     transcript: Transcript,
     finding: Finding,
     batch: Batch,
+    posting: Posting,
     _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
@@ -236,6 +239,7 @@ impl HighlightsScreen {
         let transcript = Transcript::new(window, cx);
         let finding = Finding::new(window, cx);
         let batch = Batch::new(window, cx);
+        let posting = Posting::new(window, cx);
         let poll = cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(POLL_EVERY).await;
@@ -284,6 +288,7 @@ impl HighlightsScreen {
             transcript,
             finding,
             batch,
+            posting,
             _poll: poll,
             _subscriptions: subscriptions,
         };

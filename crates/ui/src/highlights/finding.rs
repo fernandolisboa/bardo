@@ -824,6 +824,14 @@ impl HighlightsScreen {
                 Some(AskedFor::Video(id)) if self.makes_in_card(id)
             )
         });
+        // Posting takes the whole tab: one thing is decided at a time.
+        if let Some((mut form, body)) = self.posting_form(window, cx) {
+            let said = problem.into_iter().chain(ask);
+            form.notices = said.chain(std::mem::take(&mut form.notices)).collect();
+            inspector.form = Some(form);
+            inspector.body = body;
+            return inspector;
+        }
         let mut search = self.search_block(window, cx);
         // One form at a time: what the batch asks takes the search's place.
         if let Some(form) = self.batch_form(window, cx) {
@@ -958,6 +966,7 @@ impl HighlightsScreen {
         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
             this.finding.asking = true;
             this.close_batch(cx);
+            this.close_posting(cx);
             this.form_scroll.set_offset(Default::default());
             this.plan_search(cx);
         }))

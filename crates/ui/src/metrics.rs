@@ -672,6 +672,25 @@ pub fn upload_label(bardo: &Bardo, state: &UploadState) -> SharedString {
     }
 }
 
+/// The tone a state shows in, wherever it is said.
+pub fn upload_tone(state: &UploadState) -> Tone {
+    match state {
+        UploadState::Waiting
+        | UploadState::Uploading(_)
+        | UploadState::Processing
+        | UploadState::Scheduled(_)
+        | UploadState::Due(_) => Tone::Info,
+        UploadState::Retrying
+        | UploadState::OverLimit { .. }
+        | UploadState::StillProcessing
+        | UploadState::Missed(_)
+        | UploadState::Restricted => Tone::Warning,
+        UploadState::Published | UploadState::DraftSent => Tone::Success,
+        UploadState::Stopped => Tone::Neutral,
+        UploadState::Failed { .. } => Tone::Danger,
+    }
+}
+
 /// Where an uploaded post stands: its chip, a hint where it waits on the
 /// network, and why it failed.
 fn upload_state(
@@ -688,82 +707,60 @@ fn upload_state(
     let with_network = |text: Text| bardo.text_with(text, &[("network", &network)]);
     let missing = publication.missing_since.is_some();
     let agent_on = bardo.background_agent_on();
-    let (tone, hint): (Tone, Option<SharedString>) = match state {
-        UploadState::Waiting | UploadState::Uploading(_) => (Tone::Info, None),
-        UploadState::Retrying => (
-            Tone::Warning,
-            Some(with_network(Text::UploadRetryingHint).into()),
-        ),
-        UploadState::Processing => (
-            Tone::Info,
-            Some(
-                with_network(if publication.network().uploads_reels() {
-                    Text::UploadReelProcessingHint
-                } else if publication.network().uploads_drafts() {
-                    Text::UploadDraftProcessingHint
-                } else if publication.network().publishes_uploads() {
-                    Text::UploadPostProcessingHint
-                } else {
-                    Text::UploadProcessingHint
-                })
-                .into(),
-            ),
+    let hint: Option<SharedString> = match state {
+        UploadState::Waiting | UploadState::Uploading(_) => None,
+        UploadState::Retrying => Some(with_network(Text::UploadRetryingHint).into()),
+        UploadState::Processing => Some(
+            with_network(if publication.network().uploads_reels() {
+                Text::UploadReelProcessingHint
+            } else if publication.network().uploads_drafts() {
+                Text::UploadDraftProcessingHint
+            } else if publication.network().publishes_uploads() {
+                Text::UploadPostProcessingHint
+            } else {
+                Text::UploadProcessingHint
+            })
+            .into(),
         ),
         UploadState::OverLimit {
             until,
             frees,
             used,
             total,
-        } => (
-            Tone::Warning,
-            Some(
-                bardo
-                    .upload_over_limit_text(publication.network(), *until, *frees, *used, *total)
-                    .into(),
-            ),
+        } => Some(
+            bardo
+                .upload_over_limit_text(publication.network(), *until, *frees, *used, *total)
+                .into(),
         ),
-        UploadState::StillProcessing => (
-            Tone::Warning,
-            Some(with_network(Text::UploadStillProcessingHint).into()),
-        ),
-        UploadState::Scheduled(_) => (
-            Tone::Info,
-            Some(with_network(Text::UploadScheduledHint).into()),
-        ),
-        UploadState::Due(_) => (
-            Tone::Info,
-            Some(tr(
-                bardo,
-                if agent_on {
-                    Text::UploadDueHintAgent
-                } else {
-                    Text::UploadDueHint
-                },
-            )),
-        ),
-        UploadState::Missed(_) => (
-            Tone::Warning,
-            Some(tr(
-                bardo,
-                if agent_on {
-                    Text::UploadMissedHintAgent
-                } else {
-                    Text::UploadMissedHint
-                },
-            )),
-        ),
-        UploadState::Published if missing => (
-            Tone::Warning,
-            Some(missing_hint(bardo, publication.network())),
-        ),
-        UploadState::Published => (Tone::Success, None),
-        UploadState::DraftSent => (Tone::Success, Some(tr(bardo, Text::UploadDraftSentHint))),
-        UploadState::Restricted => (Tone::Warning, None),
-        UploadState::Stopped => (
-            Tone::Neutral,
-            Some(with_network(Text::UploadStoppedHint).into()),
-        ),
-        UploadState::Failed { .. } => (Tone::Danger, None),
+        UploadState::StillProcessing => Some(with_network(Text::UploadStillProcessingHint).into()),
+        UploadState::Scheduled(_) => Some(with_network(Text::UploadScheduledHint).into()),
+        UploadState::Due(_) => Some(tr(
+            bardo,
+            if agent_on {
+                Text::UploadDueHintAgent
+            } else {
+                Text::UploadDueHint
+            },
+        )),
+        UploadState::Missed(_) => Some(tr(
+            bardo,
+            if agent_on {
+                Text::UploadMissedHintAgent
+            } else {
+                Text::UploadMissedHint
+            },
+        )),
+        UploadState::Published if missing => Some(missing_hint(bardo, publication.network())),
+        UploadState::Published => None,
+        UploadState::DraftSent => Some(tr(bardo, Text::UploadDraftSentHint)),
+        UploadState::Restricted => None,
+        UploadState::Stopped => Some(with_network(Text::UploadStoppedHint).into()),
+        UploadState::Failed { .. } => None,
+    };
+    let tone = if missing && matches!(state, UploadState::Published) {
+        Tone::Warning
+    } else {
+        upload_tone(state)
     };
     let label = if missing && matches!(state, UploadState::Published) {
         tr(bardo, Text::PublicationMissing)

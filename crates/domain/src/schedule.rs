@@ -30,7 +30,7 @@ pub const SCHEDULE_GRACE: Duration = Duration::from_secs(15 * 60);
 
 /// The time zone publish times are typed and shown in: the system's.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Zone(TimeZone);
+pub struct Zone(pub(crate) TimeZone);
 
 impl Zone {
     pub fn new(zone: TimeZone) -> Self {
@@ -118,7 +118,7 @@ impl LocalTime {
     }
 }
 
-fn timestamp(at: SystemTime) -> Timestamp {
+pub(crate) fn timestamp(at: SystemTime) -> Timestamp {
     // Times Bardo handles are within a few years of now: always in range.
     Timestamp::try_from(at).unwrap_or(Timestamp::UNIX_EPOCH)
 }
@@ -159,7 +159,7 @@ fn number(text: &str) -> Option<i64> {
     text.parse().ok()
 }
 
-fn parse_date(text: &str, order: DateOrder) -> Result<Date, ScheduleProblem> {
+pub(crate) fn parse_date(text: &str, order: DateOrder) -> Result<Date, ScheduleProblem> {
     let parts: Vec<&str> = text.trim().split(['/', '-', '.']).collect();
     let [first, second, year] = parts.as_slice() else {
         return Err(ScheduleProblem::Date);
@@ -182,7 +182,7 @@ fn parse_date(text: &str, order: DateOrder) -> Result<Date, ScheduleProblem> {
     .map_err(|_| ScheduleProblem::Date)
 }
 
-fn parse_time(text: &str) -> Result<Time, ScheduleProblem> {
+pub(crate) fn parse_time(text: &str) -> Result<Time, ScheduleProblem> {
     // `p.m.` reads as `pm`.
     let text = text.trim().to_ascii_lowercase().replace('.', "");
     let (clock, after_noon) = if let Some(clock) = text.strip_suffix("pm") {

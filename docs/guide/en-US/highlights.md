@@ -8,7 +8,7 @@ tour: highlights
 
 # Highlights: the best moments of a long video
 
-**Highlights** starts from a long video: a podcast, an interview, a talk, a lesson, a stream. Such a video is a **source video**, and [Highlights](bardo:go/highlights) is where you keep them, for the open project and for **No project**. Bardo works out whom each is credited to, [reads it](#reading) (what is said, by whom, and where the shot changes) and [finds the parts](#find) worth a video of their own. You [review them](#review), or [mark one by hand](#mark). Each one you keep [becomes a video](#make), with captions and the credit in place, by itself or [all of them at once](#batch). Reading a source and finding its highlights cost money, and so do the posts when you have them written. [Show me the screen](bardo:tour/highlights).
+**Highlights** starts from a long video: a podcast, an interview, a talk, a lesson, a stream. Such a video is a **source video**, and [Highlights](bardo:go/highlights) is where you keep them, for the open project and for **No project**. Bardo works out whom each is credited to, [reads it](#reading) (what is said, by whom, and where the shot changes) and [finds the parts](#find) worth a video of their own. You [review them](#review), or [mark one by hand](#mark). Each one you keep [becomes a video](#make), with captions and the credit in place, by itself or [all of them at once](#batch), and then you [schedule their posts](#posting) from one review. Reading a source and finding its highlights cost money, and so do the posts when you have them written. [Show me the screen](bardo:tour/highlights).
 
 <a id="sources"></a>
 ## Your source videos
@@ -155,7 +155,7 @@ The video keeps its own copy of everything, so it goes on working when you remov
 
 Once you have kept some, **Make N highlights…** at the top of the **Highlights** tab makes a video of every kept one that has none yet. You answer once for all of them:
 
-- **How far to go**. **Ready to edit** cuts each one and stops there. **Rendered** also makes the files for the channel's networks, or one file in the video's own shape when there is no account. **Rendered with posts written** also writes the titles and descriptions. Nothing is uploaded or scheduled: that stays with you.
+- **How far to go**. **Ready to edit** cuts each one and stops there. **Rendered** also makes the files for the channel's networks, or one file in the video's own shape when there is no account. **Rendered with posts written** also writes the titles and descriptions. Nothing is uploaded or scheduled: that is [Schedule…](#posting), later.
 - **Shape**: 9:16 or 16:9.
 - **Vertical frame**, for a vertical shape: follow who speaks, show the whole picture over a blur of it, or stay in the middle.
 - **Over the picture**, **Credit** and **Show captions**: where the credit goes, and whether there are captions. **Make video** on a single highlight uses the usual choices: vertical, following who speaks, with captions.
@@ -177,6 +177,32 @@ The videos made from a source stand side by side under **Videos made**, each wit
 - When a quality check blocks a network, such as a highlight longer than X takes, the file for that network is not made and the video says so. When it blocks all of them, the video stays ready to edit.
 - **Stop** stops them all. What is made stays, and **Continue all that stopped** takes them on.
 - An archived video waits until you bring it back, without holding the others up. After you restore a backup, a batch that was going is stopped: look at the videos and press **Continue all that stopped**, so nothing is paid again without your asking.
+
+<a id="posting"></a>
+## Schedule the posts of all of them
+
+**Schedule…**, beside **Play all**, lays the finished videos out over the days ahead, on the accounts of the source's channel. Nothing is sent until you confirm, and you confirm once for all of them.
+
+First the calendar:
+
+- **Accounts**: the ones the videos go to. Each video goes to all of them at the same time. An account that is not ready to post says why. Kick takes no uploads from apps, so it is not here.
+- **How many a day** and **Times**: from 1 to 6 videos a day, each at a time of its own. The times are those of your computer's clock, and stay the same when the clocks change.
+- **First day**: a time that has passed, or is less than 30 minutes away, is skipped, and the next one is used.
+- **Order**: the best first, by their score, or as they come in the source.
+
+The list below shows what falls on each day. The pencil on a video changes its day, its time and the accounts it goes to; the X takes it out, and those after it move up. A time you set by hand stays where you put it. Videos that are not finished, and those that already went to every account or have an upload to finish, are counted under the list.
+
+**Review the posts** reads the files and each network's limit, and then shows every post as [one upload would show it](connect-youtube.md#upload): the title, the text, the tags, the credit, the file, the account and when it goes, with the AI disclosure to tick. **Show the post** opens the whole of it. A post that cannot go is under **Left out**, with the reason, and the others go without it. Videos nobody watched to the end are named, and go all the same.
+
+Each network has its own way:
+
+- **YouTube** takes the video now, keeps it private and publishes it at its time, even with your computer off. Google lets a project send 100 videos a day; what does not fit goes up on a later day, with Bardo open (the background agent does not send it), and is left out when that would be after its time.
+- **Instagram** and **X** take no time from apps, so Bardo posts them itself: keep it open, or turn the [background agent](background-agent.md) on. The review shows how many posts Instagram still takes in 24 hours and leaves out those that do not fit. X bills each post, and the review adds them up, with those you scheduled before.
+- **TikTok** takes drafts, never a time: they go to the inbox of your TikTok app, where you post them. It takes up to 5 in 24 hours, so Bardo sends those that fit and holds the rest until there is room. Keep Bardo open for them: the background agent does not send drafts.
+
+Before the button, one line for each account says how many posts it gets, from when to when. **Confirm** sends or schedules everything under **What goes**. From then on each post is on its video's **Publish** stage, where you change its time or cancel it, and the source shows the state of each one on the video, with how many are on their way, how many went and how many need you. A post that failed or was cancelled can be scheduled again here, as long as nothing of it reached the network. When something may have, finish it on the video's **Publish** stage, where Bardo checks first, so nothing is posted twice.
+
+Under **No project** there is no channel, so there are no accounts and nothing to schedule: open a video to export its file.
 
 <a id="locate"></a>
 ## Find a file again
