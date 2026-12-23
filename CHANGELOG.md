@@ -36,6 +36,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   job was sent, and paid for, when that job was cancelled or failed,
   even if a stopped job held that very clip. It now stays unsent, its
   scene says why, and Retry fetches the paid clip.
+- **A clip can continue the clip before it** (#494): with Gemini
+  Omni, **Start from the previous scene** has a second option, **and
+  continue its clip**. The clip goes on from the last seconds of
+  the clip before instead of its last frame, so the movement carries on
+  too, and only the new seconds are kept. Google does not say whether it
+  also bills the part it is sent, so the scene shows the price as **up
+  to**, budgets count that, and Costs keeps what Google reports. Off by
+  default; Google refuses it in the European Economic Area, Switzerland
+  and the United Kingdom. The privacy policy says what is sent, so Bardo
+  asks you to accept it again.
 
 ### Highlights
 

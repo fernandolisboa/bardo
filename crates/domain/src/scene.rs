@@ -1127,6 +1127,10 @@ pub struct Scene {
     /// *and end on this scene's image*: a follow-on clip made by a model
     /// that ends on a frame arrives where the scene was drawn.
     ends_on_image: bool,
+    /// *and continue its clip* (#494): with a model that extends
+    /// clips, a follow-on goes on from the end of the clip before, motion
+    /// and all, instead of from its last frame.
+    extends_before: bool,
     /// Whether the planner said it continues the scene before (#446):
     /// Bardo's suggestion to start from it, never turned on by itself.
     continues: bool,
@@ -1376,6 +1380,7 @@ impl Scene {
             reconstruction: false,
             follows_on: false,
             ends_on_image: false,
+            extends_before: false,
             continues: false,
             composition: None,
             composed_clip: None,
@@ -1561,6 +1566,7 @@ impl Scene {
             reconstruction: false,
             follows_on: false,
             ends_on_image: false,
+            extends_before: false,
             continues: false,
             composition: None,
             composed_clip: None,
@@ -1722,6 +1728,13 @@ impl Scene {
         self
     }
 
+    /// The scene with whether its follow-on extends the clip before
+    /// (#494), as an adapter rebuilds it.
+    pub fn with_extends_before(mut self, extends_before: bool) -> Self {
+        self.extends_before = extends_before;
+        self
+    }
+
     /// Whether its next clip starts from the scene before (#446).
     pub fn follows_on(&self) -> bool {
         self.follows_on
@@ -1731,6 +1744,12 @@ impl Scene {
     /// that ends on a frame.
     pub fn ends_on_image(&self) -> bool {
         self.ends_on_image
+    }
+
+    /// Whether its next follow-on clip extends the clip before, with a
+    /// model that extends clips.
+    pub fn extends_before(&self) -> bool {
+        self.extends_before
     }
 
     /// Whether the planner said it continues the scene before.
@@ -3526,6 +3545,23 @@ impl ScenePlan {
             return Ok(false);
         }
         scene.ends_on_image = on;
+        self.updated_at = now;
+        Ok(true)
+    }
+
+    /// Turns *and continue its clip* (#494) on or off for scene
+    /// `index`. Returns whether it changed.
+    pub fn set_extends_before(
+        &mut self,
+        index: usize,
+        on: bool,
+        now: SystemTime,
+    ) -> Result<bool, NoSuchScene> {
+        let scene = self.scenes.get_mut(index).ok_or(NoSuchScene(index))?;
+        if scene.extends_before == on {
+            return Ok(false);
+        }
+        scene.extends_before = on;
         self.updated_at = now;
         Ok(true)
     }
@@ -6961,6 +6997,35 @@ mod tests {
     }
 
     #[test]
+    fn an_extension_goes_on_from_the_end_of_the_clip_before() {
+        let n = narration(STORY, 0);
+        let mut plan = drawn_three(&n);
+        let context = Duration::from_secs(10);
+        assert_eq!(plan.follow_on_tail(0, context), None, "nothing before");
+        assert_eq!(plan.follow_on_tail(1, context), None, "a still before");
+        follow_on(&mut plan, &n, 0, "a.mp4");
+        let tail = plan.follow_on_tail(1, context).unwrap();
+        assert_eq!(tail.file, "a.mp4");
+        assert_eq!(tail.from, Duration::ZERO);
+        // Up to and with the frame a follow-on would start from.
+        let Some(crate::FrameSource::Video { at, .. }) = plan.follow_on_from(1) else {
+            panic!("a frame of the clip");
+        };
+        assert_eq!(
+            tail.to,
+            crate::frame_time(crate::nearest_frame(at) + 1),
+            "with that frame whole"
+        );
+        // Only the end the model looks at.
+        let end = plan.follow_on_tail(1, Duration::from_secs(1)).unwrap();
+        assert_eq!(end.to, tail.to);
+        assert_eq!(end.length(), Duration::from_secs(1));
+        // The most it may bill is what the cut shows of the scene before.
+        assert_eq!(plan.length_before(0), Duration::ZERO);
+        assert!(plan.length_before(1) >= tail.length());
+    }
+
+    #[test]
     fn a_follow_on_goes_stale_with_the_scene_before_and_takes_the_chain_with_it() {
         let n = narration(STORY, 0);
         let mut plan = drawn_three(&n);
@@ -7006,6 +7071,10 @@ mod tests {
         assert!(!plan.set_follow_on(1, true, now).unwrap());
         assert!(plan.set_ends_on_image(1, true, now).unwrap());
         assert!(plan.scenes()[1].follows_on() && plan.scenes()[1].ends_on_image());
+        assert!(!plan.scenes()[1].extends_before(), "off by default");
+        assert!(plan.set_extends_before(1, true, now).unwrap());
+        assert!(!plan.set_extends_before(1, true, now).unwrap());
+        assert!(plan.scenes()[1].extends_before());
         assert_eq!(plan.set_follow_on(9, true, now), Err(NoSuchScene(9)));
     }
 

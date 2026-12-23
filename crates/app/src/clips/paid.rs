@@ -139,6 +139,7 @@ fn take_runs(
     payload: &ClipsPayload,
     plan: &ScenePlan,
     models: &[ClipModel],
+    generators: &[Arc<dyn ClipGenerator>],
 ) -> Option<Vec<ClipRun>> {
     let mut runs = Vec::with_capacity(held.len());
     for held in held {
@@ -161,8 +162,13 @@ fn take_runs(
         let model = models.iter().find(|model| {
             model.id.provider().code() == order.provider && model.id.model() == order.model
         })?;
-        run.stretch_percent = model
-            .durations
+        let extending = run.extended.as_ref().and_then(|_| {
+            generators
+                .iter()
+                .find(|generator| generator.provider() == model.id.provider())?
+                .clip_extending()
+        });
+        run.stretch_percent = lengths_of(model, extending.as_ref())
             .fit(order.covers(plan.scene(run.scene).ok()?), payload.stretch())
             .stretch
             .map_or(0, StretchLimit::percent);
@@ -222,7 +228,8 @@ fn same_references(run: &ClipRun, chosen: &[DrawnReference]) -> bool {
 
 /// Whether `held` asked its provider for the very clip `order` asks for
 /// now: the same model and draft choice, motion, length, picture, frame
-/// it starts from, references and motion guide.
+/// it starts from (or clip it goes on from, #494), references and motion
+/// guide.
 fn asks_the_same(
     generators: &[Arc<dyn ClipGenerator>],
     held: &HeldRequest,
@@ -254,14 +261,31 @@ fn asks_the_same(
         && sent.priced_as == order.priced_as
         && sent.follows == order.follows
         && sent.ends_on_image == order.ends_on_image;
-    let same_clip = run.prompt == order.prompt(scene)
-        && run.seconds == model.durations.fit(order.covers(scene), stretch).seconds
+    // Compared by what was sent, not by the order alone: one asked to
+    // extend a scene that ended on a still was an ordinary follow-on.
+    let extending = generators
+        .iter()
+        .find(|generator| generator.provider() == model.id.provider())
+        .and_then(|generator| order.extends_from(start.as_ref(), generator.as_ref()));
+    let tail = extending
+        .as_ref()
+        .and_then(|extending| plan.follow_on_tail(order.scene, extending.context));
+    let same_clip = run.prompt == order.prompt(scene, tail.is_some())
+        && same_extension(run, tail.as_ref())
+        && run.seconds
+            == lengths_of(model, extending.as_ref())
+                .fit(order.covers(scene), stretch)
+                .seconds
         && scene
             .image()
             .is_some_and(|image| image.generation.id.to_string() == run.source_image)
         && run.follows.as_ref().map(FollowStart::frame) == start;
     if !same_order || !same_clip {
         return false;
+    }
+    // An extension takes neither references nor a guide.
+    if tail.is_some() {
+        return true;
     }
     let exact_frames = order.follows;
     let same_references = model.references.is_none() || {
@@ -536,7 +560,14 @@ impl Bardo {
         let queued = self
             .jobs
             .retry_taking_over(id, at, &jobs_of(&held), |stopped, job| {
-                let runs = take_runs(&held, stopped, &left.payload, &left.plan, &models)?;
+                let runs = take_runs(
+                    &held,
+                    stopped,
+                    &left.payload,
+                    &left.plan,
+                    &models,
+                    &self.clips,
+                )?;
                 let mut state: ClipsState = match job.external_handle() {
                     Some(saved) => serde_json::from_str(saved).ok()?,
                     None => ClipsState::default(),
@@ -736,7 +767,7 @@ impl Bardo {
         }
         let queued = self.jobs.enqueue_taking_over(&jobs_of(&held), |stopped| {
             let state = ClipsState {
-                scenes: take_runs(&held, stopped, payload, plan, models)?,
+                scenes: take_runs(&held, stopped, payload, plan, models, &self.clips)?,
                 ..ClipsState::default()
             };
             Some(job.going_on_from(to_json(&state)))

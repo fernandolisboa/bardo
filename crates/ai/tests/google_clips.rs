@@ -9,9 +9,9 @@ use bardo_ai::google_clips::{
 };
 use bardo_ai::http::{HttpResponse, Method};
 use bardo_domain::{
-    ApiKey, AspectRatio, ClipDurations, ClipEditRequest, ClipGenerator, ClipHandle, ClipImage,
-    ClipRequest, ClipStatus, ClipVideo, ImageFormat, LastFrame, Provider, ProviderFailureKind,
-    StagedImage, StagedVideo,
+    ApiKey, AspectRatio, ClipDurations, ClipEditRequest, ClipExtendRequest, ClipGenerator,
+    ClipHandle, ClipImage, ClipRequest, ClipStatus, ClipVideo, ImageFormat, LastFrame, Provider,
+    ProviderFailureKind, StagedImage, StagedVideo,
 };
 use base64::Engine as _;
 use common::{Scripted, fixture, recording_sleeper};
@@ -642,6 +642,16 @@ fn edit(model: &str, video: &str) -> ClipEditRequest {
     }
 }
 
+fn extension(model: &str, video: &str) -> ClipExtendRequest {
+    ClipExtendRequest {
+        model: model.into(),
+        prompt: bardo_domain::extend_prompt("Slow push in on the console."),
+        video: StagedVideo(video.into()),
+        seconds: 6,
+        aspect: AspectRatio::Landscape,
+    }
+}
+
 /// A clip too large to go inline.
 fn large_clip() -> ClipVideo {
     let mut bytes = CLIP.to_vec();
@@ -901,4 +911,132 @@ fn an_edit_with_a_model_google_does_not_offer_or_a_clip_staged_elsewhere_is_not_
         assert_eq!(failure.kind, ProviderFailureKind::NotAllowed, "{request:?}");
     }
     assert!(adapter.transport().sent().is_empty());
+}
+
+// Extensions (#494).
+
+#[test]
+fn omni_extends_by_3_to_10_seconds_from_the_last_10() {
+    let extending = clips(&[]).clip_extending().unwrap();
+    let models: Vec<_> = extending.models.iter().map(|model| model.model()).collect();
+    assert_eq!(models, [DEFAULT_MODEL, OMNI_1080P]);
+    assert_eq!(
+        extending.durations,
+        ClipDurations::Range { min: 3, max: 10 }
+    );
+    assert_eq!(extending.context, std::time::Duration::from_secs(10));
+}
+
+#[test]
+fn a_clip_to_extend_is_uploaded_however_small_it_is() {
+    let adapter = clips(&[
+        "files-upload-start",
+        "files-upload-processing",
+        "files-get-active",
+    ]);
+    let clip = ClipVideo {
+        bytes: CLIP.to_vec(),
+    };
+    assert_eq!(
+        adapter.stage_video_to_extend(&key(), &clip).unwrap(),
+        StagedVideo(UPLOADED.into())
+    );
+    let sent = adapter.transport().sent();
+    assert_eq!(sent.len(), 3);
+    assert_eq!(sent[1].url, UPLOAD_AT);
+    assert_eq!(sent[1].raw_body, CLIP);
+    assert_eq!(sent[1].header("x-goog-api-key"), None);
+
+    let page = ClipVideo {
+        bytes: b"<html>".to_vec(),
+    };
+    let nothing = clips(&[]);
+    assert!(nothing.stage_video_to_extend(&key(), &page).is_err());
+    assert!(nothing.transport().sent().is_empty());
+}
+
+#[test]
+fn an_extension_sends_the_video_and_how_it_goes_on_once_in_the_background() {
+    let adapter = clips(&["omni-submit"]);
+    let submission = adapter
+        .submit_extend(&key(), &extension(OMNI_1080P, UPLOADED), "job-2-1")
+        .unwrap();
+    assert_eq!(submission.handle, ClipHandle(INTERACTION.into()));
+
+    let sent = adapter.transport().sent();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].url, format!("{API_URL}/interactions"));
+    let body = &sent[0].body;
+    assert_eq!(body["model"], "gemini-omni-1.2-flash");
+    assert_eq!(body["background"], true);
+    assert_eq!(
+        body["input"][0],
+        serde_json::json!({ "type": "video", "uri": UPLOADED, "mime_type": "video/mp4" })
+    );
+    let text = body["input"][1]["text"].as_str().unwrap();
+    assert!(text.starts_with(bardo_domain::EXTEND_PROMPT), "{text}");
+    assert!(text.contains("Slow push in on the console."), "{text}");
+    assert!(text.ends_with("no dialogue."), "{text}");
+    let format = &body["response_format"];
+    assert_eq!(format["resolution"], "1080p");
+    assert_eq!(format["aspect_ratio"], "16:9");
+    assert_eq!(format["duration"], "6s", "the new seconds alone");
+}
+
+#[test]
+fn an_extension_that_cannot_go_is_not_sent() {
+    let adapter = clips(&[]);
+    for request in [
+        extension("kling-video/v3.0/std/image-to-video", UPLOADED),
+        extension(DEFAULT_MODEL, "inline"),
+        extension(DEFAULT_MODEL, "https://uploads.example.com/clip.mp4"),
+    ] {
+        let failure = adapter.submit_extend(&key(), &request, "s").unwrap_err();
+        assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
+    }
+    assert!(adapter.transport().sent().is_empty());
+}
+
+#[test]
+fn an_extension_refused_for_the_region_or_whose_answer_is_lost_says_so() {
+    let failure = clips(&["omni-edit-region"])
+        .submit_extend(&key(), &extension(DEFAULT_MODEL, UPLOADED), "s")
+        .unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
+    assert!(
+        failure.detail.contains("EEA, Switzerland or the UK"),
+        "{failure:?}"
+    );
+    assert!(failure.detail.contains("last frame only"), "{failure:?}");
+
+    let lost = clips(&["submit-no-handle"])
+        .submit_extend(&key(), &extension(DEFAULT_MODEL, UPLOADED), "s")
+        .unwrap_err();
+    assert_eq!(lost.kind, ProviderFailureKind::AnswerLost);
+}
+
+#[test]
+fn the_billed_seconds_are_read_from_the_usage_google_reports() {
+    let handle = ClipHandle(INTERACTION.into());
+    let billed = |answer: &str, model: &str| {
+        clips(&[answer])
+            .billed_seconds(&key(), model, &handle)
+            .unwrap()
+    };
+    // 40,544 video tokens: 7 seconds at 720p, 4.7 at 1080p.
+    assert_eq!(billed("omni-completed", DEFAULT_MODEL), Some(7));
+    assert_eq!(billed("omni-completed", OMNI_1080P), Some(5));
+    assert_eq!(
+        billed("omni-in-progress", DEFAULT_MODEL),
+        None,
+        "nothing reported"
+    );
+    let elsewhere = clips(&[]);
+    assert_eq!(
+        elsewhere
+            .billed_seconds(&key(), "gemini-omni-1.1-flash/720p", &handle)
+            .unwrap(),
+        None
+    );
+    assert!(elsewhere.transport().sent().is_empty());
 }
