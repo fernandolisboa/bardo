@@ -7,8 +7,11 @@
 //! The models are pinned in `models.toml` and mirrored as assets of the
 //! release it names; `tools/convert.py` makes them from their sources,
 //! `cargo xtask fetch-models` downloads them and the installer bundles
-//! them in a `models` folder next to Bardo.
+//! them in a `models` folder next to Bardo. The model that cuts a product
+//! out of its photo (#300) has a manifest of its own, `cutout.toml`: the
+//! app downloads it on first use.
 
+mod cutout;
 mod depth;
 mod face;
 mod following;
@@ -28,6 +31,7 @@ use bardo_domain::{
 };
 use sha2::Digest as _;
 
+pub use cutout::{CUTOUT_MANIFEST, CUTOUT_MEMORY, OnnxCutter};
 pub use runtime::Wanted;
 
 /// The manifest the models are checked against.

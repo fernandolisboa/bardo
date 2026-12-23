@@ -47,6 +47,29 @@ A saved product can hold up to three images: PNG, JPEG or WebP, 600 to 6,000 px 
 
 Each image is a **Photo** (the product, its packaging, a place) or a **Screen** (a screenshot of an app or site). Bardo only ever shows a screen as it is and never redraws it. A photo with a see-through background (a PNG or WebP in which at least one pixel is transparent) is taken as already cut out and marked **Cut out**, ready to place on other backgrounds. Bardo looks at the picture's pixels once, when you add it: a file saved with an alpha channel and nothing see-through in it is an ordinary photo. Marking an image again as a photo or a screen changes how product shots set it, so an ad's pictures that show it read **To compose** in the Scenes stage until you compose them again, which is free. **Remove**, under an image, asks before it drops the picture and its confirmation. A product can also have no images: its ads then use drawn scenes and an end card of text.
 
+<a id="cutout"></a>
+## Cutting the product out of its photo
+
+An ordinary photo shows in ads as a card, a rectangle with the photo's own background. **Cut out**, under a **Photo** ([show me](bardo:show/products#product-cut-out)), takes that background away, so the product can stand on the ad's [backdrop](scenes.md#shot-look) the way a transparent PNG does. It runs on your computer: it is free, needs no key, and the photo is sent nowhere. It is also in the inspector of a product shot that shows the photo.
+
+Photos it works on:
+
+- the product **alone and whole** in the photo, nothing cut off by the edge;
+- on a **plain surface or against a wall**; clear glass only against a plain, light one.
+
+Photos it does not work on: a product held in a hand, worn, or among other things. Bardo cannot tell what belongs to the product there. Take another photo, or use a transparent PNG made elsewhere.
+
+The first time, Bardo downloads the model that does the cut from its own releases on GitHub, about 90 MB, checks it and keeps it with its data; after that it needs no internet. Cutting takes a few seconds and shows in [Jobs](jobs.md), where you can cancel it. It needs about 1.3 GB of free memory: with less, it does not start and says so. It waits while a performance's takes are being analyzed.
+
+Nothing changes in your ads until you choose. The **Cutout** and the **Card** show side by side, each on a backdrop. Look at the edges and at thin parts such as straps, cables and handles:
+
+- **Use the cutout** keeps it. Every color in it is the photo's own; Bardo only made the rest see-through and never draws anything new. Your file stays exactly as it was.
+- **Stay with the card** drops it, and the photo stays as it was.
+
+One of the two is marked **Suggested**. It is the card when something in the cutout looks wrong, and Bardo says what: it runs off the photo's edge, is in several pieces, is half see-through, or took nearly the whole photo or almost nothing. That is a hint, and the choice is yours. A cutout that is wrong can also come without a warning, so always look.
+
+A kept cutout is what product shots and the end card show first; **Layout** on a scene can still make that one a **Card**. The pictures already composed read **To compose** until you compose them again, for free; when you choose in a product shot's inspector, Bardo does it at once. Whatever is drawn or animated from the photo keeps using your own file. **Go back to the card** removes the cutout. Duplicating the product, linked copies and backups carry it; a product saved to a file does not, so it can be cut again where the file is opened.
+
 <a id="concept"></a>
 ## A concept image for an idea
 

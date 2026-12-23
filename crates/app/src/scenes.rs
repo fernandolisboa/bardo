@@ -4337,6 +4337,9 @@ pub(crate) mod tests {
         pub(crate) releases: Arc<crate::updates::testing::FakeReleases>,
         /// Downloaded updates' installers, kept across starts.
         pub(crate) installers: Arc<dyn bardo_domain::InstallerStore>,
+        /// The cutout model (#300), kept across starts.
+        pub(crate) models: Arc<dyn bardo_domain::InstallerStore>,
+        pub(crate) cutter: Arc<crate::product_cutouts::testing::FakeCutter>,
         pub(crate) installer_runner: Arc<dyn bardo_domain::InstallerRunner>,
         /// Who says who made a pasted link's video (#705).
         pub(crate) credit_lookup: Arc<crate::source_videos::testing::FakeLookup>,
@@ -4372,6 +4375,7 @@ pub(crate) mod tests {
                 lyria: Arc::new(crate::testing::FakeMusic::google()),
                 clips: Arc::default(),
                 vision: Arc::default(),
+                cutter: Arc::default(),
                 more_clips: Vec::new(),
                 closing_wait: None,
                 retry_delay: None,
@@ -4391,6 +4395,7 @@ pub(crate) mod tests {
                 backups: None,
                 releases: Arc::default(),
                 installers: Arc::new(bardo_storage::MemoryInstallers::default()),
+                models: Arc::new(bardo_storage::MemoryInstallers::default()),
                 world_files: Arc::default(),
                 installer_runner: Arc::new(bardo_storage::MemoryInstallerRunner::default()),
                 credit_lookup: Arc::default(),
@@ -4485,6 +4490,7 @@ pub(crate) mod tests {
                 connection_secrets: Arc::clone(&self.connection_secrets) as _,
                 agent_task: Arc::clone(&self.agent_task) as _,
                 installers: Arc::clone(&self.installers),
+                models: Arc::clone(&self.models),
                 installer_runner: Arc::clone(&self.installer_runner),
                 world_files: Arc::clone(&self.world_files) as _,
                 ..repositories
@@ -4559,6 +4565,7 @@ pub(crate) mod tests {
                 voice_changer: Arc::new(crate::captures::testing::FakeVoiceChanger::default()),
                 voice_isolator: Arc::new(crate::captures::testing::FakeVoiceIsolator::default()),
                 vision: Arc::clone(&self.vision) as _,
+                cutter: Arc::clone(&self.cutter) as _,
                 images: Arc::clone(&self.images) as _,
                 music: vec![Arc::clone(&self.music) as _, Arc::clone(&self.lyria) as _],
                 clips: std::iter::once(Arc::clone(&self.clips) as _)

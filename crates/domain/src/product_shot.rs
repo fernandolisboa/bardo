@@ -7,8 +7,8 @@
 //! and above the band captions use, at every moment of the zoom.
 
 use crate::{
-    BackdropDirection, DeviceKind, FrameShape, MotionStrength, ProductLayout, ShotColor,
-    ShotPlacement, caption_band,
+    BackdropDirection, CutoutMask, CutoutPhoto, DeviceKind, FrameShape, MotionStrength,
+    ProductLayout, ShotColor, ShotPlacement, caption_band,
 };
 
 /// The short side of a composed picture, in pixels: 1080 × 1920 for a
@@ -334,6 +334,16 @@ pub trait ShotComposer: Send + Sync {
     /// The picture of an end card (#281) as `recipe` says, without its
     /// text, which the media engine sets on it.
     fn compose_card(&self, recipe: &CardRecipe<'_>) -> Result<ComposedPicture, ShotError>;
+
+    /// `image` (the file's bytes) as the cutout model takes it (#300):
+    /// upright, stretched to `size` (width, height).
+    fn cutout_photo(&self, image: &[u8], size: (u32, u32)) -> Result<CutoutPhoto, ShotError>;
+
+    /// The product cut out of `image` (the file's bytes) by `mask`, as a
+    /// PNG file's bytes: the photo's own pixels, upright, no side over
+    /// [`crate::CUTOUT_MAX_SIDE`], see-through outside the product and no
+    /// larger than it. `None` when the mask leaves nothing.
+    fn cut_out(&self, image: &[u8], mask: &CutoutMask) -> Result<Option<Vec<u8>>, ShotError>;
 }
 
 #[cfg(test)]

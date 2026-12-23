@@ -47,6 +47,29 @@ Um produto salvo pode ter até três imagens: PNG, JPEG ou WebP, de 600 a 6.000 
 
 Cada imagem é uma **Foto** (o produto, a embalagem, um lugar) ou uma **Tela** (uma captura de tela de um app ou site). O Bardo só mostra uma tela como ela é e nunca a redesenha. Uma foto de fundo transparente (um PNG ou WebP em que pelo menos um pixel é transparente) é tratada como já recortada e marcada como **Recortada**, pronta para ir sobre outros fundos. O Bardo olha os pixels da imagem uma vez, quando você a adiciona: um arquivo salvo com canal alfa e sem nada transparente é uma foto comum. Marcar de novo uma imagem como foto ou tela muda como as fotos de produto a apresentam, então as imagens de um anúncio que a mostram ficam como **A compor** na etapa Cenas até você compor de novo, o que é grátis. **Remover**, embaixo de uma imagem, pergunta antes de tirar a imagem e a confirmação dela. Um produto também pode não ter imagens: os anúncios dele usam então cenas desenhadas e um cartão final só com texto.
 
+<a id="cutout"></a>
+## Recortar o produto da foto
+
+Uma foto comum aparece nos anúncios como um cartão, um retângulo com o fundo da própria foto. **Recortar**, embaixo de uma **Foto** ([mostre para mim](bardo:show/products#product-cut-out)), tira esse fundo, e o produto pode ficar em pé sobre o [fundo](scenes.md#shot-look) do anúncio como um PNG transparente. Roda no seu computador: é grátis, não exige chave, e a foto não é enviada a lugar nenhum. O botão também está no inspetor de uma foto do produto que mostra essa imagem.
+
+Fotos em que funciona:
+
+- o produto **sozinho e inteiro** na foto, sem nada cortado pela borda;
+- numa **superfície lisa ou contra uma parede**; vidro transparente, só contra um fundo liso e claro.
+
+Fotos em que não funciona: o produto na mão de alguém, vestido, ou no meio de outras coisas. Ali o Bardo não tem como saber o que é do produto. Tire outra foto, ou use um PNG transparente feito em outro lugar.
+
+Na primeira vez, o Bardo baixa das próprias versões dele no GitHub o modelo que faz o recorte, de uns 90 MB, confere e guarda junto dos dados dele; depois disso não precisa de internet. Recortar leva alguns segundos e aparece em [Tarefas](jobs.md), onde dá para cancelar. Precisa de cerca de 1,3 GB de memória livre: com menos, não começa, e avisa. Espera enquanto as tomadas de uma atuação são analisadas.
+
+Nada muda nos seus anúncios até você escolher. O **Recorte** e o **Cartão** aparecem lado a lado, cada um sobre um fundo. Olhe as bordas e as partes finas, como alças e fios:
+
+- **Usar o recorte** o guarda. Toda cor nele é da própria foto; o Bardo só deixou o resto transparente e nunca desenha nada novo. Seu arquivo continua exatamente como era.
+- **Ficar com o cartão** o descarta, e a foto continua como era.
+
+Um dos dois vem marcado como **Sugerido**. É o cartão quando algo no recorte parece errado, e o Bardo diz o quê: ele passa da borda da foto, está em vários pedaços, ficou meio transparente, ou tomou quase a foto inteira ou quase nada. É uma dica, e a escolha é sua. Um recorte errado também pode vir sem aviso, então olhe sempre.
+
+Um recorte guardado é o que as fotos do produto e o cartão final mostram primeiro; **Layout**, numa cena, ainda pode fazer dela um **Cartão**. As imagens já compostas ficam como **A compor** até você compor de novo, de graça; quando você escolhe no inspetor de uma foto do produto, o Bardo faz isso na hora. O que é desenhado ou animado a partir da foto continua usando o seu arquivo. **Voltar ao cartão** remove o recorte. Duplicar o produto, cópias vinculadas e backups o levam junto; um produto salvo num arquivo, não, e aí ele pode ser recortado de novo onde o arquivo for aberto.
+
 <a id="concept"></a>
 ## Uma imagem de conceito para uma ideia
 

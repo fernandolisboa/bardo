@@ -291,6 +291,7 @@ pub mod refs {
     pub const PRODUCTS_FACTS: GuideRef = at("products", "facts");
     pub const PRODUCTS_OWNER: GuideRef = at("products", "owner");
     pub const PRODUCTS_PICTURES: GuideRef = at("products", "pictures");
+    pub const PRODUCTS_CUTOUT: GuideRef = at("products", "cutout");
     pub const PRODUCTS_CONCEPT: GuideRef = at("products", "concept");
     pub const PRODUCTS_LOGO: GuideRef = at("products", "logo");
     pub const PRODUCTS_ARCHIVE: GuideRef = at("products", "archive");

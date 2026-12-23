@@ -146,7 +146,7 @@ Uma foto do produto (e o [cartão final](#end-card)) tem controles próprios aba
 
 - **Layout**, quando a imagem oferece mais de um:
   - **Cartão**: a imagem com cantos arredondados. Toda imagem pode ser um cartão.
-  - **Recortado**: uma **Foto** de fundo transparente (um PNG com transparência) fica em pé sobre o fundo, com uma sombra suave. É o que uma foto assim recebe de início. Uma foto sem nenhum pixel transparente aparece como cartão.
+  - **Recortado**: uma **Foto** de fundo transparente (um PNG com transparência, ou uma foto cujo [recorte](products.md#cutout) você guardou) fica em pé sobre o fundo, com uma sombra suave. É o que uma foto assim recebe de início. Qualquer outra foto aparece como cartão: **Recortar**, logo acima de **Layout**, recorta o produto dela no seu computador, de graça, e mostra o recorte ao lado do cartão para você escolher.
   - **Aparelho**: uma **Tela** dentro de um contorno simples desenhado pelo Bardo: um celular para uma tela alta, uma janela de navegador para uma larga ou quadrada, sem marca de fabricante. É o que uma tela recebe de início.
 - **Posição**: **Esquerda**, **Centro** ou **Direita** dentro do espaço que o quadro deixa. As margens e a faixa da legenda ficam livres, e o produto continua na tela no zoom mais forte.
 - **Fundo**:

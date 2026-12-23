@@ -1485,6 +1485,7 @@ mod tests {
             let repositories = Repositories {
                 backups: Arc::new(bardo_storage::MemoryBackups::default()),
                 installers: Arc::new(bardo_storage::MemoryInstallers::default()),
+                models: Arc::new(bardo_storage::MemoryInstallers::default()),
                 installer_runner: Arc::new(bardo_storage::MemoryInstallerRunner::default()),
                 youtube_data: Arc::new(crate::testing::FakeYouTubeData::default()),
                 profiles: Box::new(Arc::clone(&self.db)),
@@ -1573,6 +1574,7 @@ mod tests {
                 voice_changer: Arc::new(crate::captures::testing::FakeVoiceChanger::default()),
                 voice_isolator: Arc::new(crate::captures::testing::FakeVoiceIsolator::default()),
                 vision: Arc::new(crate::take_analysis::testing::FakeVision::default()),
+                cutter: Arc::new(crate::product_cutouts::testing::FakeCutter::default()),
                 images: Arc::new(crate::testing::FakeImages::default()),
                 music: crate::testing::FakeMusic::both(),
                 clips: vec![Arc::new(crate::testing::FakeClips::default())],

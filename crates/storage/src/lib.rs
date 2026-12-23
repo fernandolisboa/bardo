@@ -93,7 +93,7 @@ pub use export_files::{LocalExportFiles, MemoryExportFiles, default_exports_dir}
 pub use files::{LocalProjectFiles, MemoryProjectFiles, default_projects_dir};
 pub use installers::{
     LocalInstallers, MemoryInstallerRunner, MemoryInstallers, PART_SUFFIX, ProcessInstallerRunner,
-    updates_dir,
+    models_dir, updates_dir,
 };
 pub use migrations::{BrokenReferences, MigrationError, SCHEMA_VERSION};
 pub use miniatures::{LocalMiniatures, MINIATURE_KEPT, MemoryMiniatures, miniatures_dir};

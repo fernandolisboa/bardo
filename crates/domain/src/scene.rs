@@ -6291,6 +6291,7 @@ mod tests {
                 .decided(see_through),
             kind,
             confirmed_at: SystemTime::UNIX_EPOCH,
+            cutout: None,
         };
         let vertical = AspectRatio::Vertical;
         let photo = [image(ProductImageKind::Photo, false)];

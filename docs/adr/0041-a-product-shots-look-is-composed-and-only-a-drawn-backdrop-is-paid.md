@@ -24,4 +24,4 @@ ADR-0040 composed every product shot one way: the product's image as a card with
 - Every look change is free and runs in a job; the only new paid call is one image the user asks for and sees priced first.
 - The product's pixels are unchanged apart from scaling in every layout, which the media tests check against the scaled source.
 - Pictures composed by #278 are composed once more after the update, for free, the first time the user composes product shots or draws images.
-- Not in this slice: a picture per render shape (#283), the end card's own layout (#281), the product reference for *product in use* (#279), and cutting out a photo locally (#300, gated on its check).
+- Not in this slice: a picture per render shape (#283), the end card's own layout (#281), the product reference for *product in use* (#279), and cutting out a photo locally (#300, since built: ADR-0070).

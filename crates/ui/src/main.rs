@@ -42,6 +42,7 @@ mod personas;
 mod picture_picker;
 mod privacy;
 mod product_concept;
+mod product_cutout;
 mod product_sheet;
 mod products;
 mod project_keys;

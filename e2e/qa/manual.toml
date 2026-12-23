@@ -163,10 +163,10 @@ title = "Cut out ten product photos of your own"
 kind = "only"
 why = "The question is whether the cutout is good enough for photos as you take them, and those photos are yours."
 steps = [
-  "Put ten photos of products, taken with the phone on a table, a shelf or against a wall, in the kit's `mine` folder.",
-  "Double-click `cutout.cmd` and open the pictures it leaves in `mine\\out`.",
+  "On a test product, add ten **Photo** images of products, each alone and whole in the picture, taken with the phone on a table, a shelf or against a wall.",
+  "Press **Cut out** under each one and look at the cutout beside the card.",
 ]
-expect = "Count how many you would use as they are. Eight or more means the cutout may ship on by default."
+expect = "Count how many you would use as they are. Eight or more means the cutout does its job; fewer is an issue to open, with the photos that failed. Note too whether the card was suggested for the ones that came out wrong."
 covers = ["S2.20"]
 
 # --- B. Keys, plans and bills ----------------------------------------
