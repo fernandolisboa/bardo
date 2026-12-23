@@ -35,8 +35,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   anterior fica sem clipe novo** (#763): uma continuação que esperava
   outra tarefa era enviada, e paga, quando essa tarefa era cancelada ou
   falhava, mesmo que uma tarefa parada tivesse exatamente esse clipe.
-  Agora ela não é enviada, a cena diz por quê, e Animar ou Tentar de
-  novo busca o clipe pago.
+  Agora ela não é enviada, a cena diz por quê, e Tentar de novo
+  busca o clipe pago.
 
 ### Cortes
 

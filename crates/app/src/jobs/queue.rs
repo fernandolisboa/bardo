@@ -398,6 +398,13 @@ impl JobContext {
                 .is_some_and(|job| job.state() == JobState::Cancelled)
     }
 
+    /// Whether the run of job `id` has yet to return, in this process or
+    /// another: a cancelled job still finishes what it is in the middle of.
+    pub(crate) fn still_runs(&self, id: JobId) -> bool {
+        let state = self.shared.state();
+        state.workers.contains_key(&id) || state.elsewhere.contains(&id)
+    }
+
     /// For a paid answer a provider is still writing: asks once it is to
     /// be given up, because the user cancelled the job or another runner
     /// took it. Not while the app is closing: the process ends moments

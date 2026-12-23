@@ -872,9 +872,11 @@ fn a_follow_on_paid_for_is_not_sent_when_the_job_it_waited_for_is_cancelled() {
         let waiting = app.generate_scene_clip(project.id, 1, ASK).unwrap();
         let why = cancelled_under(&h, &app, before, waiting);
         assert!(why.contains("already paid for"), "{why}");
-        assert!(why.contains("or animate the scene again as it is"), "{why}");
         let plan = plan_of(&app, &project);
-        assert!(plan.scenes()[1].clip_failure().is_some());
+        assert_eq!(
+            plan.scenes()[1].clip_failure(),
+            Some(JobFailureKind::AlreadyPaid)
+        );
         assert!(paid(&app, &project, 1));
         let already = sent(&h);
         let costs = clips_in_costs(&h, &project);
@@ -949,4 +951,60 @@ fn a_new_follow_on_the_user_chose_to_pay_for_is_sent_whatever_was_paid_for() {
     );
     assert_eq!(sent(&h), 2);
     assert!(has_requests_out(job(&app, holder).external_handle()));
+}
+
+#[test]
+fn a_new_follow_on_is_not_sent_beside_the_new_one_a_later_job_holds() {
+    let h = Harness::new();
+    let app = h.start();
+    let project = following_on(&h, &app, false);
+    let anew = || {
+        app.animate_anew(project.id, ClipsAsked::Scene(1), ASK)
+            .unwrap()
+    };
+    let before = stopped_unsent(&h, &app, || {
+        app.generate_scene_clip(project.id, 0, ASK).unwrap()
+    });
+    let older = stopped_unsent(&h, &app, anew);
+    h.clips.hold(true);
+    let later = anew();
+    wait_for(&h.clips, |clips| !clips.polls.lock().unwrap().is_empty());
+    app.cancel_job(later).unwrap();
+    returned(&app, later);
+    h.clips.polls.lock().unwrap().clear();
+    app.retry_job(before).unwrap();
+    wait_for(&h.clips, |clips| !clips.polls.lock().unwrap().is_empty());
+    app.retry_job(older).unwrap();
+    cancelled_under(&h, &app, before, older);
+    let already = sent(&h);
+
+    app.retry_job(older).unwrap();
+    done(&app, older);
+    assert_eq!(sent(&h), already);
+}
+
+#[test]
+fn a_follow_on_waits_for_a_cancelled_job_that_still_saves_the_clip_before() {
+    let h = Harness::new();
+    let app = h.start();
+    let project = following_on(&h, &app, false);
+    sent_and_cancelled(&h, &app, &project, 1);
+    h.clips.pause_at(ClipCall::Status);
+    let before = app.generate_scene_clip(project.id, 0, ASK).unwrap();
+    wait_for(&h.clips, FakeClips::paused);
+    let waiting = app.generate_scene_clip(project.id, 1, ASK).unwrap();
+    app.cancel_job(before).unwrap();
+    // Long enough for the follow-on to look again several times.
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    assert!(job(&app, waiting).state().is_active());
+    h.clips.resume();
+    returned(&app, before);
+    done(&app, waiting);
+    let plan = plan_of(&app, &project);
+    let first = plan.scenes()[0]
+        .pending_clip()
+        .expect("saved on its way out");
+    let follow_on = plan.scenes()[1].pending_clip().unwrap();
+    assert_eq!(follow_on.follows.as_ref().unwrap().file(), first.file);
+    assert_eq!(sent(&h), 3);
 }

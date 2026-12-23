@@ -496,6 +496,7 @@ vision_models = "Os modelos de rosto, profundidade e máscara estão faltando, d
 out_of_date = "A narração foi feita de novo depois que estas cenas foram planejadas, então nada mais foi feito para elas. Na etapa Cenas, ajuste as cenas à narração ou planeje de novo (numa versão, posicione as cenas), e comece de novo."
 portrait_missing = "O retrato de uma pessoa ou a imagem de um objeto da cena está faltando ou não pôde ser enviado, e uma cena não é desenhada sem ele. Desenhe-o de novo em Pessoas nesta cena ou Objetos nesta cena, ou escolha ali desenhar sem ele, e depois desenhe a cena."
 real_person = "O prompt nomeia uma pessoa real do dossiê do vídeo, por isso não foi enviado. Tire o nome do prompt e mostre a pessoa pelo papel, pela época e pelo cenário, e tente de novo."
+already_paid = "Uma tarefa parada já tem este clipe, pago, então ele não foi enviado de novo. Tente de novo esta tarefa em Tarefas para buscá-lo sem novo custo."
 plan_limit = "O limite de uso do seu plano Claude foi atingido, então nada foi escrito. Espere o limite renovar ou rode esta tarefa com a sua chave de API."
 plan_credits_required = "O uso incluído no seu plano Claude acabou até você comprar créditos de uso na sua conta do Claude, então nada foi escrito. Compre créditos de uso e tente de novo, ou rode esta tarefa com a sua chave de API."
 api_credits_used_up = "O saldo de créditos da chave de API do Claude acabou, então nada foi escrito. Adicione créditos no Claude Console e tente de novo, ou rode esta tarefa no seu plano Claude."

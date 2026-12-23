@@ -1008,11 +1008,14 @@ impl JobHandler for ClipHandler {
 impl ClipHandler {
     /// What an earlier clip job of plan `plan`, queued or at work, does
     /// with scene `scene`: still makes its clip (it has not saved one, nor
-    /// ended its request), or ended its request without one. Only jobs
-    /// queued before `job` count, so two jobs never wait on each other.
+    /// ended its request), or ended its request without one. A cancelled job
+    /// whose run has yet to return may still save its clip, and counts as
+    /// making it until then (#763). Only jobs queued before `job` count, so
+    /// two jobs never wait on each other.
     fn made_elsewhere(
         &self,
         job: JobId,
+        cx: &JobContext,
         plan: &str,
         scene: usize,
     ) -> Result<Elsewhere, JobFailure> {
@@ -1021,7 +1024,7 @@ impl ClipHandler {
         let earlier = jobs.iter().take_while(|other| other.id() != job);
         let mut found = Elsewhere::Nothing;
         for other in earlier
-            .filter(|other| other.state().is_active())
+            .filter(|other| other.state().is_active() || cx.still_runs(other.id()))
             .filter(|other| {
                 clip_payload(other).is_some_and(|payload| {
                     payload.plan == plan && payload.scenes.iter().any(|order| order.scene == scene)
@@ -1037,7 +1040,7 @@ impl ClipHandler {
             let ended = state
                 .as_ref()
                 .is_some_and(|state| state.ended.iter().any(|ended| ended.scene == scene));
-            if delivered {
+            if delivered || (ended && !other.state().is_active()) {
                 continue;
             }
             found = match ended {
@@ -2079,7 +2082,7 @@ impl ClipJob<'_> {
                 // A follow-on is sent once the clip it starts from is made
                 // (#446): after the scene before in this job, or in another.
                 if order.follows && self.unsent(order.scene) {
-                    match self.follow_on_gate(order, orders, &settled, &failed)? {
+                    match self.follow_on_gate(order, orders, &settled, &failed, cx)? {
                         Gate::Go => {}
                         Gate::Wait => continue,
                         Gate::Elsewhere => {
@@ -2216,6 +2219,7 @@ impl ClipJob<'_> {
         orders: &[ClipOrder],
         settled: &[usize],
         failed: &[(usize, JobFailure)],
+        cx: &JobContext,
     ) -> Result<Gate, JobFailure> {
         let Some(before) = order.scene.checked_sub(1) else {
             return Ok(Gate::Go);
@@ -2230,7 +2234,7 @@ impl ClipJob<'_> {
         Ok(
             match self
                 .handler
-                .made_elsewhere(self.job, &self.plan.to_string(), before)?
+                .made_elsewhere(self.job, cx, &self.plan.to_string(), before)?
             {
                 Elsewhere::Making => Gate::Elsewhere,
                 Elsewhere::Ended => Gate::NotMade(before),
@@ -2426,19 +2430,16 @@ impl ClipJob<'_> {
             },
         };
         if order.follows && !unanswered && self.follow_on_held(order, plan)? {
-            let how = match self.animate_fetches(order) {
-                true => "retry, or animate the scene again as it is,",
-                false => "retry",
-            };
-            let failure = ProviderFailure::new(
-                ProviderFailureKind::NotAllowed,
+            let failure = JobFailure::new(
+                JobFailureKind::AlreadyPaid,
                 format!(
-                    "scene {} got no new clip, and this scene's clip from where it ends now \
-                     is already paid for in another job; {how} to fetch it at no new cost",
+                    "{}: scene {} got no new clip, and the clip from where it ends now is \
+                     already paid for in another job; retry to fetch it at no new cost",
+                    self.label(order),
                     order.scene
                 ),
             );
-            return self.scene_failed(order, failure, cx);
+            return self.note_ended(order, failure, cx);
         }
         let stretch = order.stretch(self.stretch);
         let length = generator

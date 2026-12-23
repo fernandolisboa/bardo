@@ -35,7 +35,7 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   before gets no new clip** (#763): a follow-on that waited for another
   job was sent, and paid for, when that job was cancelled or failed,
   even if a stopped job held that very clip. It now stays unsent, its
-  scene says why, and Animate or Retry fetches the paid clip.
+  scene says why, and Retry fetches the paid clip.
 
 ### Highlights
 

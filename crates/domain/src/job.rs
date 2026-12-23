@@ -615,6 +615,10 @@ pub enum JobFailureKind {
     /// of the video's dossier (#435): it was not sent. The user takes the
     /// name out of the prompt and asks again.
     RealPerson,
+    /// A stopped job holds the very clip a follow-on was about to be sent
+    /// for, already paid for (#763): it was not sent. The user's retry
+    /// fetches that clip at no new cost.
+    AlreadyPaid,
     /// The Claude plan's usage limit is reached (#549): nothing was
     /// written. The job waits for the user, who may run it on the API key
     /// or try again once the limit resets (the failure says when, see
@@ -661,7 +665,7 @@ pub enum JobFailureKind {
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 33] = [
+    pub const ALL: [JobFailureKind; 34] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -684,6 +688,7 @@ impl JobFailureKind {
         JobFailureKind::OutOfDate,
         JobFailureKind::PortraitMissing,
         JobFailureKind::RealPerson,
+        JobFailureKind::AlreadyPaid,
         JobFailureKind::PlanLimit,
         JobFailureKind::PlanCreditsRequired,
         JobFailureKind::ApiCreditsUsedUp,
@@ -723,6 +728,7 @@ impl JobFailureKind {
             JobFailureKind::OutOfDate => "out_of_date",
             JobFailureKind::PortraitMissing => "portrait_missing",
             JobFailureKind::RealPerson => "real_person",
+            JobFailureKind::AlreadyPaid => "already_paid",
             JobFailureKind::PlanLimit => "plan_limit",
             JobFailureKind::PlanCreditsRequired => "plan_credits_required",
             JobFailureKind::ApiCreditsUsedUp => "api_credits_used_up",
@@ -762,7 +768,9 @@ impl JobFailureKind {
             | JobFailureKind::OffScript
             | JobFailureKind::VisionModels
             | JobFailureKind::OutOfDate => false,
-            JobFailureKind::PortraitMissing | JobFailureKind::RealPerson => false,
+            JobFailureKind::PortraitMissing
+            | JobFailureKind::RealPerson
+            | JobFailureKind::AlreadyPaid => false,
             // The other Claude route is the user's to choose, by a
             // setting or a click: the queue never asks again by itself.
             JobFailureKind::PlanLimit
