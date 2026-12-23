@@ -204,8 +204,7 @@ fn cut(ffmpeg: &Ffmpeg, dir: &Path, source: &Path, from: f64, length: f64) -> Cu
 fn lines_up(ffmpeg: &Ffmpeg, cut: &Cut, from: f64, to: f64, heard_from: f64) {
     let start = secs(from) - cut.piece.start;
     let check = |picture: &Path| {
-        let (seen, heard) =
-            seen_and_heard(ffmpeg, &plan(picture, &cut.sound, start, to - from));
+        let (seen, heard) = seen_and_heard(ffmpeg, &plan(picture, &cut.sound, start, to - from));
         let shown = flashes(from, to);
         assert_eq!(seen.len(), shown.len(), "{seen:?} {shown:?}");
         for (seen, at) in seen.iter().zip(&shown) {
@@ -234,7 +233,14 @@ fn a_piece_of_h264_starts_at_the_late_keyframe_before_it() {
     let dir = scratch("h264");
     let source = dir.join("talk.mp4");
     // A keyframe every 20 s.
-    sample(&ffmpeg, &source, "", &H264, 0.0, &["-g", "600", "-c:a", "aac"]);
+    sample(
+        &ffmpeg,
+        &source,
+        "",
+        &H264,
+        0.0,
+        &["-g", "600", "-c:a", "aac"],
+    );
     let cut = cut(&ffmpeg, &dir, &source, 33.3, 40.0);
     assert!(cut.piece.copied);
     assert_eq!(cut.piece.start, secs(20.0));
@@ -311,7 +317,14 @@ fn a_sound_that_starts_late_is_silent_until_then() {
     let ffmpeg = ffmpeg();
     let dir = scratch("late");
     let source = dir.join("talk.mp4");
-    sample(&ffmpeg, &source, "", &H264, 11.9, &["-g", "150", "-c:a", "aac"]);
+    sample(
+        &ffmpeg,
+        &source,
+        "",
+        &H264,
+        11.9,
+        &["-g", "150", "-c:a", "aac"],
+    );
     let cut = cut(&ffmpeg, &dir, &source, 0.0, 40.0);
     assert_eq!(cut.piece.start, Duration::ZERO);
     lines_up(&ffmpeg, &cut, 1.0, 38.0, 11.9);
@@ -346,7 +359,10 @@ fn a_format_a_piece_cannot_hold_is_encoded_once_from_where_it_was_asked() {
     assert_eq!(cut.piece.start, secs(33.3));
     assert!((cut.piece.length.as_secs_f64() - 40.0).abs() < 0.05);
     let info = ffmpeg.probe(&cut.picture).unwrap().video.unwrap();
-    assert_eq!((info.codec.as_str(), info.width, info.height), ("h264", 320, 192));
+    assert_eq!(
+        (info.codec.as_str(), info.width, info.height),
+        ("h264", 320, 192)
+    );
     lines_up(&ffmpeg, &cut, 38.123, 71.0, 0.0);
 }
 
@@ -355,7 +371,14 @@ fn a_keyframe_too_far_back_is_not_worth_copying_from() {
     let ffmpeg = ffmpeg();
     let dir = scratch("far");
     let source = dir.join("talk.mp4");
-    sample(&ffmpeg, &source, "", &H264, 0.0, &["-g", "9000", "-c:a", "aac"]);
+    sample(
+        &ffmpeg,
+        &source,
+        "",
+        &H264,
+        0.0,
+        &["-g", "9000", "-c:a", "aac"],
+    );
     let cut = cut(&ffmpeg, &dir, &source, 65.0, 20.0);
     assert!(!cut.piece.copied);
     assert_eq!(cut.piece.start, secs(65.0));

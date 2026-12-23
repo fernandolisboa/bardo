@@ -106,7 +106,10 @@ fn packets(listed: &str) -> Vec<Packet> {
 /// Where the first picture and the end of `packets` are.
 fn bounds(packets: &[Packet]) -> Option<(f64, f64)> {
     let first = packets.iter().map(|p| p.pts).reduce(f64::min)?;
-    let end = packets.iter().map(|p| p.pts + p.duration).reduce(f64::max)?;
+    let end = packets
+        .iter()
+        .map(|p| p.pts + p.duration)
+        .reduce(f64::max)?;
     Some((first, end))
 }
 
@@ -136,9 +139,7 @@ fn encoded_as(width: u32, height: u32, fps: f64) -> (String, String, u32) {
     let shrink = (f64::from(LARGEST_SIDE) / f64::from(width.max(height).max(1))).min(1.0);
     let pixels = f64::from(width) * f64::from(height) * shrink * shrink;
     let bitrate = (pixels * fps * BITS_PER_PIXEL).clamp(BITRATES.0, BITRATES.1);
-    let side = |side: &str| {
-        format!("'trunc({side}*min(1,{LARGEST_SIDE}/max(iw,ih))/2)*2'")
-    };
+    let side = |side: &str| format!("'trunc({side}*min(1,{LARGEST_SIDE}/max(iw,ih))/2)*2'");
     (
         format!("scale=w={}:h={}:flags=bicubic", side("iw"), side("ih")),
         format!("{fps:.6}"),
@@ -177,8 +178,7 @@ impl Ffmpeg {
             let cut = match copied {
                 Some(cut) => cut,
                 None => {
-                    let (scale, fps, bitrate) =
-                        encoded_as(video.width, video.height, video.fps());
+                    let (scale, fps, bitrate) = encoded_as(video.width, video.height, video.fps());
                     self.encode_picture(
                         source,
                         (start, length),
@@ -188,7 +188,13 @@ impl Ffmpeg {
                     )?
                 }
             };
-            self.cut_sound(source, info.audio.map(|audio| audio.channels), cut, &voice, monitor)?;
+            self.cut_sound(
+                source,
+                info.audio.map(|audio| audio.channels),
+                cut,
+                &voice,
+                monitor,
+            )?;
             std::fs::rename(&voice, sound)?;
             std::fs::rename(&part, picture)?;
             Ok(cut)
@@ -362,7 +368,14 @@ impl Ffmpeg {
         command
             .arg("-i")
             .arg(path_arg(path))
-            .args(["-map", "0:V:0", "-frames:v", "1", "-fps_mode", "passthrough"])
+            .args([
+                "-map",
+                "0:V:0",
+                "-frames:v",
+                "1",
+                "-fps_mode",
+                "passthrough",
+            ])
             .args(["-enc_time_base", "demux", "-f", "framecrc", "pipe:1"]);
         let listed = match process::output(command) {
             Err(MediaError::Failed { .. }) => return Ok(false),

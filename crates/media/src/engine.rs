@@ -11,7 +11,8 @@ use bardo_domain::RgbFrame;
 use crate::ffmpeg::{
     ControlOutput, Encoders, Ffmpeg, FileTags, FrameSink, FrameSize, FrameSource, FrameStream,
     GrayDepth, GraySink, GraySource, Loudness, LoudnessTarget, MediaError, MediaInfo, Monitor,
-    Output, PieceCut, ProxySettings, RenderPlan, ThumbnailSpec, VideoEncoder, VideoPart, VoiceCut, Waveform,
+    Output, PieceCut, ProxySettings, RenderPlan, ThumbnailSpec, VideoEncoder, VideoPart, VoiceCut,
+    Waveform,
 };
 
 /// The media work the editor and the render need: probing, proxies,

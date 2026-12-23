@@ -305,10 +305,28 @@ impl Captions {
         words: impl IntoIterator<Item = (&'a str, Duration, Duration)>,
         length: Duration,
     ) -> Self {
-        let words: Vec<_> = words.into_iter().collect();
+        Self::from_parts(vec![words.into_iter().collect()], length)
+    }
+
+    /// [`Self::from_words`] for words in `parts`: no line holds words of
+    /// two.
+    pub(crate) fn from_parts(
+        parts: Vec<Vec<(&str, Duration, Duration)>>,
+        length: Duration,
+    ) -> Self {
         Captions {
-            spoken: words.iter().map(|&(_, start, end)| (start, end)).collect(),
-            lines: settled(caption_lines(words, LINE_RULES), length),
+            spoken: parts
+                .iter()
+                .flatten()
+                .map(|&(_, start, end)| (start, end))
+                .collect(),
+            lines: settled(
+                parts
+                    .into_iter()
+                    .flat_map(|words| caption_lines(words, LINE_RULES))
+                    .collect(),
+                length,
+            ),
             shown: true,
             style: CaptionStyle::default(),
             highlight: CaptionHighlight::default(),

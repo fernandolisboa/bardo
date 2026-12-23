@@ -146,6 +146,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0142_narration_model.sql"),
     include_str!("../migrations/0143_readings.sql"),
     include_str!("../migrations/0144_highlights.sql"),
+    include_str!("../migrations/0145_highlight_cut.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's
@@ -1340,6 +1341,84 @@ mod tests {
         conn.execute("DELETE FROM channel WHERE id = 'c'", [])
             .unwrap();
         assert_eq!(count("ad_angle"), 0, "an angle still goes with its channel");
+    }
+
+    #[test]
+    fn rebuilding_cuts_for_highlights_keeps_every_one_as_it_was() {
+        const BEFORE: usize = 144;
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", false).unwrap();
+        for sql in &MIGRATIONS[..BEFORE] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", BEFORE as i64)
+            .unwrap();
+        // A cut that is nowhere at its defaults, of a video that need not
+        // be: only the cut is read back.
+        conn.execute_batch(
+            "INSERT INTO user_profile (id, ui_language) VALUES ('p', 'en-US');
+             INSERT INTO project (id, profile_id, name, color, created_at)
+             VALUES ('pr', 'p', 'Space', 'teal', 0);
+             INSERT INTO channel (id, profile_id, name, niche, aesthetic_notes, language, country,
+                 owner_project_id)
+             VALUES ('c', 'p', 'Space', '', '', 'en', 'US', 'pr');
+             INSERT INTO video_project (id, profile_id, channel_id, niche, title, created_at)
+             VALUES ('v', 'p', 'c', 'space', 'Probe', 0);
+             INSERT INTO timeline VALUES ('v', 'p', 'plan', 'narration', 7, 0, 185, 1, 0,
+                 'punch', '9:16', 'cyan', 'aged');
+             INSERT INTO timeline_item VALUES
+                 ('v', 'video', 0, 3, NULL, 1, 0, 9, 0, 0, 'fit', 1, 2, 'slide_up', 9,
+                     'zoom_in', 'subtle', 1),
+                 ('v', 'video', 1, NULL, 'walk.mov', 4, 9, 6, 0, 0, 'crop', 125, 1000, NULL,
+                     NULL, NULL, NULL, 0),
+                 ('v', 'narration', 0, NULL, 'n.mp3', 5, 6, 7, 8, 9, 'crop', 500, 500, NULL,
+                     NULL, NULL, NULL, 0);
+             INSERT INTO timeline_lane VALUES ('v', 'music', -65, 0, 1);
+             INSERT INTO timeline_caption VALUES ('v', 0, 'Quiet.', 1, 2);",
+        )
+        .unwrap();
+        let rows =
+            |conn: &Connection, table: &str, columns: &str| -> Vec<Vec<rusqlite::types::Value>> {
+                let mut statement = conn
+                    .prepare(&format!("SELECT {columns} FROM {table} ORDER BY 1, 2, 3"))
+                    .unwrap();
+                let count = statement.column_count();
+                statement
+                    .query_map([], |row| (0..count).map(|at| row.get(at)).collect())
+                    .unwrap()
+                    .collect::<Result<_, _>>()
+                    .unwrap()
+            };
+        const CUT: &str = "project_id, profile_id, scene_plan_id, narration_id, updated_at,
+             duck_music, duck_depth_tenths, has_captions, captions_shown, caption_style, aspect,
+             caption_highlight, finish";
+        const ITEM: &str = "project_id, track, position, scene, file, start_ns, at_ns,
+             duration_ns, fade_in_ns, fade_out_ns, framing, crop_x, crop_y, transition,
+             transition_frames, motion, motion_strength, kept_as_is";
+        let cut = rows(&conn, "timeline", "*");
+        let items = rows(&conn, "timeline_item", "*");
+        assert_eq!((cut.len(), items.len()), (1, 3));
+
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+        run(&mut conn).unwrap();
+
+        assert_eq!(rows(&conn, "timeline", CUT), cut);
+        assert_eq!(rows(&conn, "timeline_item", ITEM), items);
+        let count = |table: &str, filter: &str| -> i64 {
+            conn.query_row(
+                &format!("SELECT COUNT(*) FROM {table} WHERE {filter}"),
+                [],
+                |row| row.get(0),
+            )
+            .unwrap()
+        };
+        assert_eq!(count("timeline", "piece_id IS NOT NULL"), 0);
+        assert_eq!(count("timeline_item", "piece <> 0"), 0);
+        // All of it still goes with the cut.
+        let parts = ["timeline_item", "timeline_lane", "timeline_caption"];
+        assert!(parts.iter().all(|table| count(table, "1") > 0));
+        conn.execute("DELETE FROM timeline", []).unwrap();
+        assert!(parts.iter().all(|table| count(table, "1") == 0));
     }
 
     #[test]

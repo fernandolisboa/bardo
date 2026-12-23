@@ -210,6 +210,7 @@ pub fn cut_timing(timeline: &Timeline) -> String {
         let picture = match picture {
             Picture::Scene(index) => format!("s{index}"),
             Picture::Footage(file) => format!("f{file}"),
+            Picture::Piece => "p".to_owned(),
         };
         text.push_str(&format!(
             "v {} {} {} {picture}\n",

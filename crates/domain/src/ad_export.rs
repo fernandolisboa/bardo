@@ -108,6 +108,7 @@ pub fn ad_clip_key(picture: &Picture, source_start: Duration) -> String {
     match picture {
         Picture::Scene(index) => format!("scene:{index}@{millis}"),
         Picture::Footage(file) => format!("footage:{file}@{millis}"),
+        Picture::Piece => format!("piece@{millis}"),
     }
 }
 
