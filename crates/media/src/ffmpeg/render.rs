@@ -566,6 +566,11 @@ impl RenderPlan {
     }
 }
 
+/// What every clip is brought to before they are joined. The range is said
+/// too: one clip whose file does not tell its own would take the whole graph
+/// to full range, and leave black, and what is drawn over it, washed out.
+const CLIP_FORMAT: &str = "format=pix_fmts=yuv420p:color_ranges=tv";
+
 /// How far apart two clips of one file may be read together: what lies
 /// between them is read for nothing.
 const READ_ACROSS: Duration = Duration::from_secs(5);
@@ -911,7 +916,7 @@ fn video_graph<'a>(
             );
             chains.push(format!(
                 "{},trim=end_frame=1,{conform}{large},setsar=1,format=yuv444p,{},setsar=1,\
-                 {grade}format=yuv420p[v{index}]",
+                 {grade}{CLIP_FORMAT}[v{index}]",
                 movie(path),
                 zoompan(&motion, frames, size, fps),
             ));
@@ -998,7 +1003,7 @@ fn video_graph<'a>(
         chains.push(format!(
             "{read_from},{timing},\
              tpad={held}stop=-1:stop_mode=clone,trim=end_frame={frames},{framing},setsar=1,\
-             {grade}format=yuv420p[v{index}]"
+             {grade}{CLIP_FORMAT}[v{index}]"
         ));
     }
     // Runs of clips joined by transitions, each one stream; cuts join the
@@ -1596,7 +1601,7 @@ mod tests {
         assert!(graph.starts_with(
             "[0:v:0]settb=AVTB,setpts=PTS-STARTPTS,fps=30/1,tpad=stop=-1:stop_mode=clone,trim=end_frame=60,\
              crop=w='min(iw,ih*1080/1920)':h='min(ih,iw*1920/1080)':x='(iw-ow)*0.5':y='(ih-oh)*0.5',\
-             scale=1080:1920:flags=bicubic,setsar=1,format=yuv420p[v0];"
+             scale=1080:1920:flags=bicubic,setsar=1,format=pix_fmts=yuv420p:color_ranges=tv[v0];"
         ));
         assert!(graph.ends_with("[v0][v1]concat=n=2:v=1:a=0,format=yuv420p[vout]"));
     }
@@ -1617,14 +1622,14 @@ mod tests {
         );
         assert!(
             chains[0].ends_with(&format!(
-                "scale=1080:1920:flags=bicubic,setsar=1,{aged},format=yuv420p[v0]"
+                "scale=1080:1920:flags=bicubic,setsar=1,{aged},format=pix_fmts=yuv420p:color_ranges=tv[v0]"
             )),
             "{}",
             chains[0]
         );
         // Kept as it is: conformed, not graded.
         assert!(chains[1].starts_with(&format!("[1:v:0]{conform},settb=AVTB,")));
-        assert!(chains[1].ends_with("setsar=1,format=yuv420p[v1]"));
+        assert!(chains[1].ends_with("setsar=1,format=pix_fmts=yuv420p:color_ranges=tv[v1]"));
     }
 
     #[test]
@@ -1639,9 +1644,11 @@ mod tests {
         let square = finish::conform_still(Finish::Vivid).unwrap();
         let vivid = finish::grade(Finish::Vivid, 540).unwrap();
         assert!(chains[0].starts_with(&format!("[0:v:0]{square},settb=AVTB,")));
-        assert!(chains[0].ends_with(&format!("setsar=1,{vivid},format=yuv420p[v0]")));
+        assert!(chains[0].ends_with(&format!(
+            "setsar=1,{vivid},format=pix_fmts=yuv420p:color_ranges=tv[v0]"
+        )));
         assert!(chains[1].starts_with("[1:v:0]settb=AVTB,"));
-        assert!(chains[1].ends_with("setsar=1,format=yuv420p[v1]"));
+        assert!(chains[1].ends_with("setsar=1,format=pix_fmts=yuv420p:color_ranges=tv[v1]"));
 
         let mut moving = plan.clone();
         moving.video[0].motion = pan(2.0);
@@ -1652,7 +1659,9 @@ mod tests {
             "{chain}"
         );
         assert!(
-            chain.ends_with(&format!("setsar=1,{vivid},format=yuv420p[v0]")),
+            chain.ends_with(&format!(
+                "setsar=1,{vivid},format=pix_fmts=yuv420p:color_ranges=tv[v0]"
+            )),
             "{chain}"
         );
     }
@@ -2047,7 +2056,7 @@ mod tests {
                  zoompan=z='1.250000*pow(1.000000,clip((on+0)/59,0,1))':\
                  x='(iw-iw/zoom)*(0.000000+1.000000*clip((on+0)/59,0,1))':\
                  y='(ih-ih/zoom)*(0.500000+0.000000*clip((on+0)/59,0,1))':\
-                 d=60:s=1080x1920:fps=30/1,setsar=1,format=yuv420p[v0];"
+                 d=60:s=1080x1920:fps=30/1,setsar=1,format=pix_fmts=yuv420p:color_ranges=tv[v0];"
             ),
             "{graph}"
         );
@@ -2209,7 +2218,7 @@ mod tests {
         for part in [
             "trim=end_frame=60,split[b0][f0];[b0]scale=270:480:",
             "[f0]scale=1080:1920:force_original_aspect_ratio=decrease",
-            "[c0][p0]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[v0]",
+            "[c0][p0]overlay=(W-w)/2:(H-h)/2,setsar=1,format=pix_fmts=yuv420p:color_ranges=tv[v0]",
         ] {
             assert!(graph.contains(part), "{part} in {graph}");
         }

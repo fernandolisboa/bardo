@@ -69,7 +69,7 @@ use bardo_media::ffmpeg::{
 use bardo_media::{AudioOutput, MediaEngine, StreamPlayback};
 use serde::Deserialize;
 
-use crate::attribution::{masked_source, source_over};
+use crate::attribution::{masked_source, names_source, source_over};
 use crate::cut_suggestions::SuggestionsView;
 use crate::proxies::{Peaks, ProxiesCheckpoint, ProxiesPayload, ProxyKind, ProxyOrder, proxy_name};
 use crate::scenes::to_json;
@@ -1781,20 +1781,28 @@ pub(crate) fn timeline_plan(
         audio,
         captions,
         skipped: Duration::ZERO,
-        credits: opening_line(timeline).into_iter().collect(),
+        credits: opening_line(view, timeline).into_iter().collect(),
         extras: extras(view, timeline, files),
     })
 }
 
 /// A highlight's opening line over its cut, while it shows.
-fn opening_line(timeline: &Timeline) -> Option<CreditText> {
+fn opening_line(view: &EditorView, timeline: &Timeline) -> Option<CreditText> {
     let (at, duration) = timeline.opening_line_span()?;
     let touches = timeline.touches();
+    // It keeps clear of a source shown at any time, and does not move when
+    // the source goes.
+    let source =
+        (view.highlight.as_ref()).is_some_and(|(video, language)| names_source(video, *language));
     Some(CreditText {
         lines: vec![touches.masked_text(touches.line.trim())],
         at,
         duration,
-        place: CreditPlace::Opening,
+        place: if source {
+            CreditPlace::Opening
+        } else {
+            CreditPlace::OpeningAlone
+        },
     })
 }
 

@@ -406,13 +406,21 @@ impl EditorScreen {
             .child(label(name, TEXT_2).whitespace_normal())
             .child(field(&list.input))
             .when(list.is_empty(), |block| {
-                block.child(hint(tr(bardo, Text::TouchesMasksEmpty)))
+                block.child(hint(tr(
+                    bardo,
+                    match language {
+                        Some(_) => Text::TouchesFillersEmpty,
+                        None => Text::TouchesMasksEmpty,
+                    },
+                )))
             })
             .child(hint(tr(bardo, Text::TouchesListHint)))
             .when(language.is_some() && list.changed, |block| {
                 block.child(
                     h_flex().child(
                         tool_button("touches-restore", true, false)
+                            .border_1()
+                            .border_color(color(OUTLINE))
                             .child(tr(bardo, Text::TouchesListRestore))
                             .on_click(
                                 cx.listener(|this, _: &ClickEvent, _, cx| this.restore_fillers(cx)),

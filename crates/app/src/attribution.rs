@@ -218,6 +218,12 @@ pub(crate) fn masked_source(mut video: HighlightVideo, touches: &Touches) -> Hig
     video
 }
 
+/// Whether a highlight says on screen, at any time, whose video it is of.
+pub(crate) fn names_source(video: &HighlightVideo, language: ContentLanguage) -> bool {
+    video.places.on_screen != OnScreenCredit::Off
+        && source_on_screen(&video.credit, language).is_some()
+}
+
 /// A highlight's source over `plan`, for as long as the user chose, and
 /// never over its end card, which names it: renders and the editor's
 /// preview draw it the same.

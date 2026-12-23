@@ -793,7 +793,7 @@ fn a_render_carries_its_mark_its_bar_its_card_and_its_tones() {
             duration: secs(2.0),
             name: "Deep Sea".into(),
             lines: vec!["Full video".into()],
-            ground: 0x0000C0,
+            ground: 0x0E1424,
             ink: 0xFFFFFF,
         }),
         tones: vec![Tone {
@@ -819,6 +819,11 @@ fn a_render_carries_its_mark_its_bar_its_card_and_its_tones() {
         let from = (row * output.size.width as usize + column) * 4;
         [frame.bgra[from + 2], frame.bgra[from + 1], frame.bgra[from]]
     };
+    let near = |[r, g, b]: [u8; 3], asked: u32| {
+        [(r, asked >> 16), (g, asked >> 8), (b, asked)]
+            .iter()
+            .all(|(level, asked)| level.abs_diff((asked & 0xFF) as u8) <= 8)
+    };
     let is = |[r, g, b]: [u8; 3], red: bool, green: bool, blue: bool| {
         [(r, red), (g, green), (b, blue)]
             .iter()
@@ -831,7 +836,9 @@ fn a_render_carries_its_mark_its_bar_its_card_and_its_tones() {
     assert!(!is(pixel(2.0, 0.6, 0.998), false, true, false));
     // The card is alone on its ground.
     for (x, y) in [corner, (0.4, 0.998), (0.02, 0.5)] {
-        assert!(is(pixel(5.0, x, y), false, false, true), "{x} {y}");
+        let ground = pixel(5.0, x, y);
+        // The piece's file does not say its range: the card keeps its own.
+        assert!(near(ground, 0x0E1424), "{x} {y} {ground:?}");
     }
     let sound = ffmpeg.preview_audio(&plan, Duration::ZERO).unwrap();
     let mut samples = Vec::new();

@@ -45,6 +45,14 @@ use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
 use crate::touches::{WordField, mark_picture};
 
+/// What the form keeps outside its options.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kept {
+    Mark,
+    Masked,
+    Fillers,
+}
+
 /// How large the channel's mark is beside its button.
 const MARK: f32 = 32.;
 /// How high the picture of a video made is.
@@ -131,8 +139,8 @@ pub(super) struct Batch {
     mark: Option<ImageSource>,
     masked: WordField,
     fillers: WordField,
-    /// Why a mark or a list was not kept.
-    refused: Option<Text>,
+    /// What of the text and the rhythm was not kept, and why.
+    refused: Option<(Kept, Text)>,
     dialog: Option<Task<()>>,
     /// What came of saving or deleting named options.
     said: Option<(Tone, Text)>,
@@ -492,7 +500,10 @@ impl HighlightsScreen {
         let batch = &mut self.batch;
         let kept = [batch.masked.keep(bardo, cx), batch.fillers.keep(bardo, cx)];
         if kept.iter().any(|kept| *kept != Ok(None)) {
-            batch.refused = kept.into_iter().find_map(Result::err);
+            batch.refused = [Kept::Masked, Kept::Fillers]
+                .into_iter()
+                .zip(kept)
+                .find_map(|(what, kept)| Some((what, kept.err()?)));
             batch.stale = true;
             cx.notify();
         }
@@ -500,7 +511,7 @@ impl HighlightsScreen {
 
     fn restore_fillers(&mut self, cx: &mut Context<Self>) {
         let kept = self.batch.fillers.restore(self.bardo.read(cx));
-        self.batch.refused = kept.err();
+        self.batch.refused = kept.err().map(|text| (Kept::Fillers, text));
         self.batch.stale = true;
         cx.notify();
     }
@@ -526,12 +537,14 @@ impl HighlightsScreen {
                         let set = paths
                             .first()
                             .map(|path| bardo.set_channel_mark(channel, path));
-                        this.batch.refused = set.and_then(Result::err).map(|error| error.message());
+                        this.batch.refused = set
+                            .and_then(Result::err)
+                            .map(|error| (Kept::Mark, error.message()));
                         if this.batch.home.and_then(|home| home.channel) == Some(channel) {
                             this.batch.mark = mark_picture(bardo, channel);
                         }
                     }
-                    Ok(Err(_)) => this.batch.refused = Some(Text::FileDialogFailed),
+                    Ok(Err(_)) => this.batch.refused = Some((Kept::Mark, Text::FileDialogFailed)),
                     Ok(Ok(None)) | Err(_) => {}
                 }
                 cx.notify();
@@ -547,7 +560,7 @@ impl HighlightsScreen {
         let bardo = self.bardo.read(cx);
         self.batch.refused = bardo.remove_channel_mark(channel).err().map(|error| {
             tracing::warn!("a channel's mark was not removed: {error}");
-            Text::TouchesNotSaved
+            (Kept::Mark, Text::TouchesNotSaved)
         });
         self.batch.mark = mark_picture(bardo, channel);
         cx.notify();
@@ -603,7 +616,9 @@ impl HighlightsScreen {
             ))
             .wide();
             if touches.mark {
-                mark = mark.after([self.mark_picker(cx)]);
+                mark = mark
+                    .after([self.mark_picker(cx)])
+                    .after(self.not_kept(Kept::Mark, cx));
             }
             text = text.field(mark).field(
                 FormField::unlabeled(tick(
@@ -628,7 +643,9 @@ impl HighlightsScreen {
         .after([note(Text::TouchesMasksHint)])
         .wide();
         if touches.masks {
-            masks = masks.after([self.list_field(&batch.masked, None, cx)]);
+            masks = masks
+                .after([self.list_field(&batch.masked, None, cx)])
+                .after(self.not_kept(Kept::Masked, cx));
         }
         text = text.field(masks);
 
@@ -643,7 +660,9 @@ impl HighlightsScreen {
         if touches.fillers
             && let Some(home) = batch.home
         {
-            fillers = fillers.after([self.list_field(&batch.fillers, Some(home.language), cx)]);
+            fillers = fillers
+                .after([self.list_field(&batch.fillers, Some(home.language), cx)])
+                .after(self.not_kept(Kept::Fillers, cx));
         }
         let rhythm = FormGroup::new(tr(bardo, Text::TouchesRhythm))
             .field(
@@ -666,9 +685,15 @@ impl HighlightsScreen {
                 ))
                 .after([note(Text::TouchesStrongestHint)])
                 .wide(),
-            )
-            .bodies((batch.refused).map(|text| kit::notice(Tone::Danger, tr(bardo, text), cx)));
+            );
         [text, rhythm]
+    }
+
+    /// Why `what` was not kept, to go under it.
+    fn not_kept(&self, what: Kept, cx: &Context<Self>) -> Option<AnyElement> {
+        let (_, text) = self.batch.refused.filter(|(refused, _)| *refused == what)?;
+        let notice = kit::notice(Tone::Danger, tr(self.bardo.read(cx), text), cx);
+        Some(notice.into_any_element())
     }
 
     /// The channel's mark, choosing it and removing it.
@@ -742,11 +767,18 @@ impl HighlightsScreen {
             .gap_1()
             .child(kit::field_note(name, cx))
             .child(kit::input(&field.input))
-            .children(
-                field
-                    .is_empty()
-                    .then(|| kit::field_note(tr(bardo, Text::TouchesMasksEmpty), cx)),
-            )
+            .children(field.is_empty().then(|| {
+                kit::field_note(
+                    tr(
+                        bardo,
+                        match language {
+                            Some(_) => Text::TouchesFillersEmpty,
+                            None => Text::TouchesMasksEmpty,
+                        },
+                    ),
+                    cx,
+                )
+            }))
             .child(kit::field_note(tr(bardo, Text::TouchesListHint), cx))
             .children(restore)
             .into_any_element()
@@ -1120,8 +1152,7 @@ impl HighlightsScreen {
                 tr(bardo, Text::BatchCredit),
                 v_flex().gap_1().child(in_text).child(card),
             ))
-            .field(FormField::unlabeled(captions).wide())
-            .fields(last);
+            .field(FormField::unlabeled(captions).wide());
         let mut heading = FormHeading::new(tr(bardo, Text::BatchTitle));
         heading.marks.push(
             guide::info(
@@ -1137,6 +1168,8 @@ impl HighlightsScreen {
             notices: Vec::new(),
             groups: std::iter::once(group.anchor(TourAnchor::Control(Control::SourceBatch)))
                 .chain(touches)
+                // They save what every group above says.
+                .chain(last.map(|sets| FormGroup::unnamed().field(sets)))
                 .collect(),
         })
     }

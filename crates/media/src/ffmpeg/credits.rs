@@ -37,6 +37,8 @@ const OPENING_TOP_UPRIGHT: f64 = 0.225;
 const OPENING_TOP: f64 = 0.23;
 /// Space beside it, as a share of the width.
 const OPENING_SIDE: f64 = 0.09;
+/// How far its band reaches past its letters, as a share of the short side.
+const OPENING_PAD: f64 = 0.018;
 
 fn upright(size: FrameSize) -> bool {
     size.height > size.width
@@ -67,6 +69,9 @@ pub enum CreditPlace {
     /// A highlight's opening line (#713): large, in the middle of the
     /// width, under where a source is named.
     Opening,
+    /// An opening line with no source named over it: where the source would
+    /// be, unless a mark leaves it too little room there.
+    OpeningAlone,
 }
 
 /// Credit text drawn over the plan's timeline from `at` for `duration`.
@@ -104,6 +109,20 @@ pub(super) fn script(credits: &[CreditText], extras: &Extras, size: FrameSize) -
     let top = (CARD_TOP * height).round();
     let corner = px(CORNER_MARGIN);
     let white = ass_colour(0xFFFFFF, 1.0);
+    let opening_side = (OPENING_SIDE * width).round();
+    let opening_top = if upright(size) {
+        OPENING_TOP_UPRIGHT * height
+    } else {
+        OPENING_TOP * height
+    }
+    .round();
+    let source_top = (source_top(size) * height).round();
+    // Beside a mark an upright frame has no room for a large line.
+    let (alone_side, alone_top) = match extras.mark {
+        Some(_) if upright(size) => (opening_side, opening_top),
+        Some(_) => (opening_side.max(px(MARK_ROOM)), source_top),
+        None => (opening_side, source_top),
+    };
     let mut script = format!(
         "[Script Info]\n\
          ScriptType: v4.00+\n\
@@ -123,7 +142,9 @@ pub(super) fn script(credits: &[CreditText], extras: &Extras, size: FrameSize) -
          Style: Source,Poppins,{source},{white},{white},{none},{band},-1,0,0,0,100,100,0,0,\
          4,{pad},0,7,{source_side},{source_right},{source_top},1\n\
          Style: Opening,Poppins,{opening},{white},{white},{none},{band},-1,0,0,0,100,100,0,0,\
-         4,{pad},0,8,{opening_side},{opening_side},{opening_top},1\n\
+         4,{opening_pad},0,8,{opening_side},{opening_side},{opening_top},1\n\
+         Style: OpeningAlone,Poppins,{opening},{white},{white},{none},{band},-1,0,0,0,100,100,0,0,\
+         4,{opening_pad},0,8,{alone_side},{alone_side},{alone_top},1\n\
          {extra_styles}\
          \n\
          [Events]\n\
@@ -140,15 +161,8 @@ pub(super) fn script(credits: &[CreditText], extras: &Extras, size: FrameSize) -
         } else {
             SOURCE_SIDE
         }),
-        source_top = (source_top(size) * height).round(),
         opening = px(OPENING_TEXT),
-        opening_side = (OPENING_SIDE * width).round(),
-        opening_top = if upright(size) {
-            OPENING_TOP_UPRIGHT * height
-        } else {
-            OPENING_TOP * height
-        }
-        .round(),
+        opening_pad = px(OPENING_PAD),
         extra_styles = if extras.is_drawn() {
             Extras::style(size)
         } else {
@@ -168,6 +182,7 @@ pub(super) fn script(credits: &[CreditText], extras: &Extras, size: FrameSize) -
             CreditPlace::Corner => "Corner",
             CreditPlace::Source => "Source",
             CreditPlace::Opening => "Opening",
+            CreditPlace::OpeningAlone => "OpeningAlone",
         };
         let text = credit
             .lines
@@ -178,7 +193,7 @@ pub(super) fn script(credits: &[CreditText], extras: &Extras, size: FrameSize) -
         // A page never draws past the frame, whatever the fonts do.
         let clip = match credit.place {
             CreditPlace::Page => format!("{{\\clip(0,0,{},{})}}", size.width, size.height),
-            CreditPlace::Corner | CreditPlace::Source | CreditPlace::Opening => String::new(),
+            _ => String::new(),
         };
         script.push_str(&format!(
             "Dialogue: 0,{from},{to},{style},,0,0,0,,{clip}{text}\n"
@@ -231,6 +246,36 @@ mod tests {
             script.contains("Dialogue: 0,0:00:00.00,0:00:05.00,Source,,0,0,0,,Credits\\N"),
             "{script}"
         );
+    }
+
+    #[test]
+    fn an_opening_line_goes_up_when_no_source_is_over_it_and_a_mark_leaves_room() {
+        let style = |size: FrameSize, mark: bool| {
+            let extras = Extras {
+                mark: mark.then(|| crate::ffmpeg::Mark {
+                    source: "mark.png".into(),
+                    until: Duration::from_secs(5),
+                }),
+                ..Extras::default()
+            };
+            let script = script(&[credit(CreditPlace::OpeningAlone, 0, 3)], &extras, size);
+            assert!(script.contains("0:00:03.00,OpeningAlone,"), "{script}");
+            let style = |name: &str| {
+                let line = script.lines().find(|line| line.starts_with(name)).unwrap();
+                line.rsplit(',')
+                    .skip(1)
+                    .take(3)
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            };
+            (style("Style: Opening,"), style("Style: OpeningAlone,"))
+        };
+        let (wide, upright) = (FrameSize::new(1920, 1080), FrameSize::new(1080, 1920));
+        assert_eq!(style(wide, false).0, "248 173 173");
+        assert_eq!(style(wide, false).1, "108 173 173");
+        assert_eq!(style(wide, true).1, "108 227 227");
+        assert_eq!(style(upright, false).1, "278 97 97");
+        assert_eq!(style(upright, true).1, style(upright, true).0);
     }
 
     #[test]

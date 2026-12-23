@@ -174,7 +174,7 @@ Every highlight can carry text over its picture and lose what slows it down. Cho
 
 **Text**
 
-- **Opening line on screen**: the highlight's opening line near the top, for the **First 3 seconds** or **All along**. In the editor you change what it says.
+- **Opening line on screen**: the highlight's opening line near the top, for the **First 3 seconds** or **The whole time**. In the editor you change what it says.
 - **Progress bar**: a thin line along the bottom that fills as the video plays, in the channel's accent color.
 - **Channel mark in the corner**: a small picture of yours. Choose it once for the channel, as a PNG or JPG; a PNG with a see-through background looks best. Changing it later does not touch the videos already made.
 - **End card**: 3 seconds after the last word with the channel's name and where the whole video is, from the source's [credit](#credit). The music goes on under it.
