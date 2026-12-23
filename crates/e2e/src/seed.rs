@@ -21,7 +21,8 @@
 //!   archived product.
 //! - Three source videos on Highlights (#705): one credited from its link,
 //!   one with nobody credited yet, and one whose file is gone. The first
-//!   is read, with highlights suggested, kept, marked and discarded.
+//!   is read, with highlights suggested, kept and discarded, and one
+//!   marked by hand that is a video already (#709).
 //! - A saved question to Ask Bardo in each language, with steps that show
 //!   a place, for the Ask panel (#423).
 
@@ -30,7 +31,7 @@ use std::process::Command;
 use std::time::{Duration, SystemTime};
 
 use anyhow::{Context as _, anyhow, bail};
-use bardo_app::Bardo;
+use bardo_app::{Bardo, BudgetConsent};
 use bardo_domain::*;
 use bardo_storage::Database;
 use serde_json::{Value, json};
@@ -184,7 +185,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
     media_pool(&db, &probe, &ffmpeg, now)?;
     custom_bank(&db, profile, now)?;
     styles(&db, profile, &space, &ffmpeg, now)?;
-    source_videos(bardo, &db, &ffmpeg)?;
+    source_videos(bardo, &db, space.id, &ffmpeg)?;
     help_questions(&db, profile, now)?;
     // A loose video under No project, from the channel's settings (#341).
     bardo
@@ -2085,7 +2086,12 @@ fn board_stills(
 /// The open project's source videos, added as the form does: a long talk
 /// credited to its channel and already read, a recording nobody is
 /// credited for, and one whose file was moved since.
-fn source_videos(bardo: &mut Bardo, db: &Database, ffmpeg: &Path) -> anyhow::Result<()> {
+fn source_videos(
+    bardo: &mut Bardo,
+    db: &Database,
+    channel: ChannelId,
+    ffmpeg: &Path,
+) -> anyhow::Result<()> {
     let dir = bardo_storage::default_projects_dir()?
         .parent()
         .ok_or_else(|| anyhow!("the projects folder's parent"))?
@@ -2119,6 +2125,7 @@ fn source_videos(bardo: &mut Bardo, db: &Database, ffmpeg: &Path) -> anyhow::Res
     let worker = bardo.source_worker();
     let mut add = |file: &Path, link: &str, found: CreditFound| -> anyhow::Result<SourceVideoId> {
         let mut form = bardo.new_source_video();
+        form.channel = Some(channel);
         form.set_file(
             worker
                 .inspect(file)
@@ -2163,7 +2170,24 @@ fn source_videos(bardo: &mut Bardo, db: &Database, ffmpeg: &Path) -> anyhow::Res
     )?;
     let read = bardo.source_worker().inspect(&talk)?;
     let said = read_talk(db, bardo.profile().id, &read)?;
-    talk_highlights(db, source, &said)
+    talk_highlights(db, source, &said)?;
+    // The one marked by hand is a video already, cut and ready to edit.
+    let marked = db
+        .highlights(source)?
+        .into_iter()
+        .find(|highlight| highlight.origin == HighlightOrigin::Marked)
+        .ok_or_else(|| anyhow!("the highlight marked by hand"))?;
+    let video = bardo
+        .make_highlight(marked.id, false, BudgetConsent::Ask)
+        .map_err(|error| anyhow!("the highlight's video: {error}"))?;
+    let making = bardo
+        .making_job(video)
+        .ok_or_else(|| anyhow!("the job that cuts the highlight"))?;
+    let cut = crate::wait_for(bardo, making.id())?;
+    if cut["state"] != "done" {
+        bail!("the highlight was not cut: {cut}");
+    }
+    Ok(())
 }
 
 /// What is said in the talk, by three people, as a provider that tells

@@ -338,10 +338,11 @@ impl Bardo {
         Ok(style)
     }
 
-    /// The video's *Style for this video*. An ad has none.
+    /// The video's *Style for this video*. An ad has none, and neither has
+    /// a highlight, which has no script or scenes to write in one.
     pub fn style_for_video(&self, video: VideoProjectId) -> Result<VideoStyleView, StyleUseError> {
         let video = self.style_video(video)?;
-        if video.is_ad() {
+        if video.is_ad() || video.is_highlight() {
             return Err(StyleUseError::AdVideo);
         }
         let owner = self.video_owner(&video)?;
@@ -376,7 +377,7 @@ impl Bardo {
         choice: VideoStyle,
     ) -> Result<VideoStyle, StyleUseError> {
         let video = self.style_video(video)?;
-        if video.is_ad() {
+        if video.is_ad() || video.is_highlight() {
             return Err(StyleUseError::AdVideo);
         }
         let choice = match choice {
@@ -392,12 +393,12 @@ impl Bardo {
     }
 
     /// What `project` is made with: the style in use and its text. `None`
-    /// for an ad, with no style chosen, and once the style is gone.
+    /// for an ad or a highlight, with no style chosen, and once the style is gone.
     pub(crate) fn style_in_use(
         &self,
         project: &VideoProject,
     ) -> Result<Option<(StyleInUse, LearnedStyle)>, RepositoryError> {
-        if project.is_ad() {
+        if project.is_ad() || project.is_highlight() {
             return Ok(None);
         }
         let default = match project.channel {

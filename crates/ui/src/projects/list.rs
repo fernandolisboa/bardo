@@ -193,6 +193,9 @@ impl ProjectsScreen {
         if video.is_ad {
             chips.push(chip(Tone::Info, Text::ProjectAd));
         }
+        if video.is_highlight {
+            chips.push(chip(Tone::Info, Text::OverviewHighlight));
+        }
         if video.is_concept {
             chips.push(chip(Tone::Info, Text::ConceptBadge));
         }
@@ -226,7 +229,7 @@ impl ProjectsScreen {
             miniature: self
                 .list
                 .miniatures
-                .miniature(video.picture.as_deref(), video.format)
+                .miniature(video.picture.as_ref(), video.format)
                 .titled(&video.title),
             title: SharedString::from(video.title.clone()),
             facts,

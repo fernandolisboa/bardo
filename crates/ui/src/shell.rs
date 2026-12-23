@@ -44,7 +44,7 @@ use crate::performance::{OpenRetention, PerformanceScreen};
 use crate::personas::PersonasScreen;
 use crate::products::ProductsScreen;
 use crate::project_switcher::{ProjectSwitched, ProjectSwitcher};
-use crate::projects::{NewAd, OpenEditor, OpenProducts, ProjectsScreen};
+use crate::projects::{NewAd, OpenEditor, OpenProducts, OpenSource, ProjectsScreen};
 use crate::research::ResearchScreen;
 use crate::settings::SettingsScreen;
 use crate::styles::StylesScreen;
@@ -347,6 +347,23 @@ impl Shell {
                 window,
                 |this, _, event: &OpenEditor, window, cx| {
                     this.open_editor(event.0, window, cx);
+                },
+            ),
+            // A highlight's source, and the video a highlight became.
+            cx.subscribe_in(
+                &projects,
+                window,
+                |this, _, event: &OpenSource, window, cx| {
+                    this.pick(Destination::Highlights, window, cx);
+                    this.highlights
+                        .update(cx, |screen, cx| screen.show_source(event.0, window, cx));
+                },
+            ),
+            cx.subscribe_in(
+                &highlights,
+                window,
+                |this, _, event: &OpenVideo, window, cx| {
+                    this.open_video(event.video, event.stage, window, cx);
                 },
             ),
             cx.subscribe_in(
@@ -2343,11 +2360,15 @@ impl Shell {
         self.palette.update(cx, |palette, cx| palette.put_away(cx));
         match place {
             bardo_app::ShowcasePlace::Place(place) => {
-                // The Brief stage opened an ad project; the stages after
-                // it show the project the walk was on.
-                if matches!(place, GuidePlace::Stage(stage) if stage != Stage::Brief) {
-                    self.projects
-                        .update(cx, |projects, cx| projects.leave_ad_project(window, cx));
+                // The Brief stage opened an ad project and Highlight a
+                // highlight; the other stages show the project the walk
+                // was on.
+                if matches!(place, GuidePlace::Stage(stage)
+                    if !matches!(stage, Stage::Brief | Stage::Highlight))
+                {
+                    self.projects.update(cx, |projects, cx| {
+                        projects.leave_special_project(window, cx)
+                    });
                 }
                 self.go(place, window, cx)
             }

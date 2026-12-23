@@ -26,7 +26,7 @@ use bardo_domain::{
     ContentLanguage, Cost, CostPurpose, Credit, Export, ExportFiles, ExportRepository, Generation,
     GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind, LicenceCondition, METADATA_FILE,
     MetadataProblem, NarrationSource, Network, NetworkAccount, NetworkAccountId, Placement, Post,
-    ProfileId, Progress, ProjectFiles, Provider, Render, RenderId, RenderRepository,
+    PostCredits, ProfileId, Progress, ProjectFiles, Provider, Render, RenderId, RenderRepository,
     RenderedPrompt, RepositoryError, SecretStore, Stop, TagPlacement, TemplateKind, TemplateUsed,
     TemplateValues, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat,
     TextGenerator, TextRequest, UiLanguage, VideoMetadata, VideoMetadataDraft, VideoProject,
@@ -40,6 +40,7 @@ use crate::ad_publishing::AdPublishing;
 use crate::ads::{as_data, with_ad_rules, with_ad_texts_rules, with_concept_rules};
 use crate::claims_check::{CheckBrief, CheckRun, check_call_ahead, check_posts};
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
+use crate::highlight_videos::with_post_rules;
 use crate::jobs::{JobContext, JobHandler, Work};
 use crate::render::RenderError;
 use crate::scenes::{id, parse, to_json};
@@ -225,10 +226,9 @@ pub struct ExportTarget {
     pub last_current: bool,
     /// The post the user linked for this network, with its metrics.
     pub posted: Option<PublishedPost>,
-    /// What the render shows that the post credits (#442): the attribution
-    /// block in the video's language; empty when there is nothing to
-    /// credit or say.
-    pub credits: String,
+    /// What the post credits (#442) and where it goes (#709), in the
+    /// video's language; empty when there is nothing to credit or say.
+    pub credits: PostCredits,
     /// The fingerprint of the block the render's attribution card shows,
     /// if it ends on one.
     pub card: Option<String>,
@@ -1035,11 +1035,14 @@ impl Bardo {
     }
 
     /// The template a project's metadata is written from: the ad metadata
-    /// template for an ad, the metadata template for every other project.
+    /// template for an ad, the highlight one for a highlight, the metadata
+    /// template for every other project.
     fn metadata_template(&self, project: &VideoProject) -> Result<TemplateVersion, ExportError> {
         Ok(self.channel_template(
             if project.is_ad() {
                 TemplateKind::AdMetadata
+            } else if project.is_highlight() {
+                TemplateKind::HighlightMetadata
             } else {
                 TemplateKind::Metadata
             },
@@ -1069,10 +1072,16 @@ impl Bardo {
             values.insert(TemplateVariable::Script, as_data(&script));
             values.insert(TemplateVariable::Networks, as_data(&networks));
         }
+        if project.is_highlight() {
+            self.insert_highlight_values(project, &mut values)?;
+        }
         let mut rendered = template.body.render(&values).map_err(|missing| {
             // Every metadata variable has a value above.
             ExportError::Repository(RepositoryError(Box::new(missing)))
         })?;
+        if project.is_highlight() {
+            rendered.instructions = with_post_rules(&rendered.instructions);
+        }
         if project.is_ad() {
             rendered.instructions = with_ad_rules(&rendered.instructions);
             if brief.as_ref().is_some_and(ScriptBrief::is_concept) {
@@ -1110,6 +1119,10 @@ impl Bardo {
     /// cannot tell (#282).
     pub fn needs_disclosure(&self, project: VideoProjectId) -> Result<bool, ExportError> {
         let project = self.export_project(project)?;
+        // The people of a highlight speak for themselves.
+        if project.is_highlight() {
+            return Ok(false);
+        }
         if self.cut_performs_realistic_look(project.id)? || self.ad_needs_synthetic(&project)? {
             return Ok(true);
         }
@@ -1304,7 +1317,7 @@ impl Bardo {
                     .map(|render| render.credits.files.clone())
                     .unwrap_or_default();
                 let attribution = credits.of(&shown);
-                let credit_block = attribution.block(credits.language);
+                let post_credits = credits.credits(&shown);
                 let lost_credit = credits.lost_credit(&shown);
                 let card = render
                     .as_ref()
@@ -1338,7 +1351,7 @@ impl Bardo {
                             account.network,
                             Some(draft),
                             &footer,
-                            &credit_block,
+                            &post_credits,
                             card.as_deref(),
                         )
                     };
@@ -1346,7 +1359,7 @@ impl Bardo {
                         account.network,
                         draft,
                         &footer,
-                        &credit_block,
+                        &post_credits,
                         &placement,
                         credits.language,
                     )
@@ -1399,7 +1412,7 @@ impl Bardo {
                         .position(|post| post.publication.network() == account.network)
                         .filter(|_| !account.is_file_target())
                         .map(|at| posted.remove(at)),
-                    credits: credit_block,
+                    credits: post_credits,
                     card,
                     language: credits.language,
                     conditions,
@@ -1693,12 +1706,13 @@ impl Bardo {
         if !target.credits.is_empty() {
             let placement = self.text(match target.placement() {
                 Placement::Card => Text::AttributionFileOnCard,
+                Placement::OnScreen => Text::AttributionFileOnScreen,
                 _ => Text::AttributionFileInText,
             });
             blocks.push(format!(
                 "{}\n{placement}\n{}",
                 self.text(Text::AttributionFileHeading),
-                target.credits
+                target.credits.shown()
             ));
         }
         if let Some(ad) = ad {

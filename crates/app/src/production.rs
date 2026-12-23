@@ -245,6 +245,16 @@ impl Bardo {
 
     /// What is left to make of `project` before its clips.
     fn video_work(&self, project: &VideoProject) -> Result<VideoWork, RepositoryError> {
+        // A highlight is made once it is cut: nothing is written, voiced or
+        // drawn for it (#709).
+        if project.is_highlight() {
+            return Ok(VideoWork {
+                calls: Vec::new(),
+                scenes: Vec::new(),
+                stretch: self.channel_clip_stretch(project)?,
+                drafts: self.channel_clip_drafts(project)?,
+            });
+        }
         let format = self.video_format(project)?;
         let script = self.scripts.script(project.id)?;
         let narration = self.narrations.narration(project.id)?;

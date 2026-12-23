@@ -29,9 +29,9 @@ use bardo_domain::{
     ReadingRepository, ReadingState, Reason, RenderedPrompt, RepositoryError, SecretStore,
     SourceRange, SourceVideo, SourceVideoId, SourceVideoRepository, TemplateBody, TemplateKind,
     TemplateValues, TemplateVariable, TextEffort, TextFormat, TextGenerator, TextModel,
-    TextRequest, UiLanguage, check_proposal, choose_proposals, finding_window, highlights_wanted,
-    may_be_highlight, moved_end, moves_by_words, order_highlights, room_for_words,
-    stretch_of_words,
+    TextRequest, UiLanguage, VideoProjectId, check_proposal, choose_proposals, finding_window,
+    highlights_wanted, may_be_highlight, moved_end, moves_by_words, order_highlights,
+    room_for_words, stretch_of_words,
 };
 use serde::{Deserialize, Serialize};
 
@@ -121,6 +121,21 @@ pub enum HighlightError {
     /// The end cannot go that way.
     #[error("the end cannot move there")]
     CannotMove,
+    /// It is a video already: what it is called and where it is cut are
+    /// that video's now.
+    #[error("the highlight is a video already")]
+    Made,
+    /// Only a highlight the user kept becomes a video.
+    #[error("the highlight is not kept")]
+    NotKept,
+    /// The source is a project's and has no channel for the video to be of.
+    #[error("the source has no channel")]
+    NoChannel,
+    /// Hearing what nobody read of the highlight needs this one's key.
+    #[error("no {0:?} key saved")]
+    MissingVoiceKey(bardo_domain::TranscriptionProvider),
+    #[error("the source is being read")]
+    ReadingBusy,
     /// The search would reach a provider's budget: the screen asks before
     /// starting it with `BudgetConsent::Confirmed`.
     #[error("over budget")]
@@ -146,6 +161,11 @@ impl HighlightError {
             Self::Stretch => Text::HighlightStretchRefused,
             Self::FileMissing => Text::ReadingFileMissing,
             Self::CannotMove => Text::HighlightCannotMove,
+            Self::Made => Text::HighlightMade,
+            Self::NotKept => Text::HighlightNotKept,
+            Self::NoChannel => Text::HighlightNoChannel,
+            Self::MissingVoiceKey(provider) => crate::readings::missing_key(*provider),
+            Self::ReadingBusy => Text::ReadingBusy,
             // The ask stands in its place.
             Self::OverBudget(_) | Self::NotStarted(_) => Text::HighlightsNotStarted,
             Self::Template(error) => error.message(),
@@ -222,6 +242,8 @@ pub struct HighlightsView {
     pub reading: ReadingState,
     /// Something is said in it.
     pub talk: bool,
+    /// The highlights that are videos already, with the video of each.
+    pub made: Vec<(HighlightId, VideoProjectId)>,
 }
 
 impl HighlightsView {
@@ -230,6 +252,14 @@ impl HighlightsView {
             .iter()
             .filter(|highlight| highlight.state == state)
             .count()
+    }
+
+    /// The video a highlight was made into.
+    pub fn video_of(&self, id: HighlightId) -> Option<VideoProjectId> {
+        self.made
+            .iter()
+            .find(|(highlight, _)| *highlight == id)
+            .map(|(_, video)| *video)
     }
 }
 
@@ -575,7 +605,7 @@ fn said(text: &ReadText, range: std::ops::Range<usize>) -> String {
 }
 
 /// What is said from the start to the end of `stretch`.
-fn said_in(text: &ReadText, stretch: SourceRange) -> String {
+pub(crate) fn said_in(text: &ReadText, stretch: SourceRange) -> String {
     let first = text
         .words
         .partition_point(|word| word.start < stretch.start);
@@ -1344,6 +1374,7 @@ impl Bardo {
             // screen asks again and again while it is.
             talk: finding.is_busy() || !self.source_text(&source)?.words.is_empty(),
             finding,
+            made: self.made_highlights(id)?,
         })
     }
 
@@ -1363,7 +1394,10 @@ impl Bardo {
 
     /// The channel a source's highlights are for, while it is still in the
     /// source's project.
-    fn highlight_channel(&self, source: &SourceVideo) -> Result<Option<Channel>, RepositoryError> {
+    pub(crate) fn highlight_channel(
+        &self,
+        source: &SourceVideo,
+    ) -> Result<Option<Channel>, RepositoryError> {
         let Some(id) = source.channel else {
             return Ok(None);
         };
@@ -1638,7 +1672,7 @@ impl Bardo {
         id: HighlightId,
         state: HighlightState,
     ) -> Result<(), HighlightError> {
-        let (mut highlight, _) = self.own_highlight(id)?;
+        let (mut highlight, _) = self.unmade_highlight(id)?;
         highlight.state = state;
         self.save_changed(highlight).map(drop)
     }
@@ -1646,7 +1680,7 @@ impl Bardo {
     /// Makes a highlight the user's own, its words as they were: they are
     /// being changed, and a search that ends meanwhile leaves it.
     pub fn touch_highlight(&self, id: HighlightId) -> Result<(), HighlightError> {
-        let (mut highlight, _) = self.own_highlight(id)?;
+        let (mut highlight, _) = self.unmade_highlight(id)?;
         highlight.edited = true;
         self.save_changed(highlight).map(drop)
     }
@@ -1659,7 +1693,7 @@ impl Bardo {
         title: &str,
         opening: &str,
     ) -> Result<Highlight, HighlightError> {
-        let (mut highlight, _) = self.own_highlight(id)?;
+        let (mut highlight, _) = self.unmade_highlight(id)?;
         if !highlight.reword(title, opening) {
             return Ok(highlight);
         }
@@ -1672,7 +1706,7 @@ impl Bardo {
         id: HighlightId,
         asked: EndMove,
     ) -> Result<Highlight, HighlightError> {
-        let (mut highlight, source) = self.own_highlight(id)?;
+        let (mut highlight, source) = self.unmade_highlight(id)?;
         let (text, whole) = self.whole_reading(&source)?;
         let stretch =
             moved_end(&text, highlight.stretch, asked, whole).ok_or(HighlightError::CannotMove)?;
@@ -1760,4 +1794,4 @@ fn first_words(words: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

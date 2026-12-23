@@ -567,8 +567,8 @@ impl Bardo {
                 .map(|plan| plan_files(&plan.plan))
                 .unwrap_or_default(),
         );
-        let block = source.block(&credited);
-        if block.is_empty() {
+        let credits = source.credits(&credited);
+        if credits.card.is_empty() {
             return Ok((credited, Vec::new()));
         }
         let metadata = self.exports.video_metadata(project)?;
@@ -578,7 +578,7 @@ impl Bardo {
                 .iter()
                 .find(|metadata| metadata.network == *network)
                 .map(|metadata| metadata.draft());
-            if needs_card(*network, draft.as_ref(), footer, &block) {
+            if needs_card(*network, draft.as_ref(), footer, &credits) {
                 cards.push((*account, source.card(&credited, preset.aspect)));
             }
         }
@@ -638,7 +638,7 @@ impl Bardo {
                 })
                 .collect::<Vec<_>>(),
         )?;
-        let block = source.block(&credited);
+        let block = source.credits(&credited).card;
         let cut = CutFacts {
             duration: view.duration(),
             aspect,
@@ -669,14 +669,18 @@ impl Bardo {
                     .map(|(_, card)| card);
                 // A file that ends on a card showing today's block stays
                 // current even where the text could now carry it; one that
-                // needs a card it lacks, or shows another block, does not.
+                // needs a card it lacks, or shows another block, does not. A
+                // highlight's card is the user's choice (#709): switched off,
+                // the file that ends on it is not what they asked for.
                 let card_current =
                     match (card, last.as_ref().and_then(|l| l.credits.card.as_deref())) {
                         (Some(card), Some(shown)) => card.block == shown,
                         (Some(_), None) => false,
                         (None, None) => true,
                         (None, Some(shown)) => {
-                            !block.is_empty() && shown == block_fingerprint(&block)
+                            !view.project.is_highlight()
+                                && !block.is_empty()
+                                && shown == block_fingerprint(&block)
                         }
                     };
                 let last_current = last.as_ref().is_some_and(|last| {

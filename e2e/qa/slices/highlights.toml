@@ -39,7 +39,7 @@ built = true
 id = "Q709"
 title = "A highlight as a video"
 issues = [709]
-built = false
+built = true
 calls = ["Posts of a highlight: Claude, OpenAI, Gemini"]
 
 [[line]]
@@ -501,6 +501,38 @@ place = "Publish"
 route = "live-judgment"
 ticket = 540
 evidence = ["screen", "file"]
+
+[[check]]
+id = "Q709.09"
+text = "A highlight marked where nothing was read: its card says how much sound goes to whom and the cost; *Make without captions* sends nothing, and *Make video* has it heard once and shows its captions."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q709.10"
+text = "The cut is stopped, and once fails because the source's file moved: the Highlight stage says which, and *Cut it again* finishes it without hearing anything twice."
+place = "Highlight"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q709.11"
+text = "A highlight that is a video says *Video made* and opens it; its fields and ends no longer change there. Deleting the video lets it be made again."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q709.12"
+text = "The Highlight stage in every interface style, at the usual size and at 640 x 600: cutting, stopped, failed, cut, with a credit of its own and with the source gone."
+place = "Highlight"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
 
 # --- 710 --------------------------------------------------------------
 

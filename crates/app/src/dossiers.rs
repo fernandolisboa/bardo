@@ -253,7 +253,7 @@ impl Bardo {
             .project(id)?
             .filter(|video| video.owner == self.profile.id)
             .ok_or(DossierError::ProjectNotFound)?;
-        if video.is_ad() {
+        if video.is_ad() || video.is_highlight() {
             return Err(DossierError::NotOffered);
         }
         Ok(video)
@@ -306,13 +306,13 @@ impl Bardo {
         })
     }
 
-    /// Where the video's Dossier stage stands; `None` for an ad, which
-    /// has no such stage.
+    /// Where the video's Dossier stage stands; `None` for an ad and
+    /// a highlight, which have no such stage.
     pub(crate) fn dossier_standing(
         &self,
         project: &VideoProject,
     ) -> Result<Option<DossierStanding>, RepositoryError> {
-        if project.is_ad() {
+        if project.is_ad() || project.is_highlight() {
             return Ok(None);
         }
         Ok(Some(match self.dossiers.dossier(project.id)? {
@@ -538,7 +538,7 @@ impl Bardo {
         project: &VideoProject,
         used: DossierUse,
     ) -> Result<Option<String>, RepositoryError> {
-        if project.is_ad() {
+        if project.is_ad() || project.is_highlight() {
             return Ok(None);
         }
         Ok(self

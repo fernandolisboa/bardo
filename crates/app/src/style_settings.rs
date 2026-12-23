@@ -220,7 +220,7 @@ impl Bardo {
             .project(video)?
             .filter(|video| video.owner == self.profile.id)
             .ok_or(StyleUseError::VideoNotFound)?;
-        if video.is_ad() {
+        if video.is_ad() || video.is_highlight() {
             return Err(StyleUseError::AdVideo);
         }
         let details = self

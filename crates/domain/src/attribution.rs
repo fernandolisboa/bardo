@@ -15,6 +15,10 @@
 //! - Kick (no text) and TikTok (whose caption the user finishes in its own
 //!   app) always get a card when the block is not empty; YouTube,
 //!   Instagram and X get one when the block does not fit their text.
+//! - A highlight's video credits its source as well (#709,
+//!   docs/spec/highlights.md *Credit*), in the places the user left on. Its
+//!   credit on screen is a place of its own: with it on, no text and no
+//!   card has to carry the source's credit ([`PostCredits`]).
 //! - The card is paged at a fixed text size, each page long enough to
 //!   read, and its length counts in the network's duration limit.
 
@@ -24,7 +28,8 @@ use std::time::Duration;
 use crate::{
     AspectRatio, AssetSource, BankCode, BankResult, ContentLanguage, LicenceCode, LicenceCondition,
     LicenceReading, LicenceRecord, LicenceRecordId, MediaAsset, MediaAssetId, MediaRights,
-    MetadataProblem, Network, VideoMetadataDraft, clean_credit, problems_with, text_length,
+    MetadataProblem, Network, VideoCredit, VideoMetadataDraft, clean_credit, problems_with,
+    text_length,
 };
 
 /// The fixed words of an attribution, in one of the video's languages.
@@ -43,6 +48,8 @@ struct Words {
     share_alike: &'static str,
     dramatized: &'static str,
     pointer: &'static str,
+    /// Before the author, over the picture of a highlight.
+    video_by: &'static str,
 }
 
 fn words(language: ContentLanguage) -> Words {
@@ -61,6 +68,7 @@ fn words(language: ContentLanguage) -> Words {
             share_alike: "Material under a ShareAlike license was changed and is shared under that same license.",
             dramatized: "This video is dramatized: it tells real facts together with fiction.",
             pointer: "Credits at the end of the video.",
+            video_by: "Video",
         },
         ContentLanguage::Portuguese => Words {
             heading: "Créditos",
@@ -76,6 +84,7 @@ fn words(language: ContentLanguage) -> Words {
             share_alike: "O material sob licença ShareAlike foi alterado e é compartilhado sob a mesma licença.",
             dramatized: "Este vídeo é dramatizado: mistura fatos reais com ficção.",
             pointer: "Créditos no final do vídeo.",
+            video_by: "Vídeo",
         },
         ContentLanguage::Spanish => Words {
             heading: "Créditos",
@@ -91,6 +100,7 @@ fn words(language: ContentLanguage) -> Words {
             share_alike: "El material con licencia ShareAlike se modificó y se comparte con la misma licencia.",
             dramatized: "Este video está dramatizado: mezcla hechos reales con ficción.",
             pointer: "Créditos al final del video.",
+            video_by: "Video",
         },
         ContentLanguage::German => Words {
             heading: "Quellen",
@@ -106,6 +116,7 @@ fn words(language: ContentLanguage) -> Words {
             share_alike: "Material unter einer ShareAlike-Lizenz wurde bearbeitet und wird unter derselben Lizenz geteilt.",
             dramatized: "Dieses Video ist dramatisiert: Es verbindet echte Fakten mit Fiktion.",
             pointer: "Quellen am Ende des Videos.",
+            video_by: "Video",
         },
         ContentLanguage::French => Words {
             heading: "Crédits",
@@ -121,6 +132,7 @@ fn words(language: ContentLanguage) -> Words {
             share_alike: "Le contenu sous licence ShareAlike a été modifié et est partagé sous la même licence.",
             dramatized: "Cette vidéo est romancée\u{a0}: elle mêle faits réels et fiction.",
             pointer: "Crédits à la fin de la vidéo.",
+            video_by: "Vidéo",
         },
     }
 }
@@ -134,6 +146,8 @@ pub enum Credit {
     Adapted(LicenceRecord),
     /// A declared import other than the user's own: its credit line.
     Declared { asset: MediaAssetId, line: String },
+    /// The source a highlight was taken from (#709).
+    Source(VideoCredit),
 }
 
 impl Credit {
@@ -141,7 +155,7 @@ impl Credit {
     pub fn record(&self) -> Option<&LicenceRecord> {
         match self {
             Credit::Found(record) | Credit::Adapted(record) => Some(record),
-            Credit::Declared { .. } => None,
+            Credit::Declared { .. } | Credit::Source(_) => None,
         }
     }
 }
@@ -283,6 +297,17 @@ impl RenderAttribution {
         RenderAttribution { credits, notices }
     }
 
+    /// This attribution with a highlight's source credited first: the whole
+    /// video is taken from it. Nothing is added when the credit says
+    /// nothing.
+    #[must_use]
+    pub fn with_source(mut self, credit: &VideoCredit) -> RenderAttribution {
+        if !credit.is_empty() {
+            self.credits.insert(0, Credit::Source(credit.clone()));
+        }
+        self
+    }
+
     /// Nothing to credit and nothing to say.
     pub fn is_empty(&self) -> bool {
         self.credits.is_empty() && self.notices.is_empty()
@@ -345,6 +370,19 @@ impl RenderAttribution {
     pub fn on_screen_line(credit: &Credit, language: ContentLanguage) -> String {
         credit_line(credit, &words(language), Form::Short)
     }
+}
+
+/// What a highlight shows over its picture (*Video: @author*), in
+/// `language`: the author, or the title or the address of a source with no
+/// author; `None` when its credit says nothing. An `@name` is kept: over a
+/// picture it mentions nobody.
+pub fn source_on_screen(credit: &VideoCredit, language: ContentLanguage) -> Option<String> {
+    let name = [&credit.author, &credit.title]
+        .into_iter()
+        .find(|text| !text.is_empty())
+        .cloned()
+        .or_else(|| (!credit.address.is_empty()).then(|| short_address(&credit.address)))?;
+    Some(format!("{}: {name}", words(language).video_by))
 }
 
 /// The line a post's text says when its credits are on the card at the
@@ -420,6 +458,56 @@ pub fn clean_post_text(text: &str) -> String {
         .join(" ")
 }
 
+/// *“Title” by Author*, built from its parts: a title holding `{author}`
+/// stays as it is.
+fn title_by(title: &str, author: &str, words: &Words) -> String {
+    let mut line = String::new();
+    for (ix, piece) in words.credit.split("{title}").enumerate() {
+        if ix > 0 {
+            line.push_str(title);
+        }
+        line.push_str(&piece.replace("{author}", author));
+    }
+    line
+}
+
+/// A source's own address: as [`post_address`], where an `@` starts a part
+/// of the path, as TikTok and YouTube name their users.
+fn source_address(address: &str) -> Option<String> {
+    post_address(&address.replace("/@", "/")).and_then(|_| {
+        let address = address.split('#').next().unwrap_or_default().trim();
+        (!address.is_empty()).then(|| address.to_owned())
+    })
+}
+
+/// A highlight's source in one line, of what is known of it.
+fn source_line(source: &VideoCredit, words: &Words, form: Form) -> String {
+    let (title, author) = (
+        clean_post_text(&source.title),
+        clean_post_text(&source.author),
+    );
+    let mut parts = Vec::new();
+    match (title.is_empty(), author.is_empty()) {
+        (false, false) => parts.push(title_by(&title, &author, words)),
+        (false, true) => parts.push(title),
+        (true, false) => parts.push(author),
+        (true, true) => {}
+    }
+    match form {
+        Form::Long => parts.extend(source_address(&source.address)),
+        // On the card there is nothing to click: the address stands only
+        // for a source known by nothing else.
+        Form::Short if parts.is_empty() => {
+            parts.extend(source_address(&source.address).map(|address| short_address(&address)));
+        }
+        Form::Short => {}
+    }
+    if parts.is_empty() {
+        parts.push(words.untitled.to_owned());
+    }
+    parts.join(" \u{b7} ")
+}
+
 fn credit_line(credit: &Credit, words: &Words, form: Form) -> String {
     let record = match credit {
         Credit::Declared { line, .. } => {
@@ -431,6 +519,7 @@ fn credit_line(credit: &Credit, words: &Words, form: Form) -> String {
                 line
             };
         }
+        Credit::Source(source) => return source_line(source, words, form),
         Credit::Found(record) | Credit::Adapted(record) => record,
     };
     let title = clean_credit(&record.title);
@@ -449,14 +538,7 @@ fn credit_line(credit: &Credit, words: &Words, form: Form) -> String {
     } else {
         author
     };
-    // Built from its parts: a title holding `{author}` stays as it is.
-    let mut line = String::new();
-    for (ix, piece) in words.credit.split("{title}").enumerate() {
-        if ix > 0 {
-            line.push_str(&title);
-        }
-        line.push_str(&piece.replace("{author}", &author));
-    }
+    let mut line = title_by(&title, &author, words);
     if matches!(credit, Credit::Adapted(_)) {
         line = format!("{} {line}", words.adapted_from);
     }
@@ -519,18 +601,77 @@ pub fn block_fits(network: Network, draft: &VideoMetadataDraft, footer: &str, bl
         .contains(&MetadataProblem::TextTooLong)
 }
 
+/// The credits of a post, by where they have to be, may be and are asked to
+/// be (#442, #709). For a video of the user's own the three texts are one;
+/// a highlight's source is in each as the user chose its places.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PostCredits {
+    /// What the text or the card has to carry: a post with it in neither is
+    /// refused. A source credited on screen is not in it.
+    pub required: String,
+    /// What the text carries where it fits; at least `required`.
+    pub text: String,
+    /// What a card shows; empty for none.
+    pub card: String,
+    /// The user asked for the card: every network's file ends on it.
+    pub card_asked: bool,
+    /// The source is credited over the picture.
+    pub on_screen: bool,
+}
+
+impl PostCredits {
+    /// Credits that have to be in the text or on the card (#442).
+    pub fn all_required(block: String) -> PostCredits {
+        PostCredits {
+            required: block.clone(),
+            text: block.clone(),
+            card: block,
+            ..PostCredits::default()
+        }
+    }
+
+    /// The credits as a review shows them: what the text carries, or the
+    /// card alone.
+    pub fn shown(&self) -> &str {
+        if self.text.is_empty() {
+            &self.card
+        } else {
+            &self.text
+        }
+    }
+
+    /// Nothing is credited anywhere.
+    pub fn is_empty(&self) -> bool {
+        self.shown().is_empty() && !self.on_screen
+    }
+
+    /// The most of them that the text of a post for `network` has room for.
+    fn fitting(&self, network: Network, draft: &VideoMetadataDraft, footer: &str) -> Option<&str> {
+        [&self.text, &self.required]
+            .into_iter()
+            .filter(|block| !block.is_empty())
+            .find(|block| block_fits(network, draft, footer, block))
+            .map(String::as_str)
+    }
+}
+
 /// Whether a render for `network` ends on the attribution card, decided
-/// before it is rendered: always on Kick and TikTok; on YouTube, Instagram
-/// and X when the block takes more than half of the network's text, or
-/// does not fit the post as it is written (`draft`, when there is one).
-/// A text that later grows past the block's room is refused at the upload
-/// and export reviews, which offer to render again.
+/// before it is rendered: when the user asked for one; always on Kick and
+/// TikTok; on YouTube, Instagram and X when what has to be credited takes
+/// more than half of the network's text, or does not fit the post as it is
+/// written (`draft`, when there is one). A text that later grows past the
+/// block's room is refused at the upload and export reviews, which offer to
+/// render again.
 pub fn needs_card(
     network: Network,
     draft: Option<&VideoMetadataDraft>,
     footer: &str,
-    block: &str,
+    credits: &PostCredits,
 ) -> bool {
+    if credits.card_asked && !credits.card.is_empty() {
+        return true;
+    }
+    let block = credits.required.as_str();
     if block.is_empty() {
         return false;
     }
@@ -552,52 +693,67 @@ pub enum Placement {
     Text,
     /// On the card the render ends on; the text says so where it can.
     Card,
-    /// Neither: the render has no card for this block and the text cannot
+    /// Over the picture alone (#709): the text has no room for them, or
+    /// takes none.
+    OnScreen,
+    /// Nowhere: the render has no card for this block and the text cannot
     /// carry it. The upload and the export are refused.
     Missing,
 }
 
-/// Where the credits of a post go: on the render's card when it shows this
-/// block (`card` is the fingerprint the render recorded), else in the
-/// text when it fits, else nowhere, which is refused.
+/// Where the credits of a post go: on the render's card when it shows them
+/// (`card` is the fingerprint the render recorded), else in the text when
+/// they fit, else over the picture where that is enough, else nowhere,
+/// which is refused.
 pub fn placement(
     network: Network,
     draft: Option<&VideoMetadataDraft>,
     footer: &str,
-    block: &str,
+    credits: &PostCredits,
     card: Option<&str>,
 ) -> Placement {
-    if block.is_empty() {
-        Placement::None
-    } else if card == Some(block_fingerprint(block).as_str()) {
+    let shown = !credits.card.is_empty() && card == Some(block_fingerprint(&credits.card).as_str());
+    if shown {
         Placement::Card
-    } else if draft.is_some_and(|draft| block_fits(network, draft, footer, block)) {
+    } else if draft.is_some_and(|draft| credits.fitting(network, draft, footer).is_some()) {
         Placement::Text
-    } else {
+    } else if !credits.required.is_empty() {
         Placement::Missing
+    } else if credits.on_screen {
+        Placement::OnScreen
+    } else {
+        Placement::None
     }
 }
 
-/// The footer a post is composed with: the account's, then the block or
-/// the line that points at the card (left out where it would not fit).
+/// The footer a post is composed with: the account's, then the credits, or
+/// the line that points at the card (left out where it would not fit). A
+/// card the user asked for does not take from the text what fits in it.
 pub fn footer_for(
     network: Network,
     draft: &VideoMetadataDraft,
     footer: &str,
-    block: &str,
+    credits: &PostCredits,
     placement: &Placement,
     language: ContentLanguage,
 ) -> String {
+    let in_text = || credits.fitting(network, draft, footer);
     match placement {
-        Placement::Text => footer_with(footer, block),
+        Placement::Text => footer_with(footer, in_text().unwrap_or_default()),
+        Placement::Card if credits.text.is_empty() => footer.to_owned(),
         Placement::Card => {
+            if credits.card_asked
+                && let Some(block) = in_text()
+            {
+                return footer_with(footer, block);
+            }
             let with = footer_with(footer, card_pointer(language));
             let fits = network.metadata_rules().text.is_some()
                 && !problems_with(network, draft, None, &with)
                     .contains(&MetadataProblem::TextTooLong);
             if fits { with } else { footer.to_owned() }
         }
-        Placement::None | Placement::Missing => footer.to_owned(),
+        Placement::None | Placement::OnScreen | Placement::Missing => footer.to_owned(),
     }
 }
 

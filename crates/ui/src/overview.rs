@@ -280,14 +280,17 @@ impl OverviewScreen {
         ]
     }
 
-    /// A video's states, as chips: an ad says so.
+    /// A video's states, as chips: an ad says so, and a highlight.
     fn chips(&self, video: &VideoInProgress, cx: &App) -> Vec<AnyElement> {
         let bardo = self.bardo.read(cx);
-        video
-            .is_ad
-            .then(|| kit::chip(Tone::Info, tr(bardo, Text::OverviewAd), cx).into_any_element())
-            .into_iter()
-            .collect()
+        [
+            (video.is_ad, Text::OverviewAd),
+            (video.is_highlight, Text::OverviewHighlight),
+        ]
+        .into_iter()
+        .filter(|(is, _)| *is)
+        .map(|(_, text)| kit::chip(Tone::Info, tr(bardo, text), cx).into_any_element())
+        .collect()
     }
 
     /// Where the stage of a video's next step stands: "Clips: 7 of 14".
@@ -305,7 +308,7 @@ impl OverviewScreen {
     /// A video's miniature, or its placeholder until it is made.
     fn miniature(&self, video: &VideoInProgress) -> Miniature {
         self.miniatures
-            .miniature(video.picture.as_deref(), video.format)
+            .miniature(video.picture.as_ref(), video.format)
             .titled(&video.title)
     }
 

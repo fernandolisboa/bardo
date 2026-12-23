@@ -79,7 +79,7 @@ pub(super) fn shown_length(stretch: SourceRange) -> u64 {
 
 /// What stands over a job's progress: `usual`, or that it waits to try
 /// again.
-pub(super) fn how_it_goes(job: &Job, usual: Text) -> Text {
+pub(crate) fn how_it_goes(job: &Job, usual: Text) -> Text {
     if job.state() == JobState::Queued && job.retry_at().is_some() {
         Text::ReadingTryingAgain
     } else {
@@ -88,7 +88,7 @@ pub(super) fn how_it_goes(job: &Job, usual: Text) -> Text {
 }
 
 /// The way to the keys, for what a missing one holds back.
-pub(super) fn open_keys(
+pub(crate) fn open_keys(
     id: &'static str,
     rank: impl Into<kit::Asked>,
     bardo: &bardo_app::Bardo,

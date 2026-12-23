@@ -10,12 +10,12 @@ use std::time::Duration;
 use bardo_app::bardo_domain::{
     EndMove, EndStep, Highlight, HighlightEnd, HighlightId, HighlightLength, HighlightOrigin,
     HighlightState, Job, JobFailureKind, JobState, MOST_HIGHLIGHTS, ReadingState, SourceVideoId,
-    VideoFormat,
+    VideoFormat, VideoProjectId,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, FindRequest, FindingPlan, FindingState, HighlightDetail,
-    HighlightError, HighlightsView, JobActionError, SourceReadingState, SpendEstimate, Text,
-    TourAnchor, highlight_length, keeps_answers, reading_failure,
+    HighlightError, HighlightsView, JobActionError, MakingPlan, SourceReadingState, SpendEstimate,
+    Stage, Text, TourAnchor, highlight_length, keeps_answers, reading_failure,
 };
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -38,6 +38,7 @@ use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::miniatures::MiniatureLoader;
+use crate::overview::OpenVideo;
 use crate::parts::{Fact, Form, FormField, FormGroup, Inspector};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -98,6 +99,9 @@ pub(super) struct Finding {
     /// What a search with the form as it is would take, or why there is
     /// none.
     plan: Option<Result<FindingPlan, Text>>,
+    /// What making the open highlight a video takes; `None` when it is not
+    /// kept, or is one already.
+    making: Option<MakingPlan>,
     /// The form was asked for; it shows by itself while there is nothing
     /// to list.
     asking: bool,
@@ -146,11 +150,21 @@ impl SearchBlock {
     }
 }
 
-/// A search that would pass a budget, waiting for the user's answer.
+/// What would pass a budget, waiting for the user's answer.
 struct Asked {
     estimate: SpendEstimate,
-    /// The search that goes on; `None` for a new one.
-    job: Option<bardo_app::bardo_domain::JobId>,
+    what: AskedFor,
+}
+
+/// What waits for the answer.
+#[derive(Clone, Copy)]
+enum AskedFor {
+    /// A new search.
+    Search,
+    /// A search that goes on.
+    GoOn(bardo_app::bardo_domain::JobId),
+    /// A highlight's video, with what is not read of it heard first.
+    Video(HighlightId),
 }
 
 impl Finding {
@@ -203,6 +217,7 @@ impl Finding {
             view: None,
             seen: Seen::default(),
             plan: None,
+            making: None,
             asking: false,
             count,
             length,
@@ -365,6 +380,7 @@ impl HighlightsScreen {
         {
             self.finding.opened = None;
         }
+        self.plan_making(cx);
         self.plan_search(cx);
     }
 
@@ -390,6 +406,85 @@ impl HighlightsScreen {
                 .find(|row| Some(row.id) == source)
                 .map(|row| row.reading),
         }
+    }
+
+    /// Works out what making the open highlight a video takes.
+    fn plan_making(&mut self, cx: &App) {
+        let kept = self
+            .finding
+            .opened
+            .as_ref()
+            .map(|opened| &opened.detail.highlight)
+            .filter(|highlight| highlight.state == HighlightState::Kept)
+            .map(|highlight| highlight.id)
+            .filter(|id| self.video_of(*id).is_none());
+        self.finding.making = kept.and_then(|id| {
+            self.bardo
+                .read(cx)
+                .making_plan(id)
+                .inspect_err(|error| tracing::info!("no video is offered: {error}"))
+                .ok()
+        });
+    }
+
+    fn video_of(&self, id: HighlightId) -> Option<VideoProjectId> {
+        self.finding.view.as_ref()?.video_of(id)
+    }
+
+    /// *Make video* on a highlight's row: at once when all of it is read,
+    /// else its card opens and says what hearing the rest takes.
+    fn make_or_ask(&mut self, id: HighlightId, window: &mut Window, cx: &mut Context<Self>) {
+        self.keep_words(cx);
+        match self.bardo.read(cx).making_plan(id) {
+            Ok(plan) if plan.unread.is_zero() => self.make_video(id, false, BudgetConsent::Ask, cx),
+            Ok(_) => {
+                if self.finding.opened_id() != Some(id) {
+                    self.open_highlight(Some(id), window, cx);
+                }
+                self.finding.reveal.set(true);
+            }
+            Err(error) => self.finding.problem = Some(error.message()),
+        }
+        cx.notify();
+    }
+
+    /// Makes the highlight a video and shows it, its cut under way.
+    fn make_video(
+        &mut self,
+        id: HighlightId,
+        hear: bool,
+        consent: BudgetConsent,
+        cx: &mut Context<Self>,
+    ) {
+        self.keep_words(cx);
+        self.finding.problem = None;
+        self.finding.ask = None;
+        match self.bardo.read(cx).make_highlight(id, hear, consent) {
+            Ok(video) => {
+                self.load_finding(cx);
+                self.open_video(video, cx);
+            }
+            Err(HighlightError::OverBudget(estimate)) => {
+                self.finding.ask = Some(Asked {
+                    estimate,
+                    what: AskedFor::Video(id),
+                });
+                self.form_scroll.set_offset(Default::default());
+            }
+            Err(error) => {
+                tracing::info!("a highlight was not made a video: {error}");
+                self.finding.problem = Some(error.message());
+                self.form_scroll.set_offset(Default::default());
+            }
+        }
+        cx.notify();
+    }
+
+    fn open_video(&self, video: VideoProjectId, cx: &mut Context<Self>) {
+        cx.emit(OpenVideo {
+            video,
+            stage: Some(Stage::Highlight),
+        });
     }
 
     /// Works out what the form as it is would take.
@@ -437,7 +532,7 @@ impl HighlightsScreen {
             Err(HighlightError::OverBudget(estimate)) => {
                 tab.ask = Some(Asked {
                     estimate,
-                    job: None,
+                    what: AskedFor::Search,
                 })
             }
             Err(error) => {
@@ -465,7 +560,7 @@ impl HighlightsScreen {
             Err(JobActionError::OverBudget(estimate)) => {
                 tab.ask = Some(Asked {
                     estimate: *estimate,
-                    job: Some(job),
+                    what: AskedFor::GoOn(job),
                 })
             }
             Err(error) => {
@@ -500,6 +595,7 @@ impl HighlightsScreen {
     ) {
         self.keep_words(cx);
         self.finding.opened = None;
+        self.finding.making = None;
         cx.notify();
         let Some(id) = id else {
             return;
@@ -529,6 +625,7 @@ impl HighlightsScreen {
             all_words: false,
             _typed: typed,
         });
+        self.plan_making(cx);
     }
 
     /// Shows a highlight marked elsewhere: its tab, with it open.
@@ -697,16 +794,17 @@ impl HighlightsScreen {
 
     fn budget_ask(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let asked = self.finding.ask.as_ref()?;
-        let job = asked.job;
+        let what = asked.what;
         Some(
             budget_question(
                 "finding-budget",
                 self.bardo.read(cx),
                 &asked.estimate,
                 cx,
-                cx.listener(move |this, _: &ClickEvent, _, cx| match job {
-                    Some(job) => this.go_on(job, BudgetConsent::Confirmed, cx),
-                    None => this.find_highlights(BudgetConsent::Confirmed, cx),
+                cx.listener(move |this, _: &ClickEvent, _, cx| match what {
+                    AskedFor::Search => this.find_highlights(BudgetConsent::Confirmed, cx),
+                    AskedFor::GoOn(job) => this.go_on(job, BudgetConsent::Confirmed, cx),
+                    AskedFor::Video(id) => this.make_video(id, true, BudgetConsent::Confirmed, cx),
                 }),
                 cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.finding.ask = None;
@@ -1247,7 +1345,9 @@ impl HighlightsScreen {
         };
         let kept = highlight.state == HighlightState::Kept;
         // One marked by hand was never a suggestion to go back to.
-        let keep = if kept && highlight.origin == HighlightOrigin::Marked {
+        let video = self.video_of(id);
+        // Nor is there anything to decide about one that is a video.
+        let keep = if video.is_some() || (kept && highlight.origin == HighlightOrigin::Marked) {
             blank()
         } else {
             let (says, state) = if kept {
@@ -1268,7 +1368,7 @@ impl HighlightsScreen {
             }))
             .into_any_element()
         };
-        let discard = if highlight.state == HighlightState::Discarded {
+        let discard = if video.is_some() || highlight.state == HighlightState::Discarded {
             blank()
         } else {
             kit::icon_button(
@@ -1306,6 +1406,51 @@ impl HighlightsScreen {
             .child(keep)
             .child(discard)
             .child(more);
+        // What a kept one becomes: its card says what it takes, so there the
+        // button is the card's.
+        let becomes = match video {
+            Some(video) => Some(
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .items_center()
+                    .child(kit::chip(
+                        Tone::Success,
+                        tr(bardo, Text::HighlightIsVideo),
+                        cx,
+                    ))
+                    .child(
+                        kit::button(
+                            ("open-highlight-video", ix),
+                            tr(bardo, Text::HighlightOpenVideo),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
+                                cx.stop_propagation();
+                                this.open_video(video, cx);
+                            },
+                        )),
+                    ),
+            ),
+            None if kept && !open => Some(
+                h_flex().child(
+                    kit::button(
+                        ("make-highlight-video", ix),
+                        tr(bardo, Text::HighlightMake),
+                        kit::Rank::Secondary,
+                    )
+                    .disabled(away)
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
+                            cx.stop_propagation();
+                            this.make_or_ask(id, window, cx);
+                        },
+                    )),
+                ),
+            ),
+            None => None,
+        };
         let words = if narrow {
             v_flex()
                 .w_full()
@@ -1319,7 +1464,15 @@ impl HighlightsScreen {
                 )
                 .child(facts)
                 .children(reason.map(|reason| reason.line_clamp(2).text_ellipsis()))
-                .child(h_flex().justify_end().child(buttons))
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_2()
+                        .items_center()
+                        .children(becomes)
+                        .child(div().flex_1())
+                        .child(buttons),
+                )
         } else {
             h_flex()
                 .flex_wrap()
@@ -1333,7 +1486,8 @@ impl HighlightsScreen {
                         .gap_1()
                         .child(title)
                         .child(facts)
-                        .children(reason),
+                        .children(reason)
+                        .children(becomes),
                 )
                 .child(buttons)
         };
@@ -1357,6 +1511,93 @@ impl HighlightsScreen {
             .into_any_element()
     }
 
+    /// What making the open highlight a video gives and takes, and the way
+    /// to it.
+    fn make_block(&self, id: HighlightId, plan: &MakingPlan, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let unread = !plan.unread.is_zero();
+        let away = self.is_missing();
+        let asked = self.finding.ask.is_some();
+        let provider = bardo.text(Text::ProviderName(plan.provider.provider()));
+        let takes = if unread {
+            bardo.text_with(
+                Text::HighlightMakeUnread,
+                &[
+                    // Rounded up: a fraction of a second is no 0:00.
+                    (
+                        "length",
+                        &bardo.clock(plan.unread.as_millis().div_ceil(1000) as u64),
+                    ),
+                    ("provider", &provider),
+                ],
+            )
+        } else {
+            bardo.text(Text::HighlightMakeFree).into_owned()
+        };
+        let held = plan.missing_key.then(|| {
+            let why = HighlightError::MissingVoiceKey(plan.provider).message();
+            kit::notice(Tone::Warning, tr(bardo, why), cx)
+        });
+        let keys = plan
+            .missing_key
+            .then(|| open_keys("open-keys-to-make", kit::Rank::Secondary, bardo));
+        let make = |name: &'static str, text: Text, rank: kit::Rank, hear: bool| {
+            kit::button(name, tr(bardo, text), rank)
+                .disabled(away || asked || (hear && plan.missing_key))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.make_video(id, hear, BudgetConsent::Ask, cx)
+                }))
+        };
+        let cost = unread
+            .then(|| estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx))
+            .flatten();
+        kit::well(cx)
+            .p_3()
+            .gap_2()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(
+                        div()
+                            .text_body()
+                            .font_semibold()
+                            .child(tr(bardo, Text::HighlightMakeTitle)),
+                    )
+                    .child(guide::info(
+                        bardo,
+                        "make-video-info",
+                        tr(bardo, Text::HighlightMakeWhat),
+                        guide::refs::HIGHLIGHTS_MAKE,
+                    )),
+            )
+            .child(kit::field_note(takes, cx))
+            .children(held)
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .items_center()
+                    .child(make(
+                        "make-video",
+                        Text::HighlightMake,
+                        kit::Rank::Secondary,
+                        unread,
+                    ))
+                    .children(unread.then(|| {
+                        make(
+                            "make-video-uncaptioned",
+                            Text::HighlightMakeWithout,
+                            kit::Rank::Quiet,
+                            false,
+                        )
+                    }))
+                    .children(keys)
+                    .children(cost),
+            )
+            .into_any_element()
+    }
+
     /// What the open highlight holds: its fields, its ends, what is said
     /// in it and why it was suggested.
     fn highlight_card(&self, opened: &Opened, narrow: bool, cx: &mut Context<Self>) -> AnyElement {
@@ -1364,16 +1605,30 @@ impl HighlightsScreen {
         let detail = &opened.detail;
         let highlight = &detail.highlight;
         let id = highlight.id;
+        // A video holds its own copy: there it is changed from then on.
+        let made = self.video_of(id).is_some();
+        let becomes = if made {
+            Some(kit::field_note(tr(bardo, Text::HighlightMadeHint), cx).into_any_element())
+        } else {
+            self.finding
+                .making
+                .as_ref()
+                .map(|plan| self.make_block(id, plan, cx))
+        };
+        let bardo = self.bardo.read(cx);
         let field = |ix, field| kit::form_field(field, (0, ix), None, cx);
         let title = field(
             0,
-            FormField::new(tr(bardo, Text::HighlightTitle), kit::input(&opened.title)),
+            FormField::new(
+                tr(bardo, Text::HighlightTitle),
+                kit::input(&opened.title).disabled(made),
+            ),
         );
         let opening = field(
             1,
             FormField::new(
                 tr(bardo, Text::HighlightOpening),
-                kit::input(&opened.opening),
+                kit::input(&opened.opening).disabled(made),
             )
             .after([kit::field_note(tr(bardo, Text::HighlightOpeningHint), cx)]),
         );
@@ -1406,7 +1661,7 @@ impl HighlightsScreen {
                         &[("end", &name), ("move", &bardo.text(says))],
                     );
                     kit::icon_button(("move-end", row * 4 + ix), icon, says, kit::Rank::Quiet)
-                        .disabled(!detail.can(asked))
+                        .disabled(made || !detail.can(asked))
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             this.move_end(id, asked, cx)
                         }))
@@ -1494,6 +1749,7 @@ impl HighlightsScreen {
         kit::opened(cx)
             .p_4()
             .gap_3()
+            .children(becomes)
             .children(part(Text::HighlightReason, &highlight.reason, false))
             .children(scores)
             .child(title)

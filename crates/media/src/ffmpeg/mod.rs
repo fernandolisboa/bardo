@@ -144,6 +144,10 @@ pub enum MediaError {
     /// ffmpeg's output was not what Bardo expected.
     #[error("unexpected ffmpeg output: {0}")]
     Parse(String),
+    /// A file holds nothing from the moment asked for on, whatever length
+    /// it says it has.
+    #[error("the file ends before the stretch")]
+    PastEnd,
     #[error("cannot render this plan: {0}")]
     InvalidPlan(&'static str),
     #[error("no video encoder works on this machine")]

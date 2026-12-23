@@ -74,7 +74,7 @@ impl ProjectsScreen {
         target: &ExportTarget,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        if target.credits.trim().is_empty() {
+        if target.credits.is_empty() {
             return None;
         }
         self.drawn.publish(|shown| shown.credits = true);
@@ -101,6 +101,11 @@ impl ProjectsScreen {
                 bardo.text_with(Text::CreditsOnCard, &[("seconds", &seconds)]),
                 cx,
             )),
+            Placement::OnScreen => Some(kit::notice(
+                Tone::Info,
+                tr(bardo, Text::CreditsOnScreen),
+                cx,
+            )),
             Placement::Missing => Some(kit::notice(
                 Tone::Danger,
                 tr(bardo, Text::CreditsMissing),
@@ -115,7 +120,7 @@ impl ProjectsScreen {
         );
         let block = kit::well(cx)
             .text_caption()
-            .child(SharedString::from(target.credits.clone()));
+            .child(SharedString::from(target.credits.shown().to_owned()));
         let conditions = target.conditions.iter().map(|condition| {
             div()
                 .text_caption()

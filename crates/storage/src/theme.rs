@@ -23,7 +23,8 @@ const SELECT_THEME: &str = "SELECT id, profile_id, channel_id, niche, title, ang
 
 pub(crate) const SELECT_PROJECT: &str = "SELECT id, profile_id, channel_id, niche, theme_id, title, created_at, persona_id, \
      video_format, production_mode, spend_cap_micros, video_length, visual_style, \
-     spend_cap_kind, product_id \
+     spend_cap_kind, product_id, \
+     EXISTS (SELECT 1 FROM highlight_video h WHERE h.project_id = video_project.id) \
      FROM video_project";
 
 #[derive(Debug, thiserror::Error)]
@@ -268,6 +269,7 @@ pub(crate) struct ProjectRow {
     style: Option<String>,
     spend_cap_kind: String,
     product: Option<String>,
+    highlight: bool,
 }
 
 impl ProjectRow {
@@ -288,6 +290,7 @@ impl ProjectRow {
             style: row.get(12)?,
             spend_cap_kind: row.get(13)?,
             product: row.get(14)?,
+            highlight: row.get(15)?,
         })
     }
 
@@ -335,6 +338,7 @@ impl ProjectRow {
                 .product
                 .map(|id| uuid(&id).map(ProductId::from))
                 .transpose()?,
+            highlight: self.highlight,
         })
     }
 }
@@ -346,6 +350,15 @@ pub(crate) fn insert_project(
     project: &VideoProject,
 ) -> Result<(), RepositoryError> {
     upsert_theme(tx, theme)?;
+    insert_project_row(tx, project)
+}
+
+/// Saves a channel's video inside `tx`, its theme already there if it has
+/// one.
+pub(crate) fn insert_project_row(
+    tx: &Transaction<'_>,
+    project: &VideoProject,
+) -> Result<(), RepositoryError> {
     tx.execute(
         "INSERT INTO video_project (id, profile_id, channel_id, niche, theme_id, title,
                                     created_at, persona_id, video_format, production_mode,

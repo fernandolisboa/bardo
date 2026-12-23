@@ -8,7 +8,7 @@ tour: highlights
 
 # Cortes: os melhores momentos de um vídeo longo
 
-**Cortes** parte de um vídeo longo: um podcast, uma entrevista, uma palestra, uma aula, uma live. Esse vídeo é um **vídeo de origem**, e [Cortes](bardo:go/highlights) é onde eles ficam, no projeto aberto e em **Sem projeto**. O Bardo descobre de quem são os créditos de cada um, [lê o vídeo](#reading) (o que é dito, por quem, e onde a câmera corta) e [encontra os trechos](#find) que merecem um vídeo próprio. Você [revisa os cortes](#review), ou [marca um à mão](#mark). Transformar um corte em vídeo pronto chega em uma versão futura. Só ler um vídeo de origem e encontrar os cortes custam dinheiro. [Mostrar a tela](bardo:tour/highlights).
+**Cortes** parte de um vídeo longo: um podcast, uma entrevista, uma palestra, uma aula, uma live. Esse vídeo é um **vídeo de origem**, e [Cortes](bardo:go/highlights) é onde eles ficam, no projeto aberto e em **Sem projeto**. O Bardo descobre de quem são os créditos de cada um, [lê o vídeo](#reading) (o que é dito, por quem, e onde a câmera corta) e [encontra os trechos](#find) que merecem um vídeo próprio. Você [revisa os cortes](#review), ou [marca um à mão](#mark). Cada um que você mantém [vira um vídeo](#make), já com legendas e o crédito. Só ler um vídeo de origem e encontrar os cortes custam dinheiro. [Mostrar a tela](bardo:tour/highlights).
 
 <a id="sources"></a>
 ## Seus vídeos de origem
@@ -137,6 +137,18 @@ Você pode marcar um corte você mesmo. Não custa nada e não precisa de chave.
 - **No player**, clique em **O corte começa aqui** em um momento e em **O corte termina aqui** em outro. Isso funciona antes de o vídeo ser lido também.
 
 O que está marcado aparece em cima do player, onde você pode reproduzir. Clique em **Marcar como corte** e ele abre na aba **Cortes**, entre os mantidos. Um corte dura de 10 segundos a 10 minutos.
+
+<a id="make"></a>
+## Criar um vídeo de um corte
+
+Todo corte em **Mantidos** tem **Criar vídeo**. O vídeo é do canal do vídeo de origem, ou avulso em **Sem projeto**, e abre na hora na etapa [Corte](highlight.md) enquanto o Bardo corta: vertical, com legendas no estilo do canal, a voz do vídeo de origem e o crédito. Dali você edita, renderiza e publica.
+
+- Quando o que é dito nele já foi lido, criar o vídeo não custa nada.
+- Quando não foi, como em um corte marcado antes de o vídeo ser lido, o corte aberto diz quanto som vai para o provedor de transcrição e quanto custa. **Criar vídeo** manda ouvir para fazer as legendas, e **Criar sem legendas** não envia nada.
+
+Um corte vira um vídeo só. A partir daí ele mostra **Vídeo criado**, com **Abrir o vídeo**, e o título, a frase de abertura e as pontas não mudam mais aqui: mude no vídeo. Exclua o vídeo, e o corte fica livre de novo.
+
+O vídeo guarda a própria cópia de tudo, então continua funcionando quando você remove o vídeo de origem ou o arquivo dele.
 
 <a id="locate"></a>
 ## Encontrar um arquivo de novo

@@ -2161,8 +2161,10 @@ impl Bardo {
         )?;
         let bridges = self.bridge_views(project.id, timeline.as_ref())?;
         let reuse = match &timeline {
-            Some(timeline) => self.reuse_of(project.id, timeline)?,
-            None => None,
+            // All of a highlight is of its source, whose credit it carries: a
+            // share of the cut says nothing (#709).
+            Some(timeline) if !project.is_highlight() => self.reuse_of(project.id, timeline)?,
+            _ => None,
         };
         Ok(EditorView {
             reuse,
@@ -2935,6 +2937,9 @@ pub(crate) mod testing {
             let early = (*self.keyframe_before.lock().unwrap()).min(start);
             let end = (*self.source_ends.lock().unwrap())
                 .map_or(start + length, |end| end.min(start + length));
+            if end <= start {
+                return Err(MediaError::PastEnd);
+            }
             Ok(PieceCut {
                 start: start - early,
                 length: end.saturating_sub(start - early),

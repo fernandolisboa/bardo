@@ -19,6 +19,7 @@ use bardo_domain::{
     ReadingRepository, ReadingShots, ReadingState, RepositoryError, SecretStore, SourceRange,
     SourceVideo, SourceVideoId, SourceVideoRepository, Speaker, SpeechTranscriber,
     TranscriptionExtras, TranscriptionOffer, TranscriptionProvider, TranscriptionRequest,
+    VideoProjectId,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::{MediaError, Monitor};
@@ -40,7 +41,7 @@ const SHOTS_AT_A_TIME: Duration = Duration::from_secs(10 * 60);
 const PAUSE_WINDOW: Duration = Duration::from_secs(2 * 60);
 /// The share of the job that is hearing, out of 1000; finding shots is the
 /// rest.
-const HEARING_SHARE: f64 = 700.0;
+pub(crate) const HEARING_SHARE: f64 = 700.0;
 
 /// Why a source video is not read, or its transcript not changed.
 #[derive(Debug, thiserror::Error)]
@@ -73,8 +74,7 @@ impl ReadingError {
     pub fn message(&self) -> Text {
         match self {
             Self::Source(error) => error.message(),
-            Self::MissingKey(TranscriptionProvider::ElevenLabs) => Text::ReadingMissingElevenLabs,
-            Self::MissingKey(TranscriptionProvider::Google) => Text::ReadingMissingGoogle,
+            Self::MissingKey(provider) => missing_key(*provider),
             Self::FileMissing => Text::ReadingFileMissing,
             Self::Busy => Text::ReadingBusy,
             Self::NothingToRead => Text::ReadingNothing,
@@ -83,6 +83,14 @@ impl ReadingError {
             Self::OverBudget(_) | Self::NotStarted(_) => Text::ReadingNotStarted,
             Self::Repository(_) => Text::ReadingNotSaved,
         }
+    }
+}
+
+/// Which key a transcription waits for.
+pub(crate) fn missing_key(provider: TranscriptionProvider) -> Text {
+    match provider {
+        TranscriptionProvider::ElevenLabs => Text::ReadingMissingElevenLabs,
+        TranscriptionProvider::Google => Text::ReadingMissingGoogle,
     }
 }
 
@@ -211,7 +219,7 @@ impl SourceTranscript {
 /// What a reading job works on. `channel` and `owner_project` give the job
 /// its place in Jobs and Costs, and the key it uses.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-struct ReadingPayload {
+pub(crate) struct ReadingPayload {
     source: String,
     fingerprint: String,
     start_ms: u64,
@@ -222,6 +230,10 @@ struct ReadingPayload {
     owner_project: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     channel: Option<String>,
+    /// The video the words are for, which their cost goes to: a highlight
+    /// marked where nothing was read (#709).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    video: Option<String>,
 }
 
 impl ReadingPayload {
@@ -231,7 +243,28 @@ impl ReadingPayload {
             .flatten()
     }
 
-    fn range(&self) -> SourceRange {
+    /// What hearing `range` of `source` takes, for `video` when it is for
+    /// one alone.
+    pub(crate) fn new(
+        source: &SourceVideo,
+        range: SourceRange,
+        provider: TranscriptionProvider,
+        video: Option<VideoProjectId>,
+    ) -> Self {
+        let millis = |at: Duration| u64::try_from(at.as_millis()).unwrap_or(u64::MAX);
+        Self {
+            source: source.id.to_string(),
+            fingerprint: source.file.fingerprint.clone(),
+            start_ms: millis(range.start),
+            end_ms: millis(range.end),
+            transcription: provider.code().to_owned(),
+            owner_project: source.owner_project.map(|project| project.to_string()),
+            channel: source.channel.map(|channel| channel.to_string()),
+            video: video.map(|video| video.to_string()),
+        }
+    }
+
+    pub(crate) fn range(&self) -> SourceRange {
         SourceRange {
             start: Duration::from_millis(self.start_ms),
             end: Duration::from_millis(self.end_ms),
@@ -245,7 +278,10 @@ impl ReadingPayload {
 
 /// The paid calls of hearing `missing`, as one: the price is by the second
 /// of sound.
-fn hearing_calls(missing: &[SourceRange], provider: TranscriptionProvider) -> Vec<PlannedCall> {
+pub(crate) fn hearing_calls(
+    missing: &[SourceRange],
+    provider: TranscriptionProvider,
+) -> Vec<PlannedCall> {
     let sound: Duration = missing.iter().map(SourceRange::length).sum();
     if sound.is_zero() {
         return Vec::new();
@@ -267,7 +303,7 @@ fn unexpected(error: impl std::fmt::Display) -> JobFailure {
 }
 
 /// How a reading ended short of its end.
-enum Unfinished {
+pub(crate) enum Unfinished {
     /// It was told to stop, or nothing uses the file any more.
     Stopped,
     Failed(JobFailure),
@@ -301,11 +337,11 @@ impl JobHandler for ReadingHandler {
 }
 
 /// A stretch being worked on: what of the job is behind it, and its cancel.
-struct StretchMonitor<'a> {
-    cx: &'a JobContext,
+pub(crate) struct StretchMonitor<'a> {
+    pub(crate) cx: &'a JobContext,
     /// Out of 1000.
-    from: f64,
-    share: f64,
+    pub(crate) from: f64,
+    pub(crate) share: f64,
 }
 
 impl Monitor for StretchMonitor<'_> {
@@ -338,6 +374,27 @@ fn share_of(range: SourceRange, length: Duration, total: f64) -> f64 {
 
 impl ReadingHandler {
     fn read(&self, payload: &ReadingPayload, cx: &mut JobContext) -> Result<(), Unfinished> {
+        let (source, path, folder) = self.hear_missing(payload, cx)?;
+        loop {
+            self.source(source, payload)?;
+            let held = self.held(payload)?.stretches();
+            let Some(gap) = held.missing_shots(payload.range()).first().copied() else {
+                break;
+            };
+            self.look(payload, &path, folder.path(), &held, gap, cx)?;
+        }
+        tracing::info!("read a source video");
+        Ok(())
+    }
+
+    /// Hears what nobody read yet of `payload`'s range, each part kept as it
+    /// is answered: the first [`HEARING_SHARE`] of the job. Gives the
+    /// source, its file and the folder of the job's own files.
+    pub(crate) fn hear_missing(
+        &self,
+        payload: &ReadingPayload,
+        cx: &mut JobContext,
+    ) -> Result<(SourceVideoId, std::path::PathBuf, tempfile::TempDir), Unfinished> {
         let source: SourceVideoId = uuid::Uuid::parse_str(&payload.source)
             .map_err(unexpected)?
             .into();
@@ -384,16 +441,7 @@ impl ReadingHandler {
             };
             self.hear(payload, channel, &path, folder.path(), &held, gap, cx)?;
         }
-        loop {
-            self.source(source, payload)?;
-            let held = self.held(payload)?.stretches();
-            let Some(gap) = held.missing_shots(range).first().copied() else {
-                break;
-            };
-            self.look(payload, &path, folder.path(), &held, gap, cx)?;
-        }
-        tracing::info!("read a source video");
-        Ok(())
+        Ok((source, path, folder))
     }
 
     /// The source the job is for, unless it is gone or has another file by
@@ -434,6 +482,13 @@ impl ReadingHandler {
         cx: &mut JobContext,
     ) -> Result<(), Unfinished> {
         let range = payload.range();
+        let video = payload
+            .video
+            .as_deref()
+            .map(uuid::Uuid::parse_str)
+            .transpose()
+            .map_err(unexpected)?
+            .map(VideoProjectId::from);
         let provider = payload.provider();
         let transcriber = self
             .transcribers
@@ -489,7 +544,7 @@ impl ReadingHandler {
             return Err(Unfinished::Stopped);
         }
         let call = hearing_call(part.length(), provider);
-        let paying = self.costs.paying(cx.id(), &call, channel, None)?;
+        let paying = self.costs.paying(cx.id(), &call, channel, video)?;
         let answer = transcriber.transcribe(
             &key,
             &TranscriptionRequest {
@@ -502,7 +557,7 @@ impl ReadingHandler {
         drop(paying);
         let transcript = answer.map_err(|failure| {
             self.costs
-                .record_failed(&failure, &call, Some(cx.id()), channel, None);
+                .record_failed(&failure, &call, Some(cx.id()), channel, video);
             let billed = failure.billed.is_some();
             let mut failure = provider_failure(provider.provider(), failure);
             // Paid for already: only the user asks again.
@@ -521,7 +576,7 @@ impl ReadingHandler {
                 reported: None,
             },
             channel,
-            None,
+            video,
         );
         // Kept even when the job was cancelled meanwhile: it is paid for.
         let heard = ReadingPart::heard(
@@ -681,7 +736,7 @@ impl Bardo {
         let working: Vec<(Work, SourceReadingState)> = self
             .jobs()
             .iter()
-            .filter(|job| job.kind() == JobKind::SourceReading && self.at_work(job))
+            .filter(|job| self.at_work(job))
             .filter_map(|job| Some((Work::of(job)?, working_state(job))))
             .collect();
         Ok(sources
@@ -724,17 +779,20 @@ impl Bardo {
         let fingerprint = &source.file.fingerprint;
         let read = self.read_so_far(fingerprint)?;
         let state = read.state(range);
-        let latest = self.readings_of(fingerprint).next();
-        let working = latest.as_ref().filter(|job| self.at_work(job));
+        // A highlight being made may be hearing it (#709).
+        let working = self.readings_of(fingerprint).find(|job| self.at_work(job));
         if let Some(job) = working {
             return Ok(ReadingStatus {
                 range,
-                state: working_state(job),
+                state: working_state(&job),
                 read,
-                job: latest,
+                job: Some(job),
                 plan: None,
             });
         }
+        let latest = self
+            .readings_of(fingerprint)
+            .find(|job| job.kind() == JobKind::SourceReading);
         if state == ReadingState::Read {
             return Ok(ReadingStatus {
                 range,
@@ -798,16 +856,7 @@ impl Bardo {
         if let Err(estimate) = self.check_budget_for(source.owner_project, &calls, consent)? {
             return Err(ReadingError::OverBudget(estimate));
         }
-        let millis = |at: Duration| u64::try_from(at.as_millis()).unwrap_or(u64::MAX);
-        let payload = ReadingPayload {
-            source: id.to_string(),
-            fingerprint,
-            start_ms: millis(range.start),
-            end_ms: millis(range.end),
-            transcription: provider.code().to_owned(),
-            owner_project: source.owner_project.map(|project| project.to_string()),
-            channel: source.channel.map(|channel| channel.to_string()),
-        };
+        let payload = ReadingPayload::new(&source, range, provider, None);
         let payload =
             serde_json::to_string(&payload).expect("a reading's payload always becomes JSON");
         self.jobs
@@ -818,12 +867,15 @@ impl Bardo {
     /// The paid calls a failed or cancelled reading still has to make when
     /// it runs again.
     pub(crate) fn reading_calls_left(&self, job: &Job) -> Option<Vec<PlannedCall>> {
-        let payload = ReadingPayload::of(job)?;
-        let provider = payload.provider();
+        self.words_left(&ReadingPayload::of(job)?)
+    }
+
+    /// The paid calls the words of `payload` still take.
+    pub(crate) fn words_left(&self, payload: &ReadingPayload) -> Option<Vec<PlannedCall>> {
         let read = self.read_so_far(&payload.fingerprint).ok()?;
         Some(hearing_calls(
             &read.missing_words(payload.range()),
-            provider,
+            payload.provider(),
         ))
     }
 
@@ -937,4 +989,4 @@ impl Bardo {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

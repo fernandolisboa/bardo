@@ -20,16 +20,18 @@ use std::time::Duration;
 use bardo_app::bardo_domain::{
     CaptureVoice, Channel, ChannelId, Generation, Job, JobKind, JobState, Narration,
     NarrationSource, Network, NetworkAccountId, PersonaId, ProductionMode, Provider,
-    RenderSettingsDraft, SceneFieldError, ScenePlanId, ScriptFieldError, SpendCap, StyleChoice,
-    TemplateKind, VideoFormat, VideoLength, VideoMetadataDraft, VideoProject, VideoProjectId,
+    RenderSettingsDraft, SceneFieldError, ScenePlanId, ScriptFieldError, SourceVideoId, SpendCap,
+    StyleChoice, TemplateKind, VideoFormat, VideoLength, VideoMetadataDraft, VideoProject,
+    VideoProjectId,
 };
 use bardo_app::{
     Bardo, BudgetConsent, ChaptersView, Control, Destination, ExportSummary, ExportView,
-    MusicPromptView, MusicTrackPlayer, MusicTracksView, NarrationClaims, NarrationDossier,
-    NarrationError, NarrationPlayer, NarrationView, PicturesConsent, ProductionView, Recording,
-    Removable, RenderReview, RenderSummary, ScenesView, ScriptError, ScriptView, SpendEstimate,
-    Stage, StageState, StageStatus, Text, ThumbnailView, TourAnchor, UploadChoices, UploadReview,
-    opening_stage, project_stages, voice_provider_name,
+    HighlightStage, MusicPromptView, MusicTrackPlayer, MusicTracksView, NarrationClaims,
+    NarrationDossier, NarrationError, NarrationPlayer, NarrationView, PicturesConsent,
+    ProductionView, Recording, Removable, RenderReview, RenderSummary, ScenesView, ScriptError,
+    ScriptView, SpendEstimate, Stage, StageState, StageStatus, Text, ThumbnailView, TourAnchor,
+    UploadChoices, UploadReview, highlight_stages, opening_stage, project_stages,
+    voice_provider_name,
 };
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -66,6 +68,7 @@ mod dossier_check;
 mod end_card;
 mod export;
 pub(crate) mod found_scenes;
+mod highlight;
 mod list;
 mod loose;
 mod music;
@@ -135,6 +138,12 @@ enum PromptShown {
 pub struct OpenEditor(pub VideoProjectId);
 
 impl EventEmitter<OpenEditor> for ProjectsScreen {}
+
+/// Asks the shell for a source video on Highlights: a highlight's *Open
+/// the source*.
+pub struct OpenSource(pub SourceVideoId);
+
+impl EventEmitter<OpenSource> for ProjectsScreen {}
 
 /// Asks the window to show a global product's *Ad angles* tab, picked in
 /// *New ad…* (ADR-0064).
@@ -452,6 +461,11 @@ pub struct ProjectsScreen {
     brief_offer: Entity<InputState>,
     brief_call_to_action: Entity<InputState>,
     brief_link: Entity<InputState>,
+    /// The Highlight stage of the open video, when it is a highlight.
+    highlight: Option<HighlightStage>,
+    /// Something the stages show was changed where no window was at hand.
+    reload_soon: bool,
+    highlight_form: highlight::CreditForm,
     /// The stored words the three fields were last filled with.
     brief_loaded: Option<(String, String, String)>,
     brief_errors: Vec<bardo_app::bardo_domain::BriefFieldError>,
@@ -515,6 +529,7 @@ impl ProjectsScreen {
         let brief_offer = cx.new(|cx| InputState::new(window, cx));
         let brief_call_to_action = cx.new(|cx| InputState::new(window, cx));
         let brief_link = cx.new(|cx| InputState::new(window, cx));
+        let highlight_form = highlight::CreditForm::new(window, cx);
         let card_headline = cx.new(|cx| InputState::new(window, cx));
         let render_bitrate = cx.new(|cx| InputState::new(window, cx));
         let render_max_duration = cx.new(|cx| InputState::new(window, cx));
@@ -870,6 +885,9 @@ impl ProjectsScreen {
             brief_offer,
             brief_call_to_action,
             brief_link,
+            highlight: None,
+            reload_soon: false,
+            highlight_form,
             brief_loaded: None,
             brief_errors: Vec::new(),
             brief_error: None,
@@ -1155,6 +1173,7 @@ impl ProjectsScreen {
         self.metadata_loaded = None;
         self.brief_loaded = None;
         self.brief_errors.clear();
+        self.leave_highlight(cx);
         // Nor what was typed or said on another project's end card.
         self.end_card = None;
         self.card_loaded = None;
@@ -1177,6 +1196,13 @@ impl ProjectsScreen {
 
     /// Every stage of the open project and where it stands.
     fn stages(&self) -> Option<Vec<StageStatus>> {
+        if self.view.as_ref()?.project.is_highlight() {
+            return Some(highlight_stages(
+                self.highlight.as_ref()?.standing(),
+                self.render_summary.as_ref()?,
+                self.export_summary.as_ref()?,
+            ));
+        }
         Some(project_stages(
             self.view.as_ref()?,
             self.narration.as_ref()?,
@@ -1278,6 +1304,8 @@ impl ProjectsScreen {
             Stage::Dossier => self.dossier_started,
             // An ad project always has its brief to show.
             Stage::Brief => self.brief.is_some(),
+            // Nor is a highlight's page ever empty.
+            Stage::Highlight => self.highlight.is_some(),
             Stage::Script => self.view.as_ref().is_some_and(|view| view.script.is_some()),
             Stage::Narration => self
                 .narration
@@ -1309,12 +1337,15 @@ impl ProjectsScreen {
     /// Shows a stage of the open project, as the editor's "Review &
     /// render" asks.
     ///
-    /// The Brief is an ad project's stage: asked for while another kind
-    /// of project is open (a guide link), it opens the newest ad project,
-    /// the open channel's first.
+    /// The Brief is an ad project's stage, and Highlight a highlight's:
+    /// asked for while another kind of project is open (a guide link), it
+    /// opens the newest of its kind, the open channel's first.
     pub fn show_stage(&mut self, stage: Stage, window: &mut Window, cx: &mut Context<Self>) {
-        if stage == Stage::Brief && !self.open_project_is_ad() {
-            self.show_an_ad_project(window, cx);
+        if stage == Stage::Brief && !self.open_project_is(VideoProject::is_ad) {
+            self.show_newest(VideoProject::is_ad, window, cx);
+        }
+        if stage == Stage::Highlight && !self.open_project_is(VideoProject::is_highlight) {
+            self.show_newest(VideoProject::is_highlight, window, cx);
         }
         self.leave_list(cx);
         self.pick_stage(stage, cx);
@@ -1328,17 +1359,29 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    fn open_project_is_ad(&self) -> bool {
+    fn open_project_is(&self, kind: fn(&VideoProject) -> bool) -> bool {
         self.project.is_some_and(|id| {
             self.projects
                 .iter()
-                .any(|project| project.id == id && project.is_ad())
+                .any(|project| project.id == id && kind(project))
         })
     }
 
-    /// Opens the newest ad project there is, looking in the open channel
-    /// first; nothing changes when there is none.
-    fn show_an_ad_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// Opens the newest project of a kind there is, looking in the open
+    /// channel first; nothing changes when there is none.
+    fn show_newest(
+        &mut self,
+        kind: fn(&VideoProject) -> bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.loose {
+            let found = self.projects.iter().find(|project| kind(project));
+            if let Some(project) = found.map(|project| project.id) {
+                self.show_project(project, window, cx);
+            }
+            return;
+        }
         let bardo = self.bardo.read(cx);
         let open = self.channel;
         let found = open
@@ -1349,31 +1392,26 @@ impl ProjectsScreen {
                     .map(|channel| channel.id)
                     .filter(|id| Some(*id) != open),
             )
-            .find_map(|channel| {
-                bardo
-                    .video_projects(channel)
-                    .ok()?
-                    .into_iter()
-                    .find(|project| project.is_ad())
-            })
+            .find_map(|channel| bardo.video_projects(channel).ok()?.into_iter().find(kind))
             .map(|project| project.id);
         if let Some(project) = found {
             self.show_project(project, window, cx);
         }
     }
 
-    /// The look job's walk ([`crate::showcase`]): past the Brief stage it
-    /// goes back to the open channel's newest project that is no ad, the
-    /// one whose other stages have something to show.
+    /// The look job's walk ([`crate::showcase`]): past the Brief and the
+    /// Highlight stages it goes back to the open channel's newest project
+    /// that is neither, the one whose other stages have something to show.
     #[cfg(feature = "showcase")]
-    pub(crate) fn leave_ad_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.open_project_is_ad() {
+    pub(crate) fn leave_special_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let special = |project: &VideoProject| project.is_ad() || project.is_highlight();
+        if !self.open_project_is(special) {
             return;
         }
         let other = self
             .projects
             .iter()
-            .find(|project| !project.is_ad())
+            .find(|project| !special(project))
             .map(|project| project.id);
         if other.is_some() {
             self.select_project(other, window, cx);
@@ -1801,6 +1839,7 @@ impl ProjectsScreen {
             self.chapters = None;
             self.versions = None;
             self.brief = None;
+            self.highlight = None;
             self.end_card = None;
             self.who_appears
                 .update(cx, |panel, cx| panel.show(None, window, cx));
@@ -1811,6 +1850,7 @@ impl ProjectsScreen {
             return;
         };
         self.load_brief(id, window, cx);
+        self.load_highlight(id, window, cx);
         self.dossier_started = self
             .dossier
             .update(cx, |panel, cx| panel.show(Some(id), window, cx));
@@ -1828,6 +1868,11 @@ impl ProjectsScreen {
         self.load_youtube(id, window, cx);
         self.load_production(id, window, cx);
         self.summary = self.bardo.read(cx).video_summary(id).ok();
+        if self.highlight.is_some() {
+            // The settings of a video made from a script do not apply.
+            self.summary = None;
+            self.production = None;
+        }
         match self.bardo.read(cx).script(id) {
             Ok(view) => {
                 let stored = view
@@ -1884,7 +1929,9 @@ impl ProjectsScreen {
 
     fn poll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let revision = self.bardo.read(cx).jobs_revision();
-        if revision != self.revision {
+        // The last request of a stopped making ends with no word of it.
+        if revision != self.revision || self.reload_soon || self.highlight_stopping() {
+            self.reload_soon = false;
             self.revision = revision;
             self.load(window, cx);
             cx.notify();
@@ -2366,9 +2413,15 @@ impl ProjectsScreen {
             .projects
             .iter()
             .map(|project| {
-                // An ad says so in the list, and a concept too.
+                // An ad and a highlight say so in the list, and a concept too.
                 let mut title = if project.is_ad() {
                     format!("{} · {}", project.title, bardo.text(Text::ProjectAd))
+                } else if project.is_highlight() {
+                    format!(
+                        "{} · {}",
+                        project.title,
+                        bardo.text(Text::OverviewHighlight)
+                    )
                 } else {
                     project.title.clone()
                 };
@@ -2468,6 +2521,11 @@ impl ProjectsScreen {
                 Text::ProjectAdFor,
                 &[("product", brief.product.brief.name())],
             )));
+        }
+        if project.is_highlight() {
+            header
+                .facts
+                .push(Fact::new(tr(bardo, Text::OverviewHighlight)));
         }
         header.facts.extend(facts);
         header.facts.push(Fact::new(project.niche.label()));
@@ -2766,7 +2824,11 @@ impl ProjectsScreen {
     /// video is (narrator, format, length, look), then how it is made and
     /// what it may spend. Close and Esc close it.
     fn settings_popup(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        if !self.bardo.read(cx).video_settings_open(self.project) || self.view.is_none() {
+        if !self.bardo.read(cx).video_settings_open(self.project)
+            || self.view.is_none()
+            // A highlight has no narrator, length or style to set.
+            || self.summary.is_none()
+        {
             return None;
         }
         let production = self.production_form(cx);
@@ -4217,6 +4279,10 @@ impl Render for ProjectsScreen {
             }
             Stage::Brief => {
                 parts.content = self.brief_page(cx);
+                parts.scroll = Some(self.page_scroll.clone());
+            }
+            Stage::Highlight => {
+                parts.content = self.highlight_page(cx);
                 parts.scroll = Some(self.page_scroll.clone());
             }
             Stage::Script => {

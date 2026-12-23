@@ -323,6 +323,12 @@ pub enum Control {
     SourceHighlights,
     /// Highlights: the player's buttons that mark one by hand.
     SourceMark,
+    /// Highlight: what it was cut from, how the cut goes and what is said.
+    HighlightCut,
+    /// Highlight: whom the video credits.
+    HighlightCredit,
+    /// Highlight: where the credit shows, each place with its switch.
+    HighlightPlaces,
     /// Products: the brief, what the product is and who it is for.
     ProductBrief,
     /// Products: the facts the ad may state, one per line.
@@ -1033,6 +1039,30 @@ pub const BRIEF: Tour = {
     }
 };
 
+/// Highlight: the part a highlight's video was cut from, whom it credits
+/// and where (#709).
+pub const HIGHLIGHT: Tour = {
+    const AT: Stage = Stage::Highlight;
+    const PAGE: &str = "highlight";
+    const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
+    Tour {
+        id: TourId::Highlight,
+        version: 1,
+        place: Some(TourPlace::Stage(AT)),
+        steps: &[
+            at_stage(AT, "cut", control(Control::HighlightCut))
+                .missing(PAGE_PART)
+                .learn(PAGE, "cut"),
+            at_stage(AT, "credit", control(Control::HighlightCredit))
+                .missing(PAGE_PART)
+                .learn(PAGE, "credit"),
+            at_stage(AT, "places", control(Control::HighlightPlaces))
+                .missing(PAGE_PART)
+                .learn(PAGE, "places"),
+        ],
+    }
+};
+
 /// Script: writing or generating it and saving edits, a new version to
 /// review, what a generation costs, an ad's claims check, a video's
 /// dossier check, where the script came from, the music, and versions in
@@ -1297,7 +1327,7 @@ pub const HIGHLIGHTS: Tour = {
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Highlights,
-        version: 3,
+        version: 4,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "list", TourAnchor::Collection).learn(PAGE, "sources"),
@@ -2249,7 +2279,7 @@ pub const PROJECT_KEYS: Tour = {
 
 impl Tour {
     /// Every tour Bardo ships.
-    pub const ALL: [&'static Tour; 45] = [
+    pub const ALL: [&'static Tour; 46] = [
         &WELCOME,
         &OVERVIEW,
         &LIBRARY,
@@ -2260,6 +2290,7 @@ impl Tour {
         &DOSSIER,
         &DOSSIER_RESEARCH,
         &BRIEF,
+        &HIGHLIGHT,
         &SCRIPT,
         &NARRATION,
         &CAPTURE,
@@ -2308,6 +2339,7 @@ impl Tour {
             TourId::Projects => &PROJECTS,
             TourId::Dossier => &DOSSIER,
             TourId::Brief => &BRIEF,
+            TourId::Highlight => &HIGHLIGHT,
             TourId::Script => &SCRIPT,
             TourId::Narration => &NARRATION,
             TourId::Capture => &CAPTURE,
@@ -3435,6 +3467,7 @@ mod tests {
         let stages = [
             (Stage::Dossier, TourId::Dossier),
             (Stage::Brief, TourId::Brief),
+            (Stage::Highlight, TourId::Highlight),
             (Stage::Script, TourId::Script),
             (Stage::Narration, TourId::Narration),
             (Stage::Capture, TourId::Capture),

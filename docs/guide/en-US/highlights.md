@@ -8,7 +8,7 @@ tour: highlights
 
 # Highlights: the best moments of a long video
 
-**Highlights** starts from a long video: a podcast, an interview, a talk, a lesson, a stream. Such a video is a **source video**, and [Highlights](bardo:go/highlights) is where you keep them, for the open project and for **No project**. Bardo works out whom each is credited to, [reads it](#reading) (what is said, by whom, and where the shot changes) and [finds the parts](#find) worth a video of their own. You [review them](#review), or [mark one by hand](#mark). Turning a highlight into a finished video comes in a later version. Only reading a source and finding its highlights cost money. [Show me the screen](bardo:tour/highlights).
+**Highlights** starts from a long video: a podcast, an interview, a talk, a lesson, a stream. Such a video is a **source video**, and [Highlights](bardo:go/highlights) is where you keep them, for the open project and for **No project**. Bardo works out whom each is credited to, [reads it](#reading) (what is said, by whom, and where the shot changes) and [finds the parts](#find) worth a video of their own. You [review them](#review), or [mark one by hand](#mark). Each one you keep [becomes a video](#make), with captions and the credit in place. Only reading a source and finding its highlights cost money. [Show me the screen](bardo:tour/highlights).
 
 <a id="sources"></a>
 ## Your source videos
@@ -138,6 +138,18 @@ You can mark a highlight yourself. It costs nothing and needs no key.
 
 What is marked shows over the player, where you can play it. Press **Mark as a highlight** and it opens in the **Highlights** tab, among the kept. A highlight lasts from 10 seconds to 10 minutes.
 
+<a id="make"></a>
+## Make a video of a highlight
+
+Every highlight under **Kept** has **Make video**. The video belongs to the source's channel, or is a loose one under **No project**, and it opens at once on its [Highlight](highlight.md) stage while Bardo cuts it: vertical, with captions in the channel's style, the source's voice and its credit. From there you edit, render and publish it.
+
+- When what is said in it was already read, making the video costs nothing.
+- When it was not, as with a highlight marked before the video was read, the open highlight says how much sound goes to the transcription provider and what it costs. **Make video** has it heard for the captions, and **Make without captions** sends nothing.
+
+One highlight makes one video. From then on the highlight shows **Video made**, with **Open the video**, and its title, opening line and ends no longer change here: change them in the video. Delete the video, and the highlight is free again.
+
+The video keeps its own copy of everything, so it goes on working when you remove the source or its file.
+
 <a id="locate"></a>
 ## Find a file again
 
@@ -150,4 +162,4 @@ In a [project package](your-projects.md#export), a source travels with its credi
 <a id="remove"></a>
 ## Remove a source
 
-**Remove…**, in the **⋯** menu beside the title, takes the source, its credit, its transcript and its highlights out of Bardo, after asking. The transcript stays while another source uses the same file. The video file stays where it is.
+**Remove…**, in the **⋯** menu beside the title, takes the source, its credit, its transcript and its highlights out of Bardo, after asking. The videos made from them stay. The transcript stays while another source uses the same file. The video file stays where it is.

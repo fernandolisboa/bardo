@@ -283,7 +283,7 @@ impl HighlightRepository for Database {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::time::{Duration, SystemTime};
 
     use bardo_domain::{RemovalRepository, SourceVideoRepository};
@@ -298,7 +298,7 @@ mod tests {
         }
     }
 
-    fn found(source: SourceVideoId, start: u64) -> Highlight {
+    pub(crate) fn found(source: SourceVideoId, start: u64) -> Highlight {
         Highlight {
             id: HighlightId::new(),
             source,

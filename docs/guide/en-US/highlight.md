@@ -1,0 +1,51 @@
+---
+id: highlight
+title: Highlight: a video cut from a longer one
+group: production
+place: videos/highlight
+tour: highlight
+---
+
+# Highlight: a video cut from a longer one
+
+A highlight you made into a video is an ordinary video with a short path: **Highlight**, **Edit**, **Render** and **Publish**. There is no script, narration or scene to make, because the picture and the voice are the source's. This first stage says where the video was cut from, how the cut goes and whom it credits. Making one starts in [Highlights](highlights.md#make). The stage lives at [Highlight](bardo:go/videos/highlight); while another kind of video is open, that link opens your newest highlight. [Show me the stage](bardo:tour/highlight).
+
+<a id="cut"></a>
+## The cut
+
+The first card names the source, the part of it this video is, and what is said there. The part is cut on your computer into a file of the video's own, with a few spare seconds at each end, and this costs nothing.
+
+- **Stop** stops the cut. **Cut it again** takes it up from where it was: what was already heard for the captions is kept and not paid for again.
+- When the source's file is not where it was, the card says so. Find it in the source with **Locate…**, then press **Cut it again**.
+- **Open the source** goes back to it in Highlights.
+
+Once cut, the video needs neither the source nor its file. Remove the source, move the file or delete it, and the video goes on working.
+
+**Open in the editor** is the next step. The [editor](editor.md) opens on a vertical cut that already has the voice in it, with captions in the channel's style when what is said was read. There you trim, frame, title and add music as in any video.
+
+<a id="credit"></a>
+## The credit
+
+**Same credit as the source** is on to start with: the video credits whomever the source does, and a correction made in the source reaches every video that follows it. Switch it off to give this video a credit of its own, with an author, a title and an address. Changes to the source no longer reach it then.
+
+When the source is removed, the video keeps the last credit it had.
+
+A credit that changes marks what carried the old one. A file with the credit over the picture is out of date until you render it again, and an exported post until you export it again.
+
+With no credit the video works as any other: nothing is shown and nothing waits for it.
+
+<a id="places"></a>
+## Where the credit shows
+
+Every place has its own switch, and all of them can be off.
+
+- **In the post's text**: the credit goes at the end of the text, with the title and the address. TikTok and Kick have no room for it there, and neither does a long post on X.
+- **Over the picture**: the author's name near the top, for the **First 5 seconds** or the **Whole video**, or **Off**.
+- **On a closing card**: a card at the end of the video. It is off to start with. TikTok and Kick get none while the credit is over the picture.
+
+Media you add to the video from a [media bank](media-banks.md) keeps its own rules for credits: these switches are only about the source.
+
+<a id="posts"></a>
+## The posts
+
+[Publish](exporting.md) writes a highlight's posts from what is said in it, its title and opening line, and the source's title and author. The template is **Highlight metadata**, in [Templates](templates.md). A highlight shows no figure for reused scenes, since all of it is from the source.
