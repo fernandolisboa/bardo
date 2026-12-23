@@ -2,7 +2,9 @@
 //! or 9:16 (`crate::AspectRatio`), and each clip of its video track says how
 //! its picture fills a frame of another shape: the largest window of the
 //! frame's shape, placed where the user puts it, or the whole picture with
-//! bars around it. The same assets then fit a long video and a Short.
+//! bars around it or a blur of itself behind it. A highlight's picture may
+//! follow who speaks instead (`crate::PieceFaces`). The same assets then fit
+//! a long video and a Short.
 //!
 //! Scene pictures are made 16:9, so in a 16:9 cut every clip fits the frame
 //! as it is and the framing only applies to 9:16. A position is kept in
@@ -126,6 +128,13 @@ pub enum Framing {
     Crop(CropPosition),
     /// The whole picture, with bars where it does not reach the frame.
     Fit,
+    /// The whole picture over a blur of itself, which fills what it leaves
+    /// free of the frame (#710).
+    Blur,
+    /// The window of each shot follows who speaks (#710,
+    /// `crate::PieceFaces`). Only a highlight's piece is looked at for it;
+    /// any other picture is cropped in the middle.
+    Follow,
 }
 
 impl Framing {

@@ -257,7 +257,7 @@ pub enum ClipSource {
 }
 
 /// How a source picture fills an output frame of another shape.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Framing {
     /// The largest window of the output's shape, placed `x` across (0.0 at
     /// the left edge, 1.0 at the right) and `y` down the source: a 9:16
@@ -265,6 +265,23 @@ pub enum Framing {
     Crop { x: f32, y: f32 },
     /// The whole picture, black bars around it.
     Fit,
+    /// The whole picture over a blur of itself, which fills the bars.
+    Blur,
+    /// The same window as [`Framing::Crop`] on a way over the picture
+    /// (#710): straight from point to point, and at once where two are at
+    /// the same moment. Before the first point and after the last it stands
+    /// still there.
+    Path(Vec<PathPoint>),
+}
+
+/// One place of a moving window.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct PathPoint {
+    /// In the source's time, as the clip's `start` is.
+    pub at: Duration,
+    /// As in [`Framing::Crop`].
+    pub x: f32,
+    pub y: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -483,12 +500,21 @@ impl RenderPlan {
         if self.video.iter().any(|clip| clip.duration.is_zero()) {
             return Err(MediaError::InvalidPlan("a video clip has no length"));
         }
-        let bad_crop = self.video.iter().any(|clip| {
-            matches!(clip.framing, Framing::Crop { x, y }
-                if !(0.0..=1.0).contains(&x) || !(0.0..=1.0).contains(&y))
+        let outside = |x: f32, y: f32| !(0.0..=1.0).contains(&x) || !(0.0..=1.0).contains(&y);
+        let bad_crop = self.video.iter().any(|clip| match &clip.framing {
+            Framing::Crop { x, y } => outside(*x, *y),
+            Framing::Path(points) => points.iter().any(|point| outside(point.x, point.y)),
+            Framing::Fit | Framing::Blur => false,
         });
         if bad_crop {
             return Err(MediaError::InvalidPlan("crop window outside the picture"));
+        }
+        let bad_path = self.video.iter().any(|clip| {
+            matches!(&clip.framing, Framing::Path(points)
+                if points.is_empty() || !points.is_sorted_by_key(|point| point.at))
+        });
+        if bad_path {
+            return Err(MediaError::InvalidPlan("a window's way out of order"));
         }
         let bad_motion = self
             .video
@@ -567,9 +593,17 @@ fn frame_seconds(frames: u64, (numerator, denominator): (u32, u32)) -> String {
     format!("{seconds:.6}")
 }
 
-/// The filters that make a picture of `width` × `height` from a source
-/// of any shape, as `framing` says.
-fn framing_filter(framing: Framing, width: u32, height: u32) -> String {
+/// The filters that make a `width`x`height` picture from a source picture
+/// of any shape, as `framing` says: a run of filters that takes one stream
+/// and gives one, `index` telling its labels from other clips'. `frames`
+/// says which frames of the output it makes.
+fn framing_filter(
+    framing: &Framing,
+    index: usize,
+    width: u32,
+    height: u32,
+    frames: &MadeFrames,
+) -> String {
     match framing {
         Framing::Crop { x, y } => format!(
             "crop=w='min(iw,ih*{width}/{height})':h='min(ih,iw*{height}/{width})':\
@@ -579,7 +613,131 @@ fn framing_filter(framing: Framing, width: u32, height: u32) -> String {
             "scale={width}:{height}:force_original_aspect_ratio=decrease:flags=bicubic,\
              pad={width}:{height}:(ow-iw)/2:(oh-ih)/2"
         ),
+        // The blur is made at a quarter of the size, where nothing of it is
+        // lost and it costs a sixteenth, and a little darker, so the picture
+        // stands out from it.
+        Framing::Blur => {
+            let (small_width, small_height) = ((width / 8).max(1) * 2, (height / 8).max(1) * 2);
+            let sigma = f64::from(small_width.min(small_height)) * BLUR_SHARE;
+            format!(
+                "split[b{index}][f{index}];\
+                 [b{index}]scale={small_width}:{small_height}:\
+                 force_original_aspect_ratio=increase:flags=area,\
+                 crop={small_width}:{small_height},format=yuv420p,gblur=sigma={sigma:.2}:steps=2,\
+                 lutyuv=y='16+(val-16)*{BLUR_LIGHT}':u='128+(val-128)*{BLUR_LIGHT}':\
+                 v='128+(val-128)*{BLUR_LIGHT}',scale={width}:{height}:flags=bicubic,\
+                 setsar=1[c{index}];\
+                 [f{index}]scale={width}:{height}:force_original_aspect_ratio=decrease:\
+                 flags=bicubic,setsar=1[p{index}];\
+                 [c{index}][p{index}]overlay=(W-w)/2:(H-h)/2"
+            )
+        }
+        Framing::Path(points) => {
+            let across = way(points, frames, |point| point.x);
+            let down = way(points, frames, |point| point.y);
+            // A window that stands still for as long as the clip lasts is a
+            // plain crop.
+            if let (Way::Still(x), Way::Still(y)) = (&across, &down) {
+                return framing_filter(
+                    &Framing::Crop { x: *x, y: *y },
+                    index,
+                    width,
+                    height,
+                    frames,
+                );
+            }
+            // Sized first, so the window moves by pixels of the output and
+            // not of the source, which would show as steps.
+            format!(
+                "scale={width}:{height}:force_original_aspect_ratio=increase:flags=bicubic,\
+                 crop={width}:{height}:x='(iw-ow)*({across})':y='(ih-oh)*({down})':exact=1"
+            )
+        }
     }
+}
+
+/// How far the blur behind a whole picture reaches, as a share of the
+/// frame's short side, and how much of its light is left.
+const BLUR_SHARE: f64 = 0.045;
+const BLUR_LIGHT: f64 = 0.7;
+
+/// The frames a clip makes of its source: the first shows the source at
+/// `start`, `held` more like it come before the source moves on, and there
+/// are `count` in all.
+struct MadeFrames {
+    start: Duration,
+    held: u64,
+    count: u64,
+    fps: (u32, u32),
+}
+
+impl MadeFrames {
+    /// The first frame that shows the source at `at` or later, from 0: the
+    /// one `fps` puts a picture of that time on.
+    fn at(&self, at: Duration) -> i64 {
+        let frames = |time: Duration| frame_count(time, self.fps) as i64;
+        let from = if at >= self.start {
+            frames(at - self.start)
+        } else {
+            -frames(self.start - at)
+        };
+        from + self.held as i64
+    }
+}
+
+/// One coordinate of a moving window as an expression of the frame `n`.
+enum Way {
+    Still(f32),
+    Moves(String),
+}
+
+impl std::fmt::Display for Way {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Way::Still(place) => write!(f, "{place:.5}"),
+            Way::Moves(expression) => f.write_str(expression),
+        }
+    }
+}
+
+/// The way of one coordinate of `points` over the `frames` made: where it
+/// starts, and what each stretch adds to it by then.
+fn way(points: &[PathPoint], frames: &MadeFrames, place: impl Fn(&PathPoint) -> f32) -> Way {
+    let mut start = points.first().map_or(0.5, |point| f64::from(place(point)));
+    let mut moves = Vec::new();
+    for pair in points.windows(2) {
+        let by = f64::from(place(&pair[1])) - f64::from(place(&pair[0]));
+        let (from, to) = (frames.at(pair[0].at), frames.at(pair[1].at));
+        if by.abs() < 1e-6 || from >= frames.count as i64 {
+            continue;
+        }
+        if to <= 0 {
+            start += by;
+        } else if to == from {
+            moves.push(format!("{by:.5}*gte(n,{to})"));
+        } else {
+            moves.push(format!("{by:.5}*clip((n{:+})/{},0,1)", -from, to - from));
+        }
+    }
+    if moves.is_empty() {
+        Way::Still(start.clamp(0.0, 1.0) as f32)
+    } else {
+        Way::Moves(format!("{start:.5}+{}", sum(moves)))
+    }
+}
+
+/// The sum of `terms`, in brackets by the dozen and those in brackets again:
+/// ffmpeg reads an expression only a hundred deep, and a plain sum goes one
+/// deeper with each term.
+fn sum(mut terms: Vec<String>) -> String {
+    const TOGETHER: usize = 12;
+    while terms.len() > TOGETHER {
+        terms = terms
+            .chunks(TOGETHER)
+            .map(|some| format!("({})", some.join("+")))
+            .collect();
+    }
+    terms.join("+")
 }
 
 /// The `zoompan` that makes `frames` frames of `size` from one framed
@@ -656,6 +814,12 @@ fn video_graph<'a>(
         let frames = frame_count(clip.duration, fps).max(1)
             + frame_count(before, fps)
             + frame_count(after, fps);
+        let made = MadeFrames {
+            start,
+            held,
+            count: frames,
+            fps,
+        };
         // A moving still: its picture once (the first frame of an animated
         // one), framed larger than the output, then the view taken from it
         // frame by frame. Read by `movie` rather than as an input, so it is
@@ -683,9 +847,11 @@ fn video_graph<'a>(
             .unwrap_or_default();
         if let (ClipSource::Still(path), Some(motion)) = (&clip.source, clip.motion) {
             let large = framing_filter(
-                clip.framing,
+                &clip.framing,
+                index,
                 width * MOTION_OVERSAMPLE,
                 height * MOTION_OVERSAMPLE,
+                &made,
             );
             chains.push(format!(
                 "{},trim=end_frame=1,{conform}{large},setsar=1,format=yuv444p,{},setsar=1,\
@@ -716,7 +882,7 @@ fn video_graph<'a>(
             duration: in_source(before + clip.duration + after)
                 + slowed.map_or(Duration::ZERO, |_| SLOWED_READ_AHEAD),
         });
-        let framing = framing_filter(clip.framing, width, height);
+        let framing = framing_filter(&clip.framing, index, width, height, &made);
         let held = if held > 0 {
             format!("start={held}:start_mode=clone:")
         } else {
@@ -1822,6 +1988,90 @@ mod tests {
         assert_eq!(frame_count(secs(1.01), (30, 1)), 30);
         assert_eq!(frame_count(secs(1.02), (30, 1)), 31);
         assert_eq!(frame_count(secs(1.0), (30_000, 1_001)), 30);
+    }
+
+    fn point(at: f64, x: f32) -> PathPoint {
+        PathPoint {
+            at: secs(at),
+            x,
+            y: 0.5,
+        }
+    }
+
+    fn graph_with(framing: Framing) -> String {
+        let mut plan = plan();
+        plan.video.truncate(1);
+        plan.video[0].framing = framing;
+        assert_eq!(
+            (plan.video[0].start, plan.video[0].duration),
+            (secs(1.0), secs(2.0))
+        );
+        video_graph(&plan, FrameSize::new(1080, 1920), (30, 1), "yuv420p", None).1
+    }
+
+    #[test]
+    fn a_window_on_its_way_is_a_sum_of_moves_in_frames_of_the_clip() {
+        // The clip plays the source from 1 s: a glide under way when it
+        // starts, one inside it, a jump, and one after its end.
+        let graph = graph_with(Framing::Path(vec![
+            point(0.0, 0.1),
+            point(0.5, 0.2),
+            point(1.5, 0.4),
+            point(2.0, 0.4),
+            point(2.0, 0.9),
+            point(4.0, 0.9),
+            point(5.0, 0.1),
+        ]));
+        assert!(
+            graph.contains(
+                "scale=1080:1920:force_original_aspect_ratio=increase:flags=bicubic,\
+                 crop=1080:1920:x='(iw-ow)*(0.20000+0.20000*clip((n+15)/30,0,1)+0.50000*gte(n,30))':\
+                 y='(ih-oh)*(0.50000)':exact=1,setsar=1"
+            ),
+            "{graph}"
+        );
+    }
+
+    #[test]
+    fn a_window_that_stands_still_through_the_clip_is_a_plain_crop() {
+        let still = graph_with(Framing::Crop { x: 0.25, y: 0.5 });
+        for points in [
+            vec![point(7.0, 0.25)],
+            // It moved before the clip, and does again after it.
+            vec![
+                point(0.0, 0.75),
+                point(0.9, 0.25),
+                point(3.5, 0.25),
+                point(3.5, 1.0),
+            ],
+        ] {
+            assert_eq!(graph_with(Framing::Path(points)), still);
+        }
+    }
+
+    #[test]
+    fn a_way_that_goes_nowhere_or_back_in_time_is_refused() {
+        for points in [
+            Vec::new(),
+            vec![point(2.0, 0.5), point(1.0, 0.5)],
+            vec![point(1.0, 1.5)],
+        ] {
+            let mut plan = plan();
+            plan.video[0].framing = Framing::Path(points);
+            assert!(matches!(plan.check(), Err(MediaError::InvalidPlan(_))));
+        }
+    }
+
+    #[test]
+    fn a_blur_has_labels_of_its_clip_and_sits_under_the_whole_picture() {
+        let graph = graph_with(Framing::Blur);
+        for part in [
+            "trim=end_frame=60,split[b0][f0];[b0]scale=270:480:",
+            "[f0]scale=1080:1920:force_original_aspect_ratio=decrease",
+            "[c0][p0]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[v0]",
+        ] {
+            assert!(graph.contains(part), "{part} in {graph}");
+        }
     }
 
     #[test]

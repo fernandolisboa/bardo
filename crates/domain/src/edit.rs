@@ -35,8 +35,8 @@ use std::time::Duration;
 
 use crate::{
     AspectRatio, AudioItem, AudioLane, Caption, CaptionHighlight, CaptionStyle, DUCK_RANGE,
-    Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion, MotionDefault, Timeline,
-    Transition, VideoItem, VideoSource, caption_text, frame_at, frame_time, min_length,
+    Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion, MotionDefault, ShotWindow,
+    Timeline, Transition, VideoItem, VideoSource, caption_text, frame_at, frame_time, min_length,
     nearest_frame,
 };
 
@@ -295,6 +295,12 @@ pub enum Edit {
     SetFraming {
         index: usize,
         framing: Framing,
+    },
+    /// Picks the window of one shot of a highlight's piece, by its number,
+    /// in place of who speaks there; `None` goes back to following (#710).
+    SetShotWindow {
+        shot: usize,
+        window: Option<ShotWindow>,
     },
     /// Sets the transition into a video item from the one before (`None`
     /// for a cut). It is kept as given; items shorter than it play it cut
@@ -659,6 +665,7 @@ impl Timeline {
             Edit::SetCaptionHighlight(highlight) => self.set_caption_highlight(*highlight)?,
             Edit::SetAspect(aspect) => self.set_aspect(*aspect)?,
             Edit::SetFraming { index, framing } => self.set_framing(*index, *framing)?,
+            Edit::SetShotWindow { shot, window } => self.set_shot_window(*shot, *window)?,
             Edit::SetTransition { index, transition } => {
                 self.set_transition(*index, *transition)?
             }
@@ -1114,6 +1121,28 @@ impl Timeline {
         Ok(Edit::SetFraming {
             index,
             framing: before,
+        })
+    }
+
+    fn set_shot_window(
+        &mut self,
+        shot: usize,
+        window: Option<ShotWindow>,
+    ) -> Result<Edit, EditError> {
+        // Only a highlight's cut has shots to follow in.
+        if !self.is_tied() {
+            return Err(EditError::NoSuchItem);
+        }
+        let before = match window {
+            Some(window) => self.windows.insert(shot, window),
+            None => self.windows.remove(&shot),
+        };
+        if before == window {
+            return Err(EditError::NoChange);
+        }
+        Ok(Edit::SetShotWindow {
+            shot,
+            window: before,
         })
     }
 
