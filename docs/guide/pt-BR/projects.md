@@ -75,7 +75,7 @@ O estilo vale para o que for desenhado a seguir: o próximo plano de cenas, as p
 <a id="models"></a>
 ## Modelos
 
-**Modelos**, nas configurações do vídeo, diz com o que este vídeo é feito:
+**Modelos de IA**, nas configurações do vídeo, diz com o que este vídeo é feito:
 
 - **Texto**: o modelo que escreve o roteiro, o plano de cenas, os prompts, os títulos e as descrições, confere as afirmações e responde no chat da cena.
 - **Imagens**: o modelo que desenha as cenas, o elenco e o fundo da miniatura.
@@ -88,7 +88,7 @@ O modelo de clipes do próprio vídeo vem antes do que o [modo](#mode) dele usa,
 
 Uma mudança vale para o que o vídeo fizer dali em diante. O que já está feito fica, e as imagens e os clipes que já estão na fila também; uma tarefa de texto lê a escolha quando começa. O Bardo nunca troca de modelo sozinho: se a chave do modelo escolhido sumiu, a tarefa para e diz qual salvar.
 
-Para fazer todo vídeo com os modelos do canal, deixe **Modelos de cada vídeo** em **Sempre os do canal** em [Configurações › Chaves de API](ai-providers.md#per-video). Os [cortes](highlights.md) que viram vídeo seguem o canal deles.
+Para fazer todo vídeo com os modelos do canal, deixe **Modelos de IA de cada vídeo** em **Sempre os do canal** em [Configurações › Chaves de API](ai-providers.md#per-video). Os [cortes](highlights.md) que viram vídeo seguem o canal deles.
 
 <a id="learned-style"></a>
 ## Estilo deste vídeo

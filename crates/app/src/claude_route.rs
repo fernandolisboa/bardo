@@ -815,6 +815,16 @@ impl TextGenerator for RoutedText {
         request: &TextRequest,
         stop: &Stop,
     ) -> Result<GeneratedText, ProviderFailure> {
+        // The video's or channel's model is gone (#607): the user picks
+        // another, and nobody writes meanwhile.
+        if let Some(gone) = crate::text_choice::writing_now()
+            .filter(|model| crate::text_choice::offered(model).is_none())
+        {
+            return Err(not_sent(format!(
+                "the text model {} is no longer offered; nothing was sent: choose another for the video or its channel, then run it again",
+                gone.model()
+            )));
+        }
         let chosen = self.route.choice.text();
         if chosen != bardo_domain::TextProvider::Claude {
             return self.write_elsewhere(chosen, key, request, stop);

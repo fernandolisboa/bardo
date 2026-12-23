@@ -122,8 +122,8 @@ impl From<PictureModelError> for JobFailure {
             PictureModelError::NotOffered(model) => JobFailure::new(
                 JobFailureKind::NotAllowed,
                 format!(
-                    "the picture model {} is no longer offered: choose another in Settings \
-                     or the channel, then try again",
+                    "the picture model {} is no longer offered: choose another for the \
+                     video, its channel or in Settings, then try again",
                     model.model()
                 ),
             ),
@@ -414,6 +414,18 @@ impl crate::Bardo {
                 .map(|model| model.id.clone())
                 .unwrap_or_else(default_picture)
         })
+    }
+
+    /// The model `job` draws `video`'s pictures with when run again: the
+    /// one it was queued with, whatever was picked since.
+    pub(crate) fn retry_picture_model(
+        &self,
+        job: &bardo_domain::Job,
+        video: VideoProjectId,
+    ) -> ImageModelRef {
+        self.pictures
+            .pinned_or(job.payload(), || self.pictures.in_force(Some(video)))
+            .unwrap_or_else(|_| self.estimate_picture_model(Some(video)))
     }
 
     /// The picture model a picture for `video` is drawn with now.

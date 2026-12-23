@@ -1888,6 +1888,12 @@ impl Bardo {
                 .any(|channel| channel.details.same_name(&entry.name));
             let problem = match entry.draft(None) {
                 None => Some(ItemProblem::NotReadable),
+                Some(ChannelDraft {
+                    text_model: Some(model),
+                    ..
+                }) if !self.offers_text_model(&self.text_model_now(&model)) => {
+                    Some(ItemProblem::ModelNotOffered)
+                }
                 Some(draft) => match (draft.clip_model, draft.take_model, draft.picture_model) {
                     // A model retired since the file was made imports as
                     // the one that took its place.
@@ -4089,6 +4095,29 @@ pub(crate) mod tests {
                 .iter()
                 .any(|channel| channel.details.same_name("Do Futuro"))
         );
+    }
+
+    #[test]
+    fn a_channel_whose_text_model_nobody_offers_is_listed_not_brought() {
+        let json = serde_json::json!({
+            "channels": [{
+                "name": "Arquivos do Espaço",
+                "language": "pt",
+                "country": "BR",
+                "text_model": {"provider": "openai", "model": "gpt-9"},
+            }],
+        });
+        let bytes = seal_cheaply(json.to_string().as_bytes(), &password());
+        let h = Harness::new();
+        let app = h.start();
+        let file = open_bytes(&bytes, &password(), PathBuf::from("x")).unwrap();
+        let choices = app.settings_to_import(&file);
+        let channel = choices
+            .iter()
+            .find(|choice| choice.item == SettingsItem::Channel(0))
+            .unwrap();
+        assert_eq!(channel.problem, Some(ItemProblem::ModelNotOffered));
+        assert!(!channel.ticked);
     }
 
     #[test]

@@ -375,12 +375,14 @@ pub enum Text {
     VideoModelsClip,
     VideoModelsGuide,
     VideoModelsFollow,
+    VideoModelsFollowMode,
     VideoModelsPerScript,
     VideoModelsOnPlan,
     VideoModelsPerClip,
     VideoModelsNoClipKey,
     VideoModelsClipGone,
     VideoModelsPictureGone,
+    VideoModelsTextGone,
     VideoModelsOffNote,
     VideoModelsOff,
     VideoModelsNotSaved,
@@ -7851,12 +7853,14 @@ impl Text {
             Text::VideoModelsClip => "video_models.clip",
             Text::VideoModelsGuide => "video_models.guide",
             Text::VideoModelsFollow => "video_models.follow",
+            Text::VideoModelsFollowMode => "video_models.follow_mode",
             Text::VideoModelsPerScript => "video_models.per_script",
             Text::VideoModelsOnPlan => "video_models.on_plan",
             Text::VideoModelsPerClip => "video_models.per_clip",
             Text::VideoModelsNoClipKey => "video_models.no_clip_key",
             Text::VideoModelsClipGone => "video_models.clip_gone",
             Text::VideoModelsPictureGone => "video_models.picture_gone",
+            Text::VideoModelsTextGone => "video_models.text_gone",
             Text::VideoModelsOffNote => "video_models.off_note",
             Text::VideoModelsOff => "video_models.off",
             Text::VideoModelsNotSaved => "video_models.not_saved",
@@ -12191,7 +12195,6 @@ impl Catalog {
         }
     }
 
-    /// Names `provider` wherever a text says who writes.
     /// The provider a text names: the one that writes the video on screen
     /// (#607), else Settings'.
     fn who_writes(&self) -> &'static str {
@@ -12200,6 +12203,7 @@ impl Catalog {
         })
     }
 
+    /// Names `provider` wherever a text says who writes.
     pub fn set_text_provider(&mut self, provider: bardo_domain::TextProvider) {
         self.text_provider = text_provider_name(provider);
     }
@@ -13493,12 +13497,14 @@ mod tests {
             Text::VideoModelsClip,
             Text::VideoModelsGuide,
             Text::VideoModelsFollow,
+            Text::VideoModelsFollowMode,
             Text::VideoModelsPerScript,
             Text::VideoModelsOnPlan,
             Text::VideoModelsPerClip,
             Text::VideoModelsNoClipKey,
             Text::VideoModelsClipGone,
             Text::VideoModelsPictureGone,
+            Text::VideoModelsTextGone,
             Text::VideoModelsOffNote,
             Text::VideoModelsOff,
             Text::VideoModelsNotSaved,

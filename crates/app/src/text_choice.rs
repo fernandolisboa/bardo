@@ -134,6 +134,24 @@ pub fn main_model(provider: TextProvider, saved: &str) -> &'static str {
     found.unwrap_or(main_models(provider)[0])
 }
 
+/// The model a channel's or a video's choice names today: an offered one
+/// as it is, a retired one as its replacement, and `None` for one nobody
+/// offers, which no other replaces by itself. Claude's is Bardo's own.
+pub(crate) fn offered(saved: &TextModelRef) -> Option<TextModelRef> {
+    let provider = saved.provider();
+    let model = match provider {
+        TextProvider::Claude => bardo_ai::claude::MODEL,
+        TextProvider::OpenAi => bardo_ai::openai::main_model(saved.model())?,
+        TextProvider::Google => bardo_ai::gemini_text::main_model(saved.model())?,
+    };
+    TextModelRef::new(provider, model).ok()
+}
+
+/// Claude's main model, as a choice names it.
+pub(crate) fn claude() -> TextModelRef {
+    TextModelRef::new(TextProvider::Claude, bardo_ai::claude::MODEL).expect("a valid model id")
+}
+
 /// The model a request for `model` is sent to on `provider`.
 pub fn model_id(provider: TextProvider, saved: &str, model: TextModel) -> &'static str {
     match (provider, model) {
@@ -145,11 +163,18 @@ pub fn model_id(provider: TextProvider, saved: &str, model: TextModel) -> &'stat
 }
 
 /// The model a research by `provider` runs on: OpenAI's main model the
-/// user picked when OpenAI also writes, else OpenAI's default.
+/// user picked in Settings when OpenAI also writes there, else OpenAI's
+/// default. A video's own text model does not change it (#607).
 pub fn research_model(provider: ResearchProvider, choice: &AiChoice) -> &'static str {
+    let (text, text_model) = choice
+        .settings_text
+        .as_ref()
+        .map_or((choice.text, &choice.text_model), |(text, model)| {
+            (*text, model)
+        });
     match provider {
-        ResearchProvider::OpenAi if choice.text == TextProvider::OpenAi => {
-            main_model(TextProvider::OpenAi, &choice.text_model)
+        ResearchProvider::OpenAi if text == TextProvider::OpenAi => {
+            main_model(TextProvider::OpenAi, text_model)
         }
         ResearchProvider::OpenAi => bardo_ai::openai::MODEL,
         ResearchProvider::Claude | ResearchProvider::Google => bardo_ai::claude::MODEL,
@@ -175,6 +200,9 @@ pub struct AiChoice {
     /// Whether every video is made with its channel's models, whatever it
     /// picked for itself (#607).
     pub channel_only: bool,
+    /// What Settings says of the text while a video's own model stands in
+    /// for it (#607); `None` when `text` is Settings'.
+    pub settings_text: Option<(TextProvider, String)>,
 }
 
 impl AiChoice {
@@ -189,6 +217,7 @@ impl AiChoice {
             narration: profile.narration_model,
             video_analysis: profile.video_analysis_provider,
             channel_only: !profile.models_per_video,
+            settings_text: None,
         }
     }
 
@@ -210,8 +239,11 @@ impl AiChoiceHandle {
     pub(crate) fn now(&self) -> AiChoice {
         let mut choice = self.0.read().unwrap_or_else(|e| e.into_inner()).clone();
         if let Some(model) = writing_now() {
-            choice.text = model.provider();
-            choice.text_model = model.model().to_owned();
+            let settings = (
+                std::mem::replace(&mut choice.text, model.provider()),
+                std::mem::replace(&mut choice.text_model, model.model().to_owned()),
+            );
+            choice.settings_text = Some(settings);
         }
         choice
     }
@@ -643,6 +675,7 @@ mod tests {
             narration: Default::default(),
             video_analysis: Default::default(),
             channel_only: false,
+            settings_text: None,
         };
         assert_eq!(
             research_model(ResearchProvider::OpenAi, &choice),
@@ -652,6 +685,38 @@ mod tests {
         assert_eq!(
             research_model(ResearchProvider::OpenAi, &choice),
             "gpt-6.2-sol"
+        );
+    }
+
+    #[test]
+    fn a_videos_text_model_leaves_the_research_on_settings_model() {
+        let handle = AiChoiceHandle::default();
+        handle.set(AiChoice {
+            text: TextProvider::OpenAi,
+            text_model: "gpt-6.2-sol".into(),
+            research: ResearchProvider::OpenAi,
+            ..AiChoice::default()
+        });
+        let astra = TextModelRef::new(TextProvider::OpenAi, "gpt-6.3-astra").unwrap();
+        let _writing = writing_with(Some(astra));
+        let choice = handle.now();
+        assert_eq!(choice.main_model(), "gpt-6.3-astra");
+        assert_eq!(
+            research_model(ResearchProvider::OpenAi, &choice),
+            "gpt-6.2-sol"
+        );
+    }
+
+    #[test]
+    fn a_choice_nobody_offers_names_no_other_model() {
+        let of = |provider, model| TextModelRef::new(provider, model).unwrap();
+        let astra = of(TextProvider::OpenAi, "gpt-6.3-astra");
+        assert_eq!(offered(&astra), Some(astra.clone()));
+        assert_eq!(offered(&of(TextProvider::OpenAi, "gpt-9")), None);
+        assert_eq!(offered(&of(TextProvider::Google, "gpt-6.3-astra")), None);
+        assert_eq!(
+            offered(&of(TextProvider::Claude, "claude-older")),
+            Some(claude())
         );
     }
 }

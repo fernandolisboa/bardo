@@ -4905,6 +4905,7 @@ impl Bardo {
         if view.scenes[index].is_busy() || scene.pending_clip().is_some() {
             return Err(SceneError::Busy);
         }
+        let _writing = self.writing_for(project);
         let shots = self
             .shot_fix_views(&plan, &view, index)
             .map_err(|_| SceneError::ShotNotFixable)?;

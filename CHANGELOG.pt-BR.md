@@ -271,21 +271,21 @@ as versões anteriores estão só no `CHANGELOG.md`.
   também pergunta pelas cenas compostas que você fez ou editou à mão. Com a
   opção desligada, e nos anúncios, o plano é pedido como antes.
 
-### Modelos de cada vídeo
+### Modelos de IA de cada vídeo
 
 - **Cada vídeo pode ter os seus próprios modelos** (#607): as
-  configurações de um vídeo têm um grupo **Modelos** que escolhe quem
+  configurações de um vídeo têm um grupo **Modelos de IA** que escolhe quem
   escreve, quem desenha as imagens, quem anima os clipes e quem desenha os
   guias de movimento dele, cada um com o preço. Enquanto você não escolhe,
   o vídeo segue o canal e nada muda. Um modelo escolhido aparece ao lado
   do nome do vídeo, entra na conta de quanto o vídeo inteiro vai custar e
-  vale para o que for feito dali em diante; o que já está feito ou na fila
-  fica como está.
+  vale para o que for feito dali em diante; o que já está feito, e as
+  imagens e os clipes que já estão na fila, ficam como estão.
 - **Um canal pode ter o seu próprio modelo de texto** (#607), ao lado dos
   modelos de imagem e de vídeo, então um canal pode ser escrito pelo
   Claude e outro pela OpenAI ou pelo Gemini.
-- **Modelos de cada vídeo**, em Configurações › Chaves de API, em **Sempre
-  os do canal** faz todo vídeo com os modelos do canal (#607).
+- **Modelos de IA de cada vídeo**, em Configurações › Chaves de API, em
+  **Sempre os do canal** faz todo vídeo com os modelos do canal (#607).
 
 ## 0.9.0
 

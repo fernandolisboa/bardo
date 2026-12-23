@@ -9,7 +9,7 @@ why = "The requests are the ones the app always sent; what changes is which mode
 
 [[check]]
 id = "Q607.01"
-text = "Two videos of one channel, Claude in Settings, keys of Claude and OpenAI on recordings: with GPT-6.3 Astra picked under **Models** in the first one's settings, its script is written by OpenAI and the other's by Claude. Each estimate, each script's details and each line of Costs names the model that wrote it."
+text = "Two videos of one channel, Claude in Settings, keys of Claude and OpenAI on recordings: with GPT-6.3 Astra picked under **AI models** in the first one's settings, its script is written by OpenAI and the other's by Claude. Each estimate, each script's details and each line of Costs names the model that wrote it."
 place = "Videos, Script, Costs"
 route = "journey"
 ticket = 535
@@ -41,7 +41,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q607.05"
-text = "**Models of each video** on **The channel's every time**, with a video that had picked its three: the next script, picture and clip are its channel's, its settings say why they offer nothing, and turning it back brings the three back. The same after closing and opening Bardo."
+text = "**AI models of each video** on **Always the channel's**, with a video that had picked its three: the next script, picture and clip are its channel's, its settings say why they offer nothing, and turning it back brings the three back. The same after closing and opening Bardo."
 place = "Settings, Videos"
 route = "journey"
 ticket = 535
@@ -73,7 +73,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q607.09"
-text = "A backup restored and a video imported from its package keep the video's models; the settings file brings the channel's text model and **Models of each video**."
+text = "A backup restored and a video imported from its package keep the video's models; the settings file brings the channel's text model and **AI models of each video**."
 place = "Settings, Videos, Channels"
 route = "journey"
 ticket = 535

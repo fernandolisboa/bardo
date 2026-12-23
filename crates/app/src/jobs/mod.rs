@@ -403,9 +403,9 @@ impl Bardo {
     /// route can write, and for a plan limit that named its reset, trying
     /// again after it. `None` for any other job.
     pub fn claude_route_offer(&self, job: &Job) -> Option<ClaudeRouteOffer> {
-        let _writing = self.writing_for_job(job);
         let failure = job.failure().filter(|_| job.state() == JobState::Failed)?;
         let other = failure.kind.other_route()?;
+        let _writing = self.writing_for_job(job);
         if failure.kind.is_openai_route() {
             return self.openai_route_offer(job, failure.kind, other);
         }

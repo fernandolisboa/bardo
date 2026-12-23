@@ -988,11 +988,18 @@ impl Bardo {
         let mut left = Vec::new();
         let jobs = self.step_jobs();
         for making in &halted {
-            left.extend(self.batch_calls_left(making, &self.standings(making, &jobs)?)?);
+            let calls = self.batch_calls_left(making, &self.standings(making, &jobs)?)?;
+            // Each video's posts are written by its own channel's model.
+            let _writing = self.writing_for(making.project);
+            left.extend(calls.iter().map(|call| self.cost_book.routed(call)));
         }
+        // Every call already says who takes it: one left to Claude stays
+        // Claude's here, whoever writes for the rest of the app.
+        let writing = crate::writing_with(Some(crate::text_choice::claude()));
         if let Err(estimate) = self.check_budget_for(source.owner_project, &left, consent)? {
             return Err(HighlightError::OverBudget(estimate));
         }
+        drop(writing);
         let mut refused = None;
         for making in halted {
             // One that cannot go on leaves the others to.

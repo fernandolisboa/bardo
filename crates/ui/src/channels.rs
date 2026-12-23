@@ -1727,19 +1727,19 @@ impl ChannelsScreen {
                             .wide(),
                     )
                     .field(
-                        FormField::new(tr(bardo, Text::ChannelClipModel), clip_picker)
+                        FormField::new(tr(bardo, Text::ChannelPictureModel), picture_picker)
                             .info(info(
-                                "channel-clip-model-info",
-                                Text::ChannelClipModelHint,
+                                "channel-picture-model-info",
+                                Text::ChannelPictureModelHint,
                                 guide::refs::CHANNELS_DEFAULTS,
                             ))
                             .wide(),
                     )
                     .field(
-                        FormField::new(tr(bardo, Text::ChannelPictureModel), picture_picker)
+                        FormField::new(tr(bardo, Text::ChannelClipModel), clip_picker)
                             .info(info(
-                                "channel-picture-model-info",
-                                Text::ChannelPictureModelHint,
+                                "channel-clip-model-info",
+                                Text::ChannelClipModelHint,
                                 guide::refs::CHANNELS_DEFAULTS,
                             ))
                             .wide(),

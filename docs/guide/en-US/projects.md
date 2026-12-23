@@ -75,7 +75,7 @@ The style applies to what is drawn next: the next scene plan, scene images, cast
 <a id="models"></a>
 ## Models
 
-**Models**, in the video's settings, says what this video is made with:
+**AI models**, in the video's settings, says what this video is made with:
 
 - **Text**: the model that writes its script, scene plan, prompts, titles and descriptions, checks its claims and answers its scene chat.
 - **Pictures**: the model that draws its scenes, cast and thumbnail background.
@@ -88,7 +88,7 @@ A video's own clip model comes before the one its [mode](#mode) names, and the m
 
 A change applies to what the video makes from then on. What is already made stays, and so do the pictures and clips already in the queue; a text task reads the choice when it starts. Bardo never changes a model by itself: if the key of the model picked is gone, the task stops and says which one to save.
 
-To make every video with its channel's models, set **Models of each video** to **The channel's every time** in [Settings › API keys](ai-providers.md#per-video). [Highlights](highlights.md) made into videos follow their channel.
+To make every video with its channel's models, set **AI models of each video** to **Always the channel's** in [Settings › API keys](ai-providers.md#per-video). [Highlights](highlights.md) made into videos follow their channel.
 
 <a id="learned-style"></a>
 ## Style for this video

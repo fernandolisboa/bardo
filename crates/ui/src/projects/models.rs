@@ -9,7 +9,7 @@ use bardo_app::{
     Bardo, ClipOption, ModelFrom, Text, VideoModelsError, VideoModelsView, Writing, model_name,
     writing_with,
 };
-use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, Context, SharedString, Window, div};
 
@@ -17,7 +17,7 @@ use super::{ProjectsScreen, group_caption};
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::model_picker::ModelPicker;
 use crate::parts::Fact;
-use crate::priced_picker::{PricedOption, PricedPicker, text_model_picker};
+use crate::priced_picker::{PricedOption, PricedPicker, text_model_picker, text_price};
 use crate::shell::tr;
 use crate::{guide, picture_picker};
 
@@ -95,7 +95,7 @@ impl ProjectsScreen {
             let bardo = self.bardo.read(cx);
             return Some(
                 v_flex()
-                    .gap_1()
+                    .gap_2()
                     .child(group_caption(bardo, Text::VideoModelsTitle, cx))
                     .child(caption(bardo, Text::VideoModelsOffNote))
                     .into_any_element(),
@@ -106,20 +106,42 @@ impl ProjectsScreen {
         let clip = self.clip_control(view, cx);
         let guides = (!view.guides.is_empty()).then(|| self.guide_control(view, cx));
         let bardo = self.bardo.read(cx);
+        let said = |text: String| {
+            div()
+                .text_caption()
+                .text_color(muted)
+                .child(SharedString::from(text))
+        };
+        let warning = |text: Text| kit::notice(Tone::Warning, tr(bardo, text), cx).text_caption();
         // As wide as the menus of *Video* above, so the columns line up.
         let setting = |label: Text, control: AnyElement| {
             v_flex()
                 .gap_1()
-                .min_w(kit::scaled(260.))
+                .w(kit::scaled(260.))
                 .max_w_full()
                 .child(caption(bardo, label))
-                .child(h_flex().child(control))
+                .child(control)
         };
-        let warning = |text: Text| kit::notice(Tone::Warning, tr(bardo, text), cx).text_caption();
+        let text_price = view
+            .texts
+            .iter()
+            .find(|option| option.model == view.text)
+            .and_then(|option| text_price(bardo, option));
+        let picture_price = view
+            .pictures
+            .iter()
+            .find(|option| Some(&option.model.id) == view.picture.as_ref())
+            .and_then(|option| picture_picker::picture_price(bardo, option));
+        let text_gone =
+            (!bardo.offers_text_model(&view.text)).then(|| warning(Text::VideoModelsTextGone));
+        let picture_gone = (view.own.picture.is_some() && view.picture.is_none())
+            .then(|| warning(Text::VideoModelsPictureGone));
+        let clip_gone = (view.own.clip.is_some() && view.clip.is_none())
+            .then(|| warning(Text::VideoModelsClipGone));
         let no_clip_key = !view.clips.iter().any(|option| option.ready);
         Some(
             v_flex()
-                .gap_2()
+                .gap_3()
                 .max_w_full()
                 .child(
                     h_flex()
@@ -139,20 +161,34 @@ impl ProjectsScreen {
                         .gap_x_3()
                         .gap_y_3()
                         .items_start()
-                        .child(setting(Text::VideoModelsText, text))
-                        .child(setting(Text::VideoModelsPicture, picture)),
+                        .child(
+                            setting(Text::VideoModelsText, text)
+                                .children(text_price.map(said))
+                                .children(text_gone),
+                        )
+                        .child(
+                            setting(Text::VideoModelsPicture, picture)
+                                .children(picture_price.map(said))
+                                .children(picture_gone),
+                        ),
                 )
-                .child(setting(Text::VideoModelsClip, clip))
-                .children(no_clip_key.then(|| caption(bardo, Text::VideoModelsNoClipKey)))
+                .child(
+                    // Its levels have captions of their own: this one
+                    // stands over them.
+                    v_flex()
+                        .gap_1()
+                        .max_w_full()
+                        .child(
+                            div()
+                                .text_caption()
+                                .font_semibold()
+                                .child(tr(bardo, Text::VideoModelsClip)),
+                        )
+                        .child(clip)
+                        .children(clip_gone)
+                        .children(no_clip_key.then(|| caption(bardo, Text::VideoModelsNoClipKey))),
+                )
                 .children(guides.map(|guides| setting(Text::VideoModelsGuide, guides)))
-                .children(
-                    (view.own.picture.is_some() && view.picture.is_none())
-                        .then(|| warning(Text::VideoModelsPictureGone)),
-                )
-                .children(
-                    (view.own.clip.is_some() && view.clip.is_none())
-                        .then(|| warning(Text::VideoModelsClipGone)),
-                )
                 .child(caption(bardo, Text::VideoModelsNext))
                 .into_any_element(),
         )
@@ -243,6 +279,16 @@ impl ProjectsScreen {
             .iter()
             .map(|option| (option.model.id.clone(), option.model.name.clone()))
             .collect();
+        // What it follows is the production mode's, when that names one.
+        let mode = self
+            .production
+            .as_ref()
+            .and_then(|production| production.mode.clip_model());
+        let follow = if mode.is_some() && view.clip_followed == mode {
+            Text::VideoModelsFollowMode
+        } else {
+            Text::VideoModelsFollow
+        };
         let picker = ModelPicker::new(
             "video-clip-model",
             models,
@@ -255,7 +301,7 @@ impl ProjectsScreen {
                 });
             }),
         )
-        .follow(Text::VideoModelsFollow, view.clip_followed.clone())
+        .follow(follow, view.clip_followed.clone())
         .prices(
             offered
                 .iter()
@@ -305,6 +351,8 @@ impl ProjectsScreen {
             follow: Some(SharedString::from(
                 bardo.text_with(Text::VideoModelsFollow, &[("model", &followed)]),
             )),
+            followed: None,
+            closed: None,
             on_pick: Rc::new(move |renderer, window, cx| {
                 let _ = screen.update(cx, |this, cx| {
                     this.set_model(window, cx, |bardo, id| {

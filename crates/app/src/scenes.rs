@@ -3754,7 +3754,7 @@ impl Bardo {
             })
             .count();
         let images = portraits.len() + sheets + first + world + scenes.len();
-        let picture = self.estimate_picture_model(Some(project));
+        let picture = self.retry_picture_model(job, project);
         (images > 0).then(|| (project, vec![images_call(&picture, images)]))
     }
 

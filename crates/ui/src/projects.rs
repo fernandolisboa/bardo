@@ -2765,7 +2765,6 @@ impl ProjectsScreen {
                 .tip(tr(bardo, Text::ProjectMode))
                 .anchor(TourAnchor::Control(Control::ProjectMode)),
         ];
-        facts.extend(self.models_fact(bardo));
         if let Some(production) = self.production.as_ref() {
             let total = bardo.money(production.total(production.mode).unwrap_or_default());
             let text = match production.cap {
@@ -2782,6 +2781,8 @@ impl ProjectsScreen {
                     .warns(production.over_cap()),
             );
         }
+        // After the spend, which must not lose its place to these names.
+        facts.extend(self.models_fact(bardo));
         facts
     }
 

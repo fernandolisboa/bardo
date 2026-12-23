@@ -196,6 +196,32 @@ fn a_video_whose_text_key_is_gone_says_which_and_writes_with_no_other() {
 }
 
 #[test]
+fn a_text_model_nobody_offers_any_more_is_named_and_no_other_writes() {
+    let (h, sol, astra) = harness();
+    let mut app = h.start();
+    app.save_provider_key(Provider::OpenAi, OPENAI_KEY).unwrap();
+    let video = project(&app);
+    let gone = TextModelRef::new(TextProvider::OpenAi, "gpt-9-gone").unwrap();
+    let own = VideoModels {
+        text: Some(gone.clone()),
+        ..VideoModels::default()
+    };
+    app.themes.set_own_models(video.id, &own).unwrap();
+    assert_eq!(writes(&app, &video), (gone.clone(), ModelFrom::Video));
+    assert!(!app.offers_text_model(&gone));
+
+    let job = app.generate_script(video.id, BudgetConsent::Ask).unwrap();
+    let ran = wait_done(&app, job);
+    assert_eq!(ran.state(), JobState::Failed);
+    let detail = &ran.failure().unwrap().detail;
+    assert!(detail.contains("gpt-9-gone"), "{detail}");
+    for writer in [&h.text, &sol, &astra] {
+        assert!(writer.requests().is_empty());
+    }
+    assert!(h.db.project_costs(video.id).unwrap().is_empty());
+}
+
+#[test]
 fn with_the_setting_off_every_video_is_made_with_its_channels_models() {
     let (h, ..) = harness();
     let mut app = h.start();
@@ -261,6 +287,9 @@ fn a_videos_picture_model_draws_what_is_queued_after_it() {
     let requests = h.images.requests.lock().unwrap().clone();
     assert!(!requests.is_empty());
     assert!(requests.iter().all(|asked| asked.model == pro.model()));
+    // Run again, it is priced with the model it draws with.
+    let ran = app.jobs().into_iter().find(|ran| ran.id() == job).unwrap();
+    assert_eq!(app.retry_picture_model(&ran, video.id), pro);
 }
 
 #[test]

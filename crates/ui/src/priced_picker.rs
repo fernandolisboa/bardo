@@ -37,6 +37,11 @@ pub struct PricedPicker<M> {
     /// The choice that follows a default, worded. `None`: no default to
     /// follow.
     pub follow: Option<SharedString>,
+    /// The model that choice is today, whose price it shows.
+    pub followed: Option<M>,
+    /// The closed button's words while following, where `follow` is too
+    /// long for it. `None`: `follow`.
+    pub closed: Option<SharedString>,
     pub on_pick: OnPriced<M>,
 }
 
@@ -44,6 +49,10 @@ impl<M: Clone + PartialEq + 'static> PricedPicker<M> {
     /// The button naming the choice in force, that opens every model.
     pub fn render(self) -> AnyElement {
         let following = self.value.is_none();
+        let priced = |title: String, price: &Option<String>| match price {
+            Some(price) => SharedString::from(format!("{title} — {price}")),
+            None => SharedString::from(title),
+        };
         let follow = self.follow;
         let label = match (&self.value, &follow) {
             (Some(model), _) => self
@@ -51,19 +60,23 @@ impl<M: Clone + PartialEq + 'static> PricedPicker<M> {
                 .iter()
                 .find(|option| option.model == *model)
                 .map_or(self.gone, |option| SharedString::from(option.title.clone())),
-            (None, Some(follow)) => follow.clone(),
+            (None, Some(follow)) => self.closed.unwrap_or_else(|| follow.clone()),
             (None, None) => SharedString::default(),
         };
+        let follow = follow.map(|follow| {
+            let price = self
+                .options
+                .iter()
+                .find(|option| Some(&option.model) == self.followed.as_ref())
+                .and_then(|option| option.price.clone());
+            priced(follow.to_string(), &price)
+        });
         let items: Vec<(SharedString, bool, Option<SharedString>, M)> = self
             .options
             .into_iter()
             .map(|option| {
-                let title = match option.price {
-                    Some(price) => format!("{} — {price}", option.title),
-                    None => option.title,
-                };
                 (
-                    SharedString::from(title),
+                    priced(option.title, &option.price),
                     self.value.as_ref() == Some(&option.model),
                     option.held.map(SharedString::from),
                     option.model,
@@ -116,6 +129,19 @@ pub fn text_model_title(bardo: &Bardo, model: &TextModelRef) -> String {
     )
 }
 
+/// What writing with `option` costs, worded.
+pub fn text_price(bardo: &Bardo, option: &TextOption) -> Option<String> {
+    if option.on_plan {
+        return Some(bardo.text(Text::VideoModelsOnPlan).into_owned());
+    }
+    option.per_script.map(|price| {
+        bardo.text_with(
+            Text::VideoModelsPerScript,
+            &[("price", &bardo.money(price))],
+        )
+    })
+}
+
 /// The text model's menu (#607): `follow` words the default and names the
 /// model it is today.
 pub fn text_model_picker(
@@ -126,7 +152,8 @@ pub fn text_model_picker(
     follow: (Text, &TextModelRef),
     on_pick: OnPriced<TextModelRef>,
 ) -> AnyElement {
-    let follow = bardo.text_with(follow.0, &[("model", &text_model_title(bardo, follow.1))]);
+    let (text, followed) = follow;
+    let worded = |model: &str| SharedString::from(bardo.text_with(text, &[("model", model)]));
     PricedPicker {
         id: SharedString::from(id),
         gone: value
@@ -137,16 +164,7 @@ pub fn text_model_picker(
             .into_iter()
             .map(|option| PricedOption {
                 title: text_model_title(bardo, &option.model),
-                price: if option.on_plan {
-                    Some(bardo.text(Text::VideoModelsOnPlan).into_owned())
-                } else {
-                    option.per_script.map(|price| {
-                        bardo.text_with(
-                            Text::VideoModelsPerScript,
-                            &[("price", &bardo.money(price))],
-                        )
-                    })
-                },
+                price: text_price(bardo, &option),
                 held: (!option.ready).then(|| {
                     let provider = option.model.provider().provider();
                     bardo.text_with(
@@ -158,7 +176,9 @@ pub fn text_model_picker(
             })
             .collect(),
         value,
-        follow: Some(SharedString::from(follow)),
+        follow: Some(worded(&text_model_title(bardo, followed))),
+        closed: Some(worded(bardo_app::model_name(followed.model()))),
+        followed: Some(followed.clone()),
         on_pick,
     }
     .render()

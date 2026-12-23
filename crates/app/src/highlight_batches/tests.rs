@@ -348,6 +348,32 @@ fn a_budget_is_asked_about_once_and_one_reached_later_stops_the_step() {
     assert_eq!(s.renders(), 2, "what is free was done");
     let again = s.app.continue_batches(s.source, BudgetConsent::Ask);
     assert!(matches!(again, Err(HighlightError::OverBudget(_))));
+    // Each video's posts count against the provider that writes them.
+    s.app.set_budget(Provider::Claude, "100").unwrap();
+    s.app.set_budget(Provider::OpenAi, "0.0001").unwrap();
+    let writer = bardo_domain::VideoModels {
+        text: Some(
+            bardo_domain::TextModelRef::new(
+                bardo_domain::TextProvider::OpenAi,
+                bardo_ai::openai::MODEL,
+            )
+            .unwrap(),
+        ),
+        ..Default::default()
+    };
+    let own = |models: &bardo_domain::VideoModels| {
+        for made in s.made() {
+            s.app.themes.set_own_models(made.project, models).unwrap();
+        }
+    };
+    own(&writer);
+    let again = s.app.continue_batches(s.source, BudgetConsent::Ask);
+    let Err(HighlightError::OverBudget(estimate)) = again else {
+        panic!("{again:?}");
+    };
+    assert_eq!(estimate.providers[0].provider, Provider::OpenAi);
+    own(&Default::default());
+    s.app.set_budget(Provider::Claude, "0.0001").unwrap();
     s.answer_posts();
     s.answer_posts();
     s.app

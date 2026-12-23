@@ -511,6 +511,8 @@ impl MediaPoolPanel {
     fn render_said(&self, cx: &App) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
         self.said.map(|said| {
+            // A missing key is the one of who writes for this video.
+            let _writing = self.video.map(|video| bardo.writing_for(video));
             match said {
                 Said::Done(text) => kit::notice(Tone::Success, tr(bardo, text), cx),
                 Said::Error(text) => kit::notice(Tone::Danger, tr(bardo, text), cx),

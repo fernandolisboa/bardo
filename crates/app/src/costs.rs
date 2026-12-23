@@ -1346,11 +1346,19 @@ impl CostBook {
     /// What `calls` would spend together, and whether some call has no
     /// rate (so the amount is short).
     pub(crate) fn price(&self, calls: &[PlannedCall]) -> Result<(Money, bool), RepositoryError> {
-        let rates = self.rates()?;
+        self.price_at(&self.rates()?, calls)
+    }
+
+    /// `price` at `rates`, read once for a list of prices.
+    pub(crate) fn price_at(
+        &self,
+        rates: &RateTable,
+        calls: &[PlannedCall],
+    ) -> Result<(Money, bool), RepositoryError> {
         let mut total = Money::ZERO;
         let mut partial = false;
         for call in &self.paid_calls(calls) {
-            match rates.price(call.provider, &call.model, &self.planned(call, &rates)?) {
+            match rates.price(call.provider, &call.model, &self.planned(call, rates)?) {
                 Some(amount) => total = total.saturating_add(amount),
                 None => partial = true,
             }

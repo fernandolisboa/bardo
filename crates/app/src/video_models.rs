@@ -303,12 +303,9 @@ impl Bardo {
     }
 
     /// A text model as a choice names it today: a retired one is read as
-    /// the model in its place.
+    /// the model in its place, and one nobody offers stays as it is.
     pub fn text_model_now(&self, saved: &TextModelRef) -> TextModelRef {
-        text_model(
-            saved.provider(),
-            main_model(saved.provider(), saved.model()),
-        )
+        crate::text_choice::offered(saved).unwrap_or_else(|| saved.clone())
     }
 
     /// The text model Settings names, which a channel follows.
@@ -327,6 +324,7 @@ impl Bardo {
     /// Every text model Bardo offers, each with whether it can write now
     /// for the open project and what a script with it is estimated at.
     pub fn text_options(&self) -> Vec<TextOption> {
+        let rates = self.cost_book.rates().ok();
         TextProvider::ALL
             .into_iter()
             .flat_map(|provider| {
@@ -340,7 +338,9 @@ impl Bardo {
                 let on_plan = !self.cost_book.routed(&call).provider.is_paid();
                 TextOption {
                     ready: self.work_key_state(Provider::Claude) != KeyState::NotSet,
-                    per_script: (!on_plan).then(|| self.listed_price(call)).flatten(),
+                    per_script: (!on_plan)
+                        .then(|| self.listed_price(rates.as_ref(), call))
+                        .flatten(),
                     on_plan,
                     model,
                 }
@@ -351,6 +351,7 @@ impl Bardo {
     /// Every clip model Bardo offers, each with whether its provider's key
     /// or plan is there for the open project and what a clip costs.
     pub fn clip_options(&self) -> Vec<ClipOption> {
+        let rates = self.cost_book.rates().ok();
         self.clip_models()
             .into_iter()
             .map(|model| {
@@ -361,7 +362,7 @@ impl Bardo {
                     .with_video_seconds(seconds);
                 ClipOption {
                     ready: self.work_key_state(provider) != KeyState::NotSet,
-                    per_clip: self.listed_price(call),
+                    per_clip: self.listed_price(rates.as_ref(), call),
                     seconds,
                     model,
                 }
@@ -370,9 +371,13 @@ impl Bardo {
     }
 
     /// What one `call` is estimated at, when a rate covers it.
-    fn listed_price(&self, call: PlannedCall) -> Option<Money> {
+    fn listed_price(
+        &self,
+        rates: Option<&bardo_domain::RateTable>,
+        call: PlannedCall,
+    ) -> Option<Money> {
         self.cost_book
-            .price(&[call])
+            .price_at(rates?, &[call])
             .ok()
             .and_then(|(amount, partial)| (!partial).then_some(amount))
     }

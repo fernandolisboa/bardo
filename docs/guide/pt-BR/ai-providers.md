@@ -43,7 +43,7 @@ O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você
 **Pesquisa na web** ([mostrar](bardo:show/settings/keys#research-provider)) escolhe quem busca na web e lê páginas nas passadas de um dossiê e na pesquisa de um produto:
 
 - **Claude**, o padrão, com a sua chave do Claude. Com o plano Claude também a pesquisa continua na chave.
-- **OpenAI**, com a sua chave da OpenAI e a busca na web da OpenAI, no modelo principal que você escolheu quando a OpenAI também escreve (senão GPT-6.2 Sol). Cada busca ou página que a OpenAI abre custa US$ 0,01 além dos tokens; a estimativa mostra o máximo que uma pesquisa pode custar.
+- **OpenAI**, com a sua chave da OpenAI e a busca na web da OpenAI, no modelo principal escolhido aqui quando a OpenAI também escreve (senão GPT-6.2 Sol). Cada busca ou página que a OpenAI abre custa US$ 0,01 além dos tokens; a estimativa mostra o máximo que uma pesquisa pode custar.
 - **Gemini** aparece na lista, mas não pode ser escolhido: o Google não aceita limite de quantas buscas uma pesquisa faz nem de quanto de cada página ela lê, então uma pesquisa ali não teria teto de custo.
 
 Escolher quem escreve nunca muda quem pesquisa, e vice-versa. Uma passada do dossiê pesquisa com o provedor de pesquisa e depois o provedor de texto escreve o que ela achou, então as duas chaves precisam estar salvas.
@@ -62,9 +62,9 @@ O menu mostra quanto custa uma imagem de cena com cada modelo. Um modelo cujo pr
 Um trabalho de imagem nunca troca de modelo sozinho. Ele desenha com o modelo em vigor quando começa, pago com a chave desse modelo; sem a chave, ele para e diz qual salvar. Um modelo que o provedor descontinua desenha como o que o provedor indica no lugar; uma escolha que nenhum provedor oferece mais para o trabalho com esse motivo até você escolher outra. [Custos](costs.md) e os detalhes de cada imagem dizem o modelo que a desenhou, e a estimativa antes de cada trabalho já conta o modelo que ele vai usar.
 
 <a id="per-video"></a>
-## Modelos de cada vídeo
+## Modelos de IA de cada vídeo
 
-O modelo de texto, o de imagem e o de vídeo escolhidos aqui e em um [canal](channels.md#defaults) são de onde cada vídeo parte. **Modelos de cada vídeo** ([mostrar](bardo:show/settings/keys#models-per-video)) diz se um vídeo pode ter os seus:
+O modelo de texto, o de imagem e o de vídeo escolhidos aqui e em um [canal](channels.md#defaults) são de onde cada vídeo parte. **Modelos de IA de cada vídeo** ([mostrar](bardo:show/settings/keys#models-per-video)) diz se um vídeo pode ter os seus:
 
 - **Cada vídeo pode escolher**, o padrão: as configurações de um vídeo têm um grupo [Modelos](projects.md#models). Um vídeo que não escolhe nada segue o canal.
 - **Sempre os do canal**: nenhum vídeo pergunta, e todos são feitos com os modelos do canal. O que os vídeos tinham escolhido fica guardado e volta a valer quando você muda isto de volta.

@@ -77,12 +77,7 @@ impl PicturePicker {
                 .map(|option| PricedOption {
                     model: option.model.id.clone(),
                     title: self.title(bardo, &option.model.id),
-                    price: option.per_picture.map(|price| {
-                        bardo.text_with(
-                            Text::PictureModelPerPicture,
-                            &[("price", &bardo.money(price))],
-                        )
-                    }),
+                    price: picture_price(bardo, option),
                     held: (!option.ready).then(|| {
                         let provider = bardo.text(Text::ProviderName(option.model.id.provider()));
                         bardo.text_with(Text::PictureModelNeedsKey, &[("provider", &provider)])
@@ -99,9 +94,31 @@ impl PicturePicker {
                     bardo.text_with(*text, &[("model", &self.title(bardo, default))]),
                 )
             }),
+            closed: self.follow.as_ref().map(|(text, default)| {
+                let name = self
+                    .options
+                    .iter()
+                    .find(|option| option.model.id == *default)
+                    .map_or_else(
+                        || default.model().to_owned(),
+                        |option| option.model.name.to_string(),
+                    );
+                SharedString::from(bardo.text_with(*text, &[("model", &name)]))
+            }),
+            followed: self.follow.map(|(_, default)| default),
             value: self.value,
             on_pick: self.on_pick,
         }
         .render()
     }
+}
+
+/// What a picture with `option` costs, worded.
+pub fn picture_price(bardo: &Bardo, option: &PictureOption) -> Option<String> {
+    option.per_picture.map(|price| {
+        bardo.text_with(
+            Text::PictureModelPerPicture,
+            &[("price", &bardo.money(price))],
+        )
+    })
 }
