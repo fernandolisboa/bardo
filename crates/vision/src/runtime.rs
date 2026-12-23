@@ -6,6 +6,7 @@ use std::sync::OnceLock;
 
 use bardo_domain::{Device, VisionError};
 use ort::environment::Environment;
+use ort::ep::CPU;
 use ort::session::Session;
 use ort::session::builder::{GraphOptimizationLevel, SessionBuilder};
 use ort::value::TensorRef;
@@ -49,9 +50,19 @@ fn b<T>(result: Result<T, ort::Error<SessionBuilder>>) -> Result<T, VisionError>
 }
 
 fn cpu(path: &Path, threads: usize) -> Result<Session, VisionError> {
+    cpu_session(path, threads, true)
+}
+
+/// A session on the CPU. With `arena`, memory taken is kept for the next
+/// run; without, a run gives back what it took, a little slower.
+fn cpu_session(path: &Path, threads: usize, arena: bool) -> Result<Session, VisionError> {
     let mut builder = b(Session::builder(environment()?)
         .map_err(failed)?
         .with_optimization_level(GraphOptimizationLevel::Level3))?;
+    if !arena {
+        let provider = CPU::default().with_arena_allocator(false).build();
+        builder = b(builder.with_execution_providers([provider]))?;
+    }
     if threads > 0 {
         builder = b(builder.with_intra_threads(threads))?;
     }
@@ -105,6 +116,18 @@ impl Model {
             threads,
             session,
             device,
+        })
+    }
+
+    /// A large model run once: on the CPU, holding no memory past a run.
+    pub(crate) fn load_lean(path: &Path) -> Result<Model, VisionError> {
+        let session = cpu_session(path, 0, false)?;
+        tracing::info!(model = %path.display(), "model loaded for one run");
+        Ok(Model {
+            path: path.to_owned(),
+            threads: 0,
+            session,
+            device: Device::Cpu { fallback: None },
         })
     }
 

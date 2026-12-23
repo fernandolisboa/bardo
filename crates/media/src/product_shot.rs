@@ -9,9 +9,9 @@
 use std::io::Cursor;
 
 use bardo_domain::{
-    BackdropDirection, BackdropPaint, CardRecipe, ComposedPicture, DeviceKind, DeviceOutline,
-    ProductLayout, SHADOW_BLUR, SHADOW_DROP, SHOT_SHORT_SIDE, ShotArea, ShotColor, ShotComposer,
-    ShotError, ShotLayout, ShotPlacement, ShotRecipe,
+    BackdropDirection, BackdropPaint, CardRecipe, ComposedPicture, CutoutMask, CutoutPhoto,
+    DeviceKind, DeviceOutline, ProductLayout, SHADOW_BLUR, SHADOW_DROP, SHOT_SHORT_SIDE, ShotArea,
+    ShotColor, ShotComposer, ShotError, ShotLayout, ShotPlacement, ShotRecipe,
 };
 use image::codecs::png::{CompressionType, FilterType as PngFilter, PngEncoder};
 use image::imageops::{self, FilterType};
@@ -19,6 +19,8 @@ use image::{
     DynamicImage, ExtendedColorType, GrayImage, ImageBuffer, ImageDecoder, ImageEncoder,
     ImageReader, Limits, Luma, Rgb, RgbImage, Rgba, RgbaImage,
 };
+
+mod cutout;
 
 /// Composes product shots on the processor.
 #[derive(Debug, Clone, Copy, Default)]
@@ -81,6 +83,16 @@ impl ShotComposer for ProductShots {
         Ok(read(image)?.pixels().any(|pixel| pixel[3] != u8::MAX))
     }
 
+    fn scaled_down(&self, picture: &[u8], width: u32) -> Result<Vec<u8>, ShotError> {
+        let decoded = read(picture)?;
+        if decoded.width() <= width {
+            return Ok(picture.to_vec());
+        }
+        let height = f64::from(decoded.height()) * f64::from(width) / f64::from(decoded.width());
+        let small = scaled(decoded, width.max(1), (height.round() as u32).max(1));
+        png_of(&image::DynamicImage::ImageRgba8(small).into_rgb8())
+    }
+
     fn compose_card(&self, recipe: &CardRecipe<'_>) -> Result<ComposedPicture, ShotError> {
         let (width, height) = (recipe.layout.width, recipe.layout.height);
         let product = match (recipe.product, recipe.layout.product) {
@@ -141,6 +153,14 @@ impl ShotComposer for ProductShots {
             png: png_of(&frame)?,
             tones,
         })
+    }
+
+    fn cutout_photo(&self, image: &[u8], size: (u32, u32)) -> Result<CutoutPhoto, ShotError> {
+        cutout::photo(image, size)
+    }
+
+    fn cut_out(&self, image: &[u8], mask: &CutoutMask) -> Result<Option<Vec<u8>>, ShotError> {
+        cutout::cut_out(image, mask)
     }
 }
 

@@ -343,6 +343,9 @@ pub enum Control {
     ProductOwnership,
     /// Products: the product's images, with the rights confirmation.
     ProductPictures,
+    /// Products: cutting the product out of a photo, and the choice
+    /// between the cutout and the card.
+    ProductCutOut,
     /// Products: the logo for the end card.
     ProductLogo,
     /// Products: Save, Duplicate, Archive and Delete.
@@ -1405,7 +1408,7 @@ pub const PRODUCTS: Tour = {
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Products,
-        version: 5,
+        version: 6,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "library", TourAnchor::Collection).learn(PAGE, "library"),
@@ -1424,9 +1427,10 @@ pub const PRODUCTS: Tour = {
             on(AT, "pictures", control(Control::ProductPictures))
                 .missing(FORM)
                 .learn(PAGE, "pictures"),
-            on(AT, "logo", control(Control::ProductLogo))
-                .missing(FORM)
-                .learn(PAGE, "logo"),
+            // On a photo; else the images, where one is added.
+            on(AT, "cutout", control(Control::ProductCutOut))
+                .missing(WhenMissing::LightPart(control(Control::ProductPictures)))
+                .learn(PAGE, "cutout"),
         ],
     }
 };

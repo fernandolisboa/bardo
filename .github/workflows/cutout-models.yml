@@ -1,0 +1,147 @@
+name: Cutout model mirror
+
+# Bardo's own copy of the model that cuts a product out of its photo
+# (ADR-0070, issue #300): the `cutout-models-<n>` release that
+# crates/vision/cutout.toml names as its mirror, which the app downloads
+# from on first use. Converts the pinned source
+# (crates/vision/tools/convert_cutout.py), refuses a file that is not the
+# pinned one, cuts real photos with it through the app's own code, and, on
+# main, makes the release when it does not exist yet; a mirror release that
+# exists is left as it is. A pull request gets the same work without the
+# release, so a pin that cannot be made again never reaches main.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - crates/vision/cutout.toml
+      - crates/vision/tools/convert_cutout.py
+      - crates/vision/tools/requirements_cutout.txt
+      - .github/workflows/cutout-models.yml
+  pull_request:
+    paths:
+      - crates/vision/cutout.toml
+      - crates/vision/src/cutout.rs
+      - crates/vision/tests/cutout.rs
+      - crates/vision/tools/convert_cutout.py
+      - crates/vision/tools/requirements_cutout.txt
+      - .github/workflows/cutout-models.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cutout-models-mirror-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  convert:
+    name: Convert and check the cutout model
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        # bash with pipefail, so `convert_cutout.py | tee` fails when a check does.
+        shell: bash
+    outputs:
+      tag: ${{ steps.mirror.outputs.tag }}
+      exists: ${{ steps.mirror.outputs.exists }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is the mirror already there?
+        id: mirror
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(sed -n 's|^mirror = ".*/releases/download/\(.*\)"$|\1|p' crates/vision/cutout.toml | head -n 1)
+          test -n "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            # What is published never changes: a new file needs a new release.
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --output published
+            pinned=$(sed -n '/^\[\[model\]\]/,$s|^sha256 = "\(.*\)"$|\1|p' crates/vision/cutout.toml)
+            if ! grep -q "^$pinned  " published; then
+              echo "::error::$tag holds another file than cutout.toml pins: name a new release in mirror"
+              exit 1
+            fi
+            echo "$tag is already mirrored"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the conversion tools
+        run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r crates/vision/tools/requirements_cutout.txt
+      - name: Convert
+        run: |
+          mkdir -p mirror
+          python crates/vision/tools/convert_cutout.py mirror | tee mirror/convert.log
+      - name: Is it the pinned file?
+        run: |
+          pinned=$(sed -n '/^\[\[model\]\]/,$s|^sha256 = "\(.*\)"$|\1|p' crates/vision/cutout.toml)
+          test -n "$pinned"
+          echo "$pinned  $(ls mirror/*.onnx)" | sha256sum --check
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install what the build links to
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
+      - name: Cut real photos with it
+        run: |
+          export BARDO_CUTOUT_MODEL="$(ls "$PWD"/mirror/*.onnx)"
+          # As the app runs, for the most memory a cut takes.
+          cargo test --release -p bardo-vision --test cutout -- --ignored --nocapture
+          # With freed memory given back at once, for what stays after a cut.
+          MALLOC_MMAP_THRESHOLD_=131072 MALLOC_TRIM_THRESHOLD_=131072 \
+            cargo test --release -p bardo-vision --test cutout -- --ignored --nocapture
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cutout-model
+          path: mirror
+          retention-days: 5
+
+  mirror:
+    name: Make the mirror release
+    needs: convert
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.convert.outputs.exists != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cutout-model
+          path: mirror
+      - name: Make the mirror release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.convert.outputs.tag }}
+        run: |
+          {
+            echo "Bardo's copy of the model that cuts a product out of its photo (ADR-0070),"
+            echo "converted to ONNX by \`crates/vision/tools/convert_cutout.py\` at $GITHUB_SHA"
+            echo "from the source pinned in \`crates/vision/cutout.toml\`. The app downloads it on"
+            echo "first use and checks it."
+            echo
+            echo "- BiRefNet lite, general use (Peng Zheng and the BiRefNet authors), MIT:"
+            echo "  the license is in \`LICENSE-birefnet_lite.txt\`"
+            echo
+            echo "SHA-256 of every file:"
+            echo
+            echo '```'
+            cat mirror/SHA256SUMS
+            echo '```'
+            echo
+            echo "Conversion log:"
+            echo
+            echo '```'
+            grep -v '^downloading\|^cloning' mirror/convert.log
+            echo '```'
+          } > NOTES.md
+          gh release create "$TAG" mirror/*.onnx mirror/LICENSE-*.txt mirror/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Cutout model ${TAG#cutout-models-} (Bardo's copy)" \
+            --notes-file NOTES.md \
+            --prerelease \
+            --latest=false

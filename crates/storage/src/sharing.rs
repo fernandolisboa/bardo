@@ -480,13 +480,15 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// video was opened last (#397), and a composed scene's marks (#473),
 /// and the tracks meter (#569), and the interface size (#408), and the text and research providers
 /// (#570), and the OpenAI route (#572), and the picture model's columns (#573), and the transcription provider and the
-/// music tracks' structure and hearing (#574), and the Google AI plan (#577) and the Google route (#578), and the clip drafts (#604), the video analysis provider (#588) and the scene camera and clip references (#605), and the motion guide renderers (#624), and the scene motion guide (#625), and the index leads' switches (#672), and the cast's three-view sheets (#680), and a shot's layout and a picture's see-through pixels (#320), and the narration model (#732), and highlights (#707) with the faces of their pieces (#710) and their batches (#711), and what a follow-on extends (#494), and whether composed scenes are proposed (#504), and which the planner proposed (#474); the rate and media tables' rebuilds
+/// music tracks' structure and hearing (#574), and the Google AI plan (#577) and the Google route (#578), and the clip drafts (#604), the video analysis provider (#588) and the scene camera and clip references (#605), and the motion guide renderers (#624), and the scene motion guide (#625), and the index leads' switches (#672), and the cast's three-view sheets (#680), and a shot's layout and a picture's see-through pixels (#320), and the narration model (#732), and highlights (#707) with the faces of their pieces (#710) and their batches (#711), and what a follow-on extends (#494), and whether composed scenes are proposed (#504), and which the planner proposed (#474), and the cutouts of photos (#300); the rate and media tables' rebuilds
 /// stay, as an older database's rows all fit them.
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "ALTER TABLE scene DROP COLUMN composition_proposed;
+        "DROP TABLE product_cutout;
+         ALTER TABLE product_image DROP COLUMN cutout;
+         ALTER TABLE scene DROP COLUMN composition_proposed;
          ALTER TABLE video_settings DROP COLUMN propose_composed;
          ALTER TABLE channel DROP COLUMN propose_composed;
          ALTER TABLE timeline DROP COLUMN shot_windows;
@@ -1882,6 +1884,27 @@ mod tests {
         let again = ProductRepository::images(&s.db, copy).unwrap();
         assert_eq!(again[0].id, copied[0].id, "the copy's id stays");
         assert_eq!(again[0].kind, ProductImageKind::Screen);
+
+        // A cutout follows once it is kept; one that waits stays behind.
+        let mut bytes = first.picture.bytes().to_vec();
+        bytes.push(9);
+        let cutout = ProductPicture::cutout(bytes).unwrap();
+        s.db.save_pending_cutout(&bardo_domain::PendingCutout {
+            image: first.id,
+            product: original.id,
+            picture: cutout.clone(),
+            doubts: Vec::new(),
+            job: None,
+            made_at: at(30),
+        })
+        .unwrap();
+        assert_eq!(s.db.pending_cutouts(copy).unwrap(), []);
+        s.db.keep_pending_cutout(original.id, first.id).unwrap();
+        let cut = ProductRepository::images(&s.db, copy).unwrap();
+        assert_eq!(cut[0].cutout.as_ref(), Some(&cutout));
+        s.db.remove_cutout(original.id, first.id).unwrap();
+        let back = ProductRepository::images(&s.db, copy).unwrap();
+        assert_eq!(back[0].cutout, None);
 
         let second = product_image(original.id, 2);
         ProductRepository::add_image(&s.db, &second).unwrap();

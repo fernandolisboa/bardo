@@ -36,6 +36,7 @@ mod diagnostics;
 mod dossier_check;
 pub mod dossier_research;
 pub mod dossiers;
+mod downloads;
 mod editor;
 mod end_cards;
 mod export;
@@ -96,6 +97,7 @@ mod posting;
 mod primary;
 mod product_checks;
 mod product_concepts;
+mod product_cutouts;
 mod product_sheets;
 mod production;
 mod products;
@@ -174,7 +176,8 @@ use bardo_storage::{
     MemorySecretStore, MemoryVoiceSamples,
 };
 use bardo_storage::{
-    LocalInstallers, MemoryInstallerRunner, MemoryInstallers, ProcessInstallerRunner, updates_dir,
+    LocalInstallers, MemoryInstallerRunner, MemoryInstallers, ProcessInstallerRunner, models_dir,
+    updates_dir,
 };
 
 pub use about::{About, LGPL_URL};
@@ -376,6 +379,10 @@ pub use posting::{
 };
 pub use primary::{Lead, Leads, Rank};
 pub use product_concepts::{ConceptError, ConceptView};
+pub use product_cutouts::{
+    CUTOUT_DOWNLOAD_PERMILLE, CutoutError, CutoutGround, CutoutLook, CutoutPictures, CutoutStep,
+    CutoutView,
+};
 pub use product_sheets::{SheetError, SheetRun, SheetView};
 pub use production::{ModeEstimate, ProductionView};
 pub use products::ProductError;
@@ -654,6 +661,9 @@ pub struct Repositories {
     pub backups: Arc<dyn BackupStore>,
     /// Downloaded updates' installers. Shared with the job queue.
     pub installers: Arc<dyn InstallerStore>,
+    /// The cutout model (#300), downloaded on first use. Shared with the
+    /// job queue.
+    pub models: Arc<dyn InstallerStore>,
     /// Starts an update's installer.
     pub installer_runner: Arc<dyn InstallerRunner>,
     /// Deletes stored YouTube data (ADR-0012). Shared with background
@@ -694,6 +704,7 @@ impl Repositories {
             connection_secrets: Arc::from(connection_secrets),
             agent_task: Arc::from(bardo_storage::platform_agent_task()),
             installers: Arc::new(LocalInstallers::new(updates_dir(&paths.local))),
+            models: Arc::new(LocalInstallers::new(models_dir(&paths.local))),
             installer_runner: Arc::new(ProcessInstallerRunner),
             project_folders: Arc::new(bardo_storage::LocalProjectFolders::new()),
             trash: Arc::new(bardo_storage::SystemTrash),
@@ -800,6 +811,7 @@ impl Repositories {
             agent_task: Arc::new(bardo_storage::MemoryAgentTask::default()),
             backups: Arc::new(MemoryBackups::default()),
             installers: Arc::new(MemoryInstallers::default()),
+            models: Arc::new(MemoryInstallers::default()),
             installer_runner: Arc::new(MemoryInstallerRunner::default()),
         }
     }
@@ -911,6 +923,8 @@ pub struct Providers {
     /// The face mesh, depth and person mask models that analyze a
     /// capture's takes on the computer (ONNX Runtime).
     pub vision: Arc<dyn VisionModels>,
+    /// Cuts a product out of its photo on the computer (#300).
+    pub cutter: Arc<dyn bardo_domain::ProductCutter>,
     /// Says who made the video at a pasted link (#705): the networks'
     /// oEmbed answers.
     pub credit_lookup: Arc<dyn bardo_domain::CreditLookup>,
@@ -1026,6 +1040,7 @@ impl Providers {
             ],
             releases: Arc::new(live_releases()),
             vision: Arc::new(bardo_vision::OnnxVision::installed()),
+            cutter: Arc::new(bardo_vision::OnnxCutter::new()),
             credit_lookup: Arc::new(bardo_banks::OEmbed::https()),
             banks: bardo_banks::built_in(&fetcher, bank_cache.clone()),
             custom_banks: Arc::new(move |id, description| {
@@ -1092,6 +1107,12 @@ pub struct Bardo {
     products: Arc<dyn ProductRepository>,
     /// Reads a product picture's pixels as it comes in (#320).
     composer: Arc<dyn bardo_domain::ShotComposer>,
+    /// Cuts products out of their photos (#300), and where its model is
+    /// kept.
+    cutter: Arc<dyn bardo_domain::ProductCutter>,
+    models: Arc<dyn InstallerStore>,
+    /// Whether an analysis or a cut has a local model loaded.
+    local_models: product_cutouts::LocalModels,
     ads: Arc<dyn AdRepository>,
     end_cards: Arc<dyn bardo_domain::EndCardRepository>,
     ad_exports: Arc<dyn bardo_domain::AdExportRepository>,
@@ -1309,6 +1330,7 @@ impl Bardo {
             agent_task,
             backups,
             installers,
+            models,
             installer_runner,
             youtube_data,
             project_keys,
@@ -1580,6 +1602,7 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
+        let local_models = product_cutouts::LocalModels::default();
         let analysis_handler = crate::take_analysis::TakeAnalysisHandler {
             owner: profile.id,
             captures: Arc::clone(&captures),
@@ -1588,6 +1611,7 @@ impl Bardo {
             vision: Arc::clone(&providers.vision),
             jobs: Arc::clone(&jobs),
             depth_slot: std::sync::Mutex::default(),
+            local_models: local_models.clone(),
         };
         let control_handler = crate::control_videos::ControlVideoHandler {
             captures: Arc::clone(&captures),
@@ -1828,6 +1852,16 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
+        let cutout_handler = product_cutouts::ProductCutoutHandler {
+            owner: profile.id,
+            products: Arc::clone(&products),
+            composer: Arc::clone(&composer),
+            cutter: Arc::clone(&providers.cutter),
+            models: Arc::clone(&models),
+            feed: Arc::clone(&providers.releases),
+            local_models: local_models.clone(),
+            slot: std::sync::Mutex::default(),
+        };
         let concept_handler = crate::product_concepts::ProductConceptHandler {
             owner: profile.id,
             products: Arc::clone(&products),
@@ -1975,6 +2009,7 @@ impl Bardo {
                     sheets: sheet_handler,
                     learnings: learning_handler,
                     concepts: concept_handler,
+                    cutouts: cutout_handler,
                     scene_chats: scene_chat_handler,
                     help: help_handler,
                     dossier_research: dossier_research_handler,
@@ -2078,6 +2113,9 @@ impl Bardo {
             help: Arc::clone(&help),
             products,
             composer,
+            cutter: providers.cutter,
+            models,
+            local_models,
             ads,
             end_cards,
             ad_exports,
@@ -2170,6 +2208,7 @@ impl Bardo {
             }
             bardo.mark_restored_connections();
             bardo.prune_installers();
+            bardo.prune_models();
             if bardo.role == RunnerRole::App {
                 crate::style_learning::remove_left_copies(std::time::SystemTime::now());
                 bardo.queue_staging_cleanup();
@@ -5298,6 +5337,7 @@ pub(crate) mod testing {
             voice_changer: Arc::new(crate::captures::testing::FakeVoiceChanger::default()),
             voice_isolator: Arc::new(crate::captures::testing::FakeVoiceIsolator::default()),
             vision: Arc::new(crate::take_analysis::testing::FakeVision::default()),
+            cutter: Arc::new(crate::product_cutouts::testing::FakeCutter::default()),
             images: Arc::new(FakeImages::default()),
             music: FakeMusic::both(),
             clips: vec![Arc::new(FakeClips::default())],
@@ -5452,6 +5492,7 @@ mod tests {
         let repositories = Repositories {
             backups: Arc::new(bardo_storage::MemoryBackups::default()),
             installers: Arc::new(bardo_storage::MemoryInstallers::default()),
+            models: Arc::new(bardo_storage::MemoryInstallers::default()),
             installer_runner: Arc::new(bardo_storage::MemoryInstallerRunner::default()),
             youtube_data: Arc::new(crate::testing::FakeYouTubeData::default()),
             profiles: Box::new(profiles.clone()),

@@ -531,7 +531,7 @@ impl SceneHandler {
                     backdrop: backdrop_paint(look.backdrop, backdrop.as_deref()),
                 };
                 self.composer
-                    .compose(image.picture.bytes(), &recipe)
+                    .compose(image.picture_for(layout).bytes(), &recipe)
                     .map(|picture| (picture, layout))
                     .map_err(|error| {
                         JobFailure::new(
@@ -742,12 +742,13 @@ impl Bardo {
             images: images
                 .iter()
                 .map(|image| {
-                    let size = (image.picture.width(), image.picture.height());
                     let layouts = ProductLayout::offered(image.kind, image.cut_out());
                     let too_small = layouts
                         .iter()
                         .copied()
                         .filter(|layout| {
+                            let shown = image.picture_for(*layout);
+                            let size = (shown.width(), shown.height());
                             ShotLayout::of(aspect, size, *layout, ShotPlacement::Center)
                                 .enlarges(size.0)
                         })

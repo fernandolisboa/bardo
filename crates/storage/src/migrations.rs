@@ -153,6 +153,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0149_channel_graphics.sql"),
     include_str!("../migrations/0150_composition_proposed.sql"),
     include_str!("../migrations/0151_highlight_making.sql"),
+    include_str!("../migrations/0152_product_cutout.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's

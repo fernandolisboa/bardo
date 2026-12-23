@@ -12,20 +12,19 @@
 //! A copy from the Microsoft Store never checks: the Store updates it. A
 //! copy built from source checks, and leaves the download to the user.
 
-use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    DownloadError, InstallerRunner, InstallerStore, Job, JobFailure, JobFailureKind, JobId,
-    JobKind, JobState, Progress, Release, ReleaseFeed, RepositoryError, RunnerRole,
-    UpdateCheckError, UserProfile, Version, checksum_for, installer_name, installer_version,
+    InstallerRunner, InstallerStore, Job, JobFailure, JobFailureKind, JobId, JobKind, JobState,
+    Progress, Release, ReleaseFeed, RepositoryError, RunnerRole, UpdateCheckError, UserProfile,
+    Version, checksum_for, installer_name, installer_version,
 };
 use bardo_storage::DataHome;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest as _, Sha256};
 
+use crate::downloads::{Fetched, Wanted, download_failure, fetch, sha256_of};
 use crate::jobs::{JobContext, JobHandler};
 use crate::scenes::{parse, to_json};
 use crate::{AppError, Bardo, Text};
@@ -373,24 +372,6 @@ impl UpdateInstall {
     }
 }
 
-fn sha256_of(reader: &mut dyn Read) -> std::io::Result<String> {
-    let mut hasher = Sha256::new();
-    let mut buffer = vec![0; 256 * 1024];
-    loop {
-        match reader.read(&mut buffer) {
-            Ok(0) => break,
-            Ok(read) => hasher.update(&buffer[..read]),
-            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
-            Err(error) => return Err(error),
-        }
-    }
-    Ok(hex(&hasher.finalize()))
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
 /// The download job's payload: what to fetch, as the check found it.
 #[derive(Debug, Serialize, Deserialize)]
 struct DownloadPayload {
@@ -407,34 +388,6 @@ struct DownloadPayload {
 /// What the checkpoint of a finished download holds: the SHA-256 the file
 /// was checked against, checked again before it runs.
 const CHECKPOINT_PREFIX: &str = "sha256:";
-
-/// Hashes what it writes.
-struct Hashing<'a> {
-    inner: &'a mut dyn Write,
-    hasher: Sha256,
-}
-
-impl Write for Hashing<'_> {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        let written = self.inner.write(bytes)?;
-        self.hasher.update(&bytes[..written]);
-        Ok(written)
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        self.inner.flush()
-    }
-}
-
-fn download_failure(error: DownloadError) -> JobFailure {
-    match error {
-        DownloadError::Unreachable(detail) => {
-            JobFailure::new(JobFailureKind::ProviderUnavailable, detail)
-        }
-        DownloadError::Write(detail) => JobFailure::new(JobFailureKind::Files, detail),
-        error => JobFailure::new(JobFailureKind::UnexpectedAnswer, error.to_string()),
-    }
-}
 
 /// Downloads an update's installer (`JobKind::UpdateDownload`).
 pub(crate) struct UpdateDownloadHandler {
@@ -478,64 +431,20 @@ impl JobHandler for UpdateDownloadHandler {
                 "GitHub's digest of the installer differs from its checksum file",
             ));
         }
-        let attempt = cx.id().to_string();
         cx.save_checkpoint(format!("{CHECKPOINT_PREFIX}{expected}"), Progress::ZERO)
             .map_err(|error| JobFailure::unexpected(error.to_string()))?;
-
-        let downloaded = {
-            let mut file = self
-                .installers
-                .begin(&payload.name, &attempt)
-                .map_err(|error| JobFailure::new(JobFailureKind::Files, error.to_string()))?;
-            let mut hashing = Hashing {
-                inner: &mut *file,
-                hasher: Sha256::new(),
-            };
-            let cx = &*cx;
-            let size = payload.size;
-            let written = self
-                .feed
-                .download(&payload.url, &mut hashing, size, &mut |done| {
-                    cx.report_progress(Progress::of(done, size));
-                    !cx.should_stop()
-                });
-            written.map(|written| (written, hex(&hashing.hasher.finalize())))
+        let wanted = Wanted {
+            name: &payload.name,
+            url: &payload.url,
+            size: payload.size,
+            sha256: &expected,
         };
-        // Only this attempt's file: one cut short that ends late never
-        // touches what a newer download writes.
-        let discard = || {
-            if let Err(error) = self.installers.abandon(&payload.name, &attempt) {
-                tracing::warn!("could not delete a partial update: {error}");
-            }
-        };
-        let (written, digest) = match downloaded {
-            Ok(done) => done,
-            Err(DownloadError::Stopped) => {
-                discard();
-                return Ok(());
-            }
-            Err(error) => {
-                discard();
-                return Err(download_failure(error));
-            }
-        };
-        if written != payload.size {
-            discard();
-            return Err(JobFailure::new(
-                JobFailureKind::ProviderUnavailable,
-                format!("{written} of {} bytes arrived", payload.size),
-            ));
+        let fetched = fetch(&*self.feed, &*self.installers, &wanted, cx, &|done| {
+            Progress::of(done, payload.size)
+        })?;
+        if fetched == Fetched::Stopped {
+            return Ok(());
         }
-        if digest != expected {
-            discard();
-            return Err(JobFailure::new(
-                JobFailureKind::Checksum,
-                format!("expected SHA-256 {expected}, the file has {digest}"),
-            ));
-        }
-        self.installers
-            .finish(&payload.name, &attempt)
-            .map_err(|error| JobFailure::new(JobFailureKind::Files, error.to_string()))?;
         tracing::info!(%version, "downloaded and checked an update");
         Ok(())
     }
@@ -805,12 +714,15 @@ impl Bardo {
 #[cfg(test)]
 pub(crate) mod testing {
     use std::collections::HashMap;
+    use std::io::Write;
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-    use bardo_domain::{ReleaseAsset, is_sha256};
+    use bardo_domain::{DownloadError, ReleaseAsset, is_sha256};
+    use sha2::{Digest as _, Sha256};
 
     use super::*;
+    use crate::downloads::hex;
 
     pub(crate) const INSTALLER_URL: &str = "https://github.com/fernandolisboa/bardo/releases/download/v9.0.0/Bardo-Setup-9.0.0-x64.exe";
 
@@ -935,6 +847,7 @@ pub(crate) mod testing {
 mod tests {
     use std::sync::atomic::Ordering;
 
+    use bardo_domain::DownloadError;
     use bardo_storage::{MemoryInstallerRunner, MemoryInstallers};
 
     use super::testing::{FakeReleases, INSTALLER_URL};

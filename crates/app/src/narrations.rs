@@ -1232,6 +1232,7 @@ pub(crate) mod tests {
                 voice_changer: Arc::clone(&self.voice_changer) as _,
                 voice_isolator: Arc::clone(&self.voice_isolator) as _,
                 vision: Arc::clone(&self.vision) as _,
+                cutter: Arc::new(crate::product_cutouts::testing::FakeCutter::default()),
                 images: Arc::new(crate::testing::FakeImages::default()),
                 music: crate::testing::FakeMusic::both(),
                 clips: vec![Arc::new(crate::testing::FakeClips::default())],

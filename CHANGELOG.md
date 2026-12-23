@@ -161,6 +161,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   of type seen in the reference videos' on-screen text join the
   suggested settings, for a channel or a loose video.
 
+### Ads
+
+- **Cut a product out of its photo** (#300): **Cut out**, under a photo in
+  the product's images and in the inspector of a product shot, takes the
+  photo's background away so the product stands on the ad's backdrop. It
+  runs on your computer, for free and with no key. You see the cutout
+  beside the card and choose; Bardo suggests the card when something in
+  the cutout looks wrong. Every color is the photo's own, and your file
+  is never changed. The first cut downloads the model, about 90 MB, once.
+  It works for a product alone and whole in the photo, on a plain surface
+  or against a wall.
+
 ### Backup
 
 - **A restore no longer waits for a job nobody runs** (#294): after Bardo

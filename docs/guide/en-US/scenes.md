@@ -146,7 +146,7 @@ A product shot (and the [end card](#end-card)) has its own controls under **Scen
 
 - **Layout**, when the image offers more than one:
   - **Card**: the image with rounded corners. Every image may be a card.
-  - **Cut out**: a **Photo** whose background is see-through (a PNG with transparency) stands on the backdrop with a soft shadow. It is what such a photo gets first. A photo with no see-through pixel is shown as a card.
+  - **Cut out**: a **Photo** whose background is see-through (a PNG with transparency, or a photo whose [cutout](products.md#cutout) you kept) stands on the backdrop with a soft shadow. It is what such a photo gets first. Any other photo is shown as a card: **Cut out**, right above **Layout**, cuts the product out of it on your computer, for free, and shows the cutout beside the card for you to choose.
   - **Device**: a **Screen** inside a plain outline Bardo draws: a phone for a tall screen, a browser window for a wide or square one, with no maker's marks. It is what a screen gets first.
 - **Position**: **Left**, **Center** or **Right** within the room the frame leaves. The margins and the caption band stay clear, and the product stays on screen under the strongest zoom.
 - **Backdrop**:

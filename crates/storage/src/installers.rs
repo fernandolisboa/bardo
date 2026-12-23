@@ -4,7 +4,8 @@
 //! A download writes `<name>.<attempt>.part` and renames it once it is
 //! whole and checked, so a file with an installer's name is never
 //! half-written, and a download cut short that ends late never touches
-//! the file a newer one writes.
+//! the file a newer one writes. The cutout model (issue #300) is kept the
+//! same way, in a folder of its own.
 
 use std::collections::HashMap;
 use std::fs;
@@ -20,6 +21,11 @@ pub const PART_SUFFIX: &str = ".part";
 /// The updates folder for `local` (`%LOCALAPPDATA%\Bardo`).
 pub fn updates_dir(local: &Path) -> PathBuf {
     local.join("updates")
+}
+
+/// Where a model downloaded on first use is kept (#300), for `local`.
+pub fn models_dir(local: &Path) -> PathBuf {
+    local.join("models")
 }
 
 /// Installers in a folder on disk.

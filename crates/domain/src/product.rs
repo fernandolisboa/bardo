@@ -9,8 +9,9 @@ use std::time::SystemTime;
 
 use crate::persona::numbered_copy;
 use crate::{
-    ImageFormat, JobId, ProductSheet, ProfileId, ProjectId, RepositoryError, TemplateUsed,
-    image_declares_transparency, image_dimensions,
+    CUTOUT_MAX_BYTES, CUTOUT_MAX_SIDE, CutoutState, ImageFormat, JobId, PendingCutout,
+    ProductLayout, ProductSheet, ProfileId, ProjectId, RepositoryError, TemplateUsed,
+    WaitingCutout, image_declares_transparency, image_dimensions,
 };
 
 uuid_id!(
@@ -602,6 +603,26 @@ impl ProductPicture {
         Ok(picture)
     }
 
+    /// The picture in `bytes`, if it can be a cutout Bardo made (#300): a
+    /// PNG with see-through pixels, no side over [`CUTOUT_MAX_SIDE`],
+    /// within [`CUTOUT_MAX_BYTES`]. A cutout has the product's own shape,
+    /// so it may be smaller and narrower than a photo.
+    pub fn cutout(bytes: Vec<u8>) -> Result<Self, ProductImageError> {
+        let picture = Self::read(bytes)?;
+        if picture.format != ImageFormat::Png || !picture.transparent {
+            return Err(ProductImageError::NotAnImage);
+        }
+        let (width, height) = (picture.width, picture.height);
+        if width.max(height) > CUTOUT_MAX_SIDE {
+            return Err(ProductImageError::TooLarge { width, height });
+        }
+        let size = picture.bytes.len() as u64;
+        if size > CUTOUT_MAX_BYTES {
+            return Err(ProductImageError::FileTooLarge(size));
+        }
+        Ok(picture.decided(true))
+    }
+
     fn read(bytes: Vec<u8>) -> Result<Self, ProductImageError> {
         let format = if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
             ImageFormat::Png
@@ -752,6 +773,9 @@ pub struct ProductImage {
     /// When the user confirmed they may use the image and the brand it
     /// shows. No image is kept without it.
     pub confirmed_at: SystemTime,
+    /// The product cut out of the photo (#300), once the user saw it and
+    /// kept it.
+    pub cutout: Option<ProductPicture>,
 }
 
 impl ProductImage {
@@ -767,14 +791,30 @@ impl ProductImage {
             picture,
             kind,
             confirmed_at,
+            cutout: None,
         }
     }
 
-    /// Whether the picture is taken as already cut out of its background:
-    /// a photo with a see-through pixel
-    /// ([`ProductPicture::see_through`]).
+    /// Whether it can stand cut out on a backdrop: a photo with a
+    /// see-through pixel ([`ProductPicture::see_through`]), or one whose
+    /// cutout the user kept (#300).
     pub fn cut_out(&self) -> bool {
-        self.kind.is_photo() && self.picture.see_through()
+        self.kind.is_photo() && (self.picture.see_through() || self.cutout.is_some())
+    }
+
+    /// Whether Bardo can cut the product out of it (#300): the user's own
+    /// photo, with nothing see-through yet and no cutout kept.
+    pub fn may_be_cut(&self) -> bool {
+        self.kind == ProductImageKind::Photo && !self.cut_out()
+    }
+
+    /// The picture to show set as `layout`: the kept cutout where it
+    /// stands cut out, and the user's own file everywhere else.
+    pub fn picture_for(&self, layout: ProductLayout) -> &ProductPicture {
+        match &self.cutout {
+            Some(cutout) if layout == ProductLayout::Cutout && self.kind.is_photo() => cutout,
+            _ => &self.picture,
+        }
     }
 
     /// The same image on another product (a duplicate), under an id of
@@ -843,6 +883,7 @@ impl ProductConcept {
             picture: self.picture.clone(),
             kind: ProductImageKind::Concept,
             confirmed_at: self.drawn_at,
+            cutout: None,
         }
     }
 
@@ -987,6 +1028,60 @@ pub trait ProductRepository: Send + Sync {
     /// Makes `concept` the product's kept concept image, in place of any
     /// (a duplicate's copy).
     fn save_concept(&self, concept: &ProductConcept) -> Result<(), RepositoryError>;
+
+    /// The product's cutouts waiting for the user's choice (#300).
+    fn pending_cutouts(&self, product: ProductId) -> Result<Vec<PendingCutout>, RepositoryError>;
+
+    /// How each of the product's images stands as its cutout goes, in
+    /// their order, without reading the pictures where storage can.
+    fn cutout_states(&self, product: ProductId) -> Result<Vec<CutoutState>, RepositoryError> {
+        let mut pending = self.pending_cutouts(product)?;
+        Ok(self
+            .images(product)?
+            .iter()
+            .map(|image| CutoutState {
+                image: image.id,
+                may_be_cut: image.may_be_cut(),
+                kept: image.kind.is_photo() && image.cutout.is_some(),
+                waiting: pending
+                    .iter()
+                    .position(|cutout| cutout.image == image.id)
+                    .map(|at| pending.swap_remove(at))
+                    .map(|cutout| WaitingCutout {
+                        doubts: cutout.doubts,
+                        job: cutout.job,
+                        made_at: cutout.made_at,
+                    }),
+            })
+            .collect())
+    }
+
+    /// Keeps a new cutout for the user to look at, in place of another of
+    /// the same photo. `false` when the photo is gone.
+    fn save_pending_cutout(&self, cutout: &PendingCutout) -> Result<bool, RepositoryError>;
+
+    /// The waiting cutout of the photo becomes the one it keeps. `false`
+    /// when none waits.
+    fn keep_pending_cutout(
+        &self,
+        product: ProductId,
+        image: ProductImageId,
+    ) -> Result<bool, RepositoryError>;
+
+    /// Discards the waiting cutout of the photo. `false` when none waits.
+    fn remove_pending_cutout(
+        &self,
+        product: ProductId,
+        image: ProductImageId,
+    ) -> Result<bool, RepositoryError>;
+
+    /// Removes the cutout the photo keeps: it is a card again. `false`
+    /// when it keeps none.
+    fn remove_cutout(
+        &self,
+        product: ProductId,
+        image: ProductImageId,
+    ) -> Result<bool, RepositoryError>;
 }
 
 impl<T: ProductRepository + ?Sized> ProductRepository for Arc<T> {
@@ -1084,6 +1179,42 @@ impl<T: ProductRepository + ?Sized> ProductRepository for Arc<T> {
 
     fn save_concept(&self, concept: &ProductConcept) -> Result<(), RepositoryError> {
         (**self).save_concept(concept)
+    }
+
+    fn pending_cutouts(&self, product: ProductId) -> Result<Vec<PendingCutout>, RepositoryError> {
+        (**self).pending_cutouts(product)
+    }
+
+    fn cutout_states(&self, product: ProductId) -> Result<Vec<CutoutState>, RepositoryError> {
+        (**self).cutout_states(product)
+    }
+
+    fn save_pending_cutout(&self, cutout: &PendingCutout) -> Result<bool, RepositoryError> {
+        (**self).save_pending_cutout(cutout)
+    }
+
+    fn keep_pending_cutout(
+        &self,
+        product: ProductId,
+        image: ProductImageId,
+    ) -> Result<bool, RepositoryError> {
+        (**self).keep_pending_cutout(product, image)
+    }
+
+    fn remove_pending_cutout(
+        &self,
+        product: ProductId,
+        image: ProductImageId,
+    ) -> Result<bool, RepositoryError> {
+        (**self).remove_pending_cutout(product, image)
+    }
+
+    fn remove_cutout(
+        &self,
+        product: ProductId,
+        image: ProductImageId,
+    ) -> Result<bool, RepositoryError> {
+        (**self).remove_cutout(product, image)
     }
 }
 
@@ -1581,6 +1712,57 @@ mod tests {
         assert!(image(true, ProductImageKind::Photo).cut_out());
         assert!(!image(false, ProductImageKind::Photo).cut_out());
         assert!(!image(true, ProductImageKind::Screen).cut_out());
+    }
+
+    #[test]
+    fn a_photo_stands_cut_out_once_its_cutout_is_kept() {
+        let mut image = ProductImage::new(
+            ProductId::new(),
+            ProductPicture::image(png(800, 1200, false)).unwrap(),
+            ProductImageKind::Photo,
+            SystemTime::UNIX_EPOCH,
+        );
+        assert!(!image.cut_out() && image.may_be_cut());
+        let cutout = ProductPicture::cutout(png(300, 1100, true)).unwrap();
+        image.cutout = Some(cutout.clone());
+        assert!(image.cut_out() && !image.may_be_cut());
+        // Only the layout that shows it takes it; the user's file stays
+        // what every other one shows.
+        assert_eq!(image.picture_for(ProductLayout::Cutout), &cutout);
+        assert_eq!(image.picture_for(ProductLayout::Card), &image.picture);
+        assert_eq!(
+            image.for_product(ProductId::new()).cutout.as_ref(),
+            Some(&cutout)
+        );
+
+        // A screen is never cut, whatever was kept while it was a photo.
+        image.kind = ProductImageKind::Screen;
+        assert!(!image.cut_out() && !image.may_be_cut());
+        assert_eq!(image.picture_for(ProductLayout::Cutout), &image.picture);
+        image.cutout = None;
+        assert!(!image.may_be_cut());
+    }
+
+    #[test]
+    fn a_cutout_has_the_products_own_shape() {
+        // Far too small and narrow for a photo.
+        let cable = ProductPicture::cutout(png(40, 1900, true)).unwrap();
+        assert!(cable.see_through());
+        assert_eq!(
+            ProductPicture::cutout(png(800, 800, false)),
+            Err(ProductImageError::NotAnImage)
+        );
+        assert_eq!(
+            ProductPicture::cutout(jpeg(800, 800)),
+            Err(ProductImageError::NotAnImage)
+        );
+        assert_eq!(
+            ProductPicture::cutout(png(2049, 100, true)),
+            Err(ProductImageError::TooLarge {
+                width: 2049,
+                height: 100
+            })
+        );
     }
 
     #[test]

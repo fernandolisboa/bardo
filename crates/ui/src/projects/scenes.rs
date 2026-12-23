@@ -12,9 +12,9 @@ use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
     AnimatedScenes, AspectRatio, BackdropDirection, CameraField, CastKind, CastMember, ChatTarget,
-    ClipModel, ClipStep, DraftFinal, GuideRendererId, Job, JobState, Money, ProductImageId, Scene,
-    SceneClip, SceneImage, SceneKind, ScenesForm, ShotBackdrop, ShotColor, ShotFixRefused,
-    ShotLook, ShotPlacement, TemplateKind, VideoProjectId,
+    ClipModel, ClipStep, DraftFinal, GuideRendererId, Job, JobState, Money, ProductId,
+    ProductImageId, ProductImageKind, Scene, SceneClip, SceneImage, SceneKind, ScenesForm,
+    ShotBackdrop, ShotColor, ShotFixRefused, ShotLook, ShotPlacement, TemplateKind, VideoProjectId,
 };
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -44,6 +44,7 @@ use crate::parts::{
     Action, Collection, CollectionKeys, CollectionKind, Column, Fact, Headings, Inspector,
     InspectorHeading, InspectorSection, NoticeLine, ScreenParts, State, Tile, Toolbar,
 };
+use crate::product_cutout::{CutoutChanged, CutoutPanel};
 use crate::shell::tr;
 use crate::spend::{budget_question_about, estimate_note};
 
@@ -2478,16 +2479,81 @@ impl ProjectsScreen {
         }
         let note = muted(cx, tr(bardo, Text::SceneComposed));
         let look = self.render_shot_look(index, scene, busy, cx);
+        let cutout = scene.product_image().and_then(|image| {
+            self.cutouts
+                .iter()
+                .map(|(_, panel, _)| panel)
+                .find(|panel| {
+                    let panel = panel.read(cx);
+                    panel.image() == image && panel.has_something()
+                })
+                .map(|panel| panel.clone().into_any_element())
+        });
         let card = self.render_end_card(index, busy, cx);
         let lead = failure.into_iter().chain(Some(media)).collect();
         let rest = kind
             .into_iter()
             .chain(card)
+            .chain(cutout)
             .chain(look)
             .map(|block| InspectorSection::of([block]).ruled())
             .chain(Some(InspectorSection::of([note])))
             .collect();
         (lead, rest)
+    }
+
+    /// Keeps a panel for each photo the plan's product shots show, to cut
+    /// the product out of (#300).
+    pub(super) fn follow_cutouts(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let wanted: Vec<(ProductId, ProductImageId, bool)> = self
+            .scenes
+            .as_ref()
+            .and_then(|view| {
+                let product = view.project.product?;
+                let plan = view.plan.as_ref()?;
+                let shows = |id| {
+                    plan.scenes().iter().any(|scene| {
+                        scene.shows_composed_shot() && scene.product_image() == Some(id)
+                    })
+                };
+                Some(
+                    view.kinds
+                        .images
+                        .iter()
+                        .filter(|image| image.kind == ProductImageKind::Photo && shows(image.id))
+                        .map(|image| (product, image.id, image.cut_out))
+                        .collect(),
+                )
+            })
+            .unwrap_or_default();
+        self.cutouts.retain(|(product, panel, _)| {
+            let image = panel.read(cx).image();
+            wanted.iter().any(|(p, i, _)| p == product && *i == image)
+        });
+        for (product, image, cut_out) in wanted {
+            let known = self
+                .cutouts
+                .iter()
+                .find(|(_, panel, _)| panel.read(cx).image() == image)
+                .map(|(_, panel, _)| panel.clone());
+            let panel = known.unwrap_or_else(|| {
+                let bardo = self.bardo.clone();
+                let panel = cx.new(|cx| CutoutPanel::new(bardo, product, image, cx));
+                let changed = cx.subscribe_in(
+                    &panel,
+                    window,
+                    move |this, _, _: &CutoutChanged, window, cx| {
+                        // Shown as chosen at once: composing is free.
+                        this.scene_action(window, cx, |bardo, project| {
+                            bardo.compose_shots_of(project, image)
+                        });
+                    },
+                );
+                self.cutouts.push((product, panel.clone(), changed));
+                panel
+            });
+            panel.update(cx, |panel, cx| panel.follow(cut_out, cx));
+        }
     }
 
     /// How a product shot looks (#285): its layout (where its image

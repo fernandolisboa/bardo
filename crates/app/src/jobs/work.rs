@@ -53,6 +53,8 @@ pub(crate) enum Work {
     Backdrop(String),
     /// A concept image drawn for the product (#280).
     Concept(String),
+    /// The product being cut out of one of its photos (#300).
+    Cutout(String),
     /// Claude's reply to a request in a scene's chat (#368): the project
     /// and the scene's position.
     SceneChat {
@@ -102,6 +104,9 @@ struct WorksOn {
     position: Option<u32>,
     #[serde(default)]
     product: Option<String>,
+    /// The product's photo a cutout is made of (#300).
+    #[serde(default)]
+    photo: Option<String>,
     /// A claims check of an ad's post texts, rather than its script.
     #[serde(default)]
     posts: bool,
@@ -146,6 +151,7 @@ impl Work {
                 | JobKind::AdAngleRanking
                 | JobKind::ShotBackdrop
                 | JobKind::ProductConcept
+                | JobKind::ProductCutout
                 | JobKind::SceneChat
                 | JobKind::SceneGuide
                 | JobKind::StyleLearning
@@ -190,6 +196,7 @@ impl Work {
             },
             JobKind::ShotBackdrop => Self::Backdrop(on.project?),
             JobKind::ProductConcept => Self::Concept(on.product?),
+            JobKind::ProductCutout => Self::Cutout(on.photo?),
             JobKind::SceneChat => Self::SceneChat {
                 project: on.project?,
                 scene: on.scene?,

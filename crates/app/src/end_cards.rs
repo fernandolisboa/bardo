@@ -269,7 +269,7 @@ impl SceneHandler {
             product: image
                 .as_ref()
                 .zip(set_in)
-                .map(|(image, set_in)| (image.picture.bytes(), set_in)),
+                .map(|(image, set_in)| (image.picture_for(set_in).bytes(), set_in)),
             logo: inputs.logo.as_ref().map(|logo| logo.picture.bytes()),
         };
         let picture = self
