@@ -28,6 +28,13 @@ const ONCE_USUALLY: u64 = 600;
 /// and usually.
 const SCENE_AT_MOST: u64 = 250;
 const SCENE_USUALLY: u64 = 160;
+/// What a scene grows by when the plan may propose composed scenes (#474):
+/// a full `timeline` with its cue phrases at most, on one scene in
+/// [`COMPOSED_SHARE`], the most the request asks for; and usually, spread
+/// over every scene.
+const COMPOSED_AT_MOST: u64 = 350;
+const COMPOSED_SHARE: u64 = 3;
+const COMPOSED_USUALLY: u64 = 60;
 /// The thought before a plan, which is billed as output: about this much
 /// for a short plan, and half as much as the answer for a long one. An
 /// assumption until plans of every length have been paid for.
@@ -40,6 +47,8 @@ pub struct ScenePlanSize {
     duration: Duration,
     /// An ad's plan: a scene for every sentence, whatever their pace.
     a_scene_a_sentence: bool,
+    /// The plan may propose composed scenes (#474).
+    proposes_composed: bool,
 }
 
 impl ScenePlanSize {
@@ -48,6 +57,7 @@ impl ScenePlanSize {
             sentences: sentences as u64,
             duration,
             a_scene_a_sentence: false,
+            proposes_composed: false,
         }
     }
 
@@ -68,7 +78,33 @@ impl ScenePlanSize {
             sentences: u64::try_from(scenes).unwrap_or(u64::MAX),
             duration,
             a_scene_a_sentence: true,
+            proposes_composed: false,
         }
+    }
+
+    /// The size with room for composed scenes when the plan `proposes`
+    /// them (#474); never an ad's, whose plan is not told about them.
+    pub fn proposing(self, proposes: bool) -> Self {
+        Self {
+            proposes_composed: proposes && !self.a_scene_a_sentence,
+            ..self
+        }
+    }
+
+    /// [`ScenePlanSize::proposing`] when that still fits in `longest`
+    /// tokens, what one answer can hold: a video too long for the room
+    /// composed scenes take is planned without them, never refused.
+    pub fn proposing_within(self, proposes: bool, longest: u64) -> Self {
+        let proposing = self.proposing(proposes);
+        match proposing.answer_tokens_at_most() <= longest {
+            true => proposing,
+            false => self,
+        }
+    }
+
+    /// Whether it leaves room for composed scenes.
+    pub fn proposes(self) -> bool {
+        self.proposes_composed
     }
 
     pub fn of(narration: &Narration) -> Self {
@@ -83,6 +119,7 @@ impl ScenePlanSize {
             sentences: u64::MAX,
             duration,
             a_scene_a_sentence: false,
+            proposes_composed: false,
         }
     }
 
@@ -110,12 +147,23 @@ impl ScenePlanSize {
     /// The room the answer needs, in tokens, before any thinking: what a
     /// request asks the generator to leave for it.
     pub fn answer_tokens_at_most(self) -> u64 {
-        ONCE_AT_MOST.saturating_add(self.scenes_at_most().saturating_mul(SCENE_AT_MOST))
+        let scenes = self.scenes_at_most();
+        let composed = match self.proposes_composed {
+            true => scenes.div_ceil(COMPOSED_SHARE),
+            false => 0,
+        };
+        ONCE_AT_MOST
+            .saturating_add(scenes.saturating_mul(SCENE_AT_MOST))
+            .saturating_add(composed.saturating_mul(COMPOSED_AT_MOST))
     }
 
     /// The tokens the answer usually takes, before any thinking.
     pub fn answer_tokens_usually(self) -> u64 {
-        ONCE_USUALLY.saturating_add(self.scenes_usually().saturating_mul(SCENE_USUALLY))
+        let scene = match self.proposes_composed {
+            true => SCENE_USUALLY + COMPOSED_USUALLY,
+            false => SCENE_USUALLY,
+        };
+        ONCE_USUALLY.saturating_add(self.scenes_usually().saturating_mul(scene))
     }
 
     /// The output tokens the plan is usually billed: the answer and the
@@ -208,6 +256,32 @@ mod tests {
             assert!(size.answer_tokens_usually() < size.answer_tokens_at_most());
         }
         assert_eq!(minutes(10, 150).answer_tokens_usually(), 600 + 100 * 160);
+    }
+
+    #[test]
+    fn a_plan_that_may_propose_composed_scenes_is_larger() {
+        let ten = minutes(10, 150).proposing(true);
+        assert_eq!(ten.answer_tokens_at_most(), 2_500 + 150 * 250 + 50 * 350);
+        assert_eq!(ten.answer_tokens_usually(), 600 + 100 * (160 + 60));
+        // A part of three scenes may hold one.
+        assert_eq!(
+            minutes(1, 4).proposing(true).answer_tokens_at_most(),
+            2_500 + 4 * 250 + 2 * 350
+        );
+        assert_eq!(minutes(10, 150).proposing(false), minutes(10, 150));
+        // Past the longest answer, it is planned without them.
+        assert!(ten.proposing_within(true, 57_500).proposes());
+        let long = minutes(10, 150);
+        assert_eq!(long.proposing_within(true, 57_499), long);
+        // An ad's plan is never told about them.
+        let ad = ScenePlanSize::about_ad(Duration::from_secs(30));
+        assert_eq!(ad.proposing(true), ad);
+        assert_eq!(
+            ScenePlanSize::new(usize::MAX, Duration::MAX)
+                .proposing(true)
+                .answer_tokens_at_most(),
+            u64::MAX
+        );
     }
 
     #[test]

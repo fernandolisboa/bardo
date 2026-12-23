@@ -224,6 +224,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   assim?*, porque o que espera pode ser uma leitura, uma checagem ou um
   post.
 
+### Cenas compostas
+
+- **O plano de cenas pode propor cenas compostas** (#474): com **Propor
+  cenas compostas** ligado no grafismo de um canal (canais novos) ou nas
+  configurações de um vídeo avulso, **Planejar cenas** pode trazer um título,
+  um número em destaque, uma comparação, uma lista, uma linha do tempo ou uma
+  citação onde a narração traz um, já compostos, de graça. O Bardo só fica
+  com um número ou uma citação que a narração ou uma entrada confirmada do
+  dossiê escreve; qualquer outra cena volta desenhada. Planejar de novo
+  também pergunta pelas cenas compostas que você fez ou editou à mão. Com a
+  opção desligada, e nos anúncios, o plano é pedido como antes.
+
 ## 0.9.0
 
 ### Clipes

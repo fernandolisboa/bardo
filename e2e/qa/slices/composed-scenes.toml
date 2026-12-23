@@ -70,3 +70,70 @@ place = "Channels, Videos"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[line]]
+id = "Q474"
+title = "Composed scenes proposed by the planner"
+issues = [474]
+built = true
+
+[[check]]
+id = "Q474.01"
+text = "On a recording, a video of a channel with **Propose composed scenes** on is planned from an answer with a year, a comparison, a quotation, an invented number and an unknown design: the first three come back **Composed**, with their clips made and nothing **To compose**, and the last two **Drawn** with their prompts. Costs lists one scene plan and nothing else."
+place = "Scenes, Costs"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q474.02"
+text = "One of those scenes opens in the form with its texts, its cue on the word said and its entry; **Play** shows its clip; **Drawn** turns it back with the plan's image prompt, and **Composed** brings it again."
+place = "Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q474.03"
+text = "**Plan again** on a plan whose composed scenes are all the planner's, with no image, asks nothing. After one of them is edited and saved, it asks, and says one composed scene made or edited by hand goes; with images too, it says both numbers. The card reads whole in the three interface styles and at 640 x 600, in both languages."
+place = "Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q474.04"
+text = "With **Propose composed scenes** off, and in an ad, the plan's request holds no word about composed scenes. The estimate beside **Plan scenes** is a little higher with it on."
+place = "Channels, Scenes"
+route = "journey"
+ticket = 533
+evidence = ["state"]
+
+[[check]]
+id = "Q474.05"
+text = "Bardo is closed right after a plan with composed scenes is saved, while their clips are drawn: after reopening, the clips left are made and Claude is not asked again."
+place = "Scenes, Jobs, Costs"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q474.06"
+text = "Capture run, Claude Opus 5.6: the scene plan of a one-minute script heavy in numbers, in English and in Brazilian Portuguese, with **Propose composed scenes** on. The schema is accepted, every scene has a prompt, composed scenes sit where a number, a list or a quotation is said, never two in a row and at most one in three, and none is about something the narration does not say. Keep both answers and count how many proposals fell back to drawn, and why: more than one in four asks for the rules to be written again."
+place = "Scenes"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[check]]
+id = "Q474.07"
+text = "Capture run, Claude Opus 5.6: the scene plan of a one-minute dossier video in each language, with at least ten confirmed entries, a myth among them. Values name the entry that states them, quotations are word for word, the value check flags nothing but what names no entry, and the myth is not shown as fact. Keep both answers and the same count."
+place = "Scenes, Dossier"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
+[[capture]]
+account = "anthropic"
+what = "Four one-minute scene plans that may propose composed scenes, on Opus 5.6"
+estimate_usd = [0.8, 1.8]

@@ -147,12 +147,39 @@ impl NumberMarks {
 /// number in that language (two decimal marks) states none. A number said
 /// in words is not a number here.
 pub fn number_tokens(text: &str, language: ContentLanguage) -> Vec<NumberValue> {
+    digit_runs(text, language)
+        .into_iter()
+        .filter_map(|run| match run {
+            DigitRun::Number { value, .. } => Some(value),
+            DigitRun::Name(_) => None,
+        })
+        .collect()
+}
+
+/// The fractions in the drawable set.
+const FRACTIONS: &str = "½¼¾";
+
+/// A run of digits of a text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum DigitRun {
+    /// It reads as a number; `signed` when a minus stands right before it.
+    Number { value: NumberValue, signed: bool },
+    /// It does not: it is part of a name (*A320*), its marks read as no
+    /// one number (*10.5.2*), or it is a fraction or a power (*½*, *10²*).
+    /// The whole word it stands in, folded to lower case.
+    Name(String),
+}
+
+fn digit_runs(text: &str, language: ContentLanguage) -> Vec<DigitRun> {
     let marks = NumberMarks::of(language);
     let chars: Vec<char> = text.chars().collect();
-    let mut tokens = Vec::new();
+    let mut runs = Vec::new();
     let mut at = 0;
     while at < chars.len() {
         if !chars[at].is_ascii_digit() {
+            if FRACTIONS.contains(chars[at]) {
+                runs.push(DigitRun::Name(word_at(&chars, at)));
+            }
             at += 1;
             continue;
         }
@@ -168,16 +195,75 @@ pub fn number_tokens(text: &str, language: ContentLanguage) -> Vec<NumberValue> 
         {
             at += 1;
         }
-        // A unit glued after it (*24.9km*, *1970s*) leaves it a number.
-        if glued {
-            continue;
-        }
+        // A unit glued after it (*24.9km*, *1970s*) leaves it a number; a
+        // fraction or a power (*5½*, *10²*) makes it another one.
+        let whole = !chars
+            .get(at)
+            .is_some_and(|c| FRACTIONS.contains(*c) || "¹²³".contains(*c));
         let run: String = chars[start..at].iter().collect();
-        if let Some(value) = read_run(&run, marks) {
-            tokens.push(value);
-        }
+        runs.push(match read_run(&run, marks) {
+            Some(value) if !glued && whole => DigitRun::Number {
+                value,
+                signed: start > 0
+                    && matches!(chars[start - 1], '-' | '−' | '–')
+                    && (start == 1 || !chars[start - 2].is_alphanumeric()),
+            },
+            _ => DigitRun::Name(word_at(&chars, start)),
+        });
     }
-    tokens
+    runs
+}
+
+/// The word of `chars` around `at`, between spaces, in lower case and
+/// without the punctuation around it.
+fn word_at(chars: &[char], at: usize) -> String {
+    let start = chars[..at]
+        .iter()
+        .rposition(|c| c.is_whitespace())
+        .map_or(0, |space| space + 1);
+    let end = chars[at..]
+        .iter()
+        .position(|c| c.is_whitespace())
+        .map_or(chars.len(), |space| at + space);
+    let word: String = chars[start..end].iter().collect();
+    word.trim_matches(|c: char| !c.is_alphanumeric())
+        .to_lowercase()
+}
+
+/// The numbers a planned text may hold: those of the texts it was taken
+/// from (docs/spec/composed-scenes.md § *Proposed by the planner*).
+#[derive(Debug, Clone, Default)]
+pub(super) struct StatedNumbers(Vec<DigitRun>);
+
+impl StatedNumbers {
+    pub(super) fn of<'a>(
+        texts: impl IntoIterator<Item = &'a str>,
+        language: ContentLanguage,
+    ) -> Self {
+        Self(
+            texts
+                .into_iter()
+                .flat_map(|text| digit_runs(text, language))
+                .collect(),
+        )
+    }
+
+    /// Whether one of them is `number`. A composition's number has no
+    /// sign, so a number stated below zero is not it.
+    pub(super) fn state(&self, number: &Decimal) -> bool {
+        self.0.contains(&DigitRun::Number {
+            value: number.value(),
+            signed: false,
+        })
+    }
+
+    /// Whether every digit of `text` belongs to a number, or a name with
+    /// digits, that is one of them.
+    pub(super) fn hold(&self, text: &str, language: ContentLanguage) -> bool {
+        digit_runs(text, language)
+            .iter()
+            .all(|run| self.0.contains(run))
+    }
 }
 
 fn is_mark(c: char, marks: NumberMarks) -> bool {

@@ -140,6 +140,7 @@ What is open today and what each will bring:
 | Posed characters | #481, #482 | Journeys on Scenes; pictures judged for the same face (up to US$ 1) |
 | Run ahead | #506 to #512 | A whole video run ahead on recordings, stopped at each gate, over its budget, and closed half-way; the golden video is then made by a run ahead |
 | Composed scenes | #504 | `composed-scenes.toml`: a channel's graphics, what they compose again, what a published video keeps and what a style suggests; nothing paid |
+| Composed scenes | #474 | `composed-scenes.toml`: plans that propose composed scenes, what falls back to a drawn one and what planning again asks, on recordings; four real plans in the capture run |
 | Custom scenes | #740 to #742 | `custom-scenes.toml`: journeys film with the runner's Edge and write on recordings; one writing on each text provider in the capture run (about US$ 1); the spike's twenty briefs on all three (about US$ 20) are a row of their own, off unless approved by name |
 | 3D scenes through Blender | #734 to #736 | `3d-scenes.toml`: journeys on Settings and Scenes with a real Blender on the runner's processor, the hostile script among them; its time on the graphics card joins the hardware kit (M03); no paid call before #736, whose texts are captured; its twelve subjects on all three providers (about US$ 20) are a row of their own, off unless approved by name |
 
@@ -255,6 +256,7 @@ What came later adds to it:
 | Highlights, with the golden highlights | `highlights.toml` | US$ 3.50–6.70 |
 | The current models of each provider (#729), Eleven v4 narration (#732), Kling 4.0 clips (#731) | `models.toml` | US$ 2.50–3.70 |
 | Clips: a cancelled request, and a clip that extends another (out of what the next row sets aside) | `clips.toml` | US$ 0.60–1.40 |
+| Scene plans that propose composed scenes (#474; out of what the next row sets aside) | `composed-scenes.toml` | US$ 0.80–1.80 |
 | Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |
 | **One capture run, everything in** | | **About US$ 38–68** |
 

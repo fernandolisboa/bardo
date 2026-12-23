@@ -69,7 +69,7 @@ A found scene has no [chat](#chat) and no clip on the [Clips](clips.md) stage. A
 <a id="composed"></a>
 ## Composed scenes
 
-A **composed scene** is one Bardo draws itself, on your computer, from what you type in its form: a title, a key number, a comparison of bars, a ranked list, a timeline or a quotation, in the channel's graphics. Composing costs nothing, needs no key, and the texts never go to a model. Such a scene is never drawn by the image model, never [animated](clips.md#animate) ("Made by Bardo, never animated"), has no [chat](#chat), and the [estimate](projects.md#mode) counts it as free.
+A **composed scene** is one Bardo draws itself, on your computer, from what its form holds: a title, a key number, a comparison of bars, a ranked list, a timeline or a quotation, in the channel's graphics. Composing costs nothing, needs no key, and what you type never goes to a model. The scene plan can [propose some](#composed-proposed) as well. Such a scene is never drawn by the image model, never [animated](clips.md#animate) ("Made by Bardo, never animated"), has no [chat](#chat), and the [estimate](projects.md#mode) counts it as free.
 
 **What it shows** offers **Composed** next to **Drawn** and **Found media** ([show me](bardo:show/videos/scenes#scene-composed)); in an ad, **Composed** is among the scene's [kinds](#ad), and the scene reads "The claims check does not read this scene": a number on screen in an ad can be a claim, so check it yourself. Turning a scene composed and back is free and keeps everything: the drawing it had and the composition it had both come back.
 
@@ -93,6 +93,17 @@ A footnote (a date, a source, an estimate) fits under every design. A field that
 The preview shows the scene's last frame, with every element in place, as the form changes; **Play** opens the scene's clip once Bardo has made it. Bardo makes that clip by itself, for free, whenever the scene changes; the stage counts the scenes **To compose**, and **Compose now** makes those that wait or were stopped ([show me](bardo:show/videos/scenes#compose-now)).
 
 A [version](#place) in another language copies the composed scenes with their texts as written, marked **Text in the source language** until you write them in the version's language and save the form; a version's narration moves each cue to the word at the same place, marked **Check the cues** until the form is saved. A composition made by a newer Bardo plays as it was made and offers nothing to edit.
+
+<a id="composed-proposed"></a>
+## Composed scenes the plan proposes
+
+With **Propose composed scenes** on in the [channel's graphics](channels.md#graphics), or in a [loose video's settings](projects.md#graphics), **Plan scenes** may come back with some scenes already composed: where the narration states a number, a date, a ranked list or a quotation, or opens a chapter. The plan is asked for at most one in three and never two in a row. An ad's plan never proposes them.
+
+Bardo checks each one before it keeps it. A number has to be one the scene's narration, or the confirmed [dossier](dossier.md) entry it names, writes in digits, and a quotation has to be there word for word. A number that is said in words, one that is in neither, a text too long for its design: such a scene comes back **Drawn**, with its image prompt, and you can still make it composed by hand. Bardo never rounds, shortens or rewrites what the plan wrote.
+
+It cannot tell whether a number is used for the right thing, or a quotation given to the right person, so read each one. The scenes are composed for free as soon as the plan is saved, open in the same form as the ones you make, and turn back to **Drawn** in one click: each keeps the image prompt the plan wrote for it.
+
+With a dossier, up to 60 of its confirmed entries go with the request, numbered, so a value can name its own; the plan already read them. The plan costs a little more, and its estimate counts it. A narration that could take more than about 165 scenes (some 11 minutes of short sentences) is planned without composed scenes, so that the answer still fits.
 
 <a id="ad"></a>
 ## The scenes of an ad
@@ -252,7 +263,7 @@ The two wait for each other: while a narration is being made, scenes cannot be p
 <a id="replan"></a>
 ## Planning again
 
-When the script changed too, the new narration reads other text and the scenes cannot be fitted to it: **Plan again** replaces them with new ones. If they already have images or clips, Bardo asks first, since planning again discards those files. **Plan again** is also there whenever you want a new storyboard for the same narration.
+When the script changed too, the new narration reads other text and the scenes cannot be fitted to it: **Plan again** replaces them with new ones. If they already have images or clips, Bardo asks first, since planning again discards those files; it also asks, and says how many, when there are composed scenes you made or edited by hand. **Plan again** is also there whenever you want a new storyboard for the same narration.
 
 <a id="place"></a>
 ## Placing the scenes on a version

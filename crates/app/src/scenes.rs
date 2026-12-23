@@ -116,7 +116,8 @@ pub enum SceneError {
     /// The narration has more scenes than one plan is asked for.
     #[error("the narration is too long to plan its scenes")]
     NarrationTooLong,
-    /// Planning again would discard this many images; ask first.
+    /// Planning again would discard this many images and clips, or
+    /// composed scenes made by hand ([`ReplanLoss`]); ask first.
     #[error("planning again discards {0} images")]
     WouldDiscardImages(usize),
     /// Every scene already has an image.
@@ -364,6 +365,72 @@ pub struct ScenesView {
     pub sheet_estimate: Option<SpendEstimate>,
 }
 
+/// What planning the scenes again takes with the plan it replaces: what
+/// the user is asked about first.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ReplanLoss {
+    /// Its images and clips, without the clips of composed scenes: those
+    /// are drawn again for free.
+    pub files: usize,
+    /// Its composed scenes made or edited by hand (#474).
+    pub by_hand: usize,
+}
+
+impl ReplanLoss {
+    pub fn of(plan: &ScenePlan) -> Self {
+        let composed = plan
+            .scenes()
+            .iter()
+            .filter(|scene| scene.composed_clip().is_some())
+            .count();
+        Self {
+            files: plan.files().count() - composed,
+            by_hand: plan.composed_by_hand(),
+        }
+    }
+
+    /// Whether there is anything to ask about.
+    pub fn asks(self) -> bool {
+        self.files > 0 || self.by_hand > 0
+    }
+
+    /// The question, saying what goes.
+    pub fn question(self, bardo: &Bardo) -> String {
+        let mut question = match self.files {
+            0 => bardo.text(Text::ReplanScenesConfirmBare).into_owned(),
+            n => bardo.text_with(Text::ReplanScenesConfirm, &[("n", &n.to_string())]),
+        };
+        let by_hand = match self.by_hand {
+            0 => return question,
+            1 => bardo.text(Text::ReplanScenesByHandOne).into_owned(),
+            n => bardo.text_with(Text::ReplanScenesByHandMany, &[("n", &n.to_string())]),
+        };
+        question.push(' ');
+        question.push_str(&by_hand);
+        question
+    }
+
+    /// What the button that says yes reads.
+    pub fn confirm(self) -> Text {
+        match self.files {
+            0 => Text::ConfirmReplanScenesBare,
+            _ => Text::ConfirmReplanScenes,
+        }
+    }
+}
+
+/// What a plan's request adds after its template's text; nothing for an
+/// ad.
+#[derive(Debug, Default)]
+struct PlanExtras {
+    /// The found media a scene may show (#444), as the request lists them.
+    found: Vec<crate::found_scenes::FoundMedia>,
+    /// Whether it asks to mark reconstructions (#444).
+    reconstructions: bool,
+    /// What it may propose composed scenes with (#474).
+    proposals: Option<crate::composed_plan::Proposals>,
+}
+
 /// Claude's call that plans the scenes of a narration of `size`. What the
 /// plan writes follows the narration's length, so it is estimated from
 /// that and not from what plans of other videos took.
@@ -373,26 +440,34 @@ pub(crate) fn sized_plan_call(size: ScenePlanSize) -> PlannedCall {
 }
 
 /// The size of the plan of `narration`: an ad's has a scene for every
-/// sentence (#278).
-fn plan_size(narration: &Narration, ad: bool) -> ScenePlanSize {
+/// sentence (#278), and one that `proposes` composed scenes leaves room
+/// for them (#474).
+fn plan_size(narration: &Narration, ad: bool, proposes: bool) -> ScenePlanSize {
     if ad {
         ScenePlanSize::of_ad(narration)
     } else {
-        ScenePlanSize::of(narration)
+        ScenePlanSize::of(narration).proposing(proposes)
     }
 }
 
 /// Claude's call that plans the scenes of `narration` from `rendered`,
 /// as an ad's when `ad`.
-fn plan_call(rendered: &RenderedPrompt, narration: &Narration, ad: bool) -> PlannedCall {
-    sized_plan_call(plan_size(narration, ad)).with_prompt(&rendered.instructions, &rendered.prompt)
+fn plan_call(
+    rendered: &RenderedPrompt,
+    narration: &Narration,
+    ad: bool,
+    proposes: bool,
+) -> PlannedCall {
+    sized_plan_call(plan_size(narration, ad, proposes))
+        .with_prompt(&rendered.instructions, &rendered.prompt)
 }
 
 /// Whether a plan of `narration` is too large to ask for: its room passes
 /// `longest`, what the text provider can be asked to leave for one
-/// answer. A plan cut at the model's limit is paid for and lost.
+/// answer. A plan cut at the model's limit is paid for and lost. Composed
+/// scenes do not count: a plan too long with them is asked for without.
 fn too_long_to_plan(narration: &Narration, ad: bool, longest: u64) -> bool {
-    plan_size(narration, ad).answer_tokens_at_most() > longest
+    plan_size(narration, ad, false).answer_tokens_at_most() > longest
 }
 
 /// Nano Banana's calls that draw `images` images, portraits included.
@@ -588,6 +663,9 @@ struct PlannedScene {
     /// How it is shot (#605); absent from answers before it.
     #[serde(default)]
     camera: Option<PlannedCamera>,
+    /// The composition it proposes (#474); null for every other scene.
+    #[serde(default)]
+    composed: Option<serde_json::Value>,
 }
 
 /// How a planned scene is shot (#605).
@@ -648,6 +726,10 @@ struct PlanPayload {
     /// uses *Real facts* (#444).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     reconstructions: bool,
+    /// What the plan may propose composed scenes with (#474); absent for
+    /// one that may not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    composed: Option<crate::composed_plan::PlanComposed>,
 }
 
 /// A character of the fixed cast, or a fixed place, as the plan's request
@@ -1245,6 +1327,7 @@ impl SceneHandler {
             .as_ref()
             .is_some_and(|plan| plan.generation.job == Some(job))
         {
+            self.compose_planned(project, payload.composed.as_ref(), cx);
             return Ok(());
         }
         let narration = self
@@ -1277,6 +1360,7 @@ impl SceneHandler {
                 None => return Ok(()),
             },
         };
+        let composed = payload.composed.clone();
         let saved = self.save_plan(payload, job, &narration, current, generated);
         // The answer is kept until it is the project's plan, and no
         // longer. One that turns out not to be a plan is let go as well,
@@ -1289,7 +1373,10 @@ impl SceneHandler {
         if done_with_it {
             Kept::settle(cx);
         }
-        saved
+        saved?;
+        // The composed scenes it proposed are drawn at once: free (#474).
+        self.compose_planned(project, composed.as_ref(), cx);
+        Ok(())
     }
 
     /// Makes Claude's answer the project's plan, in place of `current`.
@@ -1414,7 +1501,7 @@ impl SceneHandler {
             .filter_map(|id| uuid::Uuid::parse_str(id).ok())
             .map(bardo_domain::WorldItemId::from)
             .collect();
-        let scenes = planned
+        let scenes: Vec<SceneDraft> = planned
             .scenes
             .into_iter()
             .filter_map(|scene| {
@@ -1446,6 +1533,7 @@ impl SceneHandler {
                     found: crate::found_scenes::found_number(scene.found.as_ref()),
                     reconstruction: payload.reconstructions && scene.reconstruction,
                     continues: scene.continues,
+                    composed: scene.composed,
                     camera: scene
                         .camera
                         .map(|camera| {
@@ -1481,6 +1569,10 @@ impl SceneHandler {
                 })
             })
             .collect();
+        let proposed = scenes
+            .iter()
+            .filter(|scene| scene.composed.as_ref().is_some_and(|c| !c.is_null()))
+            .count();
         let now = SystemTime::now();
         let generation = Generation {
             id: GenerationId::new(),
@@ -1507,6 +1599,10 @@ impl SceneHandler {
             // request listed.
             product: ad.as_ref().map(AdPlan::pictures),
             // The found media by the request's numbers (#444).
+            // The compositions, read against the request's entries (#474).
+            composed: self
+                .planned_compositions(project, payload.composed.as_ref())
+                .map_err(unexpected)?,
             found: {
                 let stretch = payload.found_stretch.map(bardo_domain::StretchLimit::new);
                 let assets = if payload.found.is_empty() {
@@ -1529,6 +1625,7 @@ impl SceneHandler {
         };
         let plan = ScenePlan::from_draft(generation, narration, draft, now)
             .map_err(|error| not_usable(error.to_string()))?;
+        crate::composed_plan::log_fallbacks(&plan, proposed);
         self.plans.save_scene_plan(&plan).map_err(unexpected)?;
         // Picked characters take their pictures for the video's look at
         // once, so the estimate of the images counts only what is paid.
@@ -1574,7 +1671,7 @@ impl SceneHandler {
         cx: &mut JobContext,
     ) -> Result<Option<GeneratedText>, JobFailure> {
         let job = cx.id();
-        let size = plan_size(narration, payload.ad.is_some());
+        let size = plan_size(narration, payload.ad.is_some(), payload.composed.is_some());
         let request = TextRequest {
             model: bardo_domain::TextModel::Main,
             effort: TextEffort::Careful,
@@ -1583,10 +1680,13 @@ impl SceneHandler {
             prompt: payload.prompt.clone(),
             images: Vec::new(),
             format: TextFormat::Json {
-                schema: crate::found_scenes::plan_schema(
-                    crate::ad_scenes::plan_schema(PLAN_SCHEMA, payload.ad.as_ref()),
-                    !payload.found.is_empty(),
-                    payload.reconstructions,
+                schema: crate::composed_plan::plan_schema(
+                    crate::found_scenes::plan_schema(
+                        crate::ad_scenes::plan_schema(PLAN_SCHEMA, payload.ad.as_ref()),
+                        !payload.found.is_empty(),
+                        payload.reconstructions,
+                    ),
+                    payload.composed.is_some(),
                 ),
             },
         };
@@ -3032,7 +3132,9 @@ impl Bardo {
                     .scene_plan(project)
                     .ok()
                     .flatten()
-                    .is_some_and(|plan| !plan.paid_pictures().is_empty()) =>
+                    .is_some_and(|plan| {
+                        !plan.paid_pictures().is_empty() || plan.composed_by_hand() > 0
+                    }) =>
             {
                 Some(JobActionError::AsksFirst)
             }
@@ -3081,8 +3183,11 @@ impl Bardo {
         });
         let plan_estimate = match &narration {
             Some(narration) if !too_long => {
-                let (rendered, ad) = self.render_plan(&project, narration, &template)?;
-                Some(self.estimate(&[plan_call(&rendered, narration, ad.is_some())])?)
+                let extras = self.plan_extras(&project, narration)?;
+                let (rendered, ad) =
+                    self.render_plan_with(&project, narration, &template, &extras)?;
+                let proposes = extras.proposals.is_some();
+                Some(self.estimate(&[plan_call(&rendered, narration, ad.is_some(), proposes)])?)
             }
             _ => None,
         };
@@ -3212,45 +3317,49 @@ impl Bardo {
         )?)
     }
 
-    /// The project's scene plan template filled with its facts and its
-    /// narration's sentences, as the request sends it, and for an ad what
-    /// the request tells of its product. An ad's request carries the
-    /// kinds its scenes may be, its product's images and the rules of
-    /// every ad whatever the template says; what the user typed or a page
-    /// said goes in as data.
+    /// [`Bardo::render_plan_with`] what the project adds to it now.
+    #[cfg(test)]
     pub(crate) fn render_plan(
         &self,
         project: &VideoProject,
         narration: &Narration,
         template: &TemplateVersion,
     ) -> Result<(RenderedPrompt, Option<AdScenes>), SceneError> {
-        let (found, reconstructions) = self.plan_found(project)?;
-        self.render_plan_with(project, narration, template, &found, reconstructions)
+        let extras = self.plan_extras(project, narration)?;
+        self.render_plan_with(project, narration, template, &extras)
     }
 
-    /// The found media a plan of `project` may show, as its request lists
-    /// them (#444), and whether it asks to mark reconstructions.
-    fn plan_found(
+    /// What the request of a plan of `project` on `narration` adds after
+    /// its template's text.
+    fn plan_extras(
         &self,
         project: &VideoProject,
-    ) -> Result<(Vec<crate::found_scenes::FoundMedia>, bool), SceneError> {
+        narration: &Narration,
+    ) -> Result<PlanExtras, SceneError> {
         if project.is_ad() {
-            return Ok((Vec::new(), false));
+            return Ok(PlanExtras::default());
         }
         let mut found = self.found_media_of(project)?;
         found.truncate(crate::found_scenes::PLAN_POOL_MAX);
-        Ok((found, self.plans_reconstructions(project.id)?))
+        Ok(PlanExtras {
+            found,
+            reconstructions: self.plans_reconstructions(project.id)?,
+            proposals: self.proposals(project, narration)?,
+        })
     }
 
-    /// [`Bardo::render_plan`] with `found` listed and reconstructions
-    /// asked for when `reconstructions`.
+    /// The project's scene plan template filled with its facts and its
+    /// narration's sentences, as the request sends it, and for an ad what
+    /// the request tells of its product. An ad's request carries the
+    /// kinds its scenes may be, its product's images and the rules of
+    /// every ad whatever the template says; what the user typed or a page
+    /// said goes in as data.
     fn render_plan_with(
         &self,
         project: &VideoProject,
         narration: &Narration,
         template: &TemplateVersion,
-        found: &[crate::found_scenes::FoundMedia],
-        reconstructions: bool,
+        extras: &PlanExtras,
     ) -> Result<(RenderedPrompt, Option<AdScenes>), SceneError> {
         let mut values = self.script_values(project).map_err(|error| match error {
             ScriptError::Repository(error) => SceneError::Repository(error),
@@ -3347,7 +3456,13 @@ impl Bardo {
         );
         // Then the found media a scene may show, and the reconstructions
         // to mark (#444): with neither, the request is as it always was.
-        crate::found_scenes::add_to_request(&mut rendered.prompt, found, reconstructions);
+        crate::found_scenes::add_to_request(
+            &mut rendered.prompt,
+            &extras.found,
+            extras.reconstructions,
+        );
+        // And the rules for composed scenes (#474), last.
+        crate::composed_plan::add_to_request(&mut rendered.prompt, extras.proposals.as_ref());
         Ok((rendered, ad))
     }
 
@@ -3389,19 +3504,24 @@ impl Bardo {
         if self.narration_busy(project.id) {
             return Err(SceneError::NarrationBusy);
         }
-        let images = self
+        let lost = self
             .scene_plans
             .scene_plan(project.id)?
-            .map_or(0, |plan| plan.files().count());
-        if images > 0 && !discard_images {
-            return Err(SceneError::WouldDiscardImages(images));
+            .map_or_else(ReplanLoss::default, |plan| ReplanLoss::of(&plan));
+        if lost.asks() && !discard_images {
+            return Err(SceneError::WouldDiscardImages(lost.files));
         }
         self.require_key(Provider::Claude)?;
         let template = self.scene_plan_template(&project)?;
-        let (found, reconstructions) = self.plan_found(&project)?;
-        let (rendered, ad) =
-            self.render_plan_with(&project, &narration, &template, &found, reconstructions)?;
-        let call = plan_call(&rendered, &narration, ad.is_some());
+        let extras = self.plan_extras(&project, &narration)?;
+        let (rendered, ad) = self.render_plan_with(&project, &narration, &template, &extras)?;
+        let proposes = extras.proposals.is_some();
+        let call = plan_call(&rendered, &narration, ad.is_some(), proposes);
+        let PlanExtras {
+            found,
+            reconstructions,
+            proposals,
+        } = extras;
         let found_stretch = match found.is_empty() {
             true => None,
             false => self
@@ -3452,6 +3572,9 @@ impl Bardo {
                 .collect(),
             found_stretch,
             reconstructions,
+            composed: proposals
+                .as_ref()
+                .map(crate::composed_plan::PlanComposed::of),
         });
         // The same plan was asked for and answered, and is not the
         // project's plan (its job was cancelled as the answer arrived, or
@@ -4552,6 +4675,9 @@ pub(crate) mod tests {
                 country: Country::Brazil,
                 default_persona: Some(persona.id),
                 format: bardo_domain::VideoFormat::Long,
+                // Planned without composed scenes (#474), which
+                // `composed_plan`'s tests turn on.
+                propose_composed: Some(false),
                 ..ChannelDraft::default()
             })
             .unwrap();
@@ -4597,9 +4723,13 @@ pub(crate) mod tests {
             for (name, property) in node["properties"].as_object().into_iter().flatten() {
                 check(property, &format!("{path}/{name}"));
             }
+            for (at, choice) in node["anyOf"].as_array().into_iter().flatten().enumerate() {
+                check(choice, &format!("{path}|{at}"));
+            }
         }
         let found = crate::found_scenes::plan_schema(PLAN_SCHEMA.to_owned(), true, true);
-        for schema in [PLAN_SCHEMA.to_owned(), found] {
+        let composed = crate::composed_plan::plan_schema(found.clone(), true);
+        for schema in [PLAN_SCHEMA.to_owned(), found, composed] {
             let request = TextRequest {
                 instructions: String::new(),
                 prompt: "Plan.".into(),
@@ -4830,6 +4960,7 @@ pub(crate) mod tests {
             found: Vec::new(),
             found_stretch: None,
             reconstructions: false,
+            composed: None,
         };
         let job = Job::new(app.profile.id, JobKind::ScenePlan, to_json(&payload));
         let job = wait_done(&app, app.jobs.enqueue(job).unwrap());
