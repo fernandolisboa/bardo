@@ -8,7 +8,7 @@ tour: highlight
 
 # Corte: um vídeo tirado de outro mais longo
 
-Um corte que virou vídeo é um vídeo comum com um caminho curto: **Corte**, **Edição**, **Render** e **Publicação**. Não há roteiro, narração nem cena para fazer, porque a imagem e a voz são do vídeo de origem. Esta primeira etapa diz de onde o vídeo foi cortado, como o corte está indo e a quem ele dá crédito. Criar um começa em [Cortes](highlights.md#make). A etapa fica em [Corte](bardo:go/videos/highlight); enquanto outro tipo de vídeo está aberto, esse link abre o seu corte mais novo. [Mostre a etapa para mim](bardo:tour/highlight).
+Um corte que virou vídeo é um vídeo comum com um caminho curto: **Corte**, **Edição**, **Render** e **Publicação**. Não há roteiro, narração nem cena para fazer, porque a imagem e a voz são do vídeo de origem. Esta primeira etapa diz de onde o vídeo foi cortado, como o corte está indo, como ele soa e a quem ele dá crédito. Criar um começa em [Cortes](highlights.md#make). A etapa fica em [Corte](bardo:go/videos/highlight); enquanto outro tipo de vídeo está aberto, esse link abre o seu corte mais novo. [Mostre a etapa para mim](bardo:tour/highlight).
 
 <a id="cut"></a>
 ## O trecho cortado
@@ -33,6 +33,18 @@ Com o trecho cortado, o Bardo procura os rostos nele e quem está falando, para 
 
 - Quando nenhum rosto é encontrado, o quadro fica no centro.
 - **Parar** deixa o vídeo pronto, com o quadro no centro. **Procurar quem fala** começa a busca de novo. O mesmo botão aparece quando a busca falhou, e nos vídeos feitos antes de o Bardo fazer isso.
+
+<a id="sound"></a>
+## O som
+
+O cartão **Som** limpa a voz ou a diz na voz de um narrador, para todos ou para uma pessoa só, e coloca uma trilha por baixo. [Voz e trilha](highlights.md#sound) diz o que cada opção faz.
+
+- Escolha em **Voz**. O cartão diz quanto som vai para o ElevenLabs e quanto custa, e o botão ao lado começa. **Parar** guarda o que já foi pago, então tentar de novo não paga duas vezes.
+- **Vozes prontas** guarda cada voz que este vídeo já teve, com a que foi gravada. **Usar** volta para qualquer uma na hora, de graça. A montagem e as legendas não saem do lugar.
+- Quando você alonga a montagem no editor depois de trocar a voz, a parte nova toca como foi gravada. O cartão diz quanto, e **Fazer o resto** manda só isso.
+- **Trilha** coloca uma, troca ou tira. A música que você colocou no editor fica.
+
+A voz ou a trilha muda o arquivo, então um já renderizado fica desatualizado até você renderizar de novo.
 
 <a id="credit"></a>
 ## O crédito

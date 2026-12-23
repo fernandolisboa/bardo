@@ -341,7 +341,7 @@ fn reveal(list: &ListState, item: usize) {
 }
 
 /// How a person is called: by the name given, or by number.
-fn called(bardo: &Bardo, number: u32, name: Option<&str>) -> String {
+pub(crate) fn called(bardo: &Bardo, number: u32, name: Option<&str>) -> String {
     match name {
         Some(name) => name.to_owned(),
         None => bardo.text_with(Text::ReadingSpeaker, &[("number", &number.to_string())]),

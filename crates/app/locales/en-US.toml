@@ -3999,7 +3999,7 @@ name = "Highlight tour"
 
 [tour.highlight.cut]
 title = "Where it was cut from"
-body = "The part of the longer video this one is. Bardo cuts it into a file of its own, so the source and its file may go, and frames it on whoever speaks. Then open it in the editor: the voice and the captions are already there, and its Text and rhythm tab adds an opening line, shortens pauses and more."
+body = "The part of the longer video this one is. Bardo cuts it into a file of its own, so the source and its file may go, and frames it on whoever speaks. Then open it in the editor: the voice and the captions are already there, and its Text and rhythm tab adds an opening line, shortens pauses and more. Under it, Sound cleans or changes the voice and lays a soundtrack."
 
 [tour.highlight.credit]
 title = "The credit"
@@ -8622,6 +8622,7 @@ track_composing = "Composing the soundtrack"
 track_failed = "The soundtrack was not composed."
 track_stopped = "Stopped before the soundtrack was composed."
 track_delete = "Delete this soundtrack"
+track_delete_ask = "It leaves your soundtracks for good. Videos that have it keep their copy."
 track_not_found = "That soundtrack is no longer there."
 track_unsupported = "Bardo cannot play that file. Choose a sound file, such as MP3, WAV or M4A."
 track_too_large = "Choose a sound file of up to 40 MB."
@@ -8868,7 +8869,7 @@ body = "Once the video is read, Bardo suggests its best moments here. Say how ma
 
 [tour.highlights.batch]
 title = "Make them all at once"
-body = "Once you have kept some, Make highlights asks once for all of them: their options, with the text on screen and the rhythm of the cut, how far each goes, what it costs and the disk it takes. Each becomes a video of its own, and one that fails leaves the others going. Watch the results here, one after the other."
+body = "Once you have kept some, Make highlights asks once for all of them: their options, with the text on screen, the rhythm of the cut, the voice and a soundtrack, how far each goes, what it costs and the disk it takes. Each becomes a video of its own, and one that fails leaves the others going. Watch the results here, one after the other."
 
 [tour.highlights.posting]
 title = "Schedule the posts"

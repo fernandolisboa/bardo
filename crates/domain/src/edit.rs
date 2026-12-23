@@ -662,7 +662,10 @@ impl Timeline {
         let alone = timeline.music.is_empty();
         let end = timeline.duration();
         let mut laid = timeline.use_music(None, asset)?;
-        while alone {
+        if !alone {
+            return Ok(laid);
+        }
+        loop {
             let at = laid.music.last().map_or(end, AudioItem::end);
             if at + min_length() > end {
                 break;
@@ -677,7 +680,6 @@ impl Timeline {
         }
         // Played again, it still goes out softly at the end.
         if laid.music.len() > 1
-            && alone
             && let Some(last) = laid.music.last_mut()
         {
             last.fade_out = crate::MUSIC_FIT_FADE.min(last.duration / 2);

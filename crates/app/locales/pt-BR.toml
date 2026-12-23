@@ -3998,7 +3998,7 @@ name = "Tour do corte"
 
 [tour.highlight.cut]
 title = "De onde foi cortado"
-body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir, e enquadra quem está falando. Depois abra no editor: a voz e as legendas já estão lá, e a aba Texto e ritmo coloca uma frase de abertura, encurta pausas e mais."
+body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir, e enquadra quem está falando. Depois abra no editor: a voz e as legendas já estão lá, e a aba Texto e ritmo coloca uma frase de abertura, encurta pausas e mais. Logo abaixo, Som limpa ou troca a voz e coloca uma trilha."
 
 [tour.highlight.credit]
 title = "O crédito"
@@ -8621,6 +8621,7 @@ track_composing = "Compondo a trilha"
 track_failed = "A trilha não foi composta."
 track_stopped = "Parou antes de compor a trilha."
 track_delete = "Excluir esta trilha"
+track_delete_ask = "Ela sai das suas trilhas de vez. Os vídeos que a têm ficam com a cópia deles."
 track_not_found = "Essa trilha não está mais aqui."
 track_unsupported = "O Bardo não toca esse arquivo. Escolha um arquivo de som, como MP3, WAV ou M4A."
 track_too_large = "Escolha um arquivo de som de até 40 MB."
@@ -8867,7 +8868,7 @@ body = "Depois que o vídeo é lido, o Bardo sugere aqui os melhores momentos. D
 
 [tour.highlights.batch]
 title = "Criar todos de uma vez"
-body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, com o texto na tela e o ritmo do corte, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
+body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, com o texto na tela, o ritmo do corte, a voz e uma trilha, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
 
 [tour.highlights.posting]
 title = "Agende os posts"

@@ -252,7 +252,7 @@ impl JobHandler for VoiceHandler {
             model = by;
             let done = 900 * (index + 1) / parts.len();
             cx.save_checkpoint(
-                &format!("{} of {} parts", index + 1, parts.len()),
+                format!("{} of {} parts", index + 1, parts.len()),
                 Progress::from_permille(done as u16),
             )
             .map_err(unexpected)?;
@@ -794,15 +794,28 @@ impl Bardo {
         let Some(order) = order else {
             return Ok(nothing);
         };
-        Ok(match self.way(&self.piece_of(video)?, order)? {
+        let piece = self.piece_of(video)?;
+        Ok(match self.way(&piece, order)? {
             Way::Made(_) => nothing,
-            Way::Make { calls, sound, .. } => VoicePlan {
-                in_use: nothing.in_use,
-                sound,
-                estimate: self.estimate_for(self.payer_of(video)?, &calls)?,
-                missing_key: self.key_state_for(self.payer_of(video)?, PROVIDER)
-                    == KeyState::NotSet,
-            },
+            Way::Make {
+                payload,
+                mut calls,
+                mut sound,
+            } => {
+                // What a job that stopped was paid for is not sent again.
+                if let Some((_, before)) = self.stopped_voice(video, &payload) {
+                    let left = self.parts_left(&piece, order, &before);
+                    sound = left.iter().map(sent).sum();
+                    calls = left.iter().map(|part| call(order, sent(part))).collect();
+                }
+                VoicePlan {
+                    in_use: nothing.in_use,
+                    sound,
+                    estimate: self.estimate_for(self.payer_of(video)?, &calls)?,
+                    missing_key: self.key_state_for(self.payer_of(video)?, PROVIDER)
+                        == KeyState::NotSet,
+                }
+            }
         })
     }
 
@@ -871,9 +884,7 @@ impl Bardo {
             Way::Make { payload, calls, .. } => (payload, calls),
         };
         // One that stopped on the way has parts that are paid for.
-        let stopped = self
-            .voice_job(video)
-            .filter(|(job, before)| job.can_retry() && payload.same(before));
+        let stopped = self.stopped_voice(video, &payload);
         if let Some((job, before)) = &stopped {
             calls = self.voice_calls_of(&piece, order, before);
             if calls.is_empty() {
@@ -899,32 +910,56 @@ impl Bardo {
         }
     }
 
+    /// The highlight's latest voice job, when it stopped on the way to what
+    /// `payload` asks.
+    fn stopped_voice(
+        &self,
+        video: VideoProjectId,
+        payload: &VoicePayload,
+    ) -> Option<(Job, VoicePayload)> {
+        self.voice_job(video)
+            .filter(|(job, before)| job.can_retry() && payload.same(before))
+    }
+
     /// Queues a stopped job again; what it costs was agreed to.
     fn run_again(&self, job: &Job) -> Result<(), HighlightError> {
         self.retry_job_with(job.id(), BudgetConsent::Confirmed)
             .map_err(|error| HighlightError::NotStarted(RepositoryError(error.to_string().into())))
     }
 
-    /// The calls of `payload` whose answers are not in the video's folder.
-    fn voice_calls_of(
+    /// The parts of `payload` whose answers are not in the video's folder.
+    fn parts_left(
         &self,
         piece: &HighlightPiece,
         order: &VoiceOrder,
         payload: &VoicePayload,
-    ) -> Vec<PlannedCall> {
+    ) -> Vec<VoicePart> {
         let Some(id) = payload.voice() else {
             return Vec::new();
         };
         let file = piece.voice_file(id);
         parts_of(order, &piece.words, &payload.ranges())
-            .iter()
+            .into_iter()
             .enumerate()
             .filter(|(index, _)| {
                 ![part_audio(&file, *index), part_record(&file, *index)]
                     .iter()
                     .all(|name| self.files.exists(piece.project, name))
             })
-            .map(|(_, part)| call(order, sent(part)))
+            .map(|(_, part)| part)
+            .collect()
+    }
+
+    /// The calls that make them.
+    fn voice_calls_of(
+        &self,
+        piece: &HighlightPiece,
+        order: &VoiceOrder,
+        payload: &VoicePayload,
+    ) -> Vec<PlannedCall> {
+        self.parts_left(piece, order, payload)
+            .iter()
+            .map(|part| call(order, sent(part)))
             .collect()
     }
 

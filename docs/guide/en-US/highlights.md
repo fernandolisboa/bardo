@@ -160,6 +160,7 @@ Once you have kept some, **Make N highlights…** at the top of the **Highlights
 - **Vertical frame**, for a vertical shape: follow who speaks, show the whole picture over a blur of it, or stay in the middle.
 - **Over the picture**, **Credit** and **Show captions**: where the credit goes, and whether there are captions. **Make video** on a single highlight uses the usual choices: vertical, following who speaks, with captions.
 - **Text** and **Rhythm**: what goes over the picture and what is left out of the cut, all of it off to start with. See [Text and rhythm](#touches).
+- **Sound**: the voice cleaned or changed, and a soundtrack under it. See [Voice and soundtrack](#sound).
 
 Bardo remembers the last options of each channel. To keep several, press **Save these options…** and give them a name; pick them later under **Saved options**. The names and each channel's last options go in the [settings file](backup.md) too.
 
@@ -191,6 +192,28 @@ Pauses, fillers and covered words are found from what was said, so a video made 
 The list of words to cover is one for everything, and there is a list of fillers for each language Bardo makes videos in. Separate the words with commas. A list you change is used by every highlight made from then on, and by the one you are editing; the others keep the words they were made with. **Put the original list back** undoes your changes to the fillers. The lists go in the [settings file](backup.md).
 
 **On TikTok**, the mark and the end card are left out: TikTok does not let an app post files with a name, a logo or an invitation added over them. Its file is made without the two, and the other networks' files carry them. A video of no channel has neither, since both are the channel's.
+
+<a id="sound"></a>
+## Voice and soundtrack
+
+Under **Sound**, a highlight can have its voice cleaned or changed, and music under it. Choose for all of them when you [make them at once](#batch), or on one video, in the [**Sound** card](highlight.md#sound) of its Highlight stage. It all starts off, with the voice as it was filmed.
+
+**Voice**
+
+- **Clean it** takes out the noise, the music and the echo around the voice.
+- **Change it** says the same words at the same times in the voice of one of your [narrators](personas.md). Pick one with an ElevenLabs voice.
+- **Whose voice**: **Everyone**, or one of the people heard in the source. The others stay as they were filmed. Where two people talk at once, both change.
+
+Both are done by ElevenLabs, with your key, and paid by the minute. Only what the highlight plays is sent, in parts when it is long, and the price is shown before you confirm. The cut and the captions stay where they were, because each word keeps its time. Bardo does not offer to change the pitch or the speed.
+
+A changed voice is synthetic speech, so the [synthetic-content disclosure](uploading.md#disclosure) starts on in the upload review, with the reason. You may turn it off there. A cleaned voice is still the person's own and changes nothing in the review.
+
+**Soundtrack**
+
+- **Import a file…** adds a sound file of yours, of up to 40 MB.
+- **Compose one…** has ElevenLabs or Google's Lyria compose an instrumental one from a line you write. It is paid once, and you can use it in as many highlights as you like. Listen to it before you use it: when what came back suggests that it sings, Bardo asks you to play it first.
+
+It plays under the voice, goes down while someone speaks and ends with the video. One that is shorter than the highlight plays again until the end. Each video keeps a copy, so deleting a soundtrack here changes no video.
 
 <a id="results"></a>
 ## The videos made

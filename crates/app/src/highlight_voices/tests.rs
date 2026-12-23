@@ -252,6 +252,7 @@ fn a_part_that_failed_is_asked_for_again_and_the_paid_ones_are_not() {
     let video = s.app.make_highlight(id, false, BudgetConsent::Ask).unwrap();
     s.wait(video);
     let choice = changed(&s, None);
+    let whole = s.app.voice_plan(video, &choice).unwrap().sound;
     *s.h.voice_changer.fails_after.lock().unwrap() = Some(1);
     assert_eq!(treat(&s, video, &choice).state(), JobState::Failed);
     let view = s.app.highlight_voice(video).unwrap().unwrap();
@@ -259,6 +260,9 @@ fn a_part_that_failed_is_asked_for_again_and_the_paid_ones_are_not() {
     assert_eq!(view.job.unwrap().state(), JobState::Failed);
     assert_eq!(plays(&s, video), filmed_voice(piece(&s, video).length));
     assert_eq!(s.h.voice_changer.requests.lock().unwrap().len(), 2);
+    // The price is of what is left to send.
+    let rest = s.app.voice_plan(video, &choice).unwrap().sound;
+    assert!(!rest.is_zero() && rest + secs(60) < whole, "{rest:?}");
 
     assert_eq!(treat(&s, video, &choice).state(), JobState::Done);
     assert_eq!(s.h.voice_changer.requests.lock().unwrap().len(), 3);

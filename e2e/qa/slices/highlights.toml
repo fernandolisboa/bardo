@@ -70,7 +70,7 @@ built = true
 id = "Q714"
 title = "Sound"
 issues = [714]
-built = false
+built = true
 calls = ["A cleaned voice in parts", "A changed voice for one speaker"]
 
 [[line]]
@@ -802,7 +802,7 @@ evidence = ["state"]
 
 [[check]]
 id = "Q714.01"
-text = "One soundtrack serves the batch, goes under the voice, and is charged once."
+text = "One soundtrack composed in *Make N highlights…* serves the batch, is charged once, and goes under the voice, lower while someone speaks, to the end of each video. Deleting it afterwards changes none of them."
 place = "Highlight"
 route = "journey"
 ticket = 536
@@ -810,7 +810,7 @@ evidence = ["file", "state"]
 
 [[check]]
 id = "Q714.02"
-text = "The voice is cleaned, then changed, then put back: no cut and no caption moves, and going back is free. With one speaker chosen the other's sound is the same, sample by sample."
+text = "On a made highlight's *Sound* card the voice is cleaned, then changed, then put back with *Use*: no cut and no caption moves, and going back is free and adds nothing to Costs. With one speaker chosen the other's sound is the same, sample by sample."
 place = "Highlight"
 route = "journey"
 ticket = 536
@@ -818,7 +818,7 @@ evidence = ["file", "state"]
 
 [[check]]
 id = "Q714.03"
-text = "A changed voice turns the disclosure of synthetic content on in the review, with the reason; it can be turned off. No control changes pitch or speed."
+text = "A changed voice turns the disclosure of synthetic content on in the review, with the reason; it can be turned off. A cleaned voice does not. No control changes pitch or speed."
 place = "Publish"
 route = "journey"
 ticket = 537
@@ -831,6 +831,30 @@ place = "Highlight"
 route = "live-judgment"
 ticket = 540
 evidence = ["file", "video"]
+
+[[check]]
+id = "Q714.05"
+text = "Bardo is closed while a long voice is being changed, and opened again: it goes on from the part it was at, and Costs has each part once."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["state"]
+
+[[check]]
+id = "Q714.06"
+text = "The cut is lengthened after its voice was changed: the card says how much still plays as filmed, and *Do the rest* sends only that."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q714.07"
+text = "A soundtrack is imported with the Windows file picker, played, stopped by leaving the screen, laid under one video and taken out; music placed by hand in the editor stays."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["screen", "state"]
 
 # --- 715 --------------------------------------------------------------
 

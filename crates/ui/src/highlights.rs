@@ -13,7 +13,7 @@ mod posting;
 mod transcript;
 
 pub(crate) use finding::{Choice, Picker};
-pub(crate) use transcript::{how_it_goes, open_keys};
+pub(crate) use transcript::{called, how_it_goes, open_keys};
 
 use std::collections::HashSet;
 use std::path::PathBuf;

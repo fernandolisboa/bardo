@@ -3,7 +3,7 @@
 //! soundtrack: choosing one, hearing it, bringing a file and composing one.
 //! The rules live in `bardo_app`.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
     JobState, PersonaId, ProjectId, Provider, Soundtrack, SoundtrackId, UiLanguage, VoiceChoice,
@@ -23,11 +23,16 @@ use gpui_kit::{
     Subscription, Task, Window, div,
 };
 
-use crate::highlights::{Choice, Picker, how_it_goes, open_keys};
+use crate::highlights::{Choice, Picker, called, how_it_goes, open_keys};
 use crate::icons::Lucide;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::budget_question;
+
+/// How often a soundtrack that plays is looked at.
+const TICK: Duration = Duration::from_millis(250);
+/// How long it plays on with nobody seeing it.
+const UNSEEN: Duration = Duration::from_secs(2);
 
 fn picker<T: Clone + PartialEq + 'static>(window: &mut Window, cx: &mut App) -> Picker<T> {
     cx.new(|cx| SelectState::new(SearchableVec::new(Vec::new()), None, window, cx))
@@ -51,13 +56,7 @@ fn fill<T: Clone + PartialEq + 'static>(
 
 /// How a person is called: by the name given, or by number.
 pub(crate) fn speaker_name(bardo: &Bardo, speaker: &Speaker) -> String {
-    match &speaker.name {
-        Some(name) => name.clone(),
-        None => bardo.text_with(
-            Text::ReadingSpeaker,
-            &[("number", &speaker.number.to_string())],
-        ),
-    }
+    called(bardo, speaker.number, speaker.name.as_deref())
 }
 
 /// The user asks something else of the voice.
@@ -279,7 +278,12 @@ pub(crate) struct SoundtrackPicker {
     ask: Option<SpendEstimate>,
     /// The one asked for here: it is chosen once it is there.
     asked: Option<SoundtrackId>,
+    /// The one to delete, once the user says so.
+    deleting: Option<SoundtrackId>,
     player: Option<SoundtrackPlayer>,
+    /// When it was last on screen: it plays only where it can be stopped.
+    drawn: Instant,
+    ticking: Option<Task<()>>,
     problem: Option<Text>,
     dialog: Option<Task<()>>,
     _picked: [Subscription; 2],
@@ -321,7 +325,10 @@ impl SoundtrackPicker {
             provider: Provider::ElevenLabs,
             ask: None,
             asked: None,
+            deleting: None,
             player: None,
+            drawn: Instant::now(),
+            ticking: None,
             problem: None,
             dialog: None,
             _picked: picked,
@@ -335,6 +342,7 @@ impl SoundtrackPicker {
         self.composing = false;
         self.ask = None;
         self.asked = None;
+        self.deleting = None;
         self.problem = None;
         cx.notify();
     }
@@ -393,6 +401,7 @@ impl SoundtrackPicker {
 
     fn choose(&mut self, under: Under, cx: &mut Context<Self>) {
         self.problem = None;
+        self.deleting = None;
         self.waiting = None;
         self.shown_in = None;
         let chosen = match under {
@@ -437,11 +446,37 @@ impl SoundtrackPicker {
         } else if self.waiting == Some(id) {
             self.choose(Under::Track(id), cx);
         }
+        self.tick(cx);
         cx.notify();
+    }
+
+    /// Looks after what plays: its button turns back at the end, and it
+    /// stops once its place left the screen.
+    fn tick(&mut self, cx: &mut Context<Self>) {
+        self.drawn = Instant::now();
+        self.ticking = Some(cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(TICK).await;
+                let playing = this.update(cx, |this, cx| {
+                    if this.drawn.elapsed() > UNSEEN {
+                        this.player = None;
+                    }
+                    // Drawn again, it is seen again.
+                    cx.notify();
+                    this.player
+                        .as_ref()
+                        .is_some_and(SoundtrackPlayer::is_playing)
+                });
+                if !playing.unwrap_or(false) {
+                    break;
+                }
+            }
+        }));
     }
 
     fn delete(&mut self, id: SoundtrackId, cx: &mut Context<Self>) {
         self.problem = None;
+        self.deleting = None;
         match self.bardo.read(cx).delete_soundtrack(id) {
             Ok(()) => {
                 self.player = None;
@@ -756,6 +791,7 @@ impl EventEmitter<SoundtrackDeleted> for SoundtrackPicker {}
 
 impl Render for SoundtrackPicker {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.drawn = Instant::now();
         self.relabel(window, cx);
         let job = self.job(cx);
         let at_work =
@@ -767,10 +803,6 @@ impl Render for SoundtrackPicker {
             .player
             .as_ref()
             .is_some_and(|player| player.is_playing());
-        if playing {
-            // The button follows the end of the sound.
-            window.request_animation_frame();
-        }
         let buttons = track.map(|track| {
             let id = track.id;
             let (icon, says) = if playing {
@@ -796,9 +828,54 @@ impl Render for SoundtrackPicker {
                         tr(bardo, Text::SoundtrackDelete),
                         kit::Rank::Quiet,
                     )
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.delete(id, cx))),
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
+                            this.deleting = Some(id);
+                            cx.notify();
+                        },
+                    )),
                 )
         });
+        let deleting = track
+            .filter(|track| self.deleting == Some(track.id))
+            .map(|track| {
+                let id = track.id;
+                v_flex()
+                    .gap_2()
+                    .child(kit::notice(
+                        Tone::Warning,
+                        tr(bardo, Text::SoundtrackDeleteAsk),
+                        cx,
+                    ))
+                    .child(
+                        h_flex()
+                            .flex_wrap()
+                            .gap_2()
+                            .child(
+                                kit::button(
+                                    "confirm-delete-soundtrack",
+                                    tr(bardo, Text::SoundtrackDelete),
+                                    kit::Rank::Danger,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, _, cx| this.delete(id, cx),
+                                )),
+                            )
+                            .child(
+                                kit::button(
+                                    "keep-soundtrack",
+                                    tr(bardo, Text::SourceCancel),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _, cx| {
+                                        this.deleting = None;
+                                        cx.notify();
+                                    },
+                                )),
+                            ),
+                    )
+            });
         let marks = track.into_iter().flat_map(|track| {
             [
                 (track.may_have_vocals(), Text::MusicTrackMarkVocals),
@@ -854,6 +931,7 @@ impl Render for SoundtrackPicker {
                 Some(kit::field_note(tr(bardo, Text::SoundtrackHint), cx).into_any_element()),
             ))
             .children((!marks.is_empty()).then(|| h_flex().flex_wrap().gap_2().children(marks)))
+            .children(deleting)
             .children(hear)
             .children(
                 self.problem
