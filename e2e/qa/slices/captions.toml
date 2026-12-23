@@ -1,0 +1,39 @@
+# Captions drawn over the picture. Guarded by `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q783"
+title = "Captions of a vertical video clear what the networks draw"
+issues = [783]
+built = true
+
+[[check]]
+id = "Q783.01"
+text = "A 9:16 video in each caption style: the letters of every caption end above the lower quarter of the frame and, in Clean and Boxed, leave the right eighth of its width free, those of a caption of 200 letters too. The editor's preview and the rendered file show it in the same place."
+place = "Editor, Render"
+route = "journey"
+ticket = 536
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q783.02"
+text = "The same video in 16:9, and an ad exported in 4:5 and 1:1: Clean and Boxed captions sit near the bottom edge."
+place = "Editor, Render, Publish"
+route = "journey"
+ticket = 536
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q783.03"
+text = "A highlight with its source, mark, opening line and progress bar, an ad's product shot and a composed scene, each in 9:16 with a two-line caption: nothing touches the caption."
+place = "Editor, Render"
+route = "journey"
+ticket = 536
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q783.04"
+text = "A vertical video rendered by the version before, opened after the update: its file is not marked out of date, and rendering it again moves its captions up."
+place = "Render"
+route = "journey"
+ticket = 536
+evidence = ["screen", "file"]
