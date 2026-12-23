@@ -210,7 +210,11 @@ impl Situation {
         match &self.video {
             None => lines.push("Open video: none".to_owned()),
             Some(video) => {
-                let mut kind = vec![name(Text::VideoFormatName(video.format))];
+                let mut kind = Vec::new();
+                // A highlight is as long as what was cut, which no format says.
+                if !video.highlight {
+                    kind.push(name(Text::VideoFormatName(video.format)));
+                }
                 if video.ad {
                     kind.push("an ad".to_owned());
                 }

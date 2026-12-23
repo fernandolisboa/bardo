@@ -2174,6 +2174,7 @@ retention = "Retention"
 duck_music = "Duck music under narration"
 zoom_in = "Zoom in"
 zoom_out = "Zoom out"
+duck_music_voice = "Duck music under the voice"
 
 [editor.cuts]
 suggest = "Suggest cuts"
@@ -2217,6 +2218,7 @@ video = "Video"
 narration = "Narration"
 music = "Music"
 sfx = "SFX"
+voice = "Voice"
 
 [editor.empty]
 title = "Nothing to cut yet."

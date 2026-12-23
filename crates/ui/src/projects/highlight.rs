@@ -223,8 +223,8 @@ impl ProjectsScreen {
             return Vec::new();
         };
         let scroll = Some(&self.page_scroll);
-        let lit = |control: Control, element: AnyElement| {
-            kit::anchor_in(TourAnchor::Control(control), element, scroll).into_any_element()
+        let lit = |anchor: TourAnchor, element: AnyElement| {
+            kit::anchor_in(anchor, element, scroll).into_any_element()
         };
         let problem = self.highlight_form.problem.map(|text| {
             kit::notice(Tone::Danger, tr(self.bardo.read(cx), text), cx).into_any_element()
@@ -258,9 +258,18 @@ impl ProjectsScreen {
             .chain(problem)
             .chain(ask)
             .chain([
-                lit(Control::HighlightCut, self.cut_card(stage, cx)),
-                lit(Control::HighlightCredit, self.credit_card(stage, cx)),
-                lit(Control::HighlightPlaces, self.places_card(stage, cx)),
+                lit(
+                    TourAnchor::Control(Control::HighlightCut),
+                    self.cut_card(stage, cx),
+                ),
+                lit(
+                    TourAnchor::Control(Control::HighlightCredit),
+                    self.credit_card(stage, cx),
+                ),
+                lit(
+                    TourAnchor::Control(Control::HighlightPlaces),
+                    self.places_card(stage, cx),
+                ),
             ])
             .collect()
     }

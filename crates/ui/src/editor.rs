@@ -929,6 +929,16 @@ impl EditorScreen {
             .into_any_element()
     }
 
+    /// What the narration's track is called: a highlight's is the voice of
+    /// the people in it.
+    fn voice_name(&self) -> Text {
+        if (self.editor.as_ref()).is_some_and(|editor| editor.view().voice_is_tied()) {
+            Text::EditorTrackVoice
+        } else {
+            Text::EditorTrackNarration
+        }
+    }
+
     fn render_bin(&self, view: Option<&EditorView>, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let mono = cx.theme().mono_font_family.clone();
@@ -937,8 +947,11 @@ impl EditorScreen {
                 .selected_clip()
                 .and_then(|index| editor.view().clips[index].shows.scene())
         });
+        // A highlight is one piece of video, with no scenes to list.
+        let tied = view.is_some_and(EditorView::voice_is_tied);
+        let open = if tied { BinTab::Media } else { self.bin_tab };
         let tab = |id: &'static str, text: Text, which: BinTab| {
-            tool_button(id, true, self.bin_tab == which)
+            tool_button(id, true, open == which)
                 .child(tr(bardo, text))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.bin_tab = which;
@@ -955,14 +968,16 @@ impl EditorScreen {
             .items_center()
             .border_b_1()
             .border_color(color(HAIRLINE))
-            .child(tab("bin-scenes", Text::EditorBinScenes, BinTab::Scenes).flex_none())
+            .when(!tied, |tabs| {
+                tabs.child(tab("bin-scenes", Text::EditorBinScenes, BinTab::Scenes).flex_none())
+            })
             .child(tab("bin-media", Text::EditorBinMedia, BinTab::Media).flex_none())
             .child(
                 tool_button("bin-styles", false, false)
                     .flex_none()
                     .child(tr(bardo, Text::EditorBinCaptionStyles)),
             );
-        if self.bin_tab == BinTab::Media {
+        if open == BinTab::Media {
             return self.render_media_bin(tabs, view, cx);
         }
         let rows = view.map_or_else(Vec::new, |view| {
@@ -1789,13 +1804,14 @@ impl EditorScreen {
             let editor = self.editor.as_ref()?;
             Some(editor.view().media_file(&piece.file)?.asset.name.clone())
         });
+        let voice = self.voice_name();
         let audio_track =
             selection
                 .filter(|item| item.track.is_audio())
                 .map(|item| match item.track {
                     Track::Music => Text::EditorTrackMusic,
                     Track::Sfx => Text::EditorTrackSfx,
-                    _ => Text::EditorTrackNarration,
+                    _ => voice,
                 });
         let lane = self.editor.as_ref().and_then(|editor| {
             Some((
@@ -1858,10 +1874,7 @@ impl EditorScreen {
                                 .text_size(px(13.))
                                 .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                                 .text_color(color(TEXT))
-                                .child(tr(
-                                    bardo,
-                                    audio_track.unwrap_or(Text::EditorTrackNarration),
-                                )),
+                                .child(tr(bardo, audio_track.unwrap_or(voice))),
                         )
                         .children(audio_name.map(|name| label(name, TEXT_2))),
                 )
@@ -2918,7 +2931,7 @@ impl EditorScreen {
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let name = match lane {
-            AudioLane::Narration => Text::EditorTrackNarration,
+            AudioLane::Narration => self.voice_name(),
             AudioLane::Music => Text::EditorTrackMusic,
             AudioLane::Sfx => Text::EditorTrackSfx,
         };

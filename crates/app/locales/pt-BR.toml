@@ -2174,6 +2174,7 @@ retention = "Retenção"
 duck_music = "Atenuar música sob a narração"
 zoom_in = "Aproximar"
 zoom_out = "Afastar"
+duck_music_voice = "Atenuar música sob a voz"
 
 [editor.cuts]
 suggest = "Sugerir cortes"
@@ -2217,6 +2218,7 @@ video = "Vídeo"
 narration = "Narração"
 music = "Música"
 sfx = "Efeitos"
+voice = "Voz"
 
 [editor.empty]
 title = "Nada para cortar ainda."

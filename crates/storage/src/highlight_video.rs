@@ -282,7 +282,7 @@ mod tests {
         assert!(project.is_highlight());
         assert_eq!(
             made.store.db.highlight_videos_of(made.source.id).unwrap(),
-            [made.video.clone()]
+            std::slice::from_ref(&made.video)
         );
         // One highlight, one video: a second leaves nothing behind.
         let mut second = made.video.clone();
