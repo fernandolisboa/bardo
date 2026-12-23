@@ -401,7 +401,7 @@ pub fn parse_billed_seconds(
                 .is_some_and(|modality| modality.eq_ignore_ascii_case("video"))
         })
         .filter_map(|entry| entry["tokens"].as_u64())
-        .sum::<u64>();
+        .fold(0u64, u64::saturating_add);
     Ok(video_tokens_per_second(resolution)
         .filter(|_| tokens > 0)
         .and_then(|rate| {

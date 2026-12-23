@@ -1132,6 +1132,25 @@ impl CostBook {
         self.record_as(id, call, self.channel_of(project), Some(project));
     }
 
+    /// Puts the record of a request right with what its provider says it
+    /// billed: `call` for `call.usage` seconds of video. Logged when it
+    /// cannot be: the job goes on.
+    pub(crate) fn settle_request(&self, id: CostRecordId, call: &PaidCall<'_>) {
+        let settled = self.rates().and_then(|rates| {
+            let cost = Cost::of(
+                call.reported,
+                &rates,
+                call.provider,
+                call.model,
+                &call.usage,
+            );
+            self.costs.settle_cost(id, call.usage.video_seconds, cost)
+        });
+        if let Err(error) = settled {
+            tracing::warn!("could not put the cost record {id} right: {error}");
+        }
+    }
+
     /// Takes back the record of a request its provider failed without
     /// billing. Logged when it cannot be: the job goes on.
     pub(crate) fn take_back(&self, id: CostRecordId) {

@@ -57,13 +57,24 @@ impl ClipTail {
 /// Where the new seconds start in a video a provider returned for an
 /// extension by `new` of a video `before` long (#494): after that video
 /// when the whole came back, at its beginning when only the new part did.
-/// `None` when it holds nothing new.
+/// `None` when it holds nothing new: it is as long as what was sent, give
+/// or take, or nearer to that than to either.
+///
+/// A length alone cannot tell the new part from what was sent when both
+/// are as long. It is then taken for new, because it is paid for and the
+/// user looks at it before using it.
 pub fn new_seconds_from(returned: Duration, before: Duration, new: Duration) -> Option<Duration> {
-    if returned.abs_diff(new) < returned.abs_diff(before + new) {
+    let (whole, alone, nothing) = (
+        returned.abs_diff(before + new),
+        returned.abs_diff(new),
+        returned.abs_diff(before),
+    );
+    // What was sent, cut on whole frames, is a frame or two off a second.
+    let same_length = before.abs_diff(new) < Duration::from_millis(250);
+    if alone < whole && (alone < nothing || same_length) {
         return Some(Duration::ZERO);
     }
-    // Less than half a second more than what was sent is no new clip.
-    (returned > before + Duration::from_millis(500)).then_some(before)
+    (whole < nothing).then_some(before)
 }
 
 /// The prompt of a follow-on clip moved by `motion`.
@@ -397,9 +408,23 @@ mod tests {
         );
         // Only the new part.
         assert_eq!(new_seconds_from(s(6), s(8), s(6)), Some(Duration::ZERO));
-        // Only what was sent.
-        assert_eq!(new_seconds_from(s(10), s(10), s(3)), None);
-        // As much was sent as is new.
+        // Only what was sent, or little more.
+        for (returned, before, new) in [(10, 10, 3), (8, 8, 6), (10, 10, 8), (6, 6, 5), (9, 8, 6)] {
+            assert_eq!(
+                new_seconds_from(s(returned), s(before), s(new)),
+                None,
+                "{returned} of {before} and {new}"
+            );
+        }
+        assert_eq!(
+            new_seconds_from(Duration::from_millis(10_500), s(8), s(6)),
+            None
+        );
+        // As much was sent as is new, give or take a frame.
+        assert_eq!(
+            new_seconds_from(s(5), Duration::from_millis(5_042), s(5)),
+            Some(Duration::ZERO)
+        );
         assert_eq!(new_seconds_from(s(20), s(10), s(10)), Some(s(10)));
         assert_eq!(new_seconds_from(s(10), s(10), s(10)), Some(Duration::ZERO));
     }

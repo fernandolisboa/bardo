@@ -993,6 +993,16 @@ pub trait CostRepository: Send + Sync {
     /// failed without billing. Nothing happens when it is not there.
     fn remove_cost(&self, id: CostRecordId) -> Result<(), RepositoryError>;
 
+    /// Puts the record right with what the provider says it billed: its
+    /// usage in seconds of video and its cost. Its time and payer stay as
+    /// they are. Nothing happens when it is not there.
+    fn settle_cost(
+        &self,
+        id: CostRecordId,
+        video_seconds: u64,
+        cost: Cost,
+    ) -> Result<(), RepositoryError>;
+
     /// Counts the record on `project` from now on: a call paid before its
     /// project existed (recorded on its channel alone when its answer
     /// arrived). Its time and amount stay as they are. Nothing happens
@@ -1061,6 +1071,15 @@ impl<T: CostRepository + ?Sized> CostRepository for Arc<T> {
 
     fn remove_cost(&self, id: CostRecordId) -> Result<(), RepositoryError> {
         (**self).remove_cost(id)
+    }
+
+    fn settle_cost(
+        &self,
+        id: CostRecordId,
+        video_seconds: u64,
+        cost: Cost,
+    ) -> Result<(), RepositoryError> {
+        (**self).settle_cost(id, video_seconds, cost)
     }
 
     fn move_cost(&self, id: CostRecordId, project: VideoProjectId) -> Result<(), RepositoryError> {

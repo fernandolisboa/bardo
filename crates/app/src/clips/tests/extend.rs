@@ -141,7 +141,6 @@ fn an_extension_is_recorded_at_the_most_until_the_provider_says_what_it_billed()
         h.clips.hold(true);
         h.clips.polls.lock().unwrap().clear();
         let view = next(&app, &project);
-        let new = u64::from(view.seconds.unwrap());
         let id = app.generate_scene_clip(project.id, 1, ASK).unwrap();
         wait_for(&h.clips, |clips| !clips.polls.lock().unwrap().is_empty());
         let recorded = |h: &Harness| {
@@ -149,7 +148,7 @@ fn an_extension_is_recorded_at_the_most_until_the_provider_says_what_it_billed()
             assert_eq!(all.len(), earlier + 1, "one record: {all:?}");
             all
         };
-        let most = new + TAIL.as_secs();
+        let most = u64::from(view.billed_seconds.unwrap());
         assert!(recorded(&h).contains(&most), "{most}: {:?}", recorded(&h));
         h.clips.hold(false);
         done(&app, id);
@@ -274,7 +273,24 @@ fn a_lost_extension_is_never_sent_again_and_counts_the_most_it_may_cost() {
     wait_done(&app, id);
     assert_eq!(clips.extensions().len(), 1);
     assert_eq!(*clips.lookups.lock().unwrap(), 0, "it is listed nowhere");
-    let most = u64::from(next(&app, &project).seconds.unwrap()) + TAIL.as_secs();
+    let most = u64::from(next(&app, &project).billed_seconds.unwrap());
     let records = seconds_in_costs(&h, &project);
     assert!(records.contains(&most), "{most}: {records:?}");
+}
+
+#[test]
+fn a_cut_that_runs_a_frame_long_is_recorded_as_it_was_estimated() {
+    let h = Harness::new();
+    let app = h.start();
+    let project = extending(&h, &app);
+    let view = next(&app, &project);
+    // Longer than the plan says, by more than a frame of the file.
+    let long = TAIL + Duration::from_millis(600);
+    reads_as(&h, b"joined 1", long);
+    let new = Duration::from_secs(view.seconds.unwrap().into());
+    reads_as(&h, EXTENDED, long + new);
+    done(&app, app.generate_scene_clip(project.id, 1, ASK).unwrap());
+    let records = seconds_in_costs(&h, &project);
+    let shown = u64::from(view.billed_seconds.unwrap());
+    assert!(records.contains(&shown), "{shown}: {records:?}");
 }

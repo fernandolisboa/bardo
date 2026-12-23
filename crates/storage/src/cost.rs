@@ -231,6 +231,27 @@ impl CostRepository for Database {
         Ok(())
     }
 
+    fn settle_cost(
+        &self,
+        id: CostRecordId,
+        video_seconds: u64,
+        cost: Cost,
+    ) -> Result<(), RepositoryError> {
+        self.conn()
+            .execute(
+                "UPDATE cost_record SET video_seconds = ?2, basis = ?3, amount_micros = ?4 \
+                 WHERE id = ?1",
+                params![
+                    id.to_string(),
+                    sql_count(video_seconds),
+                    basis(&cost),
+                    sql_count(cost.amount().micros()),
+                ],
+            )
+            .map_err(boxed)?;
+        Ok(())
+    }
+
     fn move_cost(&self, id: CostRecordId, project: VideoProjectId) -> Result<(), RepositoryError> {
         self.conn()
             .execute(
@@ -587,6 +608,31 @@ mod tests {
         // One that is not there moves nothing.
         db.move_cost(CostRecordId::new(), project).unwrap();
         assert_eq!(db.project_costs(project).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_record_is_put_right_where_it_is() {
+        let (db, owner) = database();
+        let month = (at(1_790_000_000), at(1_800_000_000));
+        let first = record(
+            owner,
+            CostPurpose::SceneClip,
+            Cost::Estimated(Money::from_cents(83)),
+            at(1_790_916_201),
+        );
+        db.record_cost(&first).unwrap();
+        let billed = Cost::Estimated(Money::from_cents(35));
+        db.settle_cost(first.id, 5, billed).unwrap();
+        // One that is not there is not made.
+        db.settle_cost(CostRecordId::new(), 5, billed).unwrap();
+        let mut settled = first;
+        settled.usage.video_seconds = 5;
+        settled.cost = billed;
+        assert_eq!(
+            db.costs_between(owner, month.0, month.1).unwrap(),
+            [settled],
+            "at the time it was paid"
+        );
     }
 
     #[test]

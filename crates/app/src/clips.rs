@@ -1431,6 +1431,9 @@ pub(crate) trait ClipRequests {
             .run_of(order.scene)
             .expect("a submitted request has its run");
         if let Some(extended) = &mut run.extended {
+            if billed > run.seconds.saturating_add(extended.most) {
+                tracing::warn!(scene = order.scene, billed, "more was billed than expected");
+            }
             tracing::info!(
                 scene = order.scene,
                 new = run.seconds,
@@ -1440,11 +1443,17 @@ pub(crate) trait ClipRequests {
             );
             extended.billed = Some(billed);
         }
-        // Saved first: a run cut between the two writes the record again
-        // from here (`record_accepted`).
+        let run = run.clone();
+        // Saved first, so that a record written again after a restart
+        // (`record_accepted`) is the settled one.
         self.save_state(cx)?;
-        self.take_back(order.scene);
-        self.record(order)
+        self.record(order)?;
+        // The record stays where it is, on the day the clip was paid.
+        if let Some(cost) = &run.cost {
+            self.costs()
+                .settle_request(id(cost)?, &self.paid_call(order, &run)?);
+        }
+        Ok(())
     }
 
     /// Sends `request`, whose images are handed over: once. The job may be
@@ -1692,19 +1701,25 @@ pub(crate) trait ClipRequests {
 
     /// Writes what the request's clip costs under the record id `cost`.
     fn write_cost(&self, order: &ClipOrder, run: &ClipRun, cost: &str) -> Result<(), JobFailure> {
-        self.costs().record_request(
-            id(cost)?,
-            PaidCall {
-                provider: order.provider.parse().map_err(unexpected)?,
-                model: order.priced_as(),
-                purpose: self.purpose(order),
-                usage: Metered::video_seconds(u64::from(run.billed_seconds())),
-                job: Some(self.job()),
-                reported: run.quote_micros.map(Money::from_micros),
-            },
-            self.project(),
-        );
+        self.costs()
+            .record_request(id(cost)?, self.paid_call(order, run)?, self.project());
         Ok(())
+    }
+
+    /// The paid call the request of `run` is in Costs.
+    fn paid_call<'a>(
+        &self,
+        order: &'a ClipOrder,
+        run: &ClipRun,
+    ) -> Result<PaidCall<'a>, JobFailure> {
+        Ok(PaidCall {
+            provider: order.provider.parse().map_err(unexpected)?,
+            model: order.priced_as(),
+            purpose: self.purpose(order),
+            usage: Metered::video_seconds(u64::from(run.billed_seconds())),
+            job: Some(self.job()),
+            reported: run.quote_micros.map(Money::from_micros),
+        })
     }
 
     /// Takes back the cost record of the request.
@@ -2690,10 +2705,15 @@ impl ClipJob<'_> {
             None if tail.is_some() => {
                 let from = extending.as_ref().zip(tail.as_ref()).zip(start.as_ref());
                 let ((extending, tail), start) = from.expect("a tail has where it starts");
+                // Counted on the plan's own times, as in the estimate the
+                // user saw and the budgets were asked about: the file cut
+                // out may run a frame longer.
+                let handed = tail.length().min(plan.length_before(order.scene));
+                let most = extending.context_seconds(handed);
                 match self.stage_extension(
-                    order,
-                    scene,
-                    (start, tail, extending),
+                    (order, scene),
+                    (start, tail),
+                    (extending, most),
                     generator,
                     key,
                     cx,
@@ -3282,9 +3302,9 @@ impl ClipJob<'_> {
     /// The inner `Err` is the scene's step when that did not work.
     fn stage_extension(
         &mut self,
-        order: &ClipOrder,
-        scene: &Scene,
-        (start, tail, extending): (&FrameSource, &bardo_domain::ClipTail, &ClipExtending),
+        (order, scene): (&ClipOrder, &Scene),
+        (start, tail): (&FrameSource, &bardo_domain::ClipTail),
+        (extending, most): (&ClipExtending, u32),
         generator: &Arc<dyn ClipGenerator>,
         key: &mut ApiKey,
         cx: &mut JobContext,
@@ -3375,7 +3395,7 @@ impl ClipJob<'_> {
                 from_ns: nanos(tail.from),
                 to_ns: nanos(tail.to),
                 sent_ns: nanos(sent),
-                most: extending.context_seconds(sent),
+                most,
                 aspect: aspect.code().to_owned(),
                 billed: None,
             }),

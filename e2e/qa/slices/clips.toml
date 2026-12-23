@@ -280,7 +280,7 @@ evidence = ["screen", "file", "state"]
 
 [[check]]
 id = "Q494.04"
-text = "Google's answer says it billed only the new seconds: when the clip is ready, Costs has one line for it with those seconds, and the scene's price no longer says *up to*. With an answer that says nothing about billing, the line keeps the most."
+text = "Google's answer says it billed only the new seconds: when the clip is ready, Costs has one line for it with those seconds, on the day it was sent. The price of the scene's next clip still says *up to*, since it is another request. With an answer that says nothing about billing, the line keeps the most."
 place = "Costs, Clips"
 route = "journey"
 ticket = 535
@@ -304,7 +304,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q494.07"
-text = "The scene before ends on a picture: the option is on, the clip is made from the picture's frame, at the ordinary price."
+text = "The scene before ends on a picture: the option is on, the clip is made from the picture's frame, and Costs has it at the ordinary price: the scene's own price stays *up to* the larger figure, since the scene before may still get a clip."
 place = "Clips, Costs"
 route = "journey"
 ticket = 535
