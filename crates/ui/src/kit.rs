@@ -872,6 +872,26 @@ pub fn details(id: impl Into<ElementId>, label: SharedString, lines: Vec<SharedS
         })
 }
 
+/// Why a job failed, under the notice that says what stopped: the reason,
+/// which wraps where the page is narrow, with the technical detail behind
+/// *Details*.
+pub fn failure(
+    id: impl Into<ElementId>,
+    reason: SharedString,
+    label: SharedString,
+    detail: impl Into<SharedString>,
+) -> Div {
+    h_flex()
+        .min_w_0()
+        .gap_1()
+        .child(div().min_w_0().text_caption().child(reason))
+        .child(
+            div()
+                .flex_none()
+                .child(details(id, label, vec![detail.into()])),
+        )
+}
+
 /// A screen's title line.
 pub fn title(text: impl Into<SharedString>) -> Div {
     div().text_title().font_semibold().child(text.into())

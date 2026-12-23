@@ -242,6 +242,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   network drive. The package is still checked whole before it is
   written.
 
+### Jobs
+
+- **A job that failed for good no longer says it is retrying** (#798): when
+  a provider could not be reached and Bardo's automatic attempts were
+  over, Jobs, the stages and the scenes still said "Retrying
+  automatically". They now say to try again in a while, and only a job
+  that is really waiting for its next attempt says that Bardo retries it.
+  In a narrow window, the reason under a stopped stage wraps instead of
+  running past the edge.
+
 ### Settings
 
 - **ElevenLabs' key steps name what recording yourself needs** (#226):

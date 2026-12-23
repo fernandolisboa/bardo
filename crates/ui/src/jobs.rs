@@ -13,7 +13,7 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BudgetConsent, ClipsSent, Control, JobActionError, JobGroups, ProjectFilter, Side,
-    SpendEstimate, TestJob, Text, TourAnchor,
+    SpendEstimate, TestJob, Text, TourAnchor, job_failure,
 };
 use gpui_kit::component::select::SelectEvent;
 use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
@@ -380,7 +380,7 @@ impl JobsPanel {
                         div()
                             .text_caption()
                             .text_color(theme.muted_foreground)
-                            .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
+                            .child(tr(bardo, job_failure(failure.kind, Some(job)))),
                     )
                     .into_any_element(),
             ),

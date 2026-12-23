@@ -248,6 +248,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   principalmente num disco lento ou de rede. O pacote continua sendo
   conferido inteiro antes de ser gravado.
 
+### Tarefas
+
+- **Uma tarefa que falhou de vez não diz mais que está tentando de novo**
+  (#798): quando o provedor não respondia e as tentativas automáticas do
+  Bardo já tinham acabado, Tarefas, as etapas e as cenas ainda diziam
+  "Tentando de novo automaticamente". Agora elas dizem para tentar de novo
+  daqui a pouco, e só uma tarefa que está mesmo esperando a próxima
+  tentativa diz que o Bardo tenta de novo. Numa janela estreita, o motivo
+  embaixo de uma etapa parada quebra de linha em vez de passar da borda.
+
 ### Configurações
 
 - **Os passos da chave da ElevenLabs dizem o que a gravação de você
