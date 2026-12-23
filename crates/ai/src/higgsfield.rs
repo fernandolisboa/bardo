@@ -657,8 +657,8 @@ pub fn parse_submission(response: &HttpResponse) -> Result<ClipHandle, ProviderF
 pub fn parse_estimate(response: &HttpResponse) -> Option<Money> {
     let body: Value = serde_json::from_str(&response.body).ok()?;
     match &body["usd"] {
-        Value::String(text) => Money::parse(text).ok(),
-        Value::Number(number) => Money::parse(&number.to_string()).ok(),
+        Value::String(text) => Money::from_decimal(text).ok(),
+        Value::Number(number) => Money::from_decimal(&number.to_string()).ok(),
         _ => None,
     }
 }

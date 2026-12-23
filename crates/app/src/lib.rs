@@ -2572,6 +2572,11 @@ impl Bardo {
         self.catalog.price(amount)
     }
 
+    /// An amount as a field holds it, e.g. `12.50`, `12,50`.
+    pub fn amount_typed(&self, amount: bardo_domain::Money) -> String {
+        self.catalog.amount_typed(amount)
+    }
+
     /// A plan's credits, e.g. `1,250`, `982,5`.
     pub fn credits(&self, credits: bardo_domain::Credits) -> String {
         self.catalog.credits(credits)

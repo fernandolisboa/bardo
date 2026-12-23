@@ -38,11 +38,11 @@ Quanto custam as chamadas do Bardo, pelos preços do X em 14/10/2026:
 
 | O quê | Preço do X |
 | --- | --- |
-| Um post | US$ 0,015 |
-| Um post com link no texto | US$ 0,20 |
+| Um post | US$ 0,015 |
+| Um post com link no texto | US$ 0,20 |
 | Enviar o vídeo | Não é cobrado |
-| Ler a conta ao conectar ou ao clicar em **Verificar** | US$ 0,010 |
-| Procurar um post que ficou sem resposta (veja "Um post que ficou sem resposta do X") | US$ 0,001 por post que o X lista, até US$ 0,10 por procura |
+| Ler a conta ao conectar ou ao clicar em **Verificar** | US$ 0,010 |
+| Procurar um post que ficou sem resposta (veja "Um post que ficou sem resposta do X") | US$ 0,001 por post que o X lista, até US$ 0,10 por procura |
 
 O X pode mudar os preços; o Developer Console sempre mostra os atuais. Quando os créditos acabam ou o limite é atingido, o X recusa o post e o Bardo avisa: adicione créditos e clique em **Tentar de novo**.
 
@@ -107,4 +107,4 @@ Deixe o Bardo aberto nessa hora e o computador ligado, ou ligue o [agente em seg
 <a id="costs"></a>
 ## O post na tela Custos
 
-Cada post que o Bardo faz é registrado na tela [Custos](costs.md) em X, com o vídeo e o canal a que se refere, pelo preço da tabela de preços (US$ 0,015, ou US$ 0,20 com link). O Bardo cobra como post com link quando o texto tem um endereço ou um domínio que o X transformaria em link, como `exemplo.com`. Um post que o X recusou não é cobrado nem registrado. Um post que foi enviado e ficou sem resposta é registrado, porque o X pode ter feito e cobrado o post ([Um post que ficou sem resposta do X](#post-unanswered)). As leituras da conta ao conectar ou verificar, e as leituras dos seus próprios posts quando o Bardo procura um, não são registradas; o Developer Console mostra essas.
+Cada post que o Bardo faz é registrado na tela [Custos](costs.md) em X, com o vídeo e o canal a que se refere, pelo preço da tabela de preços (US$ 0,015, ou US$ 0,20 com link). O Bardo cobra como post com link quando o texto tem um endereço ou um domínio que o X transformaria em link, como `exemplo.com`. Um post que o X recusou não é cobrado nem registrado. Um post que foi enviado e ficou sem resposta é registrado, porque o X pode ter feito e cobrado o post ([Um post que ficou sem resposta do X](#post-unanswered)). As leituras da conta ao conectar ou verificar, e as leituras dos seus próprios posts quando o Bardo procura um, não são registradas; o Developer Console mostra essas.

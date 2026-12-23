@@ -45,7 +45,7 @@ Um vídeo já publicado numa rede fica de fora. Um vídeo cuja publicação espe
 
 O vídeo em destaque diz o que o faz avançar: confirmar um briefing, escrever ou revisar o roteiro, gravar a narração, planejar as cenas, desenhar ou revisar imagens, animar clipes, abrir o editor para montar o corte, renderizar, exportar e, por fim, enviar o vídeo ou vincular a publicação. O Bardo escolhe a primeira etapa, em ordem, que espera por você. Imagens ou clipes que ainda faltam deixam de contar depois que o vídeo é renderizado: um corte montado com imagens paradas no lugar deles já seguiu em frente.
 
-**Continuar** abre o vídeo em destaque nessa etapa; montar o corte abre o [editor](editor.md). É o único botão da tela na cor de destaque: o Bardo dá essa cor a uma só ação em cada tela, a que faz o trabalho avançar. Quando o passo chama um provedor pago, o custo fica ao lado do botão ("cerca de US$ 1,40"), pela mesma estimativa que a etapa mostra antes de começar. **Abrir vídeo**, ao lado, mostra o vídeo onde você o deixou.
+**Continuar** abre o vídeo em destaque nessa etapa; montar o corte abre o [editor](editor.md). É o único botão da tela na cor de destaque: o Bardo dá essa cor a uma só ação em cada tela, a que faz o trabalho avançar. Quando o passo chama um provedor pago, o custo fica ao lado do botão ("cerca de US$ 1,40"), pela mesma estimativa que a etapa mostra antes de começar. **Abrir vídeo**, ao lado, mostra o vídeo onde você o deixou.
 
 Um vídeo em **Também em andamento** tem o seu **Continuar**, mais discreto, com o custo ao lado; abrir um vídeo ali faz dele o destaque quando você voltar.
 

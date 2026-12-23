@@ -922,7 +922,7 @@ hint = "O teto é quanto este vídeo pode custar antes de o Bardo perguntar. Um 
 placeholder = "Sem teto"
 save = "Salvar"
 saved = "Teto salvo."
-invalid = "Digite um valor acima de zero, como 5.00, ou deixe vazio para não ter teto."
+invalid = "Digite um valor acima de zero, como 5,00, ou deixe vazio para não ter teto."
 over = "Acima do teto de {cap}"
 default = "Padrão"
 use_default = "Usar o padrão ({cap})"
@@ -1211,7 +1211,7 @@ no_video_host = "O Kling lê o vídeo de controle por um link, então o Bardo o 
 
 [capture.spend]
 cap_reached = "Isto levaria as tomadas interpretadas do vídeo acima do teto."
-cap_invalid = "Digite um valor de pelo menos US$ 1,00, como 10 ou 12,50."
+cap_invalid = "Digite um valor de pelo menos US$\u00A01,00, como 10 ou 12,50."
 title = "Tomadas interpretadas deste vídeo"
 hint = "Quanto as tomadas interpretadas deste vídeo já custaram (prompts, teste, rascunhos e versões finais, de Custos) e quanto falta pagar, aproximadamente: o prompt de cada tomada, um rascunho quando o modelo exige, e a versão final. Antes de qualquer tomada paga, o Bardo pergunta se ela passaria do teto."
 partial = "Algumas etapas não têm preço na tabela, então o total está incompleto."
@@ -1956,13 +1956,14 @@ default = "Pronta"
 other = "Adicionada da biblioteca"
 
 [money]
-format = "US$ {n}"
+format = "US$\u00A0{n}"
 thousands_separator = "."
 under = "menos de {amount}"
 
 [money.error]
 required = "Digite um valor."
-invalid = "Digite um valor em dólares, como 12,50."
+invalid = "Digite um valor em dólares, como 12,50 ou 1250."
+ambiguous = "Três dígitos depois do ponto ou da vírgula podem ser milhares. Digite 1250 para milhares, ou 1,2500 para decimais."
 too_precise = "Use no máximo seis casas decimais."
 too_large = "Esse valor é grande demais."
 
@@ -3670,7 +3671,7 @@ post_irreversible = "Depois de postado, o vídeo fica na sua conta do X e o X j�
 post_start = "Enviar e postar"
 post_processing_hint = "O X recebeu o arquivo e está processando. O Bardo confere a cada minuto e faz o post quando ele estiver pronto."
 post_cost = "Este post, cobrado pelo X dos créditos do seu app"
-post_cost_hint = "O X cobra cada post dos créditos do seu app do X: US$ 0,015, ou US$ 0,20 quando o texto tem link. O Bardo registra em Custos quando o X aceita o post. Adicione créditos e defina um limite de gastos no X Developer Console."
+post_cost_hint = "O X cobra cada post dos créditos do seu app do X: US$\u00A00,015, ou US$\u00A00,20 quando o texto tem link. O Bardo registra em Custos quando o X aceita o post. Adicione créditos e defina um limite de gastos no X Developer Console."
 
 [upload.field]
 file = "Arquivo"
@@ -3977,7 +3978,7 @@ body = "Um Short é um vídeo vertical de 45 a 60 segundos; um vídeo longo é 1
 
 [tour.projects.mode]
 title = "Como é produzido, e quanto custa"
-body = "O modo diz quais cenas viram clipes de IA e com qual modelo: Econômico mantém imagens com movimento, Gancho animado anima os primeiros 10 segundos, Tudo animado e premium animam todas as cenas. Cada opção mostra quanto o vídeo inteiro custaria antes de gerar qualquer coisa, e o teto faz o Bardo perguntar antes de um passo que passaria dele: US$ 5 para um Short e US$ 20 para um vídeo longo, a não ser que você defina o seu. Com o resumo aberto, a linha sob o nome do vídeo soma quanto ele já custou; Custos tem os detalhes."
+body = "O modo diz quais cenas viram clipes de IA e com qual modelo: Econômico mantém imagens com movimento, Gancho animado anima os primeiros 10 segundos, Tudo animado e premium animam todas as cenas. Cada opção mostra quanto o vídeo inteiro custaria antes de gerar qualquer coisa, e o teto faz o Bardo perguntar antes de um passo que passaria dele: US$\u00A05 para um Short e US$\u00A020 para um vídeo longo, a não ser que você defina o seu. Com o resumo aberto, a linha sob o nome do vídeo soma quanto ele já custou; Custos tem os detalhes."
 
 [tour.projects.edit]
 title = "Mudar as configurações"
@@ -4065,7 +4066,7 @@ body = "A gravação que você importou, a voz que a fala recebeu e a frase que 
 
 [tour.capture.test]
 title = "O teto e uma tomada de teste"
-body = "Quanto as tomadas interpretadas deste vídeo já custaram e ainda precisam, comparado ao teto (US$ 10, a não ser que você mude): acima dele, o Bardo pergunta antes de uma tomada paga. Depois, alguns segundos de uma tomada que passou nas checagens, na opção mais barata do modelo: rascunhos e versões finais esperam até você aprovar um teste para a aparência atual da persona."
+body = "Quanto as tomadas interpretadas deste vídeo já custaram e ainda precisam, comparado ao teto (US$\u00A010, a não ser que você mude): acima dele, o Bardo pergunta antes de uma tomada paga. Depois, alguns segundos de uma tomada que passou nas checagens, na opção mais barata do modelo: rascunhos e versões finais esperam até você aprovar um teste para a aparência atual da persona."
 
 [tour.capture.takes]
 title = "As tomadas"

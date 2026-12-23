@@ -358,7 +358,10 @@ mod tests {
         assert_eq!(en(&line), "Estimated cost: about $1.63, at most $7.41");
         assert_eq!(en(&line.clone().bare()), "about $1.63, at most $7.41");
         let pt = Catalog::load(UiLanguage::PtBr).cost_line(&line);
-        assert_eq!(pt, "Custo estimado: cerca de US$ 1,63, no máximo US$ 7,41");
+        assert_eq!(
+            pt,
+            "Custo estimado: cerca de US$\u{a0}1,63, no máximo US$\u{a0}7,41"
+        );
 
         // Without a usual cost, or with one that is no lower, the ceiling
         // stands alone; an estimate that is the usual cost stands alone.

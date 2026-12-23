@@ -46,6 +46,8 @@ A budget is not repeated under every button. The month's budgets from 80% on are
 
 **Budgets** ([show me](bardo:show/costs#costs-budgets)) lists each paid provider: what was used, what was spent, and its budget. **Set budget** gives a provider a monthly limit in US dollars (in a narrow window it is a **+**); **Change** and **Remove** edit it.
 
+In every amount field (budgets, rates and a video's cap), the cents come after a point or a comma, and thousands take no separator: 12.50 or 12,50, 1250. Bardo refuses an amount that reads two ways, like 1,000 (a thousand or one), instead of guessing.
+
 - **From 80%**: the provider shows **Near budget** here, and the screens where you generate name it once ([The cost beside a paid step](#cost-line)).
 - **At 100%**: a paid step that would reach the budget, or any one after it was reached, says so beside its button and asks **Continue anyway?** before it starts. Nothing starts past a budget without your confirmation, and nothing running is ever cut off midway.
 

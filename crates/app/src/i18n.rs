@@ -9691,6 +9691,7 @@ impl Text {
             Text::MoneyError(error) => match error {
                 MoneyError::Required => "money.error.required",
                 MoneyError::Invalid => "money.error.invalid",
+                MoneyError::Ambiguous => "money.error.ambiguous",
                 MoneyError::TooPrecise => "money.error.too_precise",
                 MoneyError::TooLarge => "money.error.too_large",
             },
@@ -12488,6 +12489,15 @@ impl Catalog {
     /// A price, to the millionth when it needs it: `$4.00`, `$0.042`.
     pub fn price(&self, amount: Money) -> String {
         self.dollars(amount, 6)
+    }
+
+    /// An amount as a field holds it, to be edited and read back by
+    /// [`Money::parse`]: `12.50`, `12,50`. Neither sign nor thousands
+    /// separators, and never rounded.
+    pub fn amount_typed(&self, amount: Money) -> String {
+        amount
+            .to_string()
+            .replace('.', &self.get(Text::DecimalSeparator))
     }
 
     /// A plan's credits, grouped, with only the decimals they need:
@@ -15356,6 +15366,7 @@ mod tests {
             [
                 MoneyError::Required,
                 MoneyError::Invalid,
+                MoneyError::Ambiguous,
                 MoneyError::TooPrecise,
                 MoneyError::TooLarge,
             ]
@@ -18421,11 +18432,45 @@ mod tests {
         let pt = Catalog::load(UiLanguage::PtBr);
         let amount = Money::from_micros(1_234_567_891);
         assert_eq!(en.money(amount), "$1,234.57");
-        assert_eq!(pt.money(amount), "US$ 1.234,57");
+        assert_eq!(pt.money(amount), "US$\u{a0}1.234,57");
         assert_eq!(en.money(Money::ZERO), "$0.00");
         assert_eq!(en.money(Money::from_micros(5_000)), "$0.01");
         assert_eq!(en.money(Money::from_micros(4_999)), "under $0.01");
-        assert_eq!(pt.money(Money::from_micros(1)), "menos de US$ 0,01");
+        assert_eq!(pt.money(Money::from_micros(1)), "menos de US$\u{a0}0,01");
+    }
+
+    /// Issue #782: a field speaks the interface's language, and what it
+    /// shows is read back as the very same amount in either.
+    #[test]
+    fn a_field_holds_an_amount_in_each_language_and_reads_it_back() {
+        let en = Catalog::load(UiLanguage::EnUs);
+        let pt = Catalog::load(UiLanguage::PtBr);
+        for (micros, in_en, in_pt) in [
+            (5_000_000, "5.00", "5,00"),
+            (12_500_000, "12.50", "12,50"),
+            (42_000, "0.042", "0,042"),
+            (3_125_000, "3.1250", "3,1250"),
+            (1_234_567_891, "1234.567891", "1234,567891"),
+            (1_000_000_000, "1000.00", "1000,00"),
+            (1, "0.000001", "0,000001"),
+        ] {
+            let amount = Money::from_micros(micros);
+            assert_eq!(en.amount_typed(amount), in_en);
+            assert_eq!(pt.amount_typed(amount), in_pt);
+            for typed in [in_en, in_pt] {
+                assert_eq!(Money::parse(typed), Ok(amount), "{typed}");
+            }
+        }
+    }
+
+    /// Issue #782: a line never ends between "US$" and its number, also in
+    /// the texts that name an amount themselves.
+    #[test]
+    fn no_portuguese_text_can_break_inside_an_amount() {
+        let pt = Catalog::load(UiLanguage::PtBr);
+        for (key, text) in &pt.strings {
+            assert!(!text.contains("US$ "), "{key}: {text}");
+        }
     }
 
     #[test]
