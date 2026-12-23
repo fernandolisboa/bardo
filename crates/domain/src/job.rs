@@ -1274,6 +1274,13 @@ impl Job {
             && self.run_at.is_none_or(|at| at <= now)
     }
 
+    /// Whether the job is on an automatic retry: an attempt failed and the
+    /// queue is to run it again, or is running it. One the user retried
+    /// starts over, with no failure.
+    pub fn is_retrying(&self) -> bool {
+        self.state.is_active() && self.failure.is_some()
+    }
+
     pub fn can_cancel(&self) -> bool {
         self.state.is_active()
     }
@@ -2196,6 +2203,23 @@ mod tests {
             ]
         );
         assert!(!JobFailureKind::MissingKey.is_transient());
+    }
+
+    #[test]
+    fn a_job_is_retrying_only_until_its_automatic_attempts_end() {
+        let mut job = running();
+        assert!(!job.is_retrying(), "nothing failed yet");
+        for _ in 1..policy().max_attempts {
+            job.fail_attempt(transient(), now(), &policy()).unwrap();
+            assert!(job.is_retrying(), "waits for its retry");
+            job.start(job.retry_at().unwrap()).unwrap();
+            assert!(job.is_retrying(), "runs its retry");
+        }
+        job.fail_attempt(transient(), now(), &policy()).unwrap();
+        assert_eq!(job.state(), JobState::Failed);
+        assert!(!job.is_retrying(), "failed for good");
+        job.retry().unwrap();
+        assert!(!job.is_retrying(), "the user's retry starts over");
     }
 
     #[test]

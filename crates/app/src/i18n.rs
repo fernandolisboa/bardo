@@ -706,7 +706,12 @@ pub enum Text {
     JobsFinished,
     JobKindName(JobKind),
     JobStateName(JobState),
+    /// Why a job failed for good: it never says that Bardo tries again.
+    /// Where the job may still be on a retry, use
+    /// [`job_failure`](crate::job_failure).
     JobFailureKindName(JobFailureKind),
+    /// Why the last attempt failed, of a job Bardo is retrying by itself.
+    JobRetryingUnreachable,
     /// Placeholders: `{attempt}`, `{max}`.
     JobRetryScheduled,
     /// Placeholder: `{attempts}`.
@@ -984,7 +989,6 @@ pub enum Text {
     ReadingPeopleHint,
     ReadingStopping,
     ReadingKept,
-    ReadingUnreachable,
     ReadingTryingAgain,
     ReadingLimit,
     ReadingSendsRest,
@@ -7118,7 +7122,6 @@ impl Text {
             Text::ReadingPeopleHint => "reading.people_hint",
             Text::ReadingStopping => "reading.stopping",
             Text::ReadingKept => "reading.kept",
-            Text::ReadingUnreachable => "reading.unreachable",
             Text::ReadingTryingAgain => "reading.trying_again",
             Text::ReadingLimit => "reading.limit",
             Text::ReadingSendsRest => "reading.sends_rest",
@@ -8535,6 +8538,7 @@ impl Text {
             Text::JobFailureKindName(kind) => {
                 return job_failure_key(kind, crate::CHATGPT_PLAN_ROUTE_ON).into();
             }
+            Text::JobRetryingUnreachable => "job.retrying_unreachable",
             Text::JobRetryScheduled => "job.retry_scheduled",
             Text::JobFailedAfter => "job.failed_after",
             Text::CancelJob => "job.cancel",
@@ -13154,7 +13158,6 @@ mod tests {
             Text::ReadingPeopleHint,
             Text::ReadingStopping,
             Text::ReadingKept,
-            Text::ReadingUnreachable,
             Text::ReadingTryingAgain,
             Text::ReadingLimit,
             Text::ReadingSendsRest,
@@ -14078,6 +14081,7 @@ mod tests {
             Text::JobsQueued,
             Text::JobsFailed,
             Text::JobsFinished,
+            Text::JobRetryingUnreachable,
             Text::JobRetryScheduled,
             Text::JobFailedAfter,
             Text::CancelJob,
@@ -18558,6 +18562,32 @@ mod tests {
                     "{language} is missing {}",
                     text.key()
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn a_job_that_failed_for_good_never_says_it_is_retried() {
+        for (language, retrying, advice) in [
+            (UiLanguage::EnUs, "Retrying", "Try again in a while."),
+            (
+                UiLanguage::PtBr,
+                "Tentando de novo",
+                "Tente de novo daqui a pouco.",
+            ),
+        ] {
+            let catalog = Catalog::load(language);
+            for kind in JobFailureKind::ALL {
+                let shown = catalog.get(Text::JobFailureKindName(kind));
+                assert!(!shown.contains(retrying), "{language}: {shown}");
+            }
+            let shown = catalog.get(Text::JobFailureKindName(
+                JobFailureKind::ProviderUnavailable,
+            ));
+            assert!(shown.ends_with(advice), "{language}: {shown}");
+            for text in [Text::JobRetryingUnreachable, Text::JobRetryScheduled] {
+                let shown = catalog.get(text);
+                assert!(shown.contains(retrying), "{language}: {shown}");
             }
         }
     }
