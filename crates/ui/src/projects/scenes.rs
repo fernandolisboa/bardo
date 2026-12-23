@@ -23,7 +23,7 @@ use std::rc::Rc;
 use bardo_app::{
     Bardo, BudgetConsent, ClipsAsked, Control, CostLine, GuideOffer, GuideUnavailable, PaidClips,
     SceneClipView, SceneError, SceneGuideError, SceneGuideView, SceneState, ScenesView, Stage,
-    Step, Text, TourAnchor, job_failure, scene_states, step_selection,
+    Step, Text, TourAnchor, scene_states, step_selection,
 };
 use gpui_kit::component::button::Button;
 use gpui_kit::component::spinner::Spinner;
@@ -917,11 +917,14 @@ impl ProjectsScreen {
         button.disabled(self.held(cx).is_some())
     }
 
-    /// Why a scene's picture or a portrait was not drawn. It shows while
-    /// the job that failed to draw it may still be trying again.
-    pub(super) fn drawing_failure(&self, kind: JobFailureKind) -> Text {
-        let job = self.scenes.as_ref().and_then(|view| view.job.as_ref());
-        job_failure(kind, job)
+    /// Why scene `index`'s picture was not drawn. It shows while the job
+    /// that failed to draw it may still be trying again.
+    pub(super) fn scene_failure(&self, index: usize, kind: JobFailureKind) -> Text {
+        self.scenes
+            .as_ref()
+            .map_or(Text::JobFailureKindName(kind), |view| {
+                view.scene_failure(index, kind)
+            })
     }
 
     /// Why what [`Self::paid`] guards is held back, for the button's
@@ -1934,7 +1937,7 @@ impl ProjectsScreen {
                 format!(
                     "{} {}",
                     bardo.text(Text::SceneFailed),
-                    bardo.text(self.drawing_failure(kind))
+                    bardo.text(self.scene_failure(index, kind))
                 ),
                 cx,
             )
@@ -2441,7 +2444,7 @@ impl ProjectsScreen {
                 format!(
                     "{} {}",
                     bardo.text(Text::SceneFailed),
-                    bardo.text(self.drawing_failure(kind))
+                    bardo.text(self.scene_failure(index, kind))
                 ),
                 cx,
             )
@@ -3085,7 +3088,8 @@ impl ProjectsScreen {
         busy: bool,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        let plan = self.scenes.as_ref()?.plan.as_ref()?;
+        let view = self.scenes.as_ref()?;
+        let plan = view.plan.as_ref()?;
         let members: Vec<(usize, CastMember)> = scene
             .cast()
             .iter()
@@ -3166,7 +3170,7 @@ impl ProjectsScreen {
                         format!(
                             "{} {}",
                             bardo.text(texts.failed),
-                            bardo.text(self.drawing_failure(kind))
+                            bardo.text(view.portrait_failure(member, kind))
                         ),
                         cx,
                     )

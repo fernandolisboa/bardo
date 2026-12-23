@@ -516,7 +516,7 @@ impl ProjectsScreen {
                 format!(
                     "{} {}",
                     bardo.text(Text::SceneFailed),
-                    bardo.text(self.drawing_failure(kind))
+                    bardo.text(self.scene_failure(index, kind))
                 ),
                 cx,
             )

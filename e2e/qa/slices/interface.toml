@@ -121,7 +121,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q798.02"
-text = "With the picture provider out of reach, a scene that was not drawn says **Retrying automatically** only while its job in Jobs still waits for an attempt; once the job reads **Failed**, the scene says to try again in a while. Bardo closed and opened between two attempts keeps saying so."
+text = "With the picture provider out of reach, a scene that was not drawn says **Retrying automatically** only while its job in Jobs still waits for an attempt; once the job reads **Failed**, the scene says to try again in a while. With another scene then drawn by itself and waiting for its own retry, the first keeps saying to try again. Bardo closed and opened between two attempts changes none of it."
 place = "Scenes, Jobs"
 route = "journey"
 ticket = 533
