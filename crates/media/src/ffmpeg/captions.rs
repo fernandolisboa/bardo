@@ -152,9 +152,31 @@ pub struct CaptionLook {
     pub shadow: f32,
     pub uppercase: bool,
     /// How far up the frame the text's bottom sits, as a fraction of its
-    /// height.
+    /// height. A vertical frame may ask for more ([`CaptionLook::place`]).
     pub lift: f32,
 }
+
+/// Where a style's captions go in a frame.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct CaptionPlace {
+    /// How far up the text's bottom sits, as a fraction of the height.
+    pub lift: f32,
+    /// Space kept at each side, as a fraction of the width.
+    pub side: f32,
+}
+
+/// How far up captions sit in a vertical frame, at least. Over the bottom of
+/// one TikTok, Reels and Shorts draw the account, the description and the
+/// sound. None of them says how much that takes of an ordinary post; what
+/// they ask of ads goes from a quarter of the height (TikTok) to 35%, which
+/// makes room for a button ordinary posts do not have. A quarter also keeps
+/// two lines within `bardo_domain::caption_band`.
+const VERTICAL_LIFT: f32 = 0.25;
+
+/// Space kept at each side by captions raised to [`VERTICAL_LIFT`], where
+/// the networks' column of buttons is beside them: 140 px of 1080. A line
+/// Bardo makes still fits in one.
+const VERTICAL_SIDE: f32 = 0.13;
 
 /// The colour (`0xRRGGBB`) the spoken word lights up in; `None` when off.
 pub fn highlight_colour(highlight: CaptionHighlight) -> Option<u32> {
@@ -177,6 +199,25 @@ impl CaptionLook {
             0xFFFFFF
         } else {
             self.fill
+        }
+    }
+
+    /// Where captions of this look go in frames of `size`. One low in the
+    /// frame is raised in a vertical one; one already that high keeps its
+    /// place and its width. A 4:5 or 1:1 frame is not vertical here: a feed
+    /// shows it whole, with the network's text under it.
+    pub(crate) fn place(&self, size: FrameSize) -> CaptionPlace {
+        let vertical = 2 * size.height >= 3 * size.width;
+        if vertical && self.lift < VERTICAL_LIFT {
+            CaptionPlace {
+                lift: VERTICAL_LIFT,
+                side: VERTICAL_SIDE,
+            }
+        } else {
+            CaptionPlace {
+                lift: self.lift,
+                side: SIDE_MARGIN,
+            }
         }
     }
 }
@@ -303,8 +344,9 @@ pub(super) fn script(track: &CaptionTrack, size: FrameSize) -> String {
         (None, None) => (1, ass_colour(0, 0.0), 0.0, ass_colour(0, 0.5)),
     };
     let fill = ass_colour(look.words_fill(track.highlight), 1.0);
-    let side = (SIDE_MARGIN * width).round();
-    let lift = (look.lift * height).round();
+    let place = look.place(size);
+    let side = (place.side * width).round();
+    let lift = (place.lift * height).round();
     let mut script = format!(
         "[Script Info]\n\
          ScriptType: v4.00+\n\
@@ -601,14 +643,36 @@ mod tests {
         };
         let script = script(&track, FrameSize::new(1080, 1920));
         assert!(script.contains("PlayResX: 1080\nPlayResY: 1920\n"));
-        // 5.8% of 1080, outlined 0.4%, 7% of 1920 up from the bottom.
+        // 5.8% of 1080, outlined 0.4%, a quarter of 1920 up from the bottom.
         assert!(script.contains(
-            "Style: Caption,Poppins,63,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,65,65,134,1\n"
+            "Style: Caption,Poppins,63,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,140,140,480,1\n"
         ));
         assert!(script.ends_with(
             "Dialogue: 0,0:00:00.00,0:00:01.00,Caption,,0,0,0,,The keeper \\{woke\\}.\n\
              Dialogue: 0,0:00:01.00,0:00:01.50,Caption,,0,0,0,,Then\n"
         ));
+    }
+
+    #[test]
+    fn a_vertical_frame_raises_the_low_styles_and_no_other_shape_does() {
+        // The preview's own sizes too, whose sides are rounded.
+        for (size, vertical) in [
+            (FrameSize::new(1080, 1920), true),
+            (FrameSize::new(304, 540), true),
+            (FrameSize::new(720, 1280), true),
+            (FrameSize::new(1920, 1080), false),
+            (FrameSize::new(960, 540), false),
+            (FrameSize::new(1080, 1350), false),
+            (FrameSize::new(1080, 1080), false),
+        ] {
+            for style in [CaptionStyle::Clean, CaptionStyle::Boxed] {
+                let place = caption_look(style).place(size);
+                let expected = if vertical { (0.25, 0.13) } else { (0.07, 0.06) };
+                assert_eq!((place.lift, place.side), expected, "{style} {size:?}");
+            }
+            let punch = caption_look(CaptionStyle::Punch).place(size);
+            assert_eq!((punch.lift, punch.side), (0.25, 0.06), "{size:?}");
+        }
     }
 
     #[test]

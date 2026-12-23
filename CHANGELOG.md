@@ -146,6 +146,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   the end card, which TikTok does not take from apps. The word lists go
   in the settings file.
 
+### Captions
+
+- **Captions of a vertical video clear the networks' own text** (#783):
+  in 9:16, the Clean and Boxed styles sat at the very bottom, where
+  TikTok, Reels and Shorts write the account and the description. They
+  now sit a quarter of the way up, as Punch already did, and long ones
+  keep away from the buttons on the right. The editor shows them there
+  too. Videos in 16:9, 4:5 and 1:1 look as before. Files you already
+  rendered are not marked out of date: render one again to move its
+  captions.
+
 ### Scenes
 
 - **A filmer for scenes written as HTML** (#740): groundwork for custom
