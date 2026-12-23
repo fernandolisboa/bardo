@@ -750,7 +750,14 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
         None => (controls, None),
     };
     let height = kit::scaled_px(t.bars.header);
-    let compact = super::window_class(cx) == WindowClass::Narrow && !controls.is_empty();
+    // An action keeps its icon alone where the title needs the room: in a
+    // narrow window beside the screen's own controls, and, on the line of a
+    // video (whose way here holds a picker), in any but a wide one.
+    let compact = match super::window_class(cx) {
+        WindowClass::Narrow => !controls.is_empty() || trail_at_least.is_some(),
+        WindowClass::Medium => trail_at_least.is_some(),
+        WindowClass::Wide => false,
+    };
     let start = kit::header_line(
         height,
         trail,
@@ -767,8 +774,6 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
         .children(controls)
         .child(help_button(help, fit, cx))
         .children(more.map(kit::more_menu))
-        // In a narrow window, beside the screen's own controls, an
-        // action keeps its icon alone: the title needs the room.
         .children(actions.iter().map(|action| {
             if compact {
                 kit::action_icon(action, cx)

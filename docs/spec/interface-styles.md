@@ -172,7 +172,7 @@ As built (#407): the list is `bardo_app`'s (`Bardo::command_list`), drawn with t
 
 | Window | What yields |
 | --- | --- |
-| Under 1200 wide | The aside goes under the content; the inspector narrows to 320 (300 in Palco); a table gives up columns from the right, least important first. |
+| Under 1200 wide | The aside goes under the content; in a video's header the way back shows its arrow only, and *Run ahead…* its icon only (#506); the inspector narrows to 320 (300 in Palco); a table gives up columns from the right, least important first. |
 | Under 960 wide | The navigation collapses, as Workspace's does today; *Search or go to…* and the Appearance button show their icons only; the jobs line leaves the title bar for the navigation's Jobs entry. The inspector lies over the collection's right side, opened by picking an item and closed with Esc or its own button. |
 | 640 × 600 (the narrow shell) | As under 960, and the gallery and the reading view give way to the table. The title bar keeps a drag area at least 120 px wide. |
 
