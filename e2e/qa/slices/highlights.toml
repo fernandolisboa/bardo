@@ -374,7 +374,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q708.01"
-text = "In the editor of a highlight a stretch is split, trimmed, removed and reordered, by its picture and by its voice, then all is undone and done again: the two lanes move together, and on a source with a flash and a clap at every second they stay within one frame. The voice alone is not moved, and says so. Closed and opened again, the cut is as it was left."
+text = "In the editor of a highlight a stretch is split, trimmed, removed and reordered, by its picture and by its voice, then all is undone and done again: the two lanes move together, and on a source with a flash and a clap at every second they stay within one frame. The voice alone is not dragged and offers no fades, and the cut between two stretches offers no bridge and says why. Closed and opened again, the cut is as it was left."
 place = "Editor"
 route = "journey"
 ticket = 536

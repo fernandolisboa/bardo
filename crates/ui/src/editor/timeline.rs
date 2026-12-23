@@ -1171,6 +1171,12 @@ impl EditorScreen {
     fn grab(&mut self, item: ItemRef, grip: Grip, event: &MouseDownEvent, cx: &mut Context<Self>) {
         cx.stop_propagation();
         self.select(Some(item), cx);
+        // A highlight's voice goes where its picture goes.
+        let tied = item.track == Lane::Narration
+            && (self.editor.as_ref()).is_some_and(|editor| editor.view().voice_is_tied());
+        if tied && matches!(grip, Grip::Body) {
+            return;
+        }
         let Some((at, duration)) = self.editor.as_ref().and_then(|e| e.view().span(item)) else {
             return;
         };

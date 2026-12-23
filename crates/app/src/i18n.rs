@@ -2466,6 +2466,7 @@ pub enum Text {
     EditorBridgeNoPicture,
     /// A bridge refused beside a picture Bardo drew (#472).
     EditorBridgeDrawnByBardo,
+    EditorBridgeHighlight,
     EditorBridgeNoModel,
     EditorBridgeNotOffered,
     EditorBridgeNoteTooLong,
@@ -9237,6 +9238,7 @@ impl Text {
             Text::EditorBridgeTooLong => "editor.bridge.too_long",
             Text::EditorBridgeNoPicture => "editor.bridge.no_picture",
             Text::EditorBridgeDrawnByBardo => "editor.bridge.drawn_by_bardo",
+            Text::EditorBridgeHighlight => "editor.bridge.highlight",
             Text::EditorBridgeNoModel => "editor.bridge.no_model",
             Text::EditorBridgeNotOffered => "editor.bridge.not_offered",
             Text::EditorBridgeNoteTooLong => "editor.bridge.note_too_long",
@@ -13633,6 +13635,7 @@ mod tests {
             Text::EditorBridgeTooLong,
             Text::EditorBridgeNoPicture,
             Text::EditorBridgeDrawnByBardo,
+            Text::EditorBridgeHighlight,
             Text::EditorBridgeNoModel,
             Text::EditorBridgeNotOffered,
             Text::EditorBridgeNoteTooLong,

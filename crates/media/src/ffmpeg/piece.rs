@@ -38,8 +38,10 @@ const LATEST_KEYFRAME: f64 = 60.0;
 /// come to.
 const STEADY: f64 = 0.003;
 
-/// How much of its end a piece may lack before the copy counts as failed.
-const SHORT: f64 = 1.0;
+/// How much of its end a copy may lack: what the last picture of a file and
+/// the end of its sound are usually apart. One that ends sooner is encoded,
+/// its last picture held for as long as there is sound.
+const SHORT: f64 = 0.25;
 
 /// The largest side and frame rate of a piece encoded anew.
 const LARGEST_SIDE: u32 = 3840;
@@ -167,6 +169,13 @@ impl Ffmpeg {
         let video = info
             .video
             .ok_or_else(|| MediaError::Parse("the file has no picture".into()))?;
+        // No further than the file goes: past its end nothing is held.
+        let left = info.duration.saturating_sub(start);
+        let length = if left.is_zero() {
+            length
+        } else {
+            length.min(left)
+        };
         let part = partial_path(picture);
         let voice = partial_path(sound);
         let cut = (|| {
@@ -174,8 +183,9 @@ impl Ffmpeg {
             for folder in [picture.parent(), sound.parent()].into_iter().flatten() {
                 std::fs::create_dir_all(folder)?;
             }
+            let seek = self.seek_before(source, start)?;
             let copied = if COPIED.contains(&video.codec.as_str()) {
-                self.copy_picture(source, start, length, &part, monitor)?
+                self.copy_picture(source, seek, (start, length), &part, monitor)?
             } else {
                 None
             };
@@ -185,6 +195,7 @@ impl Ffmpeg {
                     let (scale, fps, bitrate) = encoded_as(video.width, video.height, video.fps());
                     self.encode_picture(
                         source,
+                        seek,
                         (start, length),
                         (&scale, &fps, encoder, bitrate),
                         &part,
@@ -210,13 +221,51 @@ impl Ffmpeg {
         cut
     }
 
-    /// Copies the picture into `part`; `None` when the copy cannot be
+    /// Where to ask for `source` to be read from, so that the picture on
+    /// screen at `start` is there: a file is searched by the order its
+    /// pictures are kept in, or by where they may be, and may be entered at
+    /// the keyframe after the moment asked. Earlier ones are asked for until
+    /// what comes first is no later than `start`, or the file begins.
+    fn seek_before(&self, source: &Path, start: Duration) -> Result<Duration, MediaError> {
+        let zero = self.clock_start(source)?;
+        let mut back = Duration::ZERO;
+        loop {
+            let seek = start.saturating_sub(back);
+            let first = self.first_packet(source, seek)?;
+            if seek.is_zero()
+                || first.is_some_and(|first| first - zero <= start.as_secs_f64() + STEADY)
+            {
+                return Ok(seek);
+            }
+            back = (back * 2).max(Duration::from_secs(1));
+        }
+    }
+
+    /// When the first picture read of `source` from `seek` is, on the
+    /// file's own clock; `None` past the last one.
+    fn first_packet(&self, source: &Path, seek: Duration) -> Result<Option<f64>, MediaError> {
+        let mut command = self.ffmpeg();
+        command
+            .args(["-copyts", "-ss", &seconds(seek), "-i"])
+            .arg(path_arg(source))
+            .args(["-map", "0:V:0", "-c", "copy", "-frames:v", "1"])
+            .args(["-f", "framecrc", "pipe:1"]);
+        let listed = match process::output(command) {
+            Err(MediaError::Failed { .. }) => return Ok(None),
+            listed => listed?,
+        };
+        Ok(packets(&String::from_utf8_lossy(&listed))
+            .first()
+            .map(|first| first.pts))
+    }
+
+    /// Copies the picture into `part`, reading from `seek`; `None` when the copy cannot be
     /// trusted to be where it is measured to be.
     fn copy_picture(
         &self,
         source: &Path,
-        start: Duration,
-        length: Duration,
+        seek: Duration,
+        (start, length): (Duration, Duration),
         part: &Path,
         monitor: &dyn Monitor,
     ) -> Result<Option<PieceCut>, MediaError> {
@@ -228,7 +277,8 @@ impl Ffmpeg {
         let mut command = self.ffmpeg();
         command
             .args(["-y", "-copyts"])
-            .args(["-ss", &seconds(start), "-t", &seconds(length)])
+            .args(["-ss", &seconds(seek)])
+            .args(["-t", &seconds(start - seek + length)])
             .arg("-i")
             .arg(path_arg(source))
             .args(["-map", "0:V:0", "-c", "copy", "-bsf:v", LEADING])
@@ -269,10 +319,13 @@ impl Ffmpeg {
         }))
     }
 
-    /// Encodes the picture into `part`, from the very moment asked.
+    /// Encodes the picture into `part`, from the very moment asked, reading
+    /// from `seek`. Where the pictures end before the stretch does, the last
+    /// one stays on.
     fn encode_picture(
         &self,
         source: &Path,
+        seek: Duration,
         (start, length): (Duration, Duration),
         (scale, fps, encoder, bitrate): (&str, &str, VideoEncoder, u32),
         part: &Path,
@@ -283,15 +336,18 @@ impl Ffmpeg {
         command
             // By the file's own clock, as the render reads a piece: the
             // picture on screen when the piece starts may have come before.
-            .args(["-y", "-noaccurate_seek", "-ss", &seconds(start)])
+            .args(["-y", "-noaccurate_seek", "-ss", &seconds(seek)])
             .arg("-i")
             .arg(path_arg(source))
             .args(["-map", "0:V:0", "-an", "-sn", "-dn"])
             .args([
                 "-vf",
                 &format!(
-                    "{},settb=AVTB,fps={fps}:start_time=0,trim=duration={},{scale}",
+                    "{},settb=AVTB,setpts=PTS-{}/TB,\
+                     tpad=stop=-1:stop_mode=clone,fps={fps}:start_time=0,\
+                     trim=duration={},{scale}",
                     super::finish::DEINTERLACE,
+                    seconds(start - seek),
                     seconds(length),
                 ),
             ])

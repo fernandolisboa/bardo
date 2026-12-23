@@ -23,6 +23,10 @@ use crate::Bardo;
 use crate::highlights::HighlightError;
 use crate::proxies::remove_media;
 
+/// How much of a highlight's end the piece may lack: a file's picture and
+/// sound seldom end together, nor where it says it does.
+const END_SLACK: Duration = Duration::from_millis(300);
+
 /// What to cut for a video that is a highlight, and where it is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PieceOrder {
@@ -51,8 +55,11 @@ pub enum PieceError {
     /// The stretch and the words are of the file that was read.
     #[error("the video file changed since it was added")]
     OtherFile,
-    /// The media tools failed. Their words name the file, and where the
-    /// user's files are stays out of what is kept and logged.
+    /// The file has less in it than it says: the highlight is not all there.
+    #[error("the video file ends before the highlight does")]
+    EndsBefore,
+    /// The media tools failed. Their words name files, and where the
+    /// user's are stays out of what is kept and logged.
     #[error("{0}")]
     Media(String),
     #[error(transparent)]
@@ -60,14 +67,17 @@ pub enum PieceError {
 }
 
 impl PieceError {
-    fn media(error: &MediaError, source: &Path) -> PieceError {
+    fn media(error: &MediaError, source: &Path, folder: Option<&Path>) -> PieceError {
         match error {
             MediaError::Cancelled => PieceError::Cancelled,
-            error => PieceError::Media(
-                error
-                    .to_string()
-                    .replace(&*source.to_string_lossy(), "the video file"),
-            ),
+            error => {
+                let mut words = error.to_string();
+                words = words.replace(&*source.to_string_lossy(), "the video file");
+                if let Some(folder) = folder.filter(|folder| !folder.as_os_str().is_empty()) {
+                    words = words.replace(&*folder.to_string_lossy(), "the video's folder");
+                }
+                PieceError::Media(words)
+            }
         }
     }
 }
@@ -84,7 +94,8 @@ impl PieceCutter {
     /// Cuts what `order` asks and keeps it as its video's piece, in place
     /// of the one it had, whose files go. A cut made on that one is left
     /// behind: the editor starts over on the new piece. Nothing is left of
-    /// a piece that was stopped, or could not be kept.
+    /// a piece that was stopped, or could not be kept. One video has one
+    /// piece cut at a time.
     pub fn cut(
         &self,
         order: &PieceOrder,
@@ -95,12 +106,16 @@ impl PieceCutter {
             Ok(_) => return Err(PieceError::OtherFile),
             Err(_) => return Err(PieceError::FileAway),
         }
+        self.sweep(order.project)?;
         let id = HighlightPieceId::new();
         // The piece's id is in the names: another one never writes over
         // files a preview or a render is reading.
         let (picture, voice) = (format!("piece-{id}.mp4"), format!("piece-{id}.flac"));
         let made = self.take(order, &picture, &voice, monitor);
         let made = made.and_then(|cut| {
+            if cut.start + cut.length + END_SLACK < order.stretch.end {
+                return Err(PieceError::EndsBefore);
+            }
             let piece = HighlightPiece {
                 id,
                 project: order.project,
@@ -135,6 +150,31 @@ impl PieceCutter {
         }
     }
 
+    /// Removes the files of pieces the video no longer has: what a cut left
+    /// when the app or the computer went down in the middle of it.
+    fn sweep(&self, project: VideoProjectId) -> Result<(), RepositoryError> {
+        let kept = self.pieces.highlight_piece(project)?;
+        let names = self.files.list(project).unwrap_or_else(|error| {
+            tracing::warn!(%error, "a video's folder could not be read");
+            Vec::new()
+        });
+        for name in names {
+            let of = ["proxy-", "peaks-"]
+                .iter()
+                .find_map(|made| name.strip_prefix(made))
+                .unwrap_or(&name);
+            let is_kept = kept.as_ref().is_some_and(|kept| {
+                [&kept.picture, &kept.voice]
+                    .into_iter()
+                    .any(|file| of.starts_with(file.as_str()))
+            });
+            if of.starts_with("piece-") && !is_kept {
+                let _ = self.files.remove(project, &name);
+            }
+        }
+        Ok(())
+    }
+
     /// The two files, the picture encoded by the best encoder that works
     /// where it cannot be copied.
     fn take(
@@ -145,7 +185,9 @@ impl PieceCutter {
         monitor: &dyn Monitor,
     ) -> Result<PieceCut, PieceError> {
         let range = piece_range(order.stretch, order.length);
-        let failed = |error: MediaError| PieceError::media(&error, &order.source);
+        let picture = self.files.path(order.project, picture);
+        let voice = self.files.path(order.project, voice);
+        let failed = |error: MediaError| PieceError::media(&error, &order.source, picture.parent());
         let encoders = self.media.encoders().map_err(failed)?;
         let best = encoders.best(VideoCodec::H264).map_err(failed)?;
         let take = |encoder| {
@@ -153,8 +195,8 @@ impl PieceCutter {
                 &order.source,
                 (range.start, range.end - range.start),
                 encoder,
-                &self.files.path(order.project, picture),
-                &self.files.path(order.project, voice),
+                &picture,
+                &voice,
                 monitor,
             );
             taken.map_err(failed)

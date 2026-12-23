@@ -612,6 +612,8 @@ impl EditorScreen {
                     to,
                 }
             }
+            // A highlight's voice goes where its picture goes.
+            Track::Narration if editor.view().voice_is_tied() => return,
             Track::Narration | Track::Music | Track::Sfx => {
                 let Some((at, _)) = editor.view().span(item) else {
                     return;
@@ -1802,8 +1804,10 @@ impl EditorScreen {
             ))
         });
         let section = |text: Text| label(tr(bardo, text), TEXT_3);
+        // A highlight's voice is played as it was said.
+        let tied = (self.editor.as_ref()).is_some_and(|editor| editor.view().voice_is_tied());
         let fades = selection
-            .filter(|item| item.track.is_audio())
+            .filter(|item| item.track.is_audio() && !(tied && item.track == Track::Narration))
             .zip(audio.as_ref())
             .map(|(item, piece)| {
                 let (fade_in, fade_out) = piece.fades();

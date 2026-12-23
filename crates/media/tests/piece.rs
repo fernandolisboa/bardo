@@ -500,3 +500,78 @@ fn two_stretches_that_meet_mid_beep_line_up_and_make_no_click() {
     };
     assert!(step(&plan) <= steepest, "{} > {steepest}", step(&plan));
 }
+
+/// Cuts `length` from `from` of `source` and checks all of it, first
+/// second and last.
+fn whole(ffmpeg: &Ffmpeg, dir: &Path, source: &Path, from: f64, length: f64) -> Cut {
+    let cut = cut(ffmpeg, dir, source, from, length);
+    let end = cut.piece.start.as_secs_f64() + cut.piece.length.as_secs_f64();
+    assert!(end + 0.3 >= from + length, "{:?}", cut.piece);
+    lines_up(ffmpeg, &cut, from, from + length, 0.0);
+    std::fs::remove_file(&cut.picture).unwrap();
+    std::fs::remove_file(&cut.sound).unwrap();
+    std::fs::remove_file(cut.picture.with_file_name("proxy.mkv")).unwrap();
+    cut
+}
+
+#[test]
+fn a_file_entered_after_the_moment_asked_is_entered_earlier() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("entered");
+    let source = dir.join("talk.ts");
+    let options = ["-g", "750", "-c:a", "aac"];
+    sample(&ffmpeg, &source, "", &H264, 0.0, &options);
+    // A flash at 43.8 s, long before the next keyframe at 50 s.
+    for (from, length) in [(43.0, 20.0), (28.0, 60.0)] {
+        assert!(whole(&ffmpeg, &dir, &source, from, length).piece.copied);
+    }
+    std::fs::remove_file(&source).unwrap();
+    let source = dir.join("talk.mpg");
+    let options = ["-c:v", "mpeg2video", "-q:v", "4", "-g", "300"];
+    sample(&ffmpeg, &source, "", &options, 0.0, &["-c:a", "mp2"]);
+    let cut = whole(&ffmpeg, &dir, &source, 43.0, 20.0);
+    assert!(!cut.piece.copied);
+    assert_eq!(cut.piece.start, secs(43.0));
+}
+
+#[test]
+fn a_picture_that_ends_before_the_sound_is_held_to_the_end() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("held");
+    let made = dir.join("whole.mp4");
+    sample(
+        &ffmpeg,
+        &made,
+        "",
+        &H264,
+        0.0,
+        &["-g", "150", "-c:a", "aac"],
+    );
+    let source = dir.join("talk.mkv");
+    let output = Command::new(ffmpeg.ffmpeg_path())
+        .args(["-v", "error", "-y", "-nostdin", "-t", "50", "-i"])
+        .arg(&made)
+        .arg("-i")
+        .arg(&made)
+        .args(["-map", "0:v", "-map", "1:a", "-c", "copy"])
+        .arg(&source)
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    std::fs::remove_file(&made).unwrap();
+    // Half with a picture, none with one, and past the end of everything.
+    for (from, length, comes_to) in [(33.3, 40.0, 40.0), (60.0, 20.0, 20.0), (70.0, 40.0, 20.0)] {
+        let cut = cut(&ffmpeg, &dir, &source, from, length);
+        assert_eq!(cut.piece.start, secs(from));
+        let came = cut.piece.length.as_secs_f64();
+        assert!((came - comes_to).abs() < 0.1, "{came} of {comes_to}");
+        let (seen, heard) = seen_and_heard(
+            &ffmpeg,
+            &plan(&cut.picture, &cut.sound, Duration::ZERO, came),
+        );
+        assert_eq!(seen.len(), flashes(from, from.max(50.0)).len());
+        assert_eq!(heard.len(), flashes(from, from + came).len());
+        std::fs::remove_file(&cut.picture).unwrap();
+        std::fs::remove_file(&cut.sound).unwrap();
+    }
+}

@@ -2138,6 +2138,7 @@ no_cut = "Escolha o clipe depois de um corte: a ponte cobre o corte que leva a e
 too_long = "Os clipes em volta deste corte são curtos demais para uma ponte desse tamanho."
 no_picture = "Um clipe ao lado deste corte ainda não tem nada para mostrar."
 drawn_by_bardo = "Uma imagem ao lado deste corte foi desenhada pelo Bardo (uma cena composta, uma foto do produto ou um cartão final): ela nunca vai para um modelo de vídeo, então não há ponte aqui."
+highlight = "As imagens de um corte levam junto a fala dita nelas: uma ponte tiraria palavras, então não há ponte aqui."
 no_model = "Nenhum modelo que termina um clipe num quadro escolhido está configurado: adicione uma chave da Kling ou da Higgsfield, ou entre no plano da Higgsfield, em Configurações."
 not_offered = "Esse modelo ou essa duração não cabe mais neste corte."
 note_too_long = "O recado está longo demais: use menos de 500 caracteres."

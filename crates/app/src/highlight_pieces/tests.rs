@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 use bardo_domain::{
-    AspectRatio, AssetSource, CutBasis, Edge, ItemRef, MediaAsset, MediaAssetId,
+    AspectRatio, AssetSource, BridgeRefusal, CutBasis, Edge, ItemRef, MediaAsset, MediaAssetId,
     MediaAssetRepository, MediaKind, PictureSize, ReadingPart, ReadingRepository,
     TimelineRepository, Track, TranscriptionExtras, min_length,
 };
@@ -206,6 +206,85 @@ fn a_piece_that_was_not_cut_leaves_nothing_and_the_one_before_stays() {
     assert!(!s.h.files.exists(s.order.project, &before.picture));
     assert!(!s.h.files.exists(s.order.project, &before.voice));
     assert!(s.h.files.exists(s.order.project, &after.voice));
+}
+
+#[test]
+fn what_a_cut_that_never_ended_left_goes_with_the_next_one() {
+    let s = setup();
+    let before = s.cut();
+    let project = s.order.project;
+    let write = |name: &str| s.h.files.write(project, name, b"x").unwrap();
+    let proxy = format!("proxy-{}.mkv", before.picture);
+    let left = [
+        "piece-gone.partial.mp4",
+        "piece-gone.flac",
+        "proxy-piece-gone.mp4.mkv",
+    ];
+    for name in left.into_iter().chain([proxy.as_str(), "narration.mp3"]) {
+        write(name);
+    }
+    s.app.piece_cutter().sweep(project).unwrap();
+    for name in left {
+        assert!(!s.h.files.exists(project, name), "{name}");
+    }
+    for name in [&before.picture, &before.voice, &proxy, "narration.mp3"] {
+        assert!(s.h.files.exists(project, name), "{name}");
+    }
+}
+
+#[test]
+fn a_file_with_less_in_it_than_it_says_makes_no_piece() {
+    let s = setup();
+    let end = s.order.stretch.end;
+    // A last picture that is a little early is no reason to refuse.
+    *s.h.media.source_ends.lock().unwrap() = Some(end - secs(1) / 5);
+    s.cut();
+    *s.h.media.source_ends.lock().unwrap() = Some(end - secs(5));
+    let before = s.kept();
+    let error = s.app.piece_cutter().cut(&s.order, &()).unwrap_err();
+    assert!(matches!(error, PieceError::EndsBefore), "{error}");
+    assert!(s.kept() == before);
+    assert_eq!(
+        s.h.files
+            .names(s.order.project)
+            .iter()
+            .filter(|name| name.starts_with("piece-"))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn what_the_media_tools_say_names_no_folder_of_the_users() {
+    let error = MediaError::Failed {
+        program: "ffmpeg".into(),
+        status: "exit status: 1".into(),
+        log: "/home/me/talk.mp4: bad; /data/v1/piece-a.partial.mp4: full".into(),
+    };
+    let said = PieceError::media(
+        &error,
+        Path::new("/home/me/talk.mp4"),
+        Some(Path::new("/data/v1")),
+    )
+    .to_string();
+    assert!(!said.contains("/home") && !said.contains("/data"), "{said}");
+}
+
+#[test]
+fn no_bridge_is_offered_or_put_over_what_a_highlight_says() {
+    let s = setup();
+    s.cut();
+    let mut editor = s.editor();
+    editor.seek(secs(10));
+    s.app
+        .edit(&mut editor, EditAction::SplitAtPlayhead { reach: OFF })
+        .unwrap();
+    let options = s.app.bridge_options(&editor, 1).unwrap();
+    assert_eq!(options.refusal, Some(BridgeRefusal::Highlight));
+    assert!(options.models.is_empty());
+    let timeline = editor.view().timeline.as_ref().unwrap();
+    assert_eq!(timeline.bridge_span(1, 4), Err(BridgeRefusal::Highlight));
+    assert!(editor.view().voice_is_tied());
 }
 
 #[test]

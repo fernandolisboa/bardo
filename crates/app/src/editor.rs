@@ -374,6 +374,12 @@ impl EditorView {
         self.timeline.as_ref().is_none_or(Timeline::is_empty)
     }
 
+    /// Whether the narration track is a highlight's own voice: it goes where
+    /// its picture goes, and is neither moved alone nor faded (#708).
+    pub fn voice_is_tied(&self) -> bool {
+        self.timeline.as_ref().is_some_and(Timeline::is_tied)
+    }
+
     /// Where `item` sits on the timeline and how long it is.
     pub fn span(&self, item: ItemRef) -> Option<(Duration, Duration)> {
         self.timeline.as_ref()?.span(item)
@@ -2729,6 +2735,8 @@ pub(crate) mod testing {
         pub(crate) composed_failing: AtomicBool,
         /// How long before the moment asked for a piece (#708) starts.
         pub(crate) keyframe_before: Mutex<Duration>,
+        /// Where the source of a piece really ends, when before it says.
+        pub(crate) source_ends: Mutex<Option<Duration>>,
     }
 
     /// A composed clip made: where, at what size, with what encoder, how
@@ -2922,9 +2930,11 @@ pub(crate) mod testing {
             self.write(sound);
             // A copy starts at the keyframe before the moment asked for.
             let early = (*self.keyframe_before.lock().unwrap()).min(start);
+            let end = (*self.source_ends.lock().unwrap())
+                .map_or(start + length, |end| end.min(start + length));
             Ok(PieceCut {
                 start: start - early,
-                length: length + early,
+                length: end.saturating_sub(start - early),
                 copied: true,
             })
         }
