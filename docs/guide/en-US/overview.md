@@ -56,6 +56,11 @@ Some videos wait for nothing you can do:
 
 The screen then has no button in the accent color: nothing waits on you there.
 
+<a id="variety"></a>
+## Much like the last videos
+
+When the newest video in progress of a channel repeats most of what the channel's last videos do, a warning under the featured video says so and names what repeats: its script template, its length, its look, the first words of its title and so on. Click a name to go where it is changed in that video. The title and the thumbnail are changed on **Publish**, so until the video is rendered they are no link. The script template opens [Templates](templates.md): a change there reaches the next scripts, and this one only if you write it again. It is the [variety notice](uploading.md#variety) the reviews show before a post, seen while there is still time to change something, and it blocks nothing. A channel with only a few videos made shows none.
+
 <a id="ideas"></a>
 ## Ideas waiting for you
 

@@ -513,10 +513,15 @@ fn render_stage(renders: &RenderSummary) -> StageStatus {
     }
 }
 
+/// Whether Publish opens: it waits for a file of the video.
+pub(crate) fn publish_opens(exports: &ExportSummary) -> bool {
+    exports.rendered > 0
+}
+
 /// The Publish stage, of any video.
 fn publish_stage(exports: &ExportSummary) -> StageStatus {
     let export_job = exports.job.as_ref().map(|job| job.state());
-    if exports.rendered == 0 {
+    if !publish_opens(exports) {
         StageStatus::locked(Stage::Publish, StageNote::After(Stage::Render))
     } else if export_job.is_some_and(JobState::is_active) {
         StageStatus::new(Stage::Publish, StageState::Working, StageNote::Exporting)

@@ -155,6 +155,8 @@ pub enum Control {
     /// Settings › Dossier: the model the media review reads thumbnails
     /// with (#441).
     SettingsReviewModel,
+    /// Settings › Dossier: the variety notice (#476).
+    SettingsVariety,
     /// Settings › Media banks: each bank, its switch and *Test search*
     /// (#440).
     SettingsMediaBanks,
@@ -533,6 +535,8 @@ pub enum Control {
     OverviewVideos,
     /// Overview: the featured video's next step and its Continue.
     OverviewNextStep,
+    /// Overview: the videos much like their channel's last ones (#476).
+    OverviewVariety,
     /// Overview: the ideas waiting for the user.
     OverviewIdeas,
     /// Overview: the project's channels, spending and narrators.
@@ -838,7 +842,7 @@ pub const OVERVIEW: Tour = {
     const CONTENT: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Overview,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "videos", control(Control::OverviewVideos))
@@ -847,6 +851,10 @@ pub const OVERVIEW: Tour = {
             on(AT, "next", control(Control::OverviewNextStep))
                 .missing(CONTENT)
                 .learn(PAGE, "next-steps"),
+            // Only a channel whose videos are alike shows it.
+            on(AT, "variety", control(Control::OverviewVariety))
+                .missing(WhenMissing::Skip)
+                .learn(PAGE, "variety"),
             on(AT, "ideas", control(Control::OverviewIdeas))
                 .missing(CONTENT)
                 .learn(PAGE, "ideas"),
@@ -2136,14 +2144,14 @@ pub const DOSSIER_RESEARCH: Tour = {
 
 /// Settings › Dossier: the default research depth, the channels with a
 /// depth of their own, what a research sends, the licences of found media
-/// (#439) and the media review model (#441).
+/// (#439), the media review model (#441) and the variety notice (#476).
 pub const DOSSIER_SETTINGS: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Dossier);
     const PAGE: &str = "dossier-settings";
     const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::DossierSettings,
-        version: 4,
+        version: 5,
         place: Some(AT),
         steps: &[
             TourStep::at("depth", control(Control::SettingsResearchDepth))
@@ -2170,6 +2178,10 @@ pub const DOSSIER_SETTINGS: Tour = {
                 .on(AT)
                 .missing(TAB)
                 .learn(PAGE, "media-review"),
+            TourStep::at("variety", control(Control::SettingsVariety))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "variety"),
         ],
     }
 };

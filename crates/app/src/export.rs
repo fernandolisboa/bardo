@@ -358,6 +358,9 @@ pub struct ExportView {
     /// How much of the cut shows someone else's material (#444); `None`
     /// when nothing of it does.
     pub reuse: Option<crate::ReuseNotice>,
+    /// The video is much like its channel's last ones (#476). Its notice
+    /// never blocks.
+    pub variety: Option<crate::VarietyNotice>,
     /// The project's latest metadata job.
     pub metadata_job: Option<Job>,
     /// The project's latest export job.
@@ -1254,6 +1257,14 @@ impl Bardo {
 
     /// The project's Publishing stage.
     pub fn export_view(&self, project: VideoProjectId) -> Result<ExportView, ExportError> {
+        let mut view = self.export_stage(project)?;
+        view.variety = self.variety_of(&self.export_project(project)?);
+        Ok(view)
+    }
+
+    /// [`Bardo::export_view`] without the variety notice, which reads the
+    /// channel's other videos: what a list of videos counts needs none.
+    fn export_stage(&self, project: VideoProjectId) -> Result<ExportView, ExportError> {
         let _writing = self.writing_for(project);
         let project = self.export_project(project)?;
         let accounts = self.export_accounts(&project)?;
@@ -1442,6 +1453,7 @@ impl Bardo {
             voice_disclosure,
             synthetic_reasons,
             reuse,
+            variety: None,
             metadata_job,
             export_job: self.latest_job_of(JobKind::Export, project.id),
             estimate: self.estimate(&Self::metadata_calls(&rendered, brief.as_ref()))?,
@@ -1457,7 +1469,7 @@ impl Bardo {
     /// Where the project's exports stand: how many networks have a render,
     /// how many are exported as they are now, and the latest export job.
     pub fn export_summary(&self, project: VideoProjectId) -> Result<ExportSummary, ExportError> {
-        Ok(self.export_view(project)?.summary())
+        Ok(self.export_stage(project)?.summary())
     }
 
     /// Starts a job in which Claude writes every network's title,

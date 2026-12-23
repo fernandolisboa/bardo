@@ -8,7 +8,7 @@ tour: dossier-settings
 
 # Configurações do dossiê
 
-[Configurações › Dossiê](bardo:go/settings/dossier) guarda como o [dossiê](dossier.md) de um vídeo é pesquisado, quais índices dão pistas à pesquisa, quais licenças a mídia encontrada dele pode ter e qual modelo revisa os candidatos. [Mostre a aba](bardo:tour/dossier-settings).
+[Configurações › Dossiê](bardo:go/settings/dossier) guarda como o [dossiê](dossier.md) de um vídeo é pesquisado, quais índices dão pistas à pesquisa, quais licenças a mídia encontrada dele pode ter, qual modelo revisa os candidatos e quando o Bardo avisa de material de terceiros e de vídeos parecidos demais. [Mostre a aba](bardo:tour/dossier-settings).
 
 <a id="research-depth"></a>
 ## Profundidade da pesquisa
@@ -71,3 +71,13 @@ Cada revisão mostra o preço antes de começar, e a escolha vale a partir da pr
 ## Aviso de reúso
 
 **Aviso de reúso acima de** define a parte de material de terceiros num corte (mídia encontrada, clipes feitos a partir dela e importações declaradas que não são suas) acima da qual a Edição e as revisões do render, do envio e da exportação mostram um [aviso](editor.md#reuse), de 10% a 90% em passos de 5. 40% é a regra prática do Bardo, não um número de alguma rede, e o aviso nunca bloqueia. A escolha vai junto no [arquivo de configurações](backup.md#settings-file).
+
+<a id="variety"></a>
+## Aviso de variedade
+
+O [aviso de variedade](uploading.md#variety) diz quando um vídeo repete a maior parte do que os últimos vídeos do canal fazem. Dois números decidem isso:
+
+- **Avisar acima de**: a parte das coisas comparadas que precisa se repetir, de 50% a 90% em passos de 5. Começa em 75%.
+- **Comparar com**: quantos dos últimos vídeos do canal entram na comparação, de 3 a 10. Começa em 5. Um canal com menos vídeos feitos não mostra aviso.
+
+Os dois são a regra prática do Bardo, não um número de alguma rede, e o aviso nunca bloqueia. Valem para todos os canais e vão junto no [arquivo de configurações](backup.md#settings-file).

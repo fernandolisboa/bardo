@@ -26,12 +26,12 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BudgetConsent, ChaptersView, Control, Destination, ExportSummary, ExportView,
-    HighlightStage, MusicPromptView, MusicTrackPlayer, MusicTracksView, NarrationClaims,
-    NarrationDossier, NarrationError, NarrationPlayer, NarrationView, PicturesConsent,
-    ProductionView, Recording, Removable, RenderReview, RenderSummary, ScenesView, ScriptError,
-    ScriptView, SpendEstimate, Stage, StageState, StageStatus, Text, ThumbnailView, TourAnchor,
-    UploadChoices, UploadReview, highlight_stages, opening_stage, project_stages,
-    voice_provider_name,
+    GuidePlace, HighlightStage, MusicPromptView, MusicTrackPlayer, MusicTracksView,
+    NarrationClaims, NarrationDossier, NarrationError, NarrationPlayer, NarrationView,
+    PicturesConsent, ProductionView, Recording, Removable, RenderReview, RenderSummary, ScenesView,
+    ScriptError, ScriptView, SpendEstimate, Stage, StageState, StageStatus, Text, ThumbnailView,
+    TourAnchor, UploadChoices, UploadReview, VarietyNotice, VarietyPlace, highlight_stages,
+    opening_stage, project_stages, voice_provider_name,
 };
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -58,7 +58,7 @@ use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
 use crate::style_in_use::{StyleTarget, StyleUseChanged, StyleUsePanel};
 use crate::who_appears::{WhoAppearsChanged, WhoAppearsPanel};
-use crate::{guide, layout};
+use crate::{guide, layout, variety};
 
 mod ad_review;
 mod brief;
@@ -2714,6 +2714,49 @@ impl ProjectsScreen {
                 .and_then(|_| crate::spend::budget_notice(bardo, cx)),
         );
         notices
+    }
+
+    /// Goes where something the open video repeats is changed (#476).
+    pub fn open_variety_place(
+        &mut self,
+        place: VarietyPlace,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match place {
+            VarietyPlace::Stage(stage) => self.show_stage(stage, window, cx),
+            VarietyPlace::VideoSettings => self.open_settings(window, cx),
+            // The shell changes screens, once this one is done.
+            VarietyPlace::Templates => cx.defer_in(window, |_, window, cx| {
+                guide::go(GuidePlace::Screen(Destination::Templates), window, cx)
+            }),
+        }
+    }
+
+    /// The variety notice of a Publishing review (#476); `id` tells the
+    /// export's from the upload's.
+    fn variety_notice(
+        &self,
+        id: &'static str,
+        notice: Option<&VarietyNotice>,
+        cx: &Context<Self>,
+    ) -> Option<AnyElement> {
+        let screen = cx.entity().downgrade();
+        Some(variety::notice(
+            self.bardo.read(cx),
+            notice?,
+            variety::Shown {
+                id: id.into(),
+                video: None,
+                here: Some(VarietyPlace::Stage(Stage::Publish)),
+                go: Rc::new(move |place, window, cx| {
+                    let _ = screen.update(cx, |this, cx| {
+                        this.open_variety_place(place, window, cx);
+                    });
+                }),
+            },
+            cx,
+        ))
     }
 
     /// Opens the open video's settings popup, with the keyboard in it so

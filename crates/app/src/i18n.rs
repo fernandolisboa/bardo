@@ -4917,6 +4917,42 @@ pub enum Text {
     ReuseShareHint,
     /// Placeholders: `{percent}`, `{threshold}`.
     ReuseNoticeOver,
+    /// The variety notice (#476), in the upload and export reviews.
+    /// Placeholders: `{repeated}`, `{compared}`, `{videos}`.
+    VarietyNoticeOver,
+    /// The same when all of it repeats; no `{repeated}`.
+    VarietyNoticeAll,
+    /// The same on the Overview, where the video is one of several.
+    /// Placeholders: as above, with `{video}` and `{channel}`.
+    VarietyNoticeVideo,
+    VarietyNoticeVideoAll,
+    /// What the notice is and is not. Placeholder: `{threshold}`.
+    VarietyNoticeWhy,
+    /// The least of it, on the Overview.
+    VarietyNoticeQuiet,
+    /// Stands before the links to what repeats.
+    VarietyRepeats,
+    /// One thing that repeats, as a link to where it is changed.
+    /// Placeholders: `{aspect}`, `{same}`, `{videos}`.
+    VarietyRepeated,
+    /// The same, of what is changed on the stage the notice is on.
+    VarietyRepeatedHere,
+    /// The same, of what is changed on Publish while that is locked.
+    VarietyRepeatedLater,
+    /// The script template: changing it reaches the scripts still to come.
+    VarietyRepeatedTemplate,
+    /// Settings › Dossier (#476).
+    SettingsVariety,
+    SettingsVarietyHint,
+    SettingsVarietyThreshold,
+    SettingsVarietyThresholdLess,
+    SettingsVarietyThresholdMore,
+    SettingsVarietyLookBack,
+    /// How many videos the notice looks back on; placeholder: `{n}`.
+    SettingsVarietyLookBackValue,
+    SettingsVarietyLookBackLess,
+    SettingsVarietyLookBackMore,
+    SettingsVarietyNotSaved,
     /// Why the synthetic-content disclosure starts on (#444).
     SyntheticReasonsTitle,
     /// Settings › Dossier (#444).
@@ -5859,6 +5895,8 @@ pub enum Text {
     FoundFrameRefused(bardo_domain::FrameRefusal),
     /// Why the synthetic-content disclosure starts on (#444).
     SyntheticReasonName(bardo_domain::SyntheticReason),
+    /// Something a channel's videos may be the same in (#476).
+    VarietyAspectName(bardo_domain::VarietyAspect),
     /// A warning's name on a candidate (#441).
     WarningName(bardo_domain::Warning),
     /// The media review's model in Settings › Dossier (#441).
@@ -6692,6 +6730,9 @@ impl Text {
             }
             Text::PoolBankFailed(value) => {
                 return format!("pool.failure.{}", value.code()).into();
+            }
+            Text::VarietyAspectName(value) => {
+                return format!("variety.aspect.{}", value.code()).into();
             }
             Text::SyntheticReasonName(value) => match value {
                 bardo_domain::SyntheticReason::Reconstruction => "synthetic.reason.reconstruction",
@@ -11901,6 +11942,27 @@ impl Text {
             Text::ReuseShareLine => "reuse.share",
             Text::ReuseShareHint => "reuse.hint",
             Text::ReuseNoticeOver => "reuse.over",
+            Text::VarietyNoticeOver => "variety.over",
+            Text::VarietyNoticeAll => "variety.all",
+            Text::VarietyNoticeVideoAll => "variety.all_video",
+            Text::VarietyNoticeQuiet => "variety.quiet",
+            Text::VarietyRepeatedLater => "variety.repeated_later",
+            Text::VarietyRepeatedTemplate => "variety.repeated_template",
+            Text::VarietyNoticeVideo => "variety.over_video",
+            Text::VarietyNoticeWhy => "variety.why",
+            Text::VarietyRepeats => "variety.repeats",
+            Text::VarietyRepeated => "variety.repeated",
+            Text::VarietyRepeatedHere => "variety.repeated_here",
+            Text::SettingsVariety => "variety.settings.title",
+            Text::SettingsVarietyHint => "variety.settings.hint",
+            Text::SettingsVarietyThreshold => "variety.settings.threshold",
+            Text::SettingsVarietyThresholdLess => "variety.settings.threshold_less",
+            Text::SettingsVarietyThresholdMore => "variety.settings.threshold_more",
+            Text::SettingsVarietyLookBack => "variety.settings.look_back",
+            Text::SettingsVarietyLookBackValue => "variety.settings.look_back_value",
+            Text::SettingsVarietyLookBackLess => "variety.settings.look_back_less",
+            Text::SettingsVarietyLookBackMore => "variety.settings.look_back_more",
+            Text::SettingsVarietyNotSaved => "variety.settings.not_saved",
             Text::SyntheticReasonsTitle => "synthetic.reasons_title",
             Text::SettingsReuseThreshold => "settings.reuse_threshold",
             Text::SettingsReuseThresholdHint => "settings.reuse_threshold_hint",
@@ -16341,6 +16403,30 @@ mod tests {
         texts.push(Text::ReuseShareLine);
         texts.push(Text::ReuseShareHint);
         texts.push(Text::ReuseNoticeOver);
+        texts.extend([
+            Text::VarietyNoticeOver,
+            Text::VarietyNoticeAll,
+            Text::VarietyNoticeVideoAll,
+            Text::VarietyNoticeQuiet,
+            Text::VarietyRepeatedLater,
+            Text::VarietyRepeatedTemplate,
+            Text::VarietyNoticeVideo,
+            Text::VarietyNoticeWhy,
+            Text::VarietyRepeats,
+            Text::VarietyRepeated,
+            Text::VarietyRepeatedHere,
+            Text::SettingsVariety,
+            Text::SettingsVarietyHint,
+            Text::SettingsVarietyThreshold,
+            Text::SettingsVarietyThresholdLess,
+            Text::SettingsVarietyThresholdMore,
+            Text::SettingsVarietyLookBack,
+            Text::SettingsVarietyLookBackValue,
+            Text::SettingsVarietyLookBackLess,
+            Text::SettingsVarietyLookBackMore,
+            Text::SettingsVarietyNotSaved,
+        ]);
+        texts.extend(bardo_domain::VarietyAspect::ALL.map(Text::VarietyAspectName));
         texts.push(Text::SyntheticReasonsTitle);
         texts.push(Text::SettingsReuseThreshold);
         texts.push(Text::SettingsReuseThresholdHint);

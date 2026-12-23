@@ -421,6 +421,9 @@ pub struct OverviewView {
     /// The narrators the project's channels speak with by default, each
     /// once, by name.
     pub narrators: Vec<String>,
+    /// For each channel whose newest video in progress is much like its
+    /// last ones, that video's notice (#476), in the channels' order.
+    pub alike: Vec<crate::VarietyNotice>,
 }
 
 impl OverviewView {
@@ -575,12 +578,15 @@ impl Bardo {
             .into_iter()
             .collect();
         let (ideas, unposted) = self.waiting_work(&channels)?;
+        let mut in_progress: Vec<Vec<bardo_domain::VideoProject>> =
+            vec![Vec::new(); channels.len()];
         for Unposted {
             channel,
             video,
             posts,
         } in unposted
         {
+            in_progress[channel].push(video.clone());
             let channel = &channels[channel];
             let Some((stages, estimates)) = self.stages_of(video.id) else {
                 continue;
@@ -617,6 +623,12 @@ impl Bardo {
             });
         }
         videos.sort_by_key(|video| std::cmp::Reverse(video.created_at));
+        // `projects` lists a channel's videos newest first, and so does
+        // this.
+        let alike = in_progress
+            .iter()
+            .filter_map(|videos| self.newest_alike(&videos.iter().collect::<Vec<_>>()))
+            .collect();
         let spent = match self.open_project_id()? {
             Some(project) => self
                 .costs(self.current_month())
@@ -650,6 +662,7 @@ impl Bardo {
             channels,
             spent,
             narrators,
+            alike,
         })
     }
 
@@ -1797,6 +1810,7 @@ mod tests {
                     created_at: SystemTime::UNIX_EPOCH,
                     touched_at: SystemTime::UNIX_EPOCH,
                 }],
+                alike: Vec::new(),
                 ideas: IdeasWaiting::default(),
                 channels: Vec::new(),
                 spent: Money::default(),

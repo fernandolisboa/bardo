@@ -6393,6 +6393,10 @@ body = "O vídeo que você abriu por último vem primeiro, com o canal, o format
 title = "O próximo passo"
 body = "O que faz o vídeo avançar. Continuar abre o vídeo nessa etapa, com o custo do passo ao lado quando ele chama um provedor pago; Abrir vídeo mostra o vídeo onde você o deixou. Um vídeo que não espera nada diz isso."
 
+[tour.overview.variety]
+title = "Parecido com os últimos vídeos"
+body = "Quando o vídeo mais novo de um canal repete a maior parte do que os últimos fazem, isto diz o que se repete. Um nome com link abre o lugar onde mudar; o título e a miniatura esperam o render. É um aviso: nada é bloqueado."
+
 [tour.overview.ideas]
 title = "Ideias esperando você"
 body = "Temas ainda sem ranking, temas ranqueados para aprovar ou descartar e temas aprovados cujo vídeo não existe mais. Abrir Ideias leva até eles."
@@ -7508,6 +7512,10 @@ body = "Com uma chave do Firecrawl salva, cada passada de pesquisa parte de regi
 title = "Licenças da mídia encontrada"
 body = "Imagens e filmagens dos acervos entram só sob estas licenças, todas com crédito. Licenças CompartilhaIgual só são oferecidas se você permitir."
 
+[tour.dossier-settings.variety]
+title = "Aviso de variedade"
+body = "Quanto um vídeo precisa repetir dos últimos do canal para a Visão geral e as revisões do envio e da exportação avisarem, e com quantos vídeos comparar. É a regra prática do Bardo; nunca bloqueia."
+
 [tour.dossier-settings.review-model]
 title = "Modelo da revisão de mídia"
 body = "Qual modelo lê as miniaturas dos candidatos: o modelo rápido, barato, ou o principal, mais atento e mais caro. Cada revisão mostra o preço antes."
@@ -7953,6 +7961,42 @@ person = "Uma imagem de um lado deste corte é mídia encontrada em que a revis�
 share = "Material de terceiros: {percent}% da imagem"
 hint = "A parte do tempo de imagem do corte que mostra mídia encontrada, clipes feitos a partir dela e importações declaradas que não são suas. A narração, a edição e o que muda de um vídeo para outro são o que faz o vídeo ser do canal."
 over = "{percent}% da imagem deste corte é material de terceiros, acima do seu limite de {threshold}%. A política de conteúdo reutilizado do YouTube e a de conteúdo inautêntico (que olha canais inteiros de vídeos repetitivos, feitos em massa), e a regra do TikTok sobre conteúdo não original no Para Você, pesam quanto de um vídeo é de outros e quanto foi feito para ele. Sua narração, sua edição e a variedade entre os vídeos são o que o torna seu; 40% é a regra prática do Bardo, não um número das redes. Nada é bloqueado."
+
+[variety]
+over = "Este vídeo é muito parecido com os últimos do canal: {repeated} das {compared} coisas que o Bardo compara são iguais na maioria dos últimos {videos} vídeos."
+over_video = "\"{video}\" é muito parecido com os últimos vídeos de {channel}: {repeated} das {compared} coisas que o Bardo compara são iguais na maioria dos últimos {videos} vídeos."
+all = "Este vídeo é muito parecido com os últimos do canal: as {compared} coisas que o Bardo compara são todas iguais na maioria dos últimos {videos} vídeos."
+all_video = "\"{video}\" é muito parecido com os últimos vídeos de {channel}: as {compared} coisas que o Bardo compara são todas iguais na maioria dos últimos {videos} vídeos."
+quiet = "Nada é bloqueado."
+why = "As políticas de monetização de canais do YouTube recusam canais cujos vídeos parecem intercambiáveis. A comparação e o limite de {threshold}% são a regra prática do Bardo, não um número das redes. Nada é bloqueado."
+repeats = "O que se repete, e onde mudar:"
+repeated = "{aspect} ({same} de {videos})"
+repeated_here = "{aspect} ({same} de {videos}), nesta etapa"
+repeated_later = "{aspect} ({same} de {videos}), na Publicação depois do render"
+repeated_template = "{aspect} ({same} de {videos}), para os próximos roteiros"
+
+[variety.aspect]
+template = "Modelo do roteiro"
+script_length = "Tamanho do roteiro"
+scene_count = "Número de cenas"
+visual_style = "Estilo visual"
+script_opening = "Primeiras palavras do roteiro"
+title_opening = "Primeiras palavras do título"
+thumbnail_look = "Visual da miniatura"
+scene_kinds = "Mistura de tipos de cena"
+music = "Prompt da música"
+
+[variety.settings]
+title = "Aviso de variedade"
+hint = "A Visão geral e as revisões do envio e da exportação avisam quando um vídeo repete a maior parte do que os últimos vídeos do canal fazem. A porcentagem é quantas das coisas comparadas precisam se repetir. Os dois números são a regra prática do Bardo, não das redes. O aviso nunca bloqueia."
+threshold = "Avisar acima de"
+threshold_less = "Diminuir o limite de variedade"
+threshold_more = "Aumentar o limite de variedade"
+look_back = "Comparar com"
+look_back_value = "os últimos {n} vídeos"
+look_back_less = "Comparar com menos vídeos"
+look_back_more = "Comparar com mais vídeos"
+not_saved = "Não foi possível salvar as configurações do aviso de variedade."
 
 [synthetic]
 reasons_title = "O aviso de conteúdo sintético vem marcado porque o corte deste vídeo de fatos reais mostra:"

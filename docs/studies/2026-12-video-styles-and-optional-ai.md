@@ -167,6 +167,14 @@ A quality gate (`domain/src/render.rs` holds the others) measured from the cut: 
 
 A local comparison of a video with the channel's last videos on what Bardo already stores: template and its version, script length and scene count, visual style, opening words of the script and of the title, thumbnail look, share of composed, drawn, found and animated scenes, music prompt. Where most of them repeat across the channel's recent videos, the Overview and the upload review say which, beside the reuse notice. Bardo's own rule of thumb, stated as such, as the reuse threshold is. No model, no cost, never a block.
 
+As built (#476), what the slice settled:
+
+- **Compared with what.** The channel's other *made* videos, newest first: rendered and not archived, or posted. Drafts are left out, since one with only a script says little. The look-back (5 videos, 3 to 10) counts videos other than the one looked at, and a channel with fewer shows nothing. Ads, highlights and loose videos are neither compared nor counted.
+- **When two videos are the same in something.** The same template version; script length and scene count within 10% (or one scene); the look most scenes were drawn in, read from the prompts that drew them, so a channel's change of style does not rewrite its past; the first three words of the script and of the title, whatever the case, the punctuation or the number; the thumbnail's look and where its text stands; the shares of scene kinds within 10%; at least half of the longer words of the music prompt.
+- **When it repeats.** More than half of the last videos are the same as this one in it. What this video lacks is not compared, and under four things compared there is no notice.
+- **The threshold** is the share of what was compared that repeats: 75%, from 50% to 90%. A format kept on purpose (template, length, scenes, look, thumbnail and scene kinds: six of nine, or of eight with no music) stays under it while the words are new.
+- **Where.** The Overview shows it for the newest video in progress of each channel, the upload and export reviews for their own video. Each thing named links to where it is changed; what is changed on the stage itself says so instead, and so does what waits for the render (title and thumbnail). The template's link says that it reaches the next scripts.
+
 A record of the user's own work on a video (edits, rewrites, approvals), exportable as evidence for a monetization review, is **not** proposed now: nothing asks for it yet, and the data it would summarize is already kept.
 
 ### D. Footage map

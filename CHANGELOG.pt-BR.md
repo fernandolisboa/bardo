@@ -189,6 +189,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Um estilo aprendido sugere grafismo** (#504): as cores e o tipo de
   letra vistos no texto na tela dos vídeos de referência entram nos
   ajustes sugeridos, para um canal ou um vídeo avulso.
+- **Um aviso quando os vídeos de um canal ficam parecidos demais**
+  (#476): a Visão geral e as revisões do envio e da exportação dizem
+  quando um vídeo repete a maior parte do que os últimos do canal fazem:
+  modelo do roteiro, tamanho, número de cenas, visual, primeiras palavras
+  do roteiro e do título, miniatura, mistura de tipos de cena e música.
+  Cada nome leva aonde isso muda. O Bardo compara o que já guarda, sem IA
+  e sem custo, e não bloqueia nada; o limite e quantos vídeos entram na
+  comparação ficam em **Configurações › Dossiê**.
 
 ### Anúncios
 

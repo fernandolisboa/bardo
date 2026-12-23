@@ -134,7 +134,8 @@ What is open today and what each will bring:
 | Seedance 2.6 | #730 | `models.toml`: both models offered, asked for and priced on recordings on BytePlus and the Higgsfield plan; the real clips are the person's (M12, M15), as both accounts are |
 | Kling 4.0 | #731 | `models.toml`: both models offered, asked for and priced on recordings on the three routes; real clips on Kling and the Higgsfield API in the capture run, one on the plan is the person's (M12) |
 | Narration on Eleven v4 | #732 | `models.toml`: the choice, what each preset still does, a narration closed half-way; two parts and a clone in the capture run |
-| Pacing and variety | #475, #476 | Journeys in the editor; the golden video judges both |
+| Pacing | #475 | Journeys in the editor; the golden video judges it |
+| Variety notice | #476 | `variety.toml`: journeys on a channel of made videos; local, no call and nothing for a person |
 | Depth motion | #480 | A journey on the processor; its speed on the graphics card joins the hardware kit (M03) |
 | Footage map and excerpts | #477, #479, #752 | Journeys in the editor on the readings of Highlights; no new call |
 | Posed characters | #481, #482 | Journeys on Scenes; pictures judged for the same face (up to US$ 1) |

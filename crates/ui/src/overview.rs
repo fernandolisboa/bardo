@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use bardo_app::{
     Bardo, Control, Destination, NextStep, OverviewView, Stage, StepRank, Text, TourAnchor,
-    VideoInProgress,
+    VarietyPlace, VideoInProgress,
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{h_flex, v_flex};
@@ -28,11 +28,18 @@ use crate::parts::{
     VideoTile,
 };
 use crate::shell::tr;
+use crate::variety;
 
 /// Open a video at a stage (Edit opens the editor).
 pub struct OpenVideo {
     pub video: VideoProjectId,
     pub stage: Option<Stage>,
+}
+
+/// Open a video where something it repeats is changed (#476).
+pub struct OpenVarietyPlace {
+    pub video: VideoProjectId,
+    pub place: VarietyPlace,
 }
 
 /// Open Ideas › Themes.
@@ -54,6 +61,7 @@ pub struct OverviewScreen {
 }
 
 impl EventEmitter<OpenVideo> for OverviewScreen {}
+impl EventEmitter<OpenVarietyPlace> for OverviewScreen {}
 impl EventEmitter<OpenIdeas> for OverviewScreen {}
 impl EventEmitter<OpenLooseVideos> for OverviewScreen {}
 
@@ -457,6 +465,7 @@ impl OverviewScreen {
             tr(bardo, Text::VideoTableNext),
         ];
         let featured = self.featured(view, featured, cx);
+        let alike = self.alike(view, cx);
         let others: Vec<VideoTile> = view
             .others()
             .enumerate()
@@ -467,6 +476,7 @@ impl OverviewScreen {
             v_flex()
                 .gap_2()
                 .child(featured)
+                .children(alike)
                 .when(!others.is_empty(), |videos| {
                     videos.child(also.pt_2()).child(layout::video_table(
                         VideoTable {
@@ -480,6 +490,46 @@ impl OverviewScreen {
                 }),
         )
         .into_any_element()
+    }
+
+    /// The videos much like their channel's last ones, each with what
+    /// repeats and the ways to change it (#476).
+    fn alike(&self, view: &OverviewView, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if view.alike.is_empty() {
+            return None;
+        }
+        let screen = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        let notices = view.alike.iter().enumerate().map(|(ix, notice)| {
+            let video = notice.video;
+            let screen = screen.clone();
+            variety::notice(
+                bardo,
+                notice,
+                variety::Shown {
+                    id: SharedString::from(format!("overview-variety-{ix}")),
+                    video: view
+                        .videos
+                        .iter()
+                        .find(|listed| listed.id == video)
+                        .map(|listed| (listed.title.clone(), listed.channel_name.clone())),
+                    here: None,
+                    go: Rc::new(move |place, _, cx| {
+                        let _ = screen.update(cx, |_, cx| {
+                            cx.emit(OpenVarietyPlace { video, place });
+                        });
+                    }),
+                },
+                cx,
+            )
+        });
+        Some(
+            kit::anchor(
+                TourAnchor::Control(Control::OverviewVariety),
+                kit::panel(cx).children(notices),
+            )
+            .into_any_element(),
+        )
     }
 
     /// The ideas that wait, on one row: what waits as facts, and the way
