@@ -750,6 +750,7 @@ mod tests {
         include_str!("products.rs"),
         include_str!("world.rs"),
         include_str!("highlights.rs"),
+        include_str!("highlights/batch.rs"),
         include_str!("highlights/finding.rs"),
         include_str!("highlights/transcript.rs"),
         include_str!("styles.rs"),
