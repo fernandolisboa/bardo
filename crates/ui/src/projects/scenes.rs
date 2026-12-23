@@ -3543,22 +3543,11 @@ impl ProjectsScreen {
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.edit_scene(index, ScenePromptField::Camera(field), window, cx)
                 }));
-                h_flex()
-                    .gap_2()
-                    .items_center()
-                    .child(div().text_caption().font_semibold().child(label))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .text_caption()
-                            .child(match muted_value {
-                                true => muted(cx, shown),
-                                false => shown.into_any_element(),
-                            }),
-                    )
-                    .when(open.is_none(), |row| row.child(edit))
-                    .into_any_element()
+                let value = match muted_value {
+                    true => muted(cx, shown),
+                    false => shown.into_any_element(),
+                };
+                kit::labelled(label, value, open.is_none().then_some(edit)).into_any_element()
             })
             .collect();
         let bardo = self.bardo.read(cx);

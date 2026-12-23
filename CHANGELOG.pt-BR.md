@@ -47,6 +47,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   informa. Vem desligado; o Google recusa no Espaço Econômico Europeu,
   na Suíça e no Reino Unido. A política de privacidade diz o que é
   enviado, então o Bardo pede que você a aceite de novo.
+- **Um rótulo longo da câmera não espreme mais o valor** (#773): nas
+  linhas da câmera de uma cena, um valor que fica sem espaço ao lado do
+  rótulo agora ocupa uma linha própria embaixo dele, em vez de quebrar de
+  poucas em poucas letras.
 
 ### Cortes
 

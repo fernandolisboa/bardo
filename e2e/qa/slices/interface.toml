@@ -22,3 +22,17 @@ place = "Highlights, Scenes, Publish"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
+
+[[line]]
+id = "Q773"
+title = "A long label and its value"
+issues = [773]
+built = true
+
+[[check]]
+id = "Q773.01"
+text = "On Clips, a scene's camera has a sentence in **The viewer learns** (**O que o espectador entende** in Portuguese). In each interface style and both languages, in the reading view of a wide window and in the inspector at 640 x 600, then at 90% and at 125% interface size in an 800 x 700 window: the sentence wraps between words, beside its label or on a line of its own under it, with **Edit** at the line's end and nothing cut."
+place = "Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
