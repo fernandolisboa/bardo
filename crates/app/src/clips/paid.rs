@@ -9,6 +9,10 @@
 //! Retrying a stopped job looks for them too (#751): a scene it never sent
 //! may be held by another stopped job. The retry takes that request over,
 //! without asking: the user wants the clip, and it costs nothing more.
+//!
+//! A follow-on that waits for the scene before leaves such a request alone,
+//! since it is to start from another frame. When it turns out to start from
+//! the same one, it ends unsent and the request is fetched as above (#763).
 
 use super::*;
 use crate::{JobActionError, SpendEstimate};
@@ -216,74 +220,105 @@ fn same_references(run: &ClipRun, chosen: &[DrawnReference]) -> bool {
     sent.next().is_none()
 }
 
-impl Bardo {
-    /// Whether `held` asked its provider for the very clip `order` asks for
-    /// now: the same model and draft choice, motion, length, picture, frame
-    /// it starts from, references and motion guide.
-    fn asks_the_same(
-        &self,
-        held: &HeldRequest,
-        order: &ClipOrder,
-        plan: &ScenePlan,
-        models: &[ClipModel],
-        stretch: Option<StretchLimit>,
-    ) -> bool {
-        let (sent, run) = (&held.order, &held.run);
-        if !order.animates() {
-            return false;
-        }
-        let Ok(scene) = plan.scene(order.scene) else {
-            return false;
-        };
-        let Some(model) = models.iter().find(|model| {
-            model.id.provider().code() == order.provider && model.id.model() == order.model
-        }) else {
-            return false;
-        };
-        let start = match order.follows {
-            true => plan.follow_on_from(order.scene),
-            false => None,
-        };
-        let same_order = sent.scene == order.scene
-            && sent.provider == order.provider
-            && sent.model == order.model
-            && sent.draft == order.draft
-            && sent.priced_as == order.priced_as
-            && sent.follows == order.follows
-            && sent.ends_on_image == order.ends_on_image;
-        let same_clip = run.prompt == order.prompt(scene)
-            && run.seconds == model.durations.fit(order.covers(scene), stretch).seconds
-            && scene
-                .image()
-                .is_some_and(|image| image.generation.id.to_string() == run.source_image)
-            && run.follows.as_ref().map(FollowStart::frame) == start;
-        if !same_order || !same_clip {
-            return false;
-        }
-        let exact_frames = order.follows;
-        let same_references = model.references.is_none() || {
-            let (choice, _) =
-                choose_references(plan, scene, model, exact_frames, order.ends_on_image);
-            same_references(run, &choice.sent)
-        };
-        let limits = self
-            .clips
-            .iter()
-            .find(|generator| generator.provider() == model.id.provider())
-            .and_then(|generator| generator.reference_videos(model.id.model()));
-        let same_guide = match (
-            guide_to_send(scene, model, limits, exact_frames, None),
-            &run.guide,
-        ) {
-            (Some(Ok(guide)), Some(sent)) => sent.fingerprint == guide.fingerprint(),
-            (Some(Ok(_)), None) => {
-                run.guide_left == Some(bardo_domain::GuideLeftOut::Unreadable.to_string())
-            }
-            (_, sent) => sent.is_none(),
-        };
-        same_references && same_guide
+/// Whether `held` asked its provider for the very clip `order` asks for
+/// now: the same model and draft choice, motion, length, picture, frame
+/// it starts from, references and motion guide.
+fn asks_the_same(
+    generators: &[Arc<dyn ClipGenerator>],
+    held: &HeldRequest,
+    order: &ClipOrder,
+    plan: &ScenePlan,
+    models: &[ClipModel],
+    stretch: Option<StretchLimit>,
+) -> bool {
+    let (sent, run) = (&held.order, &held.run);
+    if !order.animates() {
+        return false;
     }
+    let Ok(scene) = plan.scene(order.scene) else {
+        return false;
+    };
+    let Some(model) = models.iter().find(|model| {
+        model.id.provider().code() == order.provider && model.id.model() == order.model
+    }) else {
+        return false;
+    };
+    let start = match order.follows {
+        true => plan.follow_on_from(order.scene),
+        false => None,
+    };
+    let same_order = sent.scene == order.scene
+        && sent.provider == order.provider
+        && sent.model == order.model
+        && sent.draft == order.draft
+        && sent.priced_as == order.priced_as
+        && sent.follows == order.follows
+        && sent.ends_on_image == order.ends_on_image;
+    let same_clip = run.prompt == order.prompt(scene)
+        && run.seconds == model.durations.fit(order.covers(scene), stretch).seconds
+        && scene
+            .image()
+            .is_some_and(|image| image.generation.id.to_string() == run.source_image)
+        && run.follows.as_ref().map(FollowStart::frame) == start;
+    if !same_order || !same_clip {
+        return false;
+    }
+    let exact_frames = order.follows;
+    let same_references = model.references.is_none() || {
+        let (choice, _) = choose_references(plan, scene, model, exact_frames, order.ends_on_image);
+        same_references(run, &choice.sent)
+    };
+    let limits = generators
+        .iter()
+        .find(|generator| generator.provider() == model.id.provider())
+        .and_then(|generator| generator.reference_videos(model.id.model()));
+    let same_guide = match (
+        guide_to_send(scene, model, limits, exact_frames, None),
+        &run.guide,
+    ) {
+        (Some(Ok(guide)), Some(sent)) => sent.fingerprint == guide.fingerprint(),
+        (Some(Ok(_)), None) => {
+            run.guide_left == Some(bardo_domain::GuideLeftOut::Unreadable.to_string())
+        }
+        (_, sent) => sent.is_none(),
+    };
+    same_references && same_guide
+}
 
+/// Whether a stopped job holds the very clip follow-on `order` of job `own`
+/// is about to be sent for (#763): the scene before it, which it waited for,
+/// got no new clip, so it would start from the frame it did when it was paid
+/// for. `jobs` are the project's clip jobs, oldest first; with `anew`, only
+/// what those started after `own` hold, as its retry fetches
+/// ([`Bardo::paid_for_retry`]).
+pub(super) fn follow_on_held(
+    generators: &[Arc<dyn ClipGenerator>],
+    jobs: &[(Job, ClipsPayload)],
+    own: JobId,
+    order: &ClipOrder,
+    plan: &ScenePlan,
+    (stretch, anew): (Option<StretchLimit>, bool),
+) -> bool {
+    let from = match anew {
+        true => jobs
+            .iter()
+            .position(|(job, _)| job.id() == own)
+            .unwrap_or(jobs.len()),
+        false => 0,
+    };
+    let held = held_requests(&jobs[from..], plan);
+    if held.is_empty() {
+        return false;
+    }
+    let models: Vec<ClipModel> = generators
+        .iter()
+        .flat_map(|generator| generator.models())
+        .collect();
+    held.iter()
+        .any(|held| asks_the_same(generators, held, order, plan, &models, stretch))
+}
+
+impl Bardo {
     /// Of the requests `held`, the ones that ask for what `orders` ask for,
     /// at most one for each: the latest.
     pub(super) fn paid_for(
@@ -312,7 +347,7 @@ impl Bardo {
                     .any(|other| other + 1 == scene);
             if !after_another
                 && found.iter().all(|other| other.scene() != scene)
-                && self.asks_the_same(&held, order, plan, models, stretch)
+                && asks_the_same(&self.clips, &held, order, plan, models, stretch)
             {
                 found.push(held);
             }

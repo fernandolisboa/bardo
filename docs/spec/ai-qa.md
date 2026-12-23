@@ -126,7 +126,7 @@ What is open today and what each will bring:
 | Line of work | Issues | What it adds to the pass |
 | --- | --- | --- |
 | Highlights | #705 to #718 | `highlights.toml`, written ahead of the slices |
-| Clips: cancel, reuse, extend | #291, #297, #494, #751 | Journeys on Clips with the money checks of G03; one real extension in the capture run (up to US$ 2) |
+| Clips: cancel, reuse, extend | #291, #297, #494, #751, #763 | Journeys on Clips with the money checks of G03; one real extension in the capture run (up to US$ 2) |
 | Composed scenes | #504, #474 | Journeys on Scenes and Edit; one judged plan with proposals on per text provider |
 | Product cutout | #300 | Journeys on Products; M07 stays the person's judgment on their own photos |
 | Models per video | #607 | One journey per kind of model, chosen for a video and for its channel; no new call |

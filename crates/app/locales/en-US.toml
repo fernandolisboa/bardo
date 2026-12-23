@@ -496,6 +496,7 @@ vision_models = "The face, depth and mask models are missing, damaged or would n
 out_of_date = "The narration was made again since these scenes were planned, so nothing more was made for them. On the Scenes stage, fit the scenes to the narration or plan them again (on a version, place them), then start again."
 portrait_missing = "The portrait of a person or the picture of an object in the scene is missing or could not be sent, and a scene is not drawn without it. Draw it again under People in this scene or Objects in this scene, or choose to draw without it there, then draw the scene."
 real_person = "The prompt names a real person of the video's dossier, so it was not sent. Take the name out of the prompt and show the person by role, era and setting, then try again."
+already_paid = "A stopped job already holds this clip, paid for, so it was not sent again. While the scene still asks for that same clip, retry this job in Jobs to fetch it at no new cost."
 plan_limit = "Your Claude plan's usage limit is reached, so nothing was written. Wait for the limit to reset, or run this job on your API key."
 plan_credits_required = "Your Claude plan's included usage is used up until you buy usage credits in your Claude account, so nothing was written. Buy usage credits and retry, or run this job on your API key."
 api_credits_used_up = "The Claude API key's credit balance is used up, so nothing was written. Add credits in the Claude Console and retry, or run this job on your Claude plan."

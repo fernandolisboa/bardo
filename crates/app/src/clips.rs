@@ -897,6 +897,9 @@ struct ClipJob<'a> {
     plan: ScenePlanId,
     /// How far a clip of a model of fixed lengths stretches, as queued.
     stretch: Option<StretchLimit>,
+    /// The user asked for new clips whatever was paid for then
+    /// (`ClipsPayload::anew`).
+    anew: bool,
     state: ClipsState,
     calls: ClipCalls,
 }
@@ -988,6 +991,7 @@ impl JobHandler for ClipHandler {
             project: id(&payload.project)?,
             plan: id(&payload.plan)?,
             stretch: payload.stretch(),
+            anew: payload.anew,
             state,
             calls: ClipCalls::new(
                 self.owner,
@@ -1004,11 +1008,14 @@ impl JobHandler for ClipHandler {
 impl ClipHandler {
     /// What an earlier clip job of plan `plan`, queued or at work, does
     /// with scene `scene`: still makes its clip (it has not saved one, nor
-    /// ended its request), or ended its request without one. Only jobs
-    /// queued before `job` count, so two jobs never wait on each other.
+    /// ended its request), or ended its request without one. A cancelled job
+    /// whose run has yet to return may still save its clip, and counts as
+    /// making it until then (#763). Only jobs queued before `job` count, so
+    /// two jobs never wait on each other.
     fn made_elsewhere(
         &self,
         job: JobId,
+        cx: &JobContext,
         plan: &str,
         scene: usize,
     ) -> Result<Elsewhere, JobFailure> {
@@ -1017,7 +1024,7 @@ impl ClipHandler {
         let earlier = jobs.iter().take_while(|other| other.id() != job);
         let mut found = Elsewhere::Nothing;
         for other in earlier
-            .filter(|other| other.state().is_active())
+            .filter(|other| other.state().is_active() || cx.still_runs(other.id()))
             .filter(|other| {
                 clip_payload(other).is_some_and(|payload| {
                     payload.plan == plan && payload.scenes.iter().any(|order| order.scene == scene)
@@ -1033,7 +1040,7 @@ impl ClipHandler {
             let ended = state
                 .as_ref()
                 .is_some_and(|state| state.ended.iter().any(|ended| ended.scene == scene));
-            if delivered {
+            if delivered || (ended && !other.state().is_active()) {
                 continue;
             }
             found = match ended {
@@ -2075,7 +2082,7 @@ impl ClipJob<'_> {
                 // A follow-on is sent once the clip it starts from is made
                 // (#446): after the scene before in this job, or in another.
                 if order.follows && self.unsent(order.scene) {
-                    match self.follow_on_gate(order, orders, &settled, &failed)? {
+                    match self.follow_on_gate(order, orders, &settled, &failed, cx)? {
                         Gate::Go => {}
                         Gate::Wait => continue,
                         Gate::Elsewhere => {
@@ -2212,6 +2219,7 @@ impl ClipJob<'_> {
         orders: &[ClipOrder],
         settled: &[usize],
         failed: &[(usize, JobFailure)],
+        cx: &JobContext,
     ) -> Result<Gate, JobFailure> {
         let Some(before) = order.scene.checked_sub(1) else {
             return Ok(Gate::Go);
@@ -2226,13 +2234,34 @@ impl ClipJob<'_> {
         Ok(
             match self
                 .handler
-                .made_elsewhere(self.job, &self.plan.to_string(), before)?
+                .made_elsewhere(self.job, cx, &self.plan.to_string(), before)?
             {
                 Elsewhere::Making => Gate::Elsewhere,
                 Elsewhere::Ended => Gate::NotMade(before),
                 Elsewhere::Nothing => Gate::Go,
             },
         )
+    }
+
+    /// Whether a stopped job holds the very clip follow-on `order` asks for
+    /// now, paid for (#763).
+    fn follow_on_held(&self, order: &ClipOrder, plan: &ScenePlan) -> Result<bool, JobFailure> {
+        let jobs: Vec<(Job, ClipsPayload)> = self
+            .handler
+            .jobs
+            .list(self.handler.owner)
+            .map_err(unexpected)?
+            .into_iter()
+            .filter_map(|job| clip_payload(&job).map(|payload| (job, payload)))
+            .collect();
+        Ok(paid::follow_on_held(
+            &self.handler.generators,
+            &jobs,
+            self.job,
+            order,
+            plan,
+            (self.stretch, self.anew),
+        ))
     }
 
     fn generator(&self, order: &ClipOrder) -> Result<Arc<dyn ClipGenerator>, JobFailure> {
@@ -2400,6 +2429,18 @@ impl ClipJob<'_> {
                 None => None,
             },
         };
+        if order.follows && !unanswered && self.follow_on_held(order, plan)? {
+            let failure = JobFailure::new(
+                JobFailureKind::AlreadyPaid,
+                format!(
+                    "{}: scene {} got no new clip, and the clip from where it ends now is \
+                     already paid for in another job; retry to fetch it at no new cost",
+                    self.label(order),
+                    order.scene
+                ),
+            );
+            return self.note_ended(order, failure, cx);
+        }
         let stretch = order.stretch(self.stretch);
         let length = generator
             .models()

@@ -31,6 +31,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
   esse clipe, já pago. Agora busca esse clipe, sem segundo pedido nem
   segundo custo, e a pergunta do orçamento conta só o que falta pagar.
   Uma cena mudada desde então é enviada como antes.
+- **Uma continuação já paga não é comprada de novo quando a cena
+  anterior fica sem clipe novo** (#763): uma continuação que esperava
+  outra tarefa era enviada, e paga, quando essa tarefa era cancelada ou
+  falhava, mesmo que uma tarefa parada tivesse exatamente esse clipe.
+  Agora ela não é enviada, a cena diz por quê, e Tentar de novo
+  busca o clipe pago.
 
 ### Cortes
 
