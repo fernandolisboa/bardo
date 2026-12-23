@@ -322,7 +322,7 @@ pub struct VideoStanding {
 
 /// `text` with its first letter in capitals: a step ("record the
 /// narration") where it starts a line.
-fn capitalized(text: &str) -> String {
+pub(crate) fn capitalized(text: &str) -> String {
     let mut letters = text.chars();
     match letters.next() {
         Some(first) => first.to_uppercase().chain(letters).collect(),

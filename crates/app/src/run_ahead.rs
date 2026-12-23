@@ -25,7 +25,7 @@ use crate::claims_check::NarrationClaims;
 use crate::costs::{BudgetConsent, PlannedCall, SpendEstimate};
 use crate::dossier_check::NarrationDossier;
 use crate::jobs::running_ahead;
-use crate::overview::{NextStep, Posts, next_step};
+use crate::overview::{NextStep, Posts, capitalized, next_step};
 use crate::production::typed_cap;
 use crate::publications::whole_millis;
 use crate::video_models::video_of_payload;
@@ -1372,8 +1372,13 @@ impl Bardo {
         )
     }
 
-    /// What a run ahead that is going does, in a few words.
-    pub fn run_now_text(&self, now: &RunNow) -> String {
+    /// What a run ahead that is going does, on a line of its own.
+    pub fn run_now_line(&self, now: &RunNow) -> String {
+        capitalized(&self.run_now_text(now))
+    }
+
+    /// The same inside a sentence.
+    fn run_now_text(&self, now: &RunNow) -> String {
         self.text(match now {
             RunNow::Step(kind, _) => Text::RunAheadStep(*kind),
             RunNow::Waiting => Text::RunAheadWaiting,

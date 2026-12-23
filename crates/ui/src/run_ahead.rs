@@ -353,7 +353,7 @@ impl RunAheadPanel {
                     &[("stage", &bardo.text(Text::StageName(view.run.choices.last)))],
                 ),
                 now.as_ref()
-                    .map(|now| bardo.run_now_text(now))
+                    .map(|now| bardo.run_now_line(now))
                     .unwrap_or_default(),
             ),
             (RunState::Halted(halt), _) => (
