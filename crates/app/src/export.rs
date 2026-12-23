@@ -1257,6 +1257,14 @@ impl Bardo {
 
     /// The project's Publishing stage.
     pub fn export_view(&self, project: VideoProjectId) -> Result<ExportView, ExportError> {
+        let mut view = self.export_stage(project)?;
+        view.variety = self.variety_of(&self.export_project(project)?);
+        Ok(view)
+    }
+
+    /// [`Bardo::export_view`] without the variety notice, which reads the
+    /// channel's other videos: what a list of videos counts needs none.
+    fn export_stage(&self, project: VideoProjectId) -> Result<ExportView, ExportError> {
         let _writing = self.writing_for(project);
         let project = self.export_project(project)?;
         let accounts = self.export_accounts(&project)?;
@@ -1276,7 +1284,7 @@ impl Bardo {
             Err(RenderError::NoCut) => Vec::new(),
             Err(error) => return Err(error.into()),
         };
-        let metadata = self.exports.video_metadata(project.id)?;
+        let metadata = self.posts_as_shown(project.id)?;
         let exports = self.exports.exports(project.id)?;
         let voice_disclosure = self.needs_disclosure(project.id)?;
         let disclosure = voice_disclosure || !synthetic_reasons.is_empty();
@@ -1445,7 +1453,7 @@ impl Bardo {
             voice_disclosure,
             synthetic_reasons,
             reuse,
-            variety: self.variety_of(&project),
+            variety: None,
             metadata_job,
             export_job: self.latest_job_of(JobKind::Export, project.id),
             estimate: self.estimate(&Self::metadata_calls(&rendered, brief.as_ref()))?,
@@ -1461,7 +1469,7 @@ impl Bardo {
     /// Where the project's exports stand: how many networks have a render,
     /// how many are exported as they are now, and the latest export job.
     pub fn export_summary(&self, project: VideoProjectId) -> Result<ExportSummary, ExportError> {
-        Ok(self.export_view(project)?.summary())
+        Ok(self.export_stage(project)?.summary())
     }
 
     /// Starts a job in which Claude writes every network's title,
@@ -1534,11 +1542,13 @@ impl Bardo {
             .into_iter()
             .find(|metadata| metadata.network == network)
             .ok_or(ExportError::NoMetadata)?;
-        if metadata.edit(draft, SystemTime::now()) {
+        let touches = self.highlight_touches(project.id)?;
+        let shown = metadata.clone().masked(&touches);
+        if metadata.edit(metadata.unmasked(&shown, draft), SystemTime::now()) {
             self.exports
                 .save_video_metadata(std::slice::from_ref(&metadata))?;
         }
-        Ok(metadata)
+        Ok(metadata.masked(&touches))
     }
 
     /// Queues the export of the chosen networks of `view`'s project, each

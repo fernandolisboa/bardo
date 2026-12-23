@@ -40,6 +40,7 @@ fn frame(ffmpeg: &Ffmpeg, card: &Path, finish: Finish, size: FrameSize) -> Vec<u
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     };
     ffmpeg
         .preview(&plan, Duration::ZERO, size, (30, 1))

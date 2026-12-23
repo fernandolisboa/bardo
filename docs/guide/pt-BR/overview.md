@@ -59,7 +59,7 @@ A tela fica então sem botão na cor de destaque: nada ali espera por você.
 <a id="variety"></a>
 ## Parecido com os últimos vídeos
 
-Quando o vídeo em andamento mais novo de um canal repete a maior parte do que os últimos vídeos do canal fazem, um aviso abaixo do vídeo em destaque diz isso e nomeia o que se repete: o modelo do roteiro, o tamanho, o visual, as primeiras palavras do título e assim por diante. Clique num nome para ir aonde isso muda naquele vídeo. É o [aviso de variedade](uploading.md#variety) que as revisões mostram antes de um post, visto enquanto ainda dá tempo de mudar algo, e ele não bloqueia nada. Um canal com poucos vídeos feitos não mostra nenhum.
+Quando o vídeo em andamento mais novo de um canal repete a maior parte do que os últimos vídeos do canal fazem, um aviso abaixo do vídeo em destaque diz isso e nomeia o que se repete: o modelo do roteiro, o tamanho, o visual, as primeiras palavras do título e assim por diante. Clique num nome para ir aonde isso muda naquele vídeo. O título e a miniatura mudam na **Publicação**, então até o vídeo ser renderizado eles não têm link. O modelo do roteiro abre [Modelos](templates.md): uma mudança ali vale para os próximos roteiros, e para este só se você o escrever de novo. É o [aviso de variedade](uploading.md#variety) que as revisões mostram antes de um post, visto enquanto ainda dá tempo de mudar algo, e ele não bloqueia nada. Um canal com poucos vídeos feitos não mostra nenhum.
 
 <a id="ideas"></a>
 ## Ideias esperando você

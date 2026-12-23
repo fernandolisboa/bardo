@@ -3997,7 +3997,7 @@ name = "Highlight tour"
 
 [tour.highlight.cut]
 title = "Where it was cut from"
-body = "The part of the longer video this one is. Bardo cuts it into a file of its own, so the source and its file may go, and frames it on whoever speaks. Then open it in the editor: the voice and the captions are already there."
+body = "The part of the longer video this one is. Bardo cuts it into a file of its own, so the source and its file may go, and frames it on whoever speaks. Then open it in the editor: the voice and the captions are already there, and its Text and rhythm tab adds an opening line, shortens pauses and more."
 
 [tour.highlight.credit]
 title = "The credit"
@@ -6395,7 +6395,7 @@ body = "What moves the video on. Continue opens it at that stage, with what the 
 
 [tour.overview.variety]
 title = "Much like the last videos"
-body = "When a channel's newest video repeats most of what its last ones do, this names what repeats. Each name opens the place to change it. It is a warning: nothing is blocked."
+body = "When a channel's newest video repeats most of what its last ones do, this names what repeats. A name that is a link opens the place to change it; the title and the thumbnail wait for the render. It is a warning: nothing is blocked."
 
 [tour.overview.ideas]
 title = "Ideas waiting for you"
@@ -7964,11 +7964,16 @@ over = "{percent}% of this cut's picture is someone else's material, above your 
 
 [variety]
 over = "This video is much like the channel's last ones: {repeated} of the {compared} things Bardo compares are the same in most of the last {videos} videos."
-over_video = "\"{video}\" is much like the last videos of {channel}: {repeated} of the {compared} things Bardo compares are the same in most of the last {videos}."
+over_video = "\"{video}\" is much like the last videos of {channel}: {repeated} of the {compared} things Bardo compares are the same in most of the last {videos} videos."
+all = "This video is much like the channel's last ones: all {compared} things Bardo compares are the same in most of the last {videos} videos."
+all_video = "\"{video}\" is much like the last videos of {channel}: all {compared} things Bardo compares are the same in most of the last {videos} videos."
+quiet = "Nothing is blocked."
 why = "YouTube's channel monetization policies refuse channels whose videos feel interchangeable. The comparison and its {threshold}% limit are Bardo's rule of thumb, not a network's number. Nothing is blocked."
 repeats = "What repeats, and where to change it:"
 repeated = "{aspect} ({same} of {videos})"
 repeated_here = "{aspect} ({same} of {videos}), on this stage"
+repeated_later = "{aspect} ({same} of {videos}), on Publish after the render"
+repeated_template = "{aspect} ({same} of {videos}), for the next scripts"
 
 [variety.aspect]
 template = "Script template"
@@ -7983,7 +7988,7 @@ music = "Music prompt"
 
 [variety.settings]
 title = "Variety notice"
-hint = "The Overview and the upload and export reviews say when a video repeats most of what its channel's last videos do. Both numbers are Bardo's rule of thumb, not a network's. The notice never blocks."
+hint = "The Overview and the upload and export reviews say when a video repeats most of what its channel's last videos do. The percentage is how many of the things compared must repeat. Both numbers are Bardo's rule of thumb, not a network's. The notice never blocks."
 threshold = "Notice above"
 threshold_less = "Lower the variety threshold"
 threshold_more = "Raise the variety threshold"
@@ -8612,6 +8617,50 @@ error_name = "Give these options a name of up to 60 letters."
 error_nothing = "Every highlight you kept is a video already."
 error_options = "The saved options could not be read."
 
+[highlight.touches]
+text = "Text"
+rhythm = "Rhythm"
+tab = "Text and rhythm"
+opening_label = "Opening line on screen"
+line = "What it says"
+line_empty = "Write the line: with none, nothing shows."
+progress_bar = "Progress bar"
+progress_bar_hint = "A thin line along the bottom that fills as the video plays."
+mark = "Channel mark in the corner"
+mark_none = "This channel has no mark yet. A PNG with a see-through background looks best."
+mark_choose = "Choose a picture…"
+mark_change = "Change the picture…"
+mark_remove = "Remove the channel's mark"
+end_card = "End card"
+end_card_hint = "3 seconds with the channel's name and where the whole video is."
+tiktok = "TikTok does not allow marks or promotional text in videos posted by an app, so its file leaves out the mark and the end card."
+no_channel = "The mark and the end card are a channel's, and this video has none."
+masks = "Cover words"
+masks_hint = "A tone covers them in the sound, and asterisks cover them in the captions and the posts."
+masks_list = "Words to cover (idiot* also covers idiots)"
+masks_empty = "The list is empty: nothing is covered."
+pauses = "Shorten long pauses"
+pauses_hint = "Silences over 0.7 seconds become 0.25. Laughter and applause stay."
+fillers = "Leave out filler words"
+fillers_hint = "Um, uh and the like go, with their picture. Words that also mean something go only when said apart from the rest."
+fillers_list = "Filler words: {language}"
+fillers_empty = "The list is empty: no word is left out."
+list_hint = "Separate them with commas. The list is yours for every highlight; the ones already made keep theirs."
+list_restore = "Put the original list back"
+strongest = "Open on the strongest line"
+strongest_hint = "It plays first, and then the highlight from its start."
+strongest_none = "This highlight has no such line, or already starts near it."
+none = "No text or rhythm option is on. Add them in Edit."
+on = "Text and rhythm: {options}. Change them in Edit."
+timeline_card = "End card"
+mark_refused = "Bardo could not read that picture. Choose a PNG or JPG of up to 20 MB."
+not_saved = "That could not be saved. Try again."
+
+[highlight.touches.opening]
+off = "Off"
+start = "First 3 seconds"
+throughout = "The whole time"
+
 [highlight.batch.frame]
 follow = "Follow who speaks"
 blur = "All of it, over a blur"
@@ -8784,7 +8833,7 @@ body = "Once the video is read, Bardo suggests its best moments here. Say how ma
 
 [tour.highlights.batch]
 title = "Make them all at once"
-body = "Once you have kept some, Make highlights asks once for all of them: their options, how far each goes, what it costs and the disk it takes. Each becomes a video of its own, and one that fails leaves the others going. Watch the results here, one after the other."
+body = "Once you have kept some, Make highlights asks once for all of them: their options, with the text on screen and the rhythm of the cut, how far each goes, what it costs and the disk it takes. Each becomes a video of its own, and one that fails leaves the others going. Watch the results here, one after the other."
 
 [tour.highlights.posting]
 title = "Schedule the posts"

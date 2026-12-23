@@ -41,7 +41,7 @@ use bardo_domain::{ClaimError, ClaimKind, RestrictedCategory, SheetClaimError, S
 use bardo_domain::{ClipFit, StyleChoice, StyleSection, VisualStyle};
 use bardo_domain::{CommercialDisclosure, SponsorError};
 use bardo_domain::{Design, ValueFlag};
-use bardo_domain::{HighlightFrame, MakingGoal, MakingStep};
+use bardo_domain::{HighlightFrame, MakingGoal, MakingStep, OpeningLine};
 use bardo_domain::{HighlightKind, LengthRefusal};
 use bardo_domain::{PictureOrigin, WorldItemFieldError};
 use bardo_domain::{
@@ -1121,6 +1121,44 @@ pub enum Text {
     BatchOptionsName,
     BatchNothingKept,
     BatchNoOptions,
+    // A highlight's text and rhythm (#713).
+    TouchesText,
+    TouchesRhythm,
+    TouchesTab,
+    TouchesOpening,
+    TouchesLine,
+    TouchesLineEmpty,
+    TouchesProgressBar,
+    TouchesProgressBarHint,
+    TouchesMark,
+    TouchesMarkNone,
+    TouchesMarkChoose,
+    TouchesMarkChange,
+    TouchesMarkRemove,
+    TouchesEndCard,
+    TouchesEndCardHint,
+    TouchesTikTok,
+    TouchesNoChannel,
+    TouchesMasks,
+    TouchesMasksHint,
+    TouchesMasksList,
+    TouchesMasksEmpty,
+    TouchesFillersEmpty,
+    TouchesPauses,
+    TouchesPausesHint,
+    TouchesFillers,
+    TouchesFillersHint,
+    TouchesFillersList,
+    TouchesListHint,
+    TouchesListRestore,
+    TouchesStrongest,
+    TouchesStrongestHint,
+    TouchesStrongestNone,
+    TouchesNone,
+    TouchesOn,
+    TouchesTimelineCard,
+    TouchesMarkRefused,
+    TouchesNotSaved,
     PostingButton,
     PostingTitle,
     PostingHint,
@@ -1324,6 +1362,7 @@ pub enum Text {
     HighlightLengthTimes,
     HighlightKindName(HighlightKind),
     BatchFrame(HighlightFrame),
+    TouchesOpeningChoice(OpeningLine),
     BatchGoalName(MakingGoal),
     BatchGoalHint(MakingGoal),
     BatchWorking(MakingStep),
@@ -4881,11 +4920,16 @@ pub enum Text {
     /// The variety notice (#476), in the upload and export reviews.
     /// Placeholders: `{repeated}`, `{compared}`, `{videos}`.
     VarietyNoticeOver,
+    /// The same when all of it repeats; no `{repeated}`.
+    VarietyNoticeAll,
     /// The same on the Overview, where the video is one of several.
     /// Placeholders: as above, with `{video}` and `{channel}`.
     VarietyNoticeVideo,
+    VarietyNoticeVideoAll,
     /// What the notice is and is not. Placeholder: `{threshold}`.
     VarietyNoticeWhy,
+    /// The least of it, on the Overview.
+    VarietyNoticeQuiet,
     /// Stands before the links to what repeats.
     VarietyRepeats,
     /// One thing that repeats, as a link to where it is changed.
@@ -4893,6 +4937,10 @@ pub enum Text {
     VarietyRepeated,
     /// The same, of what is changed on the stage the notice is on.
     VarietyRepeatedHere,
+    /// The same, of what is changed on Publish while that is locked.
+    VarietyRepeatedLater,
+    /// The script template: changing it reaches the scripts still to come.
+    VarietyRepeatedTemplate,
     /// Settings › Dossier (#476).
     SettingsVariety,
     SettingsVarietyHint,
@@ -7141,6 +7189,43 @@ impl Text {
             Text::BatchOptionsName => "highlight.batch.error_name",
             Text::BatchNothingKept => "highlight.batch.error_nothing",
             Text::BatchNoOptions => "highlight.batch.error_options",
+            Text::TouchesText => "highlight.touches.text",
+            Text::TouchesRhythm => "highlight.touches.rhythm",
+            Text::TouchesTab => "highlight.touches.tab",
+            Text::TouchesOpening => "highlight.touches.opening_label",
+            Text::TouchesLine => "highlight.touches.line",
+            Text::TouchesLineEmpty => "highlight.touches.line_empty",
+            Text::TouchesProgressBar => "highlight.touches.progress_bar",
+            Text::TouchesProgressBarHint => "highlight.touches.progress_bar_hint",
+            Text::TouchesMark => "highlight.touches.mark",
+            Text::TouchesMarkNone => "highlight.touches.mark_none",
+            Text::TouchesMarkChoose => "highlight.touches.mark_choose",
+            Text::TouchesMarkChange => "highlight.touches.mark_change",
+            Text::TouchesMarkRemove => "highlight.touches.mark_remove",
+            Text::TouchesEndCard => "highlight.touches.end_card",
+            Text::TouchesEndCardHint => "highlight.touches.end_card_hint",
+            Text::TouchesTikTok => "highlight.touches.tiktok",
+            Text::TouchesNoChannel => "highlight.touches.no_channel",
+            Text::TouchesMasks => "highlight.touches.masks",
+            Text::TouchesMasksHint => "highlight.touches.masks_hint",
+            Text::TouchesMasksList => "highlight.touches.masks_list",
+            Text::TouchesMasksEmpty => "highlight.touches.masks_empty",
+            Text::TouchesFillersEmpty => "highlight.touches.fillers_empty",
+            Text::TouchesPauses => "highlight.touches.pauses",
+            Text::TouchesPausesHint => "highlight.touches.pauses_hint",
+            Text::TouchesFillers => "highlight.touches.fillers",
+            Text::TouchesFillersHint => "highlight.touches.fillers_hint",
+            Text::TouchesFillersList => "highlight.touches.fillers_list",
+            Text::TouchesListHint => "highlight.touches.list_hint",
+            Text::TouchesListRestore => "highlight.touches.list_restore",
+            Text::TouchesStrongest => "highlight.touches.strongest",
+            Text::TouchesStrongestHint => "highlight.touches.strongest_hint",
+            Text::TouchesStrongestNone => "highlight.touches.strongest_none",
+            Text::TouchesNone => "highlight.touches.none",
+            Text::TouchesOn => "highlight.touches.on",
+            Text::TouchesTimelineCard => "highlight.touches.timeline_card",
+            Text::TouchesMarkRefused => "highlight.touches.mark_refused",
+            Text::TouchesNotSaved => "highlight.touches.not_saved",
             Text::PostingButton => "highlight.post.button",
             Text::PostingTitle => "highlight.post.title",
             Text::PostingHint => "highlight.post.hint",
@@ -7341,6 +7426,9 @@ impl Text {
             Text::HighlightLengthTimes => "highlight.error.length_times",
             Text::BatchFrame(frame) => {
                 return format!("highlight.batch.frame.{}", frame.code()).into();
+            }
+            Text::TouchesOpeningChoice(choice) => {
+                return format!("highlight.touches.opening.{}", choice.code()).into();
             }
             Text::BatchGoalName(goal) => {
                 return format!("highlight.batch.goal.{}", goal.code()).into();
@@ -11854,6 +11942,11 @@ impl Text {
             Text::ReuseShareHint => "reuse.hint",
             Text::ReuseNoticeOver => "reuse.over",
             Text::VarietyNoticeOver => "variety.over",
+            Text::VarietyNoticeAll => "variety.all",
+            Text::VarietyNoticeVideoAll => "variety.all_video",
+            Text::VarietyNoticeQuiet => "variety.quiet",
+            Text::VarietyRepeatedLater => "variety.repeated_later",
+            Text::VarietyRepeatedTemplate => "variety.repeated_template",
             Text::VarietyNoticeVideo => "variety.over_video",
             Text::VarietyNoticeWhy => "variety.why",
             Text::VarietyRepeats => "variety.repeats",
@@ -13054,6 +13147,43 @@ mod tests {
             Text::BatchOptionsName,
             Text::BatchNothingKept,
             Text::BatchNoOptions,
+            Text::TouchesText,
+            Text::TouchesRhythm,
+            Text::TouchesTab,
+            Text::TouchesOpening,
+            Text::TouchesLine,
+            Text::TouchesLineEmpty,
+            Text::TouchesProgressBar,
+            Text::TouchesProgressBarHint,
+            Text::TouchesMark,
+            Text::TouchesMarkNone,
+            Text::TouchesMarkChoose,
+            Text::TouchesMarkChange,
+            Text::TouchesMarkRemove,
+            Text::TouchesEndCard,
+            Text::TouchesEndCardHint,
+            Text::TouchesTikTok,
+            Text::TouchesNoChannel,
+            Text::TouchesMasks,
+            Text::TouchesMasksHint,
+            Text::TouchesMasksList,
+            Text::TouchesMasksEmpty,
+            Text::TouchesFillersEmpty,
+            Text::TouchesPauses,
+            Text::TouchesPausesHint,
+            Text::TouchesFillers,
+            Text::TouchesFillersHint,
+            Text::TouchesFillersList,
+            Text::TouchesListHint,
+            Text::TouchesListRestore,
+            Text::TouchesStrongest,
+            Text::TouchesStrongestHint,
+            Text::TouchesStrongestNone,
+            Text::TouchesNone,
+            Text::TouchesOn,
+            Text::TouchesTimelineCard,
+            Text::TouchesMarkRefused,
+            Text::TouchesNotSaved,
             Text::PostingButton,
             Text::PostingTitle,
             Text::PostingHint,
@@ -15269,6 +15399,7 @@ mod tests {
         texts.extend(TemplateKind::ALL.map(Text::TemplateKindName));
         texts.extend(HighlightKind::ALL.map(Text::HighlightKindName));
         texts.extend(HighlightFrame::ALL.map(Text::BatchFrame));
+        texts.extend(OpeningLine::ALL.map(Text::TouchesOpeningChoice));
         texts.extend(PostingOrder::ALL.map(Text::PostingOrderName));
         texts.extend(PostBlock::OWN.map(Text::PostingBlock));
         texts.extend(MakingGoal::ALL.map(Text::BatchGoalName));
@@ -16263,6 +16394,11 @@ mod tests {
         texts.push(Text::ReuseNoticeOver);
         texts.extend([
             Text::VarietyNoticeOver,
+            Text::VarietyNoticeAll,
+            Text::VarietyNoticeVideoAll,
+            Text::VarietyNoticeQuiet,
+            Text::VarietyRepeatedLater,
+            Text::VarietyRepeatedTemplate,
             Text::VarietyNoticeVideo,
             Text::VarietyNoticeWhy,
             Text::VarietyRepeats,

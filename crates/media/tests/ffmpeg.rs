@@ -116,6 +116,7 @@ fn short_plan() -> RenderPlan {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 
@@ -522,6 +523,7 @@ fn music_plan() -> RenderPlan {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 
@@ -735,6 +737,7 @@ fn rough_cut_plan() -> RenderPlan {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 
@@ -802,6 +805,7 @@ fn captioned_plan(style: CaptionStyle) -> RenderPlan {
         }),
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 
@@ -1095,6 +1099,7 @@ fn renders_each_clip_through_its_crop_window_at_the_output_size() {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     };
     let ffmpeg = ffmpeg();
     let destination = scratch("framing").join("framed.mp4");
@@ -1189,6 +1194,7 @@ fn transition_plan(kind: TransitionKind) -> RenderPlan {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 
@@ -1308,6 +1314,7 @@ fn panning_plan() -> RenderPlan {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 
@@ -1469,6 +1476,7 @@ fn a_slowed_clip_plays_over_its_whole_length_and_repeats_no_frame() {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     };
     let frames = |plan: &RenderPlan, from: Duration| -> Vec<Vec<u8>> {
         ffmpeg()
@@ -1586,6 +1594,7 @@ fn a_slowed_clip_crossfades_with_stills_and_plain_clips() {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     };
     for rate in [(30, 1), (30_000, 1_001)] {
         let frames = ffmpeg()
@@ -1819,6 +1828,41 @@ fn a_bridges_ends_are_taken_as_jpegs_of_one_shape() {
     let last = std::fs::read(&last).unwrap();
     assert!(last.starts_with(&[0xFF, 0xD8, 0xFF]), "a JPEG");
     assert_eq!(bardo_domain::image_dimensions(&last), Some((width, height)));
+}
+
+#[test]
+fn a_mark_is_a_small_png_that_stays_see_through() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("mark");
+    // Red on the left half, nothing on the right.
+    let logo = |name: &str, width: u32, height: u32| {
+        let path = dir.join(name);
+        image::RgbaImage::from_fn(width, height, |x, _| {
+            image::Rgba([200, 0, 0, if x < width / 2 { 255 } else { 0 }])
+        })
+        .save(&path)
+        .unwrap();
+        path
+    };
+    let small = dir.join("small.png");
+    ffmpeg
+        .small_png(&logo("wide.png", 1200, 300), 512, &small)
+        .unwrap();
+    let kept = image::open(&small).unwrap().to_rgba8();
+    assert_eq!(kept.dimensions(), (512, 128));
+    assert_eq!(kept.get_pixel(20, 60)[3], 255);
+    assert_eq!(kept.get_pixel(500, 60)[3], 0);
+
+    // A smaller one keeps its size, and what is no picture leaves nothing.
+    ffmpeg
+        .small_png(&logo("tiny.png", 40, 30), 512, &small)
+        .unwrap();
+    assert_eq!(image::image_dimensions(&small).unwrap(), (40, 30));
+    let text = dir.join("notes.png");
+    std::fs::write(&text, "not a picture").unwrap();
+    let none = dir.join("none.png");
+    assert!(ffmpeg.small_png(&text, 512, &none).is_err());
+    assert!(!none.exists());
 }
 
 #[test]
@@ -2258,6 +2302,7 @@ fn finished_plan(source: ClipSource, seconds: f64, framing: Framing, finish: Fin
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 

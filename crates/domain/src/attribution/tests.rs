@@ -663,3 +663,21 @@ fn found_media_in_a_highlight_keep_their_card_beside_a_source_on_screen() {
     );
     assert_eq!(footer, "Credits:\n- A photo");
 }
+
+#[test]
+fn the_end_card_says_where_the_whole_video_is_by_what_is_known() {
+    let said = |credit: &VideoCredit, language| source_on_end_card(credit, language);
+    let whole = said(&source(), ContentLanguage::English);
+    assert_eq!(whole.len(), 3, "{whole:?}");
+    assert_eq!(whole[1], source().title);
+    assert!(!whole[2].contains("://"), "{whole:?}");
+    // The author where there is no title, and no address where none is known.
+    let author = VideoCredit {
+        author: "Ana Reis".into(),
+        ..VideoCredit::default()
+    };
+    let named = said(&author, ContentLanguage::Portuguese);
+    assert_eq!(named[1..], ["Ana Reis".to_owned()]);
+    assert_ne!(named[0], whole[0], "in the video's language");
+    assert!(said(&VideoCredit::default(), ContentLanguage::English).is_empty());
+}

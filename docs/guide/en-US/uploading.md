@@ -89,7 +89,7 @@ Bardo compares what it already holds, on this computer, at no cost and with no A
 | Mix of scene kinds | composed, drawn, found and animated scenes come in the same shares, give or take 10% |
 | Music prompt | at least half of its longer words are the same |
 
-Something counts as repeated when more than half of those last videos are the same as this one in it. What the video does not have yet is left out, and with fewer than four things to compare there is no notice. The notice names each one that repeats, with how many of the last videos share it, and each name opens the place to change it.
+Something counts as repeated when more than half of those last videos are the same as this one in it. What the video does not have yet is left out, and with fewer than four things to compare there is no notice. The notice names each one that repeats, with how many of the last videos share it, and each name opens the place to change it; a change to the template reaches the next scripts.
 
 The limit (75% of what was compared) and how many videos are compared are Bardo's rule of thumb, not a network's number; change both in [Settings › Dossier](dossier-settings.md#variety). A channel keeping one format on purpose stays under the limit as long as what it says is new. The notice never blocks, and nothing is sent anywhere. Ads, [highlights](highlights.md) and loose videos are not compared, and a channel with fewer videos than the comparison asks for shows nothing.
 

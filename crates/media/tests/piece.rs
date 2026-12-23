@@ -14,8 +14,9 @@ use std::time::Duration;
 
 use bardo_domain::Finish;
 use bardo_media::ffmpeg::{
-    AudioClip, AudioTrack, ClipSource, CreditPlace, CreditText, Ffmpeg, FrameSize, Framing,
-    MediaError, Output, PieceCut, ProxySettings, RenderPlan, VideoClip, VideoEncoder,
+    AudioClip, AudioTrack, ClipSource, CreditPlace, CreditText, EndCard, Extras, Ffmpeg, FrameSize,
+    Framing, Mark, MediaError, Output, PieceCut, ProgressBar, ProxySettings, RenderPlan, Tone,
+    VideoClip, VideoEncoder,
 };
 
 /// A frame of the slowest sample, and what times rounded to the
@@ -106,6 +107,7 @@ fn plan(picture: &Path, sound: &Path, from: Duration, length: f64) -> RenderPlan
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 
@@ -680,4 +682,177 @@ fn a_vertical_render_of_a_piece_keeps_its_sound_and_names_its_source() {
     assert!((seen - 1.5).abs() <= FRAME, "{seen}");
     // The encoder's own padding may add a few milliseconds.
     assert!((heard - 1.5).abs() <= FRAME + 0.03, "{heard}");
+}
+
+/// A cut with its pauses taken out (#713) is many clips of one piece, one
+/// after the other, read as one.
+#[test]
+fn a_cut_of_many_close_clips_lines_up() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("many");
+    let source = dir.join("talk.mp4");
+    sample(
+        &ffmpeg,
+        &source,
+        "",
+        &H264,
+        0.0,
+        &["-g", "150", "-c:a", "aac"],
+    );
+    let cut = cut(&ffmpeg, &dir, &source, 5.0, 60.0);
+    let begin = cut.piece.start.as_secs_f64();
+    let mut whole = plan(&cut.picture, &cut.sound, Duration::ZERO, 1.0);
+    whole.video.clear();
+    whole.audio[0].clips.clear();
+    let (mut at, mut from) = (0.0, 1.0);
+    let mut expected = Vec::new();
+    for index in 0..24 {
+        // From 1 s to 2.5 s, half a second to the next.
+        let length = 1.0 + f64::from(index % 4) * 0.5;
+        let clip = plan(&cut.picture, &cut.sound, secs(from), length);
+        whole.video.extend(clip.video);
+        whole.audio[0].clips.push(AudioClip {
+            at: secs(at),
+            ..clip.audio[0].clips[0].clone()
+        });
+        expected.extend(
+            (0..)
+                .map(|n| f64::from(n) * EVERY - begin - from)
+                .skip_while(|flash| *flash < 0.05)
+                .take_while(|flash| *flash < length - 0.05)
+                .map(|flash| at + flash),
+        );
+        at += length;
+        from += length + 0.5;
+    }
+    assert!(expected.len() >= 4, "{expected:?}");
+    let (seen, heard) = seen_and_heard(&ffmpeg, &whole);
+    // A clip that starts on a flash turns white where it starts.
+    for at in &expected {
+        assert!(
+            seen.iter().any(|seen| (seen - at).abs() <= FRAME),
+            "{seen:?} {at}"
+        );
+        assert!(
+            heard.iter().any(|heard| (heard - at).abs() <= FRAME),
+            "{heard:?} {at}"
+        );
+    }
+    let frames = ffmpeg
+        .preview(&whole, Duration::ZERO, FrameSize::new(64, 36), (30, 1))
+        .unwrap()
+        .count();
+    assert_eq!(frames, (at * 30.0).round() as usize);
+}
+
+#[test]
+fn a_render_carries_its_mark_its_bar_its_card_and_its_tones() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("extras");
+    let source = dir.join("talk.mp4");
+    sample(&ffmpeg, &source, "", &H264, 0.0, &["-c:a", "aac"]);
+    let cut = cut(&ffmpeg, &dir, &source, 34.0, 12.0);
+    let mark = dir.join("a mark, 100%.png");
+    let made = Command::new(ffmpeg.ffmpeg_path())
+        .args([
+            "-v",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=red:s=200x100",
+        ])
+        .args(["-frames:v", "1"])
+        .arg(&mark)
+        .status()
+        .unwrap();
+    assert!(made.success());
+    // Nothing flashes or beeps from 37 s on.
+    let start = secs(37.2) - cut.piece.start;
+    let mut plan = plan(&cut.picture, &cut.sound, start, 4.0);
+    let black = VideoClip {
+        source: ClipSource::Black,
+        start: Duration::ZERO,
+        duration: secs(2.0),
+        ..plan.video[0].clone()
+    };
+    plan.video.push(black);
+    plan.extras = Extras {
+        mark: Some(Mark {
+            source: mark,
+            until: secs(4.0),
+        }),
+        bar: Some(ProgressBar {
+            colour: 0x00FF00,
+            until: secs(4.0),
+            elapsed: Duration::ZERO,
+        }),
+        end_card: Some(EndCard {
+            at: secs(4.0),
+            duration: secs(2.0),
+            name: "Deep Sea".into(),
+            lines: vec!["Full video".into()],
+            ground: 0x0E1424,
+            ink: 0xFFFFFF,
+        }),
+        tones: vec![Tone {
+            at: secs(1.0),
+            duration: secs(0.5),
+            gain_db: 0.0,
+        }],
+    };
+    let output = Output {
+        size: FrameSize::new(720, 1280),
+        fps: (30, 1),
+        encoder: VideoEncoder::OpenH264,
+        video_bitrate: 4_000_000,
+        audio_bitrate: 128_000,
+    };
+    let rendered = dir.join("rendered.mp4");
+    ffmpeg.render(&plan, &output, None, &rendered, &()).unwrap();
+    // Red, green and blue at a place of the frame, as shares of it.
+    let pixel = |at: f64, x: f64, y: f64| -> [u8; 3] {
+        let frame = ffmpeg.frame_at(&rendered, secs(at), output.size).unwrap();
+        let column = (x * f64::from(output.size.width)) as usize;
+        let row = (y * f64::from(output.size.height)) as usize;
+        let from = (row * output.size.width as usize + column) * 4;
+        [frame.bgra[from + 2], frame.bgra[from + 1], frame.bgra[from]]
+    };
+    let near = |[r, g, b]: [u8; 3], asked: u32| {
+        [(r, asked >> 16), (g, asked >> 8), (b, asked)]
+            .iter()
+            .all(|(level, asked)| level.abs_diff((asked & 0xFF) as u8) <= 8)
+    };
+    let is = |[r, g, b]: [u8; 3], red: bool, green: bool, blue: bool| {
+        [(r, red), (g, green), (b, blue)]
+            .iter()
+            .all(|(level, on)| (*level > 120) == *on)
+    };
+    let corner = (0.9, 0.16);
+    assert!(is(pixel(2.0, corner.0, corner.1), true, false, false));
+    // Halfway through, the bar reaches halfway.
+    assert!(is(pixel(2.0, 0.4, 0.998), false, true, false));
+    assert!(!is(pixel(2.0, 0.6, 0.998), false, true, false));
+    // The card is alone on its ground.
+    for (x, y) in [corner, (0.4, 0.998), (0.02, 0.5)] {
+        let ground = pixel(5.0, x, y);
+        // The piece's file does not say its range: the card keeps its own.
+        assert!(near(ground, 0x0E1424), "{x} {y} {ground:?}");
+    }
+    let sound = ffmpeg.preview_audio(&plan, Duration::ZERO).unwrap();
+    let mut samples = Vec::new();
+    while let Some(chunk) = sound.next_chunk() {
+        samples.extend(chunk);
+    }
+    let loud = |from: f64, to: f64| {
+        samples[(from * 96_000.0) as usize..(to * 96_000.0) as usize]
+            .iter()
+            .fold(0.0_f32, |most, sample| most.max(sample.abs()))
+    };
+    let heard = [loud(0.1, 0.9), loud(1.1, 1.4), loud(1.6, 5.9)];
+    assert!(
+        heard[0] < 0.01 && heard[1] > 0.05 && heard[2] < 0.01,
+        "{heard:?}"
+    );
 }

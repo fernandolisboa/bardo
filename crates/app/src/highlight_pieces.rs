@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    HighlightId, HighlightPiece, HighlightPieceId, HighlightPieceRepository, ProfileId,
+    HeardSound, HighlightId, HighlightPiece, HighlightPieceId, HighlightPieceRepository, ProfileId,
     ProjectFiles, ReadWord, RepositoryError, SourceRange, VideoCodec, VideoProjectId, in_piece,
     piece_range, words_in_piece,
 };
@@ -42,6 +42,10 @@ pub struct PieceOrder {
     pub stretch: SourceRange,
     /// The words read of the source, in its time.
     pub words: Vec<ReadWord>,
+    /// Where the highlight's strongest sentence is said, in its time.
+    pub strongest: Option<SourceRange>,
+    /// Where laughter and the like were heard in it, in its time.
+    pub sounds: Vec<SourceRange>,
 }
 
 /// Why a piece was not cut.
@@ -83,6 +87,17 @@ impl PieceError {
     }
 }
 
+/// Where each of `sounds` was heard.
+pub(crate) fn sound_ranges(sounds: &[HeardSound]) -> Vec<SourceRange> {
+    sounds
+        .iter()
+        .map(|sound| SourceRange {
+            start: sound.start,
+            end: sound.end,
+        })
+        .collect()
+}
+
 /// Cuts pieces, on a background job.
 #[derive(Clone)]
 pub struct PieceCutter {
@@ -122,6 +137,8 @@ impl PieceCutter {
             if cut.start + cut.length + END_SLACK < order.stretch.end {
                 return Err(PieceError::EndsBefore);
             }
+            let end = cut.start + cut.length;
+            let held = |range: &SourceRange| range.start < end && range.end > cut.start;
             let piece = HighlightPiece {
                 id,
                 project: order.project,
@@ -132,6 +149,16 @@ impl PieceCutter {
                 length: cut.length,
                 stretch: in_piece(order.stretch, cut.start, cut.length),
                 words: words_in_piece(&order.words, cut.start, cut.length),
+                strongest: order
+                    .strongest
+                    .filter(held)
+                    .map(|said| in_piece(said, cut.start, cut.length)),
+                sounds: order
+                    .sounds
+                    .iter()
+                    .filter(|sound| held(sound))
+                    .map(|sound| in_piece(*sound, cut.start, cut.length))
+                    .collect(),
                 made_at: SystemTime::now(),
             };
             let before = self.pieces.highlight_piece(order.project)?;
@@ -251,6 +278,8 @@ impl Bardo {
             length: source.file.facts.length,
             stretch: highlight.stretch,
             words: text.words,
+            strongest: highlight.strongest(),
+            sounds: sound_ranges(&text.sounds),
         })
     }
 }

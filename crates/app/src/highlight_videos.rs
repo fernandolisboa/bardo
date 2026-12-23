@@ -15,19 +15,20 @@ use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
     Channel, ChannelDetails, ChannelDraft, ContentLanguage, CreditPlaces, Highlight,
-    HighlightFrame, HighlightId, HighlightMaking, HighlightOptions, HighlightPiece, HighlightState,
-    HighlightVideo, HighlightVideoRepository, Job, JobFailure, JobFailureKind, JobKind, JobState,
-    ProfileId, ReadText, RepositoryError, SourceRange, SourceVideo, SourceVideoId,
-    SourceVideoRepository, SpendCap, TemplateValues, TemplateVariable, ThemeIdea,
-    TranscriptionProvider, UiLanguage, VideoCredit, VideoFormat, VideoProject, VideoProjectId,
-    VideoSettings, loose_video,
+    HighlightFrame, HighlightId, HighlightMaking, HighlightOptions, HighlightPiece,
+    HighlightRepository, HighlightState, HighlightVideo, HighlightVideoRepository, Job, JobFailure,
+    JobFailureKind, JobKind, JobState, ProfileId, ReadText, RepositoryError, SourceRange,
+    SourceVideo, SourceVideoId, SourceVideoRepository, SpendCap, TemplateValues, TemplateVariable,
+    ThemeIdea, TouchChoice, TranscriptionProvider, UiLanguage, VideoCredit, VideoFormat,
+    VideoProject, VideoProjectId, VideoSettings, loose_video,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::ads::as_data;
+use crate::attribution::masked_source;
 use crate::costs::{BudgetConsent, PlannedCall, SpendEstimate};
 use crate::following::{FaceSearch, FollowingState, NotFollowed};
-use crate::highlight_pieces::{PieceCutter, PieceError, PieceOrder};
+use crate::highlight_pieces::{PieceCutter, PieceError, PieceOrder, sound_ranges};
 use crate::highlights::{HighlightError, said_in};
 use crate::jobs::work::Work;
 use crate::jobs::{JobContext, JobHandler};
@@ -66,6 +67,7 @@ pub(crate) struct MakingHandler {
     pub(crate) sources: Arc<dyn SourceVideoRepository>,
     pub(crate) readings: Arc<ReadingHandler>,
     pub(crate) videos: Arc<dyn HighlightVideoRepository>,
+    pub(crate) highlights: Arc<dyn HighlightRepository>,
     pub(crate) cutter: PieceCutter,
     pub(crate) faces: FaceSearch,
 }
@@ -182,7 +184,7 @@ impl MakingHandler {
         let source = source
             .filter(|source| source.owner == self.owner)
             .ok_or_else(away)?;
-        let words = self
+        let read = self
             .readings
             .readings
             .reading(self.owner, &source.file.fingerprint)
@@ -191,8 +193,14 @@ impl MakingHandler {
             .text(SourceRange {
                 start: Duration::ZERO,
                 end: source.file.facts.length,
-            })
-            .words;
+            });
+        // The highlight may be gone, or moved off its strongest line.
+        let strongest = match video.highlight {
+            Some(id) => self.highlights.highlight(id).map_err(unexpected)?,
+            None => None,
+        }
+        .filter(|highlight| highlight.stretch == video.stretch)
+        .and_then(|highlight| highlight.strongest());
         Ok(PieceOrder {
             project: video.project,
             owner: self.owner,
@@ -200,7 +208,9 @@ impl MakingHandler {
             fingerprint: source.file.fingerprint,
             length: source.file.facts.length,
             stretch: video.stretch,
-            words,
+            words: read.words,
+            strongest,
+            sounds: sound_ranges(&read.sounds),
         })
     }
 }
@@ -279,6 +289,8 @@ pub struct HighlightStage {
     /// Why the batch that made it stopped short of where it was to go, in
     /// the user's language.
     pub halted: Option<String>,
+    /// Which text and rhythm its cut has (#713).
+    pub touches: TouchChoice,
 }
 
 /// How a highlight's video stands, for the list of its stages.
@@ -468,6 +480,11 @@ impl Bardo {
         project.format = Some(options.format);
         project.spend_cap = SpendCap::Default;
         project.highlight = true;
+        let language = match (channel, &loose) {
+            (Some(channel), _) => channel.details.language(),
+            (None, Some(loose)) => loose.details.language(),
+            (None, None) => ContentLanguage::default(),
+        };
         let video = HighlightVideo {
             project: project.id,
             owner: self.profile.id,
@@ -486,6 +503,12 @@ impl Bardo {
                 options.frame
             },
             captions: options.captions,
+            touches: self.new_touches(
+                &options.touches,
+                &highlight.opening,
+                language,
+                project.channel,
+            )?,
         };
         Ok(NewHighlightVideo {
             project,
@@ -502,12 +525,20 @@ impl Bardo {
         making: Option<&HighlightMaking>,
     ) -> Result<bool, RepositoryError> {
         let folder = self.loose_videos_folder();
+        let project = new.project.id;
         let loose = new
             .loose
             .as_ref()
             .map(|settings| (settings, folder.as_path()));
-        self.highlight_videos
-            .start_highlight_video(&new.project, loose, &new.video, making)
+        let started =
+            self.highlight_videos
+                .start_highlight_video(&new.project, loose, &new.video, making)?;
+        if started
+            && let Err(error) = self.keep_mark(project, new.project.channel, &new.video.touches)
+        {
+            tracing::warn!(%error, "a highlight's mark was not copied beside it");
+        }
+        Ok(started)
     }
 
     pub(crate) fn start_making(
@@ -657,6 +688,7 @@ impl Bardo {
             following: self.following(id, piece.as_ref())?,
             making: self.making_state(id)?,
             halted: self.batch_halt(id)?,
+            touches: self.highlight_touches(id)?.choice(),
             source_there: source.is_some(),
             file_away: source.as_ref().is_some_and(|source| !has_file(source)),
             source: source
@@ -718,10 +750,17 @@ impl Bardo {
             .map(|piece| piece_words(&piece))
             .unwrap_or_default();
         let video = self.highlight_videos.highlight_video(project.id)?;
+        let touches = self.highlight_touches(project.id)?;
         let (opening, credit) = video
-            .map(|video| (video.opening, video.credit))
+            .map(|video| masked_source(video, &touches))
+            .map(|video| (touches.masked_text(&video.opening), video.credit))
             .unwrap_or_default();
-        values.extend(post_values(&words, &opening, &credit, &project.title));
+        values.extend(post_values(
+            &touches.masked_text(&words),
+            &opening,
+            &credit,
+            &touches.masked_text(&project.title),
+        ));
         Ok(())
     }
 
@@ -757,14 +796,19 @@ fn idea_of(title: &str) -> Result<ThemeIdea, HighlightError> {
     ThemeIdea::new(title, "").map_err(|_| HighlightError::NotFound)
 }
 
+/// The language a video of no channel is taken to be in.
+pub(crate) fn spoken_in(interface: UiLanguage) -> ContentLanguage {
+    match interface {
+        UiLanguage::PtBr => ContentLanguage::Portuguese,
+        UiLanguage::EnUs => ContentLanguage::English,
+    }
+}
+
 /// A new loose video's settings, in the language of the interface: there is
 /// no channel to say another, and the user reads what the posts say.
 fn speaking(details: ChannelDetails, interface: UiLanguage) -> ChannelDetails {
     let mut draft = ChannelDraft::from(&details);
-    draft.language = match interface {
-        UiLanguage::PtBr => ContentLanguage::Portuguese,
-        UiLanguage::EnUs => ContentLanguage::English,
-    };
+    draft.language = spoken_in(interface);
     ChannelDetails::validate(draft).unwrap_or(details)
 }
 

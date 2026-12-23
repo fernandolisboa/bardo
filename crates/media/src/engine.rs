@@ -101,6 +101,10 @@ pub trait MediaEngine: Send + Sync {
         max_bytes: u64,
     ) -> Result<(), MediaError>;
 
+    /// Writes the picture at `source` as a PNG at `destination`, at most
+    /// `side` pixels on its longer side, what is see-through in it kept.
+    fn small_png(&self, source: &Path, side: u32, destination: &Path) -> Result<(), MediaError>;
+
     /// Writes the frame of the video at `source` shown at `at` as a JPEG
     /// at `destination`, within `max_bytes` (#192).
     fn frame_picture(
@@ -453,6 +457,10 @@ impl MediaEngine for BundledFfmpeg {
         max_bytes: u64,
     ) -> Result<(), MediaError> {
         self.ffmpeg()?.fit_picture(source, destination, max_bytes)
+    }
+
+    fn small_png(&self, source: &Path, side: u32, destination: &Path) -> Result<(), MediaError> {
+        self.ffmpeg()?.small_png(source, side, destination)
     }
 
     fn frame_picture(

@@ -46,6 +46,12 @@ pub struct HighlightPiece {
     pub stretch: SourceRange,
     /// The words said in the piece, the spare seconds' too, in its time.
     pub words: Vec<ReadWord>,
+    /// Where its strongest sentence is said, in the piece's time; none for
+    /// a highlight marked by hand.
+    pub strongest: Option<SourceRange>,
+    /// Where something other than speech was heard in it (laughter, say),
+    /// in its time.
+    pub sounds: Vec<SourceRange>,
     pub made_at: SystemTime,
 }
 

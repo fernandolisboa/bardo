@@ -4,7 +4,7 @@
 
 use bardo_domain::{
     CreditPlaces, HighlightFrame, HighlightMaking, HighlightVideo, HighlightVideoRepository,
-    OnScreenCredit, ProfileId, RepositoryError, SourceRange, SourceVideoId, VideoCredit,
+    OnScreenCredit, ProfileId, RepositoryError, SourceRange, SourceVideoId, Touches, VideoCredit,
     VideoProject, VideoProjectId, VideoSettings,
 };
 use rusqlite::{OptionalExtension, Row, named_params};
@@ -17,7 +17,7 @@ use crate::{Database, boxed};
 
 const SELECT: &str = "SELECT project_id, profile_id, highlight_id, source_id, source_file, \
      start_ms, end_ms, opening, author, title, address, own_credit, credit_in_text, \
-     credit_screen, credit_card, frame, captions FROM highlight_video";
+     credit_screen, credit_card, frame, captions, touches FROM highlight_video";
 
 fn id<T: From<Uuid>>(text: &str) -> Result<T, RepositoryError> {
     Uuid::parse_str(text).map(T::from).map_err(boxed)
@@ -67,6 +67,7 @@ impl VideoRow {
                 },
                 frame: HighlightFrame::from_code_or_default(&row.get::<_, String>("frame")?),
                 captions: row.get("captions")?,
+                touches: Touches::from_json(&row.get::<_, String>("touches")?),
             },
         })
     }
@@ -143,10 +144,10 @@ impl HighlightVideoRepository for Database {
         tx.execute(
             "INSERT INTO highlight_video (project_id, profile_id, highlight_id, source_id,
                  source_file, start_ms, end_ms, opening, author, title, address, own_credit,
-                 credit_in_text, credit_screen, credit_card, frame, captions)
+                 credit_in_text, credit_screen, credit_card, frame, captions, touches)
              VALUES (:project, :owner, :highlight, :source, :file, :start, :end, :opening,
                  :author, :title, :address, :own, :in_text, :screen, :card, :frame,
-                 :captions)",
+                 :captions, :touches)",
             named_params! {
                 ":project": video.project.to_string(),
                 ":owner": video.owner.to_string(),
@@ -165,6 +166,7 @@ impl HighlightVideoRepository for Database {
                 ":card": video.places.card,
                 ":frame": video.frame.code(),
                 ":captions": video.captions,
+                ":touches": video.touches.to_json(),
             },
         )
         .map_err(boxed)?;
@@ -268,6 +270,10 @@ pub(crate) mod tests {
             places: CreditPlaces::default(),
             frame: HighlightFrame::Blur,
             captions: false,
+            touches: Touches {
+                pauses: true,
+                ..Touches::default()
+            },
         };
         assert!(start(&store, &mut video));
         Made {

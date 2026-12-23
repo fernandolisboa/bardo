@@ -15,6 +15,7 @@ use bardo_domain::{
     VarietyThreshold, VideoProject, VideoProjectId, VideoTraits,
 };
 
+use crate::stages::publish_opens;
 use crate::{AppError, Bardo, Stage};
 
 /// A video much like its channel's last ones, as a notice shows it.
@@ -24,6 +25,17 @@ pub struct VarietyNotice {
     pub variety: Variety,
     /// The share above which the notice shows.
     pub threshold: VarietyThreshold,
+    /// Whether the video's Publish stage opens: it waits for a render.
+    pub publish_opens: bool,
+}
+
+impl VarietyNotice {
+    /// Where what repeats in `aspect` is changed; `None` while the stage
+    /// it is on is locked.
+    pub fn place_of(&self, aspect: VarietyAspect) -> Option<VarietyPlace> {
+        Some(VarietyPlace::of(aspect))
+            .filter(|place| self.publish_opens || *place != VarietyPlace::Stage(Stage::Publish))
+    }
 }
 
 /// Where what repeats is changed.
@@ -147,13 +159,21 @@ impl Bardo {
                 continue;
             };
             let threshold = self.variety_threshold();
-            return Ok(variety.over(threshold).then_some(VarietyNotice {
+            return Ok(variety.over(threshold).then(|| VarietyNotice {
                 video: video.id,
                 variety,
                 threshold,
+                publish_opens: self.publish_opens(video.id),
             }));
         }
         Ok(None)
+    }
+
+    /// Whether the Publish stage of `video` opens, as its stage strip has
+    /// it.
+    fn publish_opens(&self, video: VideoProjectId) -> bool {
+        self.export_summary(video)
+            .is_ok_and(|exports| publish_opens(&exports))
     }
 
     /// Whether a video is one of its channel's made ones: posted, or
@@ -288,6 +308,13 @@ mod tests {
             ]
         );
         assert!(notice.variety.repeated.iter().all(|one| one.videos == 3));
+        // Its title is changed on Publish, which waits for a render.
+        assert_eq!(notice.place_of(VarietyAspect::TitleOpening), None);
+        assert_eq!(notice.place_of(VarietyAspect::ThumbnailLook), None);
+        assert_eq!(
+            notice.place_of(VarietyAspect::ScriptOpening),
+            Some(VarietyPlace::Stage(Stage::Script))
+        );
         // The Overview says it of the channel's newest video in progress.
         assert_eq!(s.app.overview().unwrap().alike, [notice]);
     }
@@ -311,6 +338,11 @@ mod tests {
         let view = s.app.export_view(s.project.id).unwrap();
         let notice = view.variety.clone().unwrap();
         assert_eq!(notice.video, s.project.id);
+        assert_eq!(
+            notice.place_of(VarietyAspect::TitleOpening),
+            Some(VarietyPlace::Stage(Stage::Publish)),
+            "rendered"
+        );
         let review = s
             .app
             .upload_review(s.project.id, bardo_domain::Network::YouTube);

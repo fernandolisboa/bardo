@@ -8,7 +8,7 @@ use std::rc::Rc;
 use bardo_app::{Bardo, Text, VarietyNotice, VarietyPlace};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, SharedString, Window, div};
+use gpui_kit::{AnyElement, App, Div, SharedString, Window, div};
 
 use crate::appearance::look;
 use crate::guide;
@@ -29,6 +29,12 @@ pub(crate) struct Shown {
     pub go: GoTo,
 }
 
+/// One of the things in the wrapped rows, a link or plain words, all as
+/// tall.
+fn line(words: impl IntoElement) -> Div {
+    h_flex().min_h_5().min_w_0().text_caption().child(words)
+}
+
 pub(crate) fn notice(bardo: &Bardo, notice: &VarietyNotice, shown: Shown, cx: &App) -> AnyElement {
     let t = look(cx).tokens;
     let variety = &notice.variety;
@@ -40,22 +46,29 @@ pub(crate) fn notice(bardo: &Bardo, notice: &VarietyNotice, shown: Shown, cx: &A
         ("compared", compared.as_str()),
         ("videos", videos.as_str()),
     ];
+    let all = variety.repeated.len() == variety.compared;
     let text = match &shown.video {
         Some((video, channel)) => {
             values.extend([("video", video.as_str()), ("channel", channel.as_str())]);
-            Text::VarietyNoticeVideo
+            if all {
+                Text::VarietyNoticeVideoAll
+            } else {
+                Text::VarietyNoticeVideo
+            }
         }
+        None if all => Text::VarietyNoticeAll,
         None => Text::VarietyNoticeOver,
     };
     let threshold = notice.threshold.percent().to_string();
     let links = variety.repeated.iter().map(|one| {
-        let place = VarietyPlace::of(one.aspect);
-        let here = shown.here == Some(place);
+        let place = notice.place_of(one.aspect);
+        let here = place.is_some() && shown.here == place;
         let label = SharedString::from(bardo.text_with(
-            if here {
-                Text::VarietyRepeatedHere
-            } else {
-                Text::VarietyRepeated
+            match place {
+                None => Text::VarietyRepeatedLater,
+                Some(_) if here => Text::VarietyRepeatedHere,
+                Some(VarietyPlace::Templates) => Text::VarietyRepeatedTemplate,
+                Some(_) => Text::VarietyRepeated,
             },
             &[
                 ("aspect", &bardo.text(Text::VarietyAspectName(one.aspect))),
@@ -63,17 +76,25 @@ pub(crate) fn notice(bardo: &Bardo, notice: &VarietyNotice, shown: Shown, cx: &A
                 ("videos", &videos),
             ],
         ));
-        if here {
-            return div().text_caption().child(label).into_any_element();
-        }
+        let Some(place) = place.filter(|_| !here) else {
+            return line(div().child(label)).into_any_element();
+        };
         let go = Rc::clone(&shown.go);
-        kit::link(
-            SharedString::from(format!("{}-{}", shown.id, one.aspect.code())),
-            label,
+        line(
+            kit::link(
+                SharedString::from(format!("{}-{}", shown.id, one.aspect.code())),
+                label,
+            )
+            .on_click(move |_, window, cx| go(place, window, cx)),
         )
-        .on_click(move |_, window, cx| go(place, window, cx))
         .into_any_element()
     });
+    // The policy is weighed when a post goes: the Overview says less.
+    let why = if shown.video.is_some() {
+        tr(bardo, Text::VarietyNoticeQuiet)
+    } else {
+        SharedString::from(bardo.text_with(Text::VarietyNoticeWhy, &[("threshold", &threshold)]))
+    };
     v_flex()
         .min_w_0()
         .gap_1()
@@ -91,20 +112,17 @@ pub(crate) fn notice(bardo: &Bardo, notice: &VarietyNotice, shown: Shown, cx: &A
                 .items_center()
                 .gap_x_3()
                 .gap_y_1()
-                .child(
+                .child(line(
                     div()
-                        .text_caption()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::VarietyRepeats)),
-                )
+                ))
                 .children(links),
         )
         .child(guide::note(
             bardo,
             SharedString::from(format!("{}-more", shown.id)),
-            SharedString::from(
-                bardo.text_with(Text::VarietyNoticeWhy, &[("threshold", &threshold)]),
-            ),
+            why,
             guide::refs::UPLOADING_VARIETY,
             cx,
         ))

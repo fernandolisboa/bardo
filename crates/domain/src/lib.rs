@@ -173,6 +173,9 @@ mod theme;
 mod thumbnail;
 mod tiktok;
 mod timeline;
+mod touches;
+#[cfg(test)]
+mod touches_tests;
 mod tour;
 mod transition;
 mod update;
@@ -185,6 +188,7 @@ mod visual_style;
 mod voice;
 mod voice_sample;
 mod web_research;
+mod word_list;
 mod world;
 mod youtube_link;
 mod youtube_policy;
@@ -224,7 +228,7 @@ pub use attribution::{
     Credit, Notice, PageChange, Placement, PostCredits, RenderAttribution, block_fingerprint,
     block_fits, card_always, card_length, card_pages, card_pointer, clean_post_text,
     first_appearances, footer_for, footer_with, needs_card, page_change, placement, short_address,
-    source_on_screen,
+    source_on_end_card, source_on_screen,
 };
 pub use backup::{
     AUTOMATIC_BACKUP_EVERY, AUTOMATIC_BACKUPS_KEPT, BackupError, BackupInfo, BackupOptions,
@@ -747,6 +751,10 @@ pub use timeline::{
     Timeline, TimelineRepository, VideoItem, VideoSource, frame_at, frame_time, min_length,
     nearest_frame, snap, timecode,
 };
+pub use touches::{
+    ChannelMarkRepository, CutTracks, END_CARD_TIME, OPENING_LINE_START, OpeningLine, ShownCaption,
+    TouchChoice, Touches,
+};
 pub use tour::{TourId, TourProgress, TourProgressRepository, TourState};
 pub use transition::{PlayedTransition, Transition, TransitionKind, UnknownTransition};
 pub use update::{
@@ -777,6 +785,9 @@ pub use voice_sample::{
     InvalidSampleText, SampleSource, SampleText, VoiceSampleStore, VoiceSampleStoreError,
 };
 pub use web_research::{PageRead, ResearchLimits, ResearchNotes, ResearchRequest, WebResearcher};
+pub use word_list::{
+    LIST_WORD_LIMIT, WORD_LIST_LIMIT, WordList, WordListRepository, listed_words, mask_text,
+};
 pub use world::{
     Look, MAX_OBJECTS, MAX_PICKED, MAX_PICKED_PLACES, PictureOrigin, PictureProvenance,
     ReferencePicture, ReferencePictureId, WorldFiles, WorldItem, WorldItemDetails, WorldItemDraft,

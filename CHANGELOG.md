@@ -134,6 +134,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   bills, and one confirmation sends or schedules them. YouTube publishes at
   the time by itself, Bardo or the background agent posts on Instagram and
   X, and TikTok gets drafts as its inbox has room.
+- **Text and rhythm of a highlight** (#713): the form that makes them all
+  and a new Text and rhythm tab in the editor add an opening line for the
+  first 3 seconds or all along, a progress bar, the channel's mark in a
+  corner and an end card with the channel's name and where the whole
+  video is. They cover the words on your list, with a tone in the sound
+  and asterisks in the captions and the posts. They shorten long pauses,
+  leave out filler words from a list per language that you can edit, and
+  open on the strongest line. Each is a switch you can turn off later,
+  and the rest of the cut stays. TikTok's file goes without the mark and
+  the end card, which TikTok does not take from apps. The word lists go
+  in the settings file.
 
 ### Scenes
 

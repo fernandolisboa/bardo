@@ -17,7 +17,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q476.02"
-text = "Each name in the Overview's notice is clicked in turn: the template opens Templates, the length and the script's first words open Script, the number and mix of scenes open Scenes, the visual style opens that video's settings, and the title's first words open Publish, always on the video the notice names."
+text = "Each name in the Overview's notice is clicked in turn: the template opens Templates, the length and the script's first words open Script, the number and mix of scenes open Scenes, and the visual style opens that video's settings, always on the video the notice names. Before the render the title's first words are no link and say they are on Publish after it; after the render they open it."
 place = "Overview, Videos, Templates"
 route = "journey"
 ticket = 535

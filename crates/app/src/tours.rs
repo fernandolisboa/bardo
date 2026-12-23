@@ -325,6 +325,9 @@ pub enum Control {
     SourceHighlights,
     /// Highlights: *Make N highlights…*, with its options.
     SourceBatch,
+    /// Highlights: the text and rhythm among the options of *Make N
+    /// highlights…* (#713).
+    BatchTouches,
     /// Highlights: the videos made, side by side.
     SourceResults,
     /// Highlights: *Schedule…*, which posts them in a batch.
@@ -398,6 +401,8 @@ pub enum Control {
     TemplateActions,
     /// Editor: the preview and its transport.
     EditorPreview,
+    /// Edit: *Text and rhythm*, a highlight's tab in the bin (#713).
+    EditorTouches,
     /// Editor: the tracks, their headers and the playhead.
     EditorTracks,
     /// Editor: the Select and Split tools.
@@ -1072,7 +1077,7 @@ pub const HIGHLIGHT: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Highlight,
-        version: 1,
+        version: 2,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "cut", control(Control::HighlightCut))
@@ -1352,7 +1357,7 @@ pub const HIGHLIGHTS: Tour = {
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Highlights,
-        version: 6,
+        version: 7,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "list", TourAnchor::Collection).learn(PAGE, "sources"),

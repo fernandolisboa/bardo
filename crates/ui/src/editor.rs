@@ -24,6 +24,7 @@ mod suggestions;
 
 pub(crate) use retention::{drop_lost, drop_place, drop_when};
 mod timeline;
+mod touches;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -116,6 +117,8 @@ type Click = Rc<dyn Fn(&mut EditorScreen, &mut Context<EditorScreen>)>;
 /// The bin's tabs (caption styles live in the caption inspector).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum BinTab {
+    /// A highlight's text and rhythm (#713), in place of the scenes.
+    Touches,
     Scenes,
     Media,
 }
@@ -175,6 +178,8 @@ pub struct EditorScreen {
     bridge: bridge::BridgeForm,
     /// The note for the model the bridge panel sends.
     bridge_note: Entity<InputState>,
+    /// A highlight's text and rhythm.
+    touches: touches::TouchesForm,
     _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
@@ -207,7 +212,8 @@ impl EditorScreen {
         window.focus(&focus, cx);
         let caption_input = cx.new(|cx| InputState::new(window, cx));
         let bridge_note = cx.new(|cx| InputState::new(window, cx));
-        let subscriptions = vec![cx.subscribe_in(
+        let touches = touches::TouchesForm::new(window, cx);
+        let mut subscriptions = vec![cx.subscribe_in(
             &caption_input,
             window,
             |this, _, event: &InputEvent, window, cx| match event {
@@ -217,6 +223,7 @@ impl EditorScreen {
                 _ => {}
             },
         )];
+        subscriptions.extend(touches.subscribe(cx));
         let mut screen = Self {
             bardo,
             editor,
@@ -241,6 +248,7 @@ impl EditorScreen {
             cover_length: COVER_LENGTH,
             bridge: bridge::BridgeForm::default(),
             bridge_note,
+            touches,
             _poll: poll,
             _subscriptions: subscriptions,
         };
@@ -497,6 +505,7 @@ impl EditorScreen {
         // Keys typed into the caption's text are the text's.
         if self.caption_input.focus_handle(cx).is_focused(window)
             || self.bridge_note.focus_handle(cx).is_focused(window)
+            || self.touches.is_typing(window, cx)
         {
             return;
         }
@@ -934,7 +943,12 @@ impl EditorScreen {
         });
         // A highlight is one piece of video, with no scenes to list.
         let tied = view.is_some_and(EditorView::voice_is_tied);
-        let open = if tied { BinTab::Media } else { self.bin_tab };
+        // Its text and rhythm are in their place.
+        let open = match self.bin_tab {
+            BinTab::Scenes if tied => BinTab::Touches,
+            BinTab::Touches if !tied => BinTab::Scenes,
+            open => open,
+        };
         let tab = |id: &'static str, text: Text, which: BinTab| {
             tool_button(id, true, open == which)
                 .child(tr(bardo, text))
@@ -956,12 +970,26 @@ impl EditorScreen {
             .when(!tied, |tabs| {
                 tabs.child(tab("bin-scenes", Text::EditorBinScenes, BinTab::Scenes).flex_none())
             })
+            .when(tied, |tabs| {
+                tabs.child(
+                    tab("bin-touches", Text::TouchesTab, BinTab::Touches)
+                        .flex_none()
+                        .tour_anchor(
+                            TourAnchor::Control(Control::EditorTouches),
+                            Side::Right,
+                            None,
+                        ),
+                )
+            })
             .child(tab("bin-media", Text::EditorBinMedia, BinTab::Media).flex_none())
             .child(
                 tool_button("bin-styles", false, false)
                     .flex_none()
                     .child(tr(bardo, Text::EditorBinCaptionStyles)),
             );
+        if let (BinTab::Touches, Some(view)) = (open, view) {
+            return self.render_touches(tabs, view, cx);
+        }
         if open == BinTab::Media {
             return self.render_media_bin(tabs, view, cx);
         }
@@ -3063,6 +3091,7 @@ impl Render for EditorScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.advance(window, cx);
         self.sync_caption_input(window, cx);
+        self.sync_touches(window, cx);
         self.refresh_retention(cx);
         // A drag whose clip left the preview (playback moved on, the clip
         // changed) never sees its mouse-up: drop it without an edit.

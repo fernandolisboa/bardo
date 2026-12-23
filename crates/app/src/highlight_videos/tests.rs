@@ -169,7 +169,7 @@ impl Setup {
     }
 
     /// Writes the posts of every network the video exports for.
-    fn write_posts(&self, video: VideoProjectId) {
+    pub(crate) fn write_posts(&self, video: VideoProjectId) {
         self.answer_posts();
         done(
             &self.app,
@@ -196,7 +196,7 @@ impl Setup {
         self.h.text.answers.lock().unwrap().push(answer);
     }
 
-    fn target(&self, video: VideoProjectId, network: Network) -> ExportTarget {
+    pub(crate) fn target(&self, video: VideoProjectId, network: Network) -> ExportTarget {
         self.app
             .export_view(video)
             .unwrap()
@@ -206,7 +206,7 @@ impl Setup {
             .unwrap()
     }
 
-    fn post(&self, video: VideoProjectId, network: Network) -> String {
+    pub(crate) fn post(&self, video: VideoProjectId, network: Network) -> String {
         self.target(video, network).post().unwrap().text.unwrap()
     }
 

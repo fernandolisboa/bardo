@@ -31,7 +31,7 @@ use bardo_domain::{
     ProductOwnership, ProductSheet, ProductionMode, Provider, Rate, Resolution, RestrictedCategory,
     ScenesView, Score, SheetSource, SheetText, SidebarMode, StartScreen, StretchLimit, StyleChoice,
     ThumbnailLook, TokenSet, Transition, UiLanguage, UiStyle, UiThemePreference, VideoFormat,
-    VoiceFlag,
+    VoiceFlag, WordList, listed_words,
 };
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, Zeroizing};
@@ -391,6 +391,9 @@ struct PreferencesEntry {
     /// them as they are stored.
     #[serde(default)]
     highlight_sets: Vec<HighlightSetEntry>,
+    /// The lists of words the user changed (#713), each by its code.
+    #[serde(default)]
+    word_lists: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     language: Option<String>,
     #[serde(default)]
@@ -1547,6 +1550,10 @@ impl Bardo {
                         })
                     })
                     .collect(),
+                word_lists: WordList::all()
+                    .filter(|list| self.word_list_is_changed(*list).unwrap_or_default())
+                    .filter_map(|list| Some((list.code(), self.word_list(list).ok()?)))
+                    .collect(),
                 screen_tours: Some(profile.offer_screen_tours),
                 auto_backup: Some(profile.auto_backup),
                 update_check: Some(profile.update_check),
@@ -2225,6 +2232,13 @@ impl Bardo {
                 // A name this copy does not take leaves the rest to come.
                 Ok(_) | Err(crate::HighlightError::OptionsName) => {}
                 Err(_) => return Err(Text::SettingsFileItemFailed),
+            }
+        }
+        // A list the file does not have was as it came: this copy's stays.
+        for (code, words) in &entry.word_lists {
+            if let Some(list) = WordList::from_code(code) {
+                self.save_word_list(list, &listed_words(&words.join("\n")))
+                    .map_err(|_| Text::SettingsFileItemFailed)?;
             }
         }
         if let Some(on) = entry.screen_tours {
@@ -3593,6 +3607,38 @@ pub(crate) mod tests {
                 .unwrap(),
             Some(last)
         );
+    }
+
+    #[test]
+    fn the_lists_of_words_the_user_changed_travel_and_the_others_stay() {
+        use bardo_domain::ContentLanguage::{English, Portuguese};
+        let dir = tempfile::tempdir().unwrap();
+        let words = |words: &[&str]| -> Vec<String> {
+            words.iter().map(|word| (*word).to_owned()).collect()
+        };
+        let source = Harness::new();
+        let app = source.start();
+        app.save_word_list(WordList::Masked, &words(&["darn*", "so to speak"]))
+            .unwrap();
+        // One left with no words is a change too.
+        app.save_word_list(WordList::Fillers(English), &[]).unwrap();
+        let path = export(&app, &ticked(&app.settings_to_export()), dir.path());
+
+        let target = Harness::new();
+        let mut other = target.start();
+        other
+            .save_word_list(WordList::Fillers(Portuguese), &words(&["né"]))
+            .unwrap();
+        let file = open(&other, &path);
+        let all = ticked(&other.settings_to_import(&file));
+        other.import_settings(&file, &all);
+        for (list, expected) in [
+            (WordList::Masked, words(&["darn*", "so to speak"])),
+            (WordList::Fillers(English), Vec::new()),
+            (WordList::Fillers(Portuguese), words(&["né"])),
+        ] {
+            assert_eq!(other.word_list(list).unwrap(), expected);
+        }
     }
 
     #[test]

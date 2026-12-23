@@ -78,6 +78,7 @@ fn framed(picture: &Path, from: f64, length: f64, framing: Framing) -> RenderPla
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 

@@ -24,7 +24,7 @@ Depois de cortado, o vídeo não precisa do vídeo de origem nem do arquivo dele
 
 Se o vídeo de origem for removido antes de o corte terminar, não sobra de onde cortar: exclua o vídeo, ou adicione a origem de novo e crie outro.
 
-**Abrir no editor** é o próximo passo, e **Ir para o render** usa o corte como está. O [editor](editor.md) abre em uma montagem vertical que já traz a voz, com legendas no estilo do canal quando o que é dito foi lido. Ali você apara, enquadra, coloca títulos e música como em qualquer vídeo.
+**Abrir no editor** é o próximo passo, e **Ir para o render** usa o corte como está. O [editor](editor.md) abre em uma montagem vertical que já traz a voz, com legendas no estilo do canal quando o que é dito foi lido. Ali você apara, enquadra, coloca títulos e música como em qualquer vídeo. A aba **Texto e ritmo** coloca uma frase de abertura, uma barra de progresso, a marca do canal ou um cartão final, cobre palavras e tira pausas longas e vícios de fala ([o que cada opção faz](highlights.md#touches)). O cartão diz quais estão ligadas.
 
 <a id="who-speaks"></a>
 ## Quem fala

@@ -140,6 +140,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   horário sozinho, o Bardo ou o agente em segundo plano publica no Instagram
   e no X, e o TikTok recebe rascunhos conforme há espaço na caixa de
   entrada.
+- **Texto e ritmo de um corte** (#713): o formulário que cria todos e uma
+  nova aba Texto e ritmo no editor colocam uma frase de abertura nos
+  primeiros 3 segundos ou o tempo todo, uma barra de progresso, a marca do
+  canal no canto e um cartão final com o nome do canal e onde está o vídeo
+  completo. Cobrem as palavras da sua lista, com um bipe no som e
+  asteriscos nas legendas e nos posts. Encurtam pausas longas, tiram
+  vícios de fala de uma lista por idioma que você pode editar, e abrem com
+  a frase mais forte. Cada opção é uma chave que você pode desligar
+  depois, e o resto do corte fica. O arquivo do TikTok vai sem a marca e
+  sem o cartão final, que o TikTok não aceita de apps. As listas de
+  palavras vão no arquivo de configurações.
 
 ### Cenas
 

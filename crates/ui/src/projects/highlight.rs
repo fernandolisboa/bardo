@@ -27,6 +27,7 @@ use crate::kit::{self, Tone};
 use crate::miniatures::MiniatureLoader;
 use crate::shell::tr;
 use crate::spend::budget_question;
+use crate::touches::touches_on;
 
 /// What is said shows in this many lines, and all of it when asked for,
 /// past this many letters.
@@ -361,6 +362,15 @@ impl ProjectsScreen {
         let making = self.making(stage, cx);
         let following = self.following(stage, cx);
         let bardo = self.bardo.read(cx);
+        let touches = (stage.making == MakingState::Ready).then(|| {
+            let on = touches_on(bardo, &stage.touches);
+            let says = if on.is_empty() {
+                tr(bardo, Text::TouchesNone)
+            } else {
+                bardo.text_with(Text::TouchesOn, &[("options", &on)]).into()
+            };
+            kit::field_note(says, cx)
+        });
         let video = &stage.video;
         let credit = &video.credit;
         let name = if credit.title.is_empty() {
@@ -462,6 +472,7 @@ impl ProjectsScreen {
             .children(gone)
             .children(words)
             .children(following)
+            .children(touches)
             .child(making)
             .into_any_element()
     }
