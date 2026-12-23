@@ -1,9 +1,17 @@
 //! Video clips straight from Kling's own API, with a Kling API key: Kling
-//! 3.0, 3.0 Omni, 2.6 and 2.5 Turbo at 720p or 1080p.
+//! 4.0, 3.0, 3.0 Omni, 2.6 and 2.5 Turbo at 720p or 1080p, and 4.0 Flash
+//! at 720p.
 //!
 //! Kling 3.0 Omni (#619) goes to `POST /omni-video/kling-3.0-omni` and
 //! takes the scene's references beside its frames, each inline as a
 //! `refer_image` with the id the prompt names it by (`@image_1` …).
+//!
+//! Kling 4.0 and 4.0 Flash (#731) take a clip with references on
+//! `POST /omni-video/{model}` and every other one on
+//! `POST /image-to-video/{model}`. They always make sound, at the same
+//! price, and cut a clip into shots unless the prompt says otherwise:
+//! neither has a setting (API reference, read on 2026-12-23). Bardo's edit
+//! never plays a clip's sound, and `kling_4_prompt` asks for one shot.
 //!
 //! The API works asynchronously: `POST /image-to-video/{model}` returns a
 //! task id at once; `GET /tasks?task_ids={id}` says how it is going and,
@@ -12,7 +20,7 @@
 //!
 //! There is no staging step: the scene's image goes inline (raw base64)
 //! with the submission, and so does the frame a clip ends on, for the
-//! models that take one (Kling 3.0, and 2.6 and 2.5 Turbo at 1080p).
+//! models that take one (Kling 4.0 and 3.0, and 2.6 and 2.5 Turbo at 1080p).
 //! Every submission carries a custom task id (`external_task_id`) made
 //! from the job's submission id and the request itself; Kling keeps those
 //! unique per account, so when the answer to a submission is lost and the
@@ -56,23 +64,76 @@ const INLINE: &str = "inline";
 
 /// An image-to-video model Bardo offers, as `{model}/{resolution}`, and
 /// the settings its request needs besides resolution and length. Narration
-/// is the soundtrack, so models that can make sound are told not to, and a
-/// scene is one shot.
+/// is the soundtrack, so models that can make sound are told not to where
+/// they can be, and a scene is one shot.
 struct Spec {
     id: &'static str,
     /// Model, version and variant.
     name: [&'static str; 3],
     durations: fn() -> ClipDurations,
     fixed: fn() -> Value,
-    /// Whether it takes a last frame: Kling 3.0 at any resolution, the
-    /// older models at 1080p only (Kling's API reference).
+    /// Whether it takes a last frame: Kling 4.0 and 3.0 at any resolution,
+    /// the older models at 1080p only, 4.0 Flash never (Kling's API
+    /// reference).
     ends_on_frame: bool,
-    /// Where its submissions go: `image-to-video`, or `omni-video` for
-    /// the Omni model (#619).
-    route: &'static str,
+    route: Route,
     /// How it takes reference pictures beside its frames, where Kling's
     /// API reference documents them (#619).
     references: Option<ClipReferenceLimits>,
+}
+
+/// Where a model's submissions go.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Route {
+    /// `image-to-video`, whose clips take frames alone.
+    Frames,
+    /// `omni-video` for every clip: Kling 3.0 Omni (#619).
+    Omni,
+    /// Kling 4.0 (#731): `omni-video` for a clip with references,
+    /// `image-to-video` for any other.
+    Kling4,
+}
+
+impl Route {
+    fn path(self, request: &ClipRequest) -> &'static str {
+        match self {
+            Self::Frames => "image-to-video",
+            Self::Omni => "omni-video",
+            Self::Kling4 if request.references.is_empty() => "image-to-video",
+            Self::Kling4 => "omni-video",
+        }
+    }
+}
+
+/// What Kling 4.0's prompts end with: it cuts a clip into shots by itself
+/// and has no setting against it (#731), and a scene is one shot.
+const ONE_SHOT: &str = "\n\nOne continuous shot, no cuts.";
+
+/// The prompt of a Kling 4.0 clip, on Kling's API and on Higgsfield's:
+/// `prompt` cut as for every model, its first `references` lines named by
+/// their ids, and the one-shot line after it. The model takes 11,000
+/// characters in any language, so the additions always fit.
+pub(crate) fn kling_4_prompt(prompt: &str, references: usize) -> String {
+    let prompt: String = prompt.chars().take(MAX_PROMPT_CHARS).collect();
+    with_reference_ids(prompt.trim_end(), references) + ONE_SHOT
+}
+
+/// Kling 4.0's and 4.0 Flash's reference pictures (#731), from Kling's API
+/// reference (Omni video, read on 2026-12-23): ten images in all, the
+/// frames among them.
+pub(crate) const KLING_4_REFERENCES: ClipReferenceLimits = ClipReferenceLimits {
+    images: 10,
+    with_frames: true,
+};
+
+/// Kling 4.0 makes a clip of any length from 3 to 30 seconds.
+pub(crate) fn kling_4() -> ClipDurations {
+    ClipDurations::Range { min: 3, max: 30 }
+}
+
+/// Kling 4.0 Flash, from 3 to 20.
+pub(crate) fn kling_4_flash() -> ClipDurations {
+    ClipDurations::Range { min: 3, max: 20 }
 }
 
 /// Kling 3.0 Omni's reference pictures (#619), from Kling's API reference
@@ -111,7 +172,7 @@ const CATALOG: &[Spec] = &[
         durations: kling_3,
         fixed: kling_3_settings,
         ends_on_frame: true,
-        route: "image-to-video",
+        route: Route::Frames,
         references: None,
     },
     Spec {
@@ -120,7 +181,7 @@ const CATALOG: &[Spec] = &[
         durations: kling_3,
         fixed: kling_3_settings,
         ends_on_frame: true,
-        route: "image-to-video",
+        route: Route::Frames,
         references: None,
     },
     Spec {
@@ -129,7 +190,7 @@ const CATALOG: &[Spec] = &[
         durations: five_or_ten,
         fixed: kling_2_6_settings,
         ends_on_frame: false,
-        route: "image-to-video",
+        route: Route::Frames,
         references: None,
     },
     Spec {
@@ -138,7 +199,7 @@ const CATALOG: &[Spec] = &[
         durations: five_or_ten,
         fixed: kling_2_6_settings,
         ends_on_frame: true,
-        route: "image-to-video",
+        route: Route::Frames,
         references: None,
     },
     Spec {
@@ -147,7 +208,7 @@ const CATALOG: &[Spec] = &[
         durations: five_or_ten,
         fixed: no_settings,
         ends_on_frame: false,
-        route: "image-to-video",
+        route: Route::Frames,
         references: None,
     },
     Spec {
@@ -156,7 +217,7 @@ const CATALOG: &[Spec] = &[
         durations: five_or_ten,
         fixed: no_settings,
         ends_on_frame: true,
-        route: "image-to-video",
+        route: Route::Frames,
         references: None,
     },
     // Kling 3.0 Omni (#619): the scene's references beside its first and
@@ -167,7 +228,7 @@ const CATALOG: &[Spec] = &[
         durations: kling_3,
         fixed: kling_3_settings,
         ends_on_frame: true,
-        route: "omni-video",
+        route: Route::Omni,
         references: OMNI_REFERENCES,
     },
     Spec {
@@ -176,8 +237,38 @@ const CATALOG: &[Spec] = &[
         durations: kling_3,
         fixed: kling_3_settings,
         ends_on_frame: true,
-        route: "omni-video",
+        route: Route::Omni,
         references: OMNI_REFERENCES,
+    },
+    // Kling 4.0 and 4.0 Flash (#731). Not offered: 4K and HDR (a render is
+    // 1080p at most), middle frames and reference videos (Bardo has
+    // nothing to give them).
+    Spec {
+        id: "kling-4.0/720p",
+        name: ["Kling", "4.0", "720p"],
+        durations: kling_4,
+        fixed: no_settings,
+        ends_on_frame: true,
+        route: Route::Kling4,
+        references: Some(KLING_4_REFERENCES),
+    },
+    Spec {
+        id: "kling-4.0/1080p",
+        name: ["Kling", "4.0", "1080p"],
+        durations: kling_4,
+        fixed: no_settings,
+        ends_on_frame: true,
+        route: Route::Kling4,
+        references: Some(KLING_4_REFERENCES),
+    },
+    Spec {
+        id: "kling-4.0-flash/720p",
+        name: ["Kling", "4.0 Flash", "720p"],
+        durations: kling_4_flash,
+        fixed: no_settings,
+        ends_on_frame: false,
+        route: Route::Kling4,
+        references: Some(KLING_4_REFERENCES),
     },
 ];
 
@@ -226,10 +317,13 @@ fn task_body(request: &ClipRequest) -> Option<Value> {
             return None;
         }
     }
-    let prompt: String = with_reference_ids(&request.prompt, references.len())
-        .chars()
-        .take(MAX_PROMPT_CHARS)
-        .collect();
+    let prompt: String = match spec.route {
+        Route::Kling4 => kling_4_prompt(&request.prompt, references.len()),
+        Route::Frames | Route::Omni => with_reference_ids(&request.prompt, references.len())
+            .chars()
+            .take(MAX_PROMPT_CHARS)
+            .collect(),
+    };
     let inline = |bytes: &[u8]| base64::engine::general_purpose::STANDARD.encode(bytes);
     let mut settings: Map<String, Value> = (spec.fixed)().as_object().cloned().unwrap_or_default();
     settings.insert("resolution".into(), json!(resolution));
@@ -238,9 +332,17 @@ fn task_body(request: &ClipRequest) -> Option<Value> {
         json!({ "type": "prompt", "text": prompt }),
         json!({ "type": "first_frame", "url": inline(&request.first_frame.bytes) }),
     ];
-    if let Some(last) = &request.last {
-        contents.push(json!({ "type": "last_frame", "url": inline(&last.frame.bytes) }));
-    }
+    let last = request
+        .last
+        .as_ref()
+        .map(|last| json!({ "type": "last_frame", "url": inline(&last.frame.bytes) }));
+    // Kling 4.0 wants the last frame to be the last picture; Kling 3.0 Omni
+    // keeps it before the references, as its clips were always sent.
+    let (last, at_the_end) = match spec.route {
+        Route::Kling4 => (None, last),
+        Route::Frames | Route::Omni => (last, None),
+    };
+    contents.extend(last);
     for (number, reference) in references.iter().enumerate() {
         // A picture that can no longer be read is never replaced by
         // another: the request is not sent.
@@ -251,6 +353,7 @@ fn task_body(request: &ClipRequest) -> Option<Value> {
             "id": reference_id(number + 1),
         }));
     }
+    contents.extend(at_the_end);
     Some(json!({
         "contents": contents,
         "settings": settings,
@@ -319,7 +422,7 @@ pub fn submit_request(
     let body = clip_body(request, submission)?;
     Some(auth(
         HttpRequest::post_json(
-            format!("{API_URL}/{}/{model}", spec.route),
+            format!("{API_URL}/{}/{model}", spec.route.path(request)),
             body.to_string(),
         ),
         key,
@@ -366,8 +469,9 @@ pub(crate) fn json_body(response: &HttpResponse) -> Result<Value, ProviderFailur
 /// (`code`), with the reason in `message`: 1000-1004 the key, 1100-1102 the
 /// account or its resource packages, 1103 a model the account may not use,
 /// 1200-1203 the request, 1301 the content rules, 1302-1303 too many
-/// requests or tasks at once (they free up as tasks end), 5000-5002 Kling
-/// itself.
+/// requests or tasks at once (they free up as tasks end), 1304-1305 the
+/// network address (Kling's own rules, or the key's allow list), 5000-5002
+/// Kling itself.
 pub fn kling_failure(response: &HttpResponse) -> ProviderFailure {
     let body: Value = serde_json::from_str(&response.body).unwrap_or(Value::Null);
     let message = body["message"]
@@ -402,7 +506,7 @@ pub fn kling_failure(response: &HttpResponse) -> ProviderFailure {
             "Kling's content rules declined the image or the prompt",
         ),
         Some(1302 | 1303) => with(ProviderFailureKind::ProviderDown, "too many tasks at once"),
-        Some(1304) => with(
+        Some(1304 | 1305) => with(
             ProviderFailureKind::NotAllowed,
             "Kling refused this network address",
         ),

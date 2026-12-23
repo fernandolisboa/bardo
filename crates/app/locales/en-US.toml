@@ -630,7 +630,7 @@ purpose = "Video clips paid from the credits of your higgsfield.ai plan. No key 
 
 [provider.kling]
 name = "Kling"
-purpose = "Video clips straight from Kling (Kling 3.0, 2.6 and 2.5 Turbo), paid from your Kling resource packages."
+purpose = "Video clips straight from Kling (Kling 4.0, 3.0, 2.6 and 2.5 Turbo), paid from your Kling resource packages."
 placeholder = "Your Kling API key"
 
 [provider.byteplus]

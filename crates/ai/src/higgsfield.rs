@@ -47,8 +47,10 @@ const MAX_PROMPT_CHARS: usize = 2_500;
 
 /// An image-to-video model Bardo offers, and the fixed fields its request
 /// needs. Narration is the soundtrack, so models that can make sound are
-/// told not to; the output takes the shape of the request (the image's).
+/// told not to where they can be; the output takes the shape of the request
+/// (the image's).
 struct Spec {
+    /// The model's endpoint, but for Kling 4.0 (`kling_4`).
     model: &'static str,
     /// Model, version and variant.
     name: [&'static str; 3],
@@ -63,6 +65,44 @@ struct Spec {
     /// The field that takes reference pictures and how many, for a model
     /// whose page documents them (#619).
     references: Option<(&'static str, ClipReferenceLimits)>,
+    /// The two endpoints of a Kling 4.0 model (#731), whose id names a
+    /// resolution instead.
+    kling_4: Option<Kling4>,
+}
+
+/// Where a Kling 4.0 model's clips go (#731), from Higgsfield's model
+/// pages (open.higgsfield.ai, read on 2026-12-23).
+#[derive(Clone, Copy)]
+struct Kling4 {
+    /// A clip from its frames. The pictures it takes in `image_urls` would
+    /// be frames in the middle of the clip, so references never go here.
+    frames: &'static str,
+    /// A clip with reference pictures beside its frames.
+    references: &'static str,
+}
+
+const KLING_4: Option<Kling4> = Some(Kling4 {
+    frames: "kling-video/v4.0/image-to-video",
+    references: "kling-video/v4.0/reference-to-video",
+});
+
+const KLING_4_FLASH: Option<Kling4> = Some(Kling4 {
+    frames: "kling-video/v4.0-flash/image-to-video",
+    references: "kling-video/v4.0-flash/reference-to-video",
+});
+
+/// The endpoint `request` goes to: its model's id, or the one of Kling
+/// 4.0's two that takes what it carries.
+fn endpoint(request: &ClipRequest) -> &str {
+    let kling_4 = CATALOG
+        .iter()
+        .find(|spec| spec.model == request.model)
+        .and_then(|spec| spec.kling_4);
+    match kling_4 {
+        Some(kling) if request.references.is_empty() => kling.frames,
+        Some(kling) => kling.references,
+        None => &request.model,
+    }
 }
 
 /// How a model of the catalog takes nothing beside its frames.
@@ -77,6 +117,7 @@ const CATALOG: &[Spec] = &[
         last_frame: Some("last_image_url"),
         first_frame: "image_url",
         references: NO_REFERENCES,
+        kling_4: None,
     },
     Spec {
         model: "kling-video/v2.6/pro/image-to-video",
@@ -86,6 +127,7 @@ const CATALOG: &[Spec] = &[
         last_frame: None,
         first_frame: "image_url",
         references: NO_REFERENCES,
+        kling_4: None,
     },
     Spec {
         model: "kling-video/v2.5-turbo/standard/image-to-video",
@@ -95,6 +137,7 @@ const CATALOG: &[Spec] = &[
         last_frame: None,
         first_frame: "image_url",
         references: NO_REFERENCES,
+        kling_4: None,
     },
     Spec {
         model: "bytedance/seedance-2.0/image-to-video",
@@ -104,6 +147,7 @@ const CATALOG: &[Spec] = &[
         last_frame: Some("end_image_url"),
         first_frame: "image_url",
         references: NO_REFERENCES,
+        kling_4: None,
     },
     Spec {
         model: "wan/v2.6/image-to-video",
@@ -113,6 +157,7 @@ const CATALOG: &[Spec] = &[
         last_frame: None,
         first_frame: "image_url",
         references: NO_REFERENCES,
+        kling_4: None,
     },
     Spec {
         model: "minimax/h3/image-to-video",
@@ -122,6 +167,7 @@ const CATALOG: &[Spec] = &[
         last_frame: Some("end_image_url"),
         first_frame: "image_url",
         references: NO_REFERENCES,
+        kling_4: None,
     },
     Spec {
         model: "minimax/hailuo-2.3/standard/image-to-video",
@@ -131,6 +177,7 @@ const CATALOG: &[Spec] = &[
         last_frame: None,
         first_frame: "image_url",
         references: NO_REFERENCES,
+        kling_4: None,
     },
     // Kling O3 Image Reference (#619): a first frame, a last frame and
     // reference pictures (`image_urls`) beside them, read on
@@ -161,6 +208,39 @@ const CATALOG: &[Spec] = &[
                 with_frames: true,
             },
         )),
+        kling_4: None,
+    },
+    // Kling 4.0 and 4.0 Flash (#731). They always make sound (no field is
+    // against it, and the edit never plays it); Flash takes no last frame.
+    Spec {
+        model: "kling-video/v4.0/720p",
+        name: ["Kling", "4.0", "720p"],
+        durations: crate::kling::kling_4,
+        fixed: || json!({ "resolution": "720p" }),
+        last_frame: Some("end_image_url"),
+        first_frame: "image_url",
+        references: Some(("image_urls", crate::kling::KLING_4_REFERENCES)),
+        kling_4: KLING_4,
+    },
+    Spec {
+        model: "kling-video/v4.0/1080p",
+        name: ["Kling", "4.0", "1080p"],
+        durations: crate::kling::kling_4,
+        fixed: || json!({ "resolution": "1080p" }),
+        last_frame: Some("end_image_url"),
+        first_frame: "image_url",
+        references: Some(("image_urls", crate::kling::KLING_4_REFERENCES)),
+        kling_4: KLING_4,
+    },
+    Spec {
+        model: "kling-video/v4.0-flash/720p",
+        name: ["Kling", "4.0 Flash", "720p"],
+        durations: crate::kling::kling_4_flash,
+        fixed: || json!({ "resolution": "720p" }),
+        last_frame: None,
+        first_frame: "image_url",
+        references: Some(("image_urls", crate::kling::KLING_4_REFERENCES)),
+        kling_4: KLING_4_FLASH,
     },
 ];
 
@@ -362,7 +442,11 @@ pub fn clip_body(request: &ClipRequest) -> Result<Value, ProviderFailure> {
     let spec = CATALOG.iter().find(|spec| spec.model == request.model);
     let fixed = spec.map_or_else(|| json!({}), |spec| (spec.fixed)());
     let mut body: Map<String, Value> = fixed.as_object().cloned().unwrap_or_default();
-    let prompt: String = request.prompt.chars().take(MAX_PROMPT_CHARS).collect();
+    let kling_4 = spec.is_some_and(|spec| spec.kling_4.is_some());
+    let prompt: String = match kling_4 {
+        true => crate::kling::kling_4_prompt(&request.prompt, request.references.len()),
+        false => request.prompt.chars().take(MAX_PROMPT_CHARS).collect(),
+    };
     body.insert("prompt".into(), json!(prompt));
     let first_frame = spec.map_or("image_url", |spec| spec.first_frame);
     body.insert(first_frame.into(), json!(request.image.0));
@@ -390,9 +474,13 @@ pub fn clip_body(request: &ClipRequest) -> Result<Value, ProviderFailure> {
             .map(|reference| reference.image.0.as_str())
             .collect();
         body.insert(field.into(), json!(pictures));
+        if kling_4 {
+            // The first frame's shape. Flash would make 16:9 of any scene.
+            body.insert("aspect_ratio".into(), json!("adaptive"));
+        }
     }
     // Models that take a frame shape get the first frame's.
-    if body.contains_key("aspect_ratio") {
+    if !kling_4 && body.contains_key("aspect_ratio") {
         body.insert("aspect_ratio".into(), json!(request.aspect.code()));
     }
     Ok(Value::Object(body))
@@ -412,7 +500,7 @@ pub fn submit_request(
 ) -> Result<HttpRequest, ProviderFailure> {
     Ok(auth(
         HttpRequest::post_json(
-            format!("{API_URL}/{}", request.model),
+            format!("{API_URL}/{}", endpoint(request)),
             clip_body(request)?.to_string(),
         ),
         key,
@@ -427,7 +515,7 @@ pub fn estimate_request(
 ) -> Result<HttpRequest, ProviderFailure> {
     Ok(auth(
         HttpRequest::post_json(
-            format!("{API_URL}/estimate/{}", request.model),
+            format!("{API_URL}/estimate/{}", endpoint(request)),
             clip_body(request)?.to_string(),
         ),
         key,

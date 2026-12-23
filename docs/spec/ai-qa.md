@@ -132,6 +132,7 @@ What is open today and what each will bring:
 | Models per video | #607 | One journey per kind of model, chosen for a video and for its channel; no new call |
 | Current models | #729 | `models.toml`: old choices read as the new models, and the first calls of each new model in the capture run |
 | Seedance 2.6 | #730 | `models.toml`: both models offered, asked for and priced on recordings on BytePlus and the Higgsfield plan; the real clips are the person's (M12, M15), as both accounts are |
+| Kling 4.0 | #731 | `models.toml`: both models offered, asked for and priced on recordings on the three routes; real clips on Kling and the Higgsfield API in the capture run, one on the plan is the person's (M12) |
 | Narration on Eleven v4 | #732 | `models.toml`: the choice, what each preset still does, a narration closed half-way; two parts and a clone in the capture run |
 | Pacing and variety | #475, #476 | Journeys in the editor; the golden video judges both |
 | Depth motion | #480 | A journey on the processor; its speed on the graphics card joins the hardware kit (M03) |
@@ -251,10 +252,10 @@ What came later adds to it:
 | OpenAI and Google as providers | *Providers added after the audit*, below | US$ 4–7 |
 | References, drafts and finals, shot fixes, motion guides, OpenAI's video analysis | `since-the-audit.toml` | US$ 5.30–9.30 |
 | Highlights, with the golden highlights | `highlights.toml` | US$ 3.50–6.70 |
-| The current models of each provider (#729), Eleven v4 narration (#732) | `models.toml` | US$ 1.50–2.50 |
+| The current models of each provider (#729), Eleven v4 narration (#732), Kling 4.0 clips (#731) | `models.toml` | US$ 2.50–3.70 |
 | Clips: a cancelled request (out of what the next row sets aside) | `clips.toml` | US$ 0.10–0.60 |
 | Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |
-| **One capture run, everything in** | | **About US$ 37–66** |
+| **One capture run, everything in** | | **About US$ 38–68** |
 
 Clips and takes, not text, make most of it. Every amount is the rate table's of 2026-12-22, which G08.01 reads again before the run. The optional comparison of research with and without index leads (S7.394, US$ 8–15) is a row of its own, off unless it is approved by name.
 

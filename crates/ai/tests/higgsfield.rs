@@ -422,7 +422,7 @@ fn bridge(model: &str) -> ClipRequest {
 }
 
 #[test]
-fn kling_3_seedance_2_and_minimax_h3_end_on_a_given_frame() {
+fn the_models_that_document_a_last_frame_end_on_one() {
     let ends: Vec<String> = clips(&[])
         .models()
         .into_iter()
@@ -436,6 +436,8 @@ fn kling_3_seedance_2_and_minimax_h3_end_on_a_given_frame() {
             "bytedance/seedance-2.0/image-to-video",
             "minimax/h3/image-to-video",
             O3,
+            "kling-video/v4.0/720p",
+            "kling-video/v4.0/1080p",
         ]
     );
 }
@@ -493,6 +495,7 @@ fn a_last_frame_to_a_model_that_takes_none_is_not_sent() {
         "kling-video/v2.5-turbo/standard/image-to-video",
         "wan/v2.6/image-to-video",
         "minimax/hailuo-2.3/standard/image-to-video",
+        "kling-video/v4.0-flash/720p",
     ] {
         let failure = adapter
             .submit(&key(), &bridge(model), SUBMISSION)
@@ -523,10 +526,15 @@ fn people(n: u8) -> Vec<ClipReference> {
 }
 
 #[test]
-fn only_kling_o3_takes_reference_pictures_beside_its_frames() {
+fn kling_o3_and_kling_4_take_reference_pictures_beside_their_frames() {
     for model in clips(&[]).models() {
-        let expected = (model.id.model() == O3).then_some(ClipReferenceLimits {
-            images: 7,
+        let images = match model.id.model() {
+            O3 => Some(7),
+            id if id.starts_with("kling-video/v4.0") => Some(10),
+            _ => None,
+        };
+        let expected = images.map(|images| ClipReferenceLimits {
+            images,
             with_frames: true,
         });
         assert_eq!(model.references, expected, "{}", model.id.model());
@@ -657,4 +665,63 @@ fn an_outage_leaves_a_cancel_undecided() {
         .cancel(&key(), &handle())
         .unwrap_err();
     assert_eq!(failure.kind, ProviderFailureKind::Rejected);
+}
+
+#[test]
+fn kling_4_goes_to_the_endpoint_that_takes_what_it_carries_priced_there_too() {
+    for (id, endpoint, resolution, last) in [
+        ("kling-video/v4.0/720p", "kling-video/v4.0", "720p", true),
+        ("kling-video/v4.0/1080p", "kling-video/v4.0", "1080p", true),
+        (
+            "kling-video/v4.0-flash/720p",
+            "kling-video/v4.0-flash",
+            "720p",
+            false,
+        ),
+    ] {
+        let adapter = clips(&["estimate", "submit-queued", "estimate", "submit-queued"]);
+        let from_frames = ClipRequest {
+            last: last.then(|| bridge(id).last.unwrap()),
+            ..request(id)
+        };
+        let with_people = ClipRequest {
+            prompt: "Walk in.\nReference 1, Ana: who.".into(),
+            references: people(1),
+            ..from_frames.clone()
+        };
+        adapter.submit(&key(), &from_frames, SUBMISSION).unwrap();
+        adapter.submit(&key(), &with_people, SUBMISSION).unwrap();
+        let sent = adapter.transport().sent();
+        let route = |n: usize| match n {
+            0 | 1 => "image-to-video",
+            _ => "reference-to-video",
+        };
+        for (n, call) in sent.iter().enumerate() {
+            let place = match n % 2 {
+                0 => "/estimate",
+                _ => "",
+            };
+            assert_eq!(
+                call.url,
+                format!("{API_URL}{place}/{endpoint}/{}", route(n))
+            );
+        }
+        let mut expected = serde_json::json!({
+            "prompt": "Slow push in on the launch pad, steam rising.\n\nOne continuous shot, no cuts.",
+            "image_url": PUBLIC_URL,
+            "duration": 8,
+            "resolution": resolution,
+        });
+        if last {
+            expected["end_image_url"] = LAST_URL.into();
+        }
+        assert_eq!(sent[1].body, expected, "{id}: only the fields it documents");
+        expected["prompt"] =
+            "Walk in.\nReference 1 (@image_1), Ana: who.\n\nOne continuous shot, no cuts.".into();
+        expected["image_urls"] =
+            serde_json::json!(["https://cdn.higgsfield.example/input/ref-1.jpg"]);
+        expected["aspect_ratio"] = "adaptive".into();
+        assert_eq!(sent[3].body, expected, "{id}");
+        assert_eq!(sent[2].body, sent[3].body, "{id}: priced as sent");
+    }
 }

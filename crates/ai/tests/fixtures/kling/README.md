@@ -48,3 +48,8 @@ Kling 3.0 Omni (#619) submits to `POST /omni-video/kling-3.0-omni` with
 Omni video, read on 2026-12-17). The API reference shows the same task
 answer as image to video, so its tests reuse `submit-submitted.http`;
 re-record with a real key (a real-key check on the regression pass).
+
+Kling 4.0 and 4.0 Flash (#731) submit to `POST /image-to-video/{model}`, or
+to `POST /omni-video/{model}` with references, and their API reference
+(read on 2026-12-23) shows the same task answer and the same task query, so
+their tests reuse the fixtures above.

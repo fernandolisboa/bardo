@@ -70,7 +70,7 @@ const PAGES: usize = 5;
 /// A model Bardo offers through the plan, as `{model}` or
 /// `{model}/{variant}`, and the settings its request needs besides the
 /// prompt, image, length and frame shape. Narration is the soundtrack, so
-/// models that can make sound are told not to.
+/// models that can make sound are told not to where they can be.
 struct Spec {
     id: &'static str,
     model: &'static str,
@@ -87,6 +87,19 @@ struct Spec {
     /// `models_explore` documents its `image_references` role (read on
     /// 2026-12-15); `None` for a model with no such role.
     references: Option<ClipReferenceLimits>,
+    /// Whether it is Kling 4.0 (#731), whose mode follows what a request
+    /// carries and whose prompt asks for one shot.
+    kling_4: bool,
+}
+
+/// The mode of a Kling 4.0 request (#731). With references it is
+/// `reference-to-video`, which takes the frames too; in `image-to-video`
+/// the same pictures would be frames in the middle of the clip.
+fn kling_4_mode(request: &ClipRequest) -> &'static str {
+    match request.references.is_empty() {
+        true => "image-to-video",
+        false => "reference-to-video",
+    }
 }
 
 /// A model's draft tier through the plan (#604): the same model at 480p,
@@ -119,6 +132,7 @@ const CATALOG: &[Spec] = &[
         ends_on_frame: true,
         draft: None,
         references: None,
+        kling_4: false,
     },
     Spec {
         id: "kling3_0/pro",
@@ -129,6 +143,7 @@ const CATALOG: &[Spec] = &[
         ends_on_frame: true,
         draft: None,
         references: None,
+        kling_4: false,
     },
     Spec {
         id: "kling2_6",
@@ -139,6 +154,7 @@ const CATALOG: &[Spec] = &[
         ends_on_frame: false,
         draft: None,
         references: None,
+        kling_4: false,
     },
     Spec {
         id: "seedance_2_0/1080p",
@@ -163,6 +179,7 @@ const CATALOG: &[Spec] = &[
             images: 9,
             with_frames: true,
         }),
+        kling_4: false,
     },
     Spec {
         id: "seedance_2_5/1080p",
@@ -193,6 +210,7 @@ const CATALOG: &[Spec] = &[
             images: 30,
             with_frames: true,
         }),
+        kling_4: false,
     },
     // Seedance 2.6 and 2.6 Flash (#730), as the server's `models_explore`
     // documents them (read on 2026-12-22): 4 to 30 seconds, frames and
@@ -211,6 +229,7 @@ const CATALOG: &[Spec] = &[
             images: 30,
             with_frames: true,
         }),
+        kling_4: false,
     },
     Spec {
         id: "seedance_2_6/1080p",
@@ -224,6 +243,7 @@ const CATALOG: &[Spec] = &[
             images: 30,
             with_frames: true,
         }),
+        kling_4: false,
     },
     Spec {
         id: "seedance_2_6_flash/720p",
@@ -237,6 +257,7 @@ const CATALOG: &[Spec] = &[
             images: 10,
             with_frames: true,
         }),
+        kling_4: false,
     },
     Spec {
         id: "seedance_2_6_flash/1080p",
@@ -250,6 +271,7 @@ const CATALOG: &[Spec] = &[
             images: 10,
             with_frames: true,
         }),
+        kling_4: false,
     },
     // Seedance 2.0's budget variant (#605): 480p or 720p, 10 credits for
     // 10 seconds at 720p (the server's estimate on 2026-12-15), the same
@@ -266,6 +288,7 @@ const CATALOG: &[Spec] = &[
             images: 9,
             with_frames: true,
         }),
+        kling_4: false,
     },
     // Happy Wan (#605): up to 50 reference pictures, but a first frame
     // only without them (a request with references opens on the scene's
@@ -283,6 +306,7 @@ const CATALOG: &[Spec] = &[
             images: 50,
             with_frames: false,
         }),
+        kling_4: false,
     },
     Spec {
         id: "wan2_7/1080p",
@@ -293,6 +317,7 @@ const CATALOG: &[Spec] = &[
         ends_on_frame: true,
         draft: None,
         references: None,
+        kling_4: false,
     },
     Spec {
         id: "minimax_hailuo/2.3",
@@ -303,6 +328,44 @@ const CATALOG: &[Spec] = &[
         ends_on_frame: true,
         draft: None,
         references: None,
+        kling_4: false,
+    },
+    // Kling 4.0 and 4.0 Flash (#731), as the server's `models_explore`
+    // documents them (read on 2026-12-23): ten pictures across references
+    // and frames, and no last frame on Flash. They always make sound: there
+    // is no parameter against it, and the edit never plays it.
+    Spec {
+        id: "kling4_0/720p",
+        model: "kling4_0",
+        name: ["Kling", "4.0", "720p"],
+        durations: crate::kling::kling_4,
+        fixed: || json!({ "resolution": "720p" }),
+        ends_on_frame: true,
+        draft: None,
+        references: Some(crate::kling::KLING_4_REFERENCES),
+        kling_4: true,
+    },
+    Spec {
+        id: "kling4_0/1080p",
+        model: "kling4_0",
+        name: ["Kling", "4.0", "1080p"],
+        durations: crate::kling::kling_4,
+        fixed: || json!({ "resolution": "1080p" }),
+        ends_on_frame: true,
+        draft: None,
+        references: Some(crate::kling::KLING_4_REFERENCES),
+        kling_4: true,
+    },
+    Spec {
+        id: "kling_4_0_flash/720p",
+        model: "kling_4_0_flash",
+        name: ["Kling", "4.0 Flash", "720p"],
+        durations: crate::kling::kling_4_flash,
+        fixed: || json!({ "resolution": "720p" }),
+        ends_on_frame: false,
+        draft: None,
+        references: Some(crate::kling::KLING_4_REFERENCES),
+        kling_4: true,
     },
 ];
 
@@ -353,7 +416,9 @@ pub fn models() -> Vec<ClipModel> {
 /// 2026-12-16): Seedance 2.0 and its Mini take clips of 2 to 15 seconds;
 /// Happy Wan up to 45 seconds in all; Seedance 2.5 and the 2.6 series
 /// (read on 2026-12-22) state no length, so their own longest clip, 30
-/// seconds, is taken as the bound. Every other model takes none.
+/// seconds, is taken as the bound. Every other model takes none here:
+/// Kling 4.0 documents the role, but a clip with a video in is priced
+/// apart, by the seconds of both, which the rate table cannot tell (#731).
 pub fn video_limits(model: &str) -> Option<VideoReferenceLimits> {
     let (spec, _) = request_spec(model)?;
     let (shortest, longest) = match spec.model {
@@ -401,7 +466,15 @@ pub fn clip_params(request: &ClipRequest) -> Option<Value> {
         }
     }
     let mut params: Map<String, Value> = fixed.as_object().cloned().unwrap_or_default();
-    let prompt: String = request.prompt.chars().take(MAX_PROMPT_CHARS).collect();
+    let prompt: String = match spec.kling_4 {
+        // The server documents no ids for the pictures: the prompt names
+        // them by their order, as for every model of the plan.
+        true => crate::kling::kling_4_prompt(&request.prompt, 0),
+        false => request.prompt.chars().take(MAX_PROMPT_CHARS).collect(),
+    };
+    if spec.kling_4 {
+        params.insert("mode".into(), json!(kling_4_mode(request)));
+    }
     params.insert("model".into(), json!(spec.model));
     params.insert("prompt".into(), json!(prompt));
     params.insert("duration".into(), json!(request.seconds));
