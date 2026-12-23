@@ -483,14 +483,14 @@ impl ScenesView {
     }
 
     /// [`Self::scene_failure`] for the portrait of cast member `member`,
-    /// which is drawn for itself or for a scene that shows the member.
+    /// which is drawn when asked for, or before a scene that shows the
+    /// member while it has none to go by.
     pub fn portrait_failure(&self, member: usize, kind: JobFailureKind) -> Text {
         self.drawing_failure(kind, |job, plan| {
             job.portraits.contains(&member)
-                || job
-                    .scenes
-                    .iter()
-                    .any(|&scene| plan.scene_cast(scene).contains(&member))
+                || plan
+                    .missing_portraits(&job.scenes, &job.look())
+                    .contains(&member)
         })
     }
 
@@ -6548,6 +6548,7 @@ pub(crate) mod tests {
         let retrying = Text::JobRetryingUnreachable;
         let stopped = Text::JobFailureKindName(KIND);
 
+        // The view is from before the chef had a portrait.
         view.job = Some(retried(2, JobKind::SceneImages));
         assert_eq!(view.scene_failure(2, KIND), retrying);
         assert_eq!(view.portrait_failure(0, KIND), retrying);
@@ -6556,6 +6557,13 @@ pub(crate) mod tests {
         view.job = Some(retried(1, JobKind::SceneImages));
         assert_eq!(view.scene_failure(1, KIND), retrying);
         assert_eq!(view.portrait_failure(0, KIND), stopped, "not shown there");
+
+        // With a portrait, the scene is drawn from it: only a job asked to
+        // draw the portrait again retries it.
+        view.job = Some(retried(2, JobKind::SceneImages));
+        view.plan = app.scenes(project.id).unwrap().plan;
+        assert_eq!(view.scene_failure(2, KIND), retrying);
+        assert_eq!(view.portrait_failure(0, KIND), stopped);
 
         // Planning the scenes again draws none of them.
         view.job = Some(retried(2, JobKind::ScenePlan));
