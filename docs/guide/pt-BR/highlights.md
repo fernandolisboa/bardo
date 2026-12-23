@@ -156,7 +156,7 @@ O vídeo guarda a própria cópia de tudo, então continua funcionando quando vo
 Depois que você mantém alguns, **Criar N cortes…**, no topo da aba **Cortes**, cria um vídeo de cada corte mantido que ainda não tem um. Você responde uma vez por todos:
 
 - **Até onde ir**. **Pronto para editar** corta cada um e para ali. **Renderizado** também faz os arquivos para as redes do canal, ou um arquivo no formato do próprio vídeo quando não há conta. **Renderizado com posts escritos** também escreve os títulos e as descrições. Nada é enviado nem agendado: isso continua com você.
-- **Formato**: vertical ou horizontal.
+- **Formato**: 9:16 ou 16:9.
 - **Quadro vertical**: seguir quem fala, mostrar a imagem inteira sobre um desfoque dela, ou ficar no centro.
 - **Sobre a imagem**, **Crédito** e **Mostrar legendas**: onde o crédito aparece, e se há legendas. **Criar vídeo** em um corte só usa as escolhas de sempre: vertical, seguindo quem fala, com legendas.
 

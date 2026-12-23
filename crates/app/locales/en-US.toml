@@ -4724,7 +4724,9 @@ source_actions = "The source's menu"
 source_read = "Read the video"
 source_people = "Who speaks"
 source_search = "Search what is said"
+source_link = "The original's link"
 source_highlights = "The highlights"
+source_results = "The videos made"
 loose_new_ad = "New ad…"
 new_product = "New product"
 style_render_line = "Render line"
@@ -4762,7 +4764,9 @@ source_actions = "Remove… takes the source out of Bardo. Its file stays where 
 source_read = "Turns the source's sound into a transcript. It shows what is sent, to whom and what it costs before you press it."
 source_people = "Everyone heard in the source. Type a name for each, and the menu beside it joins two that are the same person."
 source_search = "Finds a word or a phrase in what is said, and takes you to it."
+source_link = "The address of the original on YouTube, TikTok, X or Vimeo. Bardo asks that network who made it, and nothing else."
 source_highlights = "What was found or marked in the source. Play each one, move its start and end, change its title, and keep or discard it."
+source_results = "The videos made of the highlights you kept. Play them one after the other, open one, or take on one that stopped."
 loose_new_ad = "With No project open: lists the global products ready for an ad, not archived and with a confirmed claim, and opens the one you pick on its Ad angles tab, for an audience you describe."
 new_product = "Opens an empty brief for a new product: in the open project, on its Products entry, or in the global library on its Products tab."
 style_render_line = "What a learned style sets for the render of the videos that use it. It stays empty until the style has been learned from its reference videos."
@@ -8543,13 +8547,9 @@ body = "Long videos to take highlights from: a podcast, a talk, a stream. Each r
 title = "The file"
 body = "Choose a video file on your computer. Bardo reads what it holds in a moment and copies nothing. If the file moves, this source says so and Locate… finds it again. The times limit what is read of a long video."
 
-[tour.highlights.link]
-title = "The original's link"
-body = "Optional. Paste the address of a video on YouTube, TikTok, X or Vimeo and Bardo asks that network who made it. That is all it asks: nothing is downloaded."
-
 [tour.highlights.credit]
 title = "The credit"
-body = "Whom the video is credited to, with where each field came from. Correct anything that is wrong: what you type is never overwritten."
+body = "Whom the video is credited to. Paste the original's address and Bardo asks that network who made it; nothing is downloaded. Correct anything that is wrong: what you type is never overwritten."
 
 [tour.highlights.transcript]
 title = "Details, highlights and transcript"

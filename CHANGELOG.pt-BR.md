@@ -117,6 +117,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   em 9:16 também pode mostrar a imagem inteira sobre um desfoque dela
   mesma, no lugar das faixas. Em vídeos feitos antes disso, clique em
   Procurar quem fala na etapa Corte.
+- **Crie de uma vez todos os cortes que você manteve** (#711): Criar N
+  cortes… pergunta uma vez até onde ir (pronto para editar, renderizado ou
+  renderizado com posts escritos), o formato, o quadro, o crédito e as
+  legendas, e mostra quanto todos custam e quanto ocupam no disco. Depois
+  cada um segue sozinho: um que não pode continuar diz por quê e não
+  atrapalha os outros, e fechar o Bardo no meio não perde nada nem paga
+  duas vezes. Os vídeos ficam lado a lado no vídeo de origem, para tocar um
+  depois do outro, marcados como A assistir até você assistir. Nada é
+  enviado. O Bardo lembra as opções de cada canal, e você pode salvar outras
+  com um nome; o arquivo de configurações leva as duas.
 
 ### Cenas
 

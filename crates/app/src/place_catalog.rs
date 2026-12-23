@@ -94,6 +94,10 @@ impl PlaceAnchor {
 const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     (
         GuidePlace::Screen(Destination::Highlights),
+        Control::SourceLink,
+    ),
+    (
+        GuidePlace::Screen(Destination::Highlights),
         Control::SourceActions,
     ),
     (

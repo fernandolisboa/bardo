@@ -830,7 +830,7 @@ impl HighlightsScreen {
             search = SearchBlock {
                 said: Vec::new(),
                 form: Some(form),
-                offer: self.batch_offer(window, cx),
+                offer: self.batch_offer(cx),
                 offers_batch: true,
             };
         } else if !search.offers_batch {

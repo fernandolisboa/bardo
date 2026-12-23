@@ -206,7 +206,7 @@ pub(super) struct Transcript {
     problem: Option<Text>,
     player: Option<Player>,
     seek: Option<Seek>,
-    large: bool,
+    pub(super) large: bool,
     /// The word last heard while playing.
     heard: Option<usize>,
     until: Option<Until>,

@@ -1343,9 +1343,6 @@ pub const HIGHLIGHTS: Tour = {
             on(AT, "file", control(Control::SourceFile))
                 .missing(FORM)
                 .learn(PAGE, "file"),
-            on(AT, "link", control(Control::SourceLink))
-                .missing(FORM)
-                .learn(PAGE, "link"),
             on(AT, "credit", control(Control::SourceCredit))
                 .missing(FORM)
                 .learn(PAGE, "credit"),

@@ -41,13 +41,16 @@ use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
 
 /// How high the picture of a video made is.
-const PICTURE: f32 = 96.;
+const PICTURE: f32 = 64.;
 /// The player's picture: how high, and the most it is wide.
 const SCREEN: (f32, f32) = (220., 390.);
 /// The same in a narrow window.
 const NARROW_SCREEN: (f32, f32) = (120., 214.);
+/// Enlarged, for watching a vertical video closely.
+const LARGE_SCREEN: (f32, f32) = (440., 480.);
 /// The most of the window's height the player's picture takes.
 const SCREEN_SHARE: f32 = 0.4;
+const LARGE_SHARE: f32 = 0.6;
 
 /// What would pass a budget, waiting for the user's answer.
 struct Asked {
@@ -681,8 +684,14 @@ impl HighlightsScreen {
             options.places.card,
             |batch, on| batch.options.places.card = on,
         );
+        // With none saved there is nothing to pick, only these to save.
+        let (first, last) = if batch.sets.is_empty() {
+            (None, Some(sets))
+        } else {
+            (Some(sets), None)
+        };
         let group = FormGroup::unnamed()
-            .field(sets)
+            .fields(first)
             .field(
                 FormField::new(tr(bardo, Text::BatchGoal), kit::select(&batch.goal))
                     .after([kit::field_note(
@@ -704,7 +713,8 @@ impl HighlightsScreen {
                 tr(bardo, Text::BatchCredit),
                 v_flex().gap_1().child(in_text).child(card),
             ))
-            .field(FormField::unlabeled(captions));
+            .field(FormField::unlabeled(captions).wide())
+            .fields(last);
         let mut heading = FormHeading::new(tr(bardo, Text::BatchTitle));
         heading.marks.push(
             guide::info(
@@ -801,7 +811,12 @@ impl HighlightsScreen {
         } else {
             Text::BatchSets
         };
-        let mut field = FormField::new(tr(bardo, label), control).wide();
+        let mut field = if batch.sets.is_empty() && !batch.naming {
+            FormField::unlabeled(control)
+        } else {
+            FormField::new(tr(bardo, label), control)
+        }
+        .wide();
         match batch.said {
             Some((Tone::Danger, text)) => field = field.error(Some(tr(bardo, text))),
             Some((_, text)) => field = field.after([kit::field_note(tr(bardo, text), cx)]),
@@ -814,7 +829,7 @@ impl HighlightsScreen {
     }
 
     /// What the batch sends, costs and fills, and the one way to start it.
-    pub(super) fn batch_offer(&self, window: &Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    pub(super) fn batch_offer(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let ask = self.batch_ask(cx, |what| what == AskedFor::Start);
         let bardo = self.bardo.read(cx);
         let batch = &self.batch;
@@ -917,19 +932,12 @@ impl HighlightsScreen {
                 .child(start)
                 .child(self.batch_close(cx))
         });
-        let narrow = is_narrow(window);
         vec![
             v_flex()
                 .gap_3()
                 .children(hear)
                 .children(missing)
-                .child(
-                    v_flex()
-                        .gap_1()
-                        .children(posts.filter(|_| !narrow))
-                        .child(disk)
-                        .child(cost),
-                )
+                .child(v_flex().gap_1().children(posts).child(disk).child(cost))
                 .children(ask)
                 .children(start)
                 .into_any_element(),
@@ -998,6 +1006,7 @@ impl HighlightsScreen {
             .filter(|made| made.plays && made.to_watch)
             .map(|made| made.project)
             .collect();
+        let several = playable.len() > 1;
         let some = !to_watch.is_empty() && to_watch.len() < playable.len();
         let queue = if some { to_watch.clone() } else { playable };
         let says = if some {
@@ -1005,7 +1014,8 @@ impl HighlightsScreen {
         } else {
             Text::BatchPlayAll
         };
-        let play = (!queue.is_empty()).then(|| {
+        // One alone is played from its own tile.
+        let play = several.then(|| {
             kit::button("play-results", tr(bardo, says), kit::Rank::Secondary)
                 .icon(IconName::Play)
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
@@ -1143,6 +1153,9 @@ impl HighlightsScreen {
                 cx,
             )
         });
+        // To watch is said once there is nothing more to wait for.
+        let under_way =
+            !made.plays || matches!(made.state, MadeState::Working(..) | MadeState::Waiting(_));
         let shown = (self.batch.playing.as_ref())
             .is_some_and(|playing| playing.video() == video && playing.held.player.is_playing());
         let play = kit::icon_button(
@@ -1171,7 +1184,7 @@ impl HighlightsScreen {
                 this.play_results(vec![video], 0, window, cx);
             }
         }));
-        let watched = (made.to_watch && made.plays).then(|| {
+        let watched = (made.to_watch && !under_way).then(|| {
             kit::icon_button(
                 ("watch-result", ix),
                 IconName::Check,
@@ -1223,19 +1236,20 @@ impl HighlightsScreen {
                                     .text_ellipsis()
                                     .child(SharedString::from(made.title.clone())),
                             )
-                            .child(kit::facts(&[length], cx))
-                            .child(
-                                h_flex()
-                                    .flex_wrap()
-                                    .gap_1()
-                                    .child(kit::chip(tone, tr(bardo, says), cx))
-                                    .children((made.to_watch && made.plays).then(|| {
-                                        kit::chip(Tone::Info, tr(bardo, Text::BatchToWatch), cx)
-                                    })),
-                            )
-                            .children(progress),
+                            .child(kit::facts(&[length], cx)),
                     ),
             )
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_1()
+                    .child(kit::chip(tone, tr(bardo, says), cx))
+                    .children(
+                        (made.to_watch && !under_way)
+                            .then(|| kit::chip(Tone::Info, tr(bardo, Text::BatchToWatch), cx)),
+                    ),
+            )
+            .children(progress)
             .children(why)
             .children(blocked)
             .children(ask)
@@ -1266,9 +1280,14 @@ impl HighlightsScreen {
         let made = self.batch.made.iter().find(|made| made.project == video)?;
         let bardo = self.bardo.read(cx);
         let narrow = is_narrow(window);
-        let (height, most) = if narrow { NARROW_SCREEN } else { SCREEN };
+        let large = self.transcript.large;
+        let ((height, most), share) = match (large, narrow) {
+            (true, _) => (LARGE_SCREEN, LARGE_SHARE),
+            (false, true) => (NARROW_SCREEN, SCREEN_SHARE),
+            (false, false) => (SCREEN, SCREEN_SHARE),
+        };
         let room = crate::appearance::measure(window.viewport_size().height);
-        let height = height.min(room * SCREEN_SHARE);
+        let height = height.min(room * share);
         let size = playing.held.player.size();
         let width = (height * size.width as f32 / size.height.max(1) as f32).min(most);
         let screen = div()
@@ -1349,6 +1368,27 @@ impl HighlightsScreen {
             cx,
         )
         .flex_none();
+        let size = kit::icon_button(
+            "result-size",
+            if large {
+                IconName::Minimize
+            } else {
+                IconName::Maximize
+            },
+            tr(
+                bardo,
+                if large {
+                    Text::ReadingSmaller
+                } else {
+                    Text::ReadingLarger
+                },
+            ),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.transcript.large = !this.transcript.large;
+            cx.notify();
+        }));
         let close = kit::icon_button(
             "close-results",
             IconName::Close,
@@ -1407,6 +1447,7 @@ impl HighlightsScreen {
                                         .text_ellipsis()
                                         .child(SharedString::from(made.title.clone())),
                                 )
+                                .child(size)
                                 .child(close),
                         )
                         .child(
