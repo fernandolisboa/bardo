@@ -1587,12 +1587,32 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
         let basis = CutBasis::Highlight { piece: id };
         let saved = cut.to_saved(project, source.owner, basis, time(4));
         source.db.save_timeline(&saved).unwrap();
-        pieces.push(piece);
+        // A changed voice goes with the one it was cut with (#714).
+        let voice = PieceVoiceId::new();
+        let changed = PieceVoice {
+            id: voice,
+            piece: id,
+            project,
+            order: VoiceOrder {
+                change: None,
+                speaker: Some(1),
+            },
+            file: piece.voice_file(voice),
+            model: "audio_isolation".into(),
+            covered: vec![piece.stretch],
+            made_at: time(5),
+        };
+        source.db.add_piece_voice(&changed, None).unwrap();
+        pieces.push(HighlightPiece {
+            voice: changed.file,
+            ..piece
+        });
     }
     // The files are in the video's folder, and go as all of it does.
     let (folder, ..) = source.media();
     fs::write(folder.join(&pieces[0].picture), b"picture").unwrap();
     fs::write(folder.join(&pieces[0].voice), b"voice").unwrap();
+    fs::write(folder.join(pieces[0].first_voice()), b"first").unwrap();
 
     let (package, _) = source.export();
     let (db, imported) = import_into_clean(&source, package);
@@ -1607,6 +1627,11 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
     assert_eq!(piece.picture, format!("piece-{}.mp4", piece.id));
     assert_eq!(piece.words, pieces[0].words);
     assert_eq!(count(&db, "SELECT COUNT(*) FROM highlight_piece"), 1);
+    let voices = db.piece_voices(piece.id).unwrap();
+    assert_eq!(voices.len(), 1);
+    assert_eq!(piece.voice, piece.voice_file(voices[0].id));
+    assert_eq!(voices[0].file, piece.voice);
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM piece_voice"), 1);
     let faces = db.piece_faces(piece.id).unwrap().unwrap();
     assert_eq!(
         faces,
@@ -1629,6 +1654,50 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
         }
     }
     assert!(found.contains(&piece.picture) && found.contains(&piece.voice));
+    assert!(found.contains(&piece.first_voice()), "going back is free");
+}
+
+#[test]
+fn a_highlights_soundtrack_goes_as_the_copy_the_video_has() {
+    use bardo_domain::*;
+    let source = source();
+    let video = source.seeded.video;
+    let track = Soundtrack {
+        id: SoundtrackId::new(),
+        owner: source.owner,
+        name: "Calm".into(),
+        extension: "mp3".into(),
+        duration: Duration::from_secs(60),
+        composed: None,
+        heard_at: None,
+        added_at: time(1),
+    };
+    source.db.add_soundtrack(&track, b"sound").unwrap();
+    sql(
+        &source.db,
+        "INSERT INTO highlight_video (project_id, profile_id, source_file, start_ms, end_ms,
+             opening, author, title, address, own_credit, credit_in_text, credit_screen,
+             credit_card, frame, captions, soundtrack_id, soundtrack_file)
+         VALUES (?1, ?2, 'a.mp4', 0, 9000, '', '', '', '', 0, 1, 'start', 0, 'follow', 1, ?3,
+             'media-1.mp3')",
+        &[
+            &video.to_string(),
+            &source.owner.to_string(),
+            &track.id.to_string(),
+        ],
+    );
+    let (package, _) = source.export();
+    let (db, imported) = import_into_clean(&source, package);
+    imported.unwrap();
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM soundtrack"), 0);
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM highlight_video
+             WHERE soundtrack_id IS NULL AND soundtrack_file = 'media-1.mp3'"
+        ),
+        1
+    );
 }
 
 #[test]

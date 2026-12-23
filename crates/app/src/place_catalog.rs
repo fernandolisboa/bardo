@@ -498,7 +498,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 276] = [
+    pub const ALL: [Control; 278] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -616,12 +616,14 @@ impl Control {
         Control::SourceHighlights,
         Control::SourceBatch,
         Control::BatchTouches,
+        Control::BatchSound,
         Control::SourceResults,
         Control::SourcePosting,
         Control::SourceMark,
         Control::HighlightCut,
         Control::HighlightCredit,
         Control::HighlightPlaces,
+        Control::HighlightSound,
         Control::ProductBrief,
         Control::ProductFacts,
         Control::ProductOwnership,
@@ -899,12 +901,14 @@ impl Control {
             Control::SourceHighlights => "source-highlights",
             Control::SourceBatch => "source-batch",
             Control::BatchTouches => "batch-touches",
+            Control::BatchSound => "batch-sound",
             Control::SourceResults => "source-results",
             Control::SourcePosting => "source-posting",
             Control::SourceMark => "source-mark",
             Control::HighlightCut => "highlight-cut",
             Control::HighlightCredit => "highlight-credit",
             Control::HighlightPlaces => "highlight-places",
+            Control::HighlightSound => "highlight-sound",
             Control::ProductBrief => "product-brief",
             Control::ProductFacts => "product-facts",
             Control::ProductOwnership => "product-ownership",

@@ -1195,6 +1195,18 @@ impl Timeline {
         }
     }
 
+    /// The stretches of the piece the cut plays, in the piece's time.
+    pub fn piece_played(&self) -> Vec<SourceRange> {
+        self.video
+            .iter()
+            .filter(|item| item.is_piece())
+            .map(|item| SourceRange {
+                start: item.start,
+                end: item.start + item.duration,
+            })
+            .collect()
+    }
+
     /// The end of the video track.
     pub fn video_end(&self) -> Duration {
         self.video.last().map_or(Duration::ZERO, VideoItem::end)

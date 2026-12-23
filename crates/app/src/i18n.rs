@@ -41,7 +41,7 @@ use bardo_domain::{ClaimError, ClaimKind, RestrictedCategory, SheetClaimError, S
 use bardo_domain::{ClipFit, StyleChoice, StyleSection, VisualStyle};
 use bardo_domain::{CommercialDisclosure, SponsorError};
 use bardo_domain::{Design, ValueFlag};
-use bardo_domain::{HighlightFrame, MakingGoal, MakingStep, OpeningLine};
+use bardo_domain::{HighlightFrame, MakingGoal, MakingStep, OpeningLine, VoiceTreatment};
 use bardo_domain::{HighlightKind, LengthRefusal};
 use bardo_domain::{PictureOrigin, WorldItemFieldError};
 use bardo_domain::{
@@ -1092,6 +1092,7 @@ pub enum Text {
     BatchGoal,
     BatchHear,
     BatchHearHint,
+    BatchVoicesSend,
     BatchPostsSend,
     BatchFree,
     BatchDisk,
@@ -1099,6 +1100,7 @@ pub enum Text {
     BatchDiskShort,
     BatchNoKeyToHear,
     BatchNoKeyForPosts,
+    BatchNoKeyForVoice,
     BatchStartOne,
     BatchStartMany,
     BatchResults,
@@ -1172,6 +1174,67 @@ pub enum Text {
     TouchesTimelineCard,
     TouchesMarkRefused,
     TouchesNotSaved,
+    SoundTitle,
+    SoundHint,
+    SoundVoice,
+    SoundNarrator,
+    SoundNarratorPick,
+    SoundNarratorsNone,
+    SoundWhoseClean,
+    SoundWhoseChange,
+    SoundEveryone,
+    SoundWhoseHint,
+    SoundSends,
+    SoundMadeBefore,
+    SoundApplyClean,
+    SoundApplyChange,
+    SoundApplyMade,
+    SoundVersions,
+    SoundVersionFilmed,
+    SoundVersionClean,
+    SoundVersionChanged,
+    SoundVersionOnly,
+    SoundUse,
+    SoundInUse,
+    SoundMissing,
+    SoundRest,
+    SoundWorking,
+    SoundFailed,
+    SoundStopped,
+    SoundNoNarrator,
+    SoundNotHeardThere,
+    SoundVoiceBusy,
+    SoundNoKey,
+    SoundVoiceGone,
+    SoundtrackLabel,
+    SoundtrackNone,
+    SoundtrackHint,
+    SoundtrackImport,
+    SoundtrackCompose,
+    SoundtrackPrompt,
+    SoundtrackPromptPlaceholder,
+    SoundtrackComposeHint,
+    SoundtrackComposeStart,
+    SoundtrackComposing,
+    SoundtrackFailed,
+    SoundtrackStopped,
+    SoundtrackDelete,
+    /// Asked before one goes: it may have been paid for.
+    SoundtrackDeleteAsk,
+    SoundtrackNotFound,
+    SoundtrackUnsupported,
+    SoundtrackTooLarge,
+    SoundtrackNoPrompt,
+    SoundtrackBusy,
+    SoundtrackAwaited,
+    SoundtrackNotSaved,
+    SoundtrackUnheard,
+    SoundtrackUnfinished,
+    SoundtrackPlayFirst,
+    SoundtrackNoRoom,
+    SoundtrackRemoved,
+    SoundtrackShort,
+    SoundtrackTooLong,
     PostingButton,
     PostingTitle,
     PostingHint,
@@ -1376,6 +1439,8 @@ pub enum Text {
     HighlightKindName(HighlightKind),
     BatchFrame(HighlightFrame),
     TouchesOpeningChoice(OpeningLine),
+    SoundTreatment(VoiceTreatment),
+    SoundTreatmentHint(VoiceTreatment),
     BatchGoalName(MakingGoal),
     BatchGoalHint(MakingGoal),
     BatchWorking(MakingStep),
@@ -6753,6 +6818,7 @@ impl Text {
                 bardo_domain::SyntheticReason::Reconstruction => "synthetic.reason.reconstruction",
                 bardo_domain::SyntheticReason::PhotographicLook => "synthetic.reason.photographic",
                 bardo_domain::SyntheticReason::DerivedClip => "synthetic.reason.derived",
+                bardo_domain::SyntheticReason::ChangedVoice => "synthetic.reason.changed_voice",
             },
             Text::FollowOnRefused(value) => match value {
                 bardo_domain::FrameRefusal::LicenceForbidsChanges => {
@@ -7162,6 +7228,7 @@ impl Text {
             Text::BatchGoal => "highlight.batch.goal_label",
             Text::BatchHear => "highlight.batch.hear",
             Text::BatchHearHint => "highlight.batch.hear_hint",
+            Text::BatchVoicesSend => "highlight.batch.voices_send",
             Text::BatchPostsSend => "highlight.batch.posts_send",
             Text::BatchFree => "highlight.batch.free",
             Text::BatchDisk => "highlight.batch.disk",
@@ -7169,6 +7236,7 @@ impl Text {
             Text::BatchDiskShort => "highlight.batch.disk_short",
             Text::BatchNoKeyToHear => "highlight.batch.no_key_to_hear",
             Text::BatchNoKeyForPosts => "highlight.batch.no_key_for_posts",
+            Text::BatchNoKeyForVoice => "highlight.batch.no_key_for_voice",
             Text::BatchStartOne => "highlight.batch.start_one",
             Text::BatchStartMany => "highlight.batch.start_many",
             Text::BatchResults => "highlight.batch.results",
@@ -7241,6 +7309,66 @@ impl Text {
             Text::TouchesTimelineCard => "highlight.touches.timeline_card",
             Text::TouchesMarkRefused => "highlight.touches.mark_refused",
             Text::TouchesNotSaved => "highlight.touches.not_saved",
+            Text::SoundTitle => "highlight.sound.title",
+            Text::SoundHint => "highlight.sound.hint",
+            Text::SoundVoice => "highlight.sound.voice",
+            Text::SoundNarrator => "highlight.sound.narrator",
+            Text::SoundNarratorPick => "highlight.sound.narrator_pick",
+            Text::SoundNarratorsNone => "highlight.sound.narrators_none",
+            Text::SoundWhoseClean => "highlight.sound.whose_clean",
+            Text::SoundWhoseChange => "highlight.sound.whose_change",
+            Text::SoundEveryone => "highlight.sound.everyone",
+            Text::SoundWhoseHint => "highlight.sound.whose_hint",
+            Text::SoundSends => "highlight.sound.sends",
+            Text::SoundMadeBefore => "highlight.sound.made_before",
+            Text::SoundApplyClean => "highlight.sound.apply_clean",
+            Text::SoundApplyChange => "highlight.sound.apply_change",
+            Text::SoundApplyMade => "highlight.sound.apply_made",
+            Text::SoundVersions => "highlight.sound.versions",
+            Text::SoundVersionFilmed => "highlight.sound.version_filmed",
+            Text::SoundVersionClean => "highlight.sound.version_clean",
+            Text::SoundVersionChanged => "highlight.sound.version_changed",
+            Text::SoundVersionOnly => "highlight.sound.version_only",
+            Text::SoundUse => "highlight.sound.use",
+            Text::SoundInUse => "highlight.sound.in_use",
+            Text::SoundMissing => "highlight.sound.missing",
+            Text::SoundRest => "highlight.sound.rest",
+            Text::SoundWorking => "highlight.sound.working",
+            Text::SoundFailed => "highlight.sound.failed",
+            Text::SoundStopped => "highlight.sound.stopped",
+            Text::SoundNoNarrator => "highlight.sound.no_narrator",
+            Text::SoundNotHeardThere => "highlight.sound.not_heard",
+            Text::SoundVoiceBusy => "highlight.sound.busy",
+            Text::SoundNoKey => "highlight.sound.no_key",
+            Text::SoundVoiceGone => "highlight.sound.voice_gone",
+            Text::SoundtrackLabel => "highlight.sound.track",
+            Text::SoundtrackNone => "highlight.sound.track_none",
+            Text::SoundtrackHint => "highlight.sound.track_hint",
+            Text::SoundtrackImport => "highlight.sound.track_import",
+            Text::SoundtrackCompose => "highlight.sound.track_compose",
+            Text::SoundtrackPrompt => "highlight.sound.track_prompt",
+            Text::SoundtrackPromptPlaceholder => "highlight.sound.track_prompt_placeholder",
+            Text::SoundtrackComposeHint => "highlight.sound.track_compose_hint",
+            Text::SoundtrackComposeStart => "highlight.sound.track_compose_start",
+            Text::SoundtrackComposing => "highlight.sound.track_composing",
+            Text::SoundtrackFailed => "highlight.sound.track_failed",
+            Text::SoundtrackStopped => "highlight.sound.track_stopped",
+            Text::SoundtrackDelete => "highlight.sound.track_delete",
+            Text::SoundtrackDeleteAsk => "highlight.sound.track_delete_ask",
+            Text::SoundtrackNotFound => "highlight.sound.track_not_found",
+            Text::SoundtrackUnsupported => "highlight.sound.track_unsupported",
+            Text::SoundtrackTooLarge => "highlight.sound.track_too_large",
+            Text::SoundtrackNoPrompt => "highlight.sound.track_no_prompt",
+            Text::SoundtrackBusy => "highlight.sound.track_busy",
+            Text::SoundtrackAwaited => "highlight.sound.track_awaited",
+            Text::SoundtrackNotSaved => "highlight.sound.track_not_saved",
+            Text::SoundtrackUnheard => "highlight.sound.track_unheard",
+            Text::SoundtrackUnfinished => "highlight.sound.track_unfinished",
+            Text::SoundtrackPlayFirst => "highlight.sound.track_play_first",
+            Text::SoundtrackNoRoom => "highlight.sound.track_no_room",
+            Text::SoundtrackRemoved => "highlight.sound.track_removed",
+            Text::SoundtrackShort => "highlight.sound.track_short",
+            Text::SoundtrackTooLong => "highlight.sound.track_too_long",
             Text::PostingButton => "highlight.post.button",
             Text::PostingTitle => "highlight.post.title",
             Text::PostingHint => "highlight.post.hint",
@@ -7444,6 +7572,12 @@ impl Text {
             }
             Text::TouchesOpeningChoice(choice) => {
                 return format!("highlight.touches.opening.{}", choice.code()).into();
+            }
+            Text::SoundTreatment(treatment) => {
+                return format!("highlight.sound.treatment.{}", treatment.code()).into();
+            }
+            Text::SoundTreatmentHint(treatment) => {
+                return format!("highlight.sound.treatment_hint.{}", treatment.code()).into();
             }
             Text::BatchGoalName(goal) => {
                 return format!("highlight.batch.goal.{}", goal.code()).into();
@@ -9762,6 +9896,7 @@ impl Text {
             Text::MoneyError(error) => match error {
                 MoneyError::Required => "money.error.required",
                 MoneyError::Invalid => "money.error.invalid",
+                MoneyError::Ambiguous => "money.error.ambiguous",
                 MoneyError::TooPrecise => "money.error.too_precise",
                 MoneyError::TooLarge => "money.error.too_large",
             },
@@ -12582,6 +12717,15 @@ impl Catalog {
         self.dollars(amount, 6)
     }
 
+    /// An amount as a field holds it, to be edited and read back by
+    /// [`Money::parse`]: `12.50`, `12,50`. Neither sign nor thousands
+    /// separators, and never rounded.
+    pub fn amount_typed(&self, amount: Money) -> String {
+        amount
+            .to_string()
+            .replace('.', &self.get(Text::DecimalSeparator))
+    }
+
     /// A plan's credits, grouped, with only the decimals they need:
     /// `1,250`, `982.5`, `982,5`.
     pub fn credits(&self, credits: bardo_domain::Credits) -> String {
@@ -13135,6 +13279,7 @@ mod tests {
             Text::BatchGoal,
             Text::BatchHear,
             Text::BatchHearHint,
+            Text::BatchVoicesSend,
             Text::BatchPostsSend,
             Text::BatchFree,
             Text::BatchDisk,
@@ -13142,6 +13287,7 @@ mod tests {
             Text::BatchDiskShort,
             Text::BatchNoKeyToHear,
             Text::BatchNoKeyForPosts,
+            Text::BatchNoKeyForVoice,
             Text::BatchStartOne,
             Text::BatchStartMany,
             Text::BatchResults,
@@ -13214,6 +13360,66 @@ mod tests {
             Text::TouchesTimelineCard,
             Text::TouchesMarkRefused,
             Text::TouchesNotSaved,
+            Text::SoundTitle,
+            Text::SoundHint,
+            Text::SoundVoice,
+            Text::SoundNarrator,
+            Text::SoundNarratorPick,
+            Text::SoundNarratorsNone,
+            Text::SoundWhoseClean,
+            Text::SoundWhoseChange,
+            Text::SoundEveryone,
+            Text::SoundWhoseHint,
+            Text::SoundSends,
+            Text::SoundMadeBefore,
+            Text::SoundApplyClean,
+            Text::SoundApplyChange,
+            Text::SoundApplyMade,
+            Text::SoundVersions,
+            Text::SoundVersionFilmed,
+            Text::SoundVersionClean,
+            Text::SoundVersionChanged,
+            Text::SoundVersionOnly,
+            Text::SoundUse,
+            Text::SoundInUse,
+            Text::SoundMissing,
+            Text::SoundRest,
+            Text::SoundWorking,
+            Text::SoundFailed,
+            Text::SoundStopped,
+            Text::SoundNoNarrator,
+            Text::SoundNotHeardThere,
+            Text::SoundVoiceBusy,
+            Text::SoundNoKey,
+            Text::SoundVoiceGone,
+            Text::SoundtrackLabel,
+            Text::SoundtrackNone,
+            Text::SoundtrackHint,
+            Text::SoundtrackImport,
+            Text::SoundtrackCompose,
+            Text::SoundtrackPrompt,
+            Text::SoundtrackPromptPlaceholder,
+            Text::SoundtrackComposeHint,
+            Text::SoundtrackComposeStart,
+            Text::SoundtrackComposing,
+            Text::SoundtrackFailed,
+            Text::SoundtrackStopped,
+            Text::SoundtrackDelete,
+            Text::SoundtrackDeleteAsk,
+            Text::SoundtrackNotFound,
+            Text::SoundtrackUnsupported,
+            Text::SoundtrackTooLarge,
+            Text::SoundtrackNoPrompt,
+            Text::SoundtrackBusy,
+            Text::SoundtrackAwaited,
+            Text::SoundtrackNotSaved,
+            Text::SoundtrackUnheard,
+            Text::SoundtrackUnfinished,
+            Text::SoundtrackPlayFirst,
+            Text::SoundtrackNoRoom,
+            Text::SoundtrackRemoved,
+            Text::SoundtrackShort,
+            Text::SoundtrackTooLong,
             Text::PostingButton,
             Text::PostingTitle,
             Text::PostingHint,
@@ -15439,6 +15645,8 @@ mod tests {
         texts.extend(HighlightKind::ALL.map(Text::HighlightKindName));
         texts.extend(HighlightFrame::ALL.map(Text::BatchFrame));
         texts.extend(OpeningLine::ALL.map(Text::TouchesOpeningChoice));
+        texts.extend(VoiceTreatment::ALL.map(Text::SoundTreatment));
+        texts.extend(VoiceTreatment::ALL.map(Text::SoundTreatmentHint));
         texts.extend(PostingOrder::ALL.map(Text::PostingOrderName));
         texts.extend(PostBlock::OWN.map(Text::PostingBlock));
         texts.extend(MakingGoal::ALL.map(Text::BatchGoalName));
@@ -15457,6 +15665,7 @@ mod tests {
             [
                 MoneyError::Required,
                 MoneyError::Invalid,
+                MoneyError::Ambiguous,
                 MoneyError::TooPrecise,
                 MoneyError::TooLarge,
             ]
@@ -18549,11 +18758,45 @@ mod tests {
         let pt = Catalog::load(UiLanguage::PtBr);
         let amount = Money::from_micros(1_234_567_891);
         assert_eq!(en.money(amount), "$1,234.57");
-        assert_eq!(pt.money(amount), "US$ 1.234,57");
+        assert_eq!(pt.money(amount), "US$\u{a0}1.234,57");
         assert_eq!(en.money(Money::ZERO), "$0.00");
         assert_eq!(en.money(Money::from_micros(5_000)), "$0.01");
         assert_eq!(en.money(Money::from_micros(4_999)), "under $0.01");
-        assert_eq!(pt.money(Money::from_micros(1)), "menos de US$ 0,01");
+        assert_eq!(pt.money(Money::from_micros(1)), "menos de US$\u{a0}0,01");
+    }
+
+    /// Issue #782: a field speaks the interface's language, and what it
+    /// shows is read back as the very same amount in either.
+    #[test]
+    fn a_field_holds_an_amount_in_each_language_and_reads_it_back() {
+        let en = Catalog::load(UiLanguage::EnUs);
+        let pt = Catalog::load(UiLanguage::PtBr);
+        for (micros, in_en, in_pt) in [
+            (5_000_000, "5.00", "5,00"),
+            (12_500_000, "12.50", "12,50"),
+            (42_000, "0.042", "0,042"),
+            (3_125_000, "3.1250", "3,1250"),
+            (1_234_567_891, "1234.567891", "1234,567891"),
+            (1_000_000_000, "1000.00", "1000,00"),
+            (1, "0.000001", "0,000001"),
+        ] {
+            let amount = Money::from_micros(micros);
+            assert_eq!(en.amount_typed(amount), in_en);
+            assert_eq!(pt.amount_typed(amount), in_pt);
+            for typed in [in_en, in_pt] {
+                assert_eq!(Money::parse(typed), Ok(amount), "{typed}");
+            }
+        }
+    }
+
+    /// Issue #782: a line never ends between "US$" and its number, also in
+    /// the texts that name an amount themselves.
+    #[test]
+    fn no_portuguese_text_can_break_inside_an_amount() {
+        let pt = Catalog::load(UiLanguage::PtBr);
+        for (key, text) in &pt.strings {
+            assert!(!text.contains("US$ "), "{key}: {text}");
+        }
     }
 
     #[test]

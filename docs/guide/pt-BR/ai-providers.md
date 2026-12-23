@@ -65,7 +65,7 @@ A revisão aponta e nunca reescreve: você decide o que fica. Qual modelo lê as
 **Pesquisa na web** ([mostrar](bardo:show/settings/keys#research-provider)) escolhe quem busca na web e lê páginas nas passadas de um dossiê e na pesquisa de um produto:
 
 - **Claude**, o padrão, com a sua chave do Claude. Com o plano Claude também a pesquisa continua na chave.
-- **OpenAI**, com a sua chave da OpenAI e a busca na web da OpenAI, no modelo principal escolhido aqui quando a OpenAI também escreve (senão GPT-6.2 Sol). Cada busca ou página que a OpenAI abre custa US$ 0,01 além dos tokens; a estimativa mostra o máximo que uma pesquisa pode custar.
+- **OpenAI**, com a sua chave da OpenAI e a busca na web da OpenAI, no modelo principal escolhido aqui quando a OpenAI também escreve (senão GPT-6.2 Sol). Cada busca ou página que a OpenAI abre custa US$ 0,01 além dos tokens; a estimativa mostra o máximo que uma pesquisa pode custar.
 - **Gemini** aparece na lista, mas não pode ser escolhido: o Google não aceita limite de quantas buscas uma pesquisa faz nem de quanto de cada página ela lê, então uma pesquisa ali não teria teto de custo.
 
 Escolher quem escreve nunca muda quem pesquisa, e vice-versa. Uma passada do dossiê pesquisa com o provedor de pesquisa e depois o provedor de texto escreve o que ela achou, então as duas chaves precisam estar salvas.
@@ -99,7 +99,7 @@ Uma cena que escolheu o seu modelo de vídeo fica com ele nos dois casos.
 **Transcrição** ([mostrar](bardo:show/settings/keys#transcription-provider)) escolhe quem escreve o que uma [captura](capture.md) diz, palavra por palavra com o tempo de cada uma, para conferir se ela segue o roteiro antes de a voz ser paga. Também escolhe quem [lê um vídeo de origem](highlights.md#reading):
 
 - **ElevenLabs**, o padrão, com a sua chave da ElevenLabs. Em um vídeo de origem, também diz quem fala, e risadas, aplausos e outros sons.
-- **Google**, com o Gemini Transcribe na sua chave do Gemini (cerca de US$ 0,19 por hora de som). Dá para escolher depois que a chave do Gemini é salva. Em um vídeo de origem, também diz quem fala, e não diz os sons.
+- **Google**, com o Gemini Transcribe na sua chave do Gemini (cerca de US$ 0,19 por hora de som). Dá para escolher depois que a chave do Gemini é salva. Em um vídeo de origem, também diz quem fala, e não diz os sons.
 
 A voz de uma captura, a limpeza dela e o tempo das palavras ficam com a ElevenLabs, seja qual for a escolha. Uma captura que já está sendo importada fica com o provedor com que começou, e a estimativa antes de importar calcula com o que está valendo. O mesmo vale para um vídeo de origem sendo lido, e o que já foi lido continua quando você muda a escolha.
 
@@ -109,7 +109,7 @@ A voz de uma captura, a limpeza dela e o tempo das palavras ficam com a ElevenLa
 **Narração da ElevenLabs** ([mostrar](bardo:show/settings/keys#narration-model)) escolhe o modelo com que as suas vozes da ElevenLabs leem, tanto numa narração quanto na amostra de um narrador:
 
 - **Multilingual v2**, o padrão: estável em roteiros longos, e segue os quatro [presets](personas.md#presets).
-- **Eleven v4**: mais expressivo, pelo mesmo preço, US$ 0,08 por 1.000 caracteres. Segue só **Estabilidade** e **Similaridade**.
+- **Eleven v4**: mais expressivo, pelo mesmo preço, US$ 0,08 por 1.000 caracteres. Segue só **Estabilidade** e **Similaridade**.
 
 Toque a [amostra](personas.md#sample) de um narrador com cada um antes de mudar o som de um canal. Uma narração que já está na fila fica com o modelo com que entrou, e as narrações que você já tem ficam como estão.
 
@@ -122,14 +122,14 @@ Toque a [amostra](personas.md#sample) de um narrador com cada um antes de mudar 
 **Análise de vídeo** ([mostrar](bardo:show/settings/keys#video-analysis-provider)) escolhe quem analisa os arquivos de vídeo de onde um [estilo aprendido](styles.md) é aprendido:
 
 - **Google**, o padrão: o Gemini na sua chave do Gemini recebe a cópia pequena do trecho, que o Bardo remove do Google assim que a análise volta.
-- **OpenAI**, depois que a chave da OpenAI é salva: o GPT-6.3 Astra nunca recebe o arquivo. A cópia fica neste computador, e o modelo pede ao Bardo o que quer ver (quadros numa taxa e num tamanho, uma parte recortada da imagem ou o som de um trecho), em poucos turnos, dentro de um orçamento que o Bardo controla, e então responde. Uma parada no meio termina com uma resposta a partir do que já foi lido. A estimativa antes de aprender é o máximo que esses turnos podem custar, cerca de US$ 5 por um trecho de 10 minutos, contra cerca de US$ 0,15 com o Google; Custos registra cada turno quando ele é respondido.
+- **OpenAI**, depois que a chave da OpenAI é salva: o GPT-6.3 Astra nunca recebe o arquivo. A cópia fica neste computador, e o modelo pede ao Bardo o que quer ver (quadros numa taxa e num tamanho, uma parte recortada da imagem ou o som de um trecho), em poucos turnos, dentro de um orçamento que o Bardo controla, e então responde. Uma parada no meio termina com uma resposta a partir do que já foi lido. A estimativa antes de aprender é o máximo que esses turnos podem custar, cerca de US$ 5 por um trecho de 10 minutos, contra cerca de US$ 0,15 com o Google; Custos registra cada turno quando ele é respondido.
 
 Links do YouTube são sempre analisados pelo Google, pelo endereço: a OpenAI não lê endereços. Um aprendizado que já está na fila fica com o provedor com que começou.
 
 <a id="narration-voices"></a>
 ## Vozes de narração
 
-Não há ajuste de quem narra: a voz do narrador decide. Uma voz da sua conta na ElevenLabs é lida pela ElevenLabs, com o modelo escolhido em [Narração da ElevenLabs](#narration-model); uma das vozes prontas do Gemini, do Google, é lida pelo Gemini 3.8 Flash TTS na sua chave do Gemini, cerca de US$ 18 por milhão de tokens de saída (25 tokens por segundo de fala), e depois ouvida pelo Gemini Transcribe para dar o tempo de cada palavra às legendas. Escolha a voz em [Personas](personas.md#voice). Vozes clonadas, troca de voz, limpeza de uma gravação e o tempo de uma gravação importada ficam com a ElevenLabs.
+Não há ajuste de quem narra: a voz do narrador decide. Uma voz da sua conta na ElevenLabs é lida pela ElevenLabs, com o modelo escolhido em [Narração da ElevenLabs](#narration-model); uma das vozes prontas do Gemini, do Google, é lida pelo Gemini 3.8 Flash TTS na sua chave do Gemini, cerca de US$ 18 por milhão de tokens de saída (25 tokens por segundo de fala), e depois ouvida pelo Gemini Transcribe para dar o tempo de cada palavra às legendas. Escolha a voz em [Personas](personas.md#voice). Vozes clonadas, troca de voz, limpeza de uma gravação e o tempo de uma gravação importada ficam com a ElevenLabs.
 
 <a id="failures"></a>
 ## Quando um provedor falha

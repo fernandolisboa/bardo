@@ -276,7 +276,7 @@ impl HighlightsScreen {
         self.close_batch(cx);
         // Posting takes the whole tab, the player's foot included.
         self.leave_results();
-        self.stop_playing();
+        self.stop_playing(cx);
         self.leave_posting();
         self.posting.draft = Some(self.bardo.read(cx).posting_draft(offer));
         self.posting.stale = true;

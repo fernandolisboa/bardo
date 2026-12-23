@@ -117,7 +117,7 @@ impl ReuseShare {
 }
 
 /// Why the synthetic-content disclosure starts on for a video whose
-/// dossier uses *Real facts*.
+/// dossier uses *Real facts*, or whose people were given another voice.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum SyntheticReason {
     /// The cut shows a drawn scene marked as a reconstruction.
@@ -126,13 +126,17 @@ pub enum SyntheticReason {
     PhotographicLook,
     /// The cut shows a clip a video model made from a found frame.
     DerivedClip,
+    /// The people of a highlight speak in a voice that is not theirs
+    /// (#714).
+    ChangedVoice,
 }
 
 impl SyntheticReason {
-    pub const ALL: [SyntheticReason; 3] = [
+    pub const ALL: [SyntheticReason; 4] = [
         SyntheticReason::Reconstruction,
         SyntheticReason::PhotographicLook,
         SyntheticReason::DerivedClip,
+        SyntheticReason::ChangedVoice,
     ];
 }
 

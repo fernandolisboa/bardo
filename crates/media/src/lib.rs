@@ -23,6 +23,7 @@ pub mod mp3;
 mod pcm;
 mod playback;
 mod product_shot;
+pub mod voice;
 
 pub use audio::{AudioFormat, AudioInfo, ProbeError};
 pub use engine::{BundledFfmpeg, MediaEngine};

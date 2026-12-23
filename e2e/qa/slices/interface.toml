@@ -74,3 +74,33 @@ place = "Dossier, Scenes"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[line]]
+id = "Q782"
+title = "Amounts in Portuguese, whole on their line and with a comma in their field"
+issues = [782]
+built = true
+
+[[check]]
+id = "Q782.01"
+text = "In Portuguese, at 640 x 600 and at 1260 px, in each interface style and at 100% and 125% interface size: in the tooltip on the **+N** of an open video's header, in a video's cost lines and notices, on Costs and on a Guide page that names prices, no line ends at \"US$\" with its number on the next."
+place = "Scenes, Costs, Guide"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q782.02"
+text = "A video's cap in its settings, the cap of its performed takes, a budget on Costs, a project's own budget and a rate each open filled with a comma in Portuguese (5,00) and a point in English (5.00). Saved as it was filled, each keeps its amount and the video stays on **Default** (**Padrão** in Portuguese). After the language changes in Settings, the video's cap shows the other separator."
+place = "Scenes, Costs, Projects"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q782.03"
+text = "In both languages, in each of those fields: 7,50 and 7.50 save the same amount; 1.000 and 1,000 are refused with how to type a thousand or decimals, and the saved amount stays as it was; 1000 saves a thousand dollars."
+place = "Scenes, Costs, Projects"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]

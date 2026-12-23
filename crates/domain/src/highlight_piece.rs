@@ -15,7 +15,10 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use crate::{PieceFaces, ProfileId, ReadWord, RepositoryError, SourceRange, VideoProjectId};
+use crate::{
+    PieceFaces, PieceVoice, PieceVoiceId, ProfileId, ReadWord, RepositoryError, SourceRange,
+    VideoProjectId,
+};
 
 uuid_id!(
     /// Identifies a highlight's piece: a piece cut anew is another one, and
@@ -95,6 +98,24 @@ impl HighlightPiece {
     pub fn word_times(&self) -> impl Iterator<Item = (Duration, Duration)> {
         self.words.iter().map(|word| (word.start, word.end))
     }
+
+    /// The voice file it was cut with, which stays whatever voice it has:
+    /// it is named as the picture is.
+    pub fn first_voice(&self) -> String {
+        let stem = self
+            .picture
+            .rsplit_once('.')
+            .map_or(self.picture.as_str(), |(stem, _)| stem);
+        format!("{stem}.flac")
+    }
+
+    /// The file a voice made for it goes in: named after the piece, so it
+    /// goes with it.
+    pub fn voice_file(&self, voice: PieceVoiceId) -> String {
+        let first = self.first_voice();
+        let stem = first.strip_suffix(".flac").unwrap_or(&first);
+        format!("{stem}-voice-{voice}.flac")
+    }
 }
 
 /// Persistence port for the pieces of highlights: one to a video.
@@ -115,6 +136,22 @@ pub trait HighlightPieceRepository: Send + Sync {
 
     /// Keeps what was found in a piece, in place of what was before.
     fn save_piece_faces(&self, faces: &PieceFaces) -> Result<(), RepositoryError>;
+
+    /// The voices made for the piece (#714), the first made first.
+    fn piece_voices(&self, piece: HighlightPieceId) -> Result<Vec<PieceVoice>, RepositoryError>;
+
+    /// Keeps a voice made for a piece and has the piece play it, in place
+    /// of `replaced` when it is that one carried further. `false`, and
+    /// nothing kept, when the piece is not there any more.
+    fn add_piece_voice(
+        &self,
+        voice: &PieceVoice,
+        replaced: Option<PieceVoiceId>,
+    ) -> Result<bool, RepositoryError>;
+
+    /// Has the piece play `file`, one of its voices or the one it was cut
+    /// with.
+    fn use_piece_voice(&self, piece: HighlightPieceId, file: &str) -> Result<(), RepositoryError>;
 }
 
 impl<T: HighlightPieceRepository + ?Sized> HighlightPieceRepository for Arc<T> {
@@ -135,6 +172,22 @@ impl<T: HighlightPieceRepository + ?Sized> HighlightPieceRepository for Arc<T> {
 
     fn save_piece_faces(&self, faces: &PieceFaces) -> Result<(), RepositoryError> {
         (**self).save_piece_faces(faces)
+    }
+
+    fn piece_voices(&self, piece: HighlightPieceId) -> Result<Vec<PieceVoice>, RepositoryError> {
+        (**self).piece_voices(piece)
+    }
+
+    fn add_piece_voice(
+        &self,
+        voice: &PieceVoice,
+        replaced: Option<PieceVoiceId>,
+    ) -> Result<bool, RepositoryError> {
+        (**self).add_piece_voice(voice, replaced)
+    }
+
+    fn use_piece_voice(&self, piece: HighlightPieceId, file: &str) -> Result<(), RepositoryError> {
+        (**self).use_piece_voice(piece, file)
     }
 }
 

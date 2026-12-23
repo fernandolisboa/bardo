@@ -18,7 +18,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    CaptureVoice, Channel, ChannelId, Generation, Job, JobKind, JobState, Narration,
+    CaptureVoice, Channel, ChannelId, Generation, Job, JobKind, JobState, Money, Narration,
     NarrationSource, Network, NetworkAccountId, PersonaId, ProductId, ProductionMode, Provider,
     RenderSettingsDraft, SceneFieldError, ScenePlanId, ScriptFieldError, SourceVideoId, SpendCap,
     StyleChoice, TemplateKind, VideoFormat, VideoLength, VideoMetadataDraft, VideoProject,
@@ -587,7 +587,7 @@ impl ProjectsScreen {
         let brief_offer = cx.new(|cx| InputState::new(window, cx));
         let brief_call_to_action = cx.new(|cx| InputState::new(window, cx));
         let brief_link = cx.new(|cx| InputState::new(window, cx));
-        let highlight_form = highlight::CreditForm::new(window, cx);
+        let highlight_form = highlight::CreditForm::new(&bardo, window, cx);
         let card_headline = cx.new(|cx| InputState::new(window, cx));
         let render_bitrate = cx.new(|cx| InputState::new(window, cx));
         let render_max_duration = cx.new(|cx| InputState::new(window, cx));
@@ -1771,20 +1771,29 @@ impl ProjectsScreen {
                 select.set_selected_value(&own, window, cx);
             });
         }
-        let typed_cap = production
-            .as_ref()
-            .and_then(|view| view.cap)
-            .map(|cap| cap.to_string())
-            .unwrap_or_default();
         self.spend_cap_input.update(cx, |input, cx| {
             input.set_placeholder(placeholder, window, cx)
         });
-        if self.production.as_ref().map(|view| view.cap) != production.as_ref().map(|view| view.cap)
-        {
-            self.spend_cap_input
-                .update(cx, |input, cx| input.set_value(typed_cap, window, cx));
-        }
+        let cap_moved = self.production.as_ref().map(|view| view.cap)
+            != production.as_ref().map(|view| view.cap);
         self.production = production;
+        if cap_moved {
+            self.fill_spend_cap(window, cx);
+        }
+    }
+
+    /// Puts the saved cap in its field, as the interface's language writes
+    /// it (#782); empty without one.
+    fn fill_spend_cap(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let bardo = self.bardo.read(cx);
+        let saved = self
+            .production
+            .as_ref()
+            .and_then(|view| view.cap)
+            .map(|cap| bardo.amount_typed(cap))
+            .unwrap_or_default();
+        self.spend_cap_input
+            .update(cx, |input, cx| input.set_value(saved, window, cx));
     }
 
     /// Saves the project's mode and re-reads what depends on it.
@@ -1817,12 +1826,14 @@ impl ProjectsScreen {
             return;
         };
         let typed = self.spend_cap_input.read(cx).value().to_string();
-        // The default left as the field showed it stays the default, also
+        // The default left as the field showed it, or typed again with the
+        // other decimal separator, stays the default, also
         // when the video's format (and so its default) changed since the
         // field was filled.
         let default_untouched = self.production.as_ref().is_some_and(|view| {
             view.cap_choice == SpendCap::Default
-                && view.cap.map(|cap| cap.to_string()).as_deref() == Some(typed.trim())
+                && view.cap.is_some()
+                && view.cap == Money::parse(&typed).ok()
         });
         let bardo = self.bardo.read(cx);
         let saved = if default_untouched {
@@ -2757,6 +2768,8 @@ impl ProjectsScreen {
         self.bardo
             .update(cx, |bardo, _| bardo.open_video_settings(id));
         self.spend_cap_note = None;
+        // The language may have changed since the field was filled.
+        self.fill_spend_cap(window, cx);
         // A key saved or a switch turned meanwhile changes what is offered.
         self.load_models(id, cx);
         // A choice left unsaved by an earlier visit is not kept.
@@ -2786,14 +2799,7 @@ impl ProjectsScreen {
     fn close_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.bardo
             .update(cx, |bardo, _| bardo.close_video_settings());
-        let saved = self
-            .production
-            .as_ref()
-            .and_then(|view| view.cap)
-            .map(|cap| cap.to_string())
-            .unwrap_or_default();
-        self.spend_cap_input
-            .update(cx, |input, cx| input.set_value(saved, window, cx));
+        self.fill_spend_cap(window, cx);
         self.spend_cap_note = None;
         cx.notify();
     }

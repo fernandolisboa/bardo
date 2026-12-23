@@ -57,6 +57,7 @@ pub mod help;
 mod highlight_batches;
 mod highlight_pieces;
 mod highlight_videos;
+mod highlight_voices;
 mod highlights;
 pub mod i18n;
 mod index_leads;
@@ -127,6 +128,7 @@ mod sheets;
 mod shortcuts;
 mod shot_looks;
 mod showcase;
+mod soundtracks;
 mod source_videos;
 mod speakers;
 mod stage_help;
@@ -307,6 +309,7 @@ pub use highlight_pieces::{PieceCutter, PieceError, PieceOrder};
 pub use highlight_videos::{
     HighlightStage, HighlightStanding, MakingPlan, MakingState, making_failure,
 };
+pub use highlight_voices::{HighlightVoice, MadeVoice, Speaker, VoicePlan};
 pub use highlights::{
     FindRequest, FindingPlan, FindingState, HighlightDetail, HighlightError, HighlightsView,
     highlight_length, keeps_answers,
@@ -432,6 +435,9 @@ pub use sharing::{ItemSharing, PictureFollowing, SharingError};
 pub use sheets::{SHEET_THEMED_PLACES, Sheet};
 pub use shortcuts::{SHORTCUTS, Shortcut, ShortcutGroup};
 pub use showcase::{Bar, BarsSeen, HeaderTitle, Shot, ShotReady, ShotSize, ShowcasePlace};
+pub use soundtracks::{
+    SOUNDTRACK_PROMPT_LIMIT, SoundtrackError, SoundtrackImport, SoundtrackPlayer,
+};
 pub use source_videos::{
     Located, SourceField, SourceVideoError, SourceVideoForm, SourceVideoRow, SourceWorker,
     lookup_message, origin_text,
@@ -640,6 +646,8 @@ pub struct Repositories {
     pub highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
     /// Batches of highlights and their options (#711).
     pub highlight_makings: Arc<dyn bardo_domain::HighlightMakingRepository>,
+    /// Music kept to lay under highlights (#714).
+    pub soundtracks: Arc<dyn bardo_domain::SoundtrackRepository>,
     /// The words highlights leave out and cover, and each channel's mark
     /// (#713).
     pub word_lists: Arc<dyn bardo_domain::WordListRepository>,
@@ -811,6 +819,7 @@ impl Repositories {
             highlight_pieces: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,
             highlight_makings: Arc::clone(&db) as _,
+            soundtracks: Arc::clone(&db) as _,
             word_lists: Arc::clone(&db) as _,
             channel_marks: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
@@ -1115,6 +1124,8 @@ pub struct Bardo {
     highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
     highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
     highlight_makings: Arc<dyn bardo_domain::HighlightMakingRepository>,
+    /// Music kept to lay under highlights (#714).
+    soundtracks: Arc<dyn bardo_domain::SoundtrackRepository>,
     word_lists: Arc<dyn bardo_domain::WordListRepository>,
     channel_marks: Arc<dyn bardo_domain::ChannelMarkRepository>,
     transcribers: Vec<Arc<dyn SpeechTranscriber>>,
@@ -1300,6 +1311,7 @@ impl Bardo {
             highlight_pieces,
             highlight_videos,
             highlight_makings,
+            soundtracks,
             word_lists,
             channel_marks,
             dossiers,
@@ -1604,6 +1616,12 @@ impl Bardo {
             readings: Arc::clone(&reading_handler),
             videos: Arc::clone(&highlight_videos),
             highlights: Arc::clone(&highlights),
+            soundtracks: crate::soundtracks::SoundtrackCopier {
+                soundtracks: Arc::clone(&soundtracks),
+                files: Arc::clone(&files),
+                assets: Arc::clone(&media_assets),
+                tracks: Arc::clone(&music_tracks),
+            },
             cutter: crate::highlight_pieces::PieceCutter {
                 media: Arc::clone(&providers.media),
                 files: Arc::clone(&files),
@@ -1615,6 +1633,23 @@ impl Bardo {
                 pieces: Arc::clone(&highlight_pieces),
                 vision: Arc::clone(&providers.vision),
             },
+        };
+        let voice_handler = crate::highlight_voices::VoiceHandler {
+            owner: profile.id,
+            media: Arc::clone(&providers.media),
+            files: Arc::clone(&files),
+            pieces: Arc::clone(&highlight_pieces),
+            changer: Arc::clone(&providers.voice_changer),
+            isolator: Arc::clone(&providers.voice_isolator),
+            secrets: Arc::clone(&secrets),
+            costs: cost_book.clone(),
+        };
+        let soundtrack_handler = crate::soundtracks::SoundtrackHandler {
+            owner: profile.id,
+            soundtracks: Arc::clone(&soundtracks),
+            music: providers.music.clone(),
+            secrets: Arc::clone(&secrets),
+            costs: cost_book.clone(),
         };
         let finding_handler = crate::highlights::FindingHandler {
             owner: profile.id,
@@ -2112,6 +2147,8 @@ impl Bardo {
                     readings: reading_handler,
                     highlights: finding_handler,
                     makings: making_handler,
+                    voices: voice_handler,
+                    soundtracks: soundtrack_handler,
                 }),
                 &cost_book,
                 &video_choices,
@@ -2138,6 +2175,7 @@ impl Bardo {
             highlight_pieces,
             highlight_videos,
             highlight_makings,
+            soundtracks,
             word_lists,
             channel_marks,
             dossiers,
@@ -2576,6 +2614,11 @@ impl Bardo {
     /// A price with the digits it needs, e.g. `$0.042`.
     pub fn price(&self, amount: bardo_domain::Money) -> String {
         self.catalog.price(amount)
+    }
+
+    /// An amount as a field holds it, e.g. `12.50`, `12,50`.
+    pub fn amount_typed(&self, amount: bardo_domain::Money) -> String {
+        self.catalog.amount_typed(amount)
     }
 
     /// A plan's credits, e.g. `1,250`, `982,5`.
@@ -5584,6 +5627,7 @@ mod tests {
             highlight_pieces: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,
             highlight_makings: Arc::clone(&db) as _,
+            soundtracks: Arc::clone(&db) as _,
             word_lists: Arc::clone(&db) as _,
             channel_marks: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,

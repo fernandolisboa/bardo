@@ -3,6 +3,8 @@
 
 use std::path::Path;
 
+use crate::voice::{VOICE_RATE, VoiceSound};
+
 use super::process::{self, Span};
 use super::{Ffmpeg, MediaError, Monitor, partial_path, path_arg, remove_partial};
 
@@ -83,5 +85,53 @@ impl Ffmpeg {
                 Err(error)
             }
         }
+    }
+
+    /// The first audio stream of the file at `path`, whole: 16-bit samples
+    /// at [`VOICE_RATE`], in two channels when it has more than one.
+    pub fn read_voice(&self, path: &Path) -> Result<VoiceSound, MediaError> {
+        let audio = self.probe(path)?.audio;
+        let audio =
+            audio.ok_or_else(|| MediaError::Parse("the file has no audio stream".into()))?;
+        let channels = if audio.channels > 1 { 2 } else { 1 };
+        let mut command = self.ffmpeg();
+        command
+            .arg("-i")
+            .arg(path_arg(path))
+            .args(["-map", "0:a:0", "-vn", "-sn", "-dn"])
+            .args(["-ac", &channels.to_string(), "-ar", &VOICE_RATE.to_string()])
+            .args(["-c:a", "pcm_s16le", "-f", "s16le", "pipe:1"]);
+        let bytes = process::output(command)?;
+        Ok(VoiceSound {
+            channels,
+            samples: bytes
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|sample| i16::from_le_bytes(*sample))
+                .collect(),
+        })
+    }
+
+    /// Writes `sound` to `destination` as FLAC, as a piece's voice is kept.
+    pub fn write_voice(&self, sound: &VoiceSound, destination: &Path) -> Result<(), MediaError> {
+        let samples = partial_path(&destination.with_extension("wav"));
+        let partial = partial_path(destination);
+        let mut command = self.ffmpeg();
+        command
+            .arg("-y")
+            .arg("-i")
+            .arg(path_arg(&samples))
+            .args(["-map_metadata", "-1", "-c:a", "flac", "-f", "flac"])
+            .arg(path_arg(&partial));
+        let written = std::fs::write(&samples, sound.wav())
+            .map_err(MediaError::from)
+            .and_then(|()| process::run(command, &(), Span::whole(sound.duration())).map(drop))
+            .and_then(|()| Ok(std::fs::rename(&partial, destination)?));
+        remove_partial(&samples);
+        if written.is_err() {
+            remove_partial(&partial);
+        }
+        written
     }
 }

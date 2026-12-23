@@ -145,6 +145,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   and the rest of the cut stays. TikTok's file goes without the mark and
   the end card, which TikTok does not take from apps. The word lists go
   in the settings file.
+- **Voice and soundtrack of a highlight** (#714): the form that makes them
+  all and a new Sound card on a highlight's own stage clean the voice of
+  noise, music and echo, or say it in a narrator's voice, for everyone or
+  for one of the people heard. The price is shown first, and no cut or
+  caption moves. Every voice made is kept, and going back to any of them,
+  or to the one filmed, is free. A changed voice turns the
+  synthetic-content disclosure on in the upload review, where you may
+  turn it off. A soundtrack, imported or composed once from a line you
+  write, goes under as many highlights as you like and lowers while
+  someone speaks. The privacy policy (version 29) says what goes to
+  ElevenLabs or Google for this.
 
 ### Captions
 
@@ -287,6 +298,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   video costs in it, and a missing key, are said right under it. A button
   that is pressed, switched on or has its menu open stays readable in the
   high contrast themes.
+- **Amounts in Portuguese stay whole, and their fields take a comma**
+  (#782): with the interface in Portuguese, a line no longer ends between
+  "US$" and its number, and a field that holds an amount (a video's cap,
+  the cap of its performed takes, budgets, rates) shows 5,00 instead of
+  5.00. In both languages a comma and a point are read as the same
+  amount. One that could be thousands or decimals, such as 1.000 or
+  1,000, used to be read as one dollar; it is now refused, with how to
+  type it.
 
 ### Composed scenes
 

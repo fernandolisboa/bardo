@@ -62,9 +62,9 @@ pub(super) const PICTURE_AT: Duration = Duration::from_secs(1);
 
 /// One choice of a picker.
 #[derive(Clone, PartialEq)]
-pub(super) struct Choice<T> {
-    pub(super) value: T,
-    pub(super) title: SharedString,
+pub(crate) struct Choice<T> {
+    pub(crate) value: T,
+    pub(crate) title: SharedString,
 }
 
 impl<T: Clone + PartialEq + 'static> SearchableListItem for Choice<T> {
@@ -79,7 +79,7 @@ impl<T: Clone + PartialEq + 'static> SearchableListItem for Choice<T> {
     }
 }
 
-pub(super) type Picker<T> = Entity<SelectState<SearchableVec<Choice<T>>>>;
+pub(crate) type Picker<T> = Entity<SelectState<SearchableVec<Choice<T>>>>;
 
 /// The highlight that is open, with its fields.
 struct Opened {

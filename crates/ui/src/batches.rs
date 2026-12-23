@@ -36,7 +36,10 @@ fn steps(bardo: &Bardo) -> Vec<(JobId, JobState)> {
         .filter(|job| {
             matches!(
                 job.kind(),
-                JobKind::HighlightMaking | JobKind::Render | JobKind::Metadata
+                JobKind::HighlightMaking
+                    | JobKind::HighlightVoice
+                    | JobKind::Render
+                    | JobKind::Metadata
             )
         })
         .map(|job| (job.id(), job.state()))

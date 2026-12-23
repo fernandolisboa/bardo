@@ -203,7 +203,7 @@ impl MusicTracksView {
 
 /// The call that composes `length` of music: ElevenLabs bills per second
 /// of it, Lyria per track whatever its length.
-fn music_call(provider: Provider, length: Duration) -> PlannedCall {
+pub(crate) fn music_call(provider: Provider, length: Duration) -> PlannedCall {
     match provider {
         Provider::Gemini => PlannedCall::new(provider, CostPurpose::Music, 1)
             .with_model(bardo_ai::lyria::MODEL)
@@ -215,7 +215,7 @@ fn music_call(provider: Provider, length: Duration) -> PlannedCall {
 }
 
 /// What a composed track is recorded as using.
-fn music_usage(provider: Provider, length: Duration) -> Metered {
+pub(crate) fn music_usage(provider: Provider, length: Duration) -> Metered {
     match provider {
         Provider::Gemini => Metered::tracks(1),
         _ => Metered::audio_seconds(billed_seconds(length)),

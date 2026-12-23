@@ -16,10 +16,10 @@ use std::time::SystemTime;
 use bardo_domain::{
     AdRepository, ApiKey, Channel, ChannelId, CheckedScript, CostPurpose, DossierUse,
     GeneratedScript, Generation, GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind,
-    Money, NoPendingScript, ProfileId, Provider, RepositoryError, Script, ScriptFieldError,
-    ScriptRepository, ScriptText, SecretStore, Stop, TemplateKind, TemplateUsed, TemplateValues,
-    TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat, TextGenerator,
-    TextRequest, UiLanguage, VideoProject, VideoProjectId,
+    Money, MoneyError, NoPendingScript, ProfileId, Provider, RepositoryError, Script,
+    ScriptFieldError, ScriptRepository, ScriptText, SecretStore, Stop, TemplateKind, TemplateUsed,
+    TemplateValues, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat,
+    TextGenerator, TextRequest, UiLanguage, VideoProject, VideoProjectId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -69,6 +69,10 @@ pub enum ScriptError {
     /// The typed spend cap is not an amount above zero.
     #[error("invalid spend cap")]
     CapInvalid,
+    /// The typed spend cap could be read two ways, or is out of range:
+    /// said as such, so the user knows what to retype.
+    #[error("unusable spend cap: {0}")]
+    CapAmount(MoneyError),
     /// An ad project's script is written once its brief is confirmed.
     #[error("the brief is not confirmed yet")]
     BriefNotConfirmed,
@@ -113,6 +117,7 @@ impl ScriptError {
             ScriptError::Busy => Text::ScriptBusy,
             ScriptError::OverBudget(_) => Text::BudgetReachedTitle,
             ScriptError::CapInvalid => Text::SpendCapInvalid,
+            ScriptError::CapAmount(error) => Text::MoneyError(*error),
             ScriptError::BriefNotConfirmed => Text::ScriptBriefFirst,
             ScriptError::BriefNotReady => Text::ScriptBriefNotReady,
             ScriptError::NotAnAd => Text::BriefNotAnAd,

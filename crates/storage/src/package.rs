@@ -60,7 +60,7 @@ const CHUNK: usize = 1024 * 1024;
 /// Tables that never travel: the profile's own, secrets' companions,
 /// caches and the queue's bookkeeping. `job` travels apart (done ones
 /// only), `user_profile` as the one row the records hang from.
-const LEFT_OUT: [&str; 22] = [
+const LEFT_OUT: [&str; 23] = [
     "user_profile",
     "job",
     "network_connection",
@@ -95,6 +95,9 @@ const LEFT_OUT: [&str; 22] = [
     // The lists of words are the profile's too (#713), and in the settings
     // file; a cut has its own copy of those it uses.
     "word_list",
+    // So are the soundtracks (#714): a video has its own copy of the one
+    // under it, among its media.
+    "soundtrack",
 ];
 
 /// The library's items: owned by a project or global, carried when the

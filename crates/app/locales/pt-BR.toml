@@ -543,6 +543,8 @@ help_question = "Resposta do Pergunte ao Bardo"
 dossier_research = "Pesquisa ou bíblia da história do dossiê"
 dossier_check = "Checagem do dossiê"
 highlight_making = "Produção de corte"
+highlight_voice = "Voz nova de um corte"
+soundtrack = "Composição de trilha"
 
 [job.state]
 queued = "Na fila"
@@ -681,7 +683,7 @@ placeholder = "sk-proj-…"
 
 [provider.elevenlabs]
 name = "ElevenLabs"
-purpose = "Narração, as suas vozes e a música do vídeo. A chave precisa de Text to Speech, Voices (leitura), Forced Alignment e Music, e de Speech to Text, Speech to Speech e Audio Isolation para você se gravar; a música exige um plano pago."
+purpose = "Narração, as suas vozes e a música do vídeo. A chave precisa de Text to Speech, Voices (leitura), Forced Alignment e Music, e de Speech to Text, Speech to Speech e Audio Isolation para você se gravar ou para limpar ou trocar a voz de um corte; a música exige um plano pago."
 placeholder = "Sua chave de API da ElevenLabs"
 
 [provider.gemini]
@@ -923,7 +925,7 @@ hint = "O teto é quanto este vídeo pode custar antes de o Bardo perguntar. Um 
 placeholder = "Sem teto"
 save = "Salvar"
 saved = "Teto salvo."
-invalid = "Digite um valor acima de zero, como 5.00, ou deixe vazio para não ter teto."
+invalid = "Digite um valor acima de zero, como 5,00, ou deixe vazio para não ter teto."
 over = "Acima do teto de {cap}"
 default = "Padrão"
 use_default = "Usar o padrão ({cap})"
@@ -1212,7 +1214,7 @@ no_video_host = "O Kling lê o vídeo de controle por um link, então o Bardo o 
 
 [capture.spend]
 cap_reached = "Isto levaria as tomadas interpretadas do vídeo acima do teto."
-cap_invalid = "Digite um valor de pelo menos US$ 1,00, como 10 ou 12,50."
+cap_invalid = "Digite um valor de pelo menos US$\u00A01,00, como 10 ou 12,50."
 title = "Tomadas interpretadas deste vídeo"
 hint = "Quanto as tomadas interpretadas deste vídeo já custaram (prompts, teste, rascunhos e versões finais, de Custos) e quanto falta pagar, aproximadamente: o prompt de cada tomada, um rascunho quando o modelo exige, e a versão final. Antes de qualquer tomada paga, o Bardo pergunta se ela passaria do teto."
 partial = "Algumas etapas não têm preço na tabela, então o total está incompleto."
@@ -1957,13 +1959,14 @@ default = "Pronta"
 other = "Adicionada da biblioteca"
 
 [money]
-format = "US$ {n}"
+format = "US$\u00A0{n}"
 thousands_separator = "."
 under = "menos de {amount}"
 
 [money.error]
 required = "Digite um valor."
-invalid = "Digite um valor em dólares, como 12,50."
+invalid = "Digite um valor em dólares, como 12,50 ou 1250."
+ambiguous = "Três dígitos depois do ponto ou da vírgula podem ser milhares. Digite 1250 para milhares, ou 1,2500 para decimais."
 too_precise = "Use no máximo seis casas decimais."
 too_large = "Esse valor é grande demais."
 
@@ -2463,7 +2466,7 @@ track_not_found = "Essa faixa não existe mais."
 track_audio_missing = "O arquivo da faixa sumiu da pasta do projeto."
 track_cannot_play = "Não foi possível tocar a faixa."
 track_not_saved = "Não foi possível alterar a faixa. Tente de novo."
-track_no_room = "A música que você colocou ocupa o início da trilha de música. Mova ou apague no editor e tente de novo."
+track_no_room = "Uma música que você colocou ocupa a faixa de música. Mova ou exclua em Editar e tente de novo."
 track_missing_gemini_key = "Salve uma chave do Gemini em Configurações para compor com o Lyria."
 lyria_too_long = "O Bardo pede ao Lyria músicas de até 4:45, e esta narração é mais longa: componha com o ElevenLabs Music."
 play_first = "Ouça esta faixa antes de usá-la: as notas do Lyria dizem que ela pode ser cantada."
@@ -3691,7 +3694,7 @@ post_irreversible = "Depois de postado, o vídeo fica na sua conta do X e o X j�
 post_start = "Enviar e postar"
 post_processing_hint = "O X recebeu o arquivo e está processando. O Bardo confere a cada minuto e faz o post quando ele estiver pronto."
 post_cost = "Este post, cobrado pelo X dos créditos do seu app"
-post_cost_hint = "O X cobra cada post dos créditos do seu app do X: US$ 0,015, ou US$ 0,20 quando o texto tem link. O Bardo registra em Custos quando o X aceita o post. Adicione créditos e defina um limite de gastos no X Developer Console."
+post_cost_hint = "O X cobra cada post dos créditos do seu app do X: US$\u00A00,015, ou US$\u00A00,20 quando o texto tem link. O Bardo registra em Custos quando o X aceita o post. Adicione créditos e defina um limite de gastos no X Developer Console."
 
 [upload.field]
 file = "Arquivo"
@@ -3998,7 +4001,7 @@ body = "Um Short é um vídeo vertical de 45 a 60 segundos; um vídeo longo é 1
 
 [tour.projects.mode]
 title = "Como é produzido, e quanto custa"
-body = "O modo diz quais cenas viram clipes de IA e com qual modelo: Econômico mantém imagens com movimento, Gancho animado anima os primeiros 10 segundos, Tudo animado e premium animam todas as cenas. Cada opção mostra quanto o vídeo inteiro custaria antes de gerar qualquer coisa, e o teto faz o Bardo perguntar antes de um passo que passaria dele: US$ 5 para um Short e US$ 20 para um vídeo longo, a não ser que você defina o seu. Com o resumo aberto, a linha sob o nome do vídeo soma quanto ele já custou; Custos tem os detalhes."
+body = "O modo diz quais cenas viram clipes de IA e com qual modelo: Econômico mantém imagens com movimento, Gancho animado anima os primeiros 10 segundos, Tudo animado e premium animam todas as cenas. Cada opção mostra quanto o vídeo inteiro custaria antes de gerar qualquer coisa, e o teto faz o Bardo perguntar antes de um passo que passaria dele: US$\u00A05 para um Short e US$\u00A020 para um vídeo longo, a não ser que você defina o seu. Com o resumo aberto, a linha sob o nome do vídeo soma quanto ele já custou; Custos tem os detalhes."
 
 [tour.projects.edit]
 title = "Mudar as configurações"
@@ -4017,7 +4020,7 @@ name = "Tour do corte"
 
 [tour.highlight.cut]
 title = "De onde foi cortado"
-body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir, e enquadra quem está falando. Depois abra no editor: a voz e as legendas já estão lá, e a aba Texto e ritmo coloca uma frase de abertura, encurta pausas e mais."
+body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir, e enquadra quem está falando. Depois abra no editor: a voz e as legendas já estão lá, e a aba Texto e ritmo coloca uma frase de abertura, encurta pausas e mais. Logo abaixo, Som limpa ou troca a voz e coloca uma trilha."
 
 [tour.highlight.credit]
 title = "O crédito"
@@ -4086,7 +4089,7 @@ body = "A gravação que você importou, a voz que a fala recebeu e a frase que 
 
 [tour.capture.test]
 title = "O teto e uma tomada de teste"
-body = "Quanto as tomadas interpretadas deste vídeo já custaram e ainda precisam, comparado ao teto (US$ 10, a não ser que você mude): acima dele, o Bardo pergunta antes de uma tomada paga. Depois, alguns segundos de uma tomada que passou nas checagens, na opção mais barata do modelo: rascunhos e versões finais esperam até você aprovar um teste para a aparência atual da persona."
+body = "Quanto as tomadas interpretadas deste vídeo já custaram e ainda precisam, comparado ao teto (US$\u00A010, a não ser que você mude): acima dele, o Bardo pergunta antes de uma tomada paga. Depois, alguns segundos de uma tomada que passou nas checagens, na opção mais barata do modelo: rascunhos e versões finais esperam até você aprovar um teste para a aparência atual da persona."
 
 [tour.capture.takes]
 title = "As tomadas"
@@ -8028,6 +8031,7 @@ reasons_title = "O aviso de conteúdo sintético vem marcado porque o corte dest
 reconstruction = "uma reconstituição: cena desenhada de um fato ou pessoa real"
 photographic = "cenas desenhadas num visual que parece foto"
 derived = "um clipe que um modelo de vídeo fez a partir de mídia encontrada"
+changed_voice = "O aviso de conteúdo sintético vem marcado porque a voz foi trocada pela de um narrador."
 
 [finish.name]
 none = "Nenhum"
@@ -8597,12 +8601,14 @@ credit = "Crédito"
 goal_label = "Até onde ir"
 hear = "Ler antes o que falta"
 hear_hint = "Falta ler {length}. Para ter legendas, esse som vai para {provider}. Sem isso, esses trechos ficam sem legendas."
+voices_send = "Para as vozes, {length} de som vão para a {provider}: cerca de {cost}."
 posts_send = "Para escrever os posts, o que é dito vai em texto para {text_provider}."
 free = "Nada aqui é pago."
 disk = "Ocupa cerca de {size} no disco; há {free} livres."
 disk_alone = "Ocupa cerca de {size} no disco."
 disk_short = "Ocupa cerca de {size} e só há {free} livres. Os cortes que não couberem param ali e continuam quando houver espaço."
 no_key_to_hear = "Ler o que falta precisa de uma chave de {provider}. Salve em Configurações › Chaves de API ou desmarque Ler antes o que falta."
+no_key_for_voice = "Limpar ou trocar a voz precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API, ou deixe a voz como foi gravada."
 no_key_for_posts = "Escrever os posts precisa de uma chave de {provider}. Salve em Configurações › Chaves de API ou escolha ir só até Renderizado."
 start_one = "Criar {count} vídeo"
 start_many = "Criar {count} vídeos"
@@ -8639,6 +8645,78 @@ not_started = "A próxima etapa não começou. Tente de novo."
 error_name = "Dê a estas opções um nome de até 60 letras."
 error_nothing = "Todo corte que você manteve já é um vídeo."
 error_options = "Não foi possível ler as opções salvas."
+
+[highlight.sound]
+title = "Som"
+hint = "Nenhum corte e nenhuma legenda saem do lugar quando a voz muda, e voltar à voz gravada é grátis."
+voice = "Voz"
+narrator = "Pela voz de"
+narrator_pick = "Escolher…"
+narrators_none = "Nenhum narrador daqui tem uma voz da ElevenLabs. Adicione um em Narradores."
+whose_clean = "Limpar a voz de"
+whose_change = "Trocar a voz de"
+everyone = "Todos"
+whose_hint = "Os outros ficam como foram gravados. Onde duas pessoas falam ao mesmo tempo, também fica como foi gravado."
+sends = "Vão para a {provider}: {length} de som."
+made_before = "Esta voz já está pronta, então usá-la é grátis."
+apply_clean = "Limpar a voz"
+apply_change = "Trocar a voz"
+apply_made = "Usar esta voz"
+versions = "Vozes prontas"
+version_filmed = "Original"
+version_clean = "Limpa"
+version_changed = "Na voz de {narrator}"
+version_only = "{voice}, só {person}"
+use = "Usar"
+in_use = "Em uso"
+missing = "O corte cresceu depois que esta voz foi feita. A parte nova toca como foi gravada."
+rest = "Fazer o resto"
+working = "Fazendo: {voice}"
+failed = "Não foi feita: {voice}."
+stopped = "Parou antes de ficar pronta: {voice}. O que já foi pago fica guardado."
+no_narrator = "Escolha o narrador que empresta a voz."
+not_heard = "Ninguém do que foi escolhido fala neste corte."
+busy = "A voz deste corte já está sendo feita."
+no_key = "Salve uma chave da ElevenLabs em Configurações › Chaves de API para limpar ou trocar a voz."
+voice_gone = "O arquivo dessa voz não está na pasta do vídeo."
+track = "Trilha"
+track_none = "Nenhuma"
+track_hint = "Toca por baixo da voz e abaixa enquanto alguém fala."
+track_import = "Importar um arquivo…"
+track_compose = "Compor uma…"
+track_prompt = "Como ela soa"
+track_prompt_placeholder = "Piano calmo, lento e esperançoso"
+track_compose_hint = "Instrumental, com {length}. Paga uma vez, para quantos cortes você quiser. Esta linha vai para {provider}."
+track_compose_start = "Compor"
+track_composing = "Compondo a trilha"
+track_failed = "A trilha não foi composta."
+track_stopped = "Parou antes de compor a trilha."
+track_delete = "Excluir esta trilha"
+track_delete_ask = "Ela sai das suas trilhas de vez. Os vídeos que a têm ficam com a cópia deles."
+track_not_found = "Essa trilha não está mais aqui."
+track_unsupported = "O Bardo não toca esse arquivo. Escolha um arquivo de som, como MP3, WAV ou M4A."
+track_too_large = "Escolha um arquivo de som de até 40 MB."
+track_no_prompt = "Escreva como a trilha soa."
+track_busy = "Uma trilha já está sendo composta."
+track_awaited = "Um vídeo que ainda vai ser feito usa esta trilha. Exclua-a depois que ele for cortado."
+track_not_saved = "Não deu para salvar a trilha. Tente de novo."
+track_play_first = "Ouça esta trilha antes de usar: ela pode ter vocais."
+track_unheard = "Ouça a trilha escolhida, ou escolha outra, antes de criar os vídeos."
+track_unfinished = "A trilha ainda está sendo composta. Espere, ou pare para seguir sem ela."
+track_no_room = "Uma música que você colocou ocupa a faixa de música. Mova ou exclua em Editar e tente de novo."
+track_removed = "Uma que você excluiu, ainda neste vídeo"
+track_short = "Mais curta que o pedido: ela repete para preencher"
+track_too_long = "{provider} compõe até {length}, e aqui precisa de mais."
+
+[highlight.sound.treatment]
+as_filmed = "Original"
+clean = "Limpar"
+change = "Trocar"
+
+[highlight.sound.treatment_hint]
+as_filmed = "O som do vídeo de origem, como ele é."
+clean = "Tira ruído, música e eco em volta da voz. Esse som vai para a ElevenLabs."
+change = "As mesmas palavras nos mesmos tempos, na voz de um narrador. Esse som vai para a ElevenLabs, e o aviso de conteúdo sintético começa marcado na revisão do envio."
 
 [highlight.touches]
 text = "Texto"
@@ -8701,36 +8779,43 @@ posts = "Cada um é renderizado, e os títulos e as descrições são escritos. 
 
 [highlight.batch.working]
 cut = "Cortando"
+voice = "Fazendo a voz"
 render = "Renderizando"
 posts = "Escrevendo os posts"
 
 [highlight.batch.waiting]
 cut = "Esperando o corte"
+voice = "Esperando a voz"
 render = "Esperando o render"
 posts = "Esperando os posts"
 
 [highlight.batch.failed]
 cut = "O trecho não foi cortado."
+voice = "A voz não foi feita."
 render = "O vídeo não foi renderizado."
 posts = "Os posts não foram escritos."
 
 [highlight.batch.stopped]
 cut = "Parou antes do corte."
+voice = "Parou antes de fazer a voz."
 render = "Parou antes do render."
 posts = "Parou antes de escrever os posts."
 
 [highlight.batch.over_budget]
 cut = "Ler o que falta passaria de um orçamento ou do teto do vídeo, então o trecho não foi cortado."
+voice = "Fazer a voz passaria de um orçamento ou do teto do vídeo."
 render = "Renderizar passaria de um orçamento."
 posts = "Escrever os posts passaria de um orçamento ou do teto do vídeo."
 
 [highlight.batch.disk_full]
 cut = "Não há espaço no disco para o corte: ele ocupa cerca de {size}."
+voice = "Não há espaço no disco para a voz: ela ocupa cerca de {size}."
 render = "Não há espaço no disco para o render: ele ocupa cerca de {size}."
 posts = "Não há espaço no disco."
 
 [highlight.batch.missing_key]
 cut = "Ler o que falta precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
+voice = "Fazer a voz precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
 render = "Precisa de uma chave de {provider}."
 posts = "Escrever os posts precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
 
@@ -8856,7 +8941,7 @@ body = "Depois que o vídeo é lido, o Bardo sugere aqui os melhores momentos. D
 
 [tour.highlights.batch]
 title = "Criar todos de uma vez"
-body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, com o texto na tela e o ritmo do corte, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
+body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, com o texto na tela, o ritmo do corte, a voz e uma trilha, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
 
 [tour.highlights.posting]
 title = "Agende os posts"

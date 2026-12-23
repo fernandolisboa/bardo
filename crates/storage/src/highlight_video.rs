@@ -4,8 +4,8 @@
 
 use bardo_domain::{
     CreditPlaces, HighlightFrame, HighlightMaking, HighlightVideo, HighlightVideoRepository,
-    OnScreenCredit, ProfileId, RepositoryError, SourceRange, SourceVideoId, Touches, VideoCredit,
-    VideoProject, VideoProjectId, VideoSettings,
+    OnScreenCredit, ProfileId, RepositoryError, SoundtrackId, SourceRange, SourceVideoId, Touches,
+    VideoCredit, VideoProject, VideoProjectId, VideoSettings, VoiceOrder,
 };
 use rusqlite::{OptionalExtension, Row, named_params};
 use uuid::Uuid;
@@ -17,7 +17,8 @@ use crate::{Database, boxed};
 
 const SELECT: &str = "SELECT project_id, profile_id, highlight_id, source_id, source_file, \
      start_ms, end_ms, opening, author, title, address, own_credit, credit_in_text, \
-     credit_screen, credit_card, frame, captions, touches FROM highlight_video";
+     credit_screen, credit_card, frame, captions, touches, voice, soundtrack_id, soundtrack_file \
+     FROM highlight_video";
 
 fn id<T: From<Uuid>>(text: &str) -> Result<T, RepositoryError> {
     Uuid::parse_str(text).map(T::from).map_err(boxed)
@@ -29,6 +30,7 @@ struct VideoRow {
     owner: String,
     highlight: Option<String>,
     source: Option<String>,
+    soundtrack: Option<String>,
     video: HighlightVideo,
 }
 
@@ -39,6 +41,7 @@ impl VideoRow {
             owner: row.get("profile_id")?,
             highlight: row.get("highlight_id")?,
             source: row.get("source_id")?,
+            soundtrack: row.get("soundtrack_id")?,
             video: HighlightVideo {
                 project: VideoProjectId::from(Uuid::nil()),
                 owner: ProfileId::from(Uuid::nil()),
@@ -68,6 +71,11 @@ impl VideoRow {
                 frame: HighlightFrame::from_code_or_default(&row.get::<_, String>("frame")?),
                 captions: row.get("captions")?,
                 touches: Touches::from_json(&row.get::<_, String>("touches")?),
+                voice: row
+                    .get::<_, Option<String>>("voice")?
+                    .and_then(|voice| VoiceOrder::from_json(&voice)),
+                soundtrack: None,
+                soundtrack_file: row.get("soundtrack_file")?,
             },
         })
     }
@@ -78,6 +86,7 @@ impl VideoRow {
             owner: id(&self.owner)?,
             highlight: self.highlight.as_deref().map(id).transpose()?,
             source: self.source.as_deref().map(id).transpose()?,
+            soundtrack: self.soundtrack.as_deref().map(id).transpose()?,
             ..self.video
         })
     }
@@ -144,10 +153,11 @@ impl HighlightVideoRepository for Database {
         tx.execute(
             "INSERT INTO highlight_video (project_id, profile_id, highlight_id, source_id,
                  source_file, start_ms, end_ms, opening, author, title, address, own_credit,
-                 credit_in_text, credit_screen, credit_card, frame, captions, touches)
+                 credit_in_text, credit_screen, credit_card, frame, captions, touches,
+                 voice, soundtrack_id, soundtrack_file)
              VALUES (:project, :owner, :highlight, :source, :file, :start, :end, :opening,
                  :author, :title, :address, :own, :in_text, :screen, :card, :frame,
-                 :captions, :touches)",
+                 :captions, :touches, :voice, :soundtrack, :soundtrack_file)",
             named_params! {
                 ":project": video.project.to_string(),
                 ":owner": video.owner.to_string(),
@@ -167,6 +177,9 @@ impl HighlightVideoRepository for Database {
                 ":frame": video.frame.code(),
                 ":captions": video.captions,
                 ":touches": video.touches.to_json(),
+                ":voice": video.voice.as_ref().map(VoiceOrder::to_json),
+                ":soundtrack": video.soundtrack.map(|id| id.to_string()),
+                ":soundtrack_file": video.soundtrack_file,
             },
         )
         .map_err(boxed)?;
@@ -207,6 +220,26 @@ impl HighlightVideoRepository for Database {
                 },
             )
             .map(|_| ())
+            .map_err(boxed)
+    }
+
+    fn save_highlight_soundtrack(
+        &self,
+        project: VideoProjectId,
+        soundtrack: Option<SoundtrackId>,
+        file: Option<&str>,
+    ) -> Result<(), RepositoryError> {
+        self.conn()
+            .execute(
+                "UPDATE highlight_video SET soundtrack_id = ?2, soundtrack_file = ?3
+                 WHERE project_id = ?1",
+                rusqlite::params![
+                    project.to_string(),
+                    soundtrack.map(|id| id.to_string()),
+                    file
+                ],
+            )
+            .map(drop)
             .map_err(boxed)
     }
 }
@@ -274,6 +307,12 @@ pub(crate) mod tests {
                 pauses: true,
                 ..Touches::default()
             },
+            voice: Some(VoiceOrder {
+                change: None,
+                speaker: Some(1),
+            }),
+            soundtrack: None,
+            soundtrack_file: None,
         };
         assert!(start(&store, &mut video));
         Made {

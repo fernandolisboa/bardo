@@ -95,7 +95,13 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// that its posts are written from what is said in it (#709).
 /// Version 28: the policy says that a clip that continues the clip
 /// before it sends Google that clip's last seconds (#494).
-pub const PRIVACY_POLICY_VERSION: u32 = 29;
+/// Version 29: the policy says that cleaning or changing a highlight's
+/// voice sends its sound to ElevenLabs, and that composing a soundtrack
+/// sends the line that asks for it to its composer (#714).
+/// Version 30: the policy says that the checks of what an AI wrote or found
+/// go to the provider of the model picked for them, which may not be the
+/// one that writes (#787).
+pub const PRIVACY_POLICY_VERSION: u32 = 30;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

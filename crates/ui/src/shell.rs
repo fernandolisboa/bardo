@@ -1212,7 +1212,7 @@ impl Shell {
         // A source video plays only where it can be stopped.
         if self.screen != Destination::Highlights || self.editor.is_some() {
             self.highlights
-                .update(cx, |highlights, _| highlights.stop_playing());
+                .update(cx, |highlights, cx| highlights.stop_playing(cx));
         }
         let over_editor = self.editor.is_some() && !self.guide_over_editor;
         let on_videos = self.editor.is_none() && self.screen == Destination::Videos;

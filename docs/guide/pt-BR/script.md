@@ -93,7 +93,7 @@ Abaixo do roteiro, **Gerar prompt de música** pede ao Claude um prompt para a m
 Abaixo do prompt, escolha quem compõe em **Composta por**, cada um com quanto custa uma faixa, e então **Gerar música**:
 
 - **ElevenLabs Music**, o padrão, compõe uma faixa instrumental a partir do prompt salvo, com a duração da narração (de 3 segundos a 10 minutos). Precisa de uma chave da ElevenLabs com a permissão **Music** num plano pago da ElevenLabs ([Como obter cada chave de API](get-api-keys.md#elevenlabs)), e é calculado por minuto de música.
-- **Lyria (Google)** compõe a partir do prompt na sua chave do Gemini, a US$ 0,10 por faixa, seja qual for a duração. O Lyria faz músicas de uns 45 segundos a 5 minutos, então só aparece para uma narração de até 4 minutos e 45 segundos (todo Short); para uma mais longa ele fica apagado, com esse motivo. Para uma narração de menos de 45 segundos, o Bardo pede uma música de 45 segundos e a encerra junto com o vídeo, com um fade. O Lyria lê a duração e o "instrumental" do prompt, não de um ajuste, então o Bardo pede os dois por escrito.
+- **Lyria (Google)** compõe a partir do prompt na sua chave do Gemini, a US$ 0,10 por faixa, seja qual for a duração. O Lyria faz músicas de uns 45 segundos a 5 minutos, então só aparece para uma narração de até 4 minutos e 45 segundos (todo Short); para uma mais longa ele fica apagado, com esse motivo. Para uma narração de menos de 45 segundos, o Bardo pede uma música de 45 segundos e a encerra junto com o vídeo, com um fade. O Lyria lê a duração e o "instrumental" do prompt, não de um ajuste, então o Bardo pede os dois por escrito.
 
 Faça a narração primeiro. Roda como tarefa, e uma faixa que passaria do orçamento do provedor pergunta antes ([Custos e orçamentos](costs.md)).
 

@@ -151,6 +151,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   depois, e o resto do corte fica. O arquivo do TikTok vai sem a marca e
   sem o cartão final, que o TikTok não aceita de apps. As listas de
   palavras vão no arquivo de configurações.
+- **Voz e trilha de um corte** (#714): o formulário que cria todos e um
+  novo cartão Som, na etapa do próprio corte, limpam a voz de ruído,
+  música e eco, ou a dizem na voz de um narrador, para todos ou para uma
+  das pessoas ouvidas. O preço aparece antes, e nenhum corte nem legenda
+  sai do lugar. Cada voz feita fica guardada, e voltar a qualquer uma, ou
+  à que foi gravada, é grátis. Uma voz trocada marca o aviso de conteúdo
+  sintético na revisão do envio, onde você pode desmarcar. Uma trilha, importada ou composta uma vez a partir de uma linha sua, vai por
+  baixo de quantos cortes você quiser e abaixa enquanto alguém fala. A
+  política de privacidade (versão 29) diz o que vai para a ElevenLabs ou o
+  Google para isso.
 
 ### Legendas
 
@@ -297,6 +307,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
   mais cortado; quanto o vídeo inteiro custa nele, e a chave que falta,
   ficam logo abaixo. Um botão pressionado, ligado ou com o menu aberto
   continua legível nos temas de alto contraste.
+- **Valores em português ficam inteiros, e os campos deles usam vírgula**
+  (#782): com a interface em português, uma linha não termina mais entre
+  "US$" e o número, e um campo de valor (o teto de um vídeo, o teto das
+  tomadas interpretadas dele, orçamentos, tarifas) mostra 5,00 em vez de
+  5.00. Nos dois idiomas, vírgula e ponto são lidos como o mesmo valor.
+  Um valor que pode ser milhares ou decimais, como 1.000 ou 1,000, era
+  lido como um dólar; agora ele é recusado, com o jeito de digitar.
 
 ### Cenas compostas
 
