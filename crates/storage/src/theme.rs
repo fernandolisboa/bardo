@@ -756,7 +756,7 @@ impl ThemeRepository for Database {
 
     fn own_models(&self, id: VideoProjectId) -> Result<VideoModels, RepositoryError> {
         type Pair = (Option<String>, Option<String>);
-        let row: Option<(Pair, Pair, Pair, Option<String>, Option<String>)> = self
+        let row: Option<(Pair, Pair, Pair, Pair)> = self
             .conn()
             .query_row(
                 "SELECT own_text_provider, own_text_model, own_picture_provider,
@@ -769,14 +769,13 @@ impl ThemeRepository for Database {
                         (row.get(0)?, row.get(1)?),
                         (row.get(2)?, row.get(3)?),
                         (row.get(4)?, row.get(5)?),
-                        row.get(6)?,
-                        row.get(7)?,
+                        (row.get(6)?, row.get(7)?),
                     ))
                 },
             )
             .optional()
             .map_err(boxed)?;
-        let Some((text, picture, clip, guide, checker)) = row else {
+        let Some((text, picture, clip, (guide, checker))) = row else {
             return Ok(VideoModels::default());
         };
         Ok(VideoModels {
