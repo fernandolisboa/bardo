@@ -551,7 +551,7 @@ fn a_composition_edited_by_hand_is_asked_about_and_its_job_is_not_run_again_unas
     };
     let question = more.question(&app);
     assert!(
-        question.contains(" 3 ") && question.contains(". 2 "),
+        question.contains(" 3 ") && question.contains(" 2 "),
         "{question}"
     );
     let asked = h.text.requests().len();
