@@ -78,7 +78,7 @@ mod paid;
 
 pub(crate) use paid::PaidAhead;
 pub use paid::{ClipsAsked, PaidClips};
-use paid::{Paid, held_requests};
+use paid::{Paid, RetryLeft, held_requests};
 
 /// How many rounds of status checks in a row may all fail on the
 /// provider's side before the job gives up for now (the queue retries it
@@ -241,6 +241,11 @@ struct ClipsPayload {
     /// stretching was priced.
     #[serde(default)]
     stretch_percent: u8,
+    /// The user asked for new clips at their price, whatever a stopped job
+    /// held paid for then: a retry does not fetch one of those instead
+    /// (#751).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    anew: bool,
 }
 
 impl ClipsPayload {
@@ -3610,49 +3615,24 @@ impl Bardo {
     /// The paid calls a retry of the clip job `job` would still make: one
     /// for each scene it would send, at the order's model and the length
     /// the scene takes now. A scene with a request out, or one that may be
-    /// out, is asked about and not paid for again. `None` when it is no
-    /// clip job or nothing of it is left to pay for.
+    /// out, is asked about and not paid for again; nor is one whose clip
+    /// another stopped job holds paid for, which the retry fetches (#751).
+    /// `None` when it is no clip job or nothing of it is left to pay for.
     pub(crate) fn clips_left(&self, job: &Job) -> Option<(VideoProjectId, Vec<PlannedCall>)> {
-        let payload = clip_payload(job)?;
-        let project = VideoProjectId::from(payload.project.parse::<uuid::Uuid>().ok()?);
-        let plan = self.scene_plans.scene_plan(project).ok()??;
-        // A new plan replaced the job's, or the narration left it behind:
-        // run again, the job sends nothing.
-        if plan.id.to_string() != payload.plan || self.scenes_current(&plan).is_err() {
-            return None;
-        }
-        let state: ClipsState = job
-            .external_handle()
-            .and_then(|saved| serde_json::from_str(saved).ok())
-            .unwrap_or_default();
+        let left = self.retry_left(job)?;
+        let paid = self.paid_for_retry(&left);
+        let RetryLeft {
+            payload,
+            plan,
+            orders,
+            ..
+        } = &left;
         let models = self.clip_models();
-        let calls: Vec<PlannedCall> = payload
-            .scenes
+        let calls: Vec<PlannedCall> = orders
             .iter()
+            .filter(|order| paid.iter().all(|held| held.scene() != order.scene))
             .filter_map(|order| {
                 let scene = plan.scene(order.scene).ok()?;
-                scene.image()?;
-                // A scene composed or found since is left alone when run
-                // again.
-                if scene.is_undrawn() {
-                    return None;
-                }
-                let out = state
-                    .scenes
-                    .iter()
-                    .find(|run| run.scene == order.scene)
-                    .is_some_and(|run| run.request.is_some() || run.sent_at.is_some());
-                let left = order
-                    .had
-                    .as_ref()
-                    .is_some_and(|had| animated_since(scene, job.id(), had));
-                if out
-                    || left
-                    || state.delivered.contains(&order.scene)
-                    || animated_by(scene, job.id())
-                {
-                    return None;
-                }
                 let provider: Provider = order.provider.parse().ok()?;
                 // An edit of the clip it was applied to, as long as that
                 // clip; nothing once the scene has another.
@@ -3697,7 +3677,7 @@ impl Bardo {
                 )
             })
             .collect();
-        (!calls.is_empty()).then_some((project, calls))
+        (!calls.is_empty()).then_some((plan.project, calls))
     }
 
     /// Whether a clip job of the project is running or waiting.
@@ -3872,7 +3852,7 @@ impl Bardo {
         let held = held_requests(&jobs, plan);
         let mut to_pay = missing.clone();
         if !held.is_empty() {
-            let busy = self.being_animated(plan);
+            let busy = self.being_animated(plan, |_| true);
             for index in 0..scenes.len() {
                 if scenes[index].model.is_none() || scenes[index].is_busy() {
                     continue;
@@ -4143,6 +4123,7 @@ impl Bardo {
             plan: plan.id.to_string(),
             scenes: vec![order],
             stretch_percent: view.stretch.map_or(0, StretchLimit::percent),
+            anew: false,
         };
         let job = Job::new(self.profile.id, JobKind::SceneClips, to_json(&payload));
         Ok(self.jobs.enqueue(job)?)
@@ -4319,6 +4300,7 @@ impl Bardo {
             plan: plan.id.to_string(),
             scenes: vec![order],
             stretch_percent: 0,
+            anew: false,
         };
         let job = Job::new(self.profile.id, JobKind::SceneClips, to_json(&payload));
         Ok(self.jobs.enqueue(job)?)
@@ -4380,6 +4362,7 @@ impl Bardo {
             plan: plan.id.to_string(),
             scenes: vec![order],
             stretch_percent: view.stretch.map_or(0, StretchLimit::percent),
+            anew: false,
         };
         let job = Job::new(self.profile.id, JobKind::SceneClips, to_json(&payload));
         Ok(self.jobs.enqueue(job)?)
@@ -4421,7 +4404,7 @@ impl Bardo {
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
         let views = &view.scenes;
-        let stopping = self.clips_stopping(plan);
+        let stopping = self.clips_stopping(plan, None);
         if scenes.iter().any(|scene| stopping.contains(scene)) {
             return Err(SceneError::Busy);
         }
@@ -4454,7 +4437,7 @@ impl Bardo {
                     plan,
                     &view.models,
                     view.stretch,
-                    &self.being_animated(plan),
+                    &self.being_animated(plan, |_| true),
                 )
             }
         };
@@ -4474,6 +4457,7 @@ impl Bardo {
             plan: plan.id.to_string(),
             scenes: orders,
             stretch_percent: view.stretch.map_or(0, StretchLimit::percent),
+            anew: expected == Paid::Anew,
         };
         self.enqueue_with_paid(&payload, paid, plan, &view.models)
     }

@@ -30,7 +30,7 @@ It is the same clip only when nothing that went to the provider changed: the ima
 
 A [follow-on](#follow-on) animated together with the scene before it, or while that scene is being animated, is a new clip, since it starts from the clip that scene is about to get. Right after a cancel, Bardo does not animate the scene until the cancelled job has stopped, since only then is it known whether its clip is paid for: try again in a moment.
 
-An edit or a new clip asked for in the [scene chat](#chat), a draft's final and a fixed shot are not fetched this way: the chat's **New clip** always makes a new one at the price it shows, and **Retry** on the job is what brings the others. A request that Google never answered cannot be fetched either.
+An edit or a new clip asked for in the [scene chat](#chat), a draft's final and a fixed shot are not fetched this way: the chat's **New clip** always makes a new one at the price it shows, and **Retry** on the job is what brings the others. **Retry** on another stopped job that asks for the same clip [fetches it too](jobs.md#retry), without asking. A request that Google never answered cannot be fetched either.
 
 <a id="motion"></a>
 ## Motion
