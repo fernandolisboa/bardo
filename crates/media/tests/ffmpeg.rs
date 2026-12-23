@@ -849,6 +849,55 @@ fn renders_captions_burned_in_while_they_show() {
     assert_eq!(bright_pixels(&frame.bgra), 0, "captions off");
 }
 
+/// The share of the frame's height at which its bright pixels end.
+fn letters_end(bgra: &[u8], size: FrameSize) -> f64 {
+    let last = bgra
+        .chunks(4)
+        .rposition(|pixel| pixel[..3].iter().any(|channel| *channel > 160))
+        .expect("letters");
+    (last / size.width as usize) as f64 / f64::from(size.height)
+}
+
+/// Over the lower quarter of a vertical video the networks draw their own
+/// text (#783); a wide one keeps its captions near the bottom. The preview
+/// shows what the file has.
+#[test]
+fn captions_clear_the_bottom_of_a_vertical_video_in_the_preview_and_the_file() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("caption-place");
+    let wide = Output {
+        size: FrameSize::new(640, 360),
+        ..vertical(VideoEncoder::OpenH264)
+    };
+    for style in [CaptionStyle::Clean, CaptionStyle::Boxed] {
+        let plan = captioned_plan(style);
+        for (output, preview, ends) in [
+            (
+                vertical(VideoEncoder::OpenH264),
+                FrameSize::new(304, 540),
+                0.70..0.76,
+            ),
+            (wide, FrameSize::new(960, 540), 0.88..0.94),
+        ] {
+            let file = dir.join(format!("{style}-{}.mp4", output.size.width));
+            ffmpeg.render(&plan, &output, None, &file, &()).unwrap();
+            let rendered = ffmpeg.frame_at(&file, secs(1.0), output.size).unwrap();
+            let rendered = letters_end(&rendered.bgra, output.size);
+            assert!(ends.contains(&rendered), "{style}: {rendered}");
+            let shown = ffmpeg
+                .preview(&plan, secs(1.0), preview, (30, 1))
+                .unwrap()
+                .next()
+                .unwrap();
+            let shown = letters_end(&shown.bgra, preview);
+            assert!(
+                (shown - rendered).abs() < 0.01,
+                "{style}: {shown} {rendered}"
+            );
+        }
+    }
+}
+
 /// Bright pixels in the frame's top-left quarter and in the rest.
 fn bright_by_quarter(bgra: &[u8], size: FrameSize) -> (usize, usize) {
     let width = size.width as usize;

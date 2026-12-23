@@ -10,7 +10,8 @@
 //!   `text_title`, `text_display`), in regular or in GPUI's
 //!   `font_semibold`, the scale's two weights.
 //! - **Stock controls** are built here: [`button`], [`icon_button`],
-//!   [`input`], [`select`], [`checkbox`], [`text_area`] and [`segmented`]
+//!   [`input`], [`select`], [`choice_button`], [`checkbox`], [`text_area`]
+//!   and [`segmented`]
 //!   give each the interface style's height, side padding, corners and
 //!   text role at the density on screen, and [`tip`] and [`menu_item`] a
 //!   tooltip and a menu's row their text role. No screen builds one or
@@ -363,6 +364,25 @@ impl RenderOnce for IconButton {
             .child(self.button)
             .tooltip(tip(self.name))
     }
+}
+
+/// A button that names a choice in force and opens the others in a menu:
+/// drawn on a field's ground, as a [`select`] is, since both hold a value
+/// (#779). The caller gives it its menu. A button whose menu holds actions
+/// goes through [`menu_button`].
+pub fn choice_button(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button {
+    choice_held(id, label).dropdown_caret(true)
+}
+
+/// [`choice_button`] where there is only one choice: it says what it is
+/// and opens nothing.
+pub fn choice_held(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button {
+    // The library keeps a button's own ground while its menu is open, as a
+    // select keeps its. The corners are a field's too, where a style rounds
+    // its buttons fully.
+    button(id, label, Rank::Secondary)
+        .bg(tokens().field)
+        .rounded(ButtonRounded::Size(tokens().radius))
 }
 
 /// What makes a menu's rows when it opens.
@@ -980,6 +1000,7 @@ mod tests {
     use bardo_app::bardo_domain::{Density, ThemeFamily, UiStyle, UiTheme, UiThemePreference};
     use gpui_kit::{Bounds, Context, Render, TestAppContext, canvas};
 
+    use super::stock::TIP_WIDEST;
     use super::*;
     use crate::appearance;
 
@@ -1041,10 +1062,14 @@ mod tests {
     }
 
     /// `element`, with the height it was drawn at noted under `key`.
-    fn measured(key: &'static str, element: impl IntoElement) -> Div {
+    pub(super) fn measured(key: &'static str, element: impl IntoElement) -> Div {
         div().flex_none().relative().child(element).child(
             canvas(
-                move |bounds: Bounds<Pixels>, _, _| note(key, f32::from(bounds.size.height)),
+                move |bounds: Bounds<Pixels>, _, _| {
+                    note(key, f32::from(bounds.size.height));
+                    note(&format!("{key}.left"), f32::from(bounds.left()));
+                    note(&format!("{key}.right"), f32::from(bounds.right()));
+                },
                 |_, _, _, _| {},
             )
             .absolute()
@@ -1124,6 +1149,10 @@ mod tests {
                 .child(measured(
                     "select",
                     div().w(scaled(200.)).child(select(&self.select)),
+                ))
+                .child(measured(
+                    "choice-button",
+                    choice_button("choice", "Kling 4.0"),
                 ))
                 .child(measured(
                     "segmented",
@@ -1466,6 +1495,7 @@ mod tests {
             "button.holding",
             "input",
             "select",
+            "choice-button",
             "segmented",
         ];
         for (density, height) in Density::ALL.into_iter().zip([24., 28., 32.]) {
@@ -1528,6 +1558,75 @@ mod tests {
         assert!(shown(cx, 11.).is_empty(), "over the open menu");
         cx.simulate_keystrokes("escape");
         assert_eq!(shown(cx, 10.), ["More actions"], "the menu closed");
+    }
+
+    /// A header's "+N" at its right end, with a long tooltip, and a short
+    /// one's at its left.
+    struct WithTips;
+
+    const LONG_TIP: &str = "10 more: Narrator: Archivist · Format: Short · \
+        Length: 45 to 60 s · Visual style: the channel's notes · Mode: \
+        Animated hook · Spend: about $2.45 of $5.00 · Models: GPT-6.3 Astra, \
+        Nano Banana Pro, Kling 4.0";
+
+    impl Render for WithTips {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let place = |id: &'static str, text: &'static str| {
+                div().id(id).size(fixed(40.)).tooltip(tip(text))
+            };
+            h_flex()
+                .size_full()
+                .items_start()
+                .justify_between()
+                .child(place("short", "Close"))
+                .child(place("long", LONG_TIP))
+        }
+    }
+
+    /// Issue #779: a tooltip never takes more than the window has, and a
+    /// short one stays as wide as its words.
+    #[gpui_kit::test]
+    fn a_long_tooltip_wraps_inside_the_window(cx: &mut TestAppContext) {
+        init(cx);
+        let (_, cx) = cx.add_window_view(|_, _| WithTips);
+        for (width, long) in [(1260., TIP_WIDEST), (640., TIP_WIDEST), (320., 276.)] {
+            cx.simulate_resize(gpui_kit::size(fixed(width), fixed(600.)));
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+            let mut shown = |x: f32| {
+                SHEET.with_borrow_mut(BTreeMap::clear);
+                for x in [width / 2., x] {
+                    let to = gpui_kit::point(fixed(x), fixed(20.));
+                    cx.simulate_mouse_move(to, None, gpui_kit::Modifiers::default());
+                    cx.run_until_parked();
+                }
+                cx.executor()
+                    .advance_clock(std::time::Duration::from_secs(2));
+                cx.run_until_parked();
+                cx.update(|window, cx| window.draw(cx).clear(cx));
+                (read("tip"), read("tip.left"), read("tip.right"))
+            };
+            let (one_line, ..) = shown(20.);
+            let (lines, left, right) = shown(width - 20.);
+            assert!(lines >= 2. * one_line, "{width}: {lines} over {one_line}");
+            assert!(right - left <= long, "{width}: {left} to {right}");
+            assert!(left >= 0. && right <= width, "{width}: {left} to {right}");
+        }
+    }
+
+    /// Issue #779: a choice stands on the ground of the selects beside it,
+    /// and a pressed or open button on the palette's selected tone, whose
+    /// contrast with the text the app crate checks.
+    #[gpui_kit::test]
+    fn the_grounds_of_buttons_and_fields_follow_the_theme(cx: &mut TestAppContext) {
+        init(cx);
+        cx.update(|cx| {
+            for theme in UiTheme::ALL {
+                appearance::show(theme, cx);
+                let shown = gpui_kit::component::Theme::global(cx);
+                assert_eq!(tokens().field, shown.input_background(), "{theme:?}");
+                assert_eq!(shown.button_active, tokens().selected, "{theme:?}");
+            }
+        });
     }
 
     #[test]

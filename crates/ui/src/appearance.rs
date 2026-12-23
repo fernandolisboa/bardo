@@ -100,6 +100,9 @@ pub struct Tokens {
     pub open_outline: bool,
     /// Wells and fields, inside any level.
     pub sunken: Hsla,
+    /// The ground the library draws its inputs and selects on, for what
+    /// else holds a value ([`crate::kit::choice_button`]).
+    pub field: Hsla,
     pub hover: Hsla,
     pub selected: Hsla,
     pub border: Hsla,
@@ -189,6 +192,8 @@ impl Tokens {
             wash: look.wash.map(color),
             open_outline: look.open_outline,
             sunken: color(p.sunken),
+            // The library's own once a theme is shown ([`show`]).
+            field: color(p.sunken),
             hover: color(p.hover),
             selected: color(p.selected),
             border: color(p.border),
@@ -677,7 +682,6 @@ pub fn show(theme: UiTheme, cx: &mut App) {
         Some(UiFont::Embedded(family)) => Some(SharedString::from(family.clone())),
         Some(UiFont::System) | None => None,
     });
-    TOKENS.set(Some(look.tokens));
     let comfortable =
         bardo_app::resolve(look.style, theme, look.accent, Density::Comfortable).sizes;
     THEME.set(Some(theme));
@@ -686,6 +690,10 @@ pub fn show(theme: UiTheme, cx: &mut App) {
     let config = Rc::new(config(theme, &resolved, look.system_font.clone()));
     // `update` re-syncs gpui-kit's token copies and refreshes every window.
     Theme::update(cx, |gpui_theme| gpui_theme.apply_config(&config));
+    let field = Theme::global(cx).input_background();
+    let look = cx.global_mut::<Look>();
+    look.tokens.field = field;
+    TOKENS.set(Some(look.tokens));
 }
 
 fn hex(value: Rgb) -> Option<SharedString> {
@@ -760,6 +768,10 @@ fn colors(p: &Palette) -> ThemeConfigColors {
     c.button = hex(p.raised);
     c.button_foreground = hex(p.text);
     c.button_hover = hex(p.hover);
+    // Pressed, switched on, or with its menu open: the library's default
+    // is most of the outline's color, too close to the text's under high
+    // contrast (#779).
+    c.button_active = hex(p.selected);
     // Status colors are inks first (Bardo writes state with them), so
     // a fill takes the surface's color for its text.
     c.success = hex(p.success);

@@ -138,6 +138,7 @@ What is open today and what each will bring:
 | Depth motion | #480 | A journey on the processor; its speed on the graphics card joins the hardware kit (M03) |
 | Footage map and excerpts | #477, #479, #752 | Journeys in the editor on the readings of Highlights; no new call |
 | Posed characters | #481, #482 | Journeys on Scenes; pictures judged for the same face (up to US$ 1) |
+| Captions of a vertical video | #783 | `captions.toml`: where each style sits in every shape, in the preview and in the file; nothing paid |
 | Run ahead | #506 to #512 | A whole video run ahead on recordings, stopped at each gate, over its budget, and closed half-way; the golden video is then made by a run ahead |
 | Composed scenes | #504 | `composed-scenes.toml`: a channel's graphics, what they compose again, what a published video keeps and what a style suggests; nothing paid |
 | Composed scenes | #474 | `composed-scenes.toml`: plans that propose composed scenes, what falls back to a drawn one and what planning again asks, on recordings; six real plans in the capture run |

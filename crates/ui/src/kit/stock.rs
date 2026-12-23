@@ -62,16 +62,39 @@ pub fn text_area(state: &Entity<TextareaState>) -> Textarea {
         .rounded(t.radius)
 }
 
+/// The widest a tooltip's text gets, in px at 100% interface size: about
+/// 70 letters a line at the caption role.
+pub(super) const TIP_WIDEST: f32 = 420.;
+
+/// What the library's frame puts on each side of a tooltip's text, in px
+/// at 100%: its margin, its padding and its outline, rounded up.
+const TIP_AROUND: f32 = 22.;
+
 /// What draws a tooltip saying `text`, at the caption role: for GPUI's
 /// `.tooltip(..)` on any element with an id. A tooltip is drawn at the
 /// window's root, and the library's own (a stock button's `.tooltip`)
 /// cannot be given a size, so every tooltip is attached through here.
+/// A long one wraps between words, narrower than the window (#779).
 pub fn tip(text: impl Into<SharedString>) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     let text = text.into();
     move |window, cx| {
         #[cfg(test)]
         super::tests::note_tip(&text);
-        Tooltip::new(text.clone()).text_caption().build(window, cx)
+        let text = text.clone();
+        Tooltip::element(move |window, _| {
+            // The frame's margin and padding, on both sides, stay in the
+            // window with the text.
+            let room = window.viewport_size().width - super::scaled_px(2. * TIP_AROUND);
+            let words = div()
+                .max_w(super::scaled_px(TIP_WIDEST).min(room))
+                .child(text.clone());
+            // The kit's test reads the room the words took.
+            #[cfg(test)]
+            let words = super::tests::measured("tip", words);
+            words
+        })
+        .text_caption()
+        .build(window, cx)
     }
 }
 

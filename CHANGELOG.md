@@ -157,6 +157,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   someone speaks. The privacy policy (version 29) says what goes to
   ElevenLabs or Google for this.
 
+### Captions
+
+- **Captions of a vertical video clear the networks' own text** (#783):
+  in 9:16, the Clean and Boxed styles sat at the very bottom, where
+  TikTok, Reels and Shorts write the account and the description. They
+  now sit a quarter of the way up, as Punch already did, and long ones
+  keep away from the buttons on the right. The editor shows them there
+  too. Videos in 16:9, 4:5 and 1:1 look as before. Files you already
+  rendered are not marked out of date: render one again to move its
+  captions.
+
 ### Scenes
 
 - **A filmer for scenes written as HTML** (#740): groundwork for custom
@@ -270,6 +281,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   a video's cap, or without a known price, Bardo asks **Continue anyway?**
   in place of *Generate anyway?*, since what waits may be a reading, a
   check or a post.
+- **Long tooltips stay in the window, menus of choices look alike, and
+  the mode shows in full** (#779): a long tooltip, such as the one of
+  the **+N** in a video's header, now wraps instead of running off a
+  narrow window. The menus that name a model look like the other
+  selects beside them, and show each price whole. In a video's settings,
+  **Mode** has a line of its own and is no longer cut; what the whole
+  video costs in it, and a missing key, are said right under it. A button
+  that is pressed, switched on or has its menu open stays readable in the
+  high contrast themes.
 
 ### Composed scenes
 
