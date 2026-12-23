@@ -897,6 +897,9 @@ struct ClipJob<'a> {
     plan: ScenePlanId,
     /// How far a clip of a model of fixed lengths stretches, as queued.
     stretch: Option<StretchLimit>,
+    /// The user asked for new clips whatever was paid for then
+    /// (`ClipsPayload::anew`).
+    anew: bool,
     state: ClipsState,
     calls: ClipCalls,
 }
@@ -988,6 +991,7 @@ impl JobHandler for ClipHandler {
             project: id(&payload.project)?,
             plan: id(&payload.plan)?,
             stretch: payload.stretch(),
+            anew: payload.anew,
             state,
             calls: ClipCalls::new(
                 self.owner,
@@ -2235,6 +2239,27 @@ impl ClipJob<'_> {
         )
     }
 
+    /// Whether a stopped job holds the very clip follow-on `order` asks for
+    /// now, paid for (#763).
+    fn follow_on_held(&self, order: &ClipOrder, plan: &ScenePlan) -> Result<bool, JobFailure> {
+        let jobs: Vec<(Job, ClipsPayload)> = self
+            .handler
+            .jobs
+            .list(self.handler.owner)
+            .map_err(unexpected)?
+            .into_iter()
+            .filter_map(|job| clip_payload(&job).map(|payload| (job, payload)))
+            .collect();
+        Ok(paid::follow_on_held(
+            &self.handler.generators,
+            &jobs,
+            self.job,
+            order,
+            plan,
+            (self.stretch, self.anew),
+        ))
+    }
+
     fn generator(&self, order: &ClipOrder) -> Result<Arc<dyn ClipGenerator>, JobFailure> {
         let provider: Provider = order.provider.parse().map_err(unexpected)?;
         self.handler
@@ -2400,6 +2425,21 @@ impl ClipJob<'_> {
                 None => None,
             },
         };
+        if order.follows && !unanswered && self.follow_on_held(order, plan)? {
+            let how = match self.animate_fetches(order) {
+                true => "retry, or animate the scene again as it is,",
+                false => "retry",
+            };
+            let failure = ProviderFailure::new(
+                ProviderFailureKind::NotAllowed,
+                format!(
+                    "scene {} got no new clip, and this scene's clip from where it ends now \
+                     is already paid for in another job; {how} to fetch it at no new cost",
+                    order.scene
+                ),
+            );
+            return self.scene_failed(order, failure, cx);
+        }
         let stretch = order.stretch(self.stretch);
         let length = generator
             .models()

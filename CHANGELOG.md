@@ -31,6 +31,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   cancelled later held that very clip, paid for. It now fetches that
   clip, with no second request or cost, and the budget question counts
   only what is left to pay. A scene changed since is sent as before.
+- **A follow-on already paid for is not bought again when the scene
+  before gets no new clip** (#763): a follow-on that waited for another
+  job was sent, and paid for, when that job was cancelled or failed,
+  even if a stopped job held that very clip. It now stays unsent, its
+  scene says why, and Animate or Retry fetches the paid clip.
 
 ### Highlights
 

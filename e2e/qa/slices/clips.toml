@@ -224,3 +224,25 @@ place = "Jobs, Clips, Costs"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
+
+[[line]]
+id = "Q763"
+title = "A follow-on paid for is not sent again when the scene before gets no new clip"
+issues = [763]
+built = true
+
+[[check]]
+id = "Q763.01"
+text = "Scene 2 follows on from scene 1. Its clip is sent and its job cancelled with the clip being made (Kling); scene 1 is animated, then scene 2, which waits; the job of scene 1 is cancelled before its clip is ready: scene 2 is not sent, it says its clip is already paid for, and **Animate** on it then offers and fetches that clip, with no new request or cost for scene 2."
+place = "Clips, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q763.02"
+text = "The same, with the job of scene 1 left to finish: scene 2 is sent from the last frame of scene 1's new clip, with its own cost."
+place = "Clips, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
