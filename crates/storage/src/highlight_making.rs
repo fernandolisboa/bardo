@@ -4,7 +4,7 @@
 use bardo_domain::{
     BatchOptions, ChannelId, HighlightMaking, HighlightMakingRepository, MakingGoal,
     MakingProgress, OptionSet, OptionSetId, ProfileId, RepositoryError, SourceVideoId,
-    VideoProjectId, left_out_from_json, left_out_json,
+    TranscriptionProvider, VideoProjectId, left_out_from_json, left_out_json,
 };
 use rusqlite::{Connection, OptionalExtension, Row, named_params, params};
 use uuid::Uuid;
@@ -25,7 +25,9 @@ fn read(row: &Row<'_>) -> rusqlite::Result<HighlightMaking> {
         project: id(&row.get::<_, String>(0)?)?,
         owner: id(&row.get::<_, String>(1)?)?,
         goal: MakingGoal::from_code_or_default(&row.get::<_, String>(2)?),
-        hear: row.get(3)?,
+        hear: row
+            .get::<_, Option<String>>(3)?
+            .map(|code| TranscriptionProvider::from_code(&code)),
         over_budget: row.get(4)?,
         progress: MakingProgress::restore(
             &row.get::<_, String>(5)?,
@@ -60,7 +62,7 @@ pub(crate) fn write_making(
             ":project": making.project.to_string(),
             ":owner": making.owner.to_string(),
             ":goal": making.goal.code(),
-            ":hear": making.hear,
+            ":hear": making.hear.map(TranscriptionProvider::code),
             ":over": making.over_budget,
             ":state": state,
             ":halt": halt,
@@ -192,15 +194,24 @@ impl HighlightMakingRepository for Database {
         name: &str,
         batch: &BatchOptions,
     ) -> Result<OptionSetId, RepositoryError> {
+        // SQLite folds only plain letters: *Edição* and *EDIÇÃO* are one name
+        // too, and the newer spelling stays.
+        let same = self
+            .option_sets(owner)?
+            .into_iter()
+            .find(|set| set.name.to_lowercase() == name.to_lowercase());
+        let id_of = |set: &OptionSet| set.id.to_string();
         self.conn()
             .query_row(
                 "INSERT INTO highlight_option_set (id, profile_id, name, options)
                  VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT (id) DO UPDATE SET name = excluded.name, options = excluded.options
                  ON CONFLICT (profile_id, name)
                  DO UPDATE SET name = excluded.name, options = excluded.options
                  RETURNING id",
                 params![
-                    OptionSetId::new().to_string(),
+                    same.as_ref()
+                        .map_or_else(|| OptionSetId::new().to_string(), id_of),
                     owner.to_string(),
                     name,
                     batch.to_json()
@@ -238,7 +249,7 @@ mod tests {
             project,
             owner,
             goal: MakingGoal::Render,
-            hear: true,
+            hear: Some(TranscriptionProvider::Google),
             over_budget: false,
             progress: MakingProgress::Going,
             left_out: Vec::new(),
@@ -334,5 +345,25 @@ mod tests {
         assert_eq!(sets[1].batch, BatchOptions::default());
         db.delete_option_set(owner, podcast).unwrap();
         assert_eq!(db.option_sets(owner).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_batch_in_a_restored_backup_waits_to_be_asked() {
+        let made = made();
+        let db = &made.store.db;
+        let making = making(made.video.project, made.store.owner);
+        db.save_making(&making).unwrap();
+        // Going into the backup changes nothing; coming out of it does.
+        crate::backup::clean(&db.conn(), None).unwrap();
+        assert_eq!(db.makings_going(made.store.owner).unwrap().len(), 1);
+        crate::backup::clean(&db.conn(), Some(SystemTime::now())).unwrap();
+        assert!(db.makings_going(made.store.owner).unwrap().is_empty());
+        assert!(matches!(
+            db.highlight_making(making.project)
+                .unwrap()
+                .unwrap()
+                .progress,
+            MakingProgress::Halted(MakingHalt::Stopped { .. })
+        ));
     }
 }

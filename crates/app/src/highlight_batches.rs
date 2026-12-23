@@ -10,17 +10,18 @@
 //! paid answer lost on the way fails its job as anywhere (ADR-0030). A step
 //! that cannot go on stops its own video, with the reason, and no other.
 
-use std::path::PathBuf;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
     BatchOptions, BlockedNetwork, Channel, Highlight, HighlightId, HighlightMaking, HighlightState,
-    Job, JobState, KeyOf, MakingGoal, MakingHalt, MakingProgress, MakingStep, NetworkAccountId,
-    NextMove, OptionSet, OptionSetId, ProjectId, Provider, ReadText, RenderPreset, RepositoryError,
-    SourceRange, SourceVideo, SourceVideoId, SpendCap, StepStanding, StepStandings, TemplateValues,
-    TemplateVariable, TranscriptionProvider, VideoFormat, VideoProjectId, next_move,
-    option_set_name, piece_range,
+    Job, JobKind, JobState, KeyOf, MakingGoal, MakingHalt, MakingProgress, MakingStep,
+    NetworkAccountId, NextMove, OptionSet, OptionSetId, ProjectId, Provider, ReadText,
+    RenderPreset, RepositoryError, SourceRange, SourceVideo, SourceVideoId, SpendCap, StepStanding,
+    StepStandings, TemplateValues, TemplateVariable, TranscriptionProvider, VideoFormat,
+    VideoProjectId, next_move, option_set_name, piece_range,
 };
 
 use crate::control_videos::ControlPlayer;
@@ -33,7 +34,7 @@ use crate::highlights::{HighlightError, said_in};
 use crate::jobs::work::Work;
 use crate::readings::{ReadingPayload, reading_failure};
 use crate::render::{CheckFound, RenderChecks, RenderError, RenderReview};
-use crate::{Bardo, ExportError, JobActionError, KeyState, Text};
+use crate::{Bardo, ExportError, KeyState, Text};
 
 /// What stays free on the drive whatever a step makes, for the records and
 /// for everything else on the computer.
@@ -122,6 +123,8 @@ pub struct MadeVideo {
     pub to_watch: bool,
     /// There is something to play of it.
     pub plays: bool,
+    /// A batch stopped at it, and it can be taken on to its goal.
+    pub can_go_on: bool,
 }
 
 /// What a player of a made video shows.
@@ -140,6 +143,21 @@ pub struct ResultPlayer {
     /// From where to where it plays.
     pub range: SourceRange,
 }
+
+/// The jobs of every video's steps, read once for a whole pass: the list
+/// is long, and what a job holds is read from its payload.
+struct StepJobs(HashMap<(MakingStep, String), Job>);
+
+impl StepJobs {
+    fn of(&self, project: VideoProjectId, step: MakingStep) -> Option<&Job> {
+        self.0.get(&(step, project.to_string()))
+    }
+}
+
+/// The room on the drives a pass writes to: each is asked for once, and
+/// what the steps at work still write is kept free for them.
+#[derive(Default)]
+struct Room(HashMap<PathBuf, (Option<u64>, u64)>);
 
 /// What starting a step came to.
 enum Started {
@@ -237,7 +255,7 @@ impl Bardo {
         for highlight in &highlights {
             let new =
                 self.new_highlight_video(highlight, &source, channel.as_ref(), &batch.options)?;
-            let (unread, hearing) = self.unheard(&source, highlight.stretch)?;
+            let (unread, hearing) = self.unheard(&source, highlight.stretch, provider)?;
             plan.unread += unread;
             plan.unread_in += usize::from(!unread.is_zero());
             let mut its = if hear { hearing } else { Vec::new() };
@@ -390,7 +408,7 @@ impl Bardo {
                 project: new.project.id,
                 owner: self.profile.id,
                 goal: batch.goal,
-                hear,
+                hear: hear.then_some(plan.provider),
                 over_budget: consent == BudgetConsent::Confirmed,
                 progress: MakingProgress::Going,
                 left_out: Vec::new(),
@@ -409,20 +427,56 @@ impl Bardo {
         Ok(started)
     }
 
-    /// Whether a batch still takes `project` on.
-    pub(crate) fn batch_goes_on(&self, project: VideoProjectId) -> Result<bool, RepositoryError> {
+    /// Whether a batch is still to cut `project`, whose latest making is
+    /// `job`.
+    pub(crate) fn batch_cuts(
+        &self,
+        project: VideoProjectId,
+        job: Option<&Job>,
+    ) -> Result<bool, RepositoryError> {
         Ok(self
             .highlight_makings
             .highlight_making(project)?
-            .is_some_and(|making| making.progress == MakingProgress::Going))
+            .is_some_and(|making| {
+                making.progress == MakingProgress::Going
+                    && job.is_none_or(|job| Some(job.id()) == making.past)
+            }))
+    }
+
+    fn step_jobs(&self) -> StepJobs {
+        #[derive(serde::Deserialize)]
+        struct Of {
+            project: String,
+            #[serde(default)]
+            following: bool,
+        }
+        let mut latest = HashMap::new();
+        for job in self.jobs().into_iter().rev() {
+            let step = match job.kind() {
+                JobKind::HighlightMaking => MakingStep::Cut,
+                JobKind::Render => MakingStep::Render,
+                JobKind::Metadata => MakingStep::Posts,
+                _ => continue,
+            };
+            if let Ok(of) = serde_json::from_str::<Of>(job.payload())
+                && !of.following
+            {
+                latest.entry((step, of.project)).or_insert(job);
+            }
+        }
+        StepJobs(latest)
     }
 
     /// How each step of a batch's video stands, by its own jobs.
-    fn standings(&self, making: &HighlightMaking) -> Result<StepStandings, RepositoryError> {
+    fn standings(
+        &self,
+        making: &HighlightMaking,
+        jobs: &StepJobs,
+    ) -> Result<StepStandings, RepositoryError> {
         let project = making.project;
-        let of_job = |job: Option<Job>| match job {
+        let of_job = |job: Option<&Job>| match job {
             None => StepStanding::NotStarted,
-            Some(job) if self.at_work(&job) => StepStanding::Working,
+            Some(job) if self.at_work(job) => StepStanding::Working,
             Some(job) if Some(job.id()) == making.past => StepStanding::NotStarted,
             Some(job) => match job.state() {
                 JobState::Done => StepStanding::Done,
@@ -430,17 +484,21 @@ impl Bardo {
                 _ => StepStanding::Failed,
             },
         };
-        let cut = match self.making_state(project)? {
+        let cut_job = jobs.of(project, MakingStep::Cut).cloned();
+        let cut = match self.making_state_of(project, cut_job)? {
             MakingState::Waiting | MakingState::Unfinished(None) => StepStanding::NotStarted,
             MakingState::Working(_) | MakingState::Stopping => StepStanding::Working,
             MakingState::Ready => StepStanding::Done,
+            MakingState::Unfinished(Some(job)) if Some(job.id()) == making.past => {
+                StepStanding::NotStarted
+            }
             MakingState::Unfinished(Some(job)) if job.state() == JobState::Cancelled => {
                 StepStanding::Stopped
             }
             MakingState::Unfinished(Some(_)) => StepStanding::Failed,
         };
         // A job taken off the list leaves what it made.
-        let render = match of_job(self.latest_render_job(project)) {
+        let render = match of_job(jobs.of(project, MakingStep::Render)) {
             StepStanding::NotStarted
                 if making.past.is_none() && !self.renders.renders(project)?.is_empty() =>
             {
@@ -448,7 +506,7 @@ impl Bardo {
             }
             standing => standing,
         };
-        let posts = match of_job(self.metadata_job(project)) {
+        let posts = match of_job(jobs.of(project, MakingStep::Posts)) {
             StepStanding::Working => StepStanding::Working,
             _ if !self.exports.video_metadata(project)?.is_empty() => StepStanding::Done,
             StepStanding::Done => StepStanding::Failed,
@@ -469,14 +527,33 @@ impl Bardo {
                 return None;
             }
         };
-        let mut reserved = 0;
+        if makings.is_empty() {
+            return None;
+        }
+        let jobs = self.step_jobs();
+        let archived = self.archived_videos();
+        let mut room = Room::default();
         let mut waiting = Vec::new();
         for making in makings {
-            match self.standings(&making) {
+            // Its jobs would wait in the queue, and the others for them: it
+            // goes on once it is back.
+            if archived.contains(&making.project)
+                || self.folder_book.watch.holds_video(making.project)
+            {
+                continue;
+            }
+            match self.standings(&making, &jobs) {
                 Ok(standings) => {
                     let next = next_move(making.goal, &standings);
-                    if let NextMove::Wait(step) = next {
-                        reserved += self.step_bytes(&making, step);
+                    if let NextMove::Wait(step) = next
+                        && step != MakingStep::Posts
+                    {
+                        // What it wrote so far is not free any more.
+                        let done = jobs
+                            .of(making.project, step)
+                            .map_or(0, |job| u64::from(job.progress().percent()));
+                        let left = self.step_bytes(&making, step) / 100 * (100 - done.min(100));
+                        self.reserve(&mut room, &making, left);
                     }
                     waiting.push((making, next));
                 }
@@ -493,8 +570,14 @@ impl Bardo {
                 }
                 NextMove::Stopped(step) => MakingHalt::Stopped { step },
                 NextMove::Failed(step) => {
+                    // Only what really did not fit is put on the disk.
                     let needed = self.step_bytes(&making, step);
-                    if step != MakingStep::Posts && self.no_room(&making, needed, reserved) {
+                    let full = step != MakingStep::Posts
+                        && self
+                            .room_for(&mut room, &making)
+                            .0
+                            .is_some_and(|free| free < needed);
+                    if full {
                         MakingHalt::DiskFull { step, needed }
                     } else {
                         MakingHalt::Failed { step }
@@ -502,8 +585,16 @@ impl Bardo {
                 }
                 NextMove::Start(MakingStep::Render) if checking || review.is_some() => continue,
                 NextMove::Start(step) => {
+                    if self.step_waits(&making, step) {
+                        continue;
+                    }
                     let needed = self.step_bytes(&making, step);
-                    if step != MakingStep::Posts && self.no_room(&making, needed, reserved) {
+                    let short = step != MakingStep::Posts && {
+                        let (free, reserved) = self.room_for(&mut room, &making);
+                        let needed = needed.saturating_add(*reserved).saturating_add(DISK_SPARE);
+                        free.is_some_and(|free| free < needed)
+                    };
+                    if short {
                         MakingHalt::DiskFull { step, needed }
                     } else {
                         let started = match step {
@@ -519,7 +610,7 @@ impl Bardo {
                         };
                         match started {
                             Started::Yes => {
-                                reserved += needed;
+                                self.reserve(&mut room, &making, needed);
                                 continue;
                             }
                             Started::Later => continue,
@@ -589,11 +680,45 @@ impl Bardo {
         bytes().unwrap_or_default()
     }
 
-    /// Whether `needed` more bytes do not fit where the video is, with
-    /// `reserved` promised to steps at work.
-    fn no_room(&self, making: &HighlightMaking, needed: u64, reserved: u64) -> bool {
-        self.free_space(&self.video_folder(making.project))
-            .is_some_and(|free| free < needed.saturating_add(reserved).saturating_add(DISK_SPARE))
+    /// The bytes free where the video is, and those promised there to the
+    /// steps at work.
+    fn room_for<'a>(
+        &self,
+        room: &'a mut Room,
+        making: &HighlightMaking,
+    ) -> &'a mut (Option<u64>, u64) {
+        let folder = self.video_folder(making.project);
+        // The videos of one project are side by side.
+        let beside = folder
+            .parent()
+            .map_or_else(|| folder.clone(), Path::to_path_buf);
+        room.0
+            .entry(beside)
+            .or_insert_with(|| (self.free_space(&folder), 0))
+    }
+
+    fn reserve(&self, room: &mut Room, making: &HighlightMaking, bytes: u64) {
+        if bytes > 0 {
+            self.room_for(room, making).1 += bytes;
+        }
+    }
+
+    /// Whether something else at work holds the step back. Asked first: it
+    /// is the usual answer, and costs neither the disk nor a review.
+    fn step_waits(&self, making: &HighlightMaking, step: MakingStep) -> bool {
+        match step {
+            // One at a time: what one hears of the file the next need not.
+            MakingStep::Cut if making.hear.is_some() => {
+                matches!(self.source_of(making.project), Ok(Some(source))
+                    if self.work_busy(&Work::Reading(source.file.fingerprint.clone())))
+            }
+            MakingStep::Render => {
+                self.export_job(making.project)
+                    .is_some_and(|job| job.state().is_active())
+                    || self.project_uploading(making.project)
+            }
+            MakingStep::Cut | MakingStep::Posts => false,
+        }
     }
 
     fn start_batch_cut(&self, making: &HighlightMaking) -> Started {
@@ -609,15 +734,11 @@ impl Bardo {
             let Some(source) = source.filter(has_file) else {
                 return Ok(away);
             };
-            let (unread, calls) = self.unheard(&source, video.stretch)?;
             let mut reading = None;
-            if making.hear && !unread.is_zero() {
-                // One at a time: what one hears of the file the next need
-                // not.
-                if self.work_busy(&Work::Reading(source.file.fingerprint.clone())) {
-                    return Ok(Started::Later);
-                }
-                let provider = self.ai_choice().transcription;
+            if let Some(provider) = making.hear
+                && let (unread, calls) = self.unheard(&source, video.stretch, provider)?
+                && !unread.is_zero()
+            {
                 if let Some(halt) =
                     self.cannot_pay(making, MakingStep::Cut, provider.provider(), &calls)?
                 {
@@ -635,7 +756,9 @@ impl Bardo {
         };
         start().unwrap_or_else(|error| {
             tracing::warn!(%error, "a batch's cut did not start");
-            Started::Halted(MakingHalt::NotStarted)
+            Started::Halted(MakingHalt::NotStarted {
+                step: MakingStep::Cut,
+            })
         })
     }
 
@@ -689,7 +812,7 @@ impl Bardo {
             }),
             Err(error) => {
                 tracing::warn!(%error, "a batch's posts did not start");
-                Started::Halted(MakingHalt::NotStarted)
+                Started::Halted(MakingHalt::NotStarted { step })
             }
         }
     }
@@ -716,7 +839,9 @@ impl Bardo {
         let making = HighlightMaking { left_out, ..making };
         let halt = if chosen.is_empty() {
             Some(if making.left_out.is_empty() {
-                MakingHalt::NotStarted
+                MakingHalt::NotStarted {
+                    step: MakingStep::Render,
+                }
             } else {
                 MakingHalt::Gates
             })
@@ -761,8 +886,9 @@ impl Bardo {
             text = self.whole_reading(source)?.0;
             if !cut {
                 let hearing;
-                (unread, hearing) = self.unheard(source, video.stretch)?;
-                if making.hear {
+                let provider = making.hear.unwrap_or_default();
+                (unread, hearing) = self.unheard(source, video.stretch, provider)?;
+                if making.hear.is_some() {
                     calls.extend(hearing);
                 }
             }
@@ -778,9 +904,9 @@ impl Bardo {
         Ok(calls)
     }
 
-    /// Takes a video that halted on again, from the step it stopped at: the
-    /// job that failed, where it kept what it did, or a new one. What is
-    /// left to pay is checked first; past a budget it needs `consent`.
+    /// Takes a video that halted on again, from the step it stopped at, with
+    /// a new job: what the one before heard is kept with the reading. What
+    /// is left to pay is checked first; past a budget it needs `consent`.
     pub fn continue_batch(
         &self,
         project: VideoProjectId,
@@ -794,33 +920,32 @@ impl Bardo {
         if !matches!(making.progress, MakingProgress::Halted(_)) {
             return Ok(());
         }
-        let standings = self.standings(&making)?;
+        let jobs = self.step_jobs();
+        let standings = self.standings(&making, &jobs)?;
         let left = self.batch_calls_left(&making, &standings)?;
         if let Err(estimate) = self.check_video_budget(project, &left, consent)? {
             return Err(HighlightError::OverBudget(estimate));
         }
-        let mut past = making.past;
-        match next_move(making.goal, &standings) {
-            NextMove::Failed(MakingStep::Cut) | NextMove::Stopped(MakingStep::Cut) => {
-                match self.continue_making(project, consent) {
-                    Ok(()) | Err(JobActionError::SameWork) => {}
-                    Err(error) => {
-                        tracing::warn!(%error, "a batch's cut was not queued again");
-                        return Err(HighlightError::CutNotStarted);
-                    }
-                }
-            }
-            NextMove::Failed(MakingStep::Render) | NextMove::Stopped(MakingStep::Render) => {
-                past = self.latest_render_job(project).map(|job| job.id());
-            }
-            NextMove::Failed(MakingStep::Posts) | NextMove::Stopped(MakingStep::Posts) => {
-                past = self.metadata_job(project).map(|job| job.id());
-            }
-            _ => {}
-        }
+        let next = next_move(making.goal, &standings);
+        let past = match next {
+            NextMove::Failed(step) | NextMove::Stopped(step) => jobs.of(project, step).map(Job::id),
+            // One still stopping is over with too, once it has stopped.
+            NextMove::Wait(step) => jobs
+                .of(project, step)
+                .filter(|job| !job.state().is_active())
+                .map(Job::id)
+                .or(making.past),
+            NextMove::Start(_) | NextMove::Reached => making.past,
+        };
+        // A render that stays keeps what it left out.
+        let left_out = if standings.render == StepStanding::Done {
+            making.left_out.clone()
+        } else {
+            Vec::new()
+        };
         Ok(self.highlight_makings.save_making(&HighlightMaking {
             progress: MakingProgress::Going,
-            left_out: Vec::new(),
+            left_out,
             over_budget: making.over_budget || consent == BudgetConsent::Confirmed,
             past,
             ..making
@@ -836,15 +961,20 @@ impl Bardo {
         consent: BudgetConsent,
     ) -> Result<(), HighlightError> {
         let source = self.own_source(source)?;
+        let archived = self.archived_videos();
         let halted: Vec<HighlightMaking> = self
             .highlight_makings
             .makings_of(source.id)?
             .into_iter()
-            .filter(|making| matches!(making.progress, MakingProgress::Halted(_)))
+            .filter(|making| {
+                matches!(making.progress, MakingProgress::Halted(_))
+                    && !archived.contains(&making.project)
+            })
             .collect();
         let mut left = Vec::new();
+        let jobs = self.step_jobs();
         for making in &halted {
-            left.extend(self.batch_calls_left(making, &self.standings(making)?)?);
+            left.extend(self.batch_calls_left(making, &self.standings(making, &jobs)?)?);
         }
         if let Err(estimate) = self.check_budget_for(source.owner_project, &left, consent)? {
             return Err(HighlightError::OverBudget(estimate));
@@ -863,11 +993,12 @@ impl Bardo {
     /// stays, and each goes on from there when asked.
     pub fn stop_batches(&self, source: SourceVideoId) -> Result<(), HighlightError> {
         let source = self.own_source(source)?;
+        let jobs = self.step_jobs();
         for making in self.highlight_makings.makings_of(source.id)? {
             if making.progress != MakingProgress::Going {
                 continue;
             }
-            let step = match next_move(making.goal, &self.standings(&making)?) {
+            let step = match next_move(making.goal, &self.standings(&making, &jobs)?) {
                 NextMove::Wait(step)
                 | NextMove::Start(step)
                 | NextMove::Failed(step)
@@ -903,6 +1034,7 @@ impl Bardo {
         let source = self.own_source(source)?;
         let makings = self.highlight_makings.makings_of(source.id)?;
         let archived = self.archived_videos();
+        let jobs = self.step_jobs();
         let mut made = Vec::new();
         for video in self.highlight_videos.highlight_videos_of(source.id)? {
             if archived.contains(&video.project) {
@@ -913,6 +1045,7 @@ impl Bardo {
             };
             let making = makings.iter().find(|making| making.project == project.id);
             let cut = self.highlight_pieces.highlight_piece(project.id)?.is_some();
+            let (state, can_go_on) = self.made_state(project.id, making, &jobs)?;
             made.push(MadeVideo {
                 project: project.id,
                 highlight: video.highlight,
@@ -920,7 +1053,8 @@ impl Bardo {
                 title: project.title,
                 start: video.stretch.start,
                 length: video.stretch.length(),
-                state: self.made_state(project.id, making)?,
+                state,
+                can_go_on,
                 blocked: making.map_or_else(Vec::new, |making| making.left_out.clone()),
                 to_watch: making.is_some_and(|making| making.to_watch),
                 plays: cut,
@@ -933,13 +1067,14 @@ impl Bardo {
         &self,
         project: VideoProjectId,
         making: Option<&HighlightMaking>,
-    ) -> Result<MadeState, RepositoryError> {
+        jobs: &StepJobs,
+    ) -> Result<(MadeState, bool), RepositoryError> {
         // One made by itself is asked for nothing: it is as far as it is.
         let by_itself = HighlightMaking {
             project,
             owner: self.profile.id,
             goal: MakingGoal::Posts,
-            hear: false,
+            hear: None,
             over_budget: false,
             progress: MakingProgress::Reached,
             left_out: Vec::new(),
@@ -948,15 +1083,21 @@ impl Bardo {
             asked_at: SystemTime::UNIX_EPOCH,
         };
         let making = making.unwrap_or(&by_itself);
-        let standings = self.standings(making)?;
+        let standings = self.standings(making, jobs)?;
+        let next = next_move(making.goal, &standings);
+        let halted = matches!(making.progress, MakingProgress::Halted(_));
+        // The user may have taken a step by hand since: what stopped it is
+        // over, and the rest is still to ask for.
+        let can_go_on = halted && !matches!(next, NextMove::Reached | NextMove::Wait(_));
         if let MakingProgress::Halted(halt) = making.progress
             && still_holds(&halt, &standings)
         {
-            return Ok(MadeState::Halted(halt));
+            return Ok((MadeState::Halted(halt), true));
         }
-        let working = |step| MadeState::Working(step, self.step_job(project, step).map(Box::new));
-        Ok(
-            match (making.progress, next_move(making.goal, &standings)) {
+        let working =
+            |step| MadeState::Working(step, jobs.of(project, step).cloned().map(Box::new));
+        Ok((
+            match (making.progress, next) {
                 (_, NextMove::Wait(step)) => working(step),
                 (MakingProgress::Going, NextMove::Start(step)) => MadeState::Waiting(step),
                 (MakingProgress::Going, NextMove::Failed(step)) => {
@@ -970,7 +1111,8 @@ impl Bardo {
                 _ if standings.posts != StepStanding::Done => MadeState::Made(MakingGoal::Render),
                 _ => MadeState::Made(MakingGoal::Posts),
             },
-        )
+            can_go_on,
+        ))
     }
 
     /// What a batch's video halted for, in the user's language; `None` while
@@ -980,7 +1122,9 @@ impl Bardo {
             return Ok(None);
         };
         Ok(match making.progress {
-            MakingProgress::Halted(halt) if still_holds(&halt, &self.standings(&making)?) => {
+            MakingProgress::Halted(halt)
+                if still_holds(&halt, &self.standings(&making, &self.step_jobs())?) =>
+            {
                 Some(self.halt_text(project, &halt))
             }
             _ => None,
@@ -1018,7 +1162,7 @@ impl Bardo {
                 &[("provider", &self.text(Text::ProviderName(provider.0)))],
             ),
             MakingHalt::SourceAway => text(Text::HighlightFileAway),
-            MakingHalt::NotStarted => text(Text::BatchNotStarted),
+            MakingHalt::NotStarted { .. } => text(Text::BatchNotStarted),
         }
     }
 
@@ -1098,22 +1242,10 @@ impl Bardo {
 /// Whether what stopped a video still does: the user may have taken the
 /// step by hand since.
 fn still_holds(halt: &MakingHalt, standings: &StepStandings) -> bool {
-    let step = match halt {
-        MakingHalt::Failed { step }
-        | MakingHalt::Stopped { step }
-        | MakingHalt::OverBudget { step }
-        | MakingHalt::DiskFull { step, .. }
-        | MakingHalt::MissingKey { step, .. } => *step,
-        MakingHalt::SourceAway => MakingStep::Cut,
-        MakingHalt::Gates => MakingStep::Render,
-        MakingHalt::NotStarted => return true,
-    };
-    let standing = match step {
-        MakingStep::Cut => standings.cut,
-        MakingStep::Render => standings.render,
-        MakingStep::Posts => standings.posts,
-    };
-    !matches!(standing, StepStanding::Done | StepStanding::Working)
+    !matches!(
+        standings.of(halt.step()),
+        StepStanding::Done | StepStanding::Working
+    )
 }
 
 fn consent_of(making: &HighlightMaking) -> BudgetConsent {
@@ -1128,12 +1260,17 @@ fn consent_of(making: &HighlightMaking) -> BudgetConsent {
 /// tried again when that ends.
 fn refused_render(error: &RenderError) -> Started {
     match error {
-        RenderError::AlreadyRendering | RenderError::Exporting | RenderError::Uploading => {
-            Started::Later
-        }
+        RenderError::AlreadyRendering
+        | RenderError::Exporting
+        | RenderError::Uploading
+        // The cut was edited while it was checked: it is checked again.
+        | RenderError::CutChanged
+        | RenderError::NotChecked => Started::Later,
         error => {
             tracing::warn!(%error, "a batch's render did not start");
-            Started::Halted(MakingHalt::NotStarted)
+            Started::Halted(MakingHalt::NotStarted {
+                step: MakingStep::Render,
+            })
         }
     }
 }

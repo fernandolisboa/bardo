@@ -532,6 +532,13 @@ impl FolderWatch {
         self.read().waiting.holds(job)
     }
 
+    /// Whether every job of the video would wait: its folder cannot be
+    /// reached, or it or its project is archived.
+    pub(crate) fn holds_video(&self, video: VideoProjectId) -> bool {
+        let state = self.read();
+        state.waiting.videos.contains(&video) || state.archived.videos.contains(&video)
+    }
+
     /// Whether `job` waits because its project or video is archived.
     pub(crate) fn waits_archived(&self, job: &Job) -> bool {
         waits_while_archived(job.kind()) && self.read().archived.holds(job)

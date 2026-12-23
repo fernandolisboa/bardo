@@ -15,8 +15,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     AspectRatio, ChannelId, CreditPlaces, Framing, Gate, GateLevel, JobId, MaxDuration, Network,
-    OnScreenCredit, ProfileId, Provider, RepositoryError, SourceVideoId, VideoCodec, VideoFormat,
-    VideoProjectId,
+    OnScreenCredit, ProfileId, Provider, RepositoryError, SourceVideoId, TranscriptionProvider,
+    VideoCodec, VideoFormat, VideoProjectId,
 };
 
 /// How a highlight's picture fills a vertical frame.
@@ -279,6 +279,16 @@ pub struct StepStandings {
     pub posts: StepStanding,
 }
 
+impl StepStandings {
+    pub fn of(&self, step: MakingStep) -> StepStanding {
+        match step {
+            MakingStep::Cut => self.cut,
+            MakingStep::Render => self.render,
+            MakingStep::Posts => self.posts,
+        }
+    }
+}
+
 /// What comes next for a video of a batch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NextMove {
@@ -403,8 +413,23 @@ pub enum MakingHalt {
     /// The source, or its file, is not where it was.
     SourceAway,
     /// The step could not start, for what its own stage says.
-    #[serde(other)]
-    NotStarted,
+    NotStarted { step: MakingStep },
+}
+
+impl MakingHalt {
+    /// The step it stands before.
+    pub fn step(&self) -> MakingStep {
+        match self {
+            MakingHalt::Failed { step }
+            | MakingHalt::Stopped { step }
+            | MakingHalt::OverBudget { step }
+            | MakingHalt::DiskFull { step, .. }
+            | MakingHalt::MissingKey { step, .. }
+            | MakingHalt::NotStarted { step } => *step,
+            MakingHalt::SourceAway => MakingStep::Cut,
+            MakingHalt::Gates => MakingStep::Render,
+        }
+    }
 }
 
 /// A provider, stored by its code.
@@ -455,7 +480,9 @@ impl MakingProgress {
             "reached" => MakingProgress::Reached,
             _ => MakingProgress::Halted(
                 halt.and_then(|halt| serde_json::from_str(halt).ok())
-                    .unwrap_or(MakingHalt::NotStarted),
+                    .unwrap_or(MakingHalt::NotStarted {
+                        step: MakingStep::Cut,
+                    }),
             ),
         }
     }
@@ -473,14 +500,15 @@ pub struct HighlightMaking {
     pub project: VideoProjectId,
     pub owner: ProfileId,
     pub goal: MakingGoal,
-    /// What nobody read of it is heard first, as the user agreed.
-    pub hear: bool,
+    /// Who hears first what nobody read of it, as the user agreed: `None`
+    /// when it goes on without.
+    pub hear: Option<TranscriptionProvider>,
     /// The user saw the estimate go past a budget and went on.
     pub over_budget: bool,
     pub progress: MakingProgress,
     /// The networks a quality gate left without a file.
     pub left_out: Vec<BlockedNetwork>,
-    /// A render or posts job that failed before the user asked to try
+    /// The job that failed or was stopped before the user asked to try
     /// again: it no longer counts.
     pub past: Option<JobId>,
     /// Nobody watched it to the end yet.
@@ -698,7 +726,9 @@ mod tests {
                 provider: KeyOf(Provider::Claude),
             },
             MakingHalt::SourceAway,
-            MakingHalt::NotStarted,
+            MakingHalt::NotStarted {
+                step: MakingStep::Render,
+            },
         ] {
             let progress = MakingProgress::Halted(halt);
             let (state, reason) = progress.stored();
@@ -711,7 +741,9 @@ mod tests {
         for reason in [None, Some("{}"), Some(r#"{"why":"eclipse"}"#)] {
             assert_eq!(
                 MakingProgress::restore("halted", reason),
-                MakingProgress::Halted(MakingHalt::NotStarted)
+                MakingProgress::Halted(MakingHalt::NotStarted {
+                    step: MakingStep::Cut
+                })
             );
         }
     }

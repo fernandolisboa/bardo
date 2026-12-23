@@ -8386,7 +8386,6 @@ gates = "No file could be made for any network. It is ready to edit."
 not_started = "The next step did not start. Try again."
 error_name = "Give these options a name of up to 60 letters."
 error_nothing = "Every highlight you kept is a video already."
-error_cut = "The cut did not start again. Try again."
 error_options = "The saved options could not be read."
 
 [highlight.batch.frame]

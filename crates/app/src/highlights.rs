@@ -142,8 +142,6 @@ pub enum HighlightError {
     /// No kept highlight of the source is left to make.
     #[error("no kept highlight without a video")]
     NothingKept,
-    #[error("the cut was not queued again")]
-    CutNotStarted,
     /// The search would reach a provider's budget: the screen asks before
     /// starting it with `BudgetConsent::Confirmed`.
     #[error("over budget")]
@@ -176,7 +174,6 @@ impl HighlightError {
             Self::ReadingBusy => Text::ReadingBusy,
             Self::OptionsName => Text::BatchOptionsName,
             Self::NothingKept => Text::BatchNothingKept,
-            Self::CutNotStarted => Text::BatchCutNotStarted,
             // The ask stands in its place.
             Self::OverBudget(_) | Self::NotStarted(_) => Text::HighlightsNotStarted,
             Self::Template(error) => error.message(),

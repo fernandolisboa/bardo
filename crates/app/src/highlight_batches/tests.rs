@@ -12,6 +12,7 @@ use bardo_domain::{
 use bardo_storage::MemoryProjectFolders;
 
 use super::*;
+use crate::EditAction;
 use crate::highlight_videos::tests::{Setup, in_a_channel, loose};
 use crate::source_videos::tests::secs;
 use crate::testing::arriving;
@@ -555,6 +556,10 @@ fn the_last_options_come_back_and_named_ones_are_saved_once_per_name() {
     let first = s.app.save_option_set(" Quick ", &batch).unwrap();
     batch.goal = MakingGoal::Posts;
     s.app.save_option_set("quick", &batch).unwrap();
+    // Accented letters fold too.
+    s.app.save_option_set("Edição", &batch).unwrap();
+    let accented = s.app.save_option_set("EDIÇÃO", &batch).unwrap();
+    s.app.delete_option_set(accented).unwrap();
     let sets = s.app.option_sets().unwrap();
     assert_eq!(sets.len(), 1);
     assert_eq!((sets[0].id, sets[0].batch), (first, batch));
@@ -601,4 +606,172 @@ fn a_video_deleted_while_its_batch_goes_on_leaves_the_rest() {
     let made = s.made();
     assert_eq!(made.len(), 1);
     assert_eq!(made[0].state, MadeState::Made(MakingGoal::Render));
+}
+
+#[test]
+fn hearings_that_failed_all_go_on_from_one_press() {
+    let s = loose();
+    s.keep(3);
+    for request in 0..3 {
+        s.listener.lose(request);
+    }
+    s.start(MakingGoal::Edit);
+    s.run();
+    let step = MakingStep::Cut;
+    assert_eq!(s.halts(), [Some(MakingHalt::Failed { step }); 3]);
+    assert_eq!(s.listener.asked().len(), 3);
+    s.app
+        .continue_batches(s.source, BudgetConsent::Ask)
+        .unwrap();
+    let first = s.made()[0].project;
+    assert_eq!(s.stage(first).making, MakingState::Waiting);
+    s.run();
+    assert_eq!(s.halts(), [None; 3]);
+    assert_eq!(s.listener.asked().len(), 6, "each once more, and no more");
+}
+
+#[test]
+fn an_archived_video_waits_and_leaves_the_others_to_go_on() {
+    let s = loose();
+    s.keep(3);
+    s.start(MakingGoal::Edit);
+    let first = s.made()[0].project;
+    s.app.archive_video(first).unwrap();
+    arriving::wait_until("the others end", || {
+        s.step();
+        s.going() == 1 && s.quiet()
+    });
+    assert_eq!(s.made().len(), 2);
+    assert_eq!(s.halts(), [None; 2]);
+    assert!(s.app.making_job(first).is_none(), "nothing holds the file");
+}
+
+#[test]
+fn who_hears_is_who_the_user_agreed_to() {
+    let mut s = loose();
+    s.keep(2);
+    s.start(MakingGoal::Edit);
+    s.app
+        .set_transcription_provider(TranscriptionProvider::Google)
+        .unwrap();
+    s.run();
+    assert_eq!(s.halts(), [None; 2]);
+    assert_eq!(s.listener.asked().len(), 2, "ElevenLabs, as the form said");
+}
+
+#[test]
+fn a_cut_edited_while_it_is_checked_is_checked_again() {
+    let s = channel_with(&[Network::YouTube]);
+    s.keep(1);
+    s.start(MakingGoal::Render);
+    let review = std::cell::RefCell::new(None);
+    arriving::wait_until("a render is due", || {
+        *review.borrow_mut() = s.app.advance_batches(false);
+        review.borrow().is_some()
+    });
+    let review = review.into_inner().unwrap();
+    let found = review.checks().run();
+    let video = s.made()[0].project;
+    let mut editor = s.app.open_editor(video).unwrap();
+    editor.seek(secs(5));
+    s.app
+        .edit(
+            &mut editor,
+            EditAction::SplitAtPlayhead {
+                reach: Duration::ZERO,
+            },
+        )
+        .unwrap();
+    s.app.batch_reviewed(review, found);
+    assert_eq!(s.going(), 1, "{:?}", s.halts());
+    assert_eq!(s.renders(), 0);
+    s.run();
+    assert_eq!(s.halts(), [None]);
+    assert_eq!(s.renders(), 1);
+}
+
+#[test]
+fn a_step_done_by_hand_lets_the_video_go_on_to_its_goal() {
+    let s = channel_with(&[Network::YouTube]);
+    s.keep(1);
+    s.h.media.broken_encoders.lock().unwrap().extend([
+        bardo_media::ffmpeg::VideoEncoder::OpenH264,
+        bardo_media::ffmpeg::VideoEncoder::Kvazaar,
+    ]);
+    s.start(MakingGoal::Posts);
+    s.run();
+    assert!(s.made()[0].can_go_on);
+    // Tried again from Jobs, not from the batch.
+    s.h.media.broken_encoders.lock().unwrap().clear();
+    let video = s.made()[0].project;
+    let job = s.app.latest_render_job(video).unwrap();
+    s.app.retry_job(job.id()).unwrap();
+    arriving::ended(&s.app, job.id());
+    s.step();
+    let made = s.made().remove(0);
+    assert_eq!(made.state, MadeState::Made(MakingGoal::Render));
+    assert!(made.can_go_on, "its posts are still to write");
+    assert_eq!(s.app.batch_halt(video).unwrap(), None);
+    assert!(s.h.text.requests().is_empty(), "nothing by itself");
+    let renders = s.renders();
+    s.answer_posts();
+    s.app.continue_batch(video, BudgetConsent::Ask).unwrap();
+    s.run();
+    let made = s.made().remove(0);
+    assert_eq!(made.state, MadeState::Made(MakingGoal::Posts));
+    assert!(!made.can_go_on);
+    assert_eq!(s.renders(), renders, "the render that is there is kept");
+}
+
+#[test]
+fn stopped_and_taken_on_at_once_nothing_is_lost() {
+    let s = channel_with(&[Network::YouTube]);
+    s.keep(1);
+    s.h.media.render_hold.store(true, Ordering::SeqCst);
+    s.start(MakingGoal::Render);
+    let running = |s: &Setup| matches!(&s.made()[0].state, MadeState::Working(MakingStep::Render, Some(job)) if job.state() == JobState::Running);
+    arriving::wait_until("it renders", || {
+        s.step();
+        running(&s)
+    });
+    s.app.stop_batches(s.source).unwrap();
+    s.app
+        .continue_batches(s.source, BudgetConsent::Ask)
+        .unwrap();
+    s.h.media.render_hold.store(false, Ordering::SeqCst);
+    s.run();
+    assert_eq!(s.halts(), [None]);
+    assert_eq!(s.made()[0].state, MadeState::Made(MakingGoal::Render));
+}
+
+#[test]
+fn a_network_left_out_is_still_said_after_the_posts_are_tried_again() {
+    let s = channel_with(&[Network::YouTube, Network::X]);
+    s.app.mark_highlight(s.source, secs(60), secs(240)).unwrap();
+    s.start(MakingGoal::Posts);
+    // No answer is ready: the posts fail.
+    s.run();
+    assert!(s.made()[0].can_go_on);
+    s.answer_posts();
+    s.app
+        .continue_batches(s.source, BudgetConsent::Ask)
+        .unwrap();
+    s.run();
+    let made = s.made().remove(0);
+    assert_eq!(made.state, MadeState::Made(MakingGoal::Posts));
+    assert_eq!(made.blocked[0].network, Network::X);
+}
+
+#[test]
+fn a_wide_video_looks_for_nobody() {
+    let s = channel_with(&[Network::YouTube]);
+    s.keep(1);
+    let mut batch = s.batch(MakingGoal::Edit);
+    batch.options.format = VideoFormat::Long;
+    s.app
+        .start_batch(s.source, &batch, false, BudgetConsent::Ask)
+        .unwrap();
+    let video = s.made()[0].project;
+    let video = s.app.highlight_videos.highlight_video(video).unwrap();
+    assert_eq!(video.unwrap().frame, HighlightFrame::Middle);
 }

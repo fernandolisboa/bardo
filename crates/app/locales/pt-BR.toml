@@ -8385,7 +8385,6 @@ gates = "Não deu para fazer um arquivo para nenhuma rede. Está pronto para edi
 not_started = "A próxima etapa não começou. Tente de novo."
 error_name = "Dê a estas opções um nome de até 60 letras."
 error_nothing = "Todo corte que você manteve já é um vídeo."
-error_cut = "O corte não recomeçou. Tente de novo."
 error_options = "Não foi possível ler as opções salvas."
 
 [highlight.batch.frame]

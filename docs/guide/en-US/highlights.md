@@ -176,6 +176,7 @@ The videos made from a source stand side by side under **Videos made**, each wit
 - One that could not go on says why, and leaves the others alone: a file that is not where it was, no room on disk, a spending limit, a key, a provider that did not answer. **Try again** takes it on from where it stopped, and what was done and paid is kept.
 - When a quality check blocks a network, such as a highlight longer than X takes, the file for that network is not made and the video says so. When it blocks all of them, the video stays ready to edit.
 - **Stop** stops them all. What is made stays, and **Continue all that stopped** takes them on.
+- An archived video waits until you bring it back, without holding the others up. After you restore a backup, a batch that was going is stopped: look at the videos and press **Continue all that stopped**, so nothing is paid again without your asking.
 
 <a id="locate"></a>
 ## Find a file again

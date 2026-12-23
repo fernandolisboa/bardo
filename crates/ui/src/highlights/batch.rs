@@ -75,6 +75,9 @@ struct Playing {
     /// The videos to play, and which one this is.
     queue: Vec<VideoProjectId>,
     at: usize,
+    /// The source plays instead: it goes with the next frame, which can
+    /// free its picture.
+    leaving: bool,
 }
 
 impl Playing {
@@ -509,23 +512,25 @@ impl HighlightsScreen {
     ) {
         self.stop_playing();
         self.close_results(window, cx);
-        let Some(video) = queue.get(at).copied() else {
-            return;
-        };
-        match self.bardo.read(cx).result_player(video) {
-            Ok(mut held) => {
-                held.player.play_from(held.range.start);
-                self.batch.playing = Some(Playing {
-                    held,
-                    frame: None,
-                    queue,
-                    at,
-                });
-            }
-            Err(error) => {
-                tracing::info!("a video made does not play: {error}");
-                self.finding.say(error.message());
-                self.form_scroll.set_offset(Default::default());
+        // One that does not play leaves the ones after it to.
+        for at in at..queue.len() {
+            match self.bardo.read(cx).result_player(queue[at]) {
+                Ok(mut held) => {
+                    held.player.play_from(held.range.start);
+                    self.batch.playing = Some(Playing {
+                        held,
+                        frame: None,
+                        queue,
+                        at,
+                        leaving: false,
+                    });
+                    break;
+                }
+                Err(error) => {
+                    tracing::info!("a video made does not play: {error}");
+                    self.finding.say(error.message());
+                    self.form_scroll.set_offset(Default::default());
+                }
             }
         }
         cx.notify();
@@ -544,6 +549,14 @@ impl HighlightsScreen {
     pub(super) fn stop_results(&mut self) {
         if let Some(playing) = self.batch.playing.as_mut() {
             playing.held.player.stop();
+        }
+    }
+
+    /// Gives the foot back to the source's player.
+    pub(super) fn leave_results(&mut self) {
+        self.stop_results();
+        if let Some(playing) = self.batch.playing.as_mut() {
+            playing.leaving = true;
         }
     }
 
@@ -566,6 +579,10 @@ impl HighlightsScreen {
         let Some(playing) = self.batch.playing.as_mut() else {
             return;
         };
+        if playing.leaving {
+            self.close_results(window, cx);
+            return;
+        }
         if !playing.held.player.needs_ticks() {
             return;
         }
@@ -987,15 +1004,12 @@ impl HighlightsScreen {
         let narrow = is_narrow(window);
         let done = made
             .iter()
-            .filter(|made| matches!(made.state, MadeState::Made(_)))
+            .filter(|made| matches!(made.state, MadeState::Made(_)) && !made.can_go_on)
             .count();
         let goes_on = made
             .iter()
             .any(|made| matches!(made.state, MadeState::Working(..) | MadeState::Waiting(_)));
-        let halted = made
-            .iter()
-            .filter(|made| matches!(made.state, MadeState::Halted(_)))
-            .count();
+        let halted = made.iter().filter(|made| made.can_go_on).count();
         let playable: Vec<VideoProjectId> = made
             .iter()
             .filter(|made| made.plays)
@@ -1201,10 +1215,16 @@ impl HighlightsScreen {
             kit::Rank::Secondary,
         )
         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.open_video(video, cx)));
-        let again = matches!(made.state, MadeState::Halted(_)).then(|| {
+        let again = made.can_go_on.then(|| {
+            // What stopped it may be over, when the user did the step.
+            let says = if matches!(made.state, MadeState::Halted(_)) {
+                Text::BatchAgain
+            } else {
+                Text::BatchContinue
+            };
             kit::button(
                 ("continue-result", ix),
-                tr(bardo, Text::BatchAgain),
+                tr(bardo, says),
                 kit::Rank::Secondary,
             )
             .disabled(ask.is_some())

@@ -355,13 +355,14 @@ impl Bardo {
         &self,
         source: &SourceVideo,
         stretch: SourceRange,
+        provider: TranscriptionProvider,
     ) -> Result<(Duration, Vec<PlannedCall>), RepositoryError> {
         let missing = self
             .read_so_far(&source.file.fingerprint)?
             .missing_words(stretch);
         Ok((
             missing.iter().map(SourceRange::length).sum(),
-            hearing_calls(&missing, self.ai_choice().transcription),
+            hearing_calls(&missing, provider),
         ))
     }
 
@@ -369,7 +370,7 @@ impl Bardo {
     pub fn making_plan(&self, id: HighlightId) -> Result<MakingPlan, HighlightError> {
         let (highlight, source) = self.makeable(id)?;
         let provider = self.ai_choice().transcription;
-        let (unread, calls) = self.unheard(&source, highlight.stretch)?;
+        let (unread, calls) = self.unheard(&source, highlight.stretch, provider)?;
         Ok(MakingPlan {
             unread,
             estimate: self.estimate_for(source.owner_project, &calls)?,
@@ -399,9 +400,9 @@ impl Bardo {
         if channel.is_none() && source.owner_project.is_some() {
             return Err(HighlightError::NoChannel);
         }
-        let (unread, calls) = self.unheard(&source, highlight.stretch)?;
-        let hear = hear && !unread.is_zero();
         let provider = self.ai_choice().transcription;
+        let (unread, calls) = self.unheard(&source, highlight.stretch, provider)?;
+        let hear = hear && !unread.is_zero();
         if hear {
             if self.key_state_for(source.owner_project, provider.provider()) == KeyState::NotSet {
                 return Err(HighlightError::MissingVoiceKey(provider));
@@ -478,7 +479,12 @@ impl Bardo {
             credit: VideoCredit::from(&source.credit),
             own_credit: false,
             places: options.places,
-            frame: options.frame,
+            // In 16:9 nobody is looked for: there is no window to move.
+            frame: if options.frame == HighlightFrame::Follow && !options.follows() {
+                HighlightFrame::Middle
+            } else {
+                options.frame
+            },
             captions: options.captions,
         };
         Ok(NewHighlightVideo {
@@ -576,7 +582,15 @@ impl Bardo {
         &self,
         project: VideoProjectId,
     ) -> Result<MakingState, RepositoryError> {
-        let job = self.making_job(project);
+        self.making_state_of(project, self.making_job(project))
+    }
+
+    /// The same for a video whose latest making is `job`.
+    pub(crate) fn making_state_of(
+        &self,
+        project: VideoProjectId,
+        job: Option<Job>,
+    ) -> Result<MakingState, RepositoryError> {
         Ok(match job {
             Some(job) if job.state().is_active() => MakingState::Working(job),
             Some(job) if job.state() != JobState::Done && self.at_work(&job) => {
@@ -585,7 +599,7 @@ impl Bardo {
             job => {
                 if self.highlight_pieces.highlight_piece(project)?.is_some() {
                     MakingState::Ready
-                } else if job.is_none() && self.batch_goes_on(project)? {
+                } else if self.batch_cuts(project, job.as_ref())? {
                     MakingState::Waiting
                 } else {
                     MakingState::Unfinished(job)

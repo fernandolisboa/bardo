@@ -677,7 +677,7 @@ impl HighlightsScreen {
         let Some(source) = self.transcript.source else {
             return;
         };
-        self.stop_results();
+        self.leave_results();
         if self.transcript.player.is_none() {
             match self.bardo.read(cx).source_player(source) {
                 Ok(player) => {
@@ -991,6 +991,8 @@ impl HighlightsScreen {
             return;
         }
         self.tab = tab;
+        // Only *Highlights* shows the results' player.
+        self.close_results(window, cx);
         self.form_scroll.set_offset(Default::default());
         match tab {
             SourceTab::Details => {

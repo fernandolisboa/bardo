@@ -176,6 +176,7 @@ Os vídeos criados de um vídeo de origem ficam lado a lado em **Vídeos criados
 - Um que não pôde continuar diz por quê, e não atrapalha os outros: um arquivo que não está onde estava, falta de espaço no disco, um orçamento, uma chave, um provedor que não respondeu. **Tentar de novo** continua de onde ele parou, e o que já foi feito e pago fica.
 - Quando uma verificação de qualidade bloqueia uma rede, como um corte mais longo do que o X aceita, o arquivo daquela rede não é feito e o vídeo avisa. Quando bloqueia todas, o vídeo fica pronto para editar.
 - **Parar** para todos. O que já foi feito fica, e **Continuar todos os que pararam** segue com eles.
+- Um vídeo arquivado espera você trazê-lo de volta, sem atrasar os outros. Depois de restaurar um backup, um lote que estava andando fica parado: olhe os vídeos e aperte **Continuar todos os que pararam**, para nada ser pago de novo sem você pedir.
 
 <a id="locate"></a>
 ## Encontrar um arquivo de novo

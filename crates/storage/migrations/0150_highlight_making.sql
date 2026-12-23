@@ -16,8 +16,9 @@ CREATE TABLE highlight_making (
     profile_id  TEXT NOT NULL REFERENCES user_profile (id) ON DELETE CASCADE,
     -- How far it goes: 'edit', 'render' or 'posts'.
     goal        TEXT NOT NULL,
-    -- 1 when what nobody read of it is heard first, as the user agreed.
-    hear        INTEGER NOT NULL CHECK (hear IN (0, 1)),
+    -- The transcription provider that hears first what nobody read of it, as
+    -- the user agreed; NULL when it goes on without.
+    hear        TEXT,
     -- 1 when the user saw the estimate go past a budget and went on.
     over_budget INTEGER NOT NULL CHECK (over_budget IN (0, 1)),
     -- 'going', 'halted' (with the reason, JSON) or 'reached'.
@@ -25,8 +26,8 @@ CREATE TABLE highlight_making (
     halt        TEXT,
     -- The networks a quality gate left without a file, JSON.
     left_out    TEXT NOT NULL DEFAULT '[]',
-    -- The render or posts job that failed before the user asked to try
-    -- again, which no longer counts.
+    -- The job that failed or was stopped before the user asked to try again,
+    -- which no longer counts.
     past_job    TEXT,
     -- 1 until somebody watches it to the end, or clears the mark.
     to_watch    INTEGER NOT NULL CHECK (to_watch IN (0, 1)),

@@ -2177,8 +2177,11 @@ impl Bardo {
         // One of the same name takes the file's options.
         for set in &entry.highlight_sets {
             let batch = BatchOptions::from_json(&set.options.to_string());
-            self.save_option_set(&set.name, &batch)
-                .map_err(|_| Text::SettingsFileItemFailed)?;
+            match self.save_option_set(&set.name, &batch) {
+                // A name this copy does not take leaves the rest to come.
+                Ok(_) | Err(crate::HighlightError::OptionsName) => {}
+                Err(_) => return Err(Text::SettingsFileItemFailed),
+            }
         }
         if let Some(on) = entry.screen_tours {
             self.set_offer_screen_tours(on).map_err(failed)?;
