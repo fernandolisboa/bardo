@@ -269,7 +269,7 @@ fn kick_and_tiktok_always_get_the_card_the_others_when_it_does_not_fit() {
         description: "A short description.".into(),
         tags: vec!["space".into()],
     };
-    let block = "Credits:\n- a credit line \u{b7} CC BY 4.0";
+    let block = &PostCredits::all_required("Credits:\n- a credit line \u{b7} CC BY 4.0".into());
     for network in Network::ALL {
         let card = needs_card(network, Some(&draft), "", block);
         assert_eq!(
@@ -278,12 +278,12 @@ fn kick_and_tiktok_always_get_the_card_the_others_when_it_does_not_fit() {
             "{network:?}"
         );
         assert!(
-            !needs_card(network, Some(&draft), "", ""),
+            !needs_card(network, Some(&draft), "", &PostCredits::default()),
             "nothing to credit"
         );
     }
     // X's 280 characters cannot spare half for a long block.
-    let long = format!("Credits:\n- {}", "word ".repeat(40));
+    let long = PostCredits::all_required(format!("Credits:\n- {}", "word ".repeat(40)));
     assert!(needs_card(Network::X, None, "", &long));
     assert!(!needs_card(Network::YouTube, None, "", &long));
     // A post already near its limit sends the block to the card.
@@ -301,10 +301,10 @@ fn placement_prefers_the_card_that_shows_this_block_then_the_text() {
         description: "D".into(),
         tags: Vec::new(),
     };
-    let block = "Credits:\n- a line";
-    let card = block_fingerprint(block);
+    let block = &PostCredits::all_required("Credits:\n- a line".into());
+    let card = block_fingerprint(&block.card);
     assert_eq!(
-        placement(Network::Kick, None, "", "", None),
+        placement(Network::Kick, None, "", &PostCredits::default(), None),
         Placement::None
     );
     assert_eq!(
@@ -477,4 +477,189 @@ fn addresses_shorten_for_the_card() {
         "pexels.com/license"
     );
     assert_eq!(clean_post_text(" a\n<b>@c #d "), "a bc d");
+}
+
+fn source() -> VideoCredit {
+    VideoCredit {
+        author: "@anareis".into(),
+        title: "Two hours on sleep".into(),
+        address: "https://www.tiktok.com/@anareis/video/7".into(),
+    }
+}
+
+#[test]
+fn a_highlights_source_is_credited_with_what_is_known_of_it() {
+    let line = |credit: &VideoCredit, language| {
+        let block = RenderAttribution::default()
+            .with_source(credit)
+            .block(language);
+        block.lines().nth(1).unwrap_or_default().to_owned()
+    };
+    use ContentLanguage::{English, Portuguese};
+    assert_eq!(
+        line(&source(), English),
+        "- \u{201c}Two hours on sleep\u{201d} by anareis \u{b7} \
+         https://www.tiktok.com/@anareis/video/7"
+    );
+    let author = VideoCredit {
+        author: "Ana Reis".into(),
+        ..VideoCredit::default()
+    };
+    assert_eq!(line(&author, Portuguese), "- Ana Reis");
+    let title = VideoCredit {
+        title: "Two <b>hours</b> #sleep".into(),
+        ..VideoCredit::default()
+    };
+    assert_eq!(line(&title, English), "- Two bhours/b sleep");
+    // An address that is no web page, or could mention somebody, stays out.
+    for address in ["file:///c/user/a.mp4", "https://a.b/x @me", "javascript:1"] {
+        let credit = VideoCredit {
+            address: address.into(),
+            ..author.clone()
+        };
+        assert_eq!(line(&credit, English), "- Ana Reis", "{address}");
+    }
+    assert!(
+        RenderAttribution::default()
+            .with_source(&VideoCredit::default())
+            .is_empty()
+    );
+}
+
+#[test]
+fn a_highlight_shows_its_author_over_the_picture_or_what_stands_for_one() {
+    use ContentLanguage::{English, Portuguese};
+    let shown = |credit: &VideoCredit, language| source_on_screen(credit, language);
+    assert_eq!(shown(&source(), English).unwrap(), "Video: @anareis");
+    assert_eq!(shown(&source(), Portuguese).unwrap(), "Vídeo: @anareis");
+    let mut credit = source();
+    credit.author.clear();
+    assert_eq!(
+        shown(&credit, English).unwrap(),
+        "Video: Two hours on sleep"
+    );
+    credit.title.clear();
+    assert_eq!(
+        shown(&credit, English).unwrap(),
+        "Video: tiktok.com/@anareis/video/7"
+    );
+    assert_eq!(shown(&VideoCredit::default(), English), None);
+}
+
+/// Where `credits` go in a post for `network` whose text is short, and one
+/// whose text is full, with the card the render was given.
+fn both(network: Network, credits: &PostCredits) -> [Placement; 2] {
+    let limit = network.metadata_rules().text.unwrap_or(10);
+    [10, limit - 5].map(|length| {
+        let draft = VideoMetadataDraft {
+            title: "T".into(),
+            description: "x".repeat(length),
+            tags: Vec::new(),
+        };
+        let card = needs_card(network, Some(&draft), "", credits)
+            .then(|| block_fingerprint(&credits.card));
+        placement(network, Some(&draft), "", credits, card.as_deref())
+    })
+}
+
+#[test]
+fn a_source_credited_on_screen_needs_no_card_and_is_refused_nowhere() {
+    let block = "Credits:\n- Ana Reis".to_owned();
+    let credits = PostCredits {
+        text: block.clone(),
+        on_screen: Some("Video: Ana".into()),
+        ..PostCredits::default()
+    };
+    for network in Network::ALL {
+        let text = match network {
+            Network::Kick | Network::TikTok => Placement::OnScreen,
+            _ => Placement::Text,
+        };
+        assert_eq!(
+            both(network, &credits),
+            [text, Placement::OnScreen],
+            "{network:?}"
+        );
+    }
+    // Off the picture, #442's rules hold: a card where the text is no
+    // place for it, and a refusal without one.
+    let required = PostCredits::all_required(block.clone());
+    for network in Network::ALL {
+        let text = match network {
+            Network::Kick | Network::TikTok => Placement::Card,
+            _ => Placement::Text,
+        };
+        assert_eq!(
+            both(network, &required),
+            [text, Placement::Card],
+            "{network:?}"
+        );
+    }
+    // The card asked for is on every network, and the text keeps its own.
+    let asked = PostCredits {
+        card: block,
+        card_asked: true,
+        ..credits
+    };
+    let draft = VideoMetadataDraft {
+        title: "T".into(),
+        description: "D".into(),
+        tags: Vec::new(),
+    };
+    for network in Network::ALL {
+        assert_eq!(both(network, &asked), [Placement::Card, Placement::Card]);
+    }
+    let footer = |credits: &PostCredits| {
+        footer_for(
+            Network::YouTube,
+            &draft,
+            "",
+            credits,
+            &Placement::Card,
+            ContentLanguage::English,
+        )
+    };
+    assert_eq!(footer(&asked), "Credits:\n- Ana Reis");
+    // With the text switched off, it says nothing of the card either.
+    let card_alone = PostCredits {
+        text: String::new(),
+        ..asked
+    };
+    assert_eq!(footer(&card_alone), "");
+    // Every place off: nothing to say, and nothing refused.
+    for network in Network::ALL {
+        assert_eq!(
+            both(network, &PostCredits::default()),
+            [Placement::None, Placement::None]
+        );
+    }
+}
+
+#[test]
+fn found_media_in_a_highlight_keep_their_card_beside_a_source_on_screen() {
+    let credits = PostCredits {
+        required: "Credits:\n- A photo".into(),
+        text: "Credits:\n- Ana Reis\n- A photo".into(),
+        card: "Credits:\n- A photo".into(),
+        card_asked: false,
+        on_screen: Some("Video: Ana".into()),
+        source_alone: false,
+    };
+    let tiktok = both(Network::TikTok, &credits);
+    assert_eq!(tiktok, [Placement::Card, Placement::Card]);
+    // X has room for the photo and not for both: the photo's stands.
+    let draft = VideoMetadataDraft {
+        title: String::new(),
+        description: "x".repeat(280 - 25),
+        tags: Vec::new(),
+    };
+    let footer = footer_for(
+        Network::X,
+        &draft,
+        "",
+        &credits,
+        &Placement::Text,
+        ContentLanguage::English,
+    );
+    assert_eq!(footer, "Credits:\n- A photo");
 }

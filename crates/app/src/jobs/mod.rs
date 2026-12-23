@@ -90,8 +90,9 @@ pub(crate) struct BuiltInHandlers {
     pub(crate) media_review: crate::media_review::MediaReviewHandler,
     pub(crate) motion_guides: crate::motion_guides::MotionGuideHandler,
     pub(crate) scene_guides: crate::scene_guides::SceneGuideHandler,
-    pub(crate) readings: crate::readings::ReadingHandler,
+    pub(crate) readings: Arc<crate::readings::ReadingHandler>,
     pub(crate) highlights: crate::highlights::FindingHandler,
+    pub(crate) makings: crate::highlight_videos::MakingHandler,
 }
 
 /// The handler of every job kind Bardo ships.
@@ -150,6 +151,7 @@ pub(crate) fn built_in_handlers(
         scene_guides,
         readings,
         highlights,
+        makings,
     } = built_in;
     let themes = Arc::new(themes);
     let mut handlers: HashMap<JobKind, Arc<dyn JobHandler>> = HashMap::new();
@@ -215,8 +217,9 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::MediaReview, Arc::new(media_review));
     handlers.insert(JobKind::MotionGuide, Arc::new(motion_guides));
     handlers.insert(JobKind::SceneGuide, Arc::new(scene_guides));
-    handlers.insert(JobKind::SourceReading, Arc::new(readings));
+    handlers.insert(JobKind::SourceReading, readings);
     handlers.insert(JobKind::HighlightFinding, Arc::new(highlights));
+    handlers.insert(JobKind::HighlightMaking, Arc::new(makings));
     handlers
 }
 
@@ -736,7 +739,8 @@ impl Bardo {
         // a learned style's analyses; nor a product's ad angles (Claude's
         // proposal, when the job has yet to save one, and the ranking of
         // what waits for it); nor the reading of a source video (#706)
-        // and the search for its highlights (#707);
+        // and the search for its highlights (#707), or the words of one
+        // that is made (#709), which no video's cap was asked about;
         // nor a product's concept image (#280).
         let project = job.origin().project;
         if let Some(calls) = self
@@ -745,6 +749,7 @@ impl Bardo {
             .or_else(|| self.ad_angle_calls_left(job))
             .or_else(|| self.reading_calls_left(job))
             .or_else(|| self.finding_calls_left(job))
+            .or_else(|| self.making_calls_left(job))
         {
             return Some((PaidAgainst::Budget(project), calls));
         }
@@ -3224,6 +3229,7 @@ mod tests {
             source_videos: Arc::clone(db) as _,
             readings: Arc::clone(db) as _,
             highlights: Arc::clone(db) as _,
+            highlight_videos: Arc::clone(db) as _,
             highlight_pieces: Arc::clone(db) as _,
             dossiers: Arc::clone(db) as _,
             provider_files: Arc::clone(db) as _,

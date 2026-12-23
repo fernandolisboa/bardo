@@ -464,6 +464,7 @@ style_learning = "Style learning"
 help_question = "Ask Bardo answer"
 dossier_research = "Dossier research or story bible"
 dossier_check = "Dossier check"
+highlight_making = "Making a highlight"
 
 [job.state]
 queued = "Queued"
@@ -1561,6 +1562,7 @@ concept_prompt = "Concept prompt"
 ad_metadata = "Ad metadata"
 scene_chat = "Scene chat"
 highlights = "Highlights"
+highlight_metadata = "Highlight metadata"
 
 [templates.variable]
 fixed_cast = "The characters picked under Who appears, each with its appearance, notes and this video's instruction, or a line saying none was picked."
@@ -1627,6 +1629,8 @@ highlight_count = "How many highlights the request asks for, at most."
 highlight_length = "How short and how long each highlight may be, in seconds."
 looking_for = "What the user asked to look for, in their own words (\"none\" when empty)."
 highlights_to_avoid = "The sentences of the highlights already kept, marked, changed or discarded (\"none\" when there are none)."
+highlight_opening = "The line the highlight opens on (\"none\" when empty)."
+highlight_words = "What is said in the highlight, as one text."
 
 [templates.error]
 not_saved = "Could not save the template. Try again."
@@ -2170,6 +2174,7 @@ retention = "Retention"
 duck_music = "Duck music under narration"
 zoom_in = "Zoom in"
 zoom_out = "Zoom out"
+duck_music_voice = "Duck music under the voice"
 
 [editor.cuts]
 suggest = "Suggest cuts"
@@ -2213,6 +2218,7 @@ video = "Video"
 narration = "Narration"
 music = "Music"
 sfx = "SFX"
+voice = "Voice"
 
 [editor.empty]
 title = "Nothing to cut yet."
@@ -2504,6 +2510,8 @@ dossier_optional = "Optional"
 dossier_waiting = "{n} waiting"
 dossier_entry = "1 entry"
 dossier_entries = "{n} entries"
+highlight_cutting = "Cutting…"
+highlight_stopped = "Not cut"
 
 [scenes.filter]
 all = "All"
@@ -2619,6 +2627,7 @@ render = "Render"
 publish = "Publish"
 brief = "Brief"
 dossier = "Dossier"
+highlight = "Highlight"
 
 [stage.after]
 script = "After the script"
@@ -2631,6 +2640,7 @@ render = "After the render"
 publish = "After publishing"
 brief = "After the brief is confirmed"
 dossier = "After the dossier"
+highlight = "After the highlight is cut"
 
 [appearance.style]
 title = "Interface style"
@@ -3850,6 +3860,21 @@ body = "Script, narration, scenes, clips, edit, render and publish, in order. Th
 [tour.projects.loose]
 title = "Loose videos"
 body = "With No project open in the switcher, Videos lists the videos that have no project and no channel. New loose video starts one from an idea you type, with the settings of a channel you pick or a new channel's defaults. A loose video goes through every stage and exports files, but is never uploaded or scheduled; Move to a project gives it a channel whose accounts publish it, and it keeps its own settings. New ad… beside it lists the global products ready for an ad and opens the one you pick on its Ad angles tab; a loose ad goes through every ad stage and stays an ad when it moves."
+
+[tour.highlight]
+name = "Highlight tour"
+
+[tour.highlight.cut]
+title = "Where it was cut from"
+body = "The part of the longer video this one is. Bardo cuts it into a file of its own, so the source and its file may go. Then open it in the editor: the voice and the captions are already there."
+
+[tour.highlight.credit]
+title = "The credit"
+body = "The video credits whomever the source does, and follows a correction made there. Switch that off to give it a credit of its own."
+
+[tour.highlight.places]
+title = "Where it shows"
+body = "In the post's text, over the picture and on a closing card, each with its own switch. All of them can be off."
 
 [tour.script]
 name = "Script tour"
@@ -6065,6 +6090,7 @@ spent = "Spent this month"
 narrators = "Default narrators"
 no_narrator = "No channel has a default narrator."
 ad = "Ad"
+highlight = "Highlight"
 
 [overview.step]
 confirm_brief = "confirm the brief"
@@ -6093,6 +6119,7 @@ export_rest = "export the files left"
 resume_export = "resume the export"
 post = "upload it or link the post"
 review_dossier = "review the dossier's waiting entries ({n})"
+cut_highlight = "cut the highlight"
 
 [library]
 hint = "World, styles, narrators, products and templates every project can use. A project's own are on its entries."
@@ -7628,6 +7655,7 @@ body = "The media terms you search with, Bardo's name and your key. Nothing of a
 heading = "Credits (every post of this video must carry them)"
 in_text = "They are in the text above; keep them when you post."
 on_card = "The video ends on a credits card that shows them."
+on_screen = "The video shows them on screen. The text has no room for them."
 
 [attribution.review]
 claims_title = "Licenses a custom bank's description claims"
@@ -7637,6 +7665,7 @@ hint = "What the render shows that is not your own is credited in every post: at
 in_text = "At the end of the post's text."
 on_card = "On the credits card the video ends on ({seconds} s). The post's text points to it when there is room."
 missing = "The credits fit neither the post's text nor a credits card. Shorten the text, or render again so the video ends on a card."
+on_screen = "The credit is over the picture, not in this network's text."
 
 [attribution.recheck]
 unoffered = "a license Bardo does not offer"
@@ -8188,6 +8217,15 @@ mark_from = "From {from}. Go to where it ends."
 mark_to = "Until {to}. Go to where it starts."
 mark_range = "{from} to {to} · {length}"
 mark_clear = "Clear the selection"
+make = "Make video"
+make_title = "Turn it into a video"
+make_what = "Bardo cuts this part from the source into a vertical video with captions and the credit. You edit, render and publish it like any other."
+make_free = "Its words are already read, so making it costs nothing."
+make_unread = "{length} of it is not read yet. For the captions, that sound goes to {provider}."
+make_without = "Make without captions"
+open_video = "Open the video"
+is_video = "Video made"
+made_hint = "This highlight is a video now. What it says and how it is cut are changed there."
 
 [highlight.move]
 at = "{end}: {move}"
@@ -8227,6 +8265,12 @@ length_times = "Write the times as m:ss, such as 0:45."
 length_too_short = "The shortest is at least 0:10."
 length_too_long = "The longest is at most 10:00."
 length_backwards = "The longest must be longer than the shortest."
+made = "This highlight is already a video. Change it there."
+not_kept = "Keep the highlight first, then make its video."
+no_channel = "Choose the source's channel first: its highlights become videos of that channel."
+file_away = "The source's video file is not where it was. Find it in the source, then try again."
+other_file = "The source has another file now, so this highlight cannot be cut from it."
+ends_before = "The video file ends before this highlight does."
 
 [highlight.kind]
 story = "Story"
@@ -8236,6 +8280,42 @@ funny = "Funny"
 emotional = "Emotional"
 argument = "Argument"
 explanation = "Explanation"
+
+[highlight_video]
+hint = "The part of a longer video that this video is made of. It keeps its own copy, so it goes on working if the source or its file is gone."
+from = "Cut from"
+stretch = "{from} to {to}"
+open_source = "Open the source"
+source_gone = "The source is no longer in Highlights. This video does not need it."
+no_words = "Nothing was read in this part, so the video has no captions."
+cutting = "Cutting the highlight"
+stopping = "Stopping…"
+failed = "The highlight was not cut."
+stopped = "Stopped before the highlight was cut."
+elsewhere = "The cut is not on this computer yet."
+again = "Cut it again"
+edit = "Open in the editor"
+credit = "Credit"
+credit_info = "Whom this video credits, and where. Every place can be switched off."
+reads = "Reads"
+nobody = "The source credits nobody yet, so nothing shows. Fill in its credit, or give this video one of its own."
+follows = "Same credit as the source"
+follows_hint = "A correction made in the source reaches this video too."
+places = "Where it shows"
+in_text = "In the post's text"
+on_screen = "Over the picture"
+card = "On a closing card"
+card_hint = "TikTok and Kick get no card while the credit is over the picture."
+hint_uncut = "The part of a longer video that this video is made of."
+lost = "The source was removed before this highlight was cut, so this video cannot be made. Delete it, or add the source again and make a new one."
+own_hint = "This video keeps its own credit. Corrections in the source do not change it."
+own_empty = "No credit yet, so nothing shows. Fill in at least one field."
+render = "Go to render"
+
+[highlight_video.screen]
+off = "Off"
+start = "First 5 seconds"
+throughout = "Whole video"
 
 [tour.highlights]
 name = "Highlights tour"
@@ -8262,7 +8342,7 @@ body = "Transcript holds what is said in the source and who says it. Read the vi
 
 [tour.highlights.find]
 title = "Find highlights"
-body = "Once the video is read, Bardo suggests its best moments here. Say how many, how long and what to look for; what it sends and costs is under the choices. Then play each one, adjust it, and keep or discard it."
+body = "Once the video is read, Bardo suggests its best moments here. Say how many, how long and what to look for; what it sends and costs is under the choices. Then play each one, adjust it, and keep or discard it. Make video turns one you kept into a video of its own."
 
 [tour.highlights.mark]
 title = "Mark one yourself"

@@ -1117,9 +1117,9 @@ impl Bardo {
             .or_else(|| niches.first().cloned());
         let job = self.latest_theme_job(channel.id);
         // The projects of this channel's ideas; an ad's project is
-        // reached from its product.
+        // reached from its product, and a highlight's from its source.
         let mut projects = self.themes.projects(channel.id)?;
-        projects.retain(|project| !project.is_ad());
+        projects.retain(|project| !project.is_ad() && !project.is_highlight());
         let suggest_estimate = self.estimate(&suggestion_calls(self.decision_engine()))?;
         let (line_styles, line_default) = self.line_styles(&channel)?;
         let Some(niche) = niche else {
@@ -1506,6 +1506,7 @@ mod tests {
                 readings: Arc::clone(&self.db) as _,
                 highlights: Arc::clone(&self.db) as _,
                 highlight_pieces: Arc::clone(&self.db) as _,
+                highlight_videos: Arc::clone(&self.db) as _,
                 dossiers: Arc::clone(&self.db) as _,
                 provider_files: Arc::clone(&self.db) as _,
                 help: Arc::clone(&self.db) as _,

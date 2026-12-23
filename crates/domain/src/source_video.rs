@@ -35,7 +35,7 @@ impl CreditField {
     pub const ALL: [CreditField; 3] = [Self::Author, Self::Title, Self::Address];
 
     /// `text` as this field holds it.
-    fn line(self, text: &str) -> Option<String> {
+    pub(crate) fn line(self, text: &str) -> Option<String> {
         one_line(
             text,
             match self {

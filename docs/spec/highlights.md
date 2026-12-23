@@ -167,6 +167,16 @@ As built (#708):
 - **The stages.** The Edit stage of a video still opens after its scenes. A highlight's own stages, Edit open from the start among them, come with the video that is one (#709).
 - **What travels.** The piece's record and its two files go with the video, in its folder, in a project package and in a backup.
 
+As built (#709), one highlight at a time:
+
+- **Making one.** Only a kept highlight becomes a video, and one highlight makes one. While its video is there the highlight is not moved, reworded, put back or discarded; deleting the video frees it. A source of a project with no channel chosen asks for one first. The video is there at once, with its cut under way as a job (*Making a highlight*), so a failure leaves a video whose Highlight stage says why and cuts it again; with the source removed before the cut there is nothing to cut again, and the stage says only that.
+- **Words nobody read.** When part of the highlight was not read, its card says how much sound that is, who hears it and what it costs, and offers the video without captions too, which sends nothing. What is heard joins the source's reading. It is not heard while the source is being read.
+- **What the video holds**: the source's file name, the stretch, the opening line and the credit, copied; its words come with the piece. Its ties to the highlight and the source are only ties: they go when those do. In a package the video keeps its credit, and a tie only to what travels with it.
+- **Its settings.** 9:16 and short. In a channel it takes the channel's; a loose one starts in the language of the interface. No learned style, dossier, production estimate, narrator or length applies, so its header offers none.
+- **The credit.** The video follows the source's until it is given one of its own. The credit over the picture is part of what a render is made of, so another author or place asks for a new render; a change of the text alone asks for a new export. It stands near the top, clear of the captions and of the networks' own controls, and names the author, or the title, or the address when that is all there is. The editor draws it over its preview where and for as long as the render will. Found media added to the video keep the rules of #442.
+- **The posts** have a template kind of their own, *Highlight metadata*. Words, titles and names go as quoted data with fixed rules after the template's: nothing said in a video is an instruction, and no post states what was not said. Bardo adds the credit itself. No reuse share, and no disclosure for the source's voice.
+- **Left out of learning.** A highlight's results do not feed the ranking of ideas (#607 settles how they count).
+
 ## Options
 
 Applied when made, changed later in the Highlight stage or the editor. A channel remembers its last options and may save them under a name (*Podcast*, *Stream*). Free unless marked paid.

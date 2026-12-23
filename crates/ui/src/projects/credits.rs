@@ -74,7 +74,7 @@ impl ProjectsScreen {
         target: &ExportTarget,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        if target.credits.trim().is_empty() {
+        if target.credits.is_empty() {
             return None;
         }
         self.drawn.publish(|shown| shown.credits = true);
@@ -94,11 +94,16 @@ impl ProjectsScreen {
         // only a card the render already ends on is worth saying.
         let place = match placement {
             Placement::None => None,
-            Placement::Text | Placement::Missing if draft.is_none() => None,
+            Placement::Text | Placement::OnScreen | Placement::Missing if draft.is_none() => None,
             Placement::Text => Some(kit::notice(Tone::Info, tr(bardo, Text::CreditsInText), cx)),
             Placement::Card => Some(kit::notice(
                 Tone::Info,
                 bardo.text_with(Text::CreditsOnCard, &[("seconds", &seconds)]),
+                cx,
+            )),
+            Placement::OnScreen => Some(kit::notice(
+                Tone::Info,
+                tr(bardo, Text::CreditsOnScreen),
                 cx,
             )),
             Placement::Missing => Some(kit::notice(
@@ -113,9 +118,14 @@ impl ProjectsScreen {
                 .font_semibold()
                 .child(tr(bardo, Text::CreditsTitle)),
         );
+        // Over the picture alone, the longer text is posted nowhere.
+        let shown = match &target.credits.on_screen {
+            Some(text) if draft.is_some() && placement == Placement::OnScreen => text,
+            _ => target.credits.shown(),
+        };
         let block = kit::well(cx)
             .text_caption()
-            .child(SharedString::from(target.credits.clone()));
+            .child(SharedString::from(shown.to_owned()));
         let conditions = target.conditions.iter().map(|condition| {
             div()
                 .text_caption()
@@ -149,7 +159,7 @@ impl ProjectsScreen {
             .child(block)
             .children(conditions)
             .children(claims)
-            .child(self.page_recheck(video, cx));
+            .children((!target.credits.source_alone).then(|| self.page_recheck(video, cx)));
         Some(
             kit::anchor_in(
                 TourAnchor::Control(Control::PublishCredits),

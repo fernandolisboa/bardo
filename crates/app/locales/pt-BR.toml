@@ -464,6 +464,7 @@ style_learning = "Aprendizado de estilo"
 help_question = "Resposta do Pergunte ao Bardo"
 dossier_research = "Pesquisa ou bíblia da história do dossiê"
 dossier_check = "Checagem do dossiê"
+highlight_making = "Produção de corte"
 
 [job.state]
 queued = "Na fila"
@@ -1561,6 +1562,7 @@ concept_prompt = "Prompt de conceito"
 ad_metadata = "Metadados de anúncio"
 scene_chat = "Chat da cena"
 highlights = "Cortes"
+highlight_metadata = "Metadados de corte"
 
 [templates.variable]
 fixed_cast = "Os personagens escolhidos em Quem aparece, cada um com aparência, notas e a instrução deste vídeo, ou uma linha dizendo que nenhum foi escolhido."
@@ -1627,6 +1629,8 @@ highlight_count = "Quantos cortes o pedido procura, no máximo."
 highlight_length = "A menor e a maior duração de cada corte, em segundos."
 looking_for = "O que o usuário pediu para procurar, com as palavras dele (\"none\" quando vazio)."
 highlights_to_avoid = "As frases dos cortes já mantidos, marcados, mudados ou descartados (\"none\" quando não há nenhum)."
+highlight_opening = "A frase de abertura do corte (\"none\" quando vazia)."
+highlight_words = "O que é dito no corte, como um texto só."
 
 [templates.error]
 not_saved = "Não foi possível salvar o template. Tente de novo."
@@ -2170,6 +2174,7 @@ retention = "Retenção"
 duck_music = "Atenuar música sob a narração"
 zoom_in = "Aproximar"
 zoom_out = "Afastar"
+duck_music_voice = "Atenuar música sob a voz"
 
 [editor.cuts]
 suggest = "Sugerir cortes"
@@ -2213,6 +2218,7 @@ video = "Vídeo"
 narration = "Narração"
 music = "Música"
 sfx = "Efeitos"
+voice = "Voz"
 
 [editor.empty]
 title = "Nada para cortar ainda."
@@ -2503,6 +2509,8 @@ dossier_optional = "Opcional"
 dossier_waiting = "{n} aguardando"
 dossier_entry = "1 entrada"
 dossier_entries = "{n} entradas"
+highlight_cutting = "Cortando…"
+highlight_stopped = "Não cortado"
 
 [scenes.filter]
 all = "Todas"
@@ -2618,6 +2626,7 @@ render = "Render"
 publish = "Publicação"
 brief = "Briefing"
 dossier = "Dossiê"
+highlight = "Corte"
 
 [stage.after]
 script = "Depois do roteiro"
@@ -2630,6 +2639,7 @@ render = "Depois do render"
 publish = "Depois da publicação"
 brief = "Depois de confirmar o briefing"
 dossier = "Depois do dossiê"
+highlight = "Depois que o corte for feito"
 
 [appearance.style]
 title = "Estilo da interface"
@@ -3849,6 +3859,21 @@ body = "Roteiro, narração, cenas, clipes, edição, render e publicação, nes
 [tour.projects.loose]
 title = "Vídeos avulsos"
 body = "Com Sem projeto aberto no seletor, Vídeos lista os vídeos sem projeto e sem canal. Novo vídeo avulso começa um a partir de uma ideia que você digita, com as configurações de um canal que você escolhe ou os padrões de um canal novo. Um vídeo avulso passa por todas as etapas e exporta arquivos, mas nunca é enviado nem agendado; Mover para um projeto dá a ele um canal cujas contas o publicam, e ele mantém as próprias configurações. Novo anúncio… ao lado lista os produtos globais prontos para um anúncio e abre o escolhido na aba Ângulos de anúncio; um anúncio avulso passa por todas as etapas de anúncio e continua anúncio quando é movido."
+
+[tour.highlight]
+name = "Tour do corte"
+
+[tour.highlight.cut]
+title = "De onde foi cortado"
+body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir. Depois abra no editor: a voz e as legendas já estão lá."
+
+[tour.highlight.credit]
+title = "O crédito"
+body = "O vídeo dá crédito a quem o vídeo de origem dá, e segue uma correção feita lá. Desligue isso para dar a ele um crédito próprio."
+
+[tour.highlight.places]
+title = "Onde aparece"
+body = "No texto do post, sobre a imagem e em um cartão no fim, cada um com a própria chave. Todos podem ficar desligados."
 
 [tour.script]
 name = "Tour do Roteiro"
@@ -6064,6 +6089,7 @@ spent = "Gasto neste mês"
 narrators = "Narradores padrão"
 no_narrator = "Nenhum canal tem narrador padrão."
 ad = "Anúncio"
+highlight = "Corte"
 
 [overview.step]
 confirm_brief = "confirmar o briefing"
@@ -6092,6 +6118,7 @@ export_rest = "exportar os arquivos que faltam"
 resume_export = "retomar a exportação"
 post = "enviar o vídeo ou vincular a publicação"
 review_dossier = "revisar as entradas do dossiê que aguardam ({n})"
+cut_highlight = "fazer o corte"
 
 [library]
 hint = "Mundo, estilos, narradores, produtos e modelos que todo projeto pode usar. Os de um projeto ficam nas entradas dele."
@@ -7627,6 +7654,7 @@ body = "Os termos de mídia da busca, o nome do Bardo e a sua chave. Nada de um 
 heading = "Créditos (todo post deste vídeo precisa levá-los)"
 in_text = "Eles estão no texto acima; mantenha-os ao postar."
 on_card = "O vídeo termina num cartão de créditos que os mostra."
+on_screen = "O vídeo os mostra na tela. O texto não tem espaço para eles."
 
 [attribution.review]
 claims_title = "Licenças afirmadas pela descrição de um acervo próprio"
@@ -7636,6 +7664,7 @@ hint = "O que o render mostra e não é seu recebe crédito em todo post: no fim
 in_text = "No fim do texto do post."
 on_card = "No cartão de créditos do fim do vídeo ({seconds} s). O texto do post aponta para ele quando há espaço."
 missing = "Os créditos não cabem no texto do post nem num cartão de créditos. Encurte o texto ou renderize de novo para o vídeo terminar num cartão."
+on_screen = "O crédito está sobre a imagem, e não no texto desta rede."
 
 [attribution.recheck]
 unoffered = "uma licença que o Bardo não aceita"
@@ -8187,6 +8216,15 @@ mark_from = "Desde {from}. Vá até onde termina."
 mark_to = "Até {to}. Vá até onde começa."
 mark_range = "{from} a {to} · {length}"
 mark_clear = "Limpar a seleção"
+make = "Criar vídeo"
+make_title = "Transformar em vídeo"
+make_what = "O Bardo corta este trecho do vídeo de origem e faz um vídeo vertical, com legendas e o crédito. Você edita, renderiza e publica como qualquer outro."
+make_free = "As palavras dele já foram lidas, então criar o vídeo não custa nada."
+make_unread = "Falta ler {length} deste corte. Para ter legendas, esse som vai para {provider}."
+make_without = "Criar sem legendas"
+open_video = "Abrir o vídeo"
+is_video = "Vídeo criado"
+made_hint = "Este corte já é um vídeo. Agora o texto e o corte são alterados no vídeo."
 
 [highlight.move]
 at = "{end}: {move}"
@@ -8226,6 +8264,12 @@ length_times = "Escreva os tempos como m:ss, por exemplo 0:45."
 length_too_short = "O mais curto tem pelo menos 0:10."
 length_too_long = "O mais longo tem no máximo 10:00."
 length_backwards = "O mais longo precisa passar do mais curto."
+made = "Este corte já é um vídeo. Mude-o por lá."
+not_kept = "Mantenha o corte primeiro e depois crie o vídeo."
+no_channel = "Escolha antes o canal do vídeo de origem: os cortes viram vídeos desse canal."
+file_away = "O arquivo do vídeo de origem não está onde estava. Localize-o no vídeo de origem e tente de novo."
+other_file = "O vídeo de origem tem outro arquivo agora, então este corte não pode ser tirado dele."
+ends_before = "O arquivo do vídeo termina antes deste corte."
 
 [highlight.kind]
 story = "História"
@@ -8235,6 +8279,42 @@ funny = "Engraçado"
 emotional = "Emocionante"
 argument = "Discussão"
 explanation = "Explicação"
+
+[highlight_video]
+hint = "O trecho do vídeo longo de que este vídeo é feito. Ele guarda a própria cópia, então continua funcionando se o vídeo de origem ou o arquivo dele sumir."
+from = "Cortado de"
+stretch = "de {from} a {to}"
+open_source = "Abrir o vídeo de origem"
+source_gone = "O vídeo de origem não está mais em Cortes. Este vídeo não precisa dele."
+no_words = "Nada foi lido neste trecho, então o vídeo não tem legendas."
+cutting = "Cortando o trecho"
+stopping = "Parando…"
+failed = "O trecho não foi cortado."
+stopped = "Parou antes de cortar o trecho."
+elsewhere = "O trecho cortado ainda não está neste computador."
+again = "Cortar de novo"
+edit = "Abrir no editor"
+credit = "Crédito"
+credit_info = "A quem este vídeo dá crédito, e onde. Todo lugar pode ser desligado."
+reads = "Aparece assim"
+nobody = "O vídeo de origem ainda não tem crédito, então nada aparece. Preencha o crédito dele, ou dê a este vídeo um só dele."
+follows = "Mesmo crédito do vídeo de origem"
+follows_hint = "Uma correção feita no vídeo de origem chega a este vídeo também."
+places = "Onde aparece"
+in_text = "No texto do post"
+on_screen = "Sobre a imagem"
+card = "Em um cartão no fim"
+card_hint = "TikTok e Kick ficam sem o cartão enquanto o crédito está sobre a imagem."
+hint_uncut = "O trecho do vídeo longo de que este vídeo é feito."
+lost = "O vídeo de origem foi removido antes do corte, então este vídeo não pode ser feito. Exclua-o, ou adicione a origem de novo e crie outro."
+own_hint = "Este vídeo tem crédito próprio. Correções no vídeo de origem não mudam o dele."
+own_empty = "Ainda sem crédito, então nada aparece. Preencha ao menos um campo."
+render = "Ir para o render"
+
+[highlight_video.screen]
+off = "Não"
+start = "5 primeiros segundos"
+throughout = "Vídeo todo"
 
 [tour.highlights]
 name = "Tour de Cortes"
@@ -8261,7 +8341,7 @@ body = "Transcrição guarda o que é dito no vídeo de origem e quem diz. Leia 
 
 [tour.highlights.find]
 title = "Encontrar cortes"
-body = "Depois que o vídeo é lido, o Bardo sugere aqui os melhores momentos. Diga quantos, de que duração e o que procurar; o que é enviado e quanto custa fica embaixo das escolhas. Então reproduza cada um, ajuste, e mantenha ou descarte."
+body = "Depois que o vídeo é lido, o Bardo sugere aqui os melhores momentos. Diga quantos, de que duração e o que procurar; o que é enviado e quanto custa fica embaixo das escolhas. Então reproduza cada um, ajuste, e mantenha ou descarte. Criar vídeo transforma um que você manteve em um vídeo próprio."
 
 [tour.highlights.mark]
 title = "Marque um você mesmo"

@@ -186,7 +186,8 @@ impl PastPerformance {
     /// `snapshots` of the channel, matched to `projects`. Publications of
     /// other projects are left out, as are projects without a first week
     /// yet. Ad projects are left out too: an ad is made for a product, and
-    /// how it did says nothing of how the channel's own ideas do.
+    /// how it did says nothing of how the channel's own ideas do. So are
+    /// highlights: they are what somebody said in a source (#709).
     pub fn of_channel(
         projects: &[VideoProject],
         publications: &[Publication],
@@ -201,7 +202,7 @@ impl PastPerformance {
         }
         let mut videos: Vec<PublishedVideo> = projects
             .iter()
-            .filter(|project| !project.is_ad())
+            .filter(|project| !project.is_ad() && !project.is_highlight())
             .filter_map(|project| {
                 let mut views = 0u64;
                 let mut projected = false;
@@ -454,6 +455,7 @@ mod tests {
                 style: None,
                 length: None,
                 product: None,
+                highlight: false,
             };
             let id = project.id;
             self.projects.push(project);

@@ -1435,6 +1435,67 @@ fn highlights_travel_with_their_source() {
 }
 
 #[test]
+fn a_highlights_video_travels_with_its_credit_and_its_ties_to_what_travels_too() {
+    let source = source();
+    let owner = source.owner.to_string();
+    let project = source.seeded.project.to_string();
+    let ids = [
+        "11111111-1111-4111-8111-111111111111",
+        "22222222-2222-4222-8222-222222222222",
+    ];
+    // The video's source is the project's; one kept with no project stays
+    // here, and the video that came from it is told of no source.
+    add_source(&source.db, &owner, ids[0], Some(&project), "mine");
+    add_source(&source.db, &owner, ids[1], None, "loose");
+    let highlight = "33333333-3333-4333-8333-333333333333";
+    sql(
+        &source.db,
+        "INSERT INTO highlight (id, source_id, start_ms, end_ms, title, opening, reason,
+             origin, state, edited, created_at, updated_at)
+         VALUES (?1, ?2, 1000, 41000, 'The best part', '', '', 'suggested', 'kept', 1, 7, 8)",
+        &[&highlight, &ids[0]],
+    );
+    let exported = |of: &str, highlight: Option<&str>| {
+        sql(&source.db, "DELETE FROM highlight_video", &[]);
+        sql(
+            &source.db,
+            "INSERT INTO highlight_video (project_id, profile_id, highlight_id, source_id,
+                 source_file, start_ms, end_ms, opening, author, title, address, own_credit,
+                 credit_in_text, credit_screen, credit_card)
+             VALUES (?1, ?2, ?3, ?4, 'talk.mp4', 1000, 41000, 'Look', 'Ana', '', '', 0, 1,
+                 'throughout', 0)",
+            &[&source.seeded.video.to_string(), &owner, &highlight, &of],
+        );
+        let (package, _) = source.export();
+        let (db, imported) = import_into_clean(&source, package);
+        imported.unwrap();
+        db.conn()
+            .query_row(
+                "SELECT h.author, h.credit_screen,
+                        h.source_id = (SELECT id FROM source_video),
+                        h.highlight_id = (SELECT id FROM highlight)
+                 FROM highlight_video h JOIN video_project v ON v.id = h.project_id",
+                [],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, Option<bool>>(2)?,
+                        row.get::<_, Option<bool>>(3)?,
+                    ))
+                },
+            )
+            .unwrap()
+    };
+    let credit = ("Ana".to_owned(), "throughout".to_owned());
+    assert_eq!(
+        exported(ids[0], Some(highlight)),
+        (credit.0.clone(), credit.1.clone(), Some(true), Some(true))
+    );
+    assert_eq!(exported(ids[1], None), (credit.0, credit.1, None, None));
+}
+
+#[test]
 fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
     use bardo_domain::*;
     let source = source();

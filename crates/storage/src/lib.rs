@@ -27,6 +27,7 @@ mod graphics;
 mod help_question;
 mod highlight;
 mod highlight_piece;
+mod highlight_video;
 mod installers;
 mod job;
 mod learned_style;

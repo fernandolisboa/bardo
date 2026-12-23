@@ -389,6 +389,7 @@ impl Theme {
             length: None,
             style: None,
             product: None,
+            highlight: false,
         }
     }
 }
@@ -441,6 +442,10 @@ pub struct VideoProject {
     /// The product it advertises: an ad project (#275) keeps its product
     /// and starts at the Brief stage. `None` for every other video.
     pub product: Option<ProductId>,
+    /// It is a highlight of a source video (#709): cut from a piece of it,
+    /// with neither a script nor a narration. What it holds of the
+    /// highlight is its `HighlightVideo`.
+    pub highlight: bool,
 }
 
 /// What a Short may cost before Bardo asks, unless the user says
@@ -544,12 +549,18 @@ impl VideoProject {
             length: None,
             style: None,
             product: None,
+            highlight: false,
         }
     }
 
     /// Whether it is a loose video: no channel, so nothing publishes it.
     pub fn is_loose(&self) -> bool {
         self.channel.is_none()
+    }
+
+    /// Whether it is a highlight of a source video.
+    pub fn is_highlight(&self) -> bool {
+        self.highlight
     }
 
     /// Whether the video advertises a product.

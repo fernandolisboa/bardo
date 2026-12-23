@@ -1,0 +1,53 @@
+---
+id: highlight
+title: Corte: um vídeo tirado de outro mais longo
+group: production
+place: videos/highlight
+tour: highlight
+---
+
+# Corte: um vídeo tirado de outro mais longo
+
+Um corte que virou vídeo é um vídeo comum com um caminho curto: **Corte**, **Edição**, **Render** e **Publicação**. Não há roteiro, narração nem cena para fazer, porque a imagem e a voz são do vídeo de origem. Esta primeira etapa diz de onde o vídeo foi cortado, como o corte está indo e a quem ele dá crédito. Criar um começa em [Cortes](highlights.md#make). A etapa fica em [Corte](bardo:go/videos/highlight); enquanto outro tipo de vídeo está aberto, esse link abre o seu corte mais novo. [Mostre a etapa para mim](bardo:tour/highlight).
+
+<a id="cut"></a>
+## O trecho cortado
+
+O primeiro cartão traz o vídeo de origem, o trecho dele que este vídeo é e o que é dito ali. O trecho é cortado no seu computador para um arquivo do próprio vídeo, com alguns segundos de sobra em cada ponta, e isso não custa nada.
+
+- **Parar** interrompe o corte. **Cortar de novo** continua de onde estava: o que já foi ouvido para as legendas fica guardado e não é pago outra vez.
+- Quando o arquivo do vídeo de origem não está mais onde estava, o cartão avisa. Encontre o arquivo no vídeo de origem com **Localizar…** e clique em **Cortar de novo**.
+- **Abrir o vídeo de origem** volta para ele em Cortes.
+
+Depois de cortado, o vídeo não precisa do vídeo de origem nem do arquivo dele. Remova o vídeo de origem, mude o arquivo de lugar ou apague: o vídeo continua funcionando.
+
+Se o vídeo de origem for removido antes de o corte terminar, não sobra de onde cortar: exclua o vídeo, ou adicione a origem de novo e crie outro.
+
+**Abrir no editor** é o próximo passo, e **Ir para o render** usa o corte como está. O [editor](editor.md) abre em uma montagem vertical que já traz a voz, com legendas no estilo do canal quando o que é dito foi lido. Ali você apara, enquadra, coloca títulos e música como em qualquer vídeo.
+
+<a id="credit"></a>
+## O crédito
+
+**Mesmo crédito do vídeo de origem** começa ligado: o vídeo dá crédito a quem o vídeo de origem dá, e uma correção feita lá chega a todos os vídeos que o seguem. Desligue para dar a este vídeo um crédito só dele, com autor, título e endereço. A partir daí, mudanças no vídeo de origem não chegam mais a ele.
+
+Quando o vídeo de origem é removido, o vídeo fica com o último crédito que tinha.
+
+Um crédito que muda marca o que levava o antigo. Um arquivo com o crédito sobre a imagem fica desatualizado até você renderizar de novo, e um post exportado, até você exportar de novo.
+
+Sem crédito, o vídeo funciona como qualquer outro: nada aparece e nada espera por ele.
+
+<a id="places"></a>
+## Onde o crédito aparece
+
+Cada lugar tem a própria chave, e todas podem ficar desligadas.
+
+- **No texto do post**: o crédito vai no fim do texto, com o título e o endereço. No TikTok e no Kick não há espaço para ele ali, nem em um post longo no X.
+- **Sobre a imagem**: o nome do autor perto do topo, nos **5 primeiros segundos** ou no **Vídeo todo**, ou **Não**. A prévia do editor mostra como o arquivo vai ficar.
+- **Em um cartão no fim**: um cartão no fim do vídeo. Começa desligado. TikTok e Kick ficam sem ele enquanto o crédito está sobre a imagem.
+
+As mídias que você coloca no vídeo a partir de um [banco de mídia](media-banks.md) mantêm as próprias regras de crédito: estas chaves são só para o vídeo de origem.
+
+<a id="posts"></a>
+## Os posts
+
+A [Publicação](exporting.md) escreve os posts de um corte a partir do que é dito nele, do título e da frase de abertura, e do título e do autor do vídeo de origem. O modelo é **Metadados de corte**, em [Modelos](templates.md). Um corte não mostra o número de cenas reaproveitadas, já que ele inteiro vem do vídeo de origem.

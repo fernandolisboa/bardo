@@ -10,6 +10,8 @@
 mod finding;
 mod transcript;
 
+pub(crate) use transcript::{how_it_goes, open_keys};
+
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -31,13 +33,14 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, ExternalPaths, ObjectFit, PathPromptOptions, ScrollHandle,
-    SharedString, Subscription, Task, Window, div, img,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, ExternalPaths, ObjectFit, PathPromptOptions,
+    ScrollHandle, SharedString, Subscription, Task, Window, div, img,
 };
 
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::miniatures::MiniatureLoader;
+use crate::overview::OpenVideo;
 use crate::parts::{
     Action, Collection, CollectionKind, Form, FormField, FormGroup, FormHeading, Header, Inspector,
     More, MoreItem, ScreenParts, Tile,
@@ -177,6 +180,8 @@ pub struct HighlightsScreen {
     _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
+
+impl EventEmitter<OpenVideo> for HighlightsScreen {}
 
 impl HighlightsScreen {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -435,6 +440,14 @@ impl HighlightsScreen {
             Err(error) => self.notice = Some(Notice::Problem(error.message())),
         }
         cx.notify();
+    }
+
+    /// Shows a source on its *Highlights* tab: the one a video was cut from.
+    pub fn show_source(&mut self, id: SourceVideoId, window: &mut Window, cx: &mut Context<Self>) {
+        if self.form.id() != Some(id) {
+            self.edit(id, window, cx);
+        }
+        self.pick_tab(SourceTab::Highlights, window, cx);
     }
 
     fn start_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {

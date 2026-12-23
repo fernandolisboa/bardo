@@ -72,10 +72,13 @@ pub enum TemplateKind {
     /// video (#707). What the source is and what is said in it are
     /// quoted; the rules on that are Bardo's and follow the template's.
     Highlights,
+    /// Each network's title, caption and tags for a highlight's video
+    /// (#709), from what is said in it: it has no script of the user's.
+    HighlightMetadata,
 }
 
 impl TemplateKind {
-    pub const ALL: [TemplateKind; 16] = [
+    pub const ALL: [TemplateKind; 17] = [
         TemplateKind::Script,
         TemplateKind::ImagePrompt,
         TemplateKind::MusicPrompt,
@@ -92,6 +95,7 @@ impl TemplateKind {
         TemplateKind::AdMetadata,
         TemplateKind::SceneChat,
         TemplateKind::Highlights,
+        TemplateKind::HighlightMetadata,
     ];
 
     /// Whether it writes for ads only: the angles, an ad's script, scene
@@ -127,6 +131,7 @@ impl TemplateKind {
             TemplateKind::AdMetadata => "ad_metadata",
             TemplateKind::SceneChat => "scene_chat",
             TemplateKind::Highlights => "highlights",
+            TemplateKind::HighlightMetadata => "highlight_metadata",
         }
     }
 
@@ -301,6 +306,17 @@ impl TemplateKind {
                 TemplateVariable::LookingFor,
                 TemplateVariable::HighlightsToAvoid,
                 TemplateVariable::SourceSentences,
+            ],
+            TemplateKind::HighlightMetadata => &[
+                TemplateVariable::ChannelName,
+                TemplateVariable::ChannelNiche,
+                TemplateVariable::Language,
+                TemplateVariable::Country,
+                TemplateVariable::ThemeTitle,
+                TemplateVariable::HighlightOpening,
+                TemplateVariable::SourceTitle,
+                TemplateVariable::HighlightWords,
+                TemplateVariable::Networks,
             ],
             TemplateKind::AdMetadata => &[
                 TemplateVariable::ChannelName,
@@ -504,10 +520,14 @@ pub enum TemplateVariable {
     /// The stretches of the source the user already kept, marked or
     /// discarded, by their sentences' numbers.
     HighlightsToAvoid,
+    /// The line a highlight opens on (#709).
+    HighlightOpening,
+    /// What is said in a highlight.
+    HighlightWords,
 }
 
 impl TemplateVariable {
-    pub const ALL: [TemplateVariable; 64] = [
+    pub const ALL: [TemplateVariable; 66] = [
         TemplateVariable::ChannelName,
         TemplateVariable::ChannelNiche,
         TemplateVariable::ChannelThemes,
@@ -572,6 +592,8 @@ impl TemplateVariable {
         TemplateVariable::HighlightLength,
         TemplateVariable::LookingFor,
         TemplateVariable::HighlightsToAvoid,
+        TemplateVariable::HighlightOpening,
+        TemplateVariable::HighlightWords,
     ];
 
     /// The name written between the braces.
@@ -641,6 +663,8 @@ impl TemplateVariable {
             TemplateVariable::HighlightLength => "highlight_length",
             TemplateVariable::LookingFor => "looking_for",
             TemplateVariable::HighlightsToAvoid => "highlights_to_avoid",
+            TemplateVariable::HighlightOpening => "highlight_opening",
+            TemplateVariable::HighlightWords => "highlight_words",
         }
     }
 

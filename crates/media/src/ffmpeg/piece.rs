@@ -112,7 +112,8 @@ fn packets(listed: &str) -> Vec<Packet> {
             let number = |at: usize| fields.get(at)?.parse::<f64>().ok();
             // A program stream may give a packet no time to be shown at;
             // when it is decoded is then the closest there is.
-            let shown = number(2).filter(|pts| *pts > NO_TIME).or(number(1));
+            let time = |at| number(at).filter(|time| *time > NO_TIME);
+            let shown = time(2).or_else(|| time(1));
             if let (Some(pts), Some(duration)) = (shown, number(3)) {
                 packets.push(Packet {
                     pts: pts * base,
@@ -207,7 +208,7 @@ impl Ffmpeg {
             let holds = self.holds_until(source, info.audio.is_some(), seek, start + length)?;
             let length = match holds {
                 Some(end) if end <= start => {
-                    return Err(MediaError::Parse("the file ends before the stretch".into()));
+                    return Err(MediaError::PastEnd);
                 }
                 Some(end) if end + since(SHORT) < start + length => end - start,
                 _ => length,
@@ -565,6 +566,11 @@ mod tests {
         let listed = "#tb 0: 1/1000\n\
                       0,      50500, -9223372036854775808,       33,     7390, 0xc282687a\n";
         assert_eq!(bounds(&packets(listed)).map(|(first, _)| first), Some(50.5));
+        // With neither, it says nothing of where anything is.
+        let listed = "#tb 0: 1/1000\n\
+                      0, -9223372036854775808, -9223372036854775808, 33, 7390, 0xc282687a\n\
+                      0, 60000, 60000, 33, 7390, 0xc282687a\n";
+        assert_eq!(bounds(&packets(listed)).map(|(first, _)| first), Some(60.0));
     }
 
     #[test]

@@ -355,8 +355,8 @@ impl CatalogPlace {
                 | Destination::Guide
                 | Destination::Settings => PlaceNeed::Nothing,
             },
-            // A loose video has stages too. Brief (an ad's) and Capture (a
-            // captured narration's) show for some videos only; the window
+            // A loose video has stages too. Brief (an ad's), Highlight (a
+            // highlight's) and Capture (a captured narration's) show for some videos only; the window
             // checks that when a pointer opens them, as a tour step does.
             GuidePlace::Stage(_) => PlaceNeed::Video,
             GuidePlace::Settings(tab) => match tab {
@@ -485,7 +485,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 261] = [
+    pub const ALL: [Control; 264] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -601,6 +601,9 @@ impl Control {
         Control::SourceFind,
         Control::SourceHighlights,
         Control::SourceMark,
+        Control::HighlightCut,
+        Control::HighlightCredit,
+        Control::HighlightPlaces,
         Control::ProductBrief,
         Control::ProductFacts,
         Control::ProductOwnership,
@@ -869,6 +872,9 @@ impl Control {
             Control::SourceFind => "source-find",
             Control::SourceHighlights => "source-highlights",
             Control::SourceMark => "source-mark",
+            Control::HighlightCut => "highlight-cut",
+            Control::HighlightCredit => "highlight-credit",
+            Control::HighlightPlaces => "highlight-places",
             Control::ProductBrief => "product-brief",
             Control::ProductFacts => "product-facts",
             Control::ProductOwnership => "product-ownership",
@@ -1193,6 +1199,7 @@ mod tests {
             ("costs", Nothing),
             ("settings", Nothing),
             ("videos/dossier", Video),
+            ("videos/highlight", Video),
             ("videos/brief", Video),
             ("videos/script", Video),
             ("videos/narration", Video),

@@ -140,17 +140,35 @@ impl MiniatureBook {
 
 impl Bardo {
     /// The picture that stands for `video` (`ScenePlan::miniature`), as a
-    /// path in its folder; `None` before its plan has a picture. Reads
-    /// the plan, never the picture's file.
-    pub fn video_picture(&self, video: VideoProjectId) -> Option<PathBuf> {
+    /// path in its folder; `None` before its plan has a picture. A
+    /// highlight's is the moment its piece starts on (#709). Reads the plan
+    /// or the piece's record, never the file.
+    pub fn video_picture(&self, video: VideoProjectId) -> Option<Pictured> {
         let plan = match self.scene_plans.scene_plan(video) {
-            Ok(plan) => plan?,
+            Ok(Some(plan)) => plan,
+            Ok(None) => return self.highlight_picture(video),
             Err(error) => {
                 tracing::warn!("could not read a video's plan for its miniature: {error}");
                 return None;
             }
         };
-        Some(self.files.path(video, plan.miniature()?))
+        Some((self.files.path(video, plan.miniature()?), None))
+    }
+
+    fn highlight_picture(&self, video: VideoProjectId) -> Option<Pictured> {
+        match self.highlight_pieces.highlight_piece(video) {
+            Ok(piece) => {
+                let piece = piece?;
+                Some((
+                    self.files.path(video, &piece.picture),
+                    Some(piece.stretch.start),
+                ))
+            }
+            Err(error) => {
+                tracing::warn!("could not read a highlight for its miniature: {error}");
+                None
+            }
+        }
     }
 
     /// The shelf of the cache the open project's miniatures go on: its
@@ -218,7 +236,7 @@ mod tests {
         app.scene_plans.save_scene(&plan, 1).unwrap();
         assert_eq!(
             app.video_picture(project.id),
-            Some(app.files.path(project.id, "scene-2.png"))
+            Some((app.files.path(project.id, "scene-2.png"), None))
         );
     }
 
@@ -236,14 +254,14 @@ mod tests {
         app.scene_plans.save_scene(&plan, 0).unwrap();
         assert_eq!(
             app.video_picture(project.id),
-            Some(app.files.path(project.id, "kept.png"))
+            Some((app.files.path(project.id, "kept.png"), None))
         );
 
         plan.scene_mut(0, now).unwrap().accept_image().unwrap();
         app.scene_plans.save_scene(&plan, 0).unwrap();
         assert_eq!(
             app.video_picture(project.id),
-            Some(app.files.path(project.id, "new.png"))
+            Some((app.files.path(project.id, "new.png"), None))
         );
     }
 

@@ -522,6 +522,12 @@ impl EditorScreen {
             .and_then(|editor| editor.view().timeline.as_ref())
             .map(|timeline| timeline.mix().ducking);
         let ducking_on = ducking.is_some_and(|ducking| ducking.on);
+        let tied = (self.editor.as_ref()).is_some_and(|editor| editor.view().voice_is_tied());
+        let duck_text = if tied {
+            Text::EditorDuckMusicVoice
+        } else {
+            Text::EditorDuckMusic
+        };
         let duck = tool_button("toggle-duck", editing, ducking_on)
             .relative()
             .when(!ducking_on, |button| {
@@ -532,7 +538,7 @@ impl EditorScreen {
             } else {
                 OUTLINE
             })))
-            .child(tr(bardo, Text::EditorDuckMusic))
+            .child(tr(bardo, duck_text))
             .when_some(ducking, |button, ducking| {
                 button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.edit(
@@ -682,6 +688,10 @@ impl EditorScreen {
             .text_size(px(10.))
             .text_color(color(track.tint()))
             .child(track.chip());
+        let name = match track {
+            Track::Narration => self.voice_name(),
+            track => track.name(),
+        };
         let header = h_flex()
             .h(px(track.height()))
             .px_2()
@@ -693,7 +703,7 @@ impl EditorScreen {
         else {
             return header
                 .child(chip)
-                .child(label(tr(bardo, track.name()), TEXT_2))
+                .child(label(tr(bardo, name), TEXT_2))
                 .into_any_element();
         };
         let lane_mix = mix.lane(lane);
@@ -778,12 +788,9 @@ impl EditorScreen {
                     .flex_1()
                     .min_w_0()
                     .child(
-                        label(
-                            tr(bardo, track.name()),
-                            if silent { TEXT_3 } else { TEXT_2 },
-                        )
-                        .overflow_hidden()
-                        .text_ellipsis(),
+                        label(tr(bardo, name), if silent { TEXT_3 } else { TEXT_2 })
+                            .overflow_hidden()
+                            .text_ellipsis(),
                     )
                     .child(readout(bardo.decibels(lane_mix.gain)))
                     .children(ducked),

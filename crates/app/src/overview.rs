@@ -13,8 +13,8 @@ use bardo_domain::{
 };
 
 use crate::{
-    AppError, Bardo, Lead, SpendEstimate, Stage, StageNote, StageState, StageStatus, Text,
-    project_stages,
+    AppError, Bardo, Lead, Pictured, SpendEstimate, Stage, StageNote, StageState, StageStatus,
+    Text, highlight_stages, project_stages,
 };
 
 /// What moves a video on, or why nothing does yet.
@@ -67,6 +67,8 @@ pub struct NextAction {
 pub enum StepKind {
     /// Review the dossier's waiting entries (#435).
     ReviewDossier(usize),
+    /// Cut the highlight, whose making failed or was stopped (#709).
+    CutHighlight,
     ConfirmBrief,
     /// Keep or drop the claims that changed in the product.
     DecideClaims(usize),
@@ -238,6 +240,7 @@ pub fn next_step(stages: &[StageStatus], posts: Posts, estimates: &StepEstimates
         }
         let step = match status.note {
             StageNote::DossierWaiting(n) => StepKind::ReviewDossier(n),
+            StageNote::HighlightStopped => StepKind::CutHighlight,
             StageNote::BriefToConfirm => StepKind::ConfirmBrief,
             StageNote::BriefClaimsChanged(n) => StepKind::DecideClaims(n),
             StageNote::BriefIncomplete => StepKind::CompleteBrief,
@@ -283,6 +286,7 @@ pub struct VideoInProgress {
     pub channel_name: String,
     pub format: VideoFormat,
     pub is_ad: bool,
+    pub is_highlight: bool,
     /// Every stage of it, in order: the line of segments under its title.
     pub stages: Vec<StageStatus>,
     /// Where the stage of its next step stands ("Clips, 7 of 14").
@@ -290,7 +294,7 @@ pub struct VideoInProgress {
     pub next: NextStep,
     /// The picture that stands for it, in its folder, for its miniature
     /// (#400); `None` before its plan has one.
-    pub picture: Option<std::path::PathBuf>,
+    pub picture: Option<Pictured>,
     pub created_at: SystemTime,
     /// When the user touched it last: when it was opened last, or created
     /// for a video never opened (#397).
@@ -308,10 +312,12 @@ pub struct VideoListed {
     pub channel_name: Option<String>,
     pub format: VideoFormat,
     pub is_ad: bool,
+    /// Taken from a source video (#709).
+    pub is_highlight: bool,
     /// An ad made to try a product's concept (#283).
     pub is_concept: bool,
     /// The picture that stands for it, for its miniature.
-    pub picture: Option<std::path::PathBuf>,
+    pub picture: Option<Pictured>,
     pub created_at: SystemTime,
 }
 
@@ -599,6 +605,7 @@ impl Bardo {
                         .map_or(channel.details.format(), |details| details.format()),
                 ),
                 is_ad: video.is_ad(),
+                is_highlight: video.is_highlight(),
                 picture: self.video_picture(video.id),
                 stages,
                 status,
@@ -675,6 +682,7 @@ impl Bardo {
                 channel_name: channel.map(|channel| channel.details.name().to_owned()),
                 format,
                 is_ad: video.is_ad(),
+                is_highlight: video.is_highlight(),
                 is_concept: self.is_concept_project(&video),
                 picture: self.video_picture(video.id),
                 created_at: video.created_at,
@@ -848,6 +856,7 @@ impl Bardo {
         let plain = |text: Text| self.text(text).into_owned();
         match step {
             StepKind::ReviewDossier(count) => n(Text::StepReviewDossier, count),
+            StepKind::CutHighlight => plain(Text::StepCutHighlight),
             StepKind::ConfirmBrief => plain(Text::StepConfirmBrief),
             StepKind::DecideClaims(count) => n(Text::StepDecideClaims, count),
             StepKind::CompleteBrief => plain(Text::StepCompleteBrief),
@@ -882,6 +891,13 @@ impl Bardo {
         &self,
         video: VideoProjectId,
     ) -> Option<(Vec<StageStatus>, StepEstimates)> {
+        let project = self.themes.project(video).ok().flatten()?;
+        if let Some(standing) = self.highlight_standing(&project).ok()? {
+            let renders = self.render_summary(video).ok()?;
+            let exports = self.export_summary(video).ok()?;
+            let stages = highlight_stages(standing, &renders, &exports);
+            return Some((stages, StepEstimates::default()));
+        }
         let script = self.script(video).ok()?;
         let narration = self.narration(video).ok()?;
         let scenes = self.scenes(video).ok()?;
@@ -1764,6 +1780,7 @@ mod tests {
                     channel_name: "Space Archives".into(),
                     format: VideoFormat::Short,
                     is_ad: false,
+                    is_highlight: false,
                     stages: Vec::new(),
                     status: None,
                     next: NextStep::Working(Stage::Scenes),

@@ -83,6 +83,20 @@ as versões anteriores estão só no `CHANGELOG.md`.
   volta. As legendas, a palavra que está sendo dita, o encaixe nas
   palavras e a música que abaixa sob a voz seguem o que é dito nele. Todo
   o resto abre, edita e renderiza como antes.
+- **O vídeo de um corte** (#709): todo corte que você manteve tem Criar
+  vídeo. Ele vira um vídeo vertical do canal do vídeo de origem, ou um
+  avulso, com legendas e a voz original, e passa por quatro etapas:
+  Corte, Edição, Render e Publicação. Não custa nada quando as palavras
+  já foram lidas; quando não foram, você vê antes quanto custa ouvi-las,
+  ou cria sem legendas. O vídeo guarda a própria cópia, então continua
+  funcionando quando o vídeo de origem ou o arquivo dele some. Ele dá
+  crédito a quem o vídeo de origem dá, no texto do post e sobre a imagem
+  nos primeiros 5 segundos, e em um cartão no fim se você quiser; cada
+  lugar pode ser desligado, e um vídeo pode ter um crédito só dele.
+  Corrigir o crédito do vídeo de origem chega aos vídeos dele e marca o
+  que levava o antigo. Os posts são escritos a partir do que é dito nele.
+  Modelos tem um tipo novo para eles, e a política de privacidade diz o
+  que é enviado.
 
 ### Cenas
 

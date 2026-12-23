@@ -28,7 +28,7 @@ use crate::testing::arriving;
 /// laugh half a minute in, in the sound the media fake writes. A word is
 /// its own moment in the file, in seconds.
 #[derive(Default)]
-struct Listener {
+pub(crate) struct Listener {
     google: bool,
     silent: AtomicBool,
     /// Holds answers back while set.
@@ -41,8 +41,13 @@ struct Listener {
 }
 
 impl Listener {
-    fn asked(&self) -> Vec<(u64, u64)> {
+    pub(crate) fn asked(&self) -> Vec<(u64, u64)> {
         self.asked.lock().unwrap().clone()
+    }
+
+    /// Holds every answer back until told otherwise.
+    pub(crate) fn hold(&self, held: bool) {
+        self.held.store(held, Ordering::SeqCst);
     }
 
     fn lose(&self, request: usize) {

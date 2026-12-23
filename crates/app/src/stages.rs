@@ -1,4 +1,5 @@
-//! A video project's stages, from script to publishing, and where each
+//! A video project's stages, from script to publishing (a highlight's,
+//! from the highlight on), and where each
 //! stands: done, partly done, waiting on the user, open, or locked until
 //! an earlier stage gives it something to work on. Every interface style shows the
 //! same stages and states; this decides them from the project's views.
@@ -10,8 +11,8 @@ use bardo_domain::Scene;
 use bardo_domain::JobState;
 
 use crate::{
-    Bardo, DossierStanding, ExportSummary, NarrationView, RenderSummary, ScenesView, ScriptView,
-    Text,
+    Bardo, DossierStanding, ExportSummary, HighlightStanding, NarrationView, RenderSummary,
+    ScenesView, ScriptView, Text,
 };
 
 /// A step of making a video, in order.
@@ -20,6 +21,9 @@ pub enum Stage {
     /// What is known about the video's topic (#435): the first stage of
     /// every video but an ad, optional.
     Dossier,
+    /// The stretch of a source video this one is, and whom it credits
+    /// (#709): the first stage of a highlight, and of no other.
+    Highlight,
     /// What an ad says about its product: the first stage of an ad
     /// project, and of no other.
     Brief,
@@ -36,8 +40,9 @@ pub enum Stage {
 }
 
 impl Stage {
-    pub const ALL: [Stage; 10] = [
+    pub const ALL: [Stage; 11] = [
         Stage::Dossier,
+        Stage::Highlight,
         Stage::Brief,
         Stage::Script,
         Stage::Narration,
@@ -55,6 +60,7 @@ impl Stage {
         matches!(
             self,
             Stage::Dossier
+                | Stage::Highlight
                 | Stage::Brief
                 | Stage::Script
                 | Stage::Narration
@@ -70,6 +76,7 @@ impl Stage {
     pub fn code(self) -> &'static str {
         match self {
             Stage::Dossier => "dossier",
+            Stage::Highlight => "highlight",
             Stage::Brief => "brief",
             Stage::Script => "script",
             Stage::Narration => "narration",
@@ -118,6 +125,12 @@ pub enum StageNote {
     DossierEntries(usize),
     /// A research of the dossier is at work (#436).
     DossierResearching,
+    /// The highlight is cut, and this long.
+    HighlightLength(Duration),
+    /// It is being heard or cut.
+    HighlightCutting,
+    /// Its making failed or was stopped.
+    HighlightStopped,
     /// The brief waits for the user to confirm it.
     BriefToConfirm,
     /// Claims the video copied were edited or rejected in the product;
@@ -455,8 +468,25 @@ pub fn project_stages(
         StageStatus::new(Stage::Edit, StageState::Open, StageNote::EditorReady)
     };
 
+    dossier_stage
+        .into_iter()
+        .chain(brief_stage)
+        .chain([script_stage, narration_stage])
+        .chain(capture_stage)
+        .chain([
+            scenes_stage,
+            clips_stage,
+            edit_stage,
+            render_stage(renders),
+            publish_stage(exports),
+        ])
+        .collect()
+}
+
+/// The Render stage, of any video.
+fn render_stage(renders: &RenderSummary) -> StageStatus {
     let render_job = renders.job.as_ref().map(|job| job.state());
-    let render_stage = if !renders.has_cut {
+    if !renders.has_cut {
         StageStatus::locked(Stage::Render, StageNote::After(Stage::Edit))
     } else if render_job.is_some_and(JobState::is_active) {
         StageStatus::new(Stage::Render, StageState::Working, StageNote::Rendering)
@@ -480,10 +510,13 @@ pub fn project_stages(
         )
     } else {
         StageStatus::new(Stage::Render, StageState::Open, StageNote::RenderReady)
-    };
+    }
+}
 
+/// The Publish stage, of any video.
+fn publish_stage(exports: &ExportSummary) -> StageStatus {
     let export_job = exports.job.as_ref().map(|job| job.state());
-    let publish_stage = if exports.rendered == 0 {
+    if exports.rendered == 0 {
         StageStatus::locked(Stage::Publish, StageNote::After(Stage::Render))
     } else if export_job.is_some_and(JobState::is_active) {
         StageStatus::new(Stage::Publish, StageState::Working, StageNote::Exporting)
@@ -508,21 +541,33 @@ pub fn project_stages(
         StageStatus::new(Stage::Publish, state, StageNote::Exported(exports.exported))
     } else {
         StageStatus::new(Stage::Publish, StageState::Open, StageNote::ExportReady)
-    };
+    }
+}
 
-    dossier_stage
-        .into_iter()
-        .chain(brief_stage)
-        .chain([script_stage, narration_stage])
-        .chain(capture_stage)
-        .chain([
-            scenes_stage,
-            clips_stage,
-            edit_stage,
-            render_stage,
-            publish_stage,
-        ])
-        .collect()
+/// Every stage of a highlight's video (#709), in order: the highlight, and
+/// from there on what every video goes through. It has no script,
+/// narration or scenes: its people speak for themselves.
+pub fn highlight_stages(
+    highlight: HighlightStanding,
+    renders: &RenderSummary,
+    exports: &ExportSummary,
+) -> Vec<StageStatus> {
+    let (state, note) = match highlight {
+        HighlightStanding::Cut(length) => (StageState::Done, StageNote::HighlightLength(length)),
+        HighlightStanding::Working => (StageState::Working, StageNote::HighlightCutting),
+        HighlightStanding::Stopped => (StageState::Attention, StageNote::HighlightStopped),
+    };
+    let edit = if matches!(highlight, HighlightStanding::Cut(_)) {
+        StageStatus::new(Stage::Edit, StageState::Open, StageNote::EditorReady)
+    } else {
+        StageStatus::locked(Stage::Edit, StageNote::After(Stage::Highlight))
+    };
+    vec![
+        StageStatus::new(Stage::Highlight, state, note),
+        edit,
+        render_stage(renders),
+        publish_stage(exports),
+    ]
 }
 
 impl Bardo {
@@ -555,7 +600,9 @@ impl Bardo {
             StageNote::ScriptWords(words) => n(Text::StageScriptWords, words),
             StageNote::NarrationMissing => self.text(Text::StageNarrationMissing).into_owned(),
             StageNote::NarrationStale => self.text(Text::StageNarrationStale).into_owned(),
-            StageNote::NarrationLength(length) => {
+            StageNote::HighlightCutting => self.text(Text::StageHighlightCutting).into_owned(),
+            StageNote::HighlightStopped => self.text(Text::StageHighlightStopped).into_owned(),
+            StageNote::NarrationLength(length) | StageNote::HighlightLength(length) => {
                 let seconds = length.as_secs();
                 format!("{}:{:02}", seconds / 60, seconds % 60)
             }
@@ -752,13 +799,13 @@ mod tests {
         let app = h.start();
         let stages = stages(&app, &project(&app));
 
-        // The Brief stage shows only for an ad, and the Capture stage
-        // only with a capture.
+        // The Highlight stage shows only for a highlight, the Brief stage
+        // for an ad, and the Capture stage with a capture.
         assert_eq!(
             stages.iter().map(|s| s.stage).collect::<Vec<_>>(),
             Stage::ALL
                 .into_iter()
-                .filter(|stage| !matches!(stage, Stage::Brief | Stage::Capture))
+                .filter(|stage| !matches!(stage, Stage::Highlight | Stage::Brief | Stage::Capture))
                 .collect::<Vec<_>>()
         );
         assert_eq!(
@@ -1002,10 +1049,42 @@ mod tests {
         let done = |stage| StageStatus::new(stage, StageState::Done, StageNote::Working);
         let mut stages: Vec<_> = Stage::ALL.into_iter().map(done).collect();
         assert_eq!(opening_stage(&stages), Stage::Publish);
-        stages[9] = StageStatus::locked(Stage::Publish, StageNote::After(Stage::Render));
-        assert_eq!(opening_stage(&stages), Stage::Render);
-        stages[8] = StageStatus::locked(Stage::Render, StageNote::After(Stage::Edit));
-        assert_eq!(opening_stage(&stages), Stage::Clips);
+        let mut lock = |stage, after| {
+            let at = stages.iter().position(|status| status.stage == stage);
+            stages[at.unwrap()] = StageStatus::locked(stage, StageNote::After(after));
+            opening_stage(&stages)
+        };
+        assert_eq!(lock(Stage::Publish, Stage::Render), Stage::Render);
+        assert_eq!(lock(Stage::Render, Stage::Edit), Stage::Clips);
+    }
+
+    #[test]
+    fn a_highlight_has_four_stages_and_edits_once_it_is_cut() {
+        let stages = |standing, renders: &RenderSummary| {
+            highlight_stages(standing, renders, &ExportSummary::default())
+        };
+        let none = RenderSummary::default();
+        let length = Duration::from_secs(42);
+        let cut = stages(HighlightStanding::Cut(length), &none);
+        let order: Vec<Stage> = cut.iter().map(|status| status.stage).collect();
+        assert_eq!(
+            order,
+            [Stage::Highlight, Stage::Edit, Stage::Render, Stage::Publish]
+        );
+        assert_eq!(
+            of(&cut, Stage::Highlight),
+            (StageState::Done, StageNote::HighlightLength(length))
+        );
+        assert_eq!(of(&cut, Stage::Edit).0, StageState::Open);
+        for (standing, state) in [
+            (HighlightStanding::Working, StageState::Working),
+            (HighlightStanding::Stopped, StageState::Attention),
+        ] {
+            let stages = stages(standing, &none);
+            assert_eq!(of(&stages, Stage::Highlight).0, state);
+            assert_eq!(of(&stages, Stage::Edit).0, StageState::Locked);
+            assert_eq!(opening_stage(&stages), Stage::Highlight);
+        }
     }
 
     /// The Render stage of a project with a cut, from its summary.
