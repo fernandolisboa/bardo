@@ -64,6 +64,9 @@ pub struct ChannelDraft {
     /// The picture model the channel's pictures are drawn with (#573);
     /// `None` uses the app's default picture model.
     pub picture_model: Option<ImageModelRef>,
+    /// Who writes the text of the channel's videos, and with which main
+    /// model (#607); `None` uses Settings'.
+    pub text_model: Option<crate::TextModelRef>,
     /// How the captions of the channel's new projects look.
     pub caption_style: CaptionStyle,
     /// Whether the captions of the channel's new projects light the
@@ -148,6 +151,7 @@ pub struct ChannelDetails {
     clip_model: Option<ClipModelRef>,
     take_model: Option<ClipModelRef>,
     picture_model: Option<ImageModelRef>,
+    text_model: Option<crate::TextModelRef>,
     caption_style: CaptionStyle,
     caption_highlight: CaptionHighlight,
     thumbnail_look: ThumbnailLook,
@@ -221,6 +225,7 @@ impl ChannelDetails {
             clip_model: draft.clip_model,
             take_model: draft.take_model,
             picture_model: draft.picture_model,
+            text_model: draft.text_model,
             caption_style: draft.caption_style,
             caption_highlight: draft.caption_highlight,
             thumbnail_look: draft.thumbnail_look,
@@ -286,6 +291,12 @@ impl ChannelDetails {
     /// the app's to check.
     pub fn picture_model(&self) -> Option<&ImageModelRef> {
         self.picture_model.as_ref()
+    }
+
+    /// Who writes the text of the channel's videos (#607); whether the
+    /// model is offered is the app's to check.
+    pub fn text_model(&self) -> Option<&crate::TextModelRef> {
+        self.text_model.as_ref()
     }
 
     /// How the captions of the channel's new projects look.
@@ -400,6 +411,7 @@ impl From<&ChannelDetails> for ChannelDraft {
             clip_model: details.clip_model.clone(),
             take_model: details.take_model.clone(),
             picture_model: details.picture_model.clone(),
+            text_model: details.text_model.clone(),
             caption_style: details.caption_style,
             caption_highlight: details.caption_highlight,
             thumbnail_look: details.thumbnail_look,
@@ -607,6 +619,9 @@ mod tests {
             clip_model: Some(ClipModelRef::new(crate::Provider::Higgsfield, "kling").unwrap()),
             picture_model: Some(
                 ImageModelRef::new(crate::Provider::OpenAi, "gpt-image-2.6-flare/medium").unwrap(),
+            ),
+            text_model: Some(
+                crate::TextModelRef::new(crate::TextProvider::Google, "gemini-4-neon").unwrap(),
             ),
             take_model: Some(
                 ClipModelRef::new(

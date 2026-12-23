@@ -292,6 +292,8 @@ pub struct ChannelsScreen {
     take_model: Option<ClipModelRef>,
     /// The channel's own picture model (#573); `None` follows Settings.
     picture_model: Option<bardo_app::bardo_domain::ImageModelRef>,
+    /// The channel's text model; `None` follows Settings.
+    text_model: Option<bardo_app::bardo_domain::TextModelRef>,
     /// The depth its dossiers are researched at; `None` follows Settings
     /// (#436).
     research_depth: Option<ResearchDepth>,
@@ -506,6 +508,7 @@ impl ChannelsScreen {
             clip_model: None,
             take_model: None,
             picture_model: None,
+            text_model: None,
             research_depth: None,
             caption_style,
             caption_highlight,
@@ -1071,6 +1074,11 @@ impl ChannelsScreen {
             .picture_model
             .as_ref()
             .and_then(|model| bardo.picture_model_now(model));
+        self.text_model = draft
+            .text_model
+            .as_ref()
+            .map(|model| bardo.text_model_now(model))
+            .filter(|model| bardo.offers_text_model(model));
         self.caption_style.update(cx, |select, cx| {
             select.set_selected_value(&draft.caption_style, window, cx)
         });
@@ -1216,6 +1224,7 @@ impl ChannelsScreen {
             clip_model: self.clip_model.clone(),
             take_model: self.take_model.clone(),
             picture_model: self.picture_model.clone(),
+            text_model: self.text_model.clone(),
             caption_style: self
                 .caption_style
                 .read(cx)
@@ -1505,6 +1514,32 @@ impl ChannelsScreen {
         picker.render(bardo)
     }
 
+    /// The channel's text model (#607): the default in Settings, or one of
+    /// the models that can write now.
+    fn text_picker(&self, cx: &mut Context<Self>) -> AnyElement {
+        let screen = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        crate::priced_picker::text_model_picker(
+            bardo,
+            "channel-text-model",
+            bardo.text_options(),
+            self.text_model.clone(),
+            (
+                Text::ChannelPictureModelDefault,
+                &bardo.settings_text_model(),
+            ),
+            Rc::new(move |model, _, cx| {
+                let _ = screen.update(cx, |this, cx| {
+                    this.text_model = model;
+                    if matches!(this.notice, Some(Notice::Saved)) {
+                        this.notice = None;
+                    }
+                    cx.notify();
+                });
+            }),
+        )
+    }
+
     /// Whether the form holds something the saved channel does not:
     /// *Save* leads while it does.
     fn changed(&self, cx: &App) -> bool {
@@ -1516,6 +1551,7 @@ impl ChannelsScreen {
     fn form(&self, window: &Window, cx: &mut Context<Self>) -> (Form, AnyElement) {
         let (clip_picker, take_picker) = self.model_pickers(cx);
         let picture_picker = self.picture_picker(cx);
+        let text_picker = self.text_picker(cx);
         let project = self.render_project(cx);
         let graphics = self
             .graphics
@@ -1681,6 +1717,15 @@ impl ChannelsScreen {
                 .anchor(TourAnchor::Control(Control::ChannelFormat)),
             {
                 let mut group = FormGroup::new(tr(bardo, Text::FormGroupProduction))
+                    .field(
+                        FormField::new(tr(bardo, Text::ChannelTextModel), text_picker)
+                            .info(info(
+                                "channel-text-model-info",
+                                Text::ChannelTextModelHint,
+                                guide::refs::CHANNELS_DEFAULTS,
+                            ))
+                            .wide(),
+                    )
                     .field(
                         FormField::new(tr(bardo, Text::ChannelClipModel), clip_picker)
                             .info(info(

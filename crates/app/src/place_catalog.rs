@@ -168,6 +168,10 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     ),
     (
         GuidePlace::Settings(SettingsTab::Keys),
+        Control::ModelsPerVideo,
+    ),
+    (
+        GuidePlace::Settings(SettingsTab::Keys),
         Control::TranscriptionProvider,
     ),
     (
@@ -493,7 +497,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 269] = [
+    pub const ALL: [Control; 270] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -726,6 +730,7 @@ impl Control {
         Control::TextProvider,
         Control::ResearchProvider,
         Control::PictureModel,
+        Control::ModelsPerVideo,
         Control::TranscriptionProvider,
         Control::NarrationModel,
         Control::VideoAnalysisProvider,
@@ -1002,6 +1007,7 @@ impl Control {
             Control::TextProvider => "text-provider",
             Control::ResearchProvider => "research-provider",
             Control::PictureModel => "picture-model",
+            Control::ModelsPerVideo => "models-per-video",
             Control::TranscriptionProvider => "transcription-provider",
             Control::NarrationModel => "narration-model",
             Control::VideoAnalysisProvider => "video-analysis-provider",

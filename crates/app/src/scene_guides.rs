@@ -543,9 +543,10 @@ impl Bardo {
         clips: &crate::ClipsView,
         index: usize,
     ) -> Result<GuideOffer, SceneGuideError> {
+        let _writing = self.writing_for(project.id);
         let scene = plan.scene(index).map_err(SceneError::from)?;
         let none = |why| Ok(GuideOffer::None(why));
-        let renderer = match self.guide_pick() {
+        let renderer = match self.guide_pick_for(project.id)? {
             GuidePick::Hidden => return none(GuideUnavailable::RenderersOff),
             GuidePick::Use(renderer) => Some(renderer),
             GuidePick::Ask => None,
@@ -597,6 +598,7 @@ impl Bardo {
         clips: &crate::ClipsView,
         index: usize,
     ) -> Result<Vec<ShotFixView>, SceneGuideError> {
+        let _writing = self.writing_for(plan.project);
         let scene = plan.scene(index).map_err(SceneError::from)?;
         let Some(guide) = scene.motion_guide() else {
             return Ok(Vec::new());
@@ -755,6 +757,7 @@ impl Bardo {
         changing: Option<(&str, &str)>,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneGuideError> {
+        let _writing = self.writing_for(project);
         let plan = self.own_plan(project)?;
         let video = self
             .themes

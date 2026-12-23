@@ -403,6 +403,7 @@ impl Bardo {
     /// route can write, and for a plan limit that named its reset, trying
     /// again after it. `None` for any other job.
     pub fn claude_route_offer(&self, job: &Job) -> Option<ClaudeRouteOffer> {
+        let _writing = self.writing_for_job(job);
         let failure = job.failure().filter(|_| job.state() == JobState::Failed)?;
         let other = failure.kind.other_route()?;
         if failure.kind.is_openai_route() {
@@ -722,6 +723,7 @@ impl Bardo {
         }) else {
             return Ok(None);
         };
+        let _writing = self.writing_for_job(&job);
         Ok(match self.retry_calls_left(&job) {
             Some((PaidAgainst::Budget(project), calls)) => {
                 self.check_budget_for(project, &calls, consent)?.err()
@@ -737,6 +739,7 @@ impl Bardo {
     /// they are checked against; `None` for a job that says nothing
     /// before it runs.
     fn retry_calls_left(&self, job: &Job) -> Option<(PaidAgainst, Vec<crate::costs::PlannedCall>)> {
+        let _writing = self.writing_for_job(job);
         // A product's sheet job belongs to no video: what it still has to
         // pay for is checked against the provider's budget alone. Nor do
         // a learned style's analyses; nor a product's ad angles (Claude's

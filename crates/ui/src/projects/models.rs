@@ -1,0 +1,371 @@
+//! The models of the open video (#607): its text, picture and clip models
+//! and who draws its motion guides, in the settings popup, and what the
+//! header says of them.
+
+use std::rc::Rc;
+
+use bardo_app::bardo_domain::{ClipModelRef, GuideRendererId, ModelName, VideoProjectId};
+use bardo_app::{
+    Bardo, ClipOption, ModelFrom, Text, VideoModelsError, VideoModelsView, Writing, model_name,
+    writing_with,
+};
+use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
+use gpui_kit::prelude::*;
+use gpui_kit::{AnyElement, App, Context, SharedString, Window, div};
+
+use super::{ProjectsScreen, group_caption};
+use crate::kit::{self, TextRoles as _, Tone};
+use crate::model_picker::ModelPicker;
+use crate::parts::Fact;
+use crate::priced_picker::{PricedOption, PricedPicker, text_model_picker};
+use crate::shell::tr;
+use crate::{guide, picture_picker};
+
+impl ProjectsScreen {
+    /// Reads what the open video is made with.
+    pub(super) fn load_models(&mut self, id: VideoProjectId, cx: &App) {
+        self.models = self.bardo.read(cx).video_models(id).ok();
+    }
+
+    /// Has what this frame says of who writes name the video's own writer.
+    pub(super) fn writing_shown(&self) -> Writing {
+        writing_with(self.models.as_ref().map(|view| view.text.clone()))
+    }
+
+    /// Changes one of the video's models and re-reads what it changes: its
+    /// estimates and what its stages offer.
+    fn set_model(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        set: impl FnOnce(&Bardo, VideoProjectId) -> Result<(), VideoModelsError>,
+    ) {
+        let Some(id) = self.project else {
+            return;
+        };
+        let said = set(self.bardo.read(cx), id).err();
+        self.load(window, cx);
+        self.error = said.map(|error| error.message());
+        cx.notify();
+    }
+
+    /// The video's own models as one of the header's facts; `None` while
+    /// it follows its channel in all of them.
+    pub(super) fn models_fact(&self, bardo: &Bardo) -> Option<Fact> {
+        let view = self.models.as_ref().filter(|view| view.allowed)?;
+        let names = own_models(bardo, view);
+        (!names.is_empty())
+            .then(|| Fact::new(names.join(", ")).tip(tr(bardo, Text::VideoModelsFact)))
+    }
+
+    /// Says that the video's own clip model stands over the one its mode
+    /// names, under the mode.
+    pub(super) fn over_mode_note(&self, bardo: &Bardo, cx: &App) -> Option<AnyElement> {
+        let view = self.models.as_ref()?;
+        let mode = self.production.as_ref()?.mode;
+        let own = view
+            .clip
+            .as_ref()
+            .filter(|_| view.clip_from == ModelFrom::Video)?;
+        mode.clip_model()?;
+        let model = clip_title(bardo, view, own);
+        Some(
+            div()
+                .text_caption()
+                .text_color(cx.theme().muted_foreground)
+                .child(SharedString::from(
+                    bardo.text_with(Text::VideoModelsOverMode, &[("model", &model)]),
+                ))
+                .into_any_element(),
+        )
+    }
+
+    /// *Models*, a group of the settings popup: one menu for each, the
+    /// default first, each choice with its price.
+    pub(super) fn models_form(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let view = self.models.as_ref()?;
+        let muted = cx.theme().muted_foreground;
+        let caption = |bardo: &Bardo, text: Text| {
+            div()
+                .text_caption()
+                .text_color(muted)
+                .child(tr(bardo, text))
+        };
+        if !view.allowed {
+            let bardo = self.bardo.read(cx);
+            return Some(
+                v_flex()
+                    .gap_1()
+                    .child(group_caption(bardo, Text::VideoModelsTitle, cx))
+                    .child(caption(bardo, Text::VideoModelsOffNote))
+                    .into_any_element(),
+            );
+        }
+        let text = self.text_control(view, cx);
+        let picture = self.picture_control(view, cx);
+        let clip = self.clip_control(view, cx);
+        let guides = (!view.guides.is_empty()).then(|| self.guide_control(view, cx));
+        let bardo = self.bardo.read(cx);
+        // As wide as the menus of *Video* above, so the columns line up.
+        let setting = |label: Text, control: AnyElement| {
+            v_flex()
+                .gap_1()
+                .min_w(kit::scaled(260.))
+                .max_w_full()
+                .child(caption(bardo, label))
+                .child(h_flex().child(control))
+        };
+        let warning = |text: Text| kit::notice(Tone::Warning, tr(bardo, text), cx).text_caption();
+        let no_clip_key = !view.clips.iter().any(|option| option.ready);
+        Some(
+            v_flex()
+                .gap_2()
+                .max_w_full()
+                .child(
+                    h_flex()
+                        .gap_1()
+                        .items_center()
+                        .child(group_caption(bardo, Text::VideoModelsTitle, cx))
+                        .child(guide::info(
+                            bardo,
+                            "video-models-info",
+                            tr(bardo, Text::VideoModelsHint),
+                            guide::refs::PROJECTS_MODELS,
+                        )),
+                )
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_x_3()
+                        .gap_y_3()
+                        .items_start()
+                        .child(setting(Text::VideoModelsText, text))
+                        .child(setting(Text::VideoModelsPicture, picture)),
+                )
+                .child(setting(Text::VideoModelsClip, clip))
+                .children(no_clip_key.then(|| caption(bardo, Text::VideoModelsNoClipKey)))
+                .children(guides.map(|guides| setting(Text::VideoModelsGuide, guides)))
+                .children(
+                    (view.own.picture.is_some() && view.picture.is_none())
+                        .then(|| warning(Text::VideoModelsPictureGone)),
+                )
+                .children(
+                    (view.own.clip.is_some() && view.clip.is_none())
+                        .then(|| warning(Text::VideoModelsClipGone)),
+                )
+                .child(caption(bardo, Text::VideoModelsNext))
+                .into_any_element(),
+        )
+    }
+
+    fn text_control(&self, view: &VideoModelsView, cx: &mut Context<Self>) -> AnyElement {
+        let screen = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        text_model_picker(
+            bardo,
+            "video-text-model",
+            view.texts.clone(),
+            view.own.text.as_ref().map(|own| bardo.text_model_now(own)),
+            (Text::VideoModelsFollow, &view.text_followed),
+            Rc::new(move |model, window, cx| {
+                let _ = screen.update(cx, |this, cx| {
+                    this.set_model(window, cx, |bardo, id| {
+                        bardo.set_video_text_model(id, model)
+                    })
+                });
+            }),
+        )
+    }
+
+    fn picture_control(&self, view: &VideoModelsView, cx: &mut Context<Self>) -> AnyElement {
+        let screen = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        // A retired choice shows as the model in its place, and one nobody
+        // offers as itself.
+        let value = view
+            .own
+            .picture
+            .as_ref()
+            .map(|own| view.picture.clone().unwrap_or_else(|| own.clone()));
+        let mut picker = picture_picker::PicturePicker::new(
+            "video-picture-model",
+            view.pictures.clone(),
+            value,
+            Rc::new(move |model, window, cx| {
+                let _ = screen.update(cx, |this, cx| {
+                    this.set_model(window, cx, |bardo, id| {
+                        bardo.set_video_picture_model(id, model)
+                    })
+                });
+            }),
+        );
+        if let Some(followed) = &view.picture_followed {
+            picker = picker.follow(Text::VideoModelsFollow, followed.clone());
+        }
+        picker.render(bardo)
+    }
+
+    /// The clip model, a level at a time as everywhere (#329): only the
+    /// models that can be picked now, and the one in force, with what a
+    /// clip with it costs beside it.
+    fn clip_control(&self, view: &VideoModelsView, cx: &mut Context<Self>) -> AnyElement {
+        let screen = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        let offered: Vec<&ClipOption> = view
+            .clips
+            .iter()
+            .filter(|option| {
+                let id = Some(&option.model.id);
+                option.ready || id == view.clip.as_ref() || id == view.clip_followed.as_ref()
+            })
+            .collect();
+        let price = |option: &ClipOption| {
+            option.per_clip.map(|price| {
+                bardo.text_with(
+                    Text::VideoModelsPerClip,
+                    &[
+                        ("price", &bardo.money(price)),
+                        ("seconds", &option.seconds.to_string()),
+                    ],
+                )
+            })
+        };
+        let current = offered
+            .iter()
+            .find(|option| Some(&option.model.id) == view.clip.as_ref())
+            .and_then(|option| price(option));
+        let value = view
+            .own
+            .clip
+            .as_ref()
+            .map(|own| view.clip.clone().unwrap_or_else(|| own.clone()));
+        let models: Vec<(ClipModelRef, ModelName)> = offered
+            .iter()
+            .map(|option| (option.model.id.clone(), option.model.name.clone()))
+            .collect();
+        let picker = ModelPicker::new(
+            "video-clip-model",
+            models,
+            value,
+            Rc::new(move |model, window, cx| {
+                let _ = screen.update(cx, |this, cx| {
+                    this.set_model(window, cx, |bardo, id| {
+                        bardo.set_video_clip_model(id, model)
+                    })
+                });
+            }),
+        )
+        .follow(Text::VideoModelsFollow, view.clip_followed.clone())
+        .prices(
+            offered
+                .iter()
+                .filter_map(|option| Some((option.model.id.clone(), price(option)?)))
+                .collect(),
+        )
+        .render(bardo, cx);
+        v_flex()
+            .gap_1()
+            .child(picker)
+            .children(current.map(|price| {
+                div()
+                    .text_caption()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(SharedString::from(price))
+            }))
+            .into_any_element()
+    }
+
+    fn guide_control(&self, view: &VideoModelsView, cx: &mut Context<Self>) -> AnyElement {
+        let screen = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        // As *Default renderer* names them, under their own label.
+        let short = |renderer: GuideRendererId| match renderer {
+            GuideRendererId::Rust => "Rust",
+            GuideRendererId::Cpp => "C++",
+        };
+        let followed = match view.guide_followed {
+            Some(renderer) => short(renderer).into(),
+            None => bardo.text(Text::GuideDefaultAsk),
+        };
+        PricedPicker {
+            id: SharedString::from("video-guide-renderer"),
+            options: view
+                .guides
+                .iter()
+                .map(|renderer| PricedOption {
+                    model: *renderer,
+                    title: short(*renderer).to_owned(),
+                    price: None,
+                    held: None,
+                })
+                .collect(),
+            // One turned off in Settings meanwhile is not used.
+            value: view.own.guide.filter(|own| view.guides.contains(own)),
+            gone: SharedString::default(),
+            follow: Some(SharedString::from(
+                bardo.text_with(Text::VideoModelsFollow, &[("model", &followed)]),
+            )),
+            on_pick: Rc::new(move |renderer, window, cx| {
+                let _ = screen.update(cx, |this, cx| {
+                    this.set_model(window, cx, |bardo, id| {
+                        bardo.set_video_guide_renderer(id, renderer)
+                    })
+                });
+            }),
+        }
+        .render()
+    }
+}
+
+fn guide_name(renderer: GuideRendererId) -> Text {
+    match renderer {
+        GuideRendererId::Rust => Text::GuideRendererRust,
+        GuideRendererId::Cpp => Text::GuideRendererCpp,
+    }
+}
+
+/// A clip model by name and provider, or by its id when nobody offers it.
+fn clip_title(bardo: &Bardo, view: &VideoModelsView, model: &ClipModelRef) -> String {
+    view.clips
+        .iter()
+        .find(|option| option.model.id == *model)
+        .map_or_else(
+            || model.model().to_owned(),
+            |option| crate::model_picker::titled(bardo, &option.model.name, model),
+        )
+}
+
+/// The names of the models the video picked for itself, as in force now.
+fn own_models(bardo: &Bardo, view: &VideoModelsView) -> Vec<String> {
+    let text = view
+        .own
+        .text
+        .as_ref()
+        .map(|_| model_name(view.text.model()).to_owned());
+    let picture = view.own.picture.as_ref().map(|own| {
+        let model = view.picture.as_ref().unwrap_or(own);
+        view.pictures
+            .iter()
+            .find(|option| option.model.id == *model)
+            .map_or_else(
+                || model.model().to_owned(),
+                |option| option.model.name.to_string(),
+            )
+    });
+    let clip = view.own.clip.as_ref().map(|own| {
+        let model = view.clip.as_ref().unwrap_or(own);
+        view.clips
+            .iter()
+            .find(|option| option.model.id == *model)
+            .map_or_else(
+                || model.model().to_owned(),
+                |option| option.model.name.to_string(),
+            )
+    });
+    let guide = view
+        .own
+        .guide
+        .filter(|own| view.guides.contains(own))
+        .map(|own| bardo.text(guide_name(own)).into_owned());
+    [text, picture, clip, guide].into_iter().flatten().collect()
+}

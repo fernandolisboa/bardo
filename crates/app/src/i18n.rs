@@ -361,6 +361,33 @@ pub enum Text {
     /// The default's entry. Placeholder: `{model}`.
     ChannelPictureModelDefault,
     ChannelPictureModelNotOffered,
+    ChannelTextModelNotOffered,
+    ChannelTextModel,
+    ChannelTextModelHint,
+    VideoModelsTitle,
+    VideoModelsHint,
+    VideoModelsNext,
+    VideoModelsText,
+    VideoModelsPicture,
+    VideoModelsClip,
+    VideoModelsGuide,
+    VideoModelsFollow,
+    VideoModelsPerScript,
+    VideoModelsOnPlan,
+    VideoModelsPerClip,
+    VideoModelsNoClipKey,
+    VideoModelsClipGone,
+    VideoModelsPictureGone,
+    VideoModelsOffNote,
+    VideoModelsOff,
+    VideoModelsNotSaved,
+    VideoModelsNeedsKey,
+    VideoModelsFact,
+    VideoModelsOverMode,
+    ModelsPerVideoLabel,
+    ModelsPerVideoHint,
+    ModelsPerVideoOn,
+    ModelsPerVideoOff,
     ChannelAccountsTitle,
     ChannelAccountsHint,
     ChannelAccountsSaveFirst,
@@ -7638,6 +7665,33 @@ impl Text {
             Text::ChannelPictureModelHint => "channel.picture_model_hint",
             Text::ChannelPictureModelDefault => "channel.picture_model_default",
             Text::ChannelPictureModelNotOffered => "channel.error.picture_model_not_offered",
+            Text::ChannelTextModelNotOffered => "channel.error.text_model_not_offered",
+            Text::ChannelTextModel => "channel.text_model",
+            Text::ChannelTextModelHint => "channel.text_model_hint",
+            Text::VideoModelsTitle => "video_models.title",
+            Text::VideoModelsHint => "video_models.hint",
+            Text::VideoModelsNext => "video_models.next",
+            Text::VideoModelsText => "video_models.text",
+            Text::VideoModelsPicture => "video_models.picture",
+            Text::VideoModelsClip => "video_models.clip",
+            Text::VideoModelsGuide => "video_models.guide",
+            Text::VideoModelsFollow => "video_models.follow",
+            Text::VideoModelsPerScript => "video_models.per_script",
+            Text::VideoModelsOnPlan => "video_models.on_plan",
+            Text::VideoModelsPerClip => "video_models.per_clip",
+            Text::VideoModelsNoClipKey => "video_models.no_clip_key",
+            Text::VideoModelsClipGone => "video_models.clip_gone",
+            Text::VideoModelsPictureGone => "video_models.picture_gone",
+            Text::VideoModelsOffNote => "video_models.off_note",
+            Text::VideoModelsOff => "video_models.off",
+            Text::VideoModelsNotSaved => "video_models.not_saved",
+            Text::VideoModelsNeedsKey => "video_models.needs_key",
+            Text::VideoModelsFact => "video_models.fact",
+            Text::VideoModelsOverMode => "video_models.over_mode",
+            Text::ModelsPerVideoLabel => "ai_providers.per_video_label",
+            Text::ModelsPerVideoHint => "ai_providers.per_video_hint",
+            Text::ModelsPerVideoOn => "ai_providers.per_video_on",
+            Text::ModelsPerVideoOff => "ai_providers.per_video_off",
             Text::ChannelAccountsTitle => "network_accounts.title",
             Text::ChannelAccountsHint => "network_accounts.hint",
             Text::ChannelAccountsSaveFirst => "network_accounts.save_first",
@@ -11963,6 +12017,14 @@ impl Catalog {
     }
 
     /// Names `provider` wherever a text says who writes.
+    /// The provider a text names: the one that writes the video on screen
+    /// (#607), else Settings'.
+    fn who_writes(&self) -> &'static str {
+        crate::text_choice::writing_now().map_or(self.text_provider, |model| {
+            text_provider_name(model.provider())
+        })
+    }
+
     pub fn set_text_provider(&mut self, provider: bardo_domain::TextProvider) {
         self.text_provider = text_provider_name(provider);
     }
@@ -11982,7 +12044,7 @@ impl Catalog {
         let key = text.key();
         match self.strings.get(key.as_ref()) {
             Some(text) if text.contains(TEXT_PROVIDER) => {
-                Cow::Owned(text.replace(TEXT_PROVIDER, self.text_provider))
+                Cow::Owned(text.replace(TEXT_PROVIDER, self.who_writes()))
             }
             Some(text) => Cow::Borrowed(text.as_str()),
             None => Cow::Owned(key.into_owned()),
@@ -13153,6 +13215,33 @@ mod tests {
             Text::ChannelPictureModelHint,
             Text::ChannelPictureModelDefault,
             Text::ChannelPictureModelNotOffered,
+            Text::ChannelTextModelNotOffered,
+            Text::ChannelTextModel,
+            Text::ChannelTextModelHint,
+            Text::VideoModelsTitle,
+            Text::VideoModelsHint,
+            Text::VideoModelsNext,
+            Text::VideoModelsText,
+            Text::VideoModelsPicture,
+            Text::VideoModelsClip,
+            Text::VideoModelsGuide,
+            Text::VideoModelsFollow,
+            Text::VideoModelsPerScript,
+            Text::VideoModelsOnPlan,
+            Text::VideoModelsPerClip,
+            Text::VideoModelsNoClipKey,
+            Text::VideoModelsClipGone,
+            Text::VideoModelsPictureGone,
+            Text::VideoModelsOffNote,
+            Text::VideoModelsOff,
+            Text::VideoModelsNotSaved,
+            Text::VideoModelsNeedsKey,
+            Text::VideoModelsFact,
+            Text::VideoModelsOverMode,
+            Text::ModelsPerVideoLabel,
+            Text::ModelsPerVideoHint,
+            Text::ModelsPerVideoOn,
+            Text::ModelsPerVideoOff,
             Text::ChannelAccountsTitle,
             Text::ChannelAccountsHint,
             Text::ChannelAccountsSaveFirst,

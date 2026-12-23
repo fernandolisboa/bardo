@@ -231,6 +231,8 @@ motion_hint = "Como a câmera passeia por cada imagem parada nos cortes novos, o
 motion_strength = "Intensidade"
 thumbnail_look = "Estilo da miniatura"
 thumbnail_look_hint = "Como fica o texto das novas miniaturas deste canal. Cada vídeo pode escolher outro."
+text_model = "Modelo de texto"
+text_model_hint = "O modelo que escreve os vídeos deste canal: roteiros, planos de cenas, prompts, títulos e descrições. Temas, pesquisa e ângulos de anúncio continuam com o das Configurações. Só dá para escolher modelos com chave salva ou plano conectado. Um vídeo pode escolher o seu."
 
 [channel.error]
 name_required = "Dê um nome ao canal."
@@ -247,6 +249,7 @@ persona_not_found = "Essa persona não existe mais. Escolha outra."
 clip_model_not_offered = "Esse modelo de vídeo não é mais oferecido. Escolha outro."
 take_model_not_offered = "Esse modelo de tomada não é mais oferecido. Escolha outro."
 picture_model_not_offered = "Esse modelo de imagem não é mais oferecido. Escolha outro."
+text_model_not_offered = "Esse modelo de texto não é mais oferecido. Escolha outro."
 
 [network_accounts]
 title = "Contas de rede"
@@ -3466,6 +3469,28 @@ accounts = "Isto vale para contas Google pessoais. Com uma conta de empresa (Gem
 tick = "Li isto e quero que o Bardo use o meu plano Google AI"
 ticked_on = "Marcado em {date}. Desmarque para o Bardo parar de usar o plano."
 
+[video_models]
+title = "Modelos"
+hint = "Com o que este vídeo é feito. Cada um segue o canal, e o canal segue as Configurações, até você escolher outro aqui. O modelo de vídeo de uma cena vem antes do daqui, e o daqui vem antes do modo de produção. O Bardo nunca troca um modelo sozinho."
+next = "Uma mudança vale para o que este vídeo fizer daqui para frente. O que já foi feito, e as imagens e os clipes que já estão na fila, ficam como estão."
+text = "Texto"
+picture = "Imagens"
+clip = "Clipes"
+guide = "Guias de movimento"
+follow = "{model} (padrão)"
+per_script = "cerca de {price} por roteiro"
+on_plan = "no seu plano, sem cobrança"
+per_clip = "cerca de {price} por {seconds} s"
+no_clip_key = "Nenhum provedor de vídeo tem chave salva. Salve uma em Configurações › Chaves de API para escolher um modelo."
+clip_gone = "O modelo de vídeo escolhido aqui não é mais oferecido, então os clipes deste vídeo estão sem modelo. Escolha outro."
+picture_gone = "O modelo de imagem escolhido para este vídeo não é mais oferecido. Escolha outro."
+off_note = "Todo vídeo é feito com os modelos do canal: é assim que está em Configurações › Chaves de API. O que foi escolhido para este vídeo fica guardado e volta a valer quando cada vídeo puder escolher."
+off = "As Configurações fazem todo vídeo com os modelos do canal. Ligue primeiro os modelos de cada vídeo em Configurações › Chaves de API."
+not_saved = "Não deu para guardar o modelo deste vídeo. Tente de novo."
+needs_key = "O provedor desse modelo não tem chave salva. Salve uma em Configurações › Chaves de API primeiro."
+fact = "Os modelos escolhidos para este vídeo"
+over_mode = "As cenas animadas usam {model}, escolhido para este vídeo, no lugar do modelo que este modo indica."
+
 [ai_providers]
 title = "Quem faz o trabalho de IA"
 text_label = "Texto"
@@ -3487,6 +3512,10 @@ narration_label = "Narração da ElevenLabs"
 narration_hint = "O modelo com que suas vozes da ElevenLabs leem. O Eleven v4 é mais expressivo, pelo mesmo preço, e ignora o Exagero de estilo e a Velocidade do narrador."
 video_analysis_label = "Análise de vídeo"
 video_analysis_hint = "Quem analisa os arquivos de vídeo de onde um estilo é aprendido. Links do YouTube sempre vão para o Google."
+per_video_label = "Modelos de cada vídeo"
+per_video_hint = "Se as configurações de um vídeo podem escolher o modelo de texto, de imagem e de vídeo dele e o renderizador dos guias de movimento. Com os do canal sempre, o que os vídeos já escolheram fica guardado, sem uso."
+per_video_on = "Cada vídeo pode escolher"
+per_video_off = "Sempre os do canal"
 
 [ai_providers.narration]
 eleven_multilingual_v2 = "Multilingual v2"
@@ -3950,7 +3979,7 @@ body = "O modo diz quais cenas viram clipes de IA e com qual modelo: Econômico 
 
 [tour.projects.edit]
 title = "Mudar as configurações"
-body = "Editar abre as configurações deste vídeo numa janela: narrador, formato, duração, estilo visual, modo e teto de gasto, e Estilo deste vídeo; o que explica os quatro primeiros aparece enquanto você está no campo, e o modo tem o seu ⓘ, o estilo aprendido com que ele é feito. Os fatos ao lado do título acompanham o que você muda, e um clique em um deles abre a mesma janela."
+body = "Editar abre as configurações deste vídeo numa janela: narrador, formato, duração, estilo visual, modelos, modo e teto de gasto, e Estilo deste vídeo; o que explica os quatro primeiros aparece enquanto você está no campo, e o modo tem o seu ⓘ, o estilo aprendido com que ele é feito. Modelos escolhe quem escreve, desenha e anima este vídeo, cada um com o preço; sem escolha, ele segue o canal. Os fatos ao lado do título acompanham o que você muda, e um clique em um deles abre a mesma janela."
 
 [tour.projects.stages]
 title = "As etapas"
@@ -4747,6 +4776,7 @@ openai_route = "Rota da OpenAI"
 text_provider = "Quem escreve os textos"
 research_provider = "Quem pesquisa na web"
 picture_model = "Modelo de imagem"
+models_per_video = "Modelos de cada vídeo"
 transcription_provider = "Transcrição"
 narration_model = "Narração da ElevenLabs"
 video_analysis_provider = "Análise de vídeo"
@@ -4787,6 +4817,7 @@ google_plan_card = "O seu plano Google AI, pela linha de comando do Antigravity 
 text_provider = "Quem escreve os textos do Bardo: Claude, OpenAI ou Gemini e, para OpenAI e Gemini, o modelo principal. Outro provedor pode ser escolhido depois que a chave dele é salva; nada é enviado a um provedor que você não escolheu."
 research_provider = "Quem pesquisa na web para dossiês e fichas de produto: Claude ou OpenAI, cada um com a própria chave de API. O Gemini não pesquisa no Bardo."
 picture_model = "O modelo que desenha todas as imagens: o Nano Banana 3 por padrão, o Nano Banana Pro ou o GPT Image da OpenAI depois que a chave dele é salva, cada um com quanto custa uma imagem. Cada canal pode escolher o seu; um trabalho de imagem nunca troca de modelo sozinho."
+models_per_video = "Se as configurações de um vídeo podem escolher o modelo de texto, de imagem e de vídeo dele. Em sempre os do canal, todo vídeo é feito com os do canal, e o que os vídeos escolheram fica guardado."
 transcription_provider = "Quem escreve o que uma captura diz, palavra por palavra, para conferir se ela segue o roteiro, e o que é dito em um vídeo de origem de Cortes: a ElevenLabs por padrão, ou o Gemini Transcribe do Google depois que a chave do Gemini é salva."
 narration_model = "O modelo que lê narrações e amostras com uma voz da ElevenLabs: o Multilingual v2 por padrão, ou o Eleven v4, mais expressivo e pelo mesmo preço, que segue só a estabilidade e a similaridade."
 video_analysis_provider = "Quem analisa os arquivos de vídeo de onde um estilo é aprendido: o Gemini do Google por padrão, ou o GPT-6.3 Astra da OpenAI depois que a chave da OpenAI é salva, que lê a cópia neste computador dentro de um orçamento. Links do YouTube são sempre do Google."

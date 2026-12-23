@@ -4,19 +4,14 @@
 //! picked; the menu says which key it needs. Settings › API keys picks the
 //! default with it, and a channel its own.
 
-use std::rc::Rc;
-
 use bardo_app::bardo_domain::ImageModelRef;
 use bardo_app::{Bardo, PictureOption, Text};
-use gpui_kit::component::menu::DropdownMenu as _;
-use gpui_kit::component::{Disableable as _, Sizable as _};
-use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, SharedString, Window};
+use gpui_kit::{AnyElement, SharedString};
 
-use crate::kit;
+use crate::priced_picker::{OnPriced, PricedOption, PricedPicker};
 
 /// What picking a model does: `None` follows the default.
-pub type OnPicture = Rc<dyn Fn(Option<ImageModelRef>, &mut Window, &mut App)>;
+pub type OnPicture = OnPriced<ImageModelRef>;
 
 /// A picture model picker's state for one render.
 pub struct PicturePicker {
@@ -74,78 +69,39 @@ impl PicturePicker {
 
     /// The button naming what draws now, that opens every model.
     pub fn render(self, bardo: &Bardo) -> AnyElement {
-        let following = self.value.is_none();
-        let follow = self.follow.as_ref().map(|(text, default)| {
-            SharedString::from(bardo.text_with(*text, &[("model", &self.title(bardo, default))]))
-        });
-        let label = match (&self.value, &follow) {
-            (Some(model), _) => SharedString::from(self.title(bardo, model)),
-            (None, Some(follow)) => follow.clone(),
-            (None, None) => SharedString::default(),
-        };
-        // Each model: its title with its price, whether it is the one
-        // picked, and why it cannot be picked when its key is missing.
-        let items: Vec<(SharedString, bool, Option<SharedString>, ImageModelRef)> = self
-            .options
-            .iter()
-            .map(|option| {
-                let mut title = self.title(bardo, &option.model.id);
-                if let Some(price) = option.per_picture {
-                    title = format!(
-                        "{title} — {}",
+        PricedPicker {
+            id: self.id.clone(),
+            options: self
+                .options
+                .iter()
+                .map(|option| PricedOption {
+                    model: option.model.id.clone(),
+                    title: self.title(bardo, &option.model.id),
+                    price: option.per_picture.map(|price| {
                         bardo.text_with(
                             Text::PictureModelPerPicture,
-                            &[("price", &bardo.money(price))]
+                            &[("price", &bardo.money(price))],
                         )
-                    );
-                }
-                let held = (!option.ready).then(|| {
-                    let provider = bardo.text(Text::ProviderName(option.model.id.provider()));
-                    SharedString::from(
-                        bardo.text_with(Text::PictureModelNeedsKey, &[("provider", &provider)]),
-                    )
-                });
-                (
-                    SharedString::from(title),
-                    self.value.as_ref() == Some(&option.model.id),
-                    held,
-                    option.model.id.clone(),
+                    }),
+                    held: (!option.ready).then(|| {
+                        let provider = bardo.text(Text::ProviderName(option.model.id.provider()));
+                        bardo.text_with(Text::PictureModelNeedsKey, &[("provider", &provider)])
+                    }),
+                })
+                .collect(),
+            gone: self
+                .value
+                .as_ref()
+                .map(|model| SharedString::from(model.model().to_owned()))
+                .unwrap_or_default(),
+            follow: self.follow.as_ref().map(|(text, default)| {
+                SharedString::from(
+                    bardo.text_with(*text, &[("model", &self.title(bardo, default))]),
                 )
-            })
-            .collect();
-        let on_pick = self.on_pick;
-        kit::button(self.id.clone(), label, kit::Rank::Secondary)
-            .small()
-            .disabled(items.is_empty() && follow.is_none())
-            .dropdown_caret(true)
-            .dropdown_menu(move |menu, _, _| {
-                let mut menu = menu.scrollable(true);
-                if let Some(follow) = &follow {
-                    let on_pick = Rc::clone(&on_pick);
-                    menu = menu
-                        .item(
-                            kit::menu_item(follow.clone())
-                                .checked(following)
-                                .on_click(move |_, window, cx| on_pick(None, window, cx)),
-                        )
-                        .separator();
-                }
-                for (title, checked, held, model) in &items {
-                    menu = match held {
-                        Some(reason) => {
-                            menu.item(kit::menu_item_held(title.clone(), reason.clone()))
-                        }
-                        None => {
-                            let on_pick = Rc::clone(&on_pick);
-                            let model = model.clone();
-                            menu.item(kit::menu_item(title.clone()).checked(*checked).on_click(
-                                move |_, window, cx| on_pick(Some(model.clone()), window, cx),
-                            ))
-                        }
-                    };
-                }
-                menu
-            })
-            .into_any_element()
+            }),
+            value: self.value,
+            on_pick: self.on_pick,
+        }
+        .render()
     }
 }

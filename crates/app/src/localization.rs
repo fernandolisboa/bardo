@@ -1279,6 +1279,7 @@ impl Bardo {
 
     /// The Script stage's versions section of `project`.
     pub fn versions(&self, project: VideoProjectId) -> Result<VersionsView, LocalizationError> {
+        let _writing = self.writing_for(project);
         let project = self.version_project(project)?;
         let channel_name = |id: ChannelId| -> Result<Option<String>, RepositoryError> {
             Ok(self
@@ -1428,6 +1429,7 @@ impl Bardo {
         channel: ChannelId,
         consent: BudgetConsent,
     ) -> Result<JobId, LocalizationError> {
+        let _writing = self.writing_for(project);
         let project = self.version_project(project)?;
         if project.is_ad() {
             return Err(LocalizationError::AdProject);
@@ -1585,6 +1587,7 @@ impl Bardo {
         project: &VideoProject,
         localization: &Localization,
     ) -> Result<(TemplateVersion, SpendEstimate), ScriptError> {
+        let _writing = self.writing_for(project.id);
         let template = self.channel_template(TemplateKind::Localization, project.channel)?;
         let rendered = self.render_adaptation(project, localization, &template)?;
         let estimate = self.estimate(&[adaptation_call(&rendered)])?;

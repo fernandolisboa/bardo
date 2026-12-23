@@ -20,7 +20,7 @@ use std::sync::{Arc, RwLock};
 
 use bardo_domain::{
     ApiKey, ProfileId, Provider, ResearchProvider, SecretStore, SecretStoreError, TextGenerator,
-    TextModel, TextProvider, WebResearcher,
+    TextModel, TextModelRef, TextProvider, WebResearcher,
 };
 
 /// One generator per main model of a text provider other than Claude.
@@ -172,6 +172,9 @@ pub struct AiChoice {
     pub narration: bardo_domain::NarrationModel,
     /// Who analyses a reference video's file (#588).
     pub video_analysis: bardo_domain::VideoAnalysisProvider,
+    /// Whether every video is made with its channel's models, whatever it
+    /// picked for itself (#607).
+    pub channel_only: bool,
 }
 
 impl AiChoice {
@@ -185,6 +188,7 @@ impl AiChoice {
             transcription: profile.transcription_provider,
             narration: profile.narration_model,
             video_analysis: profile.video_analysis_provider,
+            channel_only: !profile.models_per_video,
         }
     }
 
@@ -200,8 +204,23 @@ impl AiChoice {
 pub(crate) struct AiChoiceHandle(Arc<RwLock<AiChoice>>);
 
 impl AiChoiceHandle {
+    /// The choices as they stand for this thread: the text model is the
+    /// one of the video it works for, when it has or follows one of its
+    /// own ([`writing_with`]).
     pub(crate) fn now(&self) -> AiChoice {
-        self.0.read().unwrap_or_else(|e| e.into_inner()).clone()
+        let mut choice = self.0.read().unwrap_or_else(|e| e.into_inner()).clone();
+        if let Some(model) = writing_now() {
+            choice.text = model.provider();
+            choice.text_model = model.model().to_owned();
+        }
+        choice
+    }
+
+    pub(crate) fn channel_only(&self) -> bool {
+        self.0
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .channel_only
     }
 
     pub(crate) fn set(&self, choice: AiChoice) {
@@ -209,7 +228,10 @@ impl AiChoiceHandle {
     }
 
     pub(crate) fn text(&self) -> TextProvider {
-        self.0.read().unwrap_or_else(|e| e.into_inner()).text
+        writing_now().map_or_else(
+            || self.0.read().unwrap_or_else(|e| e.into_inner()).text,
+            |model| model.provider(),
+        )
     }
 
     pub(crate) fn research(&self) -> ResearchProvider {
@@ -235,6 +257,44 @@ pub(crate) fn stands_in_for(key: &ApiKey) -> Option<TextProvider> {
     TextProvider::ALL
         .into_iter()
         .find(|provider| stand_in(*provider).is_some_and(|stand_in| stand_in == *key))
+}
+
+thread_local! {
+    /// The text model of the video this thread works for (#607); `None`
+    /// writes with Settings'.
+    static WRITING: std::cell::RefCell<Option<TextModelRef>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Has this thread write with `model` (Settings' with `None`) until the
+/// guard is dropped; the one before it is back then. A job and the screen
+/// that prices it both run under it, so what is priced, whose key is
+/// checked and who writes are the same.
+#[must_use = "the model stands only while the guard is held"]
+pub fn writing_with(model: Option<TextModelRef>) -> Writing {
+    Writing {
+        previous: WRITING.with(|writing| writing.replace(model)),
+        _thread: std::marker::PhantomData,
+    }
+}
+
+/// The guard of [`writing_with`]. Guards are dropped in the reverse order
+/// they are made, on the thread that made them.
+pub struct Writing {
+    previous: Option<TextModelRef>,
+    _thread: std::marker::PhantomData<*const ()>,
+}
+
+impl Drop for Writing {
+    fn drop(&mut self) {
+        let previous = self.previous.take();
+        WRITING.with(|writing| *writing.borrow_mut() = previous);
+    }
+}
+
+/// The text model this thread's video writes with, if it names one.
+pub(crate) fn writing_now() -> Option<TextModelRef> {
+    WRITING.with(|writing| writing.borrow().clone())
 }
 
 thread_local! {
@@ -497,6 +557,7 @@ pub(crate) fn longest_answer(provider: TextProvider) -> u64 {
 /// The name of a main model as people call it.
 pub fn model_name(model: &str) -> &str {
     match model {
+        bardo_ai::claude::MODEL => "Claude Opus 5.6",
         "gpt-6.2-sol" => "GPT-6.2 Sol",
         "gpt-6.3-astra" => "GPT-6.3 Astra",
         "gemini-4-neon" => "Gemini 4 Neon",
@@ -509,6 +570,15 @@ pub fn model_name(model: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_main_model_has_a_name_people_use() {
+        for provider in TextProvider::ALL {
+            for model in main_models(provider) {
+                assert_ne!(model_name(model), *model);
+            }
+        }
+    }
 
     #[test]
     fn a_provider_that_writes_less_takes_shorter_answers() {
@@ -572,6 +642,7 @@ mod tests {
             transcription: Default::default(),
             narration: Default::default(),
             video_analysis: Default::default(),
+            channel_only: false,
         };
         assert_eq!(
             research_model(ResearchProvider::OpenAi, &choice),

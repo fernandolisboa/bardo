@@ -1254,6 +1254,7 @@ impl Bardo {
 
     /// The project's Publishing stage.
     pub fn export_view(&self, project: VideoProjectId) -> Result<ExportView, ExportError> {
+        let _writing = self.writing_for(project);
         let project = self.export_project(project)?;
         let accounts = self.export_accounts(&project)?;
         let renders = self.renders.renders(project.id)?;
@@ -1468,6 +1469,7 @@ impl Bardo {
         project: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, ExportError> {
+        let _writing = self.writing_for(project);
         let project = self.export_project(project)?;
         if self.work_busy(&Work::Metadata(project.id.to_string())) {
             return Err(ExportError::Busy);

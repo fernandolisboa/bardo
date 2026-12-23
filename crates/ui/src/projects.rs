@@ -73,6 +73,7 @@ pub(crate) mod found_scenes;
 mod highlight;
 mod list;
 mod loose;
+mod models;
 mod music;
 mod narration_ask;
 mod placements;
@@ -190,6 +191,8 @@ pub struct ProjectsScreen {
     spend_cap_note: Option<(Tone, Text)>,
     /// The open video's summary under its title (#366).
     summary: Option<bardo_app::VideoSummary>,
+    /// What the open video is made with (#607).
+    models: Option<bardo_app::VideoModelsView>,
     /// Given the keyboard as the settings popup opens, so Esc closes it.
     settings_focus: FocusHandle,
     channel: Option<ChannelId>,
@@ -769,6 +772,7 @@ impl ProjectsScreen {
             spend_cap_input,
             spend_cap_note: None,
             summary: None,
+            models: None,
             settings_focus: cx.focus_handle(),
             channel: None,
             loose: false,
@@ -1857,6 +1861,7 @@ impl ProjectsScreen {
             self.view = None;
             self.production = None;
             self.summary = None;
+            self.models = None;
             self.narration = None;
             self.player = None;
             self.scenes = None;
@@ -1899,6 +1904,7 @@ impl ProjectsScreen {
         self.load_export(id, window, cx);
         self.load_youtube(id, window, cx);
         self.load_production(id, window, cx);
+        self.load_models(id, cx);
         self.summary = self.bardo.read(cx).video_summary(id).ok();
         if self.highlight.is_some() {
             // The settings of a video made from a script do not apply.
@@ -2679,6 +2685,8 @@ impl ProjectsScreen {
         self.bardo
             .update(cx, |bardo, _| bardo.open_video_settings(id));
         self.spend_cap_note = None;
+        // A key saved or a switch turned meanwhile changes what is offered.
+        self.load_models(id, cx);
         // A choice left unsaved by an earlier visit is not kept.
         self.learned_style.update(cx, |panel, cx| {
             panel.show(None, window, cx);
@@ -2755,6 +2763,7 @@ impl ProjectsScreen {
                 .tip(tr(bardo, Text::ProjectMode))
                 .anchor(TourAnchor::Control(Control::ProjectMode)),
         ];
+        facts.extend(self.models_fact(bardo));
         if let Some(production) = self.production.as_ref() {
             let total = bardo.money(production.total(production.mode).unwrap_or_default());
             let text = match production.cap {
@@ -2877,6 +2886,7 @@ impl ProjectsScreen {
             return None;
         }
         let production = self.production_form(cx);
+        let models = self.models_form(cx);
         let close = cx.listener(|this, _: &ClickEvent, window, cx| this.close_settings(window, cx));
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
@@ -3000,6 +3010,7 @@ impl ProjectsScreen {
                     .gap_4()
                     .children(error)
                     .child(video)
+                    .children(models)
                     .child(self.learned_style.clone())
                     .child(self.graphics.clone())
                     .children(production),
@@ -3164,6 +3175,7 @@ impl ProjectsScreen {
                         .text_color(theme.muted_foreground)
                         .child(estimate),
                 )
+                .children(self.over_mode_note(bardo, cx))
                 .children(over)
                 .children(note)
                 .into_any_element(),
@@ -4273,6 +4285,7 @@ fn muted(cx: &App, text: SharedString) -> AnyElement {
 impl Render for ProjectsScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.advance_control(window, cx);
+        let _writing = self.writing_shown();
         if self.channels.is_empty() && !self.loose {
             let bardo = self.bardo.read(cx);
             let mut parts = ScreenParts::new(Header::place(bardo, Destination::Videos, cx));

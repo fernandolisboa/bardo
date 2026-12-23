@@ -42,7 +42,7 @@ Neither is possible while something is pending, and the dialog lists what to cle
 
 Beside the project's name, the header's facts sum up what the video is and how it is made: who narrates it, its format, length and visual style, its mode, and what the whole video will cost against its cap (with a warning mark and color when it goes over). Point at a fact to see which setting it is. The facts a narrow window has no room for wait behind **+N**: point at it to read them. Each value is the video's own or, when it chose none, its channel's.
 
-**Edit**, the pencil after the facts, opens the settings in a popup over the screen, and so does a click on any fact. **Video** has the [narrator](#narrator), the [format](#format), the [length](#length) and the [visual style](#style), then [Style for this video](#learned-style); **Production and spend** has the [mode](#mode), the [cap](#mode) and what the whole video will cost. Each setting has its label above it; what explains the narrator, the format, the length or the visual style shows under the four of them while you are in that field, with **More in the guide**, and the mode keeps its ⓘ, since it sets what the video costs. The facts follow every change; **Close** or Esc closes the popup, and so does switching videos, going to another screen or starting a tour.
+**Edit**, the pencil after the facts, opens the settings in a popup over the screen, and so does a click on any fact. **Video** has the [narrator](#narrator), the [format](#format), the [length](#length) and the [visual style](#style), then come its [models](#models) and [Style for this video](#learned-style); **Production and spend** has the [mode](#mode), the [cap](#mode) and what the whole video will cost. Each setting has its label above it; what explains the narrator, the format, the length or the visual style shows under the four of them while you are in that field, with **More in the guide**, and the mode keeps its ⓘ, since it sets what the video costs. The facts follow every change; **Close** or Esc closes the popup, and so does switching videos, going to another screen or starting a tour.
 
 What the cap has to say that needs you (the default cap offered to an older video, a video over its cap) shows as a notice over the stage, whatever stage is open.
 
@@ -71,6 +71,24 @@ The length sets only how long the next script runs and the [whole-video estimate
 **Visual style**, beside the length, says how this video's pictures are drawn, unless its learned style has [Visual](styles.md#learned-look) on: the summary then names the learned look. **Channel's** follows the channel's [visual style](channels.md#style); pick any of the 26 styles, or **From the channel's notes**, for this video alone. The menu filters as you type.
 
 The style applies to what is drawn next: the next scene plan, scene images, cast portraits and thumbnail background. Nothing already drawn changes and nothing is paid for by switching. When the video has images in another style, the [Scenes](scenes.md#style) stage says how many and offers to draw them again. A [version](script.md#versions) in another language starts in the style of the video it was made from, whatever its channel's is, so the images it carries still belong together.
+
+<a id="models"></a>
+## Models
+
+**Models**, in the video's settings, says what this video is made with:
+
+- **Text**: the model that writes its script, scene plan, prompts, titles and descriptions, checks its claims and answers its scene chat.
+- **Pictures**: the model that draws its scenes, cast and thumbnail background.
+- **Clips**: the model that animates its scenes, a step at a time as on [Channels](channels.md#model-picker).
+- **Motion guides**: the renderer that draws its [motion guides](motion-guide-settings.md#default).
+
+Each one starts on **(default)**: the video follows its [channel](channels.md#defaults), and the channel follows [Settings](ai-providers.md). Pick another and it is this video's alone; the first entry of the menu goes back to following. Every choice shows its price: a script, a picture, a clip of 5 seconds. Only a model whose key is saved, or whose plan is signed in, can be picked. The models a video picked for itself join the facts beside its name.
+
+A video's own clip model comes before the one its [mode](#mode) names, and the mode still says which scenes are animated; a scene that picked its own model on [Clips](clips.md#model) keeps it. What the whole video will cost, in every mode, is worked out with the models picked here.
+
+A change applies to what the video makes from then on. What is already made stays, and so do the pictures and clips already in the queue; a text task reads the choice when it starts. Bardo never changes a model by itself: if the key of the model picked is gone, the task stops and says which one to save.
+
+To make every video with its channel's models, set **Models of each video** to **The channel's every time** in [Settings › API keys](ai-providers.md#per-video). [Highlights](highlights.md) made into videos follow their channel.
 
 <a id="learned-style"></a>
 ## Style for this video
@@ -104,6 +122,8 @@ Once a video with composed scenes is exported, uploaded or linked to its post, i
 - **All animated**: every scene animated by Kling 2.6 at 720p.
 - **All animated, premium**: every scene animated by Kling 3.0 at 1080p.
 - **All animated, channel's model**: every scene animated by the channel's [video model](channels.md#defaults), as channels made before modes do.
+
+A clip model picked for this video under [Models](#models) animates those scenes instead of the mode's.
 
 **Channel's** follows the channel's [production mode](channels.md#production). Each choice in the menu shows what the whole video would cost in that mode, and the line under it shows the total for the mode picked and what was spent so far. The estimate counts what is left to make (script, narration, scene plan, images and portraits, and the clips the mode makes) from the [rate table](bardo:go/costs), so it drops as the video gets made. Before a script exists it assumes the video's [length](#length), or a minute for a Short and eight for a long video; once a script exists, how long it reads. With the rate table as Bardo ships it, a whole Short costs about US$ 1.65 in Economy, US$ 2.45 with the hook animated, US$ 5.85 all animated and US$ 8.35 premium; a long video about US$ 9, US$ 10, US$ 43 and US$ 63. A 30-second video costs about US$ 1.05 in Economy and US$ 1.90 with the hook animated; a 3-minute one about US$ 3.85 and US$ 4.70. Kling 2.6 makes clips of 5 or 10 seconds, so a 6-second scene pays for 10. When the channel makes [drafts first](channels.md#clip-drafts), each clip left to make counts as its 480p draft plus its final, and a draft already made counts the final it still owes while its model can make one.
 

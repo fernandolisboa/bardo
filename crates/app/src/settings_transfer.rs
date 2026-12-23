@@ -491,6 +491,10 @@ struct PreferencesEntry {
     /// offer, or whose provider's key is not here, keeps it too.
     #[serde(default)]
     picture_model: Option<ClipEntry>,
+    /// Whether each video can have its own models (#607). Missing from
+    /// older files: the current choice stays.
+    #[serde(default)]
+    models_per_video: Option<bool>,
     /// The custom media banks' descriptions (#443), as Bardo writes them.
     /// They come in switched off and untested. Missing from older files:
     /// the current ones stay.
@@ -926,6 +930,10 @@ struct ChannelEntry {
     /// the default picture model.
     #[serde(default)]
     picture_model: Option<ClipEntry>,
+    /// Who writes the channel's videos (#607), by a text provider's code.
+    /// Missing from older files: Settings' text model.
+    #[serde(default)]
+    text_model: Option<ClipEntry>,
     /// Missing from files made before performed takes: the default one.
     #[serde(default)]
     take_model: Option<ClipEntry>,
@@ -1035,6 +1043,15 @@ impl ClipEntry {
     fn picture_model(&self) -> Option<bardo_domain::ImageModelRef> {
         bardo_domain::ImageModelRef::new(self.provider.parse().ok()?, &self.model).ok()
     }
+
+    /// The entry as a text model (#607), when it reads as one: a provider
+    /// this copy does not know is never read as another.
+    fn text_model(&self) -> Option<bardo_domain::TextModelRef> {
+        let provider = bardo_domain::TextProvider::ALL
+            .into_iter()
+            .find(|provider| provider.code() == self.provider)?;
+        bardo_domain::TextModelRef::new(provider, &self.model).ok()
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -1137,6 +1154,10 @@ impl ChannelEntry {
             },
             picture_model: match &self.picture_model {
                 Some(picture) => Some(picture.picture_model()?),
+                None => None,
+            },
+            text_model: match &self.text_model {
+                Some(text) => Some(text.text_model()?),
                 None => None,
             },
             caption_style: match &self.caption_style {
@@ -1548,6 +1569,7 @@ impl Bardo {
                 transcription_provider: Some(profile.transcription_provider.code().to_owned()),
                 narration_model: Some(profile.narration_model.code().to_owned()),
                 video_analysis_provider: Some(profile.video_analysis_provider.code().to_owned()),
+                models_per_video: Some(profile.models_per_video),
                 picture_model: profile.picture_model.as_ref().map(|model| ClipEntry {
                     provider: model.provider().code().to_owned(),
                     model: model.model().to_owned(),
@@ -1681,6 +1703,10 @@ impl Bardo {
                     model: model.model().to_owned(),
                 }),
                 picture_model: details.picture_model().map(|model| ClipEntry {
+                    provider: model.provider().code().to_owned(),
+                    model: model.model().to_owned(),
+                }),
+                text_model: details.text_model().map(|model| ClipEntry {
                     provider: model.provider().code().to_owned(),
                     model: model.model().to_owned(),
                 }),
@@ -1998,6 +2024,9 @@ impl Bardo {
             && let Some(now) = self.picture_model_now(&model)
         {
             let _ = self.set_picture_model(&now);
+        }
+        if let Some(on) = entry.models_per_video {
+            let _ = self.set_models_per_video(on);
         }
     }
 
@@ -4114,6 +4143,7 @@ pub(crate) mod tests {
             .unwrap();
         from.set_narration_model(bardo_domain::NarrationModel::V4)
             .unwrap();
+        from.set_models_per_video(false).unwrap();
 
         // The key comes in with the preferences: the choice follows it.
         let other = Harness::new();
@@ -4132,6 +4162,7 @@ pub(crate) mod tests {
             bardo_domain::VideoAnalysisProvider::OpenAi
         );
         assert_eq!(choice.narration, bardo_domain::NarrationModel::V4);
+        assert!(!to.models_per_video());
 
         // Without the key, the choice here stays as it was.
         let third = Harness::new();

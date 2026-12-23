@@ -1,0 +1,88 @@
+# The models each video is made with. Guarded by `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q607"
+title = "Text, picture and clip models per video"
+built = true
+issues = [607]
+why = "The requests are the ones the app always sent; what changes is which model each video sends them to."
+
+[[check]]
+id = "Q607.01"
+text = "Two videos of one channel, Claude in Settings, keys of Claude and OpenAI on recordings: with GPT-6.3 Astra picked under **Models** in the first one's settings, its script is written by OpenAI and the other's by Claude. Each estimate, each script's details and each line of Costs names the model that wrote it."
+place = "Videos, Script, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q607.02"
+text = "A video whose scenes are drawn: another picture model is picked, then one scene is drawn again. Only that picture is new, its details name the new model, the others keep theirs, and the settings say that a change applies from then on."
+place = "Videos, Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q607.03"
+text = "A clip model picked for a video in **All animated, premium**, with one scene on a model of its own: every other scene is priced and animated with the video's, that scene with its own, the menu of modes shows new totals, and the settings say under the mode which model is used."
+place = "Videos, Clips, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q607.04"
+text = "A text, a picture and a clip model on the channel: a new video follows all three, shows none beside its name, and names each as **(default)** in its settings. One picked for the video joins the facts beside its name, and going back to the default takes it out."
+place = "Channels, Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q607.05"
+text = "**Models of each video** on **The channel's every time**, with a video that had picked its three: the next script, picture and clip are its channel's, its settings say why they offer nothing, and turning it back brings the three back. The same after closing and opening Bardo."
+place = "Settings, Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q607.06"
+text = "The OpenAI key is removed while a video has an OpenAI text model: *Generate script* asks for an OpenAI key by name, nothing is sent to Claude, and another video still writes. In the menus the models without a key say which one they need and cannot be picked."
+place = "Settings, Videos, Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q607.07"
+text = "The text model of a video is changed while its scene plan is being written on recordings, and Bardo is closed half-way: the plan running ends with the model it started with, and the one tried again after opening is written with the new model."
+place = "Videos, Scenes, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q607.08"
+text = "A profile from before the change, with a channel on its own picture and clip models: every video estimates, writes, draws and animates as before, and no model shows beside any name."
+place = "Videos, Channels"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q607.09"
+text = "A backup restored and a video imported from its package keep the video's models; the settings file brings the channel's text model and **Models of each video**."
+place = "Settings, Videos, Channels"
+route = "journey"
+ticket = 535
+evidence = ["state"]
+
+[[check]]
+id = "Q607.10"
+text = "The video's settings with the four menus open in turn, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every name and price reads whole or wraps, and nothing covers *Close*."
+place = "Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

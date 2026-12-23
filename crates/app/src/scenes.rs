@@ -3174,6 +3174,7 @@ impl Bardo {
 
     /// The project's scenes panel.
     pub fn scenes(&self, project: VideoProjectId) -> Result<ScenesView, SceneError> {
+        let _writing = self.writing_for(project);
         let project = self.scenes_project(project)?;
         let narration = self.narrations.narration(project.id)?;
         let plan = self.scene_plans.scene_plan(project.id)?;
@@ -3488,6 +3489,7 @@ impl Bardo {
         discard_images: bool,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
+        let _writing = self.writing_for(project);
         let project = self.scenes_project(project)?;
         let narration = self
             .narrations
@@ -4284,6 +4286,9 @@ pub(crate) mod tests {
         /// The indexes of primary sources a dossier research looks up
         /// (#672); none unless a test adds one.
         pub(crate) indexes: Vec<Arc<dyn bardo_domain::ReferenceIndex>>,
+        /// The text generators of the providers other than Claude; none
+        /// unless a test adds one.
+        pub(crate) writers: Vec<crate::text_choice::TextWriter>,
         /// The analysis model of reference videos.
         pub(crate) analyst: Arc<crate::style_learning::testing::FakeAnalyst>,
         /// Reads reference videos in place of `analyst` when set: a real
@@ -4367,6 +4372,7 @@ pub(crate) mod tests {
                 text: Arc::default(),
                 researcher: Arc::default(),
                 indexes: Vec::new(),
+                writers: Vec::new(),
                 analyst: Arc::default(),
                 other_analyst: None,
                 openai_analyst: Arc::new(crate::style_learning::testing::FakeAnalyst::openai()),
@@ -4545,6 +4551,7 @@ pub(crate) mod tests {
                 researcher: Arc::clone(&self.researcher) as _,
                 others: crate::text_choice::OtherProviders {
                     indexes: self.indexes.clone(),
+                    writers: self.writers.clone(),
                     ..Default::default()
                 },
                 analyst: self

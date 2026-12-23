@@ -86,9 +86,9 @@ Each slice adds its terms to `docs/CONTEXT.md` when it lands.
 
 | Term | Meaning |
 | --- | --- |
-| **Text provider** | Who writes Bardo's text: Claude (the default), OpenAI or Google. One setting for all text tasks, with that provider's main and quick model. |
+| **Text provider** | Who writes Bardo's text: Claude (the default), OpenAI or Google. One setting for all text tasks, with that provider's main and quick model; a channel or a video may name another (*Models per video*). |
 | **Research provider** | Who researches on the web: Claude (the default) or a provider its slice showed fit for it. A setting of its own; it is never changed by the text provider's. |
-| **Picture model** | The model that draws, from the catalog of every picture provider with a saved key; a default in Settings and a choice per channel, as clip models have. |
+| **Picture model** | The model that draws, from the catalog of every picture provider with a saved key; a default in Settings, a choice per channel and one per video, as clip models have. |
 | **OpenAI** | `Provider::OpenAi` (code `openai`): OpenAI's API with the user's key. |
 | **ChatGPT plan** | `Provider::ChatGptPlan` (code `chatgpt-plan`): the user's ChatGPT Plus or Pro plan, reached through *Sign in with ChatGPT* (OpenAI names Plus and Pro as eligible). A provider without a key, under **Plans you sign in to**. |
 | **OpenAI route** | How Bardo reaches OpenAI for text: the *API key* (the default) or the *ChatGPT plan*; the route that comes first, and the route switch each way (as the Claude route of ADR-0060). |
@@ -325,11 +325,30 @@ It works as the Claude plan does (ADR-0060, `docs/spec/claude-plan.md`), with Go
 - **Jobs**: a plan limit with its two actions; a used-up key offering the plan; which provider and route wrote the answer.
 - The guide gets a page *Choose who does the AI work*, a page *Use your ChatGPT plan* and a page *Use your Google AI plan*, in pt-BR and en-US, with numbered steps for the OpenAI key and the plan sign-in, what each provider is used for, the Google AI plan credits, and what the providers' terms say; the tours light the new cards and settings. Every screen works in every interface style and theme.
 
+## Models per video
+
+Added by #607 (ADR-0061, point 12).
+
+| Model | In force for a video | Kept as |
+| --- | --- | --- |
+| Text | the video's, its channel's, Settings' | `own_text_provider`, `own_text_model`; a channel's `text_provider`, `text_model` |
+| Pictures | the video's, its channel's, Settings', the catalog's default | `own_picture_provider`, `own_picture_model` |
+| Clips | the scene's, the video's, the production mode's, the channel's, the first provider with a key | `own_clip_provider`, `own_clip_model` |
+| Motion guides | the video's while that renderer is on, Settings' | `own_guide_renderer` |
+
+- **Where.** A *Models* group in the video's settings, after *Video*, with one menu for each: *(default)* first, then every choice with its price (a script, a picture, a clip of five seconds or the shortest the model makes). A text or picture model with no key is listed, cannot be picked and says which key it needs; the clip steps list only what can be picked now, and what is in force. One line says that a change applies to what is made from then on. The header's facts name the video's own models and say nothing of a video that has none. A channel's **Text model** sits beside its clip and picture models. Nothing is asked when a video is made.
+- **The switch.** **Models of each video** under *Who does the AI work* (`user_profile.models_per_video`, on by default). Off, `Bardo::models_of` answers nothing for every video, what is saved stays, and the group says why it offers nothing.
+- **Text.** `text_choice::writing_with` puts a text model in force for the current thread until its guard is dropped, and everything that asks who writes (`AiChoiceHandle::now`, so the generator, the key ring, the cost book and the catalog's `{text_provider}`) answers with it. The queue sets it for each job from the `project` of its payload, and every `Bardo` method that prices, checks or starts a video's text work sets it first. A choice that cannot be read fails the job rather than writing with another model.
+- **The production mode.** A video's own clip model stands in for the one the mode names; the mode still says which scenes are animated, and every mode's estimate is worked out with it. The settings say so under the mode.
+- **Loose videos** have the same choices over what they hold. A **version** in another language is a video of its own and starts with none; its first adaptation is written with the model of the video it comes from. A **highlight** made into a video follows its channel.
+- **What travels.** A video's own models go in its package and in backups; a channel's text model and the switch also go in the settings file, where a model this copy does not offer is left out as a clip model is.
+- **Videos from before** have no models of their own and follow their channel, whose text model is unset: nothing changes for them.
+
 ## Not in scope
 
 - Video, narration, transcription or music from OpenAI, and OpenAI's hosted video reads (*Video analysis by OpenAI*); pictures or research on a plan, and anything but text on the Google AI plan (reasons above); Google's pilot for listed apps.
 - A provider taking over from another by itself. (YouTube links analysed by Google while OpenAI analyses files is the **Video analysis** setting's stated scope, shown beside it.)
-- Choosing a provider per task or per video (one text provider for all text; a channel's picture model and *Scene writing*, which starts as the text provider (ADR-0066, `docs/spec/custom-scenes.md`), are the only narrower choices). A later issue may add it where a need shows.
+- Choosing a provider per task (one text model for all the text of a video; *Scene writing*, which starts as the text provider (ADR-0066, `docs/spec/custom-scenes.md`), is the only narrower choice). Choosing per video came with #607 (*Models per video*). A later issue may add it where a need shows.
 - Voices designed or cloned at Google; realtime voice; embeddings; Google's or OpenAI's research agents.
 - The decision engine: JEV only.
 - Bardo for other people (#148): reopens the ChatGPT plan and the Google AI plan decisions.

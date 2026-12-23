@@ -708,6 +708,18 @@ pub trait ThemeRepository: crate::PinnedGraphicsRepository + Send + Sync {
     /// channel again.
     fn set_own_cut(&self, id: VideoProjectId, own: &crate::OwnCut) -> Result<(), RepositoryError>;
 
+    /// The models the video picked for itself (#607); empty for a video
+    /// that follows its channel, and for one not found.
+    fn own_models(&self, id: VideoProjectId) -> Result<crate::VideoModels, RepositoryError>;
+
+    /// Saves the models the video picked for itself; each one left out
+    /// follows the channel again.
+    fn set_own_models(
+        &self,
+        id: VideoProjectId,
+        own: &crate::VideoModels,
+    ) -> Result<(), RepositoryError>;
+
     /// Notes that the user opened the video at `at` (#397): the Overview
     /// features the video opened last.
     fn project_opened(&self, id: VideoProjectId, at: SystemTime) -> Result<(), RepositoryError>;
@@ -756,6 +768,18 @@ impl<T: ThemeRepository + ?Sized> ThemeRepository for Arc<T> {
 
     fn set_own_cut(&self, id: VideoProjectId, own: &crate::OwnCut) -> Result<(), RepositoryError> {
         (**self).set_own_cut(id, own)
+    }
+
+    fn own_models(&self, id: VideoProjectId) -> Result<crate::VideoModels, RepositoryError> {
+        (**self).own_models(id)
+    }
+
+    fn set_own_models(
+        &self,
+        id: VideoProjectId,
+        own: &crate::VideoModels,
+    ) -> Result<(), RepositoryError> {
+        (**self).set_own_models(id, own)
     }
 
     fn project_opened(&self, id: VideoProjectId, at: SystemTime) -> Result<(), RepositoryError> {

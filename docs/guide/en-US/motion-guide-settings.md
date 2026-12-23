@@ -27,4 +27,6 @@ With both off, motion guides are not offered anywhere, and the tab says so.
 
 **Default renderer** draws every guide unless you pick another for it: **Rust**, **C++** or **Ask each time**. **Ask each time** is offered only with both renderers on. Rust is the default until you change it. Turning off the default's renderer makes the one still on the default, and the tab shows it at once; turning it back on does not make it the default again. If this copy of Bardo does not have the default renderer, a notice under **Default renderer** says so: guides drawn with it fail until you pick another, and none stands in by itself.
 
+A video can have its own default among the renderers that are on, under [Models](projects.md#models) in its settings.
+
 The renderers and the default travel in the [settings file](backup.md#settings-file) and in every backup.

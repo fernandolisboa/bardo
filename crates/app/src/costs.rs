@@ -718,6 +718,7 @@ impl Drop for Paying {
 pub(crate) fn paid_calls_sent_once(
     handlers: std::collections::HashMap<bardo_domain::JobKind, Arc<dyn crate::JobHandler>>,
     costs: &CostBook,
+    models: &crate::video_models::ModelsOfVideos,
 ) -> std::collections::HashMap<bardo_domain::JobKind, Arc<dyn crate::JobHandler>> {
     handlers
         .into_iter()
@@ -725,6 +726,7 @@ pub(crate) fn paid_calls_sent_once(
             let guarded: Arc<dyn crate::JobHandler> = Arc::new(SentOnce {
                 handler,
                 costs: costs.clone(),
+                models: models.clone(),
             });
             (kind, guarded)
         })
@@ -734,6 +736,7 @@ pub(crate) fn paid_calls_sent_once(
 struct SentOnce {
     handler: Arc<dyn crate::JobHandler>,
     costs: CostBook,
+    models: crate::video_models::ModelsOfVideos,
 }
 
 impl crate::JobHandler for SentOnce {
@@ -761,6 +764,14 @@ impl crate::JobHandler for SentOnce {
                 // route from a switch on. Its failure says which Claude
                 // limit stopped it.
                 let id = cx.id();
+                // Its text is written by the video's text model, as it
+                // stands when the run starts (#607). One that does not
+                // read stops the job: no other provider writes instead.
+                let _writing = self.models.writing_for_job(payload).map_err(|error| {
+                    bardo_domain::JobFailure::unexpected(format!(
+                        "could not read the video's text model: {error}"
+                    ))
+                })?;
                 let _route =
                     crate::claude_route::for_job(self.costs.route.asked_for(id), cx.by_hand());
                 let result = self.handler.run(payload, cx);

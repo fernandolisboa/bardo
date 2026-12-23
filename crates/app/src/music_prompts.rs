@@ -312,6 +312,7 @@ impl Bardo {
         &self,
         project: VideoProjectId,
     ) -> Result<MusicPromptView, MusicPromptError> {
+        let _writing = self.writing_for(project);
         let project = self.own_music_project(project)?;
         let template = self.channel_template(TemplateKind::MusicPrompt, project.channel)?;
         let rendered = self.render_music_prompt(&project, &template)?;
@@ -331,6 +332,7 @@ impl Bardo {
         project: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, MusicPromptError> {
+        let _writing = self.writing_for(project);
         let project = self.own_music_project(project)?;
         if self.work_busy(&Work::MusicPrompt(project.id.to_string())) {
             return Err(MusicPromptError::Busy);

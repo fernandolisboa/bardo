@@ -128,6 +128,7 @@ impl Bardo {
         &self,
         project: &VideoProject,
     ) -> Result<Option<AdPublishing>, ExportError> {
+        let _writing = self.writing_for(project.id);
         let Some(brief) = self.script_brief(project)? else {
             return Ok(None);
         };
@@ -228,6 +229,7 @@ impl Bardo {
         project: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, ExportError> {
+        let _writing = self.writing_for(project);
         let project = self
             .themes
             .project(project)?
