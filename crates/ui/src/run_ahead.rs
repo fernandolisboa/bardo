@@ -164,7 +164,10 @@ impl RunAheadPanel {
         self.error = None;
         match self.bardo.read(cx).run_ahead_form(video) {
             Ok(form) => {
-                let cap = form.cap.map(|cap| cap.to_string()).unwrap_or_default();
+                let cap = form
+                    .cap
+                    .map(|cap| self.bardo.read(cx).amount_typed(cap))
+                    .unwrap_or_default();
                 self.cap
                     .update(cx, |input, cx| input.set_value(cap, window, cx));
                 self.dialog = Some(Dialog::Form(Box::new(OpenForm {

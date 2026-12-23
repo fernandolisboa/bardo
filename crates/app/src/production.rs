@@ -16,8 +16,8 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    ClipModel, CostPurpose, Money, ProductionMode, Provider, RepositoryError, ScenePlanSize,
-    SpendCap, StretchLimit, VideoLength, VideoProject, VideoProjectId, ad_scenes_on,
+    ClipModel, CostPurpose, Money, MoneyError, ProductionMode, Provider, RepositoryError,
+    ScenePlanSize, SpendCap, StretchLimit, VideoLength, VideoProject, VideoProjectId, ad_scenes_on,
     default_spend_cap, typical_ad_scenes, typical_length, typical_scenes,
 };
 
@@ -127,11 +127,16 @@ struct VideoWork {
 pub(crate) fn typed_cap(typed: &str) -> Result<Option<Money>, ScriptError> {
     match typed.trim() {
         "" => Ok(None),
-        typed => Money::parse(typed)
-            .ok()
-            .filter(|cap| !cap.is_zero())
-            .map(Some)
-            .ok_or(ScriptError::CapInvalid),
+        typed => {
+            let cap = Money::parse(typed).map_err(|error| match error {
+                MoneyError::Required | MoneyError::Invalid => ScriptError::CapInvalid,
+                error => ScriptError::CapAmount(error),
+            })?;
+            if cap.is_zero() {
+                return Err(ScriptError::CapInvalid);
+            }
+            Ok(Some(cap))
+        }
     }
 }
 
@@ -915,6 +920,16 @@ mod tests {
             app.set_spend_cap(project.id, &shown).unwrap().spend_cap,
             SpendCap::Default
         );
+        // So does the field as each language fills it (#782).
+        for shown in ["20.00", "20,00", "20", "US$\u{a0}20,00"] {
+            assert_eq!(
+                app.set_spend_cap(project.id, shown).unwrap().spend_cap,
+                SpendCap::Default,
+                "{shown}"
+            );
+        }
+        let own = app.set_spend_cap(project.id, "7,50").unwrap().spend_cap;
+        assert_eq!(own, SpendCap::Own(Money::from_cents(750)));
         let own = app.set_spend_cap(project.id, "7.50").unwrap().spend_cap;
         assert_eq!(own, SpendCap::Own(Money::from_cents(750)));
         assert_eq!(
@@ -1020,6 +1035,12 @@ mod tests {
                 Err(ScriptError::CapInvalid)
             ));
         }
+        // An amount that could be thousands is refused, and says so.
+        let error = app.set_spend_cap(project.id, "1.000").unwrap_err();
+        assert_eq!(
+            error.message(),
+            crate::Text::MoneyError(MoneyError::Ambiguous)
+        );
         // A millionth of a dollar more than spent: the plan passes it.
         let typed = spent.saturating_add(Money::from_micros(1)).to_string();
         let capped = app.set_spend_cap(project.id, &typed).unwrap();

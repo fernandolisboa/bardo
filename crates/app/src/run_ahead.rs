@@ -15,9 +15,9 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     AcceptedRisks, CostPurpose, Dossier, DossierEntryId, EntryState, Generation, HaltReason, Job,
-    JobId, JobKind, JobState, KeyOf, LAST_STAGES, Mark, Marks, Money, Provider, RISK_STATEMENT,
-    RepositoryError, RunAhead, RunAheadChoices, RunAheadId, RunAheadStep, RunFacts, RunHalt,
-    RunMove, RunNext, RunState, RunStep, RunStepKind, Script, SeenHow, Stage, StepKind,
+    JobId, JobKind, JobState, KeyOf, LAST_STAGES, Mark, Marks, Money, MoneyError, Provider,
+    RISK_STATEMENT, RepositoryError, RunAhead, RunAheadChoices, RunAheadId, RunAheadStep, RunFacts,
+    RunHalt, RunMove, RunNext, RunState, RunStep, RunStepKind, Script, SeenHow, Stage, StepKind,
     StepOutcome, Unseen, UnseenKind, UnseenThing, VideoProject, VideoProjectId, last_stages_from,
 };
 
@@ -71,8 +71,21 @@ pub enum RunAheadError {
     NoMark,
     #[error("invalid spend cap")]
     CapInvalid,
+    /// The cap reads as an amount, but not as one to be sure of.
+    #[error("spend cap: {0}")]
+    CapAmount(MoneyError),
     #[error(transparent)]
     Repository(#[from] RepositoryError),
+}
+
+/// Why the cap typed in the form was not taken.
+fn cap_refused(error: ScriptError) -> RunAheadError {
+    match error {
+        ScriptError::CapAmount(error) => RunAheadError::CapAmount(error),
+        ScriptError::Repository(error) => RunAheadError::Repository(error),
+        ScriptError::ProjectNotFound => RunAheadError::ProjectNotFound,
+        _ => RunAheadError::CapInvalid,
+    }
 }
 
 impl RunAheadError {
@@ -85,6 +98,7 @@ impl RunAheadError {
             RunAheadError::NothingAsked => Text::RunAheadNothingAsked,
             RunAheadError::NoMark => Text::RunAheadNoMark,
             RunAheadError::CapInvalid => Text::SpendCapInvalid,
+            RunAheadError::CapAmount(error) => Text::MoneyError(*error),
             RunAheadError::Repository(_) => Text::RunAheadNotSaved,
         }
     }
@@ -485,7 +499,7 @@ impl Bardo {
         choices: &RunAheadChoices,
         cap: &str,
     ) -> Result<RunEstimate, RunAheadError> {
-        let cap = typed_cap(cap).map_err(|_| RunAheadError::CapInvalid)?;
+        let cap = typed_cap(cap).map_err(cap_refused)?;
         let video = self.run_video(video)?;
         let _writing = self.writing_for(video.id);
         let payer = self.payer_of(video.id)?;
@@ -561,12 +575,7 @@ impl Bardo {
             return Err(RunAheadError::NothingAsked);
         }
         if let Some(cap) = &order.cap {
-            self.set_spend_cap(video.id, cap)
-                .map_err(|error| match error {
-                    ScriptError::Repository(error) => RunAheadError::Repository(error),
-                    ScriptError::ProjectNotFound => RunAheadError::ProjectNotFound,
-                    _ => RunAheadError::CapInvalid,
-                })?;
+            self.set_spend_cap(video.id, cap).map_err(cap_refused)?;
         }
         let now = whole_millis(SystemTime::now());
         let run = RunAhead {

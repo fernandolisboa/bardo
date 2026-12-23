@@ -33,6 +33,9 @@ pub enum MoneyError {
     Required,
     #[error("the amount is not a number")]
     Invalid,
+    /// `1.000` or `1,000`: a thousand to some, one to others.
+    #[error("the amount could be in thousands or in decimals")]
+    Ambiguous,
     #[error("the amount has more than six decimal places")]
     TooPrecise,
     #[error("the amount is too large")]
@@ -84,9 +87,35 @@ impl Money {
     }
 
     /// Reads an amount as the user typed it: `12`, `0.5`, `3,75`, `$4.20`
-    /// or `US$ 4,20`. One `.` or `,` separates the decimals; thousands
-    /// separators are not accepted, since `1,000` would be ambiguous.
+    /// or `US$ 4,20`. One `.` or `,` separates the decimals, whatever the
+    /// interface's language; thousands separators are not accepted. An
+    /// amount that reads both ways (`1,000`, `12.500`) is refused rather
+    /// than guessed; `0,125` and `1234.567` read only one way.
     pub fn parse(input: &str) -> Result<Money, MoneyError> {
+        let money = Self::read(input)?;
+        // What `read` took is digits after an optional "US$".
+        let number = input.trim().trim_start_matches(['U', 'S', '$']).trim();
+        let thousands = number.split_once(['.', ',']).is_some_and(|(whole, rest)| {
+            rest.len() == 3 && matches!(whole.parse(), Ok(1..=999_u64))
+        });
+        match thousands {
+            true => Err(MoneyError::Ambiguous),
+            false => Ok(money),
+        }
+    }
+
+    /// Reads an amount as a provider's answer writes it: a point always
+    /// separates the decimals, so `5.040` is five dollars and four cents,
+    /// never thousands. A comma is refused.
+    pub fn from_decimal(text: &str) -> Result<Money, MoneyError> {
+        match text.contains(',') {
+            true => Err(MoneyError::Invalid),
+            false => Self::read(text),
+        }
+    }
+
+    /// The amount in `input`, its one `.` or `,` taken for the decimals'.
+    fn read(input: &str) -> Result<Money, MoneyError> {
         let text = input.trim();
         let text = text
             .strip_prefix("US$")
@@ -125,13 +154,17 @@ impl Money {
 }
 
 /// The amount as typed back: dollars with two to six decimals, `12.50`,
-/// `0.042`; [`Money::parse`] reads it back.
+/// `0.042`. [`Money::parse`] reads every one back, so three decimals that
+/// could pass for thousands get a fourth: `3.1250`.
 impl std::fmt::Display for Money {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let (whole, fraction) = self.split();
         let mut fraction = format!("{fraction:06}");
         while fraction.len() > 2 && fraction.ends_with('0') {
             fraction.pop();
+        }
+        if fraction.len() == 3 && (1..=999).contains(&whole) {
+            fraction.push('0');
         }
         write!(f, "{whole}.{fraction}")
     }
@@ -1179,6 +1212,71 @@ mod tests {
         assert_eq!(dollars("0.042"), Money::from_micros(42_000));
         assert_eq!(dollars("0.000001"), Money::from_micros(1));
         assert_eq!(dollars("0"), Money::ZERO);
+        assert_eq!(dollars("US$\u{a0}4,20"), Money::from_cents(420));
+    }
+
+    #[test]
+    fn a_comma_and_a_point_read_as_the_same_amount() {
+        for (point, micros) in [
+            ("5.00", 5_000_000),
+            ("0.5", 500_000),
+            (".25", 250_000),
+            ("7.", 7_000_000),
+            ("0.125", 125_000),
+            ("3.1250", 3_125_000),
+            ("1000.00", 1_000_000_000),
+            ("1234.567", 1_234_567_000),
+            ("0.000001", 1),
+        ] {
+            assert_eq!(dollars(point), Money::from_micros(micros), "{point}");
+            let comma = point.replace('.', ",");
+            assert_eq!(dollars(&comma), Money::from_micros(micros), "{comma}");
+        }
+    }
+
+    #[test]
+    fn an_amount_that_could_be_thousands_is_refused_not_guessed() {
+        for text in ["1.000", "1,000", "12.500", "999,999", "$1,000", "US$ 1.000"] {
+            assert_eq!(Money::parse(text), Err(MoneyError::Ambiguous), "{text}");
+        }
+        // Both separators, or one twice, are thousands however they are read.
+        for text in ["1.234,56", "1,234.56", "1.000.000", "1,000,000", "5,0.0"] {
+            assert_eq!(Money::parse(text), Err(MoneyError::Invalid), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_provider_s_decimal_is_never_taken_for_thousands() {
+        for (text, micros) in [
+            ("5.040", 5_040_000),
+            ("1.000", 1_000_000),
+            ("0.336", 336_000),
+        ] {
+            assert_eq!(Money::from_decimal(text), Ok(Money::from_micros(micros)));
+        }
+        assert_eq!(Money::from_decimal("5,040"), Err(MoneyError::Invalid));
+        assert_eq!(
+            Money::from_decimal("5.0400001"),
+            Err(MoneyError::TooPrecise)
+        );
+    }
+
+    #[test]
+    fn every_amount_printed_reads_back_with_either_separator() {
+        let wholes = [0, 1, 9, 10, 99, 100, 999, 1_000, 1_234, 999_999];
+        let fractions = [
+            0, 1, 10, 999, 1_000, 1_001, 5_000, 10_000, 100_000, 125_000, 120_500, 999_000, 999_999,
+        ];
+        for whole in wholes {
+            for fraction in fractions {
+                let money = Money::from_micros(whole * Money::MICROS_PER_DOLLAR + fraction);
+                let text = money.to_string();
+                assert_eq!(Money::parse(&text), Ok(money), "{text}");
+                let comma = text.replace('.', ",");
+                assert_eq!(Money::parse(&comma), Ok(money), "{comma}");
+            }
+        }
+        assert_eq!(Money::parse(&Money::MAX.to_string()), Ok(Money::MAX));
     }
 
     #[test]
@@ -1188,6 +1286,11 @@ mod tests {
             ("0.042", "0.042"),
             ("0", "0.00"),
             ("7", "7.00"),
+            ("3.1250", "3.1250"),
+            ("999.0010", "999.0010"),
+            ("0.125", "0.125"),
+            ("1234.567", "1234.567"),
+            ("1000", "1000.00"),
         ] {
             let money = dollars(amount);
             assert_eq!(money.to_string(), text);

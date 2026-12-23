@@ -699,8 +699,9 @@ impl ProjectsScreen {
 
     /// Opens the video's cap for editing, filled with the cap as it is.
     fn edit_take_cap(&mut self, cap: Money, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = self.bardo.read(cx).amount_typed(cap);
         self.take_cap_input.update(cx, |input, cx| {
-            input.set_value(cap.to_string(), window, cx);
+            input.set_value(shown, window, cx);
             input.focus(window, cx);
         });
         self.capture.editing_cap = true;

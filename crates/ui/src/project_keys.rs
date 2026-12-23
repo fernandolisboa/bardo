@@ -451,7 +451,7 @@ impl ProjectKeysPanel {
                     }))
                     .into_any_element()
             } else {
-                let typed = budget.map(|budget| budget.to_string());
+                let typed = budget.map(|budget| bardo.amount_typed(budget));
                 let amount: SharedString = match budget {
                     Some(budget) => bardo
                         .text_with(

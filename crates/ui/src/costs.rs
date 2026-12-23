@@ -267,7 +267,11 @@ impl CostsScreen {
     }
 
     fn edit_budget(&mut self, spend: &ProviderSpend, window: &mut Window, cx: &mut Context<Self>) {
-        let typed = spend.budget.map(|b| b.to_string()).unwrap_or_default();
+        let bardo = self.bardo.read(cx);
+        let typed = spend
+            .budget
+            .map(|budget| bardo.amount_typed(budget))
+            .unwrap_or_default();
         self.budget_input.update(cx, |input, cx| {
             input.set_value(typed, window, cx);
             input.focus(window, cx);
@@ -308,7 +312,7 @@ impl CostsScreen {
     }
 
     fn edit_rate(&mut self, row: &RateRow, window: &mut Window, cx: &mut Context<Self>) {
-        let typed = row.rate.price.to_string();
+        let typed = self.bardo.read(cx).amount_typed(row.rate.price);
         self.rate_input.update(cx, |input, cx| {
             input.set_value(typed, window, cx);
             input.focus(window, cx);

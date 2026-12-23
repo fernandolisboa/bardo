@@ -629,8 +629,9 @@ pub fn plain_text(markdown: &str) -> String {
             c => out.push(c),
         }
     }
+    // A no-break space stays: it holds an amount together ("US$ 5").
     let words: Vec<&str> = out
-        .split_whitespace()
+        .split(|c: char| c.is_whitespace() && c != '\u{a0}')
         .filter(|word| !word.chars().all(|c| c == '-' || c == ':'))
         .collect();
     words.join(" ")
@@ -651,6 +652,8 @@ pub fn fold(text: &str) -> Vec<char> {
                 'ç' => 'c',
                 'ñ' => 'n',
                 'ý' | 'ÿ' => 'y',
+                // Typed as a plain space in a search.
+                '\u{a0}' => ' ',
                 other => other,
             }
         })
@@ -1845,6 +1848,24 @@ Text of the **first** part.
                 );
             }
         }
+    }
+
+    /// Issue #782: "US$" and its number stay on one line in Portuguese,
+    /// and a search with a plain space still finds the amount.
+    #[test]
+    fn no_portuguese_page_can_break_inside_an_amount() {
+        let (_, pt_br) = both();
+        let mut amounts = 0;
+        for section in pt_br.pages.iter().flat_map(|page| &page.sections) {
+            assert!(!section.body.contains("US$ "), "{}", section.body);
+            amounts += section.body.matches("US$\u{a0}").count();
+        }
+        assert!(amounts > 0, "no amount was looked at");
+        assert_eq!(
+            plain_text("custa **US$\u{a0}5**  ou mais"),
+            "custa US$\u{a0}5 ou mais"
+        );
+        assert_eq!(fold("US$\u{a0}5"), fold("us$ 5"));
     }
 
     #[test]
