@@ -4751,10 +4751,20 @@ impl ProjectsScreen {
 /// How the inspector frames a scene's picture: in the video's shape,
 /// alone or as one of the two of a review.
 #[derive(Clone, Copy)]
-pub(super) struct Frame {
+pub(crate) struct Frame {
     upright: bool,
     /// One of two side by side: it takes its column's width.
     paired: bool,
+}
+
+impl Frame {
+    /// A picture on its own.
+    pub(crate) fn alone(upright: bool) -> Self {
+        Self {
+            upright,
+            paired: false,
+        }
+    }
 }
 
 /// How high an upright picture stands alone in the inspector: a picture
@@ -4831,7 +4841,7 @@ fn picture_frame(
 
 /// `picture` in the inspector's frame, or the frame saying `none` while
 /// there is no picture: see [`picture_frame`].
-pub(super) fn framed_picture(
+pub(crate) fn framed_picture(
     picture: Option<AnyElement>,
     none: SharedString,
     frame: Frame,

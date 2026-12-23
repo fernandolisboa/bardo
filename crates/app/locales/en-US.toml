@@ -4305,12 +4305,8 @@ title = "Niche, themes and look"
 body = "The niche says what the channel is about, the themes list the subjects it comes back to, one per line, and the aesthetic notes say how its videos should look and feel. Research and ideas start from the niche and themes; ideas, scripts and scene prompts take the notes along. Visual style picks how the pictures are drawn, from photorealistic to manga or clay: Bardo adds it to every image, so the whole video keeps one look."
 
 [tour.channels.market]
-title = "Language and country"
-body = "The language scripts and narration are written in, and the country whose audience the channel aims at. Research reads trends and competition for that country."
-
-[tour.channels.persona]
-title = "Default persona"
-body = "Who narrates the channel's videos unless a project picks someone else. Narrators live on their own screen, and one can narrate several channels."
+title = "Language, country and narrator"
+body = "The language scripts and narration are written in, and the country whose audience the channel aims at. Research reads trends and competition for that country. Below them, who narrates the channel's videos unless a project picks someone else."
 
 [tour.channels.format]
 title = "Short or long videos, and how they are produced"
@@ -4319,6 +4315,10 @@ body = "Shorts are vertical and under a minute, and fit every network. Long vide
 [tour.channels.defaults]
 title = "Production and editing defaults"
 body = "Production defaults: the model that animates the channel's scene images into clips, picked by provider, model, version and variant, and whether a clip a little shorter than its scene is slowed to fit, and by how much, so you pay for fewer seconds. Editing defaults, just below: the look of the captions in its new projects and the color their spoken word lights up in, and the transition the editor puts on a cut. Any scene can pick another model, any project other captions, and any cut another transition. Under the form, Default style gives the channel a learned style its videos start with, and Apply to this channel writes the style's suggested settings into these."
+
+[tour.channels.graphics]
+title = "Graphics"
+body = "How Bardo draws the channel's composed scenes: the colours, the type, the corners and the lines, with a sample drawn as you change them and a warning where a colour reads poorly. Saving a change composes the scenes of the videos that follow the channel again, for free, after saying how many; a published or exported video keeps its own."
 
 [tour.channels.accounts]
 title = "Network accounts"

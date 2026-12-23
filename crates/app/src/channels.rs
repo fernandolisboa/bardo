@@ -127,18 +127,28 @@ impl Bardo {
         self.save_new_channel(project, details)
     }
 
+    /// The graphics a new channel, or a loose video that copies no channel,
+    /// takes: the first starting graphics no channel of the profile uses
+    /// yet (composed scenes spec).
+    pub(crate) fn starting_graphics(&self) -> Result<bardo_domain::Graphics, RepositoryError> {
+        let taken: Vec<bardo_domain::Graphics> = self
+            .channels
+            .list(self.profile.id)?
+            .iter()
+            .map(|channel| channel.details.graphics())
+            .collect();
+        Ok(bardo_domain::starting_graphics(&taken))
+    }
+
+    /// What the form of a new channel shows: the graphics it would take.
+    pub fn new_channel_graphics(&self) -> bardo_domain::Graphics {
+        self.starting_graphics().unwrap_or_default()
+    }
+
     fn new_channel_details(&self, draft: ChannelDraft) -> Result<ChannelDetails, ChannelError> {
         let mut draft = self.with_current_clip_model(draft);
         if draft.graphics.is_none() {
-            // A new channel takes the first starting graphics no other
-            // channel of the profile uses yet (composed scenes spec).
-            let taken: Vec<bardo_domain::Graphics> = self
-                .channels
-                .list(self.profile.id)?
-                .iter()
-                .map(|other| other.details.graphics())
-                .collect();
-            draft.graphics = Some(bardo_domain::starting_graphics(&taken));
+            draft.graphics = Some(self.starting_graphics()?);
         }
         let details = ChannelDetails::validate(draft).map_err(ChannelError::Invalid)?;
         self.ensure_name_free(&details, None)?;

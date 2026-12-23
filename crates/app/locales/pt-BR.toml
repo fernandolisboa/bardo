@@ -4304,12 +4304,8 @@ title = "Nicho, temas e estética"
 body = "O nicho diz do que o canal trata, os temas listam os assuntos a que ele volta, um por linha, e as notas de estética dizem como os vídeos dele devem parecer. A pesquisa e as ideias partem do nicho e dos temas; ideias, roteiros e prompts de cena levam as notas junto. Estilo visual escolhe como as imagens são desenhadas, de fotorrealista a mangá ou massinha: o Bardo o acrescenta a cada imagem, para o vídeo inteiro ter um só visual."
 
 [tour.channels.market]
-title = "Idioma e país"
-body = "O idioma em que roteiros e narração são escritos, e o país cujo público o canal quer alcançar. A pesquisa lê tendências e concorrência desse país."
-
-[tour.channels.persona]
-title = "Persona padrão"
-body = "Quem narra os vídeos do canal, a menos que um projeto escolha outra persona. Os narradores ficam numa tela própria, e um pode narrar vários canais."
+title = "Idioma, país e narrador"
+body = "O idioma em que roteiros e narração são escritos, e o país cujo público o canal quer alcançar. A pesquisa lê tendências e concorrência desse país. Embaixo, quem narra os vídeos do canal, a menos que um projeto escolha outra persona."
 
 [tour.channels.format]
 title = "Shorts ou vídeos longos, e como são produzidos"
@@ -4318,6 +4314,10 @@ body = "Shorts são verticais, têm menos de um minuto e servem para todas as re
 [tour.channels.defaults]
 title = "Padrões de produção e de edição"
 body = "Padrões de produção: o modelo que anima as imagens das cenas do canal em clipes, escolhido por provedor, modelo, versão e variante, e se um clipe um pouco mais curto que a cena fica em câmera lenta para caber, e em quanto, para você pagar menos segundos. Padrões da edição, logo abaixo: o visual das legendas nos projetos novos e a cor em que acende a palavra falada, e a transição que o editor põe num corte. Qualquer cena pode escolher outro modelo, qualquer projeto outras legendas e qualquer corte outra transição. Abaixo do formulário, Estilo padrão dá ao canal um estilo aprendido com que os vídeos dele começam, e Aplicar a este canal grava aqui os ajustes sugeridos do estilo."
+
+[tour.channels.graphics]
+title = "Grafismo"
+body = "Como o Bardo desenha as cenas compostas do canal: as cores, as fontes, os cantos e as linhas, com um exemplo desenhado enquanto você muda e um aviso onde uma cor fica difícil de ler. Salvar uma mudança compõe de novo, de graça, as cenas dos vídeos que seguem o canal, depois de dizer quantas são; um vídeo publicado ou exportado mantém o seu."
 
 [tour.channels.accounts]
 title = "Contas de rede"

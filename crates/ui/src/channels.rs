@@ -23,6 +23,7 @@ use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div,
 };
 
+use crate::graphics::{GraphicsEdited, GraphicsForm};
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::model_picker::{ModelPicker, OnModel};
@@ -36,9 +37,9 @@ use crate::{guide, layout};
 
 /// One option of a select: a domain value and its translated name.
 #[derive(Clone)]
-struct Choice<T> {
-    value: T,
-    title: SharedString,
+pub(crate) struct Choice<T> {
+    pub(crate) value: T,
+    pub(crate) title: SharedString,
 }
 
 impl<T: Clone + PartialEq> SearchableListItem for Choice<T> {
@@ -53,7 +54,7 @@ impl<T: Clone + PartialEq> SearchableListItem for Choice<T> {
     }
 }
 
-type ChoiceSelect<T> = Entity<SelectState<SearchableVec<Choice<T>>>>;
+pub(crate) type ChoiceSelect<T> = Entity<SelectState<SearchableVec<Choice<T>>>>;
 
 fn language_choices(bardo: &Bardo) -> SearchableVec<Choice<ContentLanguage>> {
     SearchableVec::new(ContentLanguage::ALL.map(|value| Choice {
@@ -310,6 +311,8 @@ pub struct ChannelsScreen {
     transition_length: ChoiceSelect<u32>,
     motion: ChoiceSelect<MotionPattern>,
     motion_strength: ChoiceSelect<MotionStrength>,
+    /// How its composed scenes are drawn (#504).
+    graphics: Entity<GraphicsForm>,
     field_errors: Vec<ChannelFieldError>,
     notice: Option<Notice>,
     moving: Option<Moving>,
@@ -458,6 +461,27 @@ impl ChannelsScreen {
             ),
         ];
 
+        // The sample scene is written in the channel's language, in its
+        // format.
+        subscriptions.push(cx.subscribe(
+            &language,
+            |this, _, _: &SelectEvent<SearchableVec<Choice<ContentLanguage>>>, cx| {
+                this.sample_graphics(cx)
+            },
+        ));
+        subscriptions.push(cx.subscribe(
+            &format,
+            |this, _, _: &SelectEvent<SearchableVec<Choice<VideoFormat>>>, cx| {
+                this.sample_graphics(cx)
+            },
+        ));
+        let graphics = cx.new(|cx| GraphicsForm::new(bardo.clone(), window, cx));
+        subscriptions.push(cx.subscribe(&graphics, |this, _, _: &GraphicsEdited, cx| {
+            if matches!(this.notice, Some(Notice::Saved)) && this.changed(cx) {
+                this.notice = None;
+            }
+            cx.notify();
+        }));
         let default_style = cx.new(|_| StyleUsePanel::new(bardo.clone()));
         // A style's suggested settings were saved to the channel (#390):
         // the form shows them, and keeps every other edit not saved yet.
@@ -497,6 +521,7 @@ impl ChannelsScreen {
             transition_length,
             motion,
             motion_strength,
+            graphics,
             field_errors: Vec::new(),
             notice: None,
             moving: None,
@@ -505,6 +530,8 @@ impl ChannelsScreen {
             _subscriptions: subscriptions,
         };
         screen.relabel(window, cx);
+        screen.show_graphics(window, cx);
+        screen.pristine = screen.draft(cx);
         screen
     }
 
@@ -529,10 +556,41 @@ impl ChannelsScreen {
             .update(cx, |panel, cx| panel.show(target, window, cx));
     }
 
+    /// Shows the graphics of the channel being edited, as saved, or those a
+    /// new one starts with.
+    fn show_graphics(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let channel = self
+            .editing
+            .and_then(|id| self.channels.iter().find(|channel| channel.id == id));
+        self.graphics.update(cx, |form, cx| {
+            form.show_channel(
+                channel.map(|channel| (channel.id, &channel.details)),
+                window,
+                cx,
+            )
+        });
+        self.sample_graphics(cx);
+    }
+
+    /// The sample scene follows the form's language and format.
+    fn sample_graphics(&mut self, cx: &mut Context<Self>) {
+        let language = self.language.read(cx).selected_value().copied();
+        let format = self.format.read(cx).selected_value().copied();
+        self.graphics.update(cx, |form, cx| {
+            form.sample_for(
+                language.unwrap_or_default(),
+                format.unwrap_or_default().aspect(),
+                cx,
+            )
+        });
+    }
+
     /// Re-applies every translated label the input states hold, after the
     /// interface language changes. Selections are kept.
     fn relabel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.show_default_style(window, cx);
+        self.graphics
+            .update(cx, |form, cx| form.relabel(window, cx));
         let bardo = self.bardo.read(cx);
         let name = tr(bardo, Text::ChannelNamePlaceholder);
         let niche = tr(bardo, Text::ChannelNichePlaceholder);
@@ -1059,12 +1117,13 @@ impl ChannelsScreen {
         self.motion_strength.update(cx, |select, cx| {
             select.set_selected_value(&draft.motion.strength, window, cx)
         });
+        self.show_graphics(window, cx);
         self.pristine = self.draft(cx);
     }
 
     /// Shows on the form the settings a style's suggestions wrote to the
-    /// channel being edited: format, captions, spoken word, transition and
-    /// motion. The form's other fields keep what was typed.
+    /// channel being edited: format, captions, spoken word, transition,
+    /// motion and graphics. The form's other fields keep what was typed.
     fn show_applied(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(id) = self.editing else {
             return;
@@ -1108,16 +1167,26 @@ impl ChannelsScreen {
             select.set_selected_value(&motion.strength, window, cx)
         });
         // The list shows the stored channel.
+        let before = self
+            .channels
+            .iter()
+            .find(|channel| channel.id == id)
+            .map(|channel| channel.details.graphics());
         self.channels = channels;
+        // Graphics typed and not saved stay while the style wrote none.
+        if before != Some(details.graphics()) {
+            self.show_graphics(window, cx);
+            self.pristine.graphics = Some(details.graphics());
+        }
+        self.sample_graphics(cx);
         cx.notify();
     }
 
     fn draft(&self, cx: &App) -> ChannelDraft {
         ChannelDraft {
-            // Not on this form: a new channel takes its starting graphics,
-            // an edited one keeps its own.
-            graphics: None,
-            propose_composed: None,
+            // None while a colour is not written as one: `save` refuses it.
+            graphics: self.graphics.read(cx).graphics(cx),
+            propose_composed: Some(self.graphics.read(cx).propose_composed()),
             name: self.name.read(cx).value().to_string(),
             niche: self.niche.read(cx).value().to_string(),
             themes: self
@@ -1261,6 +1330,11 @@ impl ChannelsScreen {
 
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let draft = self.draft(cx);
+        if draft.graphics.is_none() {
+            self.notice = Some(Notice::Error(Text::GraphicsColourInvalid));
+            cx.notify();
+            return;
+        }
         let bardo = self.bardo.read(cx);
         let result = match self.editing {
             Some(id) => bardo.update_channel(id, draft),
@@ -1440,6 +1514,9 @@ impl ChannelsScreen {
         let (clip_picker, take_picker) = self.model_pickers(cx);
         let picture_picker = self.picture_picker(cx);
         let project = self.render_project(cx);
+        let graphics = self
+            .graphics
+            .update(cx, |form, cx| form.channel_group(window, cx));
         let changed = self.changed(cx);
         let stretches = self.clip_fit.read(cx).selected_value() == Some(&ClipFit::Stretch);
         let mode = self.production.read(cx).selected_value().copied();
@@ -1509,6 +1586,9 @@ impl ChannelsScreen {
             }
             .into_any_element()
         });
+        // What saving composes again shows beside *Save*, in sight however
+        // far the form is scrolled.
+        let notice = notice.or_else(|| self.graphics.read(cx).recomposed_line(cx));
 
         let groups = vec![
             FormGroup::unnamed().field(
@@ -1743,6 +1823,7 @@ impl ChannelsScreen {
                         ),
                     ),
                 ),
+            graphics.anchor(TourAnchor::Control(Control::ChannelGraphics)),
         ];
 
         let save = kit::button(

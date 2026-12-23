@@ -1885,6 +1885,10 @@ fn written(db: &Database, style: &LearnedStyle, now: SystemTime) -> anyhow::Resu
             transition: Some(TransitionKind::Crossfade),
             motion: Some(MotionPattern::Varied),
             motion_strength: Some(MotionStrength::Subtle),
+            ground: Some(Rgb(0x10, 0x26, 0x1c)),
+            ink: Some(Rgb(0xf3, 0xea, 0xd3)),
+            accent: None,
+            type_kind: Some(TypeKind::Serif),
             // The line of the analyses each comes from (#390); the
             // strength has none, as a writing may leave one out.
             reasons: [
@@ -1894,6 +1898,10 @@ fn written(db: &Database, style: &LearnedStyle, now: SystemTime) -> anyhow::Resu
                 "Slow dissolves between every shot.".into(),
                 "Each still moves: a push-in, then a slow pan.".into(),
                 String::new(),
+                "Titles stand on a deep green card.".into(),
+                "Their letters are cream.".into(),
+                String::new(),
+                "Titles in a heavy serif.".into(),
             ],
         },
     )?;

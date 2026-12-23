@@ -9,7 +9,7 @@ use bardo_app::bardo_domain::{
     ChannelId, LearnedStyle, LearnedStyleId, StyleInUse, StyleSection, StyleSwitches,
     VideoProjectId, VideoStyle, can_act,
 };
-use bardo_app::{Bardo, GuideRef, LookUse, Suggestions, Text, setting_label};
+use bardo_app::{Bardo, GuideRef, LookUse, SettingValue, Suggestions, Text, setting_label};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{
@@ -56,6 +56,14 @@ pub struct StyleUseChanged;
 /// A style's suggested settings were written to the channel (#390): its
 /// form shows them.
 pub struct SuggestionsApplied;
+
+/// The swatch before a suggested colour; none for any other setting.
+pub fn value_swatch(value: SettingValue, cx: &App) -> Option<gpui_kit::Div> {
+    match value {
+        SettingValue::Colour(colour) => Some(kit::colour_mark(colour, cx)),
+        SettingValue::Named(_) => None,
+    }
+}
 
 /// Whose style in use the panel holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -992,15 +1000,28 @@ impl StyleUsePanel {
             );
         }
         let rows = suggestions.rows.iter().map(|row| {
-            let now = bardo.text(row.now).into_owned();
+            let now = row.now.label(bardo);
             let value = if row.changes {
                 bardo.text_with(
                     Text::StyleApplyChange,
-                    &[("now", &now), ("suggested", &bardo.text(row.suggested))],
+                    &[("now", &now), ("suggested", &row.suggested.label(bardo))],
                 )
             } else {
                 bardo.text_with(Text::StyleApplySame, &[("now", &now)])
             };
+            // A colour stands between its swatches: the one held now
+            // before the words, the suggested one after them.
+            let value = h_flex()
+                .gap_2()
+                .items_center()
+                .when(!row.changes, |value| value.text_color(muted))
+                .children(value_swatch(row.now, cx))
+                .child(div().min_w_0().child(SharedString::from(value)))
+                .children(
+                    row.changes
+                        .then(|| value_swatch(row.suggested, cx))
+                        .flatten(),
+                );
             v_flex()
                 .gap(kit::scaled(2.))
                 .child(
@@ -1013,11 +1034,7 @@ impl StyleUsePanel {
                                 .text_color(muted)
                                 .child(tr(bardo, setting_label(row.setting))),
                         )
-                        .child(
-                            div()
-                                .when(!row.changes, |value| value.text_color(muted))
-                                .child(SharedString::from(value)),
-                        ),
+                        .child(value),
                 )
                 .children(row.reason.as_ref().map(|reason| {
                     div()
@@ -1044,6 +1061,15 @@ impl StyleUsePanel {
                         .children(rows)
                         .child(small(hint))
                         .child(small(Text::StyleApplyNarration))
+                        .children((suggestions.composes_again > 0).then(|| {
+                            let line = crate::graphics::counted(
+                                bardo,
+                                suggestions.composes_again,
+                                Text::GraphicsApplyRecomposesOne,
+                                Text::GraphicsApplyRecomposesMany,
+                            );
+                            kit::notice(Tone::Info, line, cx).text_caption()
+                        }))
                         .when(suggestions.cut_built, |block| {
                             block.child(
                                 kit::notice(Tone::Warning, tr(bardo, Text::StyleApplyCutBuilt), cx)

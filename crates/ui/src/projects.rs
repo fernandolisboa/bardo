@@ -48,6 +48,7 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::dossier::{DossierChanged, DossierPanel};
+use crate::graphics::{GraphicsForm, VideoGraphicsChanged};
 use crate::icons::Lucide;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::parts::{Action, Fact, Header, More, MoreItem, OnClick, ScreenParts, Stages};
@@ -77,6 +78,9 @@ mod placements;
 mod render;
 mod scene_chat;
 mod scenes;
+
+pub(crate) use composed_scenes::render_image;
+pub(crate) use scenes::{Frame, framed_picture};
 mod stage_help;
 mod upload;
 mod versions;
@@ -209,6 +213,9 @@ pub struct ProjectsScreen {
     who_appears: Entity<WhoAppearsPanel>,
     /// Style for this video (#383), in the settings popup.
     learned_style: Entity<StyleUsePanel>,
+    /// The graphics of the open video's composed scenes (#504), in its
+    /// settings.
+    graphics: Entity<GraphicsForm>,
     /// The open video's Dossier stage (#435).
     dossier: Entity<DossierPanel>,
     /// The open video has a dossier: the stage's tour is offered.
@@ -701,8 +708,19 @@ impl ProjectsScreen {
             window,
             |this, _, _: &StyleUseChanged, window, cx| {
                 this.load(window, cx);
-                // Apply to this video may have set the format (#390).
+                // Apply to this video may have set the format (#390) and
+                // the graphics of a loose one (#504).
                 this.fill_format(window, cx);
+                this.show_graphics(window, cx);
+                cx.notify();
+            },
+        ));
+        let graphics = cx.new(|cx| GraphicsForm::new(bardo.clone(), window, cx));
+        subscriptions.push(cx.subscribe_in(
+            &graphics,
+            window,
+            |this, _, _: &VideoGraphicsChanged, window, cx| {
+                this.load(window, cx);
                 cx.notify();
             },
         ));
@@ -756,6 +774,7 @@ impl ProjectsScreen {
             removal: None,
             who_appears,
             learned_style,
+            graphics,
             dossier,
             dossier_started: false,
             real_people: Default::default(),
@@ -2652,8 +2671,21 @@ impl ProjectsScreen {
             panel.show(None, window, cx);
             panel.show(Some(StyleTarget::Video(id)), window, cx);
         });
+        self.graphics
+            .update(cx, |form, cx| form.relabel(window, cx));
+        self.show_graphics(window, cx);
         window.focus(&self.settings_focus, cx);
         cx.notify();
+    }
+
+    /// Shows the open video's graphics as they are saved now.
+    fn show_graphics(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.project else {
+            return;
+        };
+        let ad = self.view.as_ref().is_some_and(|view| view.project.is_ad());
+        self.graphics
+            .update(cx, |form, cx| form.show_video(id, ad, window, cx));
     }
 
     /// Closes the popup; a cap typed and not saved goes back to the saved
@@ -2956,6 +2988,7 @@ impl ProjectsScreen {
                     .children(error)
                     .child(video)
                     .child(self.learned_style.clone())
+                    .child(self.graphics.clone())
                     .children(production),
             );
         // Over the screen, which takes no clicks while it is up.

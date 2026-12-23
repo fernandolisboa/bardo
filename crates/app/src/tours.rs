@@ -431,6 +431,8 @@ pub enum Control {
     ChannelFormat,
     /// Channels: the video model and the caption style.
     ChannelDefaults,
+    /// Channels: how its composed scenes are drawn (#504).
+    ChannelGraphics,
     /// Accounts: the first network account's name, handle and preset mark.
     AccountCard,
     /// Accounts: the first network account's Edit, which opens its
@@ -1600,16 +1602,16 @@ pub const RENDER: Tour = {
     }
 };
 
-/// Channels: the list, a channel's niche and themes, its look, its market,
-/// its narrator, its format and production mode, its video model and
-/// captions, and its network accounts.
+/// Channels: the list, a channel's niche and themes, its look, its market
+/// and narrator, its format and production mode, its video model and
+/// captions, its graphics, and its network accounts.
 pub const CHANNELS: Tour = {
     const AT: Destination = Destination::Channels;
     const PAGE: &str = "channels";
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Channels,
-        version: 9,
+        version: 10,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "list", TourAnchor::Collection).learn(PAGE, "list"),
@@ -1619,15 +1621,15 @@ pub const CHANNELS: Tour = {
             on(AT, "market", control(Control::ChannelMarket))
                 .missing(FORM)
                 .learn(PAGE, "market"),
-            on(AT, "persona", control(Control::ChannelPersona))
-                .missing(FORM)
-                .learn(PAGE, "persona"),
             on(AT, "format", control(Control::ChannelFormat))
                 .missing(FORM)
                 .learn(PAGE, "format"),
             on(AT, "defaults", control(Control::ChannelDefaults))
                 .missing(FORM)
                 .learn(PAGE, "defaults"),
+            on(AT, "graphics", control(Control::ChannelGraphics))
+                .missing(FORM)
+                .learn(PAGE, "graphics"),
             on(AT, "accounts", TourAnchor::NavPlace(Destination::Accounts)).learn(PAGE, "accounts"),
         ],
     }

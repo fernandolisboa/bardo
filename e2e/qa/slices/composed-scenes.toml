@@ -1,0 +1,72 @@
+# Composed scenes (docs/spec/composed-scenes.md, ADR-0057) from #504 on: the
+# checks of its slices. Guarded by `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q504"
+title = "A channel's graphics"
+issues = [504]
+built = true
+
+[[check]]
+id = "Q504.01"
+text = "On a channel, **Graphics** shows a sample scene in the channel's language and format. Each change (a colour, **Start from**, **Type**, **Corners**, **Line weight**, and the channel's language or format) draws it again within a second, and typing stays smooth meanwhile."
+place = "Channels"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q504.02"
+text = "Text of `#777777` on a background of `#888888` warns under **Text** that contrast is under 4.5 to 1, and an accent or a secondary text too close to the background warns under its own field; the channel still saves. A colour written as `gold` is refused at its field, and **Save changes** saves nothing until it is written as `#` and six digits."
+place = "Channels"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q504.03"
+text = "A channel has three videos with composed scenes: one in progress, one exported and one archived. With a colour changed, the form says how many scenes are composed again, counting only the first; saving composes those in the background with no cost, and the exported video's scenes and render stay up to date and as they were."
+place = "Channels, Scenes, Costs"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state", "file"]
+
+[[check]]
+id = "Q504.04"
+text = "The exported video's settings say **Graphics kept from the published video** and how many scenes **Follow the channel's again** composes; a click composes them in the channel's graphics. Exporting it again keeps the new ones."
+place = "Videos"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q504.05"
+text = "A loose video's settings hold **Graphics** with the same fields: **Save graphics** composes its scenes again. A channel's video says it follows its channel and offers no fields. An ad's settings do not offer **Propose composed scenes**."
+place = "Videos"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q504.06"
+text = "A style learned from videos with text on screen suggests graphics with their reasons. **Apply to this channel** says how many scenes are composed again and writes the colours and the type to the channel's form; in **Style for this video** they show for a loose video and not for a channel's."
+place = "Styles, Channels, Videos"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q504.07"
+text = "Bardo is closed while the scenes of a channel are being composed again: after reopening, the rest are composed without a click and the render is held until they are."
+place = "Channels, Scenes, Jobs"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q504.08"
+text = "The Graphics group and its sample, on a channel's form and in a loose video's settings, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, and at 640 x 600: every field can be reached, nothing overlaps or is cut, and the swatches are square and outlined."
+place = "Channels, Videos"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
