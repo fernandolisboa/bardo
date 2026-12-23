@@ -201,8 +201,8 @@ Under **Sound**, a highlight can have its voice cleaned or changed, and music un
 **Voice**
 
 - **Clean it** takes out the noise, the music and the echo around the voice.
-- **Change it** says the same words at the same times in the voice of one of your [narrators](personas.md). Pick one with an ElevenLabs voice.
-- **Whose voice**: **Everyone**, or one of the people heard in the source. The others stay as they were filmed. Where two people talk at once, it stays as filmed too.
+- **Change it** says the same words at the same times in the voice of one of your [narrators](personas.md). Pick one with an ElevenLabs voice under **Into the voice of**.
+- **Change the voice of** (or **Clean the voice of**): **Everyone**, or one of the people heard in the source. The others stay as they were filmed. Where two people talk at once, it stays as filmed too.
 
 Both are done by ElevenLabs, with your key, and paid by the minute. Only what the highlight plays is sent, in parts when it is long, and the price is shown before you confirm. The cut and the captions stay where they were, because each word keeps its time. Bardo does not offer to change the pitch or the speed.
 
@@ -211,7 +211,7 @@ A changed voice is synthetic speech, so the [synthetic-content disclosure](uploa
 **Soundtrack**
 
 - **Import a file…** adds a sound file of yours, of up to 40 MB.
-- **Compose one…** has ElevenLabs or Google's Lyria compose an instrumental one from a line you write. It is paid once, and you can use it in as many highlights as you like. Listen to it before you use it: when what came back suggests that it sings, Bardo asks you to play it first.
+- **Compose one…** has ElevenLabs or Google's Lyria compose an instrumental one from a line you write. It is paid once, and you can use it in as many highlights as you like. Listen to it before you use it: when what came back suggests that it sings, Bardo asks you to play it first. Until you do, or while one is still being composed, the videos wait: the button that makes them stays off.
 
 It plays under the voice, goes down while someone speaks and ends with the video. One that is shorter than the highlight plays again until the end. Each video keeps a copy, so deleting a soundtrack here changes no video.
 

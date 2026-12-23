@@ -5,12 +5,12 @@
 
 use bardo_app::bardo_domain::{
     CreditPlaces, Job, JobFailureKind, JobId, JobState, MakingStep, OnScreenCredit, PieceVoiceId,
-    VideoCredit, VideoFormat, VideoProjectId, VoiceTreatment, source_on_screen,
+    VideoCredit, VideoFormat, VideoProjectId, VoiceOrder, VoiceTreatment, source_on_screen,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, FollowingState, HighlightError, HighlightStage, HighlightVoice,
-    JobActionError, MadeVoice, MakingState, Pictured, SpendEstimate, Stage, Text, TourAnchor,
-    VoicePlan, making_failure,
+    JobActionError, MakingState, Pictured, SpendEstimate, Stage, Text, TourAnchor, VoicePlan,
+    making_failure,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
@@ -68,6 +68,8 @@ struct Sound {
     soundtrack: Entity<SoundtrackPicker>,
     /// Whose voice the fields were set to, until another is taken.
     set_to: Option<VideoProjectId>,
+    /// Another was just taken: the fields say what it plays now.
+    took: bool,
     /// What doing what the fields ask takes.
     plan: Option<Result<VoicePlan, Text>>,
     /// The same for the rest of a cut that grew.
@@ -112,6 +114,7 @@ impl Sound {
             fields,
             soundtrack,
             set_to: None,
+            took: false,
             plan: None,
             rest: None,
             ask: None,
@@ -222,6 +225,7 @@ impl ProjectsScreen {
         form.ask = None;
         form.sound.view = None;
         form.sound.set_to = None;
+        form.sound.took = false;
         form.sound.ask = None;
         form.sound.problem = None;
         form.sound
@@ -570,7 +574,11 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let failure = match stage.following.as_ref()? {
             FollowingState::Working(job) => {
-                return Some(self.at_work("highlight-cut", job, Text::HighlightFollowing, cx));
+                let says = tr(
+                    self.bardo.read(cx),
+                    how_it_goes(job, Text::HighlightFollowing),
+                );
+                return Some(self.at_work("highlight-cut", job, says, cx));
             }
             FollowingState::Followed { anyone, .. } => {
                 let says = match anyone {
@@ -639,7 +647,7 @@ impl ProjectsScreen {
         &self,
         name: &'static str,
         job: &Job,
-        usual: Text,
+        says: SharedString,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
@@ -647,7 +655,7 @@ impl ProjectsScreen {
         let id = job.id();
         v_flex()
             .gap_1()
-            .child(div().text_body().child(tr(bardo, how_it_goes(job, usual))))
+            .child(div().text_body().child(says))
             .child(
                 h_flex()
                     .gap_2()
@@ -746,7 +754,7 @@ impl ProjectsScreen {
                     Some(_) => Text::HighlightFollowing,
                     None => Text::HighlightVideoCutting,
                 };
-                self.at_work("highlight-cut", job, usual, cx)
+                self.at_work("highlight-cut", job, tr(bardo, how_it_goes(job, usual)), cx)
             }
             // Nothing can be cut any more, so there is no button to try.
             MakingState::Unfinished(_) if !stage.source_there => {
@@ -835,12 +843,15 @@ impl ProjectsScreen {
         let length = bardo.highlight_soundtrack_length(id).unwrap_or_default();
         let sound = &mut self.highlight_form.sound;
         if let (Some(view), Some(narrators)) = (&view, narrators) {
-            let choice = if sound.set_to == Some(id) {
-                sound.fields.read(cx).choice()
-            } else {
-                view.choice
+            let choice = match sound.set_to {
+                Some(set_to) if set_to == id => sound.fields.read(cx).choice(),
+                // What did not work out is there to try again, unless
+                // another voice was taken since.
+                _ if !sound.took => view.again.unwrap_or(view.choice),
+                _ => view.choice,
             };
             sound.set_to = Some(id);
+            sound.took = false;
             let narrators = (narrators.iter())
                 .map(|persona| (persona.id, persona.details.name().to_owned()))
                 .collect();
@@ -931,6 +942,7 @@ impl ProjectsScreen {
         });
         // The fields say what it plays now.
         sound.set_to = None;
+        sound.took = true;
         self.load(window, cx);
         cx.notify();
     }
@@ -957,8 +969,7 @@ impl ProjectsScreen {
         let sound = &self.highlight_form.sound;
         let view = sound.view.as_ref()?;
         let voices = (view.voices.len() > 1).then(|| self.voices(view, cx));
-        let missing = self.voice_missing(view, cx);
-        let job = view.job.as_ref().map(|job| self.voice_job(job, cx));
+        let job = view.job.as_ref().map(|job| self.voice_job(view, job, cx));
         let apply = self.apply_voice(view, cx);
         let bardo = self.bardo.read(cx);
         Some(
@@ -980,7 +991,6 @@ impl ProjectsScreen {
                                 .problem
                                 .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
                         )
-                        .children(missing)
                         .children(job)
                         .children(apply)
                         .children(voices),
@@ -997,21 +1007,8 @@ impl ProjectsScreen {
             return None;
         }
         let bardo = self.bardo.read(cx);
-        if let Some((estimate, rest)) = &sound.ask {
-            let rest = *rest;
-            return Some(budget_question(
-                "voice-budget",
-                bardo,
-                estimate,
-                cx,
-                cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.treat_voice(rest, BudgetConsent::Confirmed, window, cx)
-                }),
-                cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.highlight_form.sound.ask = None;
-                    cx.notify();
-                }),
-            ));
+        if let Some((estimate, false)) = &sound.ask {
+            return Some(self.voice_budget(estimate, false, cx));
         }
         let plan = match sound.plan.as_ref()? {
             Ok(plan) => plan,
@@ -1036,11 +1033,12 @@ impl ProjectsScreen {
             Some(self.sends(plan, cx))
         };
         let keys = plan.missing_key.then(|| {
-            v_flex()
-                .gap_2()
-                .child(kit::notice(Tone::Warning, tr(bardo, Text::SoundNoKey), cx))
-                .child(h_flex().child(open_keys("open-keys-to-voice", kit::Rank::Secondary, bardo)))
+            (
+                kit::notice(Tone::Warning, tr(bardo, Text::SoundNoKey), cx),
+                open_keys("open-keys-to-voice", kit::Rank::Secondary, bardo),
+            )
         });
+        let (no_key, keys) = keys.unzip();
         let button = kit::button("treat-voice", tr(bardo, says), kit::Rank::Secondary)
             .disabled(plan.missing_key)
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
@@ -1050,9 +1048,32 @@ impl ProjectsScreen {
             v_flex()
                 .gap_2()
                 .children(note)
-                .children(keys)
-                .child(h_flex().child(button))
+                .children(no_key)
+                .child(h_flex().flex_wrap().gap_2().children(keys).child(button))
                 .into_any_element(),
+        )
+    }
+
+    /// Whether a voice that passes a budget is made anyway; `rest` is of the
+    /// one in use.
+    fn voice_budget(
+        &self,
+        estimate: &SpendEstimate,
+        rest: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        budget_question(
+            "voice-budget",
+            self.bardo.read(cx),
+            estimate,
+            cx,
+            cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.treat_voice(rest, BudgetConsent::Confirmed, window, cx)
+            }),
+            cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.highlight_form.sound.ask = None;
+                cx.notify();
+            }),
         )
     }
 
@@ -1076,68 +1097,103 @@ impl ProjectsScreen {
             .into_any_element()
     }
 
-    /// The part of a cut that grew which still plays as filmed.
+    /// The part of a cut that grew which still plays as filmed, under the
+    /// voice in use: it is about that one, whatever the fields ask.
     fn voice_missing(&self, view: &HighlightVoice, cx: &mut Context<Self>) -> Option<AnyElement> {
         let sound = &self.highlight_form.sound;
         let plan = sound.rest.as_ref()?;
         let bardo = self.bardo.read(cx);
-        let says = bardo.text_with(
-            Text::SoundMissing,
-            &[("length", &bardo.clock(view.missing.as_secs().max(1)))],
-        );
-        let held = plan.missing_key
-            || sound.ask.is_some()
-            || view.job.as_ref().is_some_and(|job| job.state().is_active());
+        let working = view.job.as_ref().is_some_and(|job| job.state().is_active());
+        let says = kit::notice(Tone::Warning, tr(bardo, Text::SoundMissing), cx);
+        let way = match &sound.ask {
+            _ if working => None,
+            Some((estimate, true)) => Some(self.voice_budget(estimate, true, cx)),
+            ask => {
+                let button = kit::button(
+                    "finish-voice",
+                    tr(bardo, Text::SoundRest),
+                    kit::Rank::Secondary,
+                )
+                .disabled(plan.missing_key || ask.is_some())
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.treat_voice(true, BudgetConsent::Ask, window, cx)
+                }));
+                Some(
+                    v_flex()
+                        .gap_2()
+                        .child(self.sends(plan, cx))
+                        .child(h_flex().child(button))
+                        .into_any_element(),
+                )
+            }
+        };
         Some(
             v_flex()
                 .gap_2()
-                .child(kit::notice(Tone::Warning, says, cx))
-                .child(self.sends(plan, cx))
-                .child(
-                    h_flex().child(
-                        kit::button(
-                            "finish-voice",
-                            tr(bardo, Text::SoundRest),
-                            kit::Rank::Secondary,
-                        )
-                        .disabled(held)
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| {
-                                this.treat_voice(true, BudgetConsent::Ask, window, cx)
-                            },
-                        )),
-                    ),
-                )
+                .child(says)
+                .children(way)
                 .into_any_element(),
         )
     }
 
     /// The voice being made, or why the last one was not.
-    fn voice_job(&self, job: &Job, cx: &mut Context<Self>) -> AnyElement {
-        if job.state().is_active() {
-            return self.at_work("voice", job, Text::SoundWorking, cx);
-        }
+    fn voice_job(&self, view: &HighlightVoice, job: &Job, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let (tone, says) = match job.state() {
-            JobState::Failed => (Tone::Danger, Text::SoundFailed),
-            _ => (Tone::Neutral, Text::SoundStopped),
+        let voice = order_name(bardo, view, view.asked.as_ref());
+        let named = |text: Text| bardo.text_with(text, &[("voice", &voice)]);
+        if job.state().is_active() {
+            let making = SharedString::from(named(Text::SoundWorking));
+            return match how_it_goes(job, Text::SoundWorking) {
+                Text::SoundWorking => self.at_work("voice", job, making, cx),
+                waits => {
+                    let waits = tr(bardo, waits);
+                    v_flex()
+                        .gap_1()
+                        .child(div().text_body().child(making))
+                        .child(self.at_work("voice", job, waits, cx))
+                        .into_any_element()
+                }
+            };
+        }
+        let failure = (job.state() == JobState::Failed)
+            .then(|| job.failure())
+            .flatten();
+        let (tone, says) = match (job.state(), failure) {
+            (JobState::Failed, Some(failure)) => (
+                Tone::Danger,
+                format!(
+                    "{} {}",
+                    named(Text::SoundFailed),
+                    bardo.text(making_failure(failure))
+                ),
+            ),
+            (JobState::Failed, None) => (Tone::Danger, named(Text::SoundFailed)),
+            _ => (Tone::Neutral, named(Text::SoundStopped)),
         };
-        let details = job.failure().map(|failure| {
-            h_flex().child(kit::details(
-                "voice-failure",
-                tr(bardo, Text::Details),
-                vec![SharedString::from(failure.detail.clone())],
-            ))
+        let ways = failure.map(|failure| {
+            let keys = (failure.kind == JobFailureKind::MissingKey)
+                .then(|| open_keys("open-keys-to-voice-again", kit::Rank::Secondary, bardo));
+            h_flex()
+                .flex_wrap()
+                .gap_2()
+                .items_center()
+                .children(keys)
+                .child(kit::details(
+                    "voice-failure",
+                    tr(bardo, Text::Details),
+                    vec![SharedString::from(failure.detail.clone())],
+                ))
         });
         v_flex()
             .gap_1()
-            .child(kit::notice(tone, tr(bardo, says), cx))
-            .children(details)
+            .child(kit::notice(tone, says, cx))
+            .children(ways)
             .into_any_element()
     }
 
     /// The voices there are, each to be used for free.
     fn voices(&self, view: &HighlightVoice, cx: &mut Context<Self>) -> AnyElement {
+        let mut missing = self.voice_missing(view, cx);
         let bardo = self.bardo.read(cx);
         let working = view.job.as_ref().is_some_and(|job| job.state().is_active());
         let rows = view.voices.iter().enumerate().map(|(index, voice)| {
@@ -1156,7 +1212,7 @@ impl ProjectsScreen {
                 }))
                 .into_any_element()
             };
-            h_flex()
+            let row = h_flex()
                 .gap_2()
                 .items_center()
                 .child(
@@ -1164,9 +1220,15 @@ impl ProjectsScreen {
                         .flex_1()
                         .min_w_0()
                         .text_body()
-                        .child(SharedString::from(voice_name(bardo, view, voice))),
+                        .child(SharedString::from(order_name(
+                            bardo,
+                            view,
+                            voice.order.as_ref(),
+                        ))),
                 )
-                .child(end)
+                .child(end);
+            let missing = voice.in_use.then(|| missing.take()).flatten();
+            v_flex().gap_2().child(row).children(missing)
         });
         v_flex()
             .gap_2()
@@ -1307,8 +1369,8 @@ impl ProjectsScreen {
 }
 
 /// A voice by what was done to it, and to whom.
-fn voice_name(bardo: &Bardo, view: &HighlightVoice, voice: &MadeVoice) -> String {
-    let Some(order) = &voice.order else {
+fn order_name(bardo: &Bardo, view: &HighlightVoice, order: Option<&VoiceOrder>) -> String {
+    let Some(order) = order else {
         return bardo.text(Text::SoundVersionFilmed).into_owned();
     };
     let name = match &order.change {

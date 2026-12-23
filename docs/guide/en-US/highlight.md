@@ -39,9 +39,9 @@ Once the part is cut, Bardo looks for the faces in it and for who is speaking, s
 
 The **Sound** card cleans the voice or says it in a narrator's voice, for everyone or for one person, and lays a soundtrack under it. [Voice and soundtrack](highlights.md#sound) says what each one does.
 
-- Choose under **Voice**. The card says how much sound goes to ElevenLabs and what it costs, and the button beside it starts. **Stop** keeps what was already paid for, so trying again does not pay for it twice.
+- Choose under **Voice**. The card says how much sound goes to ElevenLabs and what it costs, and the button under it starts. **Stop** keeps what was already paid for, so trying again does not pay for it twice. When a voice was not made, the card names it, says why, and keeps the choices ready to try again.
 - **Voices made** keeps every voice this video had, with the one it was filmed with. **Use** puts any of them back at once, for free. The cut and the captions do not move.
-- When you lengthen the cut in the editor after changing the voice, the new part plays as it was filmed. The card says how much, and **Do the rest** sends only that.
+- When you lengthen the cut in the editor after changing the voice, the new part plays as it was filmed. Under the voice in use, the card says how much is missing and what it costs, and **Do the rest** sends only that.
 - **Soundtrack** puts one in, changes it or takes it out. Music you placed in the editor stays.
 
 The voice or the soundtrack changes the file, so one already rendered is out of date until you render it again.

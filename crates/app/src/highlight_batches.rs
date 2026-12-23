@@ -58,6 +58,10 @@ pub struct BatchPlan {
     /// How many of them have some.
     pub unread_in: usize,
     pub provider: TranscriptionProvider,
+    /// The sound sent to make their voices, and what that costs of the
+    /// estimate; zero when none is.
+    pub voices: Duration,
+    pub voices_cost: SpendEstimate,
     /// Every paid step of every one of them.
     pub estimate: SpendEstimate,
     /// How many files each is rendered into.
@@ -282,6 +286,8 @@ impl Bardo {
             unread: Duration::ZERO,
             unread_in: 0,
             provider,
+            voices: Duration::ZERO,
+            voices_cost: SpendEstimate::default(),
             estimate: SpendEstimate::default(),
             files: 0,
             missing_keys: Vec::new(),
@@ -289,7 +295,7 @@ impl Bardo {
             free: self.free_space(&self.batch_folder(&source)),
         };
         let mut calls = Vec::new();
-        let mut voiced = false;
+        let mut voice_calls = Vec::new();
         let mut cap = None;
         for highlight in &highlights {
             let new =
@@ -299,13 +305,14 @@ impl Bardo {
             plan.unread_in += usize::from(!unread.is_zero());
             let mut its = if hear { hearing } else { Vec::new() };
             if let Some(order) = &new.video.voice {
-                let voice = voice_calls_ahead(
+                let (sound, voice) = voice_calls_ahead(
                     order,
                     &text.words,
                     (highlight.stretch, source.file.facts.length),
                     if hear { unread } else { Duration::ZERO },
                 );
-                voiced |= !voice.is_empty();
+                plan.voices += sound;
+                voice_calls.extend(voice.iter().cloned());
                 its.extend(voice);
                 plan.disk += voice_bytes(highlight.stretch);
             }
@@ -339,7 +346,7 @@ impl Bardo {
             plan.missing_keys
                 .push((MakingStep::Cut, provider.provider()));
         }
-        if voiced && unset(highlight_voices::PROVIDER) {
+        if !voice_calls.is_empty() && unset(highlight_voices::PROVIDER) {
             plan.missing_keys
                 .push((MakingStep::Voice, highlight_voices::PROVIDER));
         }
@@ -349,6 +356,7 @@ impl Bardo {
                 self.claude_route.choice.text().provider(),
             ));
         }
+        plan.voices_cost = self.estimate_for(source.owner_project, &voice_calls)?;
         plan.estimate = self.estimate_for(source.owner_project, &calls)?;
         plan.estimate.cap = cap;
         Ok(plan)
@@ -1000,7 +1008,7 @@ impl Bardo {
         {
             // What of it is paid for already is known once it starts.
             let piece = self.highlight_pieces.highlight_piece(making.project)?;
-            calls.extend(match (&piece, &source) {
+            let (_, voice) = match (&piece, &source) {
                 (Some(piece), _) => voice_calls_ahead(
                     order,
                     &piece.words,
@@ -1017,8 +1025,9 @@ impl Bardo {
                         Duration::ZERO
                     },
                 ),
-                (None, None) => Vec::new(),
-            });
+                (None, None) => Default::default(),
+            };
+            calls.extend(voice);
         }
         if making.goal.writes_posts() && standings.posts != StepStanding::Done {
             let new = NewHighlightVideo {

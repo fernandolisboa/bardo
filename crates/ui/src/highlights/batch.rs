@@ -10,8 +10,8 @@ use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
     BatchOptions, ContentLanguage, HighlightFrame, HighlightState, MakingGoal, MakingStep,
-    OnScreenCredit, OpeningLine, OptionSet, OptionSetId, SourceVideoId, TouchChoice, VideoFormat,
-    VideoProjectId, WordList,
+    OnScreenCredit, OpeningLine, OptionSet, OptionSetId, Provider, SourceVideoId, TouchChoice,
+    VideoFormat, VideoProjectId, WordList,
 };
 use bardo_app::{
     Bardo, BatchPlan, BudgetConsent, Control, HighlightError, HighlightHome, MadeState, MadeVideo,
@@ -226,6 +226,8 @@ impl Batch {
                 _ => {}
             }),
         ];
+        // A soundtrack to be heard or composed first holds the start.
+        changes.push(cx.observe(&soundtrack, |_, _, cx| cx.notify()));
         changes.extend([
             cx.subscribe(&voice, |this, _, VoiceAsked(asked), cx| {
                 let asked = *asked;
@@ -549,6 +551,7 @@ impl HighlightsScreen {
         if let Some(kept) = self.batch.kept(self.bardo.read(cx)) {
             self.batch.options = kept;
         }
+        (self.batch.soundtrack).update(cx, |picker, _| picker.forget_waiting());
         self.show_sound(cx);
         self.batch.picked = Some(id);
         self.batch.said = None;
@@ -559,6 +562,10 @@ impl HighlightsScreen {
     }
 
     fn save_set(&mut self, cx: &mut Context<Self>) {
+        // They would be kept without the soundtrack the form shows.
+        if self.batch.soundtrack.read(cx).unsettled(cx).is_some() {
+            return;
+        }
         let name = self.batch.name.read(cx).value();
         let saved = self
             .bardo
@@ -882,6 +889,9 @@ impl HighlightsScreen {
     // Making.
 
     fn start_batch(&mut self, consent: BudgetConsent, cx: &mut Context<Self>) {
+        if self.batch.soundtrack.read(cx).unsettled(cx).is_some() {
+            return;
+        }
         // What is still being typed counts.
         self.keep_lists(cx);
         let Some(source) = self.batch.source else {
@@ -1279,8 +1289,11 @@ impl HighlightsScreen {
     fn sets_field(&self, cx: &mut Context<Self>) -> FormField {
         let bardo = self.bardo.read(cx);
         let batch = &self.batch;
-        let save =
-            |id: &'static str, text: Text| kit::button(id, tr(bardo, text), kit::Rank::Secondary);
+        // The notice over the start button says why.
+        let held = batch.soundtrack.read(cx).unsettled(cx).is_some();
+        let save = |id: &'static str, text: Text| {
+            kit::button(id, tr(bardo, text), kit::Rank::Secondary).disabled(held)
+        };
         let control = if batch.naming {
             h_flex()
                 .flex_wrap()
@@ -1375,14 +1388,34 @@ impl HighlightsScreen {
         let ask = self.batch_ask(cx, |what| what == AskedFor::Start);
         let bardo = self.bardo.read(cx);
         let batch = &self.batch;
+        let start = |count: usize, ready: bool| {
+            let says = if count == 1 {
+                Text::BatchStartOne
+            } else {
+                Text::BatchStartMany
+            };
+            kit::button(
+                "start-batch",
+                bardo.text_with(says, &[("count", &count.to_string())]),
+                kit::lead_if(ready, kit::Lead::Decision),
+            )
+            .disabled(!ready)
+        };
         let plan = match &batch.plan {
             Some(Ok(plan)) => plan,
+            // The button keeps its place while the form asks for something.
             Some(Err(problem)) => {
                 return vec![
                     v_flex()
-                        .gap_2()
+                        .gap_3()
                         .child(kit::notice(Tone::Warning, tr(bardo, *problem), cx))
-                        .child(h_flex().child(self.batch_close(cx)))
+                        .child(
+                            h_flex()
+                                .flex_wrap()
+                                .gap_2()
+                                .child(start(self.batch_count(), false))
+                                .child(self.batch_close(cx)),
+                        )
                         .into_any_element(),
                 ];
             }
@@ -1410,6 +1443,27 @@ impl HighlightsScreen {
                     ),
                     cx,
                 ))
+        });
+        let voices = (!plan.voices.is_zero()).then(|| {
+            let length = bardo.clock(plan.voices.as_millis().div_ceil(1000) as u64);
+            let provider = bardo.text(Text::ProviderName(Provider::ElevenLabs));
+            let cost = &plan.voices_cost;
+            let says = if cost.is_partial() {
+                bardo.text_with(
+                    Text::SoundSends,
+                    &[("length", &length), ("provider", &provider)],
+                )
+            } else {
+                bardo.text_with(
+                    Text::BatchVoicesSend,
+                    &[
+                        ("length", &length),
+                        ("provider", &provider),
+                        ("cost", &bardo.money(cost.total())),
+                    ],
+                )
+            };
+            kit::field_note(says, cx)
         });
         let posts = batch.options.goal.writes_posts().then(|| {
             let _writing = bardo_app::writing_with(plan.writer.clone());
@@ -1450,20 +1504,10 @@ impl HighlightsScreen {
                 bardo,
             )
         });
-        let count = plan.highlights.len();
-        let start = if count == 1 {
-            Text::BatchStartOne
-        } else {
-            Text::BatchStartMany
-        };
-        let ready = !held && ask.is_none() && !self.is_missing();
-        let start = kit::button(
-            "start-batch",
-            bardo.text_with(start, &[("count", &count.to_string())]),
-            kit::lead_if(ready, kit::Lead::Decision),
-        )
-        .disabled(!ready)
-        .on_click(
+        let unsettled = batch.soundtrack.read(cx).unsettled(cx);
+        let ready = !held && unsettled.is_none() && ask.is_none() && !self.is_missing();
+        let unsettled = unsettled.map(|why| kit::notice(Tone::Warning, tr(bardo, why.says()), cx));
+        let start = start(plan.highlights.len(), ready).on_click(
             cx.listener(|this, _: &ClickEvent, _, cx| this.start_batch(BudgetConsent::Ask, cx)),
         );
         let cost = estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx)
@@ -1483,7 +1527,15 @@ impl HighlightsScreen {
                 .gap_3()
                 .children(hear)
                 .children(missing)
-                .child(v_flex().gap_1().children(posts).child(disk).child(cost))
+                .children(unsettled)
+                .child(
+                    v_flex()
+                        .gap_1()
+                        .children(voices)
+                        .children(posts)
+                        .child(disk)
+                        .child(cost),
+                )
                 .children(ask)
                 .children(start)
                 .into_any_element(),

@@ -216,6 +216,8 @@ impl Render for VoiceFields {
                     .into_any_element(),
             ),
         );
+        // The two labels read as one sentence: whose voice changes, then
+        // into whose.
         let narrator = (treatment == VoiceTreatment::Change).then(|| {
             let control = if self.narrators.is_empty() {
                 kit::notice(Tone::Warning, tr(bardo, Text::SoundNarratorsNone), cx)
@@ -231,7 +233,13 @@ impl Render for VoiceFields {
         let several = self.people.len() > 1 || self.choice.speaker.is_some();
         let whose = (treatment != VoiceTreatment::AsFilmed && several).then(|| {
             kit::field(
-                tr(bardo, Text::SoundWhose),
+                tr(
+                    bardo,
+                    match treatment {
+                        VoiceTreatment::Change => Text::SoundWhoseChange,
+                        _ => Text::SoundWhoseClean,
+                    },
+                ),
                 None,
                 kit::select(&self.speaker).into_any_element(),
                 self.choice.speaker.is_some().then(|| {
@@ -242,8 +250,8 @@ impl Render for VoiceFields {
         v_flex()
             .gap_3()
             .child(voice)
-            .children(narrator)
             .children(whose)
+            .children(narrator)
     }
 }
 
@@ -254,6 +262,34 @@ pub(crate) enum Under {
     Track(SoundtrackId),
     /// One the video keeps, removed from the profile's since.
     Removed,
+}
+
+/// Why what the picker shows is not the soundtrack its place has.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Unsettled {
+    /// The one chosen must be heard first.
+    Unheard,
+    /// The one asked for is still being composed.
+    Composing,
+}
+
+impl Unsettled {
+    /// `composing` is how the job of the one asked for here stands. Once it
+    /// is done the track is about to be chosen.
+    fn of(waiting: bool, composing: Option<JobState>) -> Option<Self> {
+        match composing {
+            _ if waiting => Some(Self::Unheard),
+            Some(state) if state.is_active() || state == JobState::Done => Some(Self::Composing),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn says(self) -> Text {
+        match self {
+            Self::Unheard => Text::SoundtrackUnheard,
+            Self::Composing => Text::SoundtrackUnfinished,
+        }
+    }
 }
 
 /// The user chose another soundtrack, or none.
@@ -377,6 +413,18 @@ impl SoundtrackPicker {
             Vec::new()
         });
         self.shown_in = None;
+    }
+
+    /// Whether what it shows is yet to become its place's soundtrack:
+    /// nothing should be made meanwhile, since it would go without.
+    pub(crate) fn unsettled(&self, cx: &App) -> Option<Unsettled> {
+        let job = (self.asked).and_then(|_| self.bardo.read(cx).soundtrack_job());
+        Unsettled::of(self.waiting.is_some(), job.map(|job| job.state()))
+    }
+
+    /// The place takes other options: the one waiting to be heard goes.
+    pub(crate) fn forget_waiting(&mut self) {
+        self.waiting = None;
     }
 
     /// Nobody sees it any more: it stops playing.
@@ -878,7 +926,11 @@ impl Render for SoundtrackPicker {
             });
         let marks = track.into_iter().flat_map(|track| {
             [
-                (track.may_have_vocals(), Text::MusicTrackMarkVocals),
+                // The notice that asks to play it says so too.
+                (
+                    track.may_have_vocals() && self.waiting.is_none(),
+                    Text::MusicTrackMarkVocals,
+                ),
                 (track.is_short(), Text::SoundtrackShort),
             ]
             .into_iter()
@@ -940,5 +992,26 @@ impl Render for SoundtrackPicker {
             .children(job)
             .children(composer)
             .children(more)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_soundtrack_not_heard_or_still_composing_is_not_settled() {
+        assert_eq!(Unsettled::of(false, None), None);
+        assert_eq!(Unsettled::of(true, None), Some(Unsettled::Unheard));
+        for state in [JobState::Queued, JobState::Running, JobState::Done] {
+            assert_eq!(
+                Unsettled::of(false, Some(state)),
+                Some(Unsettled::Composing)
+            );
+        }
+        // Without it the user goes on.
+        for state in [JobState::Failed, JobState::Cancelled] {
+            assert_eq!(Unsettled::of(false, Some(state)), None);
+        }
     }
 }

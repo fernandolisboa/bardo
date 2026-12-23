@@ -258,6 +258,11 @@ fn a_part_that_failed_is_asked_for_again_and_the_paid_ones_are_not() {
     let view = s.app.highlight_voice(video).unwrap().unwrap();
     assert_eq!(view.voices.len(), 1);
     assert_eq!(view.job.unwrap().state(), JobState::Failed);
+    // What failed is named, and can be asked for again as it was.
+    let failed = view.asked.unwrap();
+    assert_eq!(failed.treatment(), VoiceTreatment::Change);
+    assert_eq!(view.again, Some(choice));
+    assert_ne!(view.choice, choice, "it plays what it did before");
     assert_eq!(plays(&s, video), filmed_voice(piece(&s, video).length));
     assert_eq!(s.h.voice_changer.requests.lock().unwrap().len(), 2);
     // The price is of what is left to send.
@@ -266,7 +271,8 @@ fn a_part_that_failed_is_asked_for_again_and_the_paid_ones_are_not() {
 
     assert_eq!(treat(&s, video, &choice).state(), JobState::Done);
     assert_eq!(s.h.voice_changer.requests.lock().unwrap().len(), 3);
-    assert!(s.app.highlight_voice(video).unwrap().unwrap().job.is_none());
+    let view = s.app.highlight_voice(video).unwrap().unwrap();
+    assert_eq!((view.job, view.asked, view.again), (None, None, None));
     let start = starts(&s, video);
     // Where one part gives way to the next, too.
     assert_eq!(said(&plays(&s, video), start..start + 380), [-1_000, 0]);
@@ -367,11 +373,23 @@ fn a_batch_makes_every_voice_before_it_renders_and_counts_it_first() {
     let voiced = batch(changed(&s, None), MakingGoal::Render);
     let plan = s.app.batch_plan(s.source, &voiced, false).unwrap();
     assert!(!plan.estimate.total().is_zero());
+    // How much is sent for the voices is said before anything is.
+    assert_eq!(plan.voices_cost.total(), plan.estimate.total());
+    let as_filmed = batch(VoiceChoice::default(), MakingGoal::Render);
+    let without = s.app.batch_plan(s.source, &as_filmed, false).unwrap();
+    assert!(without.voices.is_zero() && without.voices_cost.total().is_zero());
     s.app
         .start_batch(s.source, &voiced, false, BudgetConsent::Ask)
         .unwrap();
     s.run();
     assert_eq!(s.h.voice_changer.requests.lock().unwrap().len(), 3);
+    let sent: Duration = (s.made().iter())
+        .map(|made| {
+            let piece = piece(&s, made.project);
+            (piece.stretch.end - piece.stretch.start) + secs(1)
+        })
+        .sum();
+    assert!(!plan.voices.is_zero() && plan.voices <= sent, "{plan:?}");
     for made in s.made() {
         let voice = piece(&s, made.project).voice;
         assert_ne!(voice, piece(&s, made.project).first_voice());

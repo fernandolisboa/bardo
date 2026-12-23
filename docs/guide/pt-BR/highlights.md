@@ -201,8 +201,8 @@ Em **Som**, um corte pode ter a voz limpa ou trocada, e música por baixo. Escol
 **Voz**
 
 - **Limpar** tira o ruído, a música e o eco em volta da voz.
-- **Trocar** diz as mesmas palavras, nos mesmos tempos, na voz de um dos seus [narradores](personas.md). Escolha um que tenha uma voz da ElevenLabs.
-- **Voz de quem**: **Todos**, ou uma das pessoas ouvidas no vídeo de origem. Os outros ficam como foram gravados. Onde duas pessoas falam ao mesmo tempo, também fica como foi gravado.
+- **Trocar** diz as mesmas palavras, nos mesmos tempos, na voz de um dos seus [narradores](personas.md). Em **Pela voz de**, escolha um que tenha uma voz da ElevenLabs.
+- **Trocar a voz de** (ou **Limpar a voz de**): **Todos**, ou uma das pessoas ouvidas no vídeo de origem. Os outros ficam como foram gravados. Onde duas pessoas falam ao mesmo tempo, também fica como foi gravado.
 
 Quem faz os dois é a ElevenLabs, com a sua chave, pago por minuto. Só vai o que o corte toca, em partes quando é longo, e o preço aparece antes de você confirmar. A montagem e as legendas ficam no lugar, porque cada palavra mantém o seu tempo. O Bardo não oferece mudar o tom nem a velocidade.
 
@@ -211,7 +211,7 @@ Uma voz trocada é fala sintética, então o [aviso de conteúdo sintético](upl
 **Trilha**
 
 - **Importar um arquivo…** adiciona um arquivo de som seu, de até 40 MB.
-- **Compor uma…** manda a ElevenLabs ou o Lyria, do Google, compor uma instrumental a partir de uma linha que você escreve. É paga uma vez, e você pode usar em quantos cortes quiser. Ouça antes de usar: quando o que voltou sugere que ela canta, o Bardo pede para você tocar primeiro.
+- **Compor uma…** manda a ElevenLabs ou o Lyria, do Google, compor uma instrumental a partir de uma linha que você escreve. É paga uma vez, e você pode usar em quantos cortes quiser. Ouça antes de usar: quando o que voltou sugere que ela canta, o Bardo pede para você tocar primeiro. Até lá, ou enquanto uma ainda está sendo composta, os vídeos esperam: o botão que os cria fica desligado.
 
 Ela toca por baixo da voz, abaixa enquanto alguém fala e termina com o vídeo. Uma mais curta que o corte toca de novo até o fim. Cada vídeo guarda uma cópia, então excluir uma trilha aqui não muda nenhum vídeo.
 

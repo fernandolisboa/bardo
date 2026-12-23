@@ -139,24 +139,26 @@ fn billed_as(order: &VoiceOrder) -> (CostPurpose, &'static str) {
     }
 }
 
-/// The calls that make the voice `order` asks of `stretch` of a source,
-/// before it is cut. Nobody knows who speaks in the `unread` part of it: all
-/// of that is counted.
+/// The sound sent to make the voice `order` asks of `stretch` of a source,
+/// before it is cut, and the calls that send it. Nobody knows who speaks in
+/// the `unread` part of it: all of that is counted.
 pub(crate) fn voice_calls_ahead(
     order: &VoiceOrder,
     words: &[ReadWord],
     (stretch, source_length): (SourceRange, Duration),
     unread: Duration,
-) -> Vec<PlannedCall> {
-    let mut calls: Vec<PlannedCall> =
-        parts_of(order, words, &[with_margin(stretch, source_length)])
-            .iter()
-            .map(|part| call(order, sent(part)))
-            .collect();
+) -> (Duration, Vec<PlannedCall>) {
+    let mut sounds: Vec<Duration> = parts_of(order, words, &[with_margin(stretch, source_length)])
+        .iter()
+        .map(sent)
+        .collect();
     if order.speaker.is_some() && !unread.is_zero() {
-        calls.push(call(order, unread));
+        sounds.push(unread);
     }
-    calls
+    (
+        sounds.iter().sum(),
+        sounds.into_iter().map(|sound| call(order, sound)).collect(),
+    )
 }
 
 /// The names of what a job writes on its way.
@@ -484,6 +486,10 @@ pub struct HighlightVoice {
     pub missing: Duration,
     /// Its latest voice job, while it is at work or did not end well.
     pub job: Option<Job>,
+    /// What that job makes.
+    pub asked: Option<VoiceOrder>,
+    /// The choice that asks for it again, once it stopped or failed.
+    pub again: Option<VoiceChoice>,
 }
 
 impl HighlightVoice {
@@ -677,15 +683,25 @@ impl Bardo {
             Some(voice) => self.choice_of(&voice.order, project)?,
             None => VoiceChoice::default(),
         };
+        let last = self
+            .voice_job(video)
+            .filter(|(job, _)| job.state() != bardo_domain::JobState::Done);
+        let asked = (last.as_ref()).and_then(|(_, payload)| VoiceOrder::from_json(&payload.order));
+        let again = match (&last, &asked) {
+            (Some((job, _)), Some(order)) if !job.state().is_active() => {
+                Some(self.choice_of(order, project)?)
+            }
+            _ => None,
+        };
         Ok(Some(HighlightVoice {
             project,
             choice,
             voices,
             people: self.named(video, numbers)?,
             missing,
-            job: self
-                .highlight_voice_job(video)
-                .filter(|job| job.state() != bardo_domain::JobState::Done),
+            job: last.map(|(job, _)| job),
+            asked,
+            again,
         }))
     }
 

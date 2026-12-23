@@ -802,7 +802,7 @@ evidence = ["state"]
 
 [[check]]
 id = "Q714.01"
-text = "One soundtrack composed in *Make N highlights…* serves the batch, is charged once, and goes under the voice, lower while someone speaks, to the end of each video. Deleting it afterwards changes none of them."
+text = "One soundtrack composed in *Make N highlights…* serves the batch, is charged once, and goes under the voice, lower while someone speaks, to the end of each video. While it is composed, or before it is played when it may sing, the start button stays off and says why. Deleting it afterwards changes none of them."
 place = "Highlight"
 route = "journey"
 ticket = 536
@@ -842,7 +842,7 @@ evidence = ["state"]
 
 [[check]]
 id = "Q714.06"
-text = "The cut is lengthened after its voice was changed: the card says how much still plays as filmed, and *Do the rest* sends only that."
+text = "The cut is lengthened after its voice was changed: under the voice in use the card says that the new part plays as filmed, how much sound the rest sends and what it costs, and *Do the rest* sends only that."
 place = "Highlight"
 route = "journey"
 ticket = 536
