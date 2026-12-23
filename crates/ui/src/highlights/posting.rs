@@ -5,7 +5,7 @@
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
     CalendarProblem, MOST_POSTS_A_DAY, Network, Placement, PostingOrder, SourceVideoId,
@@ -14,8 +14,8 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, GuidePlace, MadePost, NetworkLimit,
     PlannedHighlight, PostBlock, PostReview, PostingChoices, PostingDraft, PostingFound,
-    PostingOffer, PostingReview, SettingsTab, Text, TourAnchor, UploadBlock, UploadState,
-    planned_posts,
+    PostingOffer, PostingReview, SettingsTab, Text, TourAnchor, UploadBlock, UploadReviewError,
+    UploadState, planned_posts,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
@@ -43,7 +43,9 @@ use crate::spend::{budget_question, estimate_note};
 /// How wide a field for a time of day is, and one for a date.
 const TIME_FIELD: f32 = 92.;
 const DATE_FIELD: f32 = 120.;
-/// How long the window has to itself between one post and the next.
+/// How long posts are read or started for before the window has a turn, and
+/// how long that turn is.
+const STRETCH: Duration = Duration::from_millis(40);
 const BREATH: Duration = Duration::from_millis(4);
 
 /// Where the user is, from the calendar to the last post.
@@ -232,6 +234,10 @@ impl HighlightsScreen {
     }
 
     fn change_posting(&mut self, change: impl FnOnce(&mut PostingDraft), cx: &mut Context<Self>) {
+        // What is being read for the review stays as it was asked.
+        if !matches!(self.posting.step, Step::List) {
+            return;
+        }
         let Some(draft) = self.posting.draft.as_mut() else {
             return;
         };
@@ -366,17 +372,24 @@ impl HighlightsScreen {
                 return;
             }
             let mut reviews = Vec::with_capacity(posts.len());
-            for post in posts {
-                let Ok(review) = this.update(cx, |this, cx| this.bardo.read(cx).review_post(post))
-                else {
+            let mut videos = posts.chunk_by(|a, b| a.project == b.project).peekable();
+            while videos.peek().is_some() {
+                let read = this.update(cx, |this, cx| {
+                    let bardo = this.bardo.read(cx);
+                    let began = Instant::now();
+                    while began.elapsed() < STRETCH
+                        && let Some(video) = videos.next()
+                    {
+                        reviews.extend(bardo.review_posts(video.to_vec()));
+                    }
+                });
+                if read.is_err() {
                     return;
-                };
-                reviews.push(review);
+                }
                 cx.background_executor().timer(BREATH).await;
             }
             let _ = this.update(cx, |this, cx| this.reviewed(reviews, &found, cx));
         }));
-        self.form_scroll.set_offset(Default::default());
         cx.notify();
     }
 
@@ -435,29 +448,25 @@ impl HighlightsScreen {
         cx.spawn(async move |this, cx| {
             let mut went = 0;
             let mut refused = Vec::new();
-            for (ix, post) in posts.iter().enumerate() {
+            let mut left = posts.iter().enumerate().peekable();
+            while let Some((ix, _)) = left.peek() {
+                let ix = *ix;
                 let started = this.update(cx, |this, cx| {
                     this.posting.starting = Some((ix + 1, count, source));
                     cx.notify();
                     let bardo = this.bardo.read(cx);
-                    bardo.start_post(post, choices).map_err(|error| {
-                        tracing::info!("a post of a batch did not start: {error}");
-                        let network = bardo.text(Text::NetworkName(post.post.network));
-                        let reason = bardo.text(error.message());
-                        SharedString::from(bardo.text_with(
-                            Text::PostingRefused,
-                            &[
-                                ("title", &post.post.title),
-                                ("network", &network),
-                                ("reason", &reason),
-                            ],
-                        ))
-                    })
+                    let began = Instant::now();
+                    while began.elapsed() < STRETCH
+                        && let Some((_, post)) = left.next()
+                    {
+                        match bardo.start_post(post, choices) {
+                            Ok(_) => went += 1,
+                            Err(error) => refused.push(refusal(bardo, post, &error)),
+                        }
+                    }
                 });
-                match started {
-                    Ok(Ok(_)) => went += 1,
-                    Ok(Err(why)) => refused.push(why),
-                    Err(_) => return,
+                if started.is_err() {
+                    return;
                 }
                 cx.background_executor().timer(BREATH).await;
             }
@@ -550,43 +559,48 @@ impl HighlightsScreen {
     }
 
     /// Where the posts of a video made are, a line for each network.
-    pub(super) fn made_posts(&self, video: VideoProjectId, cx: &App) -> Vec<AnyElement> {
+    pub(super) fn made_posts(&self, video: VideoProjectId, cx: &App) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
-        self.posting
+        let posts = self
+            .posting
             .made
             .get(&video)
-            .into_iter()
-            .flatten()
-            .map(|post| {
-                let network = bardo.text(Text::NetworkName(post.network));
-                let state = match &post.state {
-                    Some(state) => upload_label(bardo, state),
-                    None => tr(bardo, Text::PostingLinked),
-                };
-                let when = match &post.state {
-                    Some(
-                        UploadState::Scheduled(at) | UploadState::Due(at) | UploadState::Missed(at),
-                    ) => Some(*at),
-                    Some(UploadState::OverLimit { until, .. }) => Some(*until),
-                    _ => None,
-                };
-                let says = match when {
-                    Some(at) => bardo.text_with(
-                        Text::PostingWhenOn,
-                        &[
-                            ("network", &network),
-                            ("state", &state),
-                            ("when", &bardo.short_time_text(at)),
-                        ],
-                    ),
-                    None => bardo.text_with(
-                        Text::PostingOnNetwork,
-                        &[("network", &network), ("state", &state)],
-                    ),
-                };
-                kit::field_note(says, cx).into_any_element()
-            })
-            .collect()
+            .filter(|posts| !posts.is_empty())?;
+        let lines = posts.iter().map(|post| {
+            let network = bardo.text(Text::NetworkName(post.network));
+            let state = match &post.state {
+                Some(state) => upload_label(bardo, state),
+                None => tr(bardo, Text::PostingLinked),
+            };
+            let when = match &post.state {
+                Some(
+                    UploadState::Scheduled(at) | UploadState::Due(at) | UploadState::Missed(at),
+                ) => Some(*at),
+                Some(UploadState::OverLimit { until, .. }) => Some(*until),
+                _ => None,
+            };
+            let says = match when {
+                Some(at) => bardo.text_with(
+                    Text::PostingWhenOn,
+                    &[
+                        ("network", &network),
+                        ("state", &state),
+                        ("when", &bardo.short_time_text(at)),
+                    ],
+                ),
+                None => bardo.text_with(
+                    Text::PostingOnNetwork,
+                    &[("network", &network), ("state", &state)],
+                ),
+            };
+            match post.state {
+                Some(UploadState::Failed { .. } | UploadState::Missed(_)) => {
+                    kit::field_error(says, cx)
+                }
+                _ => kit::field_note(says, cx),
+            }
+        });
+        Some(v_flex().children(lines).into_any_element())
     }
 
     /// The calendar and its list, or the review, in the tab's place while
@@ -618,7 +632,7 @@ impl HighlightsScreen {
                 let handle = account.handle.trim_start_matches('@');
                 let tick = kit::checkbox(
                     ("posting-account", network as usize),
-                    format!("{name} · @{handle}"),
+                    name.into_owned(),
                     draft.posts_to(network),
                 )
                 .disabled(account.block.is_some() || checking)
@@ -636,7 +650,16 @@ impl HighlightsScreen {
                             open_accounts(("posting-connect", network as usize), bardo)
                         })
                 });
-                v_flex().child(h_flex().child(tick)).children(why)
+                v_flex()
+                    .child(
+                        h_flex()
+                            .flex_wrap()
+                            .gap_x_2()
+                            .items_center()
+                            .child(tick)
+                            .child(kit::field_note(format!("@{handle}"), cx)),
+                    )
+                    .children(why)
             }));
         let timed = draft.is_timed();
         let problem = self.posting.planned.as_ref().err().copied();
@@ -835,17 +858,13 @@ impl HighlightsScreen {
         let when = highlight
             .is_timed()
             .then(|| bardo.publish_time_fields(highlight.at).1);
-        let accounts: Vec<AnyElement> = if highlight.networks.is_empty() {
-            vec![kit::chip(Tone::Warning, tr(bardo, Text::PostingNoAccount), cx).into_any_element()]
+        let accounts = if highlight.networks.is_empty() {
+            kit::chip(Tone::Warning, tr(bardo, Text::PostingNoAccount), cx).into_any_element()
         } else {
-            highlight
-                .networks
-                .iter()
-                .map(|network| {
-                    kit::chip(Tone::Neutral, tr(bardo, Text::NetworkName(*network)), cx)
-                        .into_any_element()
-                })
-                .collect()
+            let names: Vec<_> = (highlight.networks.iter())
+                .map(|network| bardo.text(Text::NetworkName(*network)))
+                .collect();
+            kit::field_note(names.join(", "), cx).into_any_element()
         };
         let change = kit::icon_button(
             ("change-post", ix),
@@ -901,8 +920,9 @@ impl HighlightsScreen {
                             .child(
                                 h_flex()
                                     .flex_wrap()
-                                    .gap_1()
-                                    .children(accounts)
+                                    .gap_2()
+                                    .items_center()
+                                    .child(accounts)
                                     .children(by_hand),
                             ),
                     )
@@ -1296,7 +1316,7 @@ impl HighlightsScreen {
         let key = (post.post.project, network);
         let whole = self.posting.shown.contains(&key);
         let when = |text: Text| {
-            let time = |at: Option<_>| at.map(|at| bardo.publish_time_text(at)).unwrap_or_default();
+            let time = |at: Option<_>| at.map(|at| bardo.short_time_text(at)).unwrap_or_default();
             // A draft has one moment: when it goes.
             let (when, goes) = (time(post.post.at.or(post.goes)), time(post.goes));
             bardo.text_with(text, &[("when", &when), ("goes", &goes)])
@@ -1415,6 +1435,23 @@ impl HighlightsScreen {
             .child(h_flex().child(more))
             .into_any_element()
     }
+}
+
+/// A post that did not start, and why.
+fn refusal(bardo: &Bardo, post: &PostReview, error: &UploadReviewError) -> SharedString {
+    tracing::info!("a post of a batch did not start: {error}");
+    let network = bardo.text(Text::NetworkName(post.post.network));
+    let reason = bardo.text(error.message());
+    bardo
+        .text_with(
+            Text::PostingRefused,
+            &[
+                ("title", &post.post.title),
+                ("network", &network),
+                ("reason", &reason),
+            ],
+        )
+        .into()
 }
 
 /// Something is under way.

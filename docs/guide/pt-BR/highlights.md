@@ -192,7 +192,7 @@ Primeiro o calendário:
 
 A lista abaixo mostra o que cai em cada dia. O lápis em um vídeo muda o dia, o horário e as contas dele; o X tira o vídeo, e os seguintes avançam. Um horário que você definiu à mão fica onde você pôs. Os vídeos que não estão prontos, e os que já foram para todas as contas, são contados embaixo da lista.
 
-**Revisar os posts** lê os arquivos e o limite de cada rede, e então mostra cada post como [um envio sozinho mostraria](bardo:go/publish): o título, o texto, as tags, o crédito, o arquivo, a conta e quando sai, com o aviso de IA para marcar. **Mostrar o post** abre tudo. Um post que não pode ir fica em **Ficam de fora**, com o motivo, e os outros vão sem ele. Os vídeos que ninguém assistiu até o fim são citados, e vão assim mesmo.
+**Revisar os posts** lê os arquivos e o limite de cada rede, e então mostra cada post como [um envio sozinho mostraria](connect-youtube.md#upload): o título, o texto, as tags, o crédito, o arquivo, a conta e quando sai, com o aviso de IA para marcar. **Mostrar o post** abre tudo. Um post que não pode ir fica em **Ficam de fora**, com o motivo, e os outros vão sem ele. Os vídeos que ninguém assistiu até o fim são citados, e vão assim mesmo.
 
 Cada rede tem o seu jeito:
 

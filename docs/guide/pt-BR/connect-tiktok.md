@@ -106,6 +106,6 @@ Com a conta conectada, toda sincronização de métricas lê as visualizações,
 <a id="limits"></a>
 ## Limites para conhecer
 
-- O TikTok mantém no máximo 5 rascunhos de um app esperando na sua caixa de entrada em 24 horas. O Bardo conta os rascunhos que mandou e recusa um sexto na revisão, dizendo quando o próximo pode sair. Se o TikTok ainda recusar um (por exemplo, por rascunhos de outro app), o envio espera na fila e o Bardo tenta de novo mais tarde.
+- O TikTok mantém no máximo 5 rascunhos de um app esperando na sua caixa de entrada em 24 horas. O Bardo conta os rascunhos que mandou e recusa um sexto na revisão, dizendo quando o próximo pode sair. Quando você agenda muitos cortes juntos, ele manda os que cabem e segura os outros até haver espaço. Se o TikTok ainda recusar um (por exemplo, por rascunhos de outro app), o envio espera na fila e o Bardo tenta de novo mais tarde.
 - O TikTok aceita MP4, WebM ou MOV em H.264, H.265, VP8 ou VP9, de 23 a 60 quadros por segundo, de 360 a 4096 pixels por lado, até 10 minutos e 4 GB. Os presets do Bardo atendem a isso.
 - A Content Posting API não tem campo de agendamento: você agenda o rascunho no app do TikTok quando posta.

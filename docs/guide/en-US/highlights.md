@@ -192,7 +192,7 @@ First the calendar:
 
 The list below shows what falls on each day. The pencil on a video changes its day, its time and the accounts it goes to; the X takes it out, and those after it move up. A time you set by hand stays where you put it. Videos that are not finished, and those that already went to every account, are counted under the list.
 
-**Review the posts** reads the files and each network's limit, and then shows every post as [one upload would show it](bardo:go/publish): the title, the text, the tags, the credit, the file, the account and when it goes, with the AI disclosure to tick. **Show the post** opens the whole of it. A post that cannot go is under **Left out**, with the reason, and the others go without it. Videos nobody watched to the end are named, and go all the same.
+**Review the posts** reads the files and each network's limit, and then shows every post as [one upload would show it](connect-youtube.md#upload): the title, the text, the tags, the credit, the file, the account and when it goes, with the AI disclosure to tick. **Show the post** opens the whole of it. A post that cannot go is under **Left out**, with the reason, and the others go without it. Videos nobody watched to the end are named, and go all the same.
 
 Each network has its own way:
 

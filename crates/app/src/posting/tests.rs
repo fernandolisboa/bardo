@@ -135,10 +135,7 @@ impl Setup {
         let posts = planned_posts(&self.app.planned_highlights(draft).unwrap());
         let found = self.app.posting_checks(&posts).run();
         self.app.posting_checked(&found);
-        let posts = posts
-            .into_iter()
-            .map(|post| self.app.review_post(post))
-            .collect();
+        let posts = self.app.review_posts(posts);
         self.app.posting_review(posts, &found).unwrap()
     }
 
@@ -585,7 +582,7 @@ fn uploads_past_youtubes_day_go_up_the_next_or_are_left_out() {
 #[test]
 fn what_x_bills_is_asked_about_once_for_all_of_them() {
     let s = ready(&[Network::X], 3);
-    s.app.set_budget(Provider::X, "0.25").unwrap();
+    s.app.set_budget(Provider::X, "0.15").unwrap();
     let review = s.reviewed(&s.draft());
     let cost = review.cost.as_ref().unwrap();
     // The credit's address is in each text: a post with a link.
@@ -597,7 +594,7 @@ fn what_x_bills_is_asked_about_once_for_all_of_them() {
     assert!(
         asked
             .iter()
-            .any(|started| matches!(started, Err(UploadReviewError::OverBudget(_))))
+            .all(|started| matches!(started, Err(UploadReviewError::OverBudget(_))))
     );
     let choices = PostingChoices {
         budget: BudgetConsent::Confirmed,

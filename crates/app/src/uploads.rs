@@ -75,7 +75,7 @@ use serde::{Deserialize, Serialize};
 use crate::ad_publishing::AdPublishing;
 use crate::connections::Connections;
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
-use crate::export::{ExportError, ExportTarget};
+use crate::export::{ExportError, ExportTarget, ExportView};
 use crate::jobs::{JobActionError, JobContext, JobHandler};
 use crate::scenes::{id, parse, to_json, unexpected};
 use crate::{Bardo, ConnectionError, ConnectionState, Text};
@@ -165,13 +165,14 @@ pub struct DraftNote {
     pub synthetic: bool,
 }
 
-/// Why a cut turns the synthetic-content disclosure on, its reuse share,
-/// and whether the voice turns it on as well (#444).
-type Originality = (
-    Vec<bardo_domain::SyntheticReason>,
-    Option<crate::ReuseNotice>,
-    bool,
-);
+/// The account on `network` in a Publishing stage.
+fn target_on(view: &ExportView, network: Network) -> Result<ExportTarget, UploadReviewError> {
+    view.targets
+        .iter()
+        .find(|target| target.network == network)
+        .cloned()
+        .ok_or(UploadReviewError::NoAccount)
+}
 
 /// What the upload review shows for one network account.
 #[derive(Debug, Clone, PartialEq)]
@@ -2366,19 +2367,8 @@ impl Bardo {
         &self,
         project: VideoProjectId,
         network: Network,
-    ) -> Result<(ExportTarget, bool, Option<AdPublishing>, Originality), UploadReviewError> {
-        let view = self.export_view(project)?;
-        let target = view
-            .targets
-            .into_iter()
-            .find(|target| target.network == network)
-            .ok_or(UploadReviewError::NoAccount)?;
-        Ok((
-            target,
-            view.disclosure,
-            view.ad,
-            (view.synthetic_reasons, view.reuse, view.voice_disclosure),
-        ))
+    ) -> Result<ExportTarget, UploadReviewError> {
+        target_on(&self.export_view(project)?, network)
     }
 
     /// The upload review of the project's account on `network`.
@@ -2387,8 +2377,20 @@ impl Bardo {
         project: VideoProjectId,
         network: Network,
     ) -> Result<UploadReview, UploadReviewError> {
-        let (target, synthetic, ad, (synthetic_reasons, reuse, voice_disclosure)) =
-            self.upload_target(project, network)?;
+        self.review_in(&self.export_view(project)?, project, network)
+    }
+
+    /// [`Bardo::upload_review`] within a Publishing stage already read, so
+    /// the reviews of several networks read it once.
+    pub(crate) fn review_in(
+        &self,
+        view: &ExportView,
+        project: VideoProjectId,
+        network: Network,
+    ) -> Result<UploadReview, UploadReviewError> {
+        let target = target_on(view, network)?;
+        let synthetic = view.disclosure;
+        let ad = view.ad.clone();
         let account = self
             .network_accounts
             .get(target.account)?
@@ -2505,9 +2507,9 @@ impl Bardo {
             visibility: target.visibility,
             thumbnail,
             synthetic,
-            voice_disclosure,
-            synthetic_reasons,
-            reuse,
+            voice_disclosure: view.voice_disclosure,
+            synthetic_reasons: view.synthetic_reasons.clone(),
+            reuse: view.reuse,
             replaces,
             cost,
             rendering,
@@ -2608,7 +2610,7 @@ impl Bardo {
         if !network.uploads_reels() && !network.uploads_drafts() {
             return None;
         }
-        let (target, ..) = self.upload_target(project, network).ok()?;
+        let target = self.upload_target(project, network).ok()?;
         let render = target.render?;
         let size = self.files.size(project, &render.file).ok()?;
         let checked = self

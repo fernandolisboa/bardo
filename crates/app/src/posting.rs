@@ -9,7 +9,7 @@
 //!    batch nobody confirmed never happened.
 //! 3. [`Bardo::posting_checks`] reads what the review needs and takes time
 //!    (the files' specs, Instagram's limit) off the UI thread.
-//! 4. [`Bardo::review_post`] reads the upload review of each post, the same
+//! 4. [`Bardo::review_posts`] reads the upload review of each post, the same
 //!    one the Publish stage shows, and [`Bardo::posting_review`] fits them
 //!    all in each network's limits. What is blocked is left out and named.
 //! 5. [`Bardo::start_post`] starts one post of the confirmed review with
@@ -34,6 +34,7 @@ use bardo_domain::{
 };
 
 use crate::connections::Connections;
+use crate::export::{ExportError, ExportView};
 use crate::uploads::{SpecCheck, SpecProblem, access_token, post_call, upload_state_in};
 use crate::{
     Bardo, BudgetConsent, ConnectionState, HighlightError, MadeState, SpendEstimate, Text,
@@ -706,11 +707,34 @@ impl Bardo {
         }
     }
 
+    /// The reviews of one video's posts. The video is read once for all of
+    /// them: with many videos, take one at a time and let the window draw
+    /// in between.
+    pub fn review_posts(&self, posts: Vec<PlannedPost>) -> Vec<PostReview> {
+        let mut reviews = Vec::with_capacity(posts.len());
+        for posts in posts.chunk_by(|a, b| a.project == b.project) {
+            let view = self.export_view(posts[0].project);
+            reviews.extend(
+                posts
+                    .iter()
+                    .map(|post| self.review_post(view.as_ref(), post.clone())),
+            );
+        }
+        reviews
+    }
+
     /// The review of one post: what a single upload's shows, and what keeps
     /// it out of the batch. The networks' limits come after, with all of
     /// them ([`Bardo::posting_review`]).
-    pub fn review_post(&self, post: PlannedPost) -> PostReview {
-        let review = match self.upload_review(post.project, post.network) {
+    fn review_post(
+        &self,
+        view: Result<&ExportView, &ExportError>,
+        post: PlannedPost,
+    ) -> PostReview {
+        let review = match view.map_err(ToString::to_string).and_then(|view| {
+            self.review_in(view, post.project, post.network)
+                .map_err(|error| error.to_string())
+        }) {
             Ok(review) => review,
             Err(error) => {
                 tracing::warn!("could not review a post of a batch: {error}");
@@ -1047,7 +1071,7 @@ impl Bardo {
                     ("now", &n(now)),
                     ("later", &n(later)),
                     ("total", &total.to_string()),
-                    ("when", &self.publish_time_text(last)),
+                    ("when", &self.short_time_text(last)),
                 ],
             ),
         }

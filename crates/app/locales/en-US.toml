@@ -8363,7 +8363,7 @@ review = "Review the posts"
 checking = "Reading the files and each network's limit…"
 review_title = "Review the posts"
 review_hint = "Nothing was sent yet. Everything below goes when you confirm."
-unwatched = "Nobody watched to the end, and they go all the same: {titles}."
+unwatched = "Not watched to the end yet, and they go all the same: {titles}."
 left_out = "Left out"
 going = "What goes"
 nothing = "None of these posts can go."
@@ -8397,14 +8397,14 @@ refused = "Did not go: {title}, {network}. {reason}"
 day = "{weekday}, {month} {day}"
 on_network = "{network}: {state}"
 when_on = "{network}: {state}, {when}"
-bardo_posts = "{networks} take no publish time from apps, so Bardo posts at each time itself: keep Bardo open then and the computer on. If it is closed, nothing is posted and Bardo asks you what to do when it opens."
-bardo_posts_agent = "{networks} take no publish time from apps, so the background agent posts at each time while you are signed in to Windows, even with Bardo closed, as long as the computer is on."
+bardo_posts = "Bardo itself posts to {networks} at each time: keep Bardo open then and the computer on. If it is closed, nothing is posted there and Bardo asks you what to do when it opens."
+bardo_posts_agent = "The background agent posts to {networks} at each time while you are signed in to Windows, even with Bardo closed, as long as the computer is on."
 open_accounts = "Open Accounts"
 open_privacy = "Open Settings › About"
 linked = "Posted"
 
 [highlight.post.order]
-best_first = "Best score first"
+best_first = "Best first"
 source = "As in the source"
 
 [highlight.post.block]
@@ -8650,7 +8650,7 @@ body = "Transcript holds what is said in the source and who says it. Read the vi
 
 [tour.highlights.find]
 title = "Find highlights"
-body = "Once the video is read, Bardo suggests its best moments here. Say how many, how long and what to look for; what it sends and costs is under the choices. Then play each one, adjust it, and keep or discard it. Make video turns one you kept into a video of its own."
+body = "Once the video is read, Bardo suggests its best moments here. Say how many, how long and what to look for; what it sends and costs is under the choices. Then play each one, adjust it, and keep or discard it. You can also mark one yourself with the player's buttons, for free. Make video turns one you kept into a video of its own."
 
 [tour.highlights.batch]
 title = "Make them all at once"
@@ -8660,6 +8660,3 @@ body = "Once you have kept some, Make highlights asks once for all of them: thei
 title = "Schedule the posts"
 body = "Once videos are finished, Schedule… lays them out over the days ahead: which accounts, how many a day, at what times. You change any of them on the list, then review every post at once. Nothing is sent before you confirm."
 
-[tour.highlights.mark]
-title = "Mark one yourself"
-body = "Press one button where a highlight starts and the other where it ends. In the transcript you can also drag over the words. It costs nothing, and the player's buttons work before the video is read."

@@ -1360,9 +1360,6 @@ pub const HIGHLIGHTS: Tour = {
             on(AT, "posting", control(Control::SourcePosting))
                 .missing(FORM)
                 .learn(PAGE, "posting"),
-            on(AT, "mark", control(Control::SourceMark))
-                .missing(FORM)
-                .learn(PAGE, "mark"),
         ],
     }
 };

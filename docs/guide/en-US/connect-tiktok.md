@@ -104,6 +104,6 @@ With the account connected, every metrics sync reads the views, likes, comments 
 <a id="limits"></a>
 ## Limits to know
 
-- TikTok keeps at most 5 drafts from an app waiting in your inbox in any 24 hours. Bardo counts the drafts it sent and refuses a sixth in the review, saying when the next may go. If TikTok still refuses one (say, drafts from another app), the upload waits in the queue and Bardo tries again later.
+- TikTok keeps at most 5 drafts from an app waiting in your inbox in any 24 hours. Bardo counts the drafts it sent and refuses a sixth in the review, saying when the next may go. When you schedule many highlights together, it sends those that fit and holds the rest until there is room. If TikTok still refuses one (say, drafts from another app), the upload waits in the queue and Bardo tries again later.
 - TikTok takes MP4, WebM or MOV in H.264, H.265, VP8 or VP9, 23 to 60 frames per second, 360 to 4096 pixels per side, up to 10 minutes and 4 GB. Bardo's presets meet these.
 - The Content Posting API has no scheduling field: you schedule the draft in the TikTok app when you post it.

@@ -133,8 +133,7 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   post, what is left out and why, what each network still takes and what X
   bills, and one confirmation sends or schedules them. YouTube publishes at
   the time by itself, Bardo or the background agent posts on Instagram and
-  X, and TikTok gets drafts as its inbox has room, here and in a single
-  upload too.
+  X, and TikTok gets drafts as its inbox has room.
 
 ### Scenes
 

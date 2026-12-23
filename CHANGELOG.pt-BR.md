@@ -139,7 +139,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
   X cobra, e uma confirmação envia ou agenda todos. O YouTube publica no
   horário sozinho, o Bardo ou o agente em segundo plano publica no Instagram
   e no X, e o TikTok recebe rascunhos conforme há espaço na caixa de
-  entrada, aqui e em um envio sozinho também.
+  entrada.
 
 ### Cenas
 

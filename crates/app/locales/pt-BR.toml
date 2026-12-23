@@ -8362,7 +8362,7 @@ review = "Revisar os posts"
 checking = "Lendo os arquivos e o limite de cada rede…"
 review_title = "Revise os posts"
 review_hint = "Nada foi enviado ainda. Tudo abaixo segue quando você confirmar."
-unwatched = "Ninguém assistiu até o fim, e eles vão assim mesmo: {titles}."
+unwatched = "Ainda não assistidos até o fim, e vão assim mesmo: {titles}."
 left_out = "Ficam de fora"
 going = "O que vai"
 nothing = "Nenhum destes posts pode ir."
@@ -8396,14 +8396,14 @@ refused = "Não foi: {title}, {network}. {reason}"
 day = "{weekday}, {day} de {month}"
 on_network = "{network}: {state}"
 when_on = "{network}: {state}, {when}"
-bardo_posts = "{networks} não aceitam horário de publicação de apps, então o próprio Bardo publica em cada horário: deixe o Bardo aberto e o computador ligado. Se estiver fechado, nada é publicado e o Bardo pergunta o que fazer quando abrir."
-bardo_posts_agent = "{networks} não aceitam horário de publicação de apps, então o agente em segundo plano publica em cada horário enquanto você estiver conectado ao Windows, mesmo com o Bardo fechado, desde que o computador esteja ligado."
+bardo_posts = "O próprio Bardo publica em cada horário nestas redes: {networks}. Deixe o Bardo aberto e o computador ligado. Se estiver fechado, nada é publicado nelas e o Bardo pergunta o que fazer quando abrir."
+bardo_posts_agent = "O agente em segundo plano publica em cada horário nestas redes: {networks}. Funciona enquanto você estiver conectado ao Windows, mesmo com o Bardo fechado, desde que o computador esteja ligado."
 open_accounts = "Abrir Contas"
 open_privacy = "Abrir Configurações › Sobre"
 linked = "Publicado"
 
 [highlight.post.order]
-best_first = "Melhor nota primeiro"
+best_first = "Melhores primeiro"
 source = "Como na origem"
 
 [highlight.post.block]
@@ -8649,7 +8649,7 @@ body = "Transcrição guarda o que é dito no vídeo de origem e quem diz. Leia 
 
 [tour.highlights.find]
 title = "Encontrar cortes"
-body = "Depois que o vídeo é lido, o Bardo sugere aqui os melhores momentos. Diga quantos, de que duração e o que procurar; o que é enviado e quanto custa fica embaixo das escolhas. Então reproduza cada um, ajuste, e mantenha ou descarte. Criar vídeo transforma um que você manteve em um vídeo próprio."
+body = "Depois que o vídeo é lido, o Bardo sugere aqui os melhores momentos. Diga quantos, de que duração e o que procurar; o que é enviado e quanto custa fica embaixo das escolhas. Então reproduza cada um, ajuste, e mantenha ou descarte. Você também pode marcar um à mão com os botões do player, sem custo. Criar vídeo transforma um que você manteve em um vídeo próprio."
 
 [tour.highlights.batch]
 title = "Criar todos de uma vez"
@@ -8659,6 +8659,3 @@ body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos
 title = "Agende os posts"
 body = "Com vídeos prontos, Agendar… distribui os posts pelos próximos dias: em quais contas, quantos por dia, em que horários. Você muda qualquer um na lista e depois revisa todos de uma vez. Nada é enviado antes de você confirmar."
 
-[tour.highlights.mark]
-title = "Marque um você mesmo"
-body = "Clique em um botão onde o corte começa e no outro onde ele termina. Na transcrição você também pode arrastar sobre as palavras. Não custa nada, e os botões do player funcionam antes de o vídeo ser lido."
