@@ -140,6 +140,7 @@ mod templates;
 mod text_choice;
 mod themes;
 mod thumbnails;
+mod touches;
 mod tours;
 mod updates;
 mod uploads;
@@ -460,6 +461,7 @@ pub use themes::{LineStyle, SUGGESTIONS_PER_RUN, ThemeError, ThemesView};
 pub use thumbnails::{
     BackgroundChoice, ThumbnailComposer, ThumbnailEdit, ThumbnailError, ThumbnailView,
 };
+pub use touches::{HighlightHome, MarkError};
 pub use tours::{
     CLIPS, Control, GuideRef, NARRATION, PERFORMANCE, PERSONAS, PRODUCTS, PROJECTS, RESEARCH,
     SCENES, SCRIPT, ScreenTour, Side, Spot, TEMPLATES, THEMES, Tour, TourAnchor, TourError,
@@ -632,6 +634,10 @@ pub struct Repositories {
     pub highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
     /// Batches of highlights and their options (#711).
     pub highlight_makings: Arc<dyn bardo_domain::HighlightMakingRepository>,
+    /// The words highlights leave out and cover, and each channel's mark
+    /// (#713).
+    pub word_lists: Arc<dyn bardo_domain::WordListRepository>,
+    pub channel_marks: Arc<dyn bardo_domain::ChannelMarkRepository>,
     /// Each video's dossier (#435). Shared with the job queue.
     pub dossiers: Arc<dyn bardo_domain::DossierRepository>,
     /// The files staged at a provider and not yet seen removed (#384).
@@ -799,6 +805,8 @@ impl Repositories {
             highlight_pieces: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,
             highlight_makings: Arc::clone(&db) as _,
+            word_lists: Arc::clone(&db) as _,
+            channel_marks: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,
@@ -1101,6 +1109,8 @@ pub struct Bardo {
     highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
     highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
     highlight_makings: Arc<dyn bardo_domain::HighlightMakingRepository>,
+    word_lists: Arc<dyn bardo_domain::WordListRepository>,
+    channel_marks: Arc<dyn bardo_domain::ChannelMarkRepository>,
     transcribers: Vec<Arc<dyn SpeechTranscriber>>,
     /// Each video's dossier (#435).
     dossiers: Arc<dyn bardo_domain::DossierRepository>,
@@ -1284,6 +1294,8 @@ impl Bardo {
             highlight_pieces,
             highlight_videos,
             highlight_makings,
+            word_lists,
+            channel_marks,
             dossiers,
             provider_files,
             help,
@@ -1585,6 +1597,7 @@ impl Bardo {
             sources: Arc::clone(&source_videos),
             readings: Arc::clone(&reading_handler),
             videos: Arc::clone(&highlight_videos),
+            highlights: Arc::clone(&highlights),
             cutter: crate::highlight_pieces::PieceCutter {
                 media: Arc::clone(&providers.media),
                 files: Arc::clone(&files),
@@ -2119,6 +2132,8 @@ impl Bardo {
             highlight_pieces,
             highlight_videos,
             highlight_makings,
+            word_lists,
+            channel_marks,
             dossiers,
             provider_files,
             help: Arc::clone(&help),
@@ -5563,6 +5578,8 @@ mod tests {
             highlight_pieces: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,
             highlight_makings: Arc::clone(&db) as _,
+            word_lists: Arc::clone(&db) as _,
+            channel_marks: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,

@@ -4,7 +4,7 @@ use bardo_domain::{
     AspectRatio, AudioLane, Caption, CaptionHighlight, CaptionStyle, CropPosition, CutBasis,
     Decibels, Ducking, Finish, Framing, HighlightPieceId, LaneMix, Mix, Motion, NarrationId,
     Picture, ProfileId, RepositoryError, SavedAudioItem, SavedCaptions, SavedTimeline,
-    SavedVideoItem, ScenePlanId, ShotWindow, ShotWindows, TimelineRepository, Transition,
+    SavedVideoItem, ScenePlanId, ShotWindow, ShotWindows, TimelineRepository, Touches, Transition,
     TransitionKind, VideoProjectId,
 };
 use rusqlite::{OptionalExtension, Transaction, params};
@@ -226,7 +226,7 @@ impl TimelineRepository for Database {
             .query_row(
                 "SELECT profile_id, scene_plan_id, narration_id, updated_at, duck_music,
                         duck_depth_tenths, has_captions, captions_shown, caption_style, aspect,
-                        caption_highlight, finish, piece_id, shot_windows
+                        caption_highlight, finish, piece_id, shot_windows, touches
                  FROM timeline WHERE project_id = ?1",
                 [&project_id],
                 |row| {
@@ -244,7 +244,11 @@ impl TimelineRepository for Database {
                             row.get::<_, String>(10)?,
                         ),
                         row.get::<_, String>(9)?,
-                        (row.get::<_, String>(11)?, row.get::<_, String>(13)?),
+                        (
+                            row.get::<_, String>(11)?,
+                            row.get::<_, String>(13)?,
+                            row.get::<_, String>(14)?,
+                        ),
                     ))
                 },
             )
@@ -255,7 +259,7 @@ impl TimelineRepository for Database {
             (duck, depth),
             (has_captions, captions_shown, caption_style, caption_highlight),
             aspect,
-            (finish, windows),
+            (finish, windows, touches),
         )) = head
         else {
             return Ok(None);
@@ -379,6 +383,7 @@ impl TimelineRepository for Database {
             // A finish of a newer Bardo grades nothing.
             finish: Finish::from_code(&finish).unwrap_or_default(),
             windows: shot_windows(&windows)?,
+            touches: Touches::from_json(&touches),
             updated_at: from_unix_millis(updated_at),
         };
         for row in rows {
@@ -447,8 +452,8 @@ pub(crate) fn write_timeline(
         "INSERT INTO timeline (project_id, profile_id, scene_plan_id, narration_id, updated_at,
                                duck_music, duck_depth_tenths, has_captions, captions_shown,
                                caption_style, aspect, caption_highlight, finish, piece_id,
-                               shot_windows)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+                               shot_windows, touches)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
         params![
             project,
             timeline.owner.to_string(),
@@ -482,6 +487,7 @@ pub(crate) fn write_timeline(
                 CutBasis::Highlight { piece } => Some(piece.to_string()),
             },
             shot_windows_column(&timeline.windows)?,
+            timeline.touches.to_json(),
         ],
     )
     .map_err(boxed)?;
@@ -785,6 +791,12 @@ pub(crate) mod tests {
                     ShotWindow::At(CropPosition::new(125, 500)),
                 ),
             ]),
+            touches: Touches {
+                line: "Nobody knew".into(),
+                end_card: true,
+                masked: Some(vec!["damn".into()]),
+                ..Touches::default()
+            },
             updated_at: time(1_800_000_002_000),
         }
     }

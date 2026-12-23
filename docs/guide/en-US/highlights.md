@@ -159,12 +159,38 @@ Once you have kept some, **Make N highlights…** at the top of the **Highlights
 - **Shape**: 9:16 or 16:9.
 - **Vertical frame**, for a vertical shape: follow who speaks, show the whole picture over a blur of it, or stay in the middle.
 - **Over the picture**, **Credit** and **Show captions**: where the credit goes, and whether there are captions. **Make video** on a single highlight uses the usual choices: vertical, following who speaks, with captions.
+- **Text** and **Rhythm**: what goes over the picture and what is left out of the cut, all of it off to start with. See [Text and rhythm](#touches).
 
 Bardo remembers the last options of each channel. To keep several, press **Save these options…** and give them a name; pick them later under **Saved options**. The names and each channel's last options go in the [settings file](backup.md) too.
 
 Before you confirm, the form shows what all of them cost together, how much disk they take and how much is free. When some of the sound was not read yet, **Read what is missing first** has it heard for the captions; without it, those parts have none. If it would pass a budget, or one of the videos would pass its own cap, Bardo asks. A missing key is said here, before anything starts.
 
 Each highlight goes on by itself. Close Bardo in the middle and the rest goes on when you open it again, without paying twice.
+
+<a id="touches"></a>
+## Text and rhythm
+
+Every highlight can carry text over its picture and lose what slows it down. Choose this for all of them when you [make them at once](#batch), or on one video, in the **Text and rhythm** tab of the [editor](editor.md). There each option is a switch: turn it on or off whenever you like, and **Undo** takes it back. The rest of your cut stays as it is. None of this costs anything or leaves your computer.
+
+**Text**
+
+- **Opening line on screen**: the highlight's opening line near the top, for the **First 3 seconds** or **The whole time**. In the editor you change what it says.
+- **Progress bar**: a thin line along the bottom that fills as the video plays, in the channel's accent color.
+- **Channel mark in the corner**: a small picture of yours. Choose it once for the channel, as a PNG or JPG; a PNG with a see-through background looks best. Changing it later does not touch the videos already made.
+- **End card**: 3 seconds after the last word with the channel's name and where the whole video is, from the source's [credit](#credit). The music goes on under it.
+- **Cover words**: a tone covers each word on your list in the sound, and asterisks cover it in the captions, the opening line, the credit and the posts. The posts you wrote are kept as they are underneath, so switching this off brings the words back. A web address is never changed. An asterisk at the end of a word covers everything that starts with it: `idiot*` also covers *idiots*. The list starts empty.
+
+**Rhythm**
+
+- **Shorten long pauses**: a silence over 0.7 seconds becomes 0.25. Laughter and applause stay.
+- **Leave out filler words**: *um*, *uh*, *you know* and the like go, with their picture. A word that also has a meaning, such as *like*, goes only when it is said apart from the rest, between commas or silences. To bring one back, drag the end of the clip beside it over the gap.
+- **Open on the strongest line**: the line that carries the highlight plays first, and then the highlight from its start. It is not offered when Bardo knows no such line, as in a highlight marked by hand, or when it is said in the first 3 seconds.
+
+Pauses, fillers and covered words are found from what was said, so a video made without captions has none of them.
+
+The list of words to cover is one for everything, and there is a list of fillers for each language Bardo makes videos in. Separate the words with commas. A list you change is used by every highlight made from then on, and by the one you are editing; the others keep the words they were made with. **Put the original list back** undoes your changes to the fillers. The lists go in the [settings file](backup.md).
+
+**On TikTok**, the mark and the end card are left out: TikTok does not let an app post files with a name, a logo or an invitation added over them. Its file is made without the two, and the other networks' files carry them. A video of no channel has neither, since both are the channel's.
 
 <a id="results"></a>
 ## The videos made

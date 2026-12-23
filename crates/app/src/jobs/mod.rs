@@ -3238,6 +3238,8 @@ mod tests {
             highlights: Arc::clone(db) as _,
             highlight_videos: Arc::clone(db) as _,
             highlight_makings: Arc::clone(db) as _,
+            word_lists: Arc::clone(db) as _,
+            channel_marks: Arc::clone(db) as _,
             highlight_pieces: Arc::clone(db) as _,
             dossiers: Arc::clone(db) as _,
             provider_files: Arc::clone(db) as _,

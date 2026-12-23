@@ -743,6 +743,11 @@ impl ProjectsScreen {
             (true, None) => "—".to_owned(),
         };
         body.push(section(Text::RenderEncoder, vec![text(encoder)]));
+        if target.bare {
+            body.push(
+                kit::notice(Tone::Info, tr(bardo, Text::TouchesTikTok), cx).into_any_element(),
+            );
+        }
         // The credits card the file ends on (#442), counted in its length.
         if let Some(card) = &target.card {
             body.push(

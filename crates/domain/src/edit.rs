@@ -34,10 +34,10 @@
 use std::time::Duration;
 
 use crate::{
-    AspectRatio, AudioItem, AudioLane, Caption, CaptionHighlight, CaptionStyle, DUCK_RANGE,
-    Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion, MotionDefault, ShotWindow,
-    Timeline, Transition, VideoItem, VideoSource, caption_text, frame_at, frame_time, min_length,
-    nearest_frame,
+    AspectRatio, AudioItem, AudioLane, Caption, CaptionHighlight, CaptionStyle, CutTracks,
+    DUCK_RANGE, Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion, MotionDefault,
+    ShotWindow, Timeline, Touches, Transition, VideoItem, VideoSource, caption_text, frame_at,
+    frame_time, min_length, nearest_frame,
 };
 
 /// Less than this left out of a generated track is cut without a fade:
@@ -337,6 +337,12 @@ pub enum Edit {
         index: usize,
         count: usize,
         items: Vec<VideoItem>,
+    },
+    /// Changes a highlight's text and rhythm (#713), and the clips with it.
+    /// With `tracks`, puts those in place as they are: its undo.
+    Retouch {
+        touches: Box<Touches>,
+        tracks: Option<Box<CutTracks>>,
     },
 }
 
@@ -679,6 +685,7 @@ impl Timeline {
                 count,
                 items,
             } => self.replace(*index, *count, items)?,
+            Edit::Retouch { touches, tracks } => self.set_touches(touches, tracks.as_deref())?,
         };
         self.relayout();
         Ok(undo)
@@ -993,6 +1000,34 @@ impl Timeline {
             index,
             count: items.len(),
             items: removed,
+        })
+    }
+
+    fn set_touches(
+        &mut self,
+        touches: &Touches,
+        tracks: Option<&CutTracks>,
+    ) -> Result<Edit, EditError> {
+        if !self.is_tied() {
+            return Err(EditError::WrongTrack);
+        }
+        let (touches, tracks) = match tracks {
+            Some(tracks) => {
+                tracks.video.iter().try_for_each(|item| self.takes(item))?;
+                self.put_back(touches.clone(), tracks.clone())
+            }
+            None => {
+                let before = self.touches.clone();
+                let tracks = self.retouch(touches.clone());
+                if self.touches == before {
+                    return Err(EditError::NoChange);
+                }
+                (before, tracks)
+            }
+        };
+        Ok(Edit::Retouch {
+            touches: Box::new(touches),
+            tracks: Some(Box::new(tracks)),
         })
     }
 

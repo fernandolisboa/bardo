@@ -365,6 +365,9 @@ impl EditorScreen {
         video
             .get_or_insert_default()
             .extend(self.render_bridge_marks(view, cx));
+        video
+            .get_or_insert_default()
+            .extend(self.render_end_card(view, cx));
         let mut narration = Some(self.render_narration(view, selection, cx));
         let mut music = Some(self.render_music(view, selection, cx));
         let mut sfx = Some(self.render_sfx(view, selection, cx));
@@ -959,6 +962,38 @@ impl EditorScreen {
             .into_any_element()
     }
 
+    /// The end card after a highlight's last clip (#713): no clip, so
+    /// nothing to pick or drag.
+    fn render_end_card(&self, view: &EditorView, cx: &Context<Self>) -> Option<AnyElement> {
+        let (at, duration) = view.timeline.as_ref()?.end_card_span()?;
+        let left = self.timeline.x(at);
+        let width = (duration.as_secs_f32() * self.timeline.zoom).max(2.);
+        if left + width < 0. || left > self.timeline.width() {
+            return None;
+        }
+        Some(
+            div()
+                .absolute()
+                .top(px(4.))
+                .bottom(px(4.))
+                .left(px(left))
+                .w(px(width))
+                .flex()
+                .items_center()
+                .px_2()
+                .overflow_hidden()
+                .rounded(px(4.))
+                .border_1()
+                .border_color(color(OUTLINE))
+                .bg(color(RAISED))
+                .child(label(
+                    tr(self.bardo.read(cx), Text::TouchesTimelineCard),
+                    TEXT_2,
+                ))
+                .into_any_element(),
+        )
+    }
+
     fn render_clip(
         &self,
         index: usize,
@@ -1374,7 +1409,11 @@ impl EditorScreen {
                     return None;
                 }
                 let item = ItemRef::caption(span.index);
-                let text = captions.lines().get(span.index)?.text.clone();
+                // As the picture has it: with no filler the cut left out, and
+                // covered words covered. The inspector has what is written.
+                let text = timeline
+                    .shown_caption(span)
+                    .map_or_else(String::new, |shown| shown.text);
                 let (start, end) = hulls[&span.index];
                 let edges: Vec<Edge> = [
                     (span.at == start).then_some(Edge::Start),

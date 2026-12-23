@@ -3996,7 +3996,7 @@ name = "Tour do corte"
 
 [tour.highlight.cut]
 title = "De onde foi cortado"
-body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir, e enquadra quem está falando. Depois abra no editor: a voz e as legendas já estão lá."
+body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir, e enquadra quem está falando. Depois abra no editor: a voz e as legendas já estão lá, e a aba Texto e ritmo coloca uma frase de abertura, encurta pausas e mais."
 
 [tour.highlight.credit]
 title = "O crédito"
@@ -8572,6 +8572,50 @@ error_name = "Dê a estas opções um nome de até 60 letras."
 error_nothing = "Todo corte que você manteve já é um vídeo."
 error_options = "Não foi possível ler as opções salvas."
 
+[highlight.touches]
+text = "Texto"
+rhythm = "Ritmo"
+tab = "Texto e ritmo"
+opening_label = "Frase de abertura na tela"
+line = "O que ela diz"
+line_empty = "Escreva a frase: sem ela, nada aparece."
+progress_bar = "Barra de progresso"
+progress_bar_hint = "Uma linha fina embaixo que se enche enquanto o vídeo toca."
+mark = "Marca do canal no canto"
+mark_none = "Este canal ainda não tem marca. Um PNG de fundo transparente fica melhor."
+mark_choose = "Escolher uma imagem…"
+mark_change = "Trocar a imagem…"
+mark_remove = "Remover a marca do canal"
+end_card = "Cartão final"
+end_card_hint = "3 segundos com o nome do canal e onde está o vídeo completo."
+tiktok = "O TikTok não permite marcas nem texto promocional em vídeos postados por apps, então o arquivo dele sai sem a marca e sem o cartão final."
+no_channel = "A marca e o cartão final são de um canal, e este vídeo não tem um."
+masks = "Cobrir palavras"
+masks_hint = "Um bipe cobre cada uma no som, e asteriscos nas legendas e nos posts."
+masks_list = "Palavras a cobrir (idiot* cobre idiota e idiotas)"
+masks_empty = "A lista está vazia: nada é coberto."
+pauses = "Encurtar pausas longas"
+pauses_hint = "Silêncios de mais de 0,7 segundo viram 0,25. Risos e aplausos ficam."
+fillers = "Tirar vícios de fala"
+fillers_hint = "Hum, hã, né e parecidos saem, com a imagem deles. Palavras que também têm sentido só saem quando ditas soltas."
+fillers_list = "Vícios de fala: {language}"
+fillers_empty = "A lista está vazia: nenhuma palavra sai."
+list_hint = "Separe por vírgulas. A lista vale para todos os cortes. Os já criados continuam com a lista que tinham."
+list_restore = "Voltar à lista original"
+strongest = "Abrir com a frase mais forte"
+strongest_hint = "Ela toca primeiro, e depois o corte desde o começo."
+strongest_none = "Este corte não tem essa frase, ou já começa perto dela."
+none = "Nenhuma opção de texto e ritmo ligada. Dá para ligar em Editar."
+on = "Texto e ritmo: {options}. Dá para mudar em Editar."
+timeline_card = "Cartão final"
+mark_refused = "O Bardo não conseguiu ler essa imagem. Escolha um PNG ou JPG de até 20 MB."
+not_saved = "Não foi possível salvar. Tente de novo."
+
+[highlight.touches.opening]
+off = "Não"
+start = "Primeiros 3 segundos"
+throughout = "O tempo todo"
+
 [highlight.batch.frame]
 follow = "Seguir quem fala"
 blur = "Tudo, sobre um desfoque"
@@ -8744,7 +8788,7 @@ body = "Depois que o vídeo é lido, o Bardo sugere aqui os melhores momentos. D
 
 [tour.highlights.batch]
 title = "Criar todos de uma vez"
-body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
+body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, com o texto na tela e o ritmo do corte, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
 
 [tour.highlights.posting]
 title = "Agende os posts"

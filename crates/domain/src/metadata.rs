@@ -13,7 +13,7 @@ use std::time::SystemTime;
 
 use crate::{
     AdPostReview, Generation, Network, NetworkAccountId, ProfileId, ProjectFileError, RenderId,
-    RepositoryError, VideoProjectId, Visibility,
+    RepositoryError, Touches, VideoProjectId, Visibility,
 };
 
 /// Where a network takes a post's tags.
@@ -364,6 +364,40 @@ impl VideoMetadata {
         self.edited = true;
         self.updated_at = now;
         true
+    }
+
+    /// This post as `touches` let it be read: the masked words masked
+    /// (#713).
+    pub fn masked(mut self, touches: &Touches) -> Self {
+        if touches.masked.is_some() {
+            self.title = touches.masked_text(&self.title);
+            self.description = touches.masked_text(&self.description);
+            // A tag with a mask in it finds nothing.
+            self.tags.retain(|tag| touches.masked_text(tag) == *tag);
+        }
+        self
+    }
+
+    /// `draft`, typed over this post as `shown`, with this post's own words
+    /// where the user left a field as it was shown: a mask is what a post
+    /// is read through, never what it says.
+    pub fn unmasked(&self, shown: &VideoMetadata, draft: VideoMetadataDraft) -> VideoMetadataDraft {
+        let own = |typed: String, shown: &str, own: &str| {
+            if typed.trim() == shown {
+                own.to_owned()
+            } else {
+                typed
+            }
+        };
+        VideoMetadataDraft {
+            title: own(draft.title, &shown.title, &self.title),
+            description: own(draft.description, &shown.description, &self.description),
+            tags: if draft.tags == shown.tags {
+                self.tags.clone()
+            } else {
+                draft.tags
+            },
+        }
     }
 
     pub fn title(&self) -> &str {

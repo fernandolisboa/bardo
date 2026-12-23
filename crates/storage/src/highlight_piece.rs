@@ -27,7 +27,7 @@ impl HighlightPieceRepository for Database {
             .conn()
             .query_row(
                 "SELECT id, profile_id, picture, voice, from_ns, length_ns, start_ns, end_ns,
-                        words, made_at
+                        words, made_at, strongest_start_ns, strongest_end_ns, sounds
                  FROM highlight_piece WHERE project_id = ?1",
                 [project.to_string()],
                 |row| {
@@ -38,17 +38,31 @@ impl HighlightPieceRepository for Database {
                         (row.get(6)?, row.get(7)?),
                         row.get::<_, String>(8)?,
                         row.get(9)?,
+                        (row.get(10)?, row.get(11)?, row.get::<_, String>(12)?),
                     ))
                 },
             )
             .optional()
             .map_err(boxed)?;
-        let Some(((id, owner), (picture, voice), (from, length), (start, end), words, made_at)) =
-            row
+        let Some((
+            (id, owner),
+            (picture, voice),
+            (from, length),
+            (start, end),
+            words,
+            made_at,
+            (strongest_start, strongest_end, sounds),
+        )) = row
         else {
             return Ok(None);
         };
         let words: Vec<WordRow> = serde_json::from_str(&words).map_err(boxed)?;
+        let range = |start, end| {
+            Ok::<_, RepositoryError>(SourceRange {
+                start: duration(start)?,
+                end: duration(end)?,
+            })
+        };
         Ok(Some(HighlightPiece {
             id: HighlightPieceId::from(Uuid::parse_str(&id).map_err(boxed)?),
             project,
@@ -72,6 +86,15 @@ impl HighlightPieceRepository for Database {
                     })
                 })
                 .collect::<Result<_, RepositoryError>>()?,
+            strongest: match (strongest_start, strongest_end) {
+                (Some(start), Some(end)) => Some(range(start, end)?),
+                _ => None,
+            },
+            sounds: serde_json::from_str::<Vec<(i64, i64)>>(&sounds)
+                .map_err(boxed)?
+                .into_iter()
+                .map(|(start, end)| range(start, end))
+                .collect::<Result<_, _>>()?,
             made_at: from_unix_millis(made_at),
         }))
     }
@@ -89,6 +112,11 @@ impl HighlightPieceRepository for Database {
                 ))
             })
             .collect::<Result<Vec<_>, RepositoryError>>()?;
+        let sounds = piece
+            .sounds
+            .iter()
+            .map(|sound| Ok((nanos(sound.start)?, nanos(sound.end)?)))
+            .collect::<Result<Vec<_>, RepositoryError>>()?;
         let mut conn = self.conn();
         let tx = conn.transaction().map_err(boxed)?;
         // What was seen in the piece it takes the place of is not in it.
@@ -101,14 +129,17 @@ impl HighlightPieceRepository for Database {
         tx.execute(
             "INSERT INTO highlight_piece
                      (id, project_id, profile_id, picture, voice, from_ns, length_ns, start_ns,
-                      end_ns, words, made_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+                      end_ns, words, made_at, strongest_start_ns, strongest_end_ns, sounds)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
                  ON CONFLICT (project_id) DO UPDATE SET
                      id = excluded.id, profile_id = excluded.profile_id,
                      picture = excluded.picture, voice = excluded.voice,
                      from_ns = excluded.from_ns, length_ns = excluded.length_ns,
                      start_ns = excluded.start_ns, end_ns = excluded.end_ns,
-                     words = excluded.words, made_at = excluded.made_at",
+                     words = excluded.words, made_at = excluded.made_at,
+                     strongest_start_ns = excluded.strongest_start_ns,
+                     strongest_end_ns = excluded.strongest_end_ns,
+                     sounds = excluded.sounds",
             params![
                 piece.id.to_string(),
                 piece.project.to_string(),
@@ -121,6 +152,9 @@ impl HighlightPieceRepository for Database {
                 nanos(piece.stretch.end)?,
                 serde_json::to_string(&words).map_err(boxed)?,
                 to_unix_millis(piece.made_at),
+                piece.strongest.map(|said| nanos(said.start)).transpose()?,
+                piece.strongest.map(|said| nanos(said.end)).transpose()?,
+                serde_json::to_string(&sounds).map_err(boxed)?,
             ],
         )
         .map_err(boxed)?;
@@ -307,6 +341,14 @@ mod tests {
                     speaker: None,
                 },
             ],
+            strongest: Some(SourceRange {
+                start: ns(20_000_000_001),
+                end: ns(24_000_000_000),
+            }),
+            sounds: vec![SourceRange {
+                start: ns(30_000_000_000),
+                end: ns(31_500_000_000),
+            }],
             made_at: SystemTime::UNIX_EPOCH + Duration::from_millis(1_800_000_000_000),
         };
         db.save_highlight_piece(&piece).unwrap();

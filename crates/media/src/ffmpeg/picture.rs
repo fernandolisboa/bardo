@@ -77,6 +77,34 @@ impl Ffmpeg {
         self.jpeg_filtered(source, Some(at), Some(&filter), destination, max_bytes)
     }
 
+    /// Writes the picture at `source` as a PNG at `destination`, at most
+    /// `side` pixels on its longer side, never larger than it was, what is
+    /// see-through in it kept and its metadata left out.
+    pub fn small_png(
+        &self,
+        source: &Path,
+        side: u32,
+        destination: &Path,
+    ) -> Result<(), MediaError> {
+        let partial = partial_path(destination);
+        let mut command = self.ffmpeg();
+        command
+            .args(["-y", "-i"])
+            .arg(path_arg(source))
+            .args(["-map_metadata", "-1", "-frames:v", "1", "-vf"])
+            .arg(format!(
+                "scale='min({side},iw)':'min({side},ih)':force_original_aspect_ratio=decrease,\
+                 setsar=1,format=rgba"
+            ))
+            .args(["-c:v", "png", "-f", "image2", "-update", "1"])
+            .arg(path_arg(&partial));
+        if let Err(error) = process::output(command) {
+            remove_partial(&partial);
+            return Err(error);
+        }
+        Ok(std::fs::rename(&partial, destination)?)
+    }
+
     /// One picture of `source`, from `at` for a video, as a JPEG with no
     /// metadata (EXIF, GPS, device) within `max_bytes`.
     fn jpeg(

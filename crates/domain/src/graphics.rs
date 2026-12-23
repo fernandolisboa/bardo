@@ -26,6 +26,11 @@ impl Rgb {
         Some(Self(byte(0)?, byte(2)?, byte(4)?))
     }
 
+    /// As one number, `0xRRGGBB`.
+    pub fn packed(self) -> u32 {
+        u32::from_be_bytes([0, self.0, self.1, self.2])
+    }
+
     /// Its relative luminance, by the WCAG 2 formula.
     pub fn luminance(self) -> f64 {
         let channel = |value: u8| {

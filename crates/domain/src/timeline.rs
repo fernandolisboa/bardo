@@ -39,8 +39,9 @@ use std::time::{Duration, SystemTime};
 use crate::{
     AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, DuckEnvelope, Edge, Finish,
     Framing, HighlightPiece, HighlightPieceId, MediaAsset, MediaKind, Mix, Motion, MotionDefault,
-    MotionKind, Narration, NarrationId, PlayedTransition, ProfileId, RepositoryError,
-    SavedCaptions, Scene, ScenePlan, ScenePlanId, ShotWindows, Transition, VideoProjectId,
+    MotionKind, Narration, NarrationId, PlayedTransition, ProfileId, ReadWord, RepositoryError,
+    SavedCaptions, Scene, ScenePlan, ScenePlanId, ShotWindows, SourceRange, Touches, Transition,
+    VideoProjectId,
 };
 
 /// The timeline's frame rate.
@@ -361,6 +362,8 @@ pub struct Timeline {
     /// follows who speaks (#710); every stretch that plays a shot takes its
     /// window from the same pick.
     pub(crate) windows: ShotWindows,
+    /// A highlight's text and rhythm (#713).
+    pub(crate) touches: Touches,
     /// Where the project's performed clips belong in the narration
     /// (`crate::PerformedPlace`): not saved with the cut, read with it.
     pub(crate) performed: Vec<crate::PerformedPlace>,
@@ -379,6 +382,13 @@ pub(crate) struct CutPiece {
     pub picture: String,
     pub voice: String,
     pub length: Duration,
+    /// What the highlight is of it.
+    pub stretch: SourceRange,
+    /// Its strongest line.
+    pub strongest: Option<SourceRange>,
+    pub words: Arc<[ReadWord]>,
+    /// Where something other than speech is heard: laughter, say.
+    pub sounds: Arc<[SourceRange]>,
 }
 
 impl CutPiece {
@@ -387,6 +397,10 @@ impl CutPiece {
             picture: piece.picture.clone(),
             voice: piece.voice.clone(),
             length: piece.length,
+            stretch: piece.stretch,
+            strongest: piece.strongest,
+            words: piece.words.as_slice().into(),
+            sounds: piece.sounds.as_slice().into(),
         }
     }
 
@@ -417,6 +431,7 @@ impl PartialEq for Timeline {
             aspect,
             finish,
             windows,
+            touches,
             performed: _,
             card: _,
             piece: _,
@@ -430,6 +445,7 @@ impl PartialEq for Timeline {
             && *aspect == other.aspect
             && *finish == other.finish
             && *windows == other.windows
+            && *touches == other.touches
     }
 }
 
@@ -532,6 +548,7 @@ impl Timeline {
             aspect,
             finish: Finish::None,
             windows: ShotWindows::new(),
+            touches: Touches::default(),
             performed: Vec::new(),
             card,
             piece: None,
@@ -573,6 +590,7 @@ impl Timeline {
             aspect,
             finish: Finish::None,
             windows: ShotWindows::new(),
+            touches: Touches::default(),
             performed: Vec::new(),
             card: None,
             piece: Some(cut_piece),
@@ -815,6 +833,7 @@ impl Timeline {
             aspect: saved.aspect,
             finish: saved.finish,
             windows: saved.windows.clone(),
+            touches: saved.touches.clone(),
             performed: Vec::new(),
             card: None,
             piece: None,
@@ -861,6 +880,7 @@ impl Timeline {
             aspect: self.aspect,
             finish: self.finish,
             windows: self.windows.clone(),
+            touches: self.touches.clone(),
             updated_at: now,
         }
     }
@@ -887,6 +907,7 @@ impl Timeline {
                 .iter()
                 .filter_map(|item| self.voice_of(item))
                 .collect();
+            self.touches.strongest = self.opener() > 0;
             return;
         }
         let mut at = Duration::ZERO;
@@ -930,7 +951,8 @@ impl Timeline {
     /// The narration as it is heard. For a tied cut, stretches that go on
     /// from each other play as one, and where two others meet the voice
     /// crosses from one to the next over [`VOICE_CROSSOVER`]; an end that
-    /// meets nothing fades over half of it. These may overlap.
+    /// meets nothing fades over half of it. These may overlap. It is silent
+    /// where a tone covers a word (#713, [`Timeline::covers`]).
     pub fn played_narration(&self) -> Vec<AudioItem> {
         if !self.is_tied() {
             return self.narration.clone();
@@ -969,7 +991,7 @@ impl Timeline {
                 after.fade_in = VOICE_CROSSOVER;
             }
         }
-        heard
+        self.uncovered(heard)
     }
 
     /// Every item at least a frame long; audio items in order, apart, and
@@ -1179,7 +1201,8 @@ impl Timeline {
     }
 
     /// Until the last item of any track ends, on the nearest frame (as the
-    /// rough cut ends); the video shows black after its own end.
+    /// rough cut ends), or the end card does (#713); the video shows black
+    /// after its own end.
     pub fn duration(&self) -> Duration {
         let audio = AudioLane::ALL
             .into_iter()
@@ -1187,7 +1210,7 @@ impl Timeline {
             .map(|item| frame_time(nearest_frame(item.end())))
             .max()
             .unwrap_or(Duration::ZERO);
-        self.video_end().max(audio)
+        (self.video_end() + self.end_card_time()).max(audio)
     }
 
     /// Whether no track has anything left.
@@ -1484,6 +1507,8 @@ pub struct SavedTimeline {
     pub finish: Finish,
     /// The user's picks for shots of the piece (#710).
     pub windows: ShotWindows,
+    /// A highlight's text and rhythm (#713).
+    pub touches: Touches,
     pub updated_at: SystemTime,
 }
 

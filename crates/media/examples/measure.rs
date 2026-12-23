@@ -276,6 +276,7 @@ fn plan(clips: &[PathBuf], sources: &Sources) -> RenderPlan {
         captions: None,
         skipped: Duration::ZERO,
         credits: Vec::new(),
+        extras: Default::default(),
     }
 }
 

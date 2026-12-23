@@ -15,8 +15,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     AspectRatio, ChannelId, CreditPlaces, Framing, Gate, GateLevel, JobId, MaxDuration, Network,
-    OnScreenCredit, ProfileId, Provider, RepositoryError, SourceVideoId, TranscriptionProvider,
-    VideoCodec, VideoFormat, VideoProjectId,
+    OnScreenCredit, OpeningLine, ProfileId, Provider, RepositoryError, SourceVideoId, TouchChoice,
+    TranscriptionProvider, VideoCodec, VideoFormat, VideoProjectId,
 };
 
 /// How a highlight's picture fills a vertical frame.
@@ -72,6 +72,8 @@ pub struct HighlightOptions {
     pub frame: HighlightFrame,
     pub captions: bool,
     pub places: CreditPlaces,
+    /// Its text and rhythm (#713).
+    pub touches: TouchChoice,
 }
 
 impl Default for HighlightOptions {
@@ -81,6 +83,7 @@ impl Default for HighlightOptions {
             frame: HighlightFrame::default(),
             captions: true,
             places: CreditPlaces::default(),
+            touches: TouchChoice::default(),
         }
     }
 }
@@ -151,10 +154,19 @@ struct StoredOptions {
     credit_in_text: Option<bool>,
     credit_on_screen: Option<String>,
     credit_card: Option<bool>,
+    opening: Option<String>,
+    progress_bar: Option<bool>,
+    mark: Option<bool>,
+    end_card: Option<bool>,
+    masks: Option<bool>,
+    pauses: Option<bool>,
+    fillers: Option<bool>,
+    strongest: Option<bool>,
 }
 
 impl StoredOptions {
     fn of(BatchOptions { options, goal }: &BatchOptions) -> Self {
+        let touches = &options.touches;
         Self {
             goal: Some(goal.code().to_owned()),
             format: Some(options.format.code().to_owned()),
@@ -163,6 +175,14 @@ impl StoredOptions {
             credit_in_text: Some(options.places.in_text),
             credit_on_screen: Some(options.places.on_screen.code().to_owned()),
             credit_card: Some(options.places.card),
+            opening: Some(touches.opening.code().to_owned()),
+            progress_bar: Some(touches.progress_bar),
+            mark: Some(touches.mark),
+            end_card: Some(touches.end_card),
+            masks: Some(touches.masks),
+            pauses: Some(touches.pauses),
+            fillers: Some(touches.fillers),
+            strongest: Some(touches.strongest),
         }
     }
 
@@ -188,6 +208,20 @@ impl StoredOptions {
                     .map(OnScreenCredit::from_code_or_default)
                     .unwrap_or_default(),
                 card: self.credit_card.unwrap_or(first.places.card),
+            },
+            touches: TouchChoice {
+                opening: self
+                    .opening
+                    .as_deref()
+                    .map(OpeningLine::from_code_or_default)
+                    .unwrap_or_default(),
+                progress_bar: self.progress_bar.unwrap_or_default(),
+                mark: self.mark.unwrap_or_default(),
+                end_card: self.end_card.unwrap_or_default(),
+                masks: self.masks.unwrap_or_default(),
+                pauses: self.pauses.unwrap_or_default(),
+                fillers: self.fillers.unwrap_or_default(),
+                strongest: self.strongest.unwrap_or_default(),
             },
         }
     }
@@ -694,10 +728,24 @@ mod tests {
                     on_screen: OnScreenCredit::Throughout,
                     card: true,
                 },
+                touches: TouchChoice {
+                    opening: OpeningLine::Throughout,
+                    progress_bar: true,
+                    mark: true,
+                    end_card: true,
+                    masks: true,
+                    pauses: true,
+                    fillers: true,
+                    strongest: true,
+                },
             },
             goal: MakingGoal::Edit,
         };
         assert_eq!(BatchOptions::from_json(&chosen.to_json()), chosen);
+        // Options kept before there were any (#713) have none of them on.
+        let older = BatchOptions::from_json(r#"{"frame":"blur"}"#).options;
+        assert_eq!(older.frame, HighlightFrame::Blur);
+        assert_eq!(older.touches, TouchChoice::default());
         for missing in ["", "{}", "[1]", r#"{"frame":"sideways","format":"cube"}"#] {
             assert_eq!(BatchOptions::from_json(missing), BatchOptions::default());
         }

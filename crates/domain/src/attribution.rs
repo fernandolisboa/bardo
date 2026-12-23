@@ -50,6 +50,8 @@ struct Words {
     pointer: &'static str,
     /// Before the author, over the picture of a highlight.
     video_by: &'static str,
+    /// Over the source, on the card a highlight ends on.
+    full_video: &'static str,
 }
 
 fn words(language: ContentLanguage) -> Words {
@@ -69,6 +71,7 @@ fn words(language: ContentLanguage) -> Words {
             dramatized: "This video is dramatized: it tells real facts together with fiction.",
             pointer: "Credits at the end of the video.",
             video_by: "Video",
+            full_video: "Full video",
         },
         ContentLanguage::Portuguese => Words {
             heading: "Créditos",
@@ -85,6 +88,7 @@ fn words(language: ContentLanguage) -> Words {
             dramatized: "Este vídeo é dramatizado: mistura fatos reais com ficção.",
             pointer: "Créditos no final do vídeo.",
             video_by: "Vídeo",
+            full_video: "Vídeo completo",
         },
         ContentLanguage::Spanish => Words {
             heading: "Créditos",
@@ -101,6 +105,7 @@ fn words(language: ContentLanguage) -> Words {
             dramatized: "Este video está dramatizado: mezcla hechos reales con ficción.",
             pointer: "Créditos al final del video.",
             video_by: "Video",
+            full_video: "Video completo",
         },
         ContentLanguage::German => Words {
             heading: "Quellen",
@@ -117,6 +122,7 @@ fn words(language: ContentLanguage) -> Words {
             dramatized: "Dieses Video ist dramatisiert: Es verbindet echte Fakten mit Fiktion.",
             pointer: "Quellen am Ende des Videos.",
             video_by: "Video",
+            full_video: "Ganzes Video",
         },
         ContentLanguage::French => Words {
             heading: "Crédits",
@@ -133,6 +139,7 @@ fn words(language: ContentLanguage) -> Words {
             dramatized: "Cette vidéo est romancée\u{a0}: elle mêle faits réels et fiction.",
             pointer: "Crédits à la fin de la vidéo.",
             video_by: "Vidéo",
+            full_video: "Vidéo complète",
         },
     }
 }
@@ -383,6 +390,24 @@ pub fn source_on_screen(credit: &VideoCredit, language: ContentLanguage) -> Opti
         .cloned()
         .or_else(|| (!credit.address.is_empty()).then(|| short_address(&credit.address)))?;
     Some(format!("{}: {name}", words(language).video_by))
+}
+
+/// What the card a highlight ends on says of the whole video, in
+/// `language`: that this is where it is, its title (else its author), and
+/// its address as short as it can be typed. Empty when its credit says
+/// nothing.
+pub fn source_on_end_card(credit: &VideoCredit, language: ContentLanguage) -> Vec<String> {
+    let name = [&credit.title, &credit.author]
+        .into_iter()
+        .find(|text| !text.is_empty());
+    let address = source_address(&credit.address).map(|address| short_address(&address));
+    let known: Vec<String> = name.cloned().into_iter().chain(address).collect();
+    if known.is_empty() {
+        return known;
+    }
+    std::iter::once(words(language).full_video.to_owned())
+        .chain(known)
+        .collect()
 }
 
 /// The line a post's text says when its credits are on the card at the

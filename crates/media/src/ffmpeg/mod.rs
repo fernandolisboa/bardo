@@ -13,6 +13,7 @@ mod card;
 mod control;
 mod credits;
 mod encoders;
+mod extras;
 mod finish;
 mod frames;
 mod graph;
@@ -41,6 +42,7 @@ pub use captions::{CaptionLine, CaptionLook, CaptionTrack, caption_look, highlig
 pub use control::{COMPOSED_BITRATE, ControlOutput, FrameSink, VoiceCut};
 pub use credits::{CreditPlace, CreditText};
 pub use encoders::{Encoders, VideoEncoder};
+pub use extras::{EndCard, Extras, Mark, ProgressBar, Tone};
 pub use finish::TEST_CARD;
 pub use frames::{FramePoll, FrameSize, FrameStream, VideoFrame};
 pub use join::VideoPart;

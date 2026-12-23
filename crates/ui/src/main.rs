@@ -66,6 +66,7 @@ mod styles;
 mod templates;
 mod themes;
 mod title_bar;
+mod touches;
 mod tour;
 mod updates;
 mod who_appears;

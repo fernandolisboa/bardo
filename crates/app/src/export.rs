@@ -1273,7 +1273,7 @@ impl Bardo {
             Err(RenderError::NoCut) => Vec::new(),
             Err(error) => return Err(error.into()),
         };
-        let metadata = self.exports.video_metadata(project.id)?;
+        let metadata = self.posts_as_shown(project.id)?;
         let exports = self.exports.exports(project.id)?;
         let voice_disclosure = self.needs_disclosure(project.id)?;
         let disclosure = voice_disclosure || !synthetic_reasons.is_empty();
@@ -1530,11 +1530,13 @@ impl Bardo {
             .into_iter()
             .find(|metadata| metadata.network == network)
             .ok_or(ExportError::NoMetadata)?;
-        if metadata.edit(draft, SystemTime::now()) {
+        let touches = self.highlight_touches(project.id)?;
+        let shown = metadata.clone().masked(&touches);
+        if metadata.edit(metadata.unmasked(&shown, draft), SystemTime::now()) {
             self.exports
                 .save_video_metadata(std::slice::from_ref(&metadata))?;
         }
-        Ok(metadata)
+        Ok(metadata.masked(&touches))
     }
 
     /// Queues the export of the chosen networks of `view`'s project, each

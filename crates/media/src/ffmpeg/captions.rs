@@ -483,15 +483,19 @@ pub(super) struct CaptionFiles {
 }
 
 impl CaptionFiles {
-    /// Writes `track`'s script and `credits`' for frames of `size`;
-    /// `None` when there is nothing to draw.
+    /// Writes the script of `plan`'s captions and that of its credits, with
+    /// a highlight's bar and end card, for frames of `size`; `None` when
+    /// there is nothing to draw.
     pub(super) fn write(
-        track: Option<&CaptionTrack>,
-        credits: &[super::credits::CreditText],
+        plan: &super::RenderPlan,
         size: FrameSize,
     ) -> Result<Option<CaptionFiles>, MediaError> {
-        let track = track.filter(|track| !track.lines.is_empty());
-        if track.is_none() && credits.is_empty() {
+        let track = plan
+            .captions
+            .as_ref()
+            .filter(|track| !track.lines.is_empty());
+        let credits = !plan.credits.is_empty() || plan.extras.is_drawn();
+        if track.is_none() && !credits {
             return Ok(None);
         }
         let fonts = fonts_dir()?;
@@ -502,10 +506,10 @@ impl CaptionFiles {
                 script(track, size).as_bytes(),
             )?);
         }
-        if !credits.is_empty() {
+        if credits {
             scripts.push(TempFile::write(
                 "credits.ass",
-                super::credits::script(credits, size).as_bytes(),
+                super::credits::script(&plan.credits, &plan.extras, size).as_bytes(),
             )?);
         }
         Ok(Some(CaptionFiles { scripts, fonts }))
@@ -813,6 +817,22 @@ mod tests {
         );
     }
 
+    fn files_of(
+        track: Option<&CaptionTrack>,
+        credits: &[crate::ffmpeg::CreditText],
+        size: FrameSize,
+    ) -> Result<Option<CaptionFiles>, MediaError> {
+        let plan = crate::ffmpeg::RenderPlan {
+            video: Vec::new(),
+            audio: Vec::new(),
+            captions: track.cloned(),
+            credits: credits.to_vec(),
+            extras: Default::default(),
+            skipped: Duration::ZERO,
+        };
+        CaptionFiles::write(&plan, size)
+    }
+
     #[test]
     fn no_lines_write_no_files() {
         let empty = CaptionTrack {
@@ -821,12 +841,12 @@ mod tests {
             lines: Vec::new(),
         };
         assert!(
-            CaptionFiles::write(Some(&empty), &[], FrameSize::new(960, 540))
+            files_of(Some(&empty), &[], FrameSize::new(960, 540))
                 .unwrap()
                 .is_none()
         );
         assert!(
-            CaptionFiles::write(None, &[], FrameSize::new(960, 540))
+            files_of(None, &[], FrameSize::new(960, 540))
                 .unwrap()
                 .is_none()
         );
@@ -839,7 +859,7 @@ mod tests {
             highlight: CaptionHighlight::Off,
             lines: vec![line("a", 0, 1_000)],
         };
-        let files = CaptionFiles::write(Some(&track), &[], FrameSize::new(960, 540))
+        let files = files_of(Some(&track), &[], FrameSize::new(960, 540))
             .unwrap()
             .unwrap();
         assert_eq!(files.scripts.len(), 1);
@@ -860,7 +880,7 @@ mod tests {
             duration: Duration::from_secs(3),
             place: crate::ffmpeg::CreditPlace::Page,
         };
-        let both = CaptionFiles::write(
+        let both = files_of(
             Some(&track),
             std::slice::from_ref(&credit),
             FrameSize::new(960, 540),
@@ -871,7 +891,7 @@ mod tests {
         assert_eq!(filter.matches("subtitles=").count(), 2);
         assert!(filter.find("captions.ass").unwrap() < filter.find("credits.ass").unwrap());
         assert!(
-            CaptionFiles::write(None, &[credit], FrameSize::new(960, 540))
+            files_of(None, &[credit], FrameSize::new(960, 540))
                 .unwrap()
                 .is_some()
         );

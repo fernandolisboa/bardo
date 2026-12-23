@@ -21,7 +21,7 @@ use bardo_domain::{
     AspectRatio, Bitrate, CutFacts, FPS, Gate, Job, JobFailure, JobFailureKind, JobId, JobKind,
     Loudness, MaxDuration, MeasuredLoudness, Network, NetworkAccountId, PresetOverrides, ProfileId,
     Progress, ProjectFiles, Render, RenderId, RenderPreset, RenderRepository, RenderedCredits,
-    RepositoryError, Resolution, TRUE_PEAK_CEILING, VideoMetadataDraft, VideoProjectId,
+    RepositoryError, Resolution, TRUE_PEAK_CEILING, Timeline, VideoMetadataDraft, VideoProjectId,
     block_fingerprint, cut_gates, cut_timing, needs_card, output_gates_with_card,
 };
 use bardo_media::MediaEngine;
@@ -151,6 +151,9 @@ pub struct RenderTarget {
     /// when the block does not fit their text. Its seconds count in the
     /// network's duration limit.
     pub card: Option<TargetCard>,
+    /// Whether its file goes without the channel's mark and end card,
+    /// which the cut has (#713).
+    pub bare: bool,
     pub gates: Vec<Gate>,
     /// The file last rendered for this account.
     pub last: Option<Render>,
@@ -163,6 +166,11 @@ impl RenderTarget {
     /// Whether nothing blocks this target, as far as is known.
     pub fn can_render(&self) -> bool {
         !self.gates.iter().any(Gate::blocks)
+    }
+
+    /// Whether its file is rendered from `plan`.
+    fn renders(&self, plan: &CutPlan) -> bool {
+        plan.aspect == self.preset.aspect.code() && plan.bare == self.bare
     }
 
     /// Width and height of the output.
@@ -213,6 +221,8 @@ pub struct RenderReview {
     /// whose dossier uses *Real facts* (#444).
     pub synthetic_reasons: Vec<bardo_domain::SyntheticReason>,
     encoders: Option<Encoders>,
+    /// How much of the cut is its end card.
+    end_card: Duration,
     /// The cut framed for each shape a target needs, from the originals.
     plans: Vec<CutPlan>,
     /// The files the cut shows that its posts credit, in the order they
@@ -232,7 +242,21 @@ struct CutPlan {
     /// job queued before it was recorded.
     #[serde(default)]
     timing: Option<String>,
+    /// Without the channel's mark and end card, for a network whose rules
+    /// keep them off a file an app posts (#713).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    bare: bool,
     plan: RenderPlan,
+}
+
+/// Whether `network`'s file of `timeline` goes without the channel's mark
+/// and end card: TikTok lets no app put a name, a logo or an invitation of
+/// its own on what it shares.
+fn goes_bare(network: Network, timeline: Option<&Timeline>) -> bool {
+    network == Network::TikTok
+        && timeline.is_some_and(|timeline| {
+            timeline.touches().mark.is_some() || timeline.end_card_span().is_some()
+        })
 }
 
 impl RenderReview {
@@ -262,7 +286,7 @@ impl RenderReview {
     fn checked_plan(&self) -> Option<&CutPlan> {
         self.plans
             .iter()
-            .find(|plan| plan.aspect == self.cut.aspect.code())
+            .find(|plan| plan.aspect == self.cut.aspect.code() && !plan.bare)
             .or(self.plans.first())
     }
 
@@ -299,8 +323,12 @@ impl RenderReview {
                 .and_then(|encoders| encoders.best(target.preset.codec).ok());
             let works = self.encoders.as_ref().map(|_| target.encoder.is_some());
             let card = target.card.map_or(Duration::ZERO, |card| card.length);
+            let mut cut = self.cut;
+            if target.bare {
+                cut.duration = cut.duration.saturating_sub(self.end_card);
+            }
             target.gates =
-                output_gates_with_card(&self.cut, target.network, &target.preset, works, card);
+                output_gates_with_card(&cut, target.network, &target.preset, works, card);
         }
     }
 }
@@ -390,6 +418,9 @@ pub(crate) fn fingerprint(plan: &RenderPlan) -> String {
     for clip in plan.audio.iter_mut().flat_map(|track| &mut track.clips) {
         name(&mut clip.source);
     }
+    if let Some(mark) = &mut plan.extras.mark {
+        name(&mut mark.source);
+    }
     let bytes = serde_json::to_vec(&plan).expect("a render plan serializes");
     let hash = bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
         (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3)
@@ -432,6 +463,8 @@ struct OutputOrder {
     /// before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     card: Option<CardOrder>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    bare: bool,
 }
 
 impl OutputOrder {
@@ -448,6 +481,7 @@ impl OutputOrder {
             max_duration_secs: preset.max_duration.seconds(),
             loudness_tenths: preset.loudness.tenths(),
             card: card.cloned(),
+            bare: target.bare,
         }
     }
 
@@ -520,18 +554,31 @@ impl Bardo {
     }
 
     /// The cut of `view` framed for each shape, from the originals, with
-    /// the credits its clips show while they play (#442).
+    /// the credits its clips show while they play (#442); without the
+    /// channel's mark and end card where asked.
     fn cut_plans(
         &self,
         view: &EditorView,
         source: &AttributionSource,
-        aspects: impl IntoIterator<Item = AspectRatio>,
+        shapes: impl IntoIterator<Item = (AspectRatio, bool)>,
     ) -> Result<Vec<CutPlan>, RenderError> {
+        let mut bare_view = None;
         let mut plans: Vec<CutPlan> = Vec::new();
-        for aspect in aspects {
-            if plans.iter().any(|plan| plan.aspect == aspect.code()) {
+        for (aspect, bare) in shapes {
+            if plans
+                .iter()
+                .any(|plan| plan.aspect == aspect.code() && plan.bare == bare)
+            {
                 continue;
             }
+            let view = if bare {
+                &*bare_view.get_or_insert_with(|| EditorView {
+                    timeline: view.timeline.as_ref().map(Timeline::without_channel),
+                    ..view.clone()
+                })
+            } else {
+                view
+            };
             let plan = timeline_plan(view, &*self.files, aspect, PlanMedia::Originals)
                 .map(|plan| source.with_on_screen(plan))
                 .ok_or(RenderError::NoCut)?;
@@ -539,6 +586,7 @@ impl Bardo {
                 aspect: aspect.code().to_owned(),
                 cut: fingerprint(&plan),
                 timing: view.timeline.as_ref().map(cut_timing),
+                bare,
                 plan,
             });
         }
@@ -575,7 +623,7 @@ impl Bardo {
         if credits.card.is_empty() {
             return Ok((credited, Vec::new()));
         }
-        let metadata = self.exports.video_metadata(project)?;
+        let metadata = self.posts_as_shown(project)?;
         let mut cards = Vec::new();
         for (account, network, preset, footer) in targets {
             let draft: Option<VideoMetadataDraft> = metadata
@@ -623,7 +671,9 @@ impl Bardo {
         let plans = self.cut_plans(
             &view,
             &source,
-            std::iter::once(aspect).chain(presets.iter().map(|preset| preset.aspect)),
+            std::iter::once((aspect, false)).chain(accounts.iter().zip(&presets).map(
+                |(account, preset)| (preset.aspect, goes_bare(account.network, Some(timeline))),
+            )),
         )?;
         let (credited, cards) = self.target_cards(
             project,
@@ -663,9 +713,10 @@ impl Bardo {
                     .iter()
                     .find(|render| render.account == account.id)
                     .cloned();
+                let bare = goes_bare(account.network, Some(timeline));
                 let current_cut = plans
                     .iter()
-                    .find(|plan| plan.aspect == preset.aspect.code())
+                    .find(|plan| plan.aspect == preset.aspect.code() && plan.bare == bare)
                     .map(|plan| plan.cut.as_str());
                 let card = cards
                     .iter()
@@ -709,6 +760,7 @@ impl Bardo {
                     preselected: false,
                     encoder: None,
                     card,
+                    bare,
                     gates: Vec::new(),
                     last_current,
                     last,
@@ -739,6 +791,9 @@ impl Bardo {
             scenes_to_compose,
             values_flagged,
             encoders: None,
+            end_card: timeline
+                .end_card_span()
+                .map_or(Duration::ZERO, |(_, length)| length),
             plans,
             credited,
             cards,
@@ -824,11 +879,7 @@ impl Bardo {
         let reviewed: Vec<CutPlan> = review
             .plans
             .iter()
-            .filter(|plan| {
-                targets
-                    .iter()
-                    .any(|target| target.preset.aspect.code() == plan.aspect)
-            })
+            .filter(|plan| targets.iter().any(|target| target.renders(plan)))
             .cloned()
             .collect();
         let view = self.editor_view(review.project)?;
@@ -837,15 +888,20 @@ impl Bardo {
             .cut_plans(
                 &view,
                 &source,
-                targets.iter().map(|target| target.preset.aspect),
+                targets
+                    .iter()
+                    .map(|target| (target.preset.aspect, target.bare)),
             )
             .map_err(|error| match error {
                 RenderError::NoCut => RenderError::CutChanged,
                 error => error,
             })?;
         let unchanged = reviewed.iter().all(|plan| {
-            now.iter()
-                .any(|current| current.aspect == plan.aspect && current.cut == plan.cut)
+            now.iter().any(|current| {
+                current.aspect == plan.aspect
+                    && current.bare == plan.bare
+                    && current.cut == plan.cut
+            })
         });
         if !unchanged {
             return Err(RenderError::CutChanged);
@@ -1141,7 +1197,7 @@ impl JobHandler for RenderHandler {
             let plan = payload
                 .plans
                 .iter()
-                .find(|plan| plan.aspect == order.aspect)
+                .find(|plan| plan.aspect == order.aspect && plan.bare == order.bare)
                 .ok_or_else(|| JobFailure::unexpected("no plan for the output's frame shape"))?;
             let destination = self.files.path(project, &order.file);
             let monitor = OutputMonitor {
@@ -1838,6 +1894,7 @@ pub(crate) mod tests {
             captions: None,
             skipped: Duration::ZERO,
             credits: Vec::new(),
+            extras: Default::default(),
         };
         assert_eq!(fingerprint(&plan), fingerprint(&plan.clone()));
         assert_eq!(fingerprint(&plan).len(), 16);
@@ -1883,6 +1940,7 @@ pub(crate) mod tests {
             captions: None,
             skipped: Duration::ZERO,
             credits: Vec::new(),
+            extras: Default::default(),
         };
         assert_eq!(
             fingerprint(&plan("/home/a/Bardo/projects/p", "scene-1.png")),
@@ -1906,6 +1964,7 @@ pub(crate) mod tests {
             bitrate_kbps: 6_000,
             max_duration_secs: 140,
             loudness_tenths: -140,
+            bare: false,
             card: Some(CardOrder {
                 block: "0123456789abcdef".into(),
                 pages: vec![crate::attribution::CardPageOrder {
