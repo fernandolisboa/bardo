@@ -176,6 +176,8 @@ fn halt_words(reason: &HaltReason) -> &'static str {
         HaltReason::Stopped => "the user stopped it",
         HaltReason::NoStepTwice => "a step came back for the same things",
         HaltReason::Yours { .. } => "the next step is the user's to take",
+        HaltReason::WorldPictures => "the World has no picture yet of something the scenes show",
+        HaltReason::DraftsLost { .. } => "a clip draft it made can no longer be finished",
         HaltReason::NotStarted => "the next step did not start",
         HaltReason::Gone => "there is nothing left to run ahead",
     }

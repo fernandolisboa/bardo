@@ -38,19 +38,22 @@ fn every_step() -> Vec<StepKind> {
 }
 
 fn at(stage: Stage, step: StepKind) -> RunFacts {
-    RunFacts {
-        gone: false,
-        busy: false,
-        next: RunNext::Do { stage, step },
-        own_waiting: Vec::new(),
-        others_waiting: 0,
-        flags: 0,
-        taken: Vec::new(),
-    }
+    RunFacts::at(RunNext::Do { stage, step })
 }
 
 fn write() -> RunFacts {
     at(Stage::Script, StepKind::WriteScript)
+}
+
+fn scene(plan: ScenePlanId, index: usize) -> SceneToMake {
+    SceneToMake { plan, index }
+}
+
+/// A step it took for what `step` is for, which its job did.
+fn did(step: &RunStep) -> (RunAheadStep, StepOutcome) {
+    let (mut taken, outcome) = took(step.kind(), StepOutcome::Done);
+    taken.things = step.things();
+    (taken, outcome)
 }
 
 fn took(kind: RunStepKind, outcome: StepOutcome) -> (RunAheadStep, StepOutcome) {
@@ -77,9 +80,20 @@ fn every_step_is_taken_or_left_to_the_user() {
         let mut facts = at(Stage::Script, step);
         let own = DossierEntryId::new();
         facts.own_waiting = vec![own];
+        let scene = scene(ScenePlanId::new(), 3);
+        facts.to_draw = vec![scene];
+        facts.to_animate = vec![scene];
+        let clip = GenerationId::new();
+        facts.own_clips = vec![clip];
         let expected = match step {
             StepKind::ReviewDossier(_) => RunMove::Take(RunStep::ConfirmEntries(vec![own])),
             StepKind::WriteScript => RunMove::Take(RunStep::WriteScript),
+            StepKind::RecordNarration => RunMove::Take(RunStep::RecordNarration),
+            StepKind::PlanScenes => RunMove::Take(RunStep::PlanScenes),
+            StepKind::PlaceScenes => RunMove::Take(RunStep::PlaceScenes),
+            StepKind::DrawImages(_) => RunMove::Take(RunStep::DrawImages(vec![scene])),
+            StepKind::ReviewClips(_) => RunMove::Take(RunStep::AcceptClips(vec![clip])),
+            StepKind::AnimateClips(_) => RunMove::Take(RunStep::AnimateClips(vec![scene])),
             step => RunMove::Halt(RunHalt::new(HaltReason::Yours { step })),
         };
         assert_eq!(choices.decide(&facts), expected, "{step:?}");
@@ -110,18 +124,19 @@ fn it_goes_through_its_last_stage_and_no_further() {
 
 #[test]
 fn the_last_stages_offered_start_at_the_next_step() {
-    assert_eq!(last_stages_from(Stage::Script, false), [Stage::Script]);
+    use Stage::*;
+    let from_script = [Script, Narration, Scenes, Clips];
+    assert_eq!(last_stages_from(Script, false), from_script);
+    assert_eq!(last_stages_from(Dossier, false), from_script);
+    // What comes before the script.
+    assert_eq!(last_stages_from(Script, true), LAST_STAGES);
+    assert_eq!(last_stages_from(Dossier, true), LAST_STAGES);
     assert_eq!(
-        last_stages_from(Stage::Script, true),
-        [Stage::Dossier, Stage::Script],
-        "what comes before the script"
+        last_stages_from(Narration, true),
+        [Narration, Scenes, Clips]
     );
-    assert_eq!(
-        last_stages_from(Stage::Dossier, true),
-        [Stage::Dossier, Stage::Script]
-    );
-    assert_eq!(last_stages_from(Stage::Dossier, false), [Stage::Script]);
-    assert!(last_stages_from(Stage::Narration, true).is_empty());
+    assert_eq!(last_stages_from(Clips, true), [Clips]);
+    assert!(last_stages_from(Edit, true).is_empty());
 }
 
 #[test]
@@ -239,7 +254,10 @@ fn entries_the_user_left_waiting_are_the_users() {
 
 #[test]
 fn a_flagged_script_it_wrote_halts_it_unless_the_user_said_otherwise() {
-    let choices = RunAheadChoices::default();
+    let choices = RunAheadChoices {
+        last: Stage::Script,
+        ..RunAheadChoices::default()
+    };
     let mut facts = at(Stage::Narration, StepKind::RecordNarration);
     facts.flags = 2;
     // Not its own script.
@@ -324,6 +342,8 @@ fn every_halt_reads_back_as_it_was_kept() {
         HaltReason::JobFailed,
         HaltReason::Stopped,
         HaltReason::NoStepTwice,
+        HaltReason::WorldPictures,
+        HaltReason::DraftsLost { drafts: 2 },
         HaltReason::NotStarted,
         HaltReason::Gone,
     ];
@@ -358,12 +378,154 @@ fn choices_read_back_and_what_is_missing_reads_as_a_first_run_ahead() {
         bible: true,
         marks: Marks::of(&[crate::Mark::Fact, crate::Mark::Fiction]),
         halt_on_flags: false,
+        finals: true,
     };
     assert_eq!(RunAheadChoices::from_json(&choices.to_json()), choices);
     assert_eq!(RunAheadChoices::from_json("{}"), RunAheadChoices::default());
     // A last stage this Bardo does not reach yet.
     assert_eq!(
         RunAheadChoices::from_json(r#"{"last":"render"}"#).last,
-        Stage::Script
+        Stage::Clips
+    );
+}
+
+#[test]
+fn a_scene_is_drawn_or_animated_once() {
+    let choices = RunAheadChoices::default();
+    let plan = ScenePlanId::new();
+    let scenes = vec![scene(plan, 0), scene(plan, 12)];
+    for (stage, step, made) in [
+        (
+            Stage::Scenes,
+            StepKind::DrawImages(1),
+            RunStep::DrawImages(scenes.clone()),
+        ),
+        (
+            Stage::Clips,
+            StepKind::AnimateClips(1),
+            RunStep::AnimateClips(scenes.clone()),
+        ),
+    ] {
+        let mut facts = at(stage, step);
+        // One of the two is still missing after its job: another step in
+        // between changes nothing.
+        facts.to_draw = vec![scene(plan, 12)];
+        facts.to_animate = facts.to_draw.clone();
+        facts.taken = vec![
+            did(&made),
+            did(&RunStep::AcceptClips(vec![GenerationId::new()])),
+        ];
+        assert_eq!(
+            choices.decide(&facts),
+            halted(HaltReason::NoStepTwice, made.kind())
+        );
+        // Its number is no part of another's.
+        facts.to_draw = vec![scene(plan, 1)];
+        facts.to_animate = facts.to_draw.clone();
+        assert!(matches!(choices.decide(&facts), RunMove::Take(_)));
+        // Another plan's scene is another scene.
+        facts.to_draw = vec![scene(ScenePlanId::new(), 12)];
+        facts.to_animate = facts.to_draw.clone();
+        assert!(matches!(choices.decide(&facts), RunMove::Take(_)));
+        // Found by its job alone, it may have been for any scene.
+        facts.taken[0].0.things = String::new();
+        assert_eq!(
+            choices.decide(&facts),
+            halted(HaltReason::NoStepTwice, made.kind())
+        );
+        facts.taken[0].0.settled = true;
+        assert!(matches!(choices.decide(&facts), RunMove::Take(_)));
+    }
+}
+
+#[test]
+fn clips_that_waited_for_the_user_are_the_users() {
+    let choices = RunAheadChoices::default();
+    let step = StepKind::ReviewClips(2);
+    let yours = RunMove::Halt(RunHalt::new(HaltReason::Yours { step }));
+    let mut facts = at(Stage::Clips, step);
+    facts.others_clips = 1;
+    assert_eq!(choices.decide(&facts), yours);
+    facts.own_clips = vec![GenerationId::new()];
+    assert_eq!(choices.decide(&facts), yours);
+}
+
+#[test]
+fn scenes_that_wait_for_something_of_the_users_halt_it() {
+    let choices = RunAheadChoices::default();
+    let step = StepKind::AnimateClips(1);
+    assert_eq!(
+        choices.decide(&at(Stage::Clips, step)),
+        RunMove::Halt(RunHalt::new(HaltReason::Yours { step }))
+    );
+}
+
+#[test]
+fn the_drafts_it_accepted_are_finished_only_when_asked() {
+    let stopping = RunAheadChoices::default();
+    let carrying_on = RunAheadChoices {
+        finals: true,
+        ..stopping
+    };
+    let (draft, lost) = (GenerationId::new(), GenerationId::new());
+    let mut facts = at(Stage::Edit, StepKind::BuildCut);
+    facts.drafts = vec![draft];
+    facts.lost_drafts = vec![lost];
+    assert_eq!(stopping.decide(&facts), RunMove::Reached);
+    let finals = RunStep::MakeFinals(vec![draft]);
+    assert_eq!(carrying_on.decide(&facts), RunMove::Take(finals.clone()));
+    // Not before every scene has its clip.
+    let plan = ScenePlanId::new();
+    facts.next = RunNext::Do {
+        stage: Stage::Clips,
+        step: StepKind::AnimateClips(1),
+    };
+    facts.to_animate = vec![scene(plan, 0)];
+    assert_eq!(
+        carrying_on.decide(&facts),
+        RunMove::Take(RunStep::AnimateClips(vec![scene(plan, 0)]))
+    );
+
+    facts.next = RunNext::Do {
+        stage: Stage::Edit,
+        step: StepKind::BuildCut,
+    };
+    facts.taken = vec![did(&finals)];
+    assert_eq!(
+        carrying_on.decide(&facts),
+        halted(HaltReason::NoStepTwice, RunStepKind::MakeFinals)
+    );
+    // One its model no longer finishes is said once.
+    facts.drafts.clear();
+    assert_eq!(
+        carrying_on.decide(&facts),
+        halted(
+            HaltReason::DraftsLost { drafts: 1 },
+            RunStepKind::MakeFinals
+        )
+    );
+    let mut answered = did(&RunStep::MakeFinals(vec![lost]));
+    answered.0.settled = true;
+    facts.taken.push(answered);
+    assert_eq!(carrying_on.decide(&facts), RunMove::Reached);
+
+    // Through an earlier stage no clip is its to finish.
+    let short = RunAheadChoices {
+        last: Stage::Scenes,
+        ..carrying_on
+    };
+    facts.drafts = vec![draft];
+    facts.taken.clear();
+    assert_eq!(short.decide(&facts), RunMove::Reached);
+}
+
+#[test]
+fn a_picture_the_world_would_keep_is_the_users_to_draw() {
+    let mut facts = at(Stage::Scenes, StepKind::DrawImages(2));
+    facts.to_draw = vec![scene(ScenePlanId::new(), 0)];
+    facts.world_pictures = 1;
+    assert_eq!(
+        RunAheadChoices::default().decide(&facts),
+        halted(HaltReason::WorldPictures, RunStepKind::DrawImages)
     );
 }

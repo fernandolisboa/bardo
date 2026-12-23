@@ -649,7 +649,8 @@ pub use reuse::{ReuseShare, ReuseThreshold, SyntheticReason, reused_files, synth
 pub use run_ahead::{
     AcceptedRisks, HaltReason, LAST_STAGES, RISK_STATEMENT, RunAhead, RunAheadChoices, RunAheadId,
     RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove, RunNext, RunState, RunStep,
-    RunStepKind, SeenHow, StepOutcome, Unseen, UnseenKind, UnseenThing, last_stages_from,
+    RunStepKind, SceneToMake, SeenHow, StepOutcome, Unseen, UnseenKind, UnseenThing,
+    last_stages_from,
 };
 pub use runner::{
     Holder, JOB_LEASE, JobHeldElsewhere, RUNNER_ALIVE, RUNNER_TICK, RunnerRole, RunnerSeen,

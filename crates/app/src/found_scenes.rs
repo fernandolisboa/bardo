@@ -380,6 +380,7 @@ impl Bardo {
         let stretch = self.channel_clip_stretch(&video)?;
         if plan.set_scene_found(index, media.shot(stretch), SystemTime::now())? {
             self.scene_plans.save_scene(&plan, index)?;
+            self.saw_plan(&plan)?;
         }
         Ok(plan)
     }
@@ -396,6 +397,7 @@ impl Bardo {
         let mut plan = self.own_plan(project)?;
         if plan.set_scene_drawn(index, SystemTime::now())? {
             self.scene_plans.save_scene(&plan, index)?;
+            self.saw_plan(&plan)?;
         }
         Ok(plan)
     }
@@ -411,6 +413,7 @@ impl Bardo {
         let mut plan = self.own_plan(project)?;
         if plan.set_found_in_point(index, at, SystemTime::now())? {
             self.scene_plans.save_scene(&plan, index)?;
+            self.saw_plan(&plan)?;
         }
         Ok(plan)
     }
@@ -427,6 +430,7 @@ impl Bardo {
         let mut plan = self.own_plan(project)?;
         if plan.set_matches_neighbour(index, on, SystemTime::now())? {
             self.scene_plans.save_scene(&plan, index)?;
+            self.saw_plan(&plan)?;
         }
         Ok(plan)
     }
@@ -442,6 +446,7 @@ impl Bardo {
         let mut plan = self.own_plan(project)?;
         if plan.set_reconstruction(index, on, SystemTime::now())? {
             self.scene_plans.save_scene(&plan, index)?;
+            self.saw_plan(&plan)?;
         }
         Ok(plan)
     }

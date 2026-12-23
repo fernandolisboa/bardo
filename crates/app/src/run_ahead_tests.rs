@@ -17,7 +17,7 @@ use crate::{BudgetConsent, Repositories};
 const WIKI: &str = "https://en.wikipedia.org/wiki/Probe";
 const SCRIPT: &str = "Where did the probe go? It launched in 1977. It carried a golden record.";
 
-fn priced(app: &Bardo) {
+pub(super) fn priced(app: &Bardo) {
     for meter in [
         Meter::InputTokens,
         Meter::OutputTokens,
@@ -32,7 +32,7 @@ fn priced(app: &Bardo) {
 
 /// A Bardo whose text model has prices, and a video whose next step is to
 /// write its script.
-fn ready() -> (Harness, Bardo, VideoProject) {
+pub(super) fn ready() -> (Harness, Bardo, VideoProject) {
     let h = Harness::new();
     let app = h.start();
     priced(&app);
@@ -40,7 +40,7 @@ fn ready() -> (Harness, Bardo, VideoProject) {
     (h, app, video)
 }
 
-fn order(choices: RunAheadChoices) -> RunOrder {
+pub(super) fn order(choices: RunAheadChoices) -> RunOrder {
     RunOrder {
         choices,
         cap: None,
@@ -48,8 +48,15 @@ fn order(choices: RunAheadChoices) -> RunOrder {
     }
 }
 
-fn script_only() -> RunOrder {
-    order(RunAheadChoices::default())
+pub(super) fn through_script() -> RunAheadChoices {
+    RunAheadChoices {
+        last: Stage::Script,
+        ..RunAheadChoices::default()
+    }
+}
+
+pub(super) fn script_only() -> RunOrder {
+    order(through_script())
 }
 
 /// Research at the quick depth and a story bible, then the script.
@@ -59,7 +66,7 @@ fn everything() -> RunOrder {
         depth: ResearchDepth::Quick,
         bible: true,
         marks: Marks::of(&[Mark::Fact, Mark::Fiction]),
-        ..RunAheadChoices::default()
+        ..through_script()
     })
 }
 
@@ -97,7 +104,7 @@ fn bible_answer(h: &Harness) {
 }
 
 /// Decides as Bardo's window does until the video's run ahead ends.
-fn to_the_end(app: &Bardo, video: VideoProjectId) -> RunState {
+pub(super) fn to_the_end(app: &Bardo, video: VideoProjectId) -> RunState {
     let deadline = Instant::now() + Duration::from_secs(60);
     loop {
         app.advance_runs_ahead();
@@ -110,22 +117,22 @@ fn to_the_end(app: &Bardo, video: VideoProjectId) -> RunState {
     }
 }
 
-fn state(app: &Bardo, video: VideoProjectId) -> RunState {
+pub(super) fn state(app: &Bardo, video: VideoProjectId) -> RunState {
     app.runs_ahead.latest_run(video).unwrap().unwrap().state
 }
 
-fn halt(state: RunState) -> RunHalt {
+pub(super) fn halt(state: RunState) -> RunHalt {
     match state {
         RunState::Halted(halt) => halt,
         other => panic!("not halted: {other:?}"),
     }
 }
 
-fn halted_at(reason: HaltReason, step: RunStepKind) -> RunState {
+pub(super) fn halted_at(reason: HaltReason, step: RunStepKind) -> RunState {
     RunState::Halted(RunHalt::at(reason, step))
 }
 
-fn of_run(app: &Bardo) -> Vec<Job> {
+pub(super) fn of_run(app: &Bardo) -> Vec<Job> {
     app.jobs()
         .into_iter()
         .filter(|job| job.run_ahead().is_some())
@@ -143,7 +150,7 @@ fn typed(mark: Mark, text: &str) -> EntryDraft {
     }
 }
 
-fn wait_until(what: &str, is: impl Fn() -> bool) {
+pub(super) fn wait_until(what: &str, is: impl Fn() -> bool) {
     let deadline = Instant::now() + Duration::from_secs(30);
     while !is() {
         assert!(Instant::now() < deadline, "never: {what}");
@@ -221,7 +228,7 @@ fn a_video_whose_folder_is_away_is_refused_and_one_going_waits_for_it() {
         research: true,
         depth: ResearchDepth::Quick,
         marks: Marks::of(&[Mark::Fact]),
-        ..RunAheadChoices::default()
+        ..through_script()
     };
     app.start_run_ahead(going.id, &order(choices)).unwrap();
     done(&app, of_run(&app)[0].id());
@@ -279,9 +286,11 @@ fn a_posted_video_and_a_performance_capture_are_refused() {
 }
 
 #[test]
-fn a_video_past_the_script_has_nothing_to_run_ahead_to() {
+fn a_video_past_its_clips_has_nothing_to_run_ahead_to() {
     let (h, app, _) = ready();
-    let video = h.narrated_project(&app);
+    let (video, _) = h.drawn_project(&app);
+    app.set_project_production(video.id, Some(bardo_domain::ProductionMode::Economy))
+        .unwrap();
     let form = app.run_ahead_form(video.id).unwrap();
     assert_eq!(form.refusal, Some(RunRefusal::NothingAhead));
     assert!(form.last_stages.is_empty());
@@ -296,16 +305,16 @@ fn the_form_offers_what_the_video_has_a_place_for() {
     let (_h, app, video) = ready();
     let form = app.run_ahead_form(video.id).unwrap();
     assert_eq!(form.refusal, None);
-    assert_eq!(form.last_stages, [Stage::Dossier, Stage::Script]);
+    assert_eq!(form.last_stages, LAST_STAGES);
     assert!(form.before_script);
     assert_eq!(form.marks, None);
-    assert_eq!(form.choices.last, Stage::Script);
+    assert_eq!(form.choices.last, Stage::Clips, "as far as it goes");
     assert!(form.choices.halt_on_flags);
 
     // Through Dossier it needs something to do there.
     let nothing = RunAheadChoices {
         last: Stage::Dossier,
-        ..RunAheadChoices::default()
+        ..through_script()
     };
     assert!(matches!(
         app.start_run_ahead(video.id, &order(nothing)),
@@ -315,7 +324,7 @@ fn the_form_offers_what_the_video_has_a_place_for() {
     // And a research needs the marks of the dossier it starts.
     let unmarked = RunAheadChoices {
         research: true,
-        ..RunAheadChoices::default()
+        ..through_script()
     };
     assert!(matches!(
         app.start_run_ahead(video.id, &order(unmarked)),
@@ -329,7 +338,10 @@ fn the_form_offers_what_the_video_has_a_place_for() {
         .unwrap();
     let form = app.run_ahead_form(video.id).unwrap();
     assert!(!form.before_script);
-    assert_eq!(form.last_stages, [Stage::Script]);
+    assert_eq!(
+        form.last_stages,
+        [Stage::Script, Stage::Narration, Stage::Scenes, Stage::Clips]
+    );
     assert_eq!(form.marks, Some(Marks::of(&[Mark::Fact])));
     assert!(matches!(
         app.start_run_ahead(video.id, &order(nothing)),
@@ -485,7 +497,7 @@ fn through_the_dossier_it_writes_no_script() {
         research: true,
         depth: ResearchDepth::Quick,
         marks: Marks::of(&[Mark::Fact]),
-        ..RunAheadChoices::default()
+        ..through_script()
     };
     app.start_run_ahead(video.id, &order(choices)).unwrap();
     assert_eq!(to_the_end(&app, video.id), RunState::Reached);
@@ -600,7 +612,7 @@ fn it_halts_at_a_budget_an_unpriced_model_and_a_missing_key() {
         RunStepKind::WriteScript,
     );
     assert_eq!(
-        app.run_ahead_estimate(video.id, &RunAheadChoices::default(), "")
+        app.run_ahead_estimate(video.id, &through_script(), "")
             .unwrap()
             .halt,
         Some(expected.clone())
@@ -665,7 +677,7 @@ fn a_failed_research_is_not_paid_for_again_by_going_on() {
         research: true,
         depth: ResearchDepth::Quick,
         marks: Marks::of(&[Mark::Fact]),
-        ..RunAheadChoices::default()
+        ..through_script()
     };
     app.start_run_ahead(video.id, &order(choices)).unwrap();
     assert_eq!(
@@ -710,7 +722,7 @@ fn flagged_statements_halt_it_only_when_asked_to() {
         ]);
         let choices = RunAheadChoices {
             halt_on_flags: halts,
-            ..RunAheadChoices::default()
+            ..through_script()
         };
         app.start_run_ahead(video.id, &order(choices)).unwrap();
         let ended = to_the_end(&app, video.id);
@@ -755,7 +767,7 @@ fn stop_starts_nothing_more_and_accepts_nothing() {
         research: true,
         depth: ResearchDepth::Quick,
         marks: Marks::of(&[Mark::Fact]),
-        ..RunAheadChoices::default()
+        ..through_script()
     };
     app.start_run_ahead(video.id, &order(choices)).unwrap();
     wait_until("the research runs", || !of_run(&app)[0].never_ran());
@@ -791,7 +803,7 @@ fn stop_cancels_a_step_that_waits_for_its_turn_and_continue_takes_it_again() {
         research: true,
         depth: ResearchDepth::Quick,
         marks: Marks::of(&[Mark::Fact]),
-        ..RunAheadChoices::default()
+        ..through_script()
     };
     app.start_run_ahead(video.id, &order(choices)).unwrap();
     assert!(of_run(&app)[0].never_ran());
@@ -833,7 +845,7 @@ fn an_archived_video_ends_its_run_ahead_for_good() {
         research: true,
         depth: ResearchDepth::Quick,
         marks: Marks::of(&[Mark::Fact]),
-        ..RunAheadChoices::default()
+        ..through_script()
     };
     app.start_run_ahead(video.id, &order(choices)).unwrap();
     done(&app, of_run(&app)[0].id());
@@ -961,7 +973,7 @@ fn what_the_channels_last_run_ahead_was_asked_is_offered_and_the_tick_is_not() {
     h.answer(SCRIPT.into());
     let choices = RunAheadChoices {
         halt_on_flags: false,
-        ..RunAheadChoices::default()
+        ..through_script()
     };
     app.start_run_ahead(video.id, &order(choices)).unwrap();
     to_the_end(&app, video.id);

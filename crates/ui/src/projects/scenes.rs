@@ -15,8 +15,9 @@ use bardo_app::bardo_domain::{
     ClipModel, ClipStep, DraftFinal, GuideRendererId, Job, JobFailureKind, JobState, Money,
     ProductId, ProductImageId, ProductImageKind, Scene, SceneClip, SceneImage, SceneKind,
     ScenesForm, ShotBackdrop, ShotColor, ShotFixRefused, ShotLook, ShotPlacement, TemplateKind,
-    VideoProjectId,
+    UnseenKind, VideoProjectId,
 };
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -1327,6 +1328,25 @@ impl ProjectsScreen {
             kit::notice(Tone::Warning, tr(bardo, Text::ScenesNarrationTooLong), cx)
                 .into_any_element()
         });
+        // The plan is every scene's: a run ahead made it, on the stage that
+        // shows it whole.
+        let plan_unseen = (stage == Stage::Scenes)
+            .then(|| {
+                let mark = self
+                    .run_ahead
+                    .update(cx, |panel, cx| panel.unseen_mark(UnseenKind::Plan, cx))?;
+                let label = self.run_ahead.read(cx).unseen_label(UnseenKind::Plan)?;
+                Some(
+                    h_flex()
+                        .gap_2()
+                        .flex_wrap()
+                        .items_center()
+                        .child(div().text_body().child(label))
+                        .child(mark)
+                        .into_any_element(),
+                )
+            })
+            .flatten();
         let place = self.render_place_scenes(view, cx);
         let fit = self.render_fit_scenes(view, cx);
         let restyled = self.render_restyled(view, cx);
@@ -1339,6 +1359,7 @@ impl ProjectsScreen {
             .into_iter()
             .chain(job)
             .chain(stopping)
+            .chain(plan_unseen)
             .chain(no_narration)
             .chain(too_long)
             .chain(place)
@@ -1452,6 +1473,15 @@ impl ProjectsScreen {
         };
         let image_states = scene_states(view, Stage::Scenes);
         let clip_states = scene_states(view, Stage::Clips);
+        // What a run ahead made of a scene on this stage that nobody looked
+        // at yet.
+        let unseen: HashSet<usize> = self
+            .run_ahead
+            .read(cx)
+            .unseen()
+            .at(stage)
+            .filter_map(|item| item.scene)
+            .collect();
         collection.headings = Headings {
             picture: Some(tr(bardo, Text::SceneColumnPicture)),
             time: Some(tr(bardo, Text::SceneColumnTime)),
@@ -1534,6 +1564,7 @@ impl ProjectsScreen {
                         Lucide::Film,
                         scene.clip().is_some() && !scene.is_undrawn(),
                     ))
+                    .chain(mark(Lucide::Eye, unseen.contains(&index)))
                     .collect();
                 tile.attention = state == SceneState::Review;
                 tile.failed = state == SceneState::Failed;
@@ -1702,6 +1733,13 @@ impl ProjectsScreen {
                 cx,
             )
         };
+        let unseen = self.run_ahead.update(cx, |panel, cx| {
+            let kind = match stage {
+                Stage::Clips => UnseenKind::Clip,
+                _ => UnseenKind::Picture,
+            };
+            panel.scene_unseen_mark(kind, index, cx)
+        });
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
 
@@ -1718,6 +1756,7 @@ impl ProjectsScreen {
                 .is_edited()
                 .then(|| kit::chip(Tone::Info, tr(bardo, Text::SceneEdited), cx).into_any_element())
                 .into_iter()
+                .chain(unseen)
                 .collect(),
         };
         let narration = InspectorSection::new(tr(bardo, Text::NarrationTitle))
@@ -3125,6 +3164,11 @@ impl ProjectsScreen {
                     .rounded(t.radius)
                     .overflow_hidden()
                     .bg(t.sunken);
+                let portrait_unseen = cast.portrait().is_some_and(|image| {
+                    self.run_ahead
+                        .read(cx)
+                        .is_unseen(UnseenKind::Portrait, image.generation.id)
+                });
                 let portrait = match cast.portrait() {
                     Some(image) => portrait
                         .child(
@@ -3146,6 +3190,9 @@ impl ProjectsScreen {
                     )
                     .when(cast.character().is_some(), |row| {
                         row.child(kit::chip(Tone::Info, tr(bardo, Text::CastFromWorld), cx))
+                    })
+                    .when(portrait_unseen, |row| {
+                        row.child(kit::chip(Tone::Info, tr(bardo, Text::UnseenLabel), cx))
                     })
                     .when(cast.is_edited(), |row| {
                         row.child(kit::chip(Tone::Info, tr(bardo, Text::CastEdited), cx))
