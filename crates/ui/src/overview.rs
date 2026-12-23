@@ -63,6 +63,8 @@ pub struct OverviewScreen {
     miniatures: MiniatureLoader,
     /// The videos that run ahead or halted, by video (#506).
     runs: HashMap<VideoProjectId, RunAhead>,
+    /// How many things of a video a run ahead left unseen.
+    unseen: HashMap<VideoProjectId, usize>,
     /// Why the last *Continue* of a run ahead did not work.
     run_error: Option<Text>,
 }
@@ -82,6 +84,7 @@ impl OverviewScreen {
             load_failed: false,
             locate_error: None,
             runs: HashMap::new(),
+            unseen: HashMap::new(),
             run_error: None,
             locating: None,
             miniatures: MiniatureLoader::default(),
@@ -255,6 +258,11 @@ impl OverviewScreen {
         self.runs = self.bardo.read(cx).runs_ahead_shown();
         match self.bardo.read(cx).overview() {
             Ok(view) => {
+                let videos = view.featured().into_iter().chain(view.others());
+                self.unseen = self
+                    .bardo
+                    .read(cx)
+                    .unseen_counts(videos.map(|video| video.id));
                 // The featured video's first: it is the largest on screen.
                 let pictures: Vec<_> = view
                     .featured()
@@ -344,16 +352,23 @@ impl OverviewScreen {
         .collect()
     }
 
-    /// Where the stage of a video's next step stands: "Clips: 7 of 14".
+    /// Where the stage of a video's next step stands, and what nobody
+    /// looked at: "Clips: 7 of 14 · Unseen: 9".
     fn stage_line(&self, video: &VideoInProgress, cx: &App) -> Option<SharedString> {
         let bardo = self.bardo.read(cx);
-        video.status.map(|status| {
-            SharedString::from(format!(
+        let stage = video.status.map(|status| {
+            format!(
                 "{}: {}",
                 bardo.text(Text::StageName(status.stage)),
                 bardo.stage_note(status.note)
-            ))
-        })
+            )
+        });
+        let unseen = self
+            .unseen
+            .get(&video.id)
+            .map(|n| bardo.text_with(Text::UnseenCount, &[("n", &n.to_string())]));
+        let line: Vec<String> = stage.into_iter().chain(unseen).collect();
+        (!line.is_empty()).then(|| SharedString::from(line.join(" · ")))
     }
 
     /// A video's miniature, or its placeholder until it is made.

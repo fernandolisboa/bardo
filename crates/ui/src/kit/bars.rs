@@ -753,6 +753,9 @@ pub struct StripStage {
     /// The stage's one short fact: "48 words", "1 to review".
     pub fact: SharedString,
     pub state: StageState,
+    /// Something of it waits to be looked at. The fact counts it; where
+    /// the fact has no room, an eye says so.
+    pub unseen: bool,
     /// The stage on screen.
     pub current: bool,
     /// What a click runs; `None` for a stage that cannot be opened.
@@ -1008,6 +1011,13 @@ fn strip_stage(
                     .when(stage.current, |name| name.font_semibold())
                     .when(locked, |name| name.text_color(t.text2))
                     .child(stage.name.clone()),
+            )
+        })
+        .when(stage.unseen && form != StageForm::Whole, |place| {
+            place.child(
+                Icon::new(IconName::Eye)
+                    .size(scaled(12.))
+                    .text_color(t.info),
             )
         })
         .when(form == StageForm::Whole, |place| {

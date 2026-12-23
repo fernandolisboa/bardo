@@ -15,10 +15,11 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     AcceptedRisks, CostPurpose, Dossier, DossierEntryId, EntryState, Generation, HaltReason, Job,
-    JobId, JobKind, JobState, KeyOf, LAST_STAGES, Mark, Marks, Money, MoneyError, Provider,
-    RISK_STATEMENT, RepositoryError, RunAhead, RunAheadChoices, RunAheadId, RunAheadStep, RunFacts,
-    RunHalt, RunMove, RunNext, RunState, RunStep, RunStepKind, Script, SeenHow, Stage, StepKind,
-    StepOutcome, Unseen, UnseenKind, UnseenThing, VideoProject, VideoProjectId, last_stages_from,
+    JobFailureKind, JobId, JobKind, JobState, KeyOf, LAST_STAGES, Mark, Marks, Money, MoneyError,
+    Provider, RISK_STATEMENT, RepositoryError, RunAhead, RunAheadChoices, RunAheadId, RunAheadStep,
+    RunFacts, RunHalt, RunMove, RunNext, RunState, RunStep, RunStepKind, Script, SeenHow, Stage,
+    StepKind, StepOutcome, Unseen, UnseenKind, UnseenThing, VideoProject, VideoProjectId,
+    last_stages_from,
 };
 
 use crate::claims_check::NarrationClaims;
@@ -28,6 +29,7 @@ use crate::jobs::running_ahead;
 use crate::overview::{NextStep, Posts, capitalized, next_step};
 use crate::production::typed_cap;
 use crate::publications::whole_millis;
+use crate::readings::reading_failure;
 use crate::video_models::video_of_payload;
 use crate::{Bardo, DossierError, KeyState, ScriptError, Text};
 
@@ -1167,6 +1169,24 @@ impl Bardo {
         )
     }
 
+    /// How many things of each video nobody looked at yet, for those of
+    /// `videos` with any.
+    pub fn unseen_counts(
+        &self,
+        videos: impl IntoIterator<Item = VideoProjectId>,
+    ) -> HashMap<VideoProjectId, usize> {
+        videos
+            .into_iter()
+            .filter_map(|video| match self.unseen_list(video) {
+                Ok(list) => (!list.items.is_empty()).then_some((video, list.items.len())),
+                Err(error) => {
+                    tracing::warn!(%error, "could not read what a run ahead left unseen");
+                    None
+                }
+            })
+            .collect()
+    }
+
     /// What of the video nobody looked at yet.
     pub fn unseen_list(&self, video: VideoProjectId) -> Result<UnseenList, RepositoryError> {
         self.note_made(video)?;
@@ -1418,6 +1438,27 @@ impl Bardo {
             HaltReason::NotStarted => self.text(Text::RunHaltNotStarted).into_owned(),
             HaltReason::Gone => self.text(Text::RunHaltGone).into_owned(),
         }
+    }
+
+    /// Why its step failed, when `job` still tells, and what the user does
+    /// about a halt. A run ahead tries nothing again by itself, whatever
+    /// the job says of its kind.
+    pub fn run_halt_detail(&self, halt: &RunHalt, job: Option<&Job>) -> String {
+        match job.and_then(Job::failure) {
+            Some(failure) => self.run_halt_said(halt, failure.kind),
+            None => self.run_halt_advice(halt),
+        }
+    }
+
+    fn run_halt_said(&self, halt: &RunHalt, kind: JobFailureKind) -> String {
+        let advice = match (&halt.reason, halt.at) {
+            (HaltReason::JobFailed, Some(RunStepKind::Research | RunStepKind::StoryBible)) => {
+                self.text(Text::RunAdviceFailedBeforeKnown).into_owned()
+            }
+            (HaltReason::JobFailed, _) => self.text(Text::RunAdviceFailedKnown).into_owned(),
+            _ => self.run_halt_advice(halt),
+        };
+        format!("{} {advice}", self.text(reading_failure(kind)))
     }
 
     /// What the user does about a halt.

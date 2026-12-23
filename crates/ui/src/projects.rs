@@ -2756,7 +2756,7 @@ impl ProjectsScreen {
                         });
                     },
                 )
-                .icon(IconName::ArrowRight)
+                .icon(Lucide::ChevronsRight)
                 .anchor(TourAnchor::Control(Control::RunAhead)),
             );
         }
@@ -4536,7 +4536,7 @@ impl Render for ProjectsScreen {
             Stages::new(bardo, &stages, current, move |stage, _, cx| {
                 let _ = screen.update(cx, |this, cx| this.pick_stage(stage, cx));
             })
-            .noted(|stage| {
+            .unseen(|stage| {
                 let count = unseen.at(stage).count();
                 (count > 0)
                     .then(|| bardo.text_with(Text::UnseenCount, &[("n", &count.to_string())]))

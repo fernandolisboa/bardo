@@ -16,7 +16,7 @@ group: production
 - **Última etapa**: o Bardo faz esta etapa e para antes da seguinte.
 - **Antes do roteiro**: em um vídeo cujo dossiê ainda não tem entradas, se deve pesquisar o assunto antes, com que profundidade, e se deve escrever a bíblia da história. Um vídeo sem dossiê também pergunta o que ele usa: fatos reais, mitos e lendas, ficção. Cada um roda no máximo uma vez.
 - **Parar quando o roteiro tiver afirmações sinalizadas**: ligado, a menos que você desligue. Quando a [checagem do dossiê](script.md#dossier-check), ou a [checagem de alegações](script.md#claims) de um anúncio, sinaliza algo no roteiro que o Bardo escreveu, ele para e você decide. Desligado, ele segue, e as sinalizações ficam na lista do que não foi visto.
-- **Dinheiro**: o teto de gasto do vídeo, que você pode mudar aqui, o que o vídeo já gastou e quanto custam os passos até a última etapa. Pesquisa e bíblia da história entram pelo máximo que podem custar. Quando já dá para saber onde o Bardo pararia, o formulário diz; você pode começar mesmo assim.
+- **Dinheiro**: o **Teto do vídeo**, que vale para o vídeo inteiro e não só para esta vez, e que você pode mudar aqui, o que o vídeo já gastou e quanto custam os passos até a última etapa. Pesquisa e bíblia da história entram pelo máximo que podem custar. Quando já dá para saber onde o Bardo pararia, o formulário diz; você pode começar mesmo assim.
 
 Abaixo fica o que pode acontecer quando ninguém está olhando, e **Aceito estes riscos**. **Começar** só funciona com essa caixa marcada. O Bardo lembra as suas escolhas para o próximo vídeo do canal, nunca a caixa.
 

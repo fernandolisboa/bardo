@@ -100,7 +100,8 @@ fn ticked(checkbox: impl IntoElement, hint: Option<SharedString>, cx: &App) -> g
 
 impl RunAheadPanel {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let cap = cx.new(|cx| InputState::new(window, cx));
+        let no_cap = tr(bardo.read(cx), Text::SpendCapPlaceholder);
+        let cap = cx.new(|cx| InputState::new(window, cx).placeholder(no_cap));
         let typed = cx.subscribe(&cap, |this, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 this.estimate_again(cx);
@@ -369,15 +370,7 @@ impl RunAheadPanel {
                     Text::RunAheadStripHalted,
                     &[("reason", &bardo.run_halt_reason(halt))],
                 ),
-                // Why its job failed, then what to do.
-                match view.job.as_ref().and_then(|job| job.failure()) {
-                    Some(failure) => format!(
-                        "{} {}",
-                        bardo.text(Text::JobFailureKindName(failure.kind)),
-                        bardo.run_halt_advice(halt)
-                    ),
-                    None => bardo.run_halt_advice(halt),
-                },
+                bardo.run_halt_detail(halt, view.job.as_deref()),
             ),
             (RunState::Reached, _) => (
                 tone_mark(Tone::Success, cx),
@@ -558,7 +551,15 @@ impl RunAheadPanel {
                     .gap_4()
                     .children(body),
             )
-            .children(foot);
+            // Under a line, so what the body cuts reads as scrolled.
+            .children(foot.map(|foot| {
+                div()
+                    .flex_none()
+                    .pt_3()
+                    .border_t(t.border_width)
+                    .border_color(t.border)
+                    .child(foot)
+            }));
         // Over the screen, which takes no clicks while it is up.
         Some(
             div()
@@ -754,11 +755,12 @@ impl RunAheadPanel {
         let (estimate, halt, wrong) = match &open.estimate {
             Ok(run) => {
                 let amount = bardo.money(run.estimate.total());
-                let label = if open.choices.research || open.choices.bible {
-                    Text::RunAheadEstimate
+                let says = if open.choices.research || open.choices.bible {
+                    Text::RunAheadEstimateMost
                 } else {
                     Text::RunAheadEstimateAbout
                 };
+                let amount = bardo.text_with(says, &[("amount", &amount)]);
                 let amount = if run.estimate.is_partial() {
                     bardo.text_with(Text::RunAheadEstimatePartial, &[("amount", &amount)])
                 } else {
@@ -777,7 +779,7 @@ impl RunAheadPanel {
                         None => bardo.text_with(Text::RunAheadLikely, &[("reason", &reason)]),
                     })
                 });
-                (Some(figure(label, amount)), halt, None)
+                (Some(figure(Text::RunAheadEstimate, amount)), halt, None)
             }
             Err(error) => (None, None, Some(*error)),
         };
@@ -787,9 +789,10 @@ impl RunAheadPanel {
             .child(
                 v_flex()
                     .gap_1()
-                    .child(kit::field_note(tr(bardo, Text::SpendCap), cx))
+                    .child(kit::field_note(tr(bardo, Text::RunAheadCap), cx))
                     .child(div().w(kit::scaled(110.)).child(kit::input(&self.cap)))
-                    .children(wrong.map(|error| kit::field_error(tr(bardo, error), cx))),
+                    .children(wrong.map(|error| kit::field_error(tr(bardo, error), cx)))
+                    .child(kit::field_note(tr(bardo, Text::RunAheadCapHint), cx)),
             )
             .child(figure(Text::RunAheadSpent, bardo.money(open.form.spent)))
             .children(estimate)
@@ -845,6 +848,15 @@ impl RunAheadPanel {
         let start = cx.listener(|this, _: &ClickEvent, _, cx| this.start(cx));
         let bardo = self.bardo.read(cx);
         let ready = open.accepted && open.estimate.is_ok();
+        // Why it cannot start: the form scrolls, so what is missing may be
+        // out of sight.
+        let missing = match &open.estimate {
+            Err(error) => Some(kit::field_error(tr(bardo, *error), cx).into_any_element()),
+            Ok(_) if !open.accepted => {
+                Some(kit::field_note(tr(bardo, Text::RunAheadNotAccepted), cx).into_any_element())
+            }
+            Ok(_) => None,
+        };
         Some(
             v_flex()
                 .flex_none()
@@ -855,15 +867,19 @@ impl RunAheadPanel {
                     }),
                 )
                 .child(
-                    h_flex().justify_end().child(
-                        kit::button(
-                            "run-ahead-start",
-                            tr(bardo, Text::RunAheadStart),
-                            kit::lead_if(ready, kit::Lead::Dialog),
-                        )
-                        .disabled(!ready)
-                        .on_click(start),
-                    ),
+                    h_flex()
+                        .gap_3()
+                        .items_center()
+                        .child(div().flex_1().min_w_0().children(missing))
+                        .child(
+                            kit::button(
+                                "run-ahead-start",
+                                tr(bardo, Text::RunAheadStart),
+                                kit::lead_if(ready, kit::Lead::Dialog),
+                            )
+                            .disabled(!ready)
+                            .on_click(start),
+                        ),
                 )
                 .into_any_element(),
         )
@@ -904,7 +920,7 @@ impl RunAheadPanel {
                                 kit::button(
                                     ("unseen-open", stage as usize),
                                     tr(bardo, Text::UnseenOpen),
-                                    kit::Rank::Quiet,
+                                    kit::Rank::Secondary,
                                 )
                                 .on_click(open),
                             ),
@@ -977,7 +993,7 @@ impl RunAheadPanel {
                 kit::button(
                     SharedString::from(format!("unseen-seen-{}", thing.id)),
                     tr(bardo, Text::UnseenMark),
-                    kit::Rank::Secondary,
+                    kit::Rank::Quiet,
                 )
                 .on_click(seen),
             )

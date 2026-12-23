@@ -18,7 +18,7 @@ use bardo_app::{
     Bardo, Control, Destination, GuidePlace, GuideRef, LibraryTab, NavEntry, NavSection, Stage,
     StageStatus, Step, Text, TourAnchor,
 };
-use gpui_kit::component::IconName;
+use gpui_kit::component::{Icon, IconName};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Div, ElementId, FocusHandle, KeyDownEvent, ScrollHandle,
@@ -46,7 +46,7 @@ pub type OnKey = Rc<dyn Fn(&mut Window, &mut App)>;
 pub struct Action {
     pub id: ElementId,
     pub label: SharedString,
-    pub icon: Option<IconName>,
+    pub icon: Option<Icon>,
     /// Its rank, or the lead it claims: a screen has one primary action,
     /// so an action never names the primary rank itself.
     pub asked: Asked,
@@ -103,8 +103,8 @@ impl Action {
         self
     }
 
-    pub fn icon(mut self, icon: IconName) -> Self {
-        self.icon = Some(icon);
+    pub fn icon(mut self, icon: impl Into<Icon>) -> Self {
+        self.icon = Some(icon.into());
         self
     }
 
@@ -604,6 +604,8 @@ pub struct StageItem {
     pub status: StageStatus,
     pub name: SharedString,
     pub note: SharedString,
+    /// Something of it waits to be looked at.
+    pub unseen: bool,
 }
 
 impl Stages {
@@ -620,6 +622,7 @@ impl Stages {
                     status: *status,
                     name: tr(bardo, Text::StageName(status.stage)),
                     note: SharedString::from(bardo.stage_note(status.note)),
+                    unseen: false,
                 })
                 .collect(),
             current,
@@ -627,10 +630,11 @@ impl Stages {
         }
     }
 
-    /// Adds what `more` says of a stage after its state.
-    pub fn noted(mut self, more: impl Fn(Stage) -> Option<String>) -> Self {
+    /// Adds what `more` says is unseen of a stage after its state.
+    pub fn unseen(mut self, more: impl Fn(Stage) -> Option<String>) -> Self {
         for item in &mut self.items {
             if let Some(more) = more(item.status.stage) {
+                item.unseen = true;
                 item.note = SharedString::from(if item.note.is_empty() {
                     more
                 } else {

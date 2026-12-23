@@ -623,10 +623,22 @@ fn a_failed_job_halts_it_and_only_the_user_pays_again() {
         halted_at(HaltReason::JobFailed, RunStepKind::WriteScript)
     );
     let view = app.run_ahead(video.id).unwrap().unwrap();
-    assert_eq!(view.job.unwrap().state(), JobState::Failed);
+    assert_eq!(view.job.as_ref().unwrap().state(), JobState::Failed);
     let asked = h.text.requests().len();
     assert!(!app.advance_runs_ahead());
     assert_eq!(h.text.requests().len(), asked);
+
+    // What the strip says of it, with the reason and without.
+    let RunState::Halted(halt) = view.run.state.clone() else {
+        panic!("it halted");
+    };
+    assert_eq!(app.run_halt_detail(&halt, None), app.run_halt_advice(&halt));
+    let said = app.run_halt_detail(&halt, view.job.as_deref());
+    assert!(said.contains("Retry it in Jobs"), "{said}");
+    assert!(!said.contains("to see why"), "{said}");
+    // Nothing is tried again by itself, whatever Jobs says of the kind.
+    let said = app.run_halt_said(&halt, JobFailureKind::ProviderUnavailable);
+    assert!(!said.contains("automatically"), "{said}");
 
     // Retried from Jobs, the script is the run ahead's still: unseen.
     *h.text.failure.lock().unwrap() = None;
@@ -635,6 +647,7 @@ fn a_failed_job_halts_it_and_only_the_user_pays_again() {
     app.retry_job(job).unwrap();
     done(&app, job);
     assert_eq!(app.unseen_list(video.id).unwrap().items.len(), 1);
+    assert_eq!(app.unseen_counts([video.id]).get(&video.id), Some(&1));
     // And going on finds it written.
     app.continue_run_ahead(video.id).unwrap();
     assert_eq!(state(&app, video.id), RunState::Reached);
