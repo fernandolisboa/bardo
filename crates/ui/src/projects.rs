@@ -54,6 +54,8 @@ use crate::kit::{self, TextRoles as _, Tone};
 use crate::parts::{Action, Fact, Header, More, MoreItem, OnClick, ScreenParts, Stages};
 use crate::product_cutout::CutoutPanel;
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
+use crate::run_ahead::{RunAheadEvent, RunAheadPanel};
+use crate::runs_ahead::RunsMoved;
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
 use crate::style_in_use::{StyleTarget, StyleUseChanged, StyleUsePanel};
@@ -200,6 +202,7 @@ impl EventEmitter<crate::batches::BatchesMoved> for ProjectsScreen {}
 pub struct NewAd(pub bardo_app::bardo_domain::ProductId);
 
 impl EventEmitter<NewAd> for ProjectsScreen {}
+impl EventEmitter<RunsMoved> for ProjectsScreen {}
 
 /// *Open Products*, on *New ad…* when no product is ready (#698): the
 /// global library's Products.
@@ -266,6 +269,9 @@ pub struct ProjectsScreen {
     graphics: Entity<GraphicsForm>,
     /// The open video's Dossier stage (#435).
     dossier: Entity<DossierPanel>,
+    /// Running the video ahead: its form, its strip and what is unseen
+    /// (#506).
+    run_ahead: Entity<RunAheadPanel>,
     /// The open video has a dossier: the stage's tour is offered.
     dossier_started: bool,
     /// The open video's real people (#435): a prompt for a model that
@@ -750,6 +756,20 @@ impl ProjectsScreen {
                 cx.notify();
             },
         ));
+        let run_ahead = cx.new(|cx| RunAheadPanel::new(bardo.clone(), window, cx));
+        subscriptions.push(cx.observe(&run_ahead, |_, _, cx| cx.notify()));
+        subscriptions.push(cx.subscribe_in(
+            &run_ahead,
+            window,
+            |this, _, event: &RunAheadEvent, window, cx| match event {
+                RunAheadEvent::Changed => {
+                    cx.emit(RunsMoved);
+                    this.load(window, cx);
+                    cx.notify();
+                }
+                RunAheadEvent::Open(stage) => this.pick_stage(*stage, cx),
+            },
+        ));
         let learned_style = cx.new(|_| StyleUsePanel::new(bardo.clone()));
         // The estimates are of prompts that hold the style, and the
         // Narration stage shows its delivery notes: read the video again.
@@ -830,6 +850,7 @@ impl ProjectsScreen {
             learned_style,
             graphics,
             dossier,
+            run_ahead,
             dossier_started: false,
             real_people: Default::default(),
             project: None,
@@ -1902,7 +1923,15 @@ impl ProjectsScreen {
         cx.notify();
     }
 
+    /// A run ahead took a step or ended: the open video may be its.
+    pub fn runs_moved(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.load(window, cx);
+        cx.notify();
+    }
+
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let video = self.project;
+        self.run_ahead.update(cx, |panel, cx| panel.show(video, cx));
         let Some(id) = self.project else {
             self.view = None;
             self.production = None;
@@ -2646,6 +2675,21 @@ impl ProjectsScreen {
         // delete wait in the ⋯ menu (#366, #399).
         let folder = bardo.video_folder(project.id);
         let mut items = vec![archived_item];
+        // What a run ahead left unseen stays at hand once its strip is
+        // closed.
+        let unseen = self.run_ahead.read(cx).unseen().items.len();
+        if unseen > 0 {
+            let list = self.run_ahead.clone();
+            items.push(MoreItem::new(
+                SharedString::from(
+                    bardo.text_with(Text::UnseenCount, &[("n", &unseen.to_string())]),
+                ),
+                IconName::Eye,
+                move |window, cx| {
+                    list.update(cx, |panel, cx| panel.open_unseen(window, cx));
+                },
+            ));
+        }
         if self.loose && !archived {
             let to_move = cx.entity().downgrade();
             items.push(MoreItem::new(
@@ -2704,6 +2748,24 @@ impl ProjectsScreen {
             name: more_name,
             items,
         });
+        if self.run_ahead.read(cx).offered() {
+            let open = cx.entity().downgrade();
+            header.actions.push(
+                Action::on(
+                    "run-ahead",
+                    tr(bardo, Text::RunAheadOpen),
+                    kit::Rank::Secondary,
+                    move |_, window, cx| {
+                        let _ = open.update(cx, |this, cx| {
+                            this.run_ahead
+                                .update(cx, |panel, cx| panel.open_form(window, cx));
+                        });
+                    },
+                )
+                .icon(Lucide::ChevronsRight)
+                .anchor(TourAnchor::Control(Control::RunAhead)),
+            );
+        }
         // *New loose video* and *New ad…* are the list's: an open
         // video's header keeps its own (#698).
         header
@@ -3277,6 +3339,9 @@ impl ProjectsScreen {
             return Vec::new();
         };
         let job = self.render_job(cx);
+        let unseen = self
+            .run_ahead
+            .update(cx, |panel, cx| panel.script_unseen(cx));
         let scroll = Some(&self.page_scroll);
         let tagged = |anchor: TourAnchor, element: AnyElement| {
             kit::anchor_in(anchor, element, scroll).into_any_element()
@@ -3336,7 +3401,8 @@ impl ProjectsScreen {
             }))
             .when(script.is_some_and(|script| script.is_edited()), |row| {
                 row.child(kit::chip(Tone::Info, tr(bardo, Text::ScriptEdited), cx))
-            });
+            })
+            .children(unseen);
 
         let body: AnyElement =
             match script {
@@ -3558,20 +3624,12 @@ impl ProjectsScreen {
                             ),
                             cx,
                         ))
-                        .child(
-                            h_flex()
-                                .gap_1()
-                                .child(
-                                    div()
-                                        .text_caption()
-                                        .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
-                                )
-                                .child(kit::details(
-                                    "script-failure-details",
-                                    tr(bardo, Text::Details),
-                                    vec![SharedString::from(failure.detail.clone())],
-                                )),
-                        )
+                        .child(kit::failure(
+                            "script-failure-details",
+                            tr(bardo, Text::JobFailureKindName(failure.kind)),
+                            tr(bardo, Text::Details),
+                            failure.detail.clone(),
+                        ))
                         .into_any_element(),
                 )
             }
@@ -4102,20 +4160,12 @@ impl ProjectsScreen {
                             tr(bardo, Text::NarrationStopped),
                             cx,
                         ))
-                        .child(
-                            h_flex()
-                                .gap_1()
-                                .child(
-                                    div()
-                                        .text_caption()
-                                        .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
-                                )
-                                .child(kit::details(
-                                    "narration-failure-details",
-                                    tr(bardo, Text::Details),
-                                    vec![SharedString::from(failure.detail.clone())],
-                                )),
-                        )
+                        .child(kit::failure(
+                            "narration-failure-details",
+                            tr(bardo, Text::JobFailureKindName(failure.kind)),
+                            tr(bardo, Text::Details),
+                            failure.detail.clone(),
+                        ))
                         .into_any_element(),
                 )
             }
@@ -4389,6 +4439,7 @@ impl Render for ProjectsScreen {
         self.drawn.clear();
         self.follow_cutouts(window, cx);
         let mut parts = ScreenParts::new(self.header(cx));
+        parts.banner = self.run_ahead.update(cx, |panel, cx| panel.strip(cx));
         // The cap and the budgets speak over every stage (#366, #462),
         // and while the stages load.
         let spend = self.spend_notices(cx);
@@ -4470,9 +4521,17 @@ impl Render for ProjectsScreen {
         }
         let screen = cx.entity().downgrade();
         let bardo = self.bardo.read(cx);
-        parts.stages = Some(Stages::new(bardo, &stages, current, move |stage, _, cx| {
-            let _ = screen.update(cx, |this, cx| this.pick_stage(stage, cx));
-        }));
+        let unseen = self.run_ahead.read(cx).unseen();
+        parts.stages = Some(
+            Stages::new(bardo, &stages, current, move |stage, _, cx| {
+                let _ = screen.update(cx, |this, cx| this.pick_stage(stage, cx));
+            })
+            .unseen(|stage| {
+                let count = unseen.at(stage).count();
+                (count > 0)
+                    .then(|| bardo.text_with(Text::UnseenCount, &[("n", &count.to_string())]))
+            }),
+        );
         // What happened to the project as a whole leads.
         let general: Vec<AnyElement> =
             self.notice
@@ -4512,7 +4571,9 @@ impl Render for ProjectsScreen {
         if let Some(card) = self.loose_card(window, cx) {
             parts.notices.insert(0, card);
         }
-        let popup = self.settings_popup(cx);
+        let popup = self
+            .settings_popup(cx)
+            .or_else(|| self.run_ahead.update(cx, |panel, cx| panel.dialog(cx)));
         let screen = layout::screen(parts, cx);
         match popup {
             Some(popup) => div()

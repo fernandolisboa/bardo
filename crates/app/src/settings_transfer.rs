@@ -29,9 +29,9 @@ use bardo_domain::{
     MetricsSyncOnStart, Money, MotionDefault, Network, NetworkAccount, NetworkAccountDraft,
     NetworkConnection, Objection, Persona, Product, ProductBrief, ProductDraft, ProductKind,
     ProductOwnership, ProductSheet, ProductionMode, Provider, Rate, Resolution, RestrictedCategory,
-    ScenesView, Score, SheetSource, SheetText, SidebarMode, StartScreen, StretchLimit, StyleChoice,
-    ThumbnailLook, TokenSet, Transition, UiLanguage, UiStyle, UiThemePreference, VideoFormat,
-    VoiceFlag, WordList, listed_words,
+    RunAheadChoices, ScenesView, Score, SheetSource, SheetText, SidebarMode, StartScreen,
+    StretchLimit, StyleChoice, ThumbnailLook, TokenSet, Transition, UiLanguage, UiStyle,
+    UiThemePreference, VideoFormat, VoiceFlag, WordList, listed_words,
 };
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, Zeroizing};
@@ -1031,6 +1031,10 @@ struct ChannelEntry {
     /// stored.
     #[serde(default)]
     highlight_options: Option<serde_json::Value>,
+    /// What its last run ahead was asked for (#506), as it is stored. The
+    /// tick on the risks is never in it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    run_ahead: Option<serde_json::Value>,
 }
 
 /// A channel's default style: the style's name and the codes of the
@@ -1779,6 +1783,12 @@ impl Bardo {
                     .ok()
                     .flatten()
                     .and_then(|batch| serde_json::from_str(&batch.to_json()).ok()),
+                run_ahead: self
+                    .runs_ahead
+                    .last_run_choices(self.profile.id, Some(channel.id))
+                    .ok()
+                    .flatten()
+                    .and_then(|choices| serde_json::from_str(&choices.to_json()).ok()),
             });
         }
         contents
@@ -2724,6 +2734,12 @@ impl Bardo {
                 .save_last_options(self.profile.id, Some(channel.id), &batch)
                 .map_err(|_| failed)?;
         }
+        if let Some(choices) = &entry.run_ahead {
+            let choices = RunAheadChoices::from_json(&choices.to_string());
+            self.runs_ahead
+                .save_last_run_choices(self.profile.id, Some(channel.id), &choices)
+                .map_err(|_| failed)?;
+        }
         let mut sign_ins_failed = Vec::new();
         for network in entry.networks() {
             let Some(account_entry) = entry.account(network) else {
@@ -3636,6 +3652,44 @@ pub(crate) mod tests {
                 .last_options(other.profile.id, Some(arrived.id))
                 .unwrap(),
             Some(last)
+        );
+    }
+
+    #[test]
+    fn what_the_channels_last_run_ahead_was_asked_travels() {
+        use bardo_domain::{ResearchDepth, RunAheadChoices};
+        let dir = tempfile::tempdir().unwrap();
+        let source = Harness::new();
+        let app = source.start();
+        let channel = app
+            .create_channel(ChannelDraft {
+                name: "Canal".into(),
+                ..ChannelDraft::default()
+            })
+            .unwrap();
+        let choices = RunAheadChoices {
+            research: true,
+            depth: ResearchDepth::Quick,
+            halt_on_flags: false,
+            ..RunAheadChoices::default()
+        };
+        app.runs_ahead
+            .save_last_run_choices(app.profile.id, Some(channel.id), &choices)
+            .unwrap();
+        let path = export(&app, &ticked(&app.settings_to_export()), dir.path());
+
+        let target = Harness::new();
+        let mut other = target.start();
+        let file = open(&other, &path);
+        let all = ticked(&other.settings_to_import(&file));
+        other.import_settings(&file, &all);
+        let arrived = other.all_channels().unwrap().remove(0);
+        assert_eq!(
+            other
+                .runs_ahead
+                .last_run_choices(other.profile.id, Some(arrived.id))
+                .unwrap(),
+            Some(choices)
         );
     }
 

@@ -291,6 +291,7 @@ impl ProjectsScreen {
         let theme = cx.theme();
         let running = self.music_running();
         let prompt = view.prompt.as_ref();
+        let scripted = self.view.as_ref().is_some_and(|view| view.script.is_some());
 
         let title_row = h_flex()
             .gap_2()
@@ -337,7 +338,8 @@ impl ProjectsScreen {
         }));
         let generate = generate.leading(
             "generate-music-prompt",
-            kit::lead_if(prompt.is_none(), kit::Lead::NextStep),
+            // Until there is a script, writing it is the page's next step.
+            kit::lead_if(prompt.is_none() && scripted, kit::Lead::NextStep),
         );
         // A running generation shows its spinner instead of the button.
         let generate = (!running).then(|| {
@@ -793,20 +795,12 @@ impl ProjectsScreen {
                             tr(bardo, Text::MusicTrackStopped),
                             cx,
                         ))
-                        .child(
-                            h_flex()
-                                .gap_1()
-                                .child(
-                                    div()
-                                        .text_caption()
-                                        .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
-                                )
-                                .child(kit::details(
-                                    "music-track-failure-details",
-                                    tr(bardo, Text::Details),
-                                    vec![SharedString::from(failure.detail.clone())],
-                                )),
-                        )
+                        .child(kit::failure(
+                            "music-track-failure-details",
+                            tr(bardo, Text::JobFailureKindName(failure.kind)),
+                            tr(bardo, Text::Details),
+                            failure.detail.clone(),
+                        ))
                         .into_any_element(),
                 )
             }
@@ -837,20 +831,12 @@ impl ProjectsScreen {
                             tr(bardo, Text::MusicPromptStopped),
                             cx,
                         ))
-                        .child(
-                            h_flex()
-                                .gap_1()
-                                .child(
-                                    div()
-                                        .text_caption()
-                                        .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
-                                )
-                                .child(kit::details(
-                                    "music-failure-details",
-                                    tr(bardo, Text::Details),
-                                    vec![SharedString::from(failure.detail.clone())],
-                                )),
-                        )
+                        .child(kit::failure(
+                            "music-failure-details",
+                            tr(bardo, Text::JobFailureKindName(failure.kind)),
+                            tr(bardo, Text::Details),
+                            failure.detail.clone(),
+                        ))
                         .into_any_element(),
                 )
             }

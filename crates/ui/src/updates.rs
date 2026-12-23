@@ -700,7 +700,7 @@ fn failure(bardo: &Bardo, job: &Job, cx: &App) -> AnyElement {
                         .text_color(t.text2)
                         .child(format!(
                             "{} {}",
-                            // Its retries are spent: no "retrying" here.
+                            // The provider is GitHub: say so.
                             if failure.kind == JobFailureKind::ProviderUnavailable {
                                 bardo.text(Text::UpdateDownloadUnreachable)
                             } else {

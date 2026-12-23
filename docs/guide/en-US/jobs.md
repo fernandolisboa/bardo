@@ -15,6 +15,8 @@ Long work runs as a **job**: research, a script, a narration, images, clips, a r
 
 **Jobs** in the navigation opens a panel beside whatever screen you are on (over its right side, in a narrow window), and closes it again; the number beside it counts the jobs running or waiting. The jobs line, at the right of the title bar, says the same in words and opens the panel too; in a window under 960 px wide it is in the **Jobs** icon's tooltip instead. The panel groups the jobs as **Running**, **Queued**, **Failed** and **Finished**, each row with what the job does and where it stands. A job that waits for its time, like a scheduled post, says when it goes. A job of a project whose folder cannot be found waits, and says so, until you locate it ([Folder not found](storage.md#not-found)).
 
+A job that Bardo started by itself, while a video [runs ahead](run-ahead.md), has a **Run ahead** mark beside its name. Cancelling it also stops the run.
+
 <a id="filter"></a>
 ## Jobs by project
 
@@ -46,7 +48,7 @@ Closing Bardo cancels nothing: the clips are picked up the next time it opens.
 <a id="retry"></a>
 ## Retrying
 
-When a provider fails for a passing reason (a connection that could not be made, a busy server, a rate limit), Bardo tries again by itself, up to four attempts in all, waiting longer each time, and the row says which attempt failed. When the failure is lasting, like a missing key or a refused sign-in, the job stops as **Failed**, with what went wrong and **Details**.
+When a provider fails for a passing reason (a connection that could not be made, a busy server, a rate limit), Bardo tries again by itself, up to four attempts in all, waiting longer each time, and the row says which attempt failed. When the failure is lasting, like a missing key or a refused sign-in, the job stops as **Failed**, with what went wrong and **Details**. One that used up its attempts stops the same way and says to try again in a while: by then nothing is trying, and **Retry** starts a new round.
 
 A paid request for text, an image, a voice or music that was sent and got no answer is not tried again by itself: the provider may have done the work and charged for it. The job stops as **Failed** and says so, and [Costs](costs.md#spent) counts an estimate of what it may have cost. See [A paid request got no answer](troubleshooting.md#answer-lost).
 

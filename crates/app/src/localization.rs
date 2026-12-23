@@ -548,6 +548,8 @@ pub(crate) struct LocalizationHandler {
     /// Each video's dossier: a version takes a copy of its source's
     /// (#435).
     pub(crate) dossiers: Arc<dyn bardo_domain::DossierRepository>,
+    /// What a run ahead left unseen of them (#506).
+    pub(crate) runs_ahead: Arc<dyn bardo_domain::RunAheadRepository>,
     /// Licence records, declarations and derived links of the media a
     /// version copies (#439).
     pub(crate) rights: Arc<dyn bardo_domain::MediaRightsRepository>,
@@ -711,8 +713,13 @@ impl LocalizationHandler {
                 .map_err(unexpected)?
                 .is_none()
             {
-                crate::dossiers::carry_dossier_to_version(&*self.dossiers, source_id, version)
-                    .map_err(unexpected)?;
+                crate::dossiers::carry_dossier_to_version(
+                    &*self.dossiers,
+                    &*self.runs_ahead,
+                    source_id,
+                    version,
+                )
+                .map_err(unexpected)?;
             }
             // Its adaptation may still be counted on the channel alone.
             if let Some((_, cost)) = answer.kept() {
@@ -1083,8 +1090,13 @@ impl LocalizationHandler {
             }
             // And a copy of its source's dossier (#435): the entries stay
             // as they are, and a version's real people are its source's.
-            crate::dossiers::carry_dossier_to_version(&*self.dossiers, source.id, version)
-                .map_err(unexpected)?;
+            crate::dossiers::carry_dossier_to_version(
+                &*self.dossiers,
+                &*self.runs_ahead,
+                source.id,
+                version,
+            )
+            .map_err(unexpected)?;
             Ok(true)
         })();
         match &saved {
@@ -1579,6 +1591,20 @@ impl Bardo {
         };
         let job = Job::new(self.profile.id, JobKind::Localization, payload.to_json());
         Ok(self.jobs.enqueue(job)?)
+    }
+
+    /// The paid call adapting the version again takes.
+    pub(crate) fn adaptation_call_ahead(
+        &self,
+        project: &VideoProject,
+        localization: &Localization,
+    ) -> Result<crate::costs::PlannedCall, ScriptError> {
+        let template = self.channel_template(TemplateKind::Localization, project.channel)?;
+        Ok(adaptation_call(&self.render_adaptation(
+            project,
+            localization,
+            &template,
+        )?))
     }
 
     /// What adapting the version again would cost, with its template.
@@ -2197,6 +2223,7 @@ mod tests {
             media: Arc::clone(&h.db) as _,
             tracks: Arc::clone(&h.db) as _,
             localizations: Arc::clone(&h.db) as _,
+            runs_ahead: Arc::clone(&h.db) as _,
             styles: Arc::clone(&h.db) as _,
             dossiers: Arc::clone(&h.db) as _,
             rights: Arc::clone(&h.db) as _,

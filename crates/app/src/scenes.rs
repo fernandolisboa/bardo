@@ -476,6 +476,42 @@ pub(crate) fn images_call(model: &bardo_domain::ImageModelRef, images: usize) ->
 }
 
 impl ScenesView {
+    /// Why scene `index`'s picture failed with `kind`. It says Bardo tries
+    /// again only while a job that draws this scene does.
+    pub fn scene_failure(&self, index: usize, kind: JobFailureKind) -> Text {
+        self.drawing_failure(kind, |job, _| job.scenes.contains(&index))
+    }
+
+    /// [`Self::scene_failure`] for the portrait of cast member `member`,
+    /// which is drawn when asked for, or before a scene that shows the
+    /// member while it has none to go by.
+    pub fn portrait_failure(&self, member: usize, kind: JobFailureKind) -> Text {
+        self.drawing_failure(kind, |job, plan| {
+            job.portraits.contains(&member)
+                || plan
+                    .missing_portraits(&job.scenes, &job.look())
+                    .contains(&member)
+        })
+    }
+
+    fn drawing_failure(
+        &self,
+        kind: JobFailureKind,
+        draws: impl FnOnce(&ImagesPayload, &ScenePlan) -> bool,
+    ) -> Text {
+        let job = self.job.as_ref().filter(|job| {
+            let Some(plan) = &self.plan else {
+                return false;
+            };
+            job.kind() == JobKind::SceneImages
+                && job.is_retrying()
+                && parse::<ImagesPayload>(job.payload()).is_ok_and(|payload| {
+                    payload.plan == plan.id.to_string() && draws(&payload, plan)
+                })
+        });
+        crate::job_failure(kind, job)
+    }
+
     /// How many images "generate images" draws: the scenes without one,
     /// and the portraits of the people they show that have none yet.
     pub fn missing_images(&self) -> usize {
@@ -6483,6 +6519,55 @@ pub(crate) mod tests {
         assert_eq!(plan.scenes()[1].image(), replaced.scenes()[1].image());
         assert_eq!(plan.scenes()[1].pending(), None, "it was drawn again");
         assert!(plan.scenes()[2].image().is_some());
+    }
+
+    #[test]
+    fn a_failed_picture_says_it_is_retried_only_while_a_job_that_draws_it_is() {
+        const KIND: JobFailureKind = JobFailureKind::ProviderUnavailable;
+        let h = Harness::new();
+        let app = h.start();
+        let project = cast_project(&h, &app);
+        let mut view = app.scenes(project.id).unwrap();
+        let plan = view.plan.clone().unwrap();
+        assert_eq!(plan.scene_cast(2), [0], "the chef");
+        assert!(plan.scene_cast(1).is_empty(), "nobody");
+
+        // A job that draws `scene`, on its way to a second attempt.
+        let retried = |scene: usize, kind: JobKind| {
+            let id = app
+                .regenerate_scene_image(project.id, scene, BudgetConsent::Ask)
+                .unwrap();
+            let drawn = done(&app, id);
+            let now = SystemTime::now();
+            let mut job = Job::new(drawn.owner(), kind, drawn.payload());
+            job.start(now).unwrap();
+            job.fail_attempt(JobFailure::new(KIND, "503"), now, &Default::default())
+                .unwrap();
+            job
+        };
+        let retrying = Text::JobRetryingUnreachable;
+        let stopped = Text::JobFailureKindName(KIND);
+
+        // The view is from before the chef had a portrait.
+        view.job = Some(retried(2, JobKind::SceneImages));
+        assert_eq!(view.scene_failure(2, KIND), retrying);
+        assert_eq!(view.portrait_failure(0, KIND), retrying);
+        assert_eq!(view.scene_failure(1, KIND), stopped, "not its scene");
+
+        view.job = Some(retried(1, JobKind::SceneImages));
+        assert_eq!(view.scene_failure(1, KIND), retrying);
+        assert_eq!(view.portrait_failure(0, KIND), stopped, "not shown there");
+
+        // With a portrait, the scene is drawn from it: only a job asked to
+        // draw the portrait again retries it.
+        view.job = Some(retried(2, JobKind::SceneImages));
+        view.plan = app.scenes(project.id).unwrap().plan;
+        assert_eq!(view.scene_failure(2, KIND), retrying);
+        assert_eq!(view.portrait_failure(0, KIND), stopped);
+
+        // Planning the scenes again draws none of them.
+        view.job = Some(retried(2, JobKind::ScenePlan));
+        assert_eq!(view.scene_failure(2, KIND), stopped);
     }
 
     #[test]

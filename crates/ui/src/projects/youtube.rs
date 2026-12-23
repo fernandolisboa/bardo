@@ -346,20 +346,12 @@ impl ProjectsScreen {
                     v_flex()
                         .gap_1()
                         .child(kit::notice(Tone::Danger, tr(bardo, stopped), cx))
-                        .child(
-                            h_flex()
-                                .gap_1()
-                                .child(
-                                    div()
-                                        .text_caption()
-                                        .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
-                                )
-                                .child(kit::details(
-                                    id,
-                                    tr(bardo, Text::Details),
-                                    vec![SharedString::from(failure.detail.clone())],
-                                )),
-                        )
+                        .child(kit::failure(
+                            id,
+                            tr(bardo, Text::JobFailureKindName(failure.kind)),
+                            tr(bardo, Text::Details),
+                            failure.detail.clone(),
+                        ))
                         .into_any_element(),
                 )
             }

@@ -21,6 +21,8 @@ An [ad](brief.md) is written from the **ad script template** instead, with what 
 
 Once the script is here, it is yours: type straight into it and **Save** ([Saving your edits](#save)). It holds up to 60,000 characters, and the word count beside the title gives a sense of the video's length.
 
+A script written while the video [ran ahead](run-ahead.md#unseen) is marked **Unseen** beside the title, with **Mark seen**. Editing it marks it seen too.
+
 <a id="review"></a>
 ## A new version to review
 

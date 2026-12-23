@@ -1,0 +1,375 @@
+use super::*;
+use crate::{Mark, Provider};
+
+/// Every step there is, each reached from the one before it: a new one
+/// does not compile until it is listed here.
+fn every_step() -> Vec<StepKind> {
+    use StepKind::*;
+    let after = |step: StepKind| match step {
+        ReviewDossier(_) => Some(CutHighlight),
+        CutHighlight => Some(ConfirmBrief),
+        ConfirmBrief => Some(DecideClaims(1)),
+        DecideClaims(_) => Some(CompleteBrief),
+        CompleteBrief => Some(WriteScript),
+        WriteScript => Some(ReviewScript),
+        ReviewScript => Some(RewriteScript),
+        RewriteScript => Some(RecordNarration),
+        RecordNarration => Some(RecordAgain),
+        RecordAgain => Some(FixTakes(1)),
+        FixTakes(_) => Some(PlanScenes),
+        PlanScenes => Some(PlaceScenes),
+        PlaceScenes => Some(PlanAgain),
+        PlanAgain => Some(ReviewImages(1)),
+        ReviewImages(_) => Some(DrawImages(1)),
+        DrawImages(_) => Some(ReviewClips(1)),
+        ReviewClips(_) => Some(AnimateClips(1)),
+        AnimateClips(_) => Some(BuildCut),
+        BuildCut => Some(Render),
+        Render => Some(RenderAgain),
+        RenderAgain => Some(ResumeRender),
+        ResumeRender => Some(Export),
+        Export => Some(ExportAgain),
+        ExportAgain => Some(ExportRest),
+        ExportRest => Some(ResumeExport),
+        ResumeExport => Some(Post),
+        Post => None,
+    };
+    std::iter::successors(Some(ReviewDossier(1)), |step| after(*step)).collect()
+}
+
+fn at(stage: Stage, step: StepKind) -> RunFacts {
+    RunFacts {
+        gone: false,
+        busy: false,
+        next: RunNext::Do { stage, step },
+        own_waiting: Vec::new(),
+        others_waiting: 0,
+        flags: 0,
+        taken: Vec::new(),
+    }
+}
+
+fn write() -> RunFacts {
+    at(Stage::Script, StepKind::WriteScript)
+}
+
+fn took(kind: RunStepKind, outcome: StepOutcome) -> (RunAheadStep, StepOutcome) {
+    let step = RunAheadStep {
+        kind,
+        things: String::new(),
+        job: Some(JobId::new()),
+        at: SystemTime::UNIX_EPOCH,
+        settled: false,
+    };
+    (step, outcome)
+}
+
+fn halted(reason: HaltReason, step: RunStepKind) -> RunMove {
+    RunMove::Halt(RunHalt::at(reason, step))
+}
+
+#[test]
+fn every_step_is_taken_or_left_to_the_user() {
+    let choices = RunAheadChoices::default();
+    let steps = every_step();
+    assert_eq!(steps.len(), 27);
+    for step in steps {
+        let mut facts = at(Stage::Script, step);
+        let own = DossierEntryId::new();
+        facts.own_waiting = vec![own];
+        let expected = match step {
+            StepKind::ReviewDossier(_) => RunMove::Take(RunStep::ConfirmEntries(vec![own])),
+            StepKind::WriteScript => RunMove::Take(RunStep::WriteScript),
+            step => RunMove::Halt(RunHalt::new(HaltReason::Yours { step })),
+        };
+        assert_eq!(choices.decide(&facts), expected, "{step:?}");
+    }
+}
+
+#[test]
+fn it_goes_through_its_last_stage_and_no_further() {
+    let through = |last| RunAheadChoices {
+        last,
+        ..RunAheadChoices::default()
+    };
+    assert_eq!(
+        through(Stage::Script).decide(&at(Stage::Narration, StepKind::RecordNarration)),
+        RunMove::Reached
+    );
+    assert_eq!(through(Stage::Dossier).decide(&write()), RunMove::Reached);
+    // What the form asked for before the script still comes first.
+    let researching = RunAheadChoices {
+        research: true,
+        ..through(Stage::Dossier)
+    };
+    assert_eq!(
+        researching.decide(&write()),
+        RunMove::Take(RunStep::Research)
+    );
+}
+
+#[test]
+fn the_last_stages_offered_start_at_the_next_step() {
+    assert_eq!(last_stages_from(Stage::Script, false), [Stage::Script]);
+    assert_eq!(
+        last_stages_from(Stage::Script, true),
+        [Stage::Dossier, Stage::Script],
+        "what comes before the script"
+    );
+    assert_eq!(
+        last_stages_from(Stage::Dossier, true),
+        [Stage::Dossier, Stage::Script]
+    );
+    assert_eq!(last_stages_from(Stage::Dossier, false), [Stage::Script]);
+    assert!(last_stages_from(Stage::Narration, true).is_empty());
+}
+
+#[test]
+fn research_then_the_bible_then_the_script_each_once() {
+    let choices = RunAheadChoices {
+        research: true,
+        bible: true,
+        ..RunAheadChoices::default()
+    };
+    let mut facts = write();
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::Research));
+    facts
+        .taken
+        .push(took(RunStepKind::Research, StepOutcome::Done));
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::StoryBible));
+    facts
+        .taken
+        .push(took(RunStepKind::StoryBible, StepOutcome::Done));
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::WriteScript));
+
+    // A research that failed is not paid for again on Continue.
+    let mut failed = took(RunStepKind::Research, StepOutcome::Failed);
+    failed.0.settled = true;
+    facts.taken = vec![failed];
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::StoryBible));
+}
+
+#[test]
+fn it_waits_while_a_job_of_the_video_runs() {
+    let choices = RunAheadChoices::default();
+    let mut facts = write();
+    facts.busy = true;
+    assert_eq!(choices.decide(&facts), RunMove::Wait);
+    facts.busy = false;
+    facts.next = RunNext::Working;
+    assert_eq!(choices.decide(&facts), RunMove::Wait);
+}
+
+#[test]
+fn a_step_that_failed_or_was_cancelled_halts_it_even_beside_another_job() {
+    let choices = RunAheadChoices::default();
+    let step = RunStepKind::WriteScript;
+    let mut facts = write();
+    facts.busy = true;
+    facts.taken = vec![took(step, StepOutcome::Failed)];
+    assert_eq!(choices.decide(&facts), halted(HaltReason::JobFailed, step));
+    facts.taken = vec![took(step, StepOutcome::Cancelled)];
+    assert_eq!(choices.decide(&facts), halted(HaltReason::Stopped, step));
+    // Continue settled it: it is history.
+    facts.taken[0].0.settled = true;
+    facts.busy = false;
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::WriteScript));
+}
+
+#[test]
+fn a_step_cancelled_before_it_ran_is_still_to_take() {
+    let choices = RunAheadChoices {
+        research: true,
+        marks: Marks::of(&[Mark::Fact]),
+        ..RunAheadChoices::default()
+    };
+    let mut facts = write();
+    facts.taken = vec![took(RunStepKind::Research, StepOutcome::NotStarted)];
+    assert_eq!(
+        choices.decide(&facts),
+        halted(HaltReason::Stopped, RunStepKind::Research)
+    );
+    facts.taken[0].0.settled = true;
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::Research));
+    // One that ran and was cancelled may have been paid for.
+    facts.taken[0].1 = StepOutcome::Cancelled;
+    assert_eq!(choices.decide(&facts), RunMove::Take(RunStep::WriteScript));
+}
+
+#[test]
+fn the_same_step_for_the_same_things_is_not_taken_twice() {
+    let choices = RunAheadChoices::default();
+    let mut facts = write();
+    facts.taken = vec![took(RunStepKind::WriteScript, StepOutcome::Done)];
+    assert_eq!(
+        choices.decide(&facts),
+        halted(HaltReason::NoStepTwice, RunStepKind::WriteScript)
+    );
+
+    let (one, other) = (DossierEntryId::new(), DossierEntryId::new());
+    let mut facts = at(Stage::Dossier, StepKind::ReviewDossier(1));
+    facts.own_waiting = vec![one];
+    let mut confirmed = took(RunStepKind::ConfirmEntries, StepOutcome::Done);
+    confirmed.0.things = RunStep::ConfirmEntries(vec![one]).things();
+    facts.taken = vec![confirmed];
+    assert_eq!(
+        choices.decide(&facts),
+        halted(HaltReason::NoStepTwice, RunStepKind::ConfirmEntries)
+    );
+    // Other entries are other things.
+    facts.own_waiting = vec![other];
+    assert_eq!(
+        choices.decide(&facts),
+        RunMove::Take(RunStep::ConfirmEntries(vec![other]))
+    );
+}
+
+#[test]
+fn entries_the_user_left_waiting_are_the_users() {
+    let choices = RunAheadChoices::default();
+    let step = StepKind::ReviewDossier(2);
+    let mut facts = at(Stage::Dossier, step);
+    facts.own_waiting = vec![DossierEntryId::new()];
+    facts.others_waiting = 1;
+    assert_eq!(
+        choices.decide(&facts),
+        RunMove::Halt(RunHalt::new(HaltReason::Yours { step }))
+    );
+}
+
+#[test]
+fn a_flagged_script_it_wrote_halts_it_unless_the_user_said_otherwise() {
+    let choices = RunAheadChoices::default();
+    let mut facts = at(Stage::Narration, StepKind::RecordNarration);
+    facts.flags = 2;
+    // Not its own script.
+    assert_eq!(choices.decide(&facts), RunMove::Reached);
+    facts.taken = vec![took(RunStepKind::WriteScript, StepOutcome::Done)];
+    assert_eq!(
+        choices.decide(&facts),
+        halted(HaltReason::Flags { open: 2 }, RunStepKind::WriteScript)
+    );
+    let going_on = RunAheadChoices {
+        halt_on_flags: false,
+        ..choices
+    };
+    assert_eq!(going_on.decide(&facts), RunMove::Reached);
+    // Continued past the flags.
+    facts.taken[0].0.settled = true;
+    assert_eq!(choices.decide(&facts), RunMove::Reached);
+}
+
+#[test]
+fn a_video_gone_or_posted_ends_it_for_good() {
+    let choices = RunAheadChoices::default();
+    let gone = RunMove::Halt(RunHalt::new(HaltReason::Gone));
+    let mut facts = write();
+    facts.gone = true;
+    assert_eq!(choices.decide(&facts), gone);
+    facts.gone = false;
+    facts.next = RunNext::Posted;
+    assert_eq!(choices.decide(&facts), gone);
+    assert!(!RunHalt::new(HaltReason::Gone).can_continue());
+}
+
+fn run(state: RunState) -> RunAhead {
+    RunAhead {
+        id: RunAheadId::new(),
+        project: VideoProjectId::new(),
+        owner: ProfileId::new(),
+        channel: None,
+        owner_project: None,
+        choices: RunAheadChoices::default(),
+        accepted: AcceptedRisks {
+            at: SystemTime::UNIX_EPOCH,
+            statement: RISK_STATEMENT,
+        },
+        state,
+        started_at: SystemTime::UNIX_EPOCH,
+        continued_at: None,
+        ended_at: None,
+        closed: false,
+    }
+}
+
+#[test]
+fn continue_settles_what_the_user_saw_and_nothing_else() {
+    let stopped = run(RunState::Halted(RunHalt::new(HaltReason::Stopped)));
+    let flagged = run(RunState::Halted(RunHalt::new(HaltReason::Flags {
+        open: 1,
+    })));
+    let (step, _) = took(RunStepKind::WriteScript, StepOutcome::Done);
+    // Stopped while it wrote: its flags were never shown.
+    assert!(!stopped.settles(&step, StepOutcome::Done));
+    assert!(flagged.settles(&step, StepOutcome::Done));
+    assert!(stopped.settles(&step, StepOutcome::Failed));
+    assert!(!stopped.settles(&step, StepOutcome::Working));
+}
+
+#[test]
+fn every_halt_reads_back_as_it_was_kept() {
+    let mut reasons = vec![
+        HaltReason::SpendCap,
+        HaltReason::Budget {
+            provider: KeyOf(Provider::Claude),
+        },
+        HaltReason::NoPrice {
+            provider: KeyOf(Provider::OpenAi),
+            model: "gpt".into(),
+        },
+        HaltReason::MissingKey {
+            provider: KeyOf(Provider::Claude),
+        },
+        HaltReason::CheckerNoKey {
+            provider: KeyOf(Provider::OpenAi),
+        },
+        HaltReason::CheckerGone {
+            provider: KeyOf(Provider::Gemini),
+        },
+        HaltReason::Flags { open: 3 },
+        HaltReason::JobFailed,
+        HaltReason::Stopped,
+        HaltReason::NoStepTwice,
+        HaltReason::NotStarted,
+        HaltReason::Gone,
+    ];
+    reasons.extend(
+        every_step()
+            .into_iter()
+            .map(|step| HaltReason::Yours { step }),
+    );
+    for reason in reasons {
+        for halt in [
+            RunHalt::new(reason.clone()),
+            RunHalt::at(reason, RunStepKind::Research),
+        ] {
+            let state = RunState::Halted(halt);
+            let (code, json) = state.stored();
+            assert_eq!(RunState::restore(code, json.as_deref()), state);
+        }
+    }
+    // One a newer Bardo kept goes on only when asked.
+    assert_eq!(
+        RunState::restore("halted", Some(r#"{"why":"tomorrow"}"#)),
+        RunState::Halted(RunHalt::new(HaltReason::Stopped))
+    );
+}
+
+#[test]
+fn choices_read_back_and_what_is_missing_reads_as_a_first_run_ahead() {
+    let choices = RunAheadChoices {
+        last: Stage::Dossier,
+        research: true,
+        depth: ResearchDepth::Quick,
+        bible: true,
+        marks: Marks::of(&[crate::Mark::Fact, crate::Mark::Fiction]),
+        halt_on_flags: false,
+    };
+    assert_eq!(RunAheadChoices::from_json(&choices.to_json()), choices);
+    assert_eq!(RunAheadChoices::from_json("{}"), RunAheadChoices::default());
+    // A last stage this Bardo does not reach yet.
+    assert_eq!(
+        RunAheadChoices::from_json(r#"{"last":"render"}"#).last,
+        Stage::Script
+    );
+}

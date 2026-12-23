@@ -13,7 +13,7 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BudgetConsent, ClipsSent, Control, JobActionError, JobGroups, ProjectFilter, Side,
-    SpendEstimate, TestJob, Text, TourAnchor,
+    SpendEstimate, TestJob, Text, TourAnchor, job_failure,
 };
 use gpui_kit::component::select::SelectEvent;
 use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
@@ -24,6 +24,7 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::guide;
+use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, FilterChoice, FilterSelect, Tone};
 use crate::shell::tr;
@@ -293,10 +294,25 @@ impl JobsPanel {
             .gap_2()
             .justify_between()
             .child(
-                div()
-                    .text_body()
-                    .font_semibold()
-                    .child(tr(bardo, Text::JobKindName(job.kind()))),
+                h_flex()
+                    .min_w_0()
+                    .flex_wrap()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        div()
+                            .text_body()
+                            .font_semibold()
+                            .child(tr(bardo, Text::JobKindName(job.kind()))),
+                    )
+                    .when(job.run_ahead().is_some(), |row| {
+                        row.child(kit::chip_with(
+                            Tone::Neutral,
+                            Lucide::ChevronsRight,
+                            tr(bardo, Text::RunAheadTag),
+                            cx,
+                        ))
+                    }),
             )
             .child({
                 let (tone, icon) = match state {
@@ -380,7 +396,7 @@ impl JobsPanel {
                         div()
                             .text_caption()
                             .text_color(theme.muted_foreground)
-                            .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
+                            .child(tr(bardo, job_failure(failure.kind, Some(job)))),
                     )
                     .into_any_element(),
             ),

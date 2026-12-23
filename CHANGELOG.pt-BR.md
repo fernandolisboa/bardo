@@ -230,11 +230,33 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Projetos
 
+- **O Bardo pode dar sozinho os próximos passos de um vídeo** (#506):
+  **Adiantar…**, no cabeçalho do vídeo, passa pelo dossiê e pelo roteiro
+  enquanto você faz outra coisa. Você escolhe a última etapa, se ele
+  pesquisa o assunto e escreve a bíblia da história antes, e se
+  afirmações sinalizadas o fazem parar; o formulário mostra quanto
+  custaria, onde ele pararia e o que pode dar errado, e só começa depois
+  que você aceita. Ele para onde teria de perguntar a você: no teto do
+  vídeo, em um orçamento, em um modelo sem preço, em uma tarefa que
+  falhou ou foi cancelada, em um passo que substituiria trabalho seu.
+  Nunca reenvia uma resposta perdida e segue depois que o Bardo é
+  fechado e aberto. Tudo o que ele escreveu ou confirmou fica marcado
+  como **Não visto** e em uma lista até você olhar.
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
   um projeto, e trazer um pacote para dentro, não força mais a gravação no
   disco algumas centenas de vezes no caminho, então os dois terminam antes,
   principalmente num disco lento ou de rede. O pacote continua sendo
   conferido inteiro antes de ser gravado.
+
+### Tarefas
+
+- **Uma tarefa que falhou de vez não diz mais que está tentando de novo**
+  (#798): quando o provedor não respondia e as tentativas automáticas do
+  Bardo já tinham acabado, Tarefas, as etapas e as cenas ainda diziam
+  "Tentando de novo automaticamente". Agora elas dizem para tentar de novo
+  daqui a pouco, e só uma tarefa que está mesmo esperando a próxima
+  tentativa diz que o Bardo tenta de novo. Numa janela estreita, o motivo
+  embaixo de uma etapa parada quebra de linha em vez de passar da borda.
 
 ### Configurações
 
@@ -355,7 +377,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   e outro confere, a estimativa soma os dois, cada um vai na sua chave ou
   no seu plano e no seu orçamento, e Custos tem uma linha para cada. Uma
   chave que falta é dita pelo nome antes de qualquer envio, e nenhum outro
-  modelo confere no lugar.
+  modelo confere no lugar. Um adiantamento também para ali, e diz que é o
+  modelo que confere.
 - **Cada conferência diz qual modelo a fez** (#787), ao lado da data,
   inclusive a revisão de mídia e a conferência dos textos de post.
 - A política de privacidade diz o que um segundo provedor recebe, então o

@@ -33,7 +33,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q787.04"
-text = "The checker's key is removed: *Generate script*, *Check again*, *Check the post texts* and *Review the candidates* each say which provider's key is missing and both ways out, and nothing is sent to anyone; the refusal of a check stands under its own button. Settings, the channel and the video's settings say it under **AI checks** too, in place of the price. In the menu that model is listed, says which key it needs and cannot be picked."
+text = "The checker's key is removed: *Generate script*, *Check again*, *Check the post texts* and *Review the candidates* each say which provider's key is missing and both ways out, and nothing is sent to anyone; the refusal of a check stands under its own button. *Run ahead…* on a video with a dossier names it as the likely halt, and halts there if started. Settings, the channel and the video's settings say it under **AI checks** too, in place of the price. In the menu that model is listed, says which key it needs and cannot be picked."
 place = "Settings, Script, Publish, Dossier"
 route = "journey"
 ticket = 535

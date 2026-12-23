@@ -12,7 +12,8 @@ use std::time::{Duration, SystemTime};
 use uuid::Uuid;
 
 use crate::{
-    Holder, ProfileId, ProviderFailureKind, RepositoryError, RunnerRole, RunnerSeen, WorkOrigin,
+    Holder, ProfileId, ProviderFailureKind, RepositoryError, RunAheadId, RunnerRole, RunnerSeen,
+    WorkOrigin,
 };
 
 /// Identifies a job.
@@ -1087,6 +1088,8 @@ pub struct JobRecord {
     pub run_at: Option<SystemTime>,
     /// The project, channel and video it is for, as the store found them.
     pub origin: WorkOrigin,
+    /// The run ahead that queued it.
+    pub run_ahead: Option<RunAheadId>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -1117,6 +1120,9 @@ pub struct Job {
     /// was queued: the store reads them from the payload's `project` (a
     /// video) or `channel` when it first saves the job.
     origin: WorkOrigin,
+    /// The run ahead that queued it (#506), so what the run ahead did is
+    /// known even when Bardo closed right after queuing the job.
+    run_ahead: Option<RunAheadId>,
 }
 
 impl Job {
@@ -1138,6 +1144,7 @@ impl Job {
             retry_at: None,
             run_at: None,
             origin: WorkOrigin::default(),
+            run_ahead: None,
         }
     }
 
@@ -1159,6 +1166,14 @@ impl Job {
     pub fn going_on_from(self, external_handle: impl Into<String>) -> Self {
         Self {
             external_handle: Some(external_handle.into()),
+            ..self
+        }
+    }
+
+    /// The job, queued by a run ahead.
+    pub fn of_run_ahead(self, run: Option<RunAheadId>) -> Self {
+        Self {
+            run_ahead: run,
             ..self
         }
     }
@@ -1193,6 +1208,7 @@ impl Job {
             retry_at: record.retry_at,
             run_at: record.run_at,
             origin: record.origin,
+            run_ahead: record.run_ahead,
         })
     }
 
@@ -1200,6 +1216,11 @@ impl Job {
     /// when the job was queued.
     pub fn origin(&self) -> &WorkOrigin {
         &self.origin
+    }
+
+    /// The run ahead that queued it.
+    pub fn run_ahead(&self) -> Option<RunAheadId> {
+        self.run_ahead
     }
 
     pub fn id(&self) -> JobId {
@@ -1224,6 +1245,11 @@ impl Job {
 
     pub fn progress(&self) -> Progress {
         self.progress
+    }
+
+    /// Whether no run ever took it up: nothing of it was sent or paid for.
+    pub fn never_ran(&self) -> bool {
+        self.attempts() == 0 && self.checkpoint().is_none() && self.failure().is_none()
     }
 
     /// Attempts started since the job was queued or last retried by hand.
@@ -1272,6 +1298,13 @@ impl Job {
         self.state == JobState::Queued
             && self.retry_at.is_none_or(|at| at <= now)
             && self.run_at.is_none_or(|at| at <= now)
+    }
+
+    /// Whether the job is on an automatic retry: an attempt failed and the
+    /// queue is to run it again, or is running it. One the user retried
+    /// starts over, with no failure.
+    pub fn is_retrying(&self) -> bool {
+        self.state.is_active() && self.failure.is_some()
     }
 
     pub fn can_cancel(&self) -> bool {
@@ -1503,6 +1536,7 @@ impl From<&Job> for JobRecord {
             retry_at: job.retry_at,
             run_at: job.run_at,
             origin: job.origin.clone(),
+            run_ahead: job.run_ahead,
         }
     }
 }
@@ -2196,6 +2230,23 @@ mod tests {
             ]
         );
         assert!(!JobFailureKind::MissingKey.is_transient());
+    }
+
+    #[test]
+    fn a_job_is_retrying_only_until_its_automatic_attempts_end() {
+        let mut job = running();
+        assert!(!job.is_retrying(), "nothing failed yet");
+        for _ in 1..policy().max_attempts {
+            job.fail_attempt(transient(), now(), &policy()).unwrap();
+            assert!(job.is_retrying(), "waits for its retry");
+            job.start(job.retry_at().unwrap()).unwrap();
+            assert!(job.is_retrying(), "runs its retry");
+        }
+        job.fail_attempt(transient(), now(), &policy()).unwrap();
+        assert_eq!(job.state(), JobState::Failed);
+        assert!(!job.is_retrying(), "failed for good");
+        job.retry().unwrap();
+        assert!(!job.is_retrying(), "the user's retry starts over");
     }
 
     #[test]

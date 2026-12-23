@@ -104,3 +104,33 @@ place = "Scenes, Costs, Projects"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
+
+[[line]]
+id = "Q798"
+title = "A job that failed for good never says it is retried"
+issues = [798]
+built = true
+
+[[check]]
+id = "Q798.01"
+text = "With the provider out of reach, writing a script says on its row in Jobs which attempt failed and **Retrying automatically** (**Tentando de novo automaticamente** in Portuguese) while an attempt is left. After the fourth, the row reads **Failed**, and both the row and the Script stage say to try again in a while, with no word of retrying by itself. The same in both languages."
+place = "Jobs, Script"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q798.02"
+text = "With the picture provider out of reach, a scene that was not drawn says **Retrying automatically** only while its job in Jobs still waits for an attempt; once the job reads **Failed**, the scene says to try again in a while. With another scene then drawn by itself and waiting for its own retry, the first keeps saying to try again. Bardo closed and opened between two attempts changes none of it."
+place = "Scenes, Jobs"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q798.03"
+text = "At 640 x 600, in each interface style and both languages, the reason under a stopped script, narration, scene plan and theme search wraps inside the page, with **Details** whole beside it. At 1260 px it stays on one line."
+place = "Script, Narration, Scenes, Themes"
+route = "journey"
+ticket = 533
+evidence = ["screen"]

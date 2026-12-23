@@ -115,6 +115,11 @@ One row of filters stands over the list: the mark, when the video uses more than
 
 Entries a model writes arrive **Waiting** and reach no prompt until you confirm them. **Confirm all waiting** asks first, then confirms them all but the facts and myths that hold a number: those show **Check the numbers against the source** and wait for you to confirm them one by one. While entries wait, the stage is marked for your attention and the overview lists it as the next step.
 
+<a id="run-ahead"></a>
+## Leaving it to Bardo
+
+**Run ahead…**, in the header, can research the topic, write the story bible, confirm what they find and go on to the script by itself ([Run ahead](run-ahead.md)). It confirms only its own entries, those with numbers included, and each one is marked **Unseen** until you edit it or [mark it seen](run-ahead.md#unseen).
+
 <a id="media"></a>
 ## Media
 

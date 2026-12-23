@@ -681,11 +681,9 @@ pub fn sound_name(told: &str) -> Option<Text> {
     .map(|(_, name)| name)
 }
 
-/// Why a reading failed, for its own screen: it is not tried again by
-/// itself, whatever the job says of its kind.
+/// Why a reading failed, for its own screen.
 pub fn reading_failure(kind: JobFailureKind) -> Text {
     match kind {
-        JobFailureKind::ProviderUnavailable => Text::ReadingUnreachable,
         // The shared text tells when YouTube's quotas renew.
         JobFailureKind::LimitReached => Text::ReadingLimit,
         kind => Text::JobFailureKindName(kind),

@@ -55,6 +55,7 @@ mod reference_video;
 mod removal;
 mod render;
 mod research;
+mod run_ahead;
 mod scene;
 mod scene_chat;
 mod script;
@@ -75,6 +76,7 @@ mod word_list;
 mod world;
 mod youtube_data;
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, SystemTime};
@@ -222,6 +224,41 @@ impl Database {
             conn: Arc::clone(&self.conn),
             runner: uuid::Uuid::new_v4().to_string(),
         }
+    }
+
+    /// Runs SQL on it. For tests that need a state no call leaves behind,
+    /// such as Bardo closing between two writes.
+    pub fn execute_for_tests(&self, sql: &str) -> rusqlite::Result<()> {
+        self.conn().execute_batch(sql)
+    }
+
+    /// Every row of every table, as text, by table. For tests that hold two
+    /// moments of one database against each other.
+    pub fn rows_by_table(&self) -> rusqlite::Result<BTreeMap<String, Vec<String>>> {
+        let conn = self.conn();
+        let tables: Vec<String> = conn
+            .prepare(
+                "SELECT name FROM sqlite_master
+                 WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+            )?
+            .query_map([], |row| row.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        let mut rows = BTreeMap::new();
+        for table in tables {
+            let mut statement = conn.prepare(&format!("SELECT * FROM \"{table}\""))?;
+            let columns = statement.column_count();
+            let mut of_table: Vec<String> = statement
+                .query_map([], |row| {
+                    (0..columns)
+                        .map(|at| Ok(format!("{:?}", row.get_ref(at)?)))
+                        .collect::<rusqlite::Result<Vec<_>>>()
+                        .map(|values| values.join("|"))
+                })?
+                .collect::<rusqlite::Result<_>>()?;
+            of_table.sort();
+            rows.insert(table, of_table);
+        }
+        Ok(rows)
     }
 
     /// The database file, or `None` in memory.

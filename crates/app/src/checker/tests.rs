@@ -8,8 +8,9 @@ use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
     ChannelDraft, Checker, ClaudeRoute, ClaudeRouteSwitches, ConnectionSecrets, CostPurpose,
-    CostRepository, JobState, LimitReason, PlanIdentity, PlanSession, ProfileId, ProviderFailure,
-    ProviderFailureKind, SecretText, Stop, TextEffort, TextFormat, TextGenerator, TextModel,
+    CostRepository, HaltReason, JobState, KeyOf, LimitReason, PlanIdentity, PlanSession, ProfileId,
+    ProjectDraft, ProviderFailure, ProviderFailureKind, RISK_STATEMENT, RunAheadChoices, RunHalt,
+    RunState, RunStepKind, SecretText, Stop, TextEffort, TextFormat, TextGenerator, TextModel,
     TextModelRef, TextRequest, TokenGrant, TokenSet, VideoProject,
 };
 
@@ -22,7 +23,7 @@ use crate::plans::testing::{FakePlan, ISSUED_CLIENT, PLAN_SCOPE};
 use crate::scenes::tests::{CLAUDE_KEY, GEMINI_KEY, Harness, done, wait_done};
 use crate::testing::FakeTextGenerator;
 use crate::text_choice::{AiChoice, OtherProviders, TextWriter, main_models, stand_in};
-use crate::{ModelFrom, ScriptError, VideoModelsError};
+use crate::{ModelFrom, RunOrder, ScriptError, VideoModelsError};
 
 const OPENAI_KEY: &str = "sk-proj-test-checker-0001";
 
@@ -351,6 +352,65 @@ fn a_checker_without_its_key_stops_the_start_by_name_and_sends_nothing() {
             matches!(picked, Err(VideoModelsError::NeedsKey(provider)) if provider == checker.provider())
         );
     }
+}
+
+#[test]
+fn a_run_ahead_halts_at_a_checker_that_cannot_check_before_the_script_is_sent() {
+    let order = RunOrder {
+        choices: RunAheadChoices::default(),
+        cap: None,
+        accepted: Some(RISK_STATEMENT),
+    };
+    let halts = |s: &Scene, video: &VideoProject, reason: HaltReason| {
+        let expected = RunHalt::at(reason, RunStepKind::WriteScript);
+        // The form says it before anything is started.
+        let form = s
+            .app
+            .run_ahead_estimate(video.id, &order.choices, "")
+            .unwrap();
+        assert_eq!(form.halt, Some(expected.clone()));
+        s.app.start_run_ahead(video.id, &order).unwrap();
+        let run = s.app.run_ahead(video.id).unwrap().unwrap().run;
+        assert_eq!(run.state, RunState::Halted(expected));
+        assert!(s.app.jobs().is_empty(), "nothing was queued");
+        assert_eq!(s.asked(TextProvider::Claude), 0);
+        assert_eq!(s.asked(TextProvider::OpenAi), 0);
+    };
+
+    let mut s = Scene::new();
+    let video = with_dossier(&s.app);
+    s.set(TextProvider::Claude, TextProvider::OpenAi);
+    s.app.remove_provider_key(Provider::OpenAi).unwrap();
+    let provider = KeyOf(Provider::OpenAi);
+    halts(&s, &video, HaltReason::CheckerNoKey { provider });
+
+    // The video's own project pays for the check, whichever is open: with
+    // its key saved there it goes on.
+    let owner = s.app.open_project().unwrap().unwrap().id;
+    s.app
+        .save_project_key(owner, Provider::OpenAi, OPENAI_KEY)
+        .unwrap();
+    let other = s
+        .app
+        .create_project(ProjectDraft {
+            name: "Elsewhere".into(),
+            ..ProjectDraft::default()
+        })
+        .unwrap();
+    s.app.switch_project(other.id).unwrap();
+    s.answer(TextProvider::Claude, SCRIPT);
+    s.app.continue_run_ahead(video.id).unwrap();
+    until(|| s.app.jobs().iter().any(|job| job.state() == JobState::Done));
+    assert_eq!(s.asked(TextProvider::Claude), 1);
+    assert_eq!(s.asked(TextProvider::OpenAi), 1);
+
+    let s = Scene::new();
+    let video = with_dossier(&s.app);
+    let gone = TextModelRef::new(TextProvider::OpenAi, "gpt-9-gone").unwrap();
+    let mut own = s.app.models_of(video.id).unwrap();
+    own.checker = Some(Checker::Model(gone));
+    bardo_domain::ThemeRepository::set_own_models(&*s.h.db, video.id, &own).unwrap();
+    halts(&s, &video, HaltReason::CheckerGone { provider });
 }
 
 #[test]

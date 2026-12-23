@@ -484,6 +484,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
     let ScreenParts {
         mut header,
         stages,
+        banner,
         toolbar,
         mut tools,
         notices,
@@ -518,6 +519,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         header.help.explain(hint.text, Some(hint.section));
     }
     let top = top(header, stages, &mut tools, fit, cx);
+    let banner = banner.map(|banner| banner_bar(banner, fit.frame, cx));
     // The figures as cards, the toolbar, then the sections as tabs over
     // the one shown.
     let mut lead: Vec<AnyElement> = Vec::new();
@@ -712,6 +714,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         .bg(t.app)
         .text_color(t.text)
         .children(top)
+        .children(banner)
         .child(body)
         .into_any_element()
 }
@@ -747,7 +750,14 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
         None => (controls, None),
     };
     let height = kit::scaled_px(t.bars.header);
-    let compact = super::window_class(cx) == WindowClass::Narrow && !controls.is_empty();
+    // An action keeps its icon alone where the title needs the room: in a
+    // narrow window beside the screen's own controls, and, on the line of a
+    // video (whose way here holds a picker), in any but a wide one.
+    let compact = match super::window_class(cx) {
+        WindowClass::Narrow => !controls.is_empty() || trail_at_least.is_some(),
+        WindowClass::Medium => trail_at_least.is_some(),
+        WindowClass::Wide => false,
+    };
     let start = kit::header_line(
         height,
         trail,
@@ -764,8 +774,6 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
         .children(controls)
         .child(help_button(help, fit, cx))
         .children(more.map(kit::more_menu))
-        // In a narrow window, beside the screen's own controls, an
-        // action keeps its icon alone: the title needs the room.
         .children(actions.iter().map(|action| {
             if compact {
                 kit::action_icon(action, cx)
@@ -806,6 +814,7 @@ pub(super) fn strip_stages(stages: Stages) -> Vec<kit::StripStage> {
                 name: item.name,
                 fact: item.note,
                 state: item.status.state,
+                unseen: item.unseen,
                 current: stage == current,
                 on_pick: (item.status.state != StageState::Locked).then(|| {
                     Rc::new(move |window: &mut Window, cx: &mut App| on_pick(stage, window, cx))
@@ -857,6 +866,22 @@ fn toolbar_bar(toolbar: AnyElement, line: bool, frame: Frame, cx: &App) -> AnyEl
         })
         .tour_anchor(TourAnchor::Toolbar, Side::Below, None);
     bar_end(bar)
+}
+
+/// The line across a video's stages: as high as what it says, with the
+/// toolbar's hairline between docked panels.
+fn banner_bar(banner: AnyElement, frame: Frame, cx: &App) -> AnyElement {
+    let t = &look(cx).tokens;
+    div()
+        .flex_none()
+        .w_full()
+        .px_4()
+        .py_2()
+        .when(frame == Frame::Docked, |bar| {
+            bar.border_b(t.border_width).border_color(t.border)
+        })
+        .child(banner)
+        .into_any_element()
 }
 
 /// A bar that holds the screen's toolbar (it is `relative`), for the look

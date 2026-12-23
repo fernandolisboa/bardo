@@ -1,6 +1,6 @@
 # Run ahead spec
 
-- Status: Proposed. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts.
+- Status: Accepted. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts. #506 is built: what it settled is under *As built (#506)*.
 - Date: 2026-12-11
 - Parent issue: #485 (tracking issue #468)
 - Study: `docs/studies/2026-12-video-styles-and-optional-ai.md`, section *Run ahead*
@@ -263,6 +263,24 @@ Each slice that draws updates the guide (a new *Run ahead* page under Production
 - A run ahead never writes a setting, template or library item, never discards or replaces what the user made or reviewed, and never takes a step ADR-0039 to ADR-0046 leave to the user.
 - *Stop* starts nothing new and accepts nothing.
 - The privacy policy is unchanged; guide pages and tours updated in the same PR as each screen change (coverage test in `crates/app/src/guide.rs`); pt-BR and en-US; new terms in `docs/CONTEXT.md`.
+
+## As built (#506)
+
+Settled while building the first slice; where it differs from the sections above, this holds.
+
+- **The form.** The last stages offered start at the stage of the video's next step; Dossier is offered too while what comes before the script can still be asked. Until #507 to #509 land they end at Script, which is also where the form starts the first time. Stopping at Dossier needs the research or the story bible; either needs a mark. What the marks leave no place for (a research of fiction alone) is unticked where the user sees it.
+- **Money on the form.** The line is what the steps up to the chosen last stage cost, not the whole video: that is what the tick pays for. A research and a story bible count at their ceiling, and it then reads *at most*, otherwise *about*. The likely halt is worked out against the cap as typed, and names a missing price or key as well as the cap. The field is named *The video's cap*, since it is not a limit of the run ahead alone. The cap typed is saved on *Start*, through the video's own setting, and nothing is saved before.
+- **Where the button is.** *Run ahead…* is an action of the video's header, since the stage strip has no room for one at 640 px. It is shown while the video's next step is one a run ahead can take and none goes; what still refuses it (archived, a recorded performance, the folder missing) is said on the form.
+- **Two more halts.** *No key* (the step's provider has none) and *Not started* (the stage's call refused the step for another reason). When a model apart from the writer does the AI checks (#787), a step that ends in a check halts before anything is sent if that model has no key or is no longer offered, and says it is the one that checks; the form names it as the likely halt too. A stage at work with something that is not ready is a wait, never a halt.
+- **Once each.** The research and the story bible run at most once in a run ahead, *Continue* included: a failed one goes on without it, and *Retry* in Jobs is how to have it. The script step after a failure is taken again on *Continue*, and the halt says it is paid for again.
+- **Steps and jobs.** Every job the run ahead starts is stored with its id as the job is queued, in one write. After a crash between the job and its step, the step is rebuilt from the job, so it is never taken twice.
+- **Its own entries.** The entries it may confirm are the ones its own research or story bible added, by the ids the job recorded. Should those be missing, it halts as *Yours to do*.
+- **Flags.** The check halts also when Script is the last stage. *Continue* settles the flags it showed; a script changed since is looked at again.
+- **Stop and the queue.** A job of its own that still waits for its turn when the user presses *Stop* is cancelled: nothing of it was sent. *Continue* takes that step again, a research or story bible included. One a run already took up is left to end.
+- **Gone or waiting.** A video archived, posted, moved or out of its channel ends it. A project archived or a folder not found only holds it: it goes on when the project is back.
+- **Unseen.** A script is known by its generation, so one written after it takes its place. The list shows a cost for the script alone: a research pays for all its entries together. A project shared or restored brings unseen states without the run ahead.
+- **Where the list opens.** From the strip, and from *Unseen: n* in the header's ⋯ menu, which stays once the strip is closed. The counts are part of the stages' own lines, whose click opens the stage; where a stage has no room for its line, an eye stands beside its name.
+- **The Overview.** The featured video, halted, shows what to do about it where its stage's state stood, with *Continue*, which is not the screen's primary action: looking comes first. A row of the table under it has no room for the advice, so it shows the halt and opens the video. Every video with something unseen says *Unseen: n* after its stage's state there, also once its run ahead ended.
 
 ## Slices
 

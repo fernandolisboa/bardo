@@ -35,11 +35,12 @@
 //! topic, the confirmed facts and myths (kept as they are) and the fiction
 //! already confirmed, and Bardo takes its entries in, every one waiting.
 
+use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, BIBLE_ENTRIES_MAX, BibleEntry, ChannelRepository, CostPurpose, Dossier,
+    ApiKey, BIBLE_ENTRIES_MAX, BibleEntry, ChannelRepository, CostPurpose, Dossier, DossierEntryId,
     DossierRepository, EntryKind, FOCUS_INSTRUCTION_MAX, Focus, INDEX_ADDRESS_MAX,
     INDEX_EXCERPT_MAX, INDEX_LABEL_MAX, INDEX_LEADS_PER_INDEX, INDEX_TITLE_MAX, IndexKind,
     IndexQuery, IndexRecord, Job, JobFailure, JobFailureKind, JobId, JobKind, Mark, Metered, Money,
@@ -335,12 +336,31 @@ impl SavedPass {
 }
 
 /// What taking the entries in did, kept for the Research tab.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 struct SavedTaken {
     added: usize,
     known: usize,
     dropped: usize,
     over: usize,
+    /// The entries it added, so a run ahead confirms only what its own
+    /// jobs wrote (#506). Empty in what was kept before it, and where
+    /// Bardo closed before it was kept: they are the user's to look at.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    entries: Vec<String>,
+}
+
+/// The ids of the entries `dossier` has now and did not have in `before`.
+fn added_since(before: &HashSet<DossierEntryId>, dossier: &Dossier) -> Vec<String> {
+    dossier
+        .entries()
+        .iter()
+        .filter(|entry| !before.contains(&entry.id))
+        .map(|entry| entry.id.to_string())
+        .collect()
+}
+
+fn entry_ids(dossier: &Dossier) -> HashSet<DossierEntryId> {
+    dossier.entries().iter().map(|entry| entry.id).collect()
 }
 
 /// What the job has paid for and done so far.
@@ -1263,6 +1283,7 @@ impl JobHandler for DossierResearchHandler {
         // holds, so an attempt that saved and stopped before the queue
         // knew can run again.
         let mut dossier = self.dossier(project)?;
+        let before = entry_ids(&dossier);
         let mut taken = dossier.take_written(entries, &pages, now);
         taken.dropped += unknown;
         self.dossiers.save_dossier(&dossier).map_err(unexpected)?;
@@ -1279,6 +1300,7 @@ impl JobHandler for DossierResearchHandler {
             known: taken.known,
             dropped: taken.dropped,
             over: taken.over,
+            entries: added_since(&before, &dossier),
         });
         if let Err(error) = cx.save_checkpoint(to_json(&saved), Progress::of(steps, steps)) {
             tracing::warn!(%error, "could not keep what a dossier research took in");
@@ -1385,6 +1407,7 @@ impl DossierResearchHandler {
         // so an attempt that saved and stopped before the queue knew can
         // run again.
         let mut dossier = self.dossier(project)?;
+        let before = entry_ids(&dossier);
         let mut taken = dossier.take_bible(entries, now);
         taken.dropped += unknown;
         self.dossiers.save_dossier(&dossier).map_err(unexpected)?;
@@ -1400,6 +1423,7 @@ impl DossierResearchHandler {
             known: taken.known,
             dropped: taken.dropped,
             over: taken.over,
+            entries: added_since(&before, &dossier),
         });
         if let Err(error) = cx.save_checkpoint(to_json(&saved), Progress::of(2, 2)) {
             tracing::warn!(%error, "could not keep what a story bible took in");
@@ -1913,6 +1937,41 @@ impl Bardo {
             .dossier(video.id)?
             .ok_or(DossierError::NoDossier)?;
         Ok(topic_of(&*self.themes, &*self.channels, video, &dossier)?)
+    }
+
+    /// The paid calls, each at its ceiling, of a research of `dossier` at
+    /// `depth` and of its story bible: what a run ahead that starts with
+    /// them would pay at most (#506). `dossier` need not be saved.
+    pub(crate) fn dossier_calls_ahead(
+        &self,
+        video: &VideoProject,
+        dossier: &Dossier,
+        depth: ResearchDepth,
+    ) -> Result<(Vec<PlannedCall>, PlannedCall), DossierError> {
+        let topic = topic_of(&*self.themes, &*self.channels, video, dossier)?;
+        let passes = depth.passes();
+        let indexes = self.index_leads_for(self.payer_of(video.id)?);
+        let research =
+            self.dossier_research_calls(&topic, passes, passes, true, true, true, &indexes);
+        Ok((
+            research,
+            bible_call(&bible_topic(topic, dossier), dossier, true),
+        ))
+    }
+
+    /// Whether `job` researched a dossier (`false`) or wrote its story
+    /// bible (`true`), and the entries it added.
+    pub(crate) fn dossier_job_wrote(job: &Job) -> Option<(bool, Vec<DossierEntryId>)> {
+        let (_, payload) = job_of(job)?;
+        let entries = held(job)
+            .taken
+            .map(|taken| taken.entries)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|id| uuid::Uuid::parse_str(id).ok())
+            .map(DossierEntryId::from)
+            .collect();
+        Some((payload.bible, entries))
     }
 
     /// What a run of `depth` costs at most (every pass, the planning and

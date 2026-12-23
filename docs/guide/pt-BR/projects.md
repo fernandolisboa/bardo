@@ -143,6 +143,8 @@ As etapas ficam no topo, numa faixa, em ordem: [Roteiro](script.md), [Narração
 - **Desatualizada** quando uma etapa anterior mudou depois que ela foi feita.
 - **Depois do …** ou **Depois da …** quando ela está bloqueada (abaixo).
 
+**Adiantar…**, no cabeçalho, dá os próximos passos sozinho até uma etapa que você escolhe, e diz sob as etapas em que ponto está ([Adiantar](run-ahead.md)). O que ele fez e você ainda não olhou aparece depois do estado da etapa como **Não vistos**.
+
 <a id="unlock"></a>
 ## Como uma etapa se abre
 

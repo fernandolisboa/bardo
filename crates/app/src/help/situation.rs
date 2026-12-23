@@ -10,11 +10,12 @@
 //! cut, on one line, inside tags.
 
 use bardo_domain::{
-    JobFailureKind, JobKind, Network, Provider, TemplateKind, UiLanguage, VideoFormat,
-    VideoProjectId,
+    HaltReason, JobFailureKind, JobKind, Network, Provider, RunState, RunStepKind, TemplateKind,
+    UiLanguage, VideoFormat, VideoProjectId,
 };
 
 use crate::ads::as_data;
+use crate::run_ahead::RunNow;
 use crate::{
     Bardo, Catalog, ConnectionState, GuidePlace, KeyState, Posts, Stage, StageState, Text,
     next_step, place_catalog::CatalogPlace,
@@ -78,6 +79,24 @@ pub struct VideoFacts {
     pub next: Option<String>,
     /// Its spend cap is reached.
     pub cap_reached: bool,
+    /// Its latest run ahead, unless the user closed what it left.
+    pub run_ahead: Option<RunFact>,
+}
+
+/// A run ahead of the open video: its last stage and where it is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RunFact {
+    pub last: Stage,
+    pub state: RunFactState,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunFactState {
+    /// Going: the step at work, or none while it waits.
+    Going(Option<RunStepKind>),
+    /// Halted, by the halt's kind and never its detail.
+    Halted(&'static str),
+    Reached,
 }
 
 /// Whether a network has an account, and whether it is connected.
@@ -142,6 +161,27 @@ fn state_words(state: StageState) -> &'static str {
         StageState::Optional => "optional, not started",
         StageState::Open => "not started",
         StageState::Locked => "locked until an earlier stage is done",
+    }
+}
+
+/// The kind of a halt, in words.
+fn halt_words(reason: &HaltReason) -> &'static str {
+    match reason {
+        HaltReason::SpendCap => "the next step would pass the video's spend cap",
+        HaltReason::Budget { .. } => "a monthly budget is reached",
+        HaltReason::NoPrice { .. } => "the next step's model has no price",
+        HaltReason::MissingKey { .. } => "the next step needs a key that is not saved",
+        HaltReason::CheckerNoKey { .. } => {
+            "the model picked for the AI checks needs a key that is not saved"
+        }
+        HaltReason::CheckerGone { .. } => "the model picked for the AI checks is no longer offered",
+        HaltReason::Flags { .. } => "the script it wrote has flagged statements",
+        HaltReason::JobFailed => "a job it started failed",
+        HaltReason::Stopped => "the user stopped it",
+        HaltReason::NoStepTwice => "a step came back for the same things",
+        HaltReason::Yours { .. } => "the next step is the user's to take",
+        HaltReason::NotStarted => "the next step did not start",
+        HaltReason::Gone => "there is nothing left to run ahead",
     }
 }
 
@@ -252,6 +292,21 @@ impl Situation {
                 }
                 if video.cap_reached {
                     lines.push("Its spend cap is reached".to_owned());
+                }
+                if let Some(run) = video.run_ahead {
+                    lines.push(format!(
+                        "Running ahead through {} ({}): {}",
+                        name(Text::StageName(run.last)),
+                        run.last.code(),
+                        match run.state {
+                            RunFactState::Going(Some(step)) => {
+                                format!("going, at {}", step.code().replace('_', " "))
+                            }
+                            RunFactState::Going(None) => "going, waiting".to_owned(),
+                            RunFactState::Halted(why) => format!("halted, {why}"),
+                            RunFactState::Reached => "reached it".to_owned(),
+                        }
+                    ));
                 }
             }
         }
@@ -488,6 +543,20 @@ impl Bardo {
                 .collect(),
             next,
             cap_reached,
+            run_ahead: self.run_fact(id),
+        })
+    }
+
+    fn run_fact(&self, video: VideoProjectId) -> Option<RunFact> {
+        let view = self.run_ahead(video).ok().flatten()?;
+        Some(RunFact {
+            last: view.run.choices.last,
+            state: match (&view.run.state, &view.now) {
+                (RunState::Halted(halt), _) => RunFactState::Halted(halt_words(&halt.reason)),
+                (RunState::Reached, _) => RunFactState::Reached,
+                (RunState::Going, Some(RunNow::Step(step, _))) => RunFactState::Going(Some(*step)),
+                (RunState::Going, _) => RunFactState::Going(None),
+            },
         })
     }
 

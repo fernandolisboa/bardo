@@ -9,12 +9,12 @@ pub(crate) mod work;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use bardo_domain::{Job, JobId, JobKind, JobState, RepositoryError};
+use bardo_domain::{Job, JobFailureKind, JobId, JobKind, JobState, RepositoryError};
 
 pub use countdown::TestJob;
 pub(crate) use kept::{Keeps, Kept};
 pub use queue::{JobActionError, JobContext, JobHandler, JobSettings};
-pub(crate) use queue::{JobGate, JobQueue, PaidCallLog, Runner};
+pub(crate) use queue::{JobGate, JobQueue, PaidCallLog, Runner, running_ahead};
 pub(crate) use work::Work;
 
 use crate::backup::{BackupHandler, RestoreHandler};
@@ -38,6 +38,19 @@ use crate::themes::ThemeHandler;
 use crate::thumbnails::ThumbnailHandler;
 use crate::uploads::UploadHandler;
 use crate::{AppError, Bardo, BudgetConsent, SpendEstimate, Text};
+
+/// Why an attempt failed, for a place that can show it while `job`, the one
+/// it is from, still tries again by itself. It says so only then: once the
+/// job failed for good, trying again is the user's.
+pub fn job_failure(kind: JobFailureKind, job: Option<&Job>) -> Text {
+    let retrying = job.is_some_and(|job| {
+        job.is_retrying() && job.failure().is_some_and(|failure| failure.kind == kind)
+    });
+    match kind {
+        JobFailureKind::ProviderUnavailable if retrying => Text::JobRetryingUnreachable,
+        kind => Text::JobFailureKindName(kind),
+    }
+}
 
 /// The handlers of the job kinds Bardo ships, as `Bardo::open` builds them.
 pub(crate) struct BuiltInHandlers {
@@ -853,8 +866,8 @@ mod tests {
     use std::time::{Duration, Instant, SystemTime};
 
     use bardo_domain::{
-        ApiKey, JobFailure, JobFailureKind, JobRepository, ProfileId, ProfileRepository, Progress,
-        Provider, Redactor, RepositoryError, RetryPolicy, UiLanguage, UserProfile,
+        ApiKey, JobFailure, JobRepository, ProfileId, ProfileRepository, Progress, Provider,
+        Redactor, RepositoryError, RetryPolicy, UiLanguage, UserProfile,
     };
     use bardo_storage::{Database, MemorySecretStore};
 
@@ -888,6 +901,46 @@ mod tests {
         run: impl Fn(&str, &mut JobContext) -> Result<(), JobFailure> + Send + Sync + 'static,
     ) -> HashMap<JobKind, Arc<dyn JobHandler>> {
         shared_handlers(&(Arc::new(run) as Arc<RunFn>))
+    }
+
+    #[test]
+    fn a_failure_says_it_is_retried_only_while_the_job_tries_again() {
+        const KIND: JobFailureKind = JobFailureKind::ProviderUnavailable;
+        let policy = settings().retry;
+        let now = SystemTime::now();
+        let mut job = Job::new(ProfileId::new(), JobKind::ScriptGeneration, "");
+        assert_eq!(job_failure(KIND, None), Text::JobFailureKindName(KIND));
+        for attempt in 1..=policy.max_attempts {
+            job.start(job.retry_at().unwrap_or(now)).unwrap();
+            job.fail_attempt(JobFailure::new(KIND, "503"), now, &policy)
+                .unwrap();
+            let expected = if attempt < policy.max_attempts {
+                Text::JobRetryingUnreachable
+            } else {
+                Text::JobFailureKindName(KIND)
+            };
+            assert_eq!(job_failure(KIND, Some(&job)), expected, "{attempt}");
+        }
+        job.retry().unwrap();
+        assert_eq!(
+            job_failure(KIND, Some(&job)),
+            Text::JobFailureKindName(KIND),
+            "an older failure, of a job the user started over"
+        );
+
+        // A retry over one thing says nothing of another's failure.
+        let mut job = Job::new(ProfileId::new(), JobKind::Countdown, "");
+        job.start(now).unwrap();
+        job.fail_attempt(
+            JobFailure::new(JobFailureKind::Simulated, "on purpose"),
+            now,
+            &policy,
+        )
+        .unwrap();
+        assert_eq!(
+            job_failure(KIND, Some(&job)),
+            Text::JobFailureKindName(KIND)
+        );
     }
 
     /// Runs until told to stop, as a long provider call would.
@@ -3299,6 +3352,7 @@ mod tests {
             highlights: Arc::clone(db) as _,
             highlight_videos: Arc::clone(db) as _,
             highlight_makings: Arc::clone(db) as _,
+            runs_ahead: Arc::clone(db) as _,
             soundtracks: Arc::clone(db) as _,
             word_lists: Arc::clone(db) as _,
             channel_marks: Arc::clone(db) as _,

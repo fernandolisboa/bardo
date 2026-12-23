@@ -3,7 +3,7 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     Holder, Job, JobFailure, JobHeldElsewhere, JobId, JobRecord, JobRepository, ProfileId,
-    Progress, RepositoryError, RunnerRole, RunnerSeen,
+    Progress, RepositoryError, RunAheadId, RunnerRole, RunnerSeen,
 };
 
 use crate::project::{OriginRow, origin_of};
@@ -15,7 +15,7 @@ use crate::{Database, boxed, from_unix_millis, to_unix_millis, to_unix_millis_no
 /// The columns `JobRow::read` reads, in its order.
 const JOB_COLUMNS: &str = "id, profile_id, kind, payload, state, progress, attempts, checkpoint,
      external_handle, failure_kind, failure_detail, retry_at, run_at, paid_call,
-     owner_project_id, project_name, channel_name, video_title";
+     owner_project_id, project_name, channel_name, video_title, run_ahead_id";
 
 /// How long a runner that stopped saying it is up keeps its row.
 const FORGET_RUNNER_AFTER_MILLIS: i64 = 24 * 60 * 60 * 1000;
@@ -37,6 +37,7 @@ struct JobRow {
     run_at: Option<i64>,
     paid_call: Option<String>,
     origin: OriginRow,
+    run_ahead: Option<String>,
 }
 
 impl JobRow {
@@ -57,6 +58,7 @@ impl JobRow {
             run_at: row.get(12)?,
             paid_call: row.get(13)?,
             origin: OriginRow::read(row, 14)?,
+            run_ahead: row.get(18)?,
         })
     }
 
@@ -84,6 +86,11 @@ impl JobRow {
             retry_at: self.retry_at.map(from_unix_millis),
             run_at: self.run_at.map(from_unix_millis),
             origin: self.origin.into_origin()?,
+            run_ahead: self
+                .run_ahead
+                .map(|id| Uuid::parse_str(&id).map(RunAheadId::from))
+                .transpose()
+                .map_err(boxed)?,
         };
         Job::restore(record).map_err(boxed)
     }
@@ -130,11 +137,12 @@ impl Database {
                     "INSERT INTO job (id, profile_id, kind, payload, state, progress, attempts,
                                       checkpoint, external_handle, failure_kind, failure_detail,
                                       retry_at, run_at, paid_call, owner_project_id, project_name,
-                                      channel_name, video_title)
+                                      channel_name, video_title, run_ahead_id)
                      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?16,
                             COALESCE(origin.project_id, whole.id),
                             COALESCE(origin.project_name, whole.name), origin.channel_name,
-                            origin.video_title
+                            origin.video_title,
+                            (SELECT id FROM run_ahead WHERE id = ?17)
                      FROM (SELECT 1) LEFT JOIN {} origin ON 1
                      -- A job for a whole project (packing its media) names
                      -- it as `owner_project`.
@@ -177,6 +185,7 @@ impl Database {
                     self.runner(),
                     to_unix_millis(SystemTime::now()),
                     job.paid_call(),
+                    job.run_ahead().map(|id| id.to_string()),
                 ],
             )
             .map_err(boxed)?;

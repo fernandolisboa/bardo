@@ -498,7 +498,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 278] = [
+    pub const ALL: [Control; 279] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -514,6 +514,7 @@ impl Control {
         Control::ProjectFormat,
         Control::ProjectMode,
         Control::ProjectSettingsEdit,
+        Control::RunAhead,
         Control::DossierStart,
         Control::DossierTabs,
         Control::DossierMarks,
@@ -799,6 +800,7 @@ impl Control {
             Control::ProjectFormat => "video-format",
             Control::ProjectMode => "video-mode",
             Control::ProjectSettingsEdit => "video-settings",
+            Control::RunAhead => "run-ahead",
             Control::DossierStart => "dossier-start",
             Control::DossierTabs => "dossier-tabs",
             Control::DossierMarks => "dossier-marks",

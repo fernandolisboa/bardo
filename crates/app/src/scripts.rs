@@ -17,9 +17,9 @@ use bardo_domain::{
     AdRepository, ApiKey, Channel, ChannelId, CheckedScript, CostPurpose, DossierUse,
     GeneratedScript, Generation, GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind,
     Money, MoneyError, NoPendingScript, ProfileId, Provider, RepositoryError, Script,
-    ScriptFieldError, ScriptRepository, ScriptText, SecretStore, Stop, TemplateKind, TemplateUsed,
-    TemplateValues, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat,
-    TextGenerator, TextRequest, UiLanguage, VideoProject, VideoProjectId,
+    ScriptFieldError, ScriptRepository, ScriptText, SecretStore, SeenHow, Stop, TemplateKind,
+    TemplateUsed, TemplateValues, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort,
+    TextFormat, TextGenerator, TextRequest, UiLanguage, VideoProject, VideoProjectId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -682,17 +682,7 @@ impl Bardo {
                 (template, estimate, None)
             }
             None => {
-                let template = self.script_template(&project)?;
-                let (rendered, brief) = self.render_script(&project, &template)?;
-                // An ad's script is checked by the job that writes it, and
-                // so is a script whose dossier has a confirmed entry.
-                let mut calls = vec![script_call(&rendered)];
-                if project.is_ad() {
-                    calls.push(check_call_ahead());
-                }
-                if let Some(dossier) = self.dossier_check_brief(&project)? {
-                    calls.push(dossier.call_ahead());
-                }
+                let (template, calls, brief) = self.first_script_calls(&project)?;
                 (template, self.estimate(&calls)?, brief)
             }
         };
@@ -709,6 +699,38 @@ impl Bardo {
             template,
             project,
         })
+    }
+
+    /// The template the script of a project that is no version is written
+    /// from, the paid calls that takes, and what it reads of an ad's brief.
+    fn first_script_calls(
+        &self,
+        project: &VideoProject,
+    ) -> Result<(TemplateVersion, Vec<PlannedCall>, Option<ScriptBrief>), ScriptError> {
+        let template = self.script_template(project)?;
+        let (rendered, brief) = self.render_script(project, &template)?;
+        // An ad's script is checked by the job that writes it, and so is a
+        // script whose dossier has a confirmed entry.
+        let mut calls = vec![script_call(&rendered)];
+        if project.is_ad() {
+            calls.push(check_call_ahead());
+        }
+        if let Some(dossier) = self.dossier_check_brief(project)? {
+            calls.push(dossier.call_ahead());
+        }
+        Ok((template, calls, brief))
+    }
+
+    /// The paid calls writing the project's script takes: what
+    /// `generate_script` would check now.
+    pub(crate) fn script_calls_ahead(
+        &self,
+        project: &VideoProject,
+    ) -> Result<Vec<PlannedCall>, ScriptError> {
+        match self.localizations.localization(project.id)? {
+            Some(localization) => Ok(vec![self.adaptation_call_ahead(project, &localization)?]),
+            None => Ok(self.first_script_calls(project)?.1),
+        }
     }
 
     /// The project's script template (`script_template`) filled with its
@@ -789,7 +811,9 @@ impl Bardo {
         if self.work_busy(&Work::Script(project.id.to_string())) {
             return Err(ScriptError::Busy);
         }
-        if self.work_key_state(Provider::Claude) == KeyState::NotSet {
+        // The video's own project pays, whichever project is open: a run
+        // ahead goes on while the user is elsewhere (#506).
+        if self.key_state_for(self.payer_of(project.id)?, Provider::Claude) == KeyState::NotSet {
             return Err(ScriptError::MissingKey(Provider::Claude));
         }
         if let Some(localization) = self.localizations.localization(project.id)? {
@@ -816,7 +840,7 @@ impl Bardo {
             calls.push(dossier.call_ahead());
         }
         // Both keys are asked for before anything is sent (#787).
-        self.checks_ready(self.open_project_id().ok().flatten(), &calls)?;
+        self.checks_ready(self.payer_of(project.id)?, &calls)?;
         if let Err(estimate) = self.check_video_budget(project.id, &calls, consent)? {
             return Err(ScriptError::OverBudget(estimate));
         }
@@ -850,6 +874,7 @@ impl Bardo {
         let mut script = self.own_script(project)?;
         let text = ScriptText::new(text).map_err(ScriptError::Invalid)?;
         if script.edit(text, SystemTime::now()) {
+            self.saw_script(&script, SeenHow::Edited)?;
             self.scripts.save_script(&script)?;
         }
         Ok(script)
@@ -859,7 +884,11 @@ impl Bardo {
     /// comes with it, and the check of the script it replaces goes.
     pub fn accept_script(&self, project: VideoProjectId) -> Result<Script, ScriptError> {
         let mut script = self.own_script(project)?;
+        let replaced = script.clone();
         script.accept(SystemTime::now())?;
+        // The user read the new one to take it.
+        self.saw_script(&replaced, SeenHow::Replaced)?;
+        self.saw_script(&script, SeenHow::Edited)?;
         self.scripts.save_script(&script)?;
         settle_checks(&*self.ads, project, &script)?;
         settle_dossier_checks(&*self.dossiers, project, &script)?;

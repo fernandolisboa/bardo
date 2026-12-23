@@ -12,6 +12,7 @@ use crate::{
 use bardo_domain::ModelLevel;
 use bardo_domain::ProductionMode;
 use bardo_domain::ProjectColor;
+use bardo_domain::RunStepKind;
 use bardo_domain::SceneKind;
 use bardo_domain::VideoLength;
 use bardo_domain::{Accent, Density, InterfaceSize, ModeChoice, SidebarMode, StartScreen};
@@ -719,7 +720,12 @@ pub enum Text {
     JobsFinished,
     JobKindName(JobKind),
     JobStateName(JobState),
+    /// Why a job failed for good: it never says that Bardo tries again.
+    /// Where the job may still be on a retry, use
+    /// [`job_failure`](crate::job_failure).
     JobFailureKindName(JobFailureKind),
+    /// Why the last attempt failed, of a job Bardo is retrying by itself.
+    JobRetryingUnreachable,
     /// Placeholders: `{attempt}`, `{max}`.
     JobRetryScheduled,
     /// Placeholder: `{attempts}`.
@@ -997,7 +1003,6 @@ pub enum Text {
     ReadingPeopleHint,
     ReadingStopping,
     ReadingKept,
-    ReadingUnreachable,
     ReadingTryingAgain,
     ReadingLimit,
     ReadingSendsRest,
@@ -1126,6 +1131,137 @@ pub enum Text {
     BatchMadeRender,
     BatchMadePosts,
     BatchNotCut,
+    RunAheadOpen,
+    RunAheadOpenHint,
+    RunAheadTitle,
+    RunAheadIntro,
+    RunAheadTag,
+    RunAheadLast,
+    RunAheadLastHint,
+    RunAheadBefore,
+    RunAheadResearch,
+    RunAheadResearchHint,
+    RunAheadResearchNone,
+    RunAheadBible,
+    RunAheadBibleHint,
+    RunAheadMarks,
+    RunAheadDepth,
+    RunAheadChecks,
+    RunAheadHaltOnFlags,
+    RunAheadHaltOnFlagsHint,
+    RunAheadMoney,
+    RunAheadCap,
+    RunAheadCapHint,
+    RunAheadSpent,
+    RunAheadEstimate,
+    RunAheadEstimateAbout,
+    RunAheadEstimateMost,
+    /// Placeholder: `{amount}`.
+    RunAheadEstimatePartial,
+    /// Placeholder: `{reason}`.
+    RunAheadLikely,
+    /// Placeholders: `{step}`, `{reason}`.
+    RunAheadLikelyAt,
+    RunAheadRisks,
+    RunAheadAccept,
+    RunAheadStart,
+    RunAheadStop,
+    RunAheadStopHint,
+    RunAheadContinue,
+    RunAheadClose,
+    /// Placeholder: `{stage}`.
+    RunAheadStripGoing,
+    /// Placeholder: `{reason}`.
+    RunAheadStripHalted,
+    /// Placeholders: `{spent}`, `{cap}`, `{run}`.
+    RunAheadSpend,
+    /// Placeholders: `{spent}`, `{run}`.
+    RunAheadSpendNoCap,
+    /// Placeholder: `{step}`.
+    RunAheadLineGoing,
+    /// Placeholder: `{reason}`.
+    RunAheadLineHalted,
+    /// Placeholder: `{stage}`.
+    RunAheadReached,
+    RunAheadReachedHint,
+    RunAheadWaiting,
+    RunAheadHeld,
+    RunAheadGoing,
+    RunAheadArchived,
+    RunAheadFolderAway,
+    RunAheadPosted,
+    RunAheadCapture,
+    RunAheadNothingAhead,
+    RunAheadNothingAsked,
+    RunAheadNoMark,
+    RunAheadNotAccepted,
+    RunAheadNotSaved,
+    RunHaltCap,
+    /// Placeholder: `{provider}`.
+    RunHaltBudget,
+    /// Placeholder: `{model}`.
+    RunHaltNoPrice,
+    /// Placeholder: `{provider}`.
+    RunHaltNoKey,
+    /// Placeholder: `{provider}`.
+    RunHaltCheckerNoKey,
+    /// Placeholder: `{provider}`.
+    RunHaltCheckerGone,
+    /// Placeholder: `{n}`.
+    RunHaltFlags,
+    RunHaltFailedStep,
+    RunHaltStopped,
+    RunHaltTwice,
+    /// Placeholder: `{step}`.
+    RunHaltYours,
+    RunHaltNotStarted,
+    RunHaltGone,
+    RunAdviceCap,
+    RunAdviceBudget,
+    RunAdviceNoPrice,
+    RunAdviceNoKey,
+    RunAdviceCheckerNoKey,
+    RunAdviceCheckerGone,
+    RunAdviceFlags,
+    RunAdviceFailed,
+    RunAdviceFailedKnown,
+    RunAdviceFailedBefore,
+    RunAdviceFailedBeforeKnown,
+    RunAdviceStopped,
+    RunAdviceTwice,
+    RunAdviceYours,
+    RunAdviceNotStarted,
+    RunAdviceGone,
+    /// Placeholder: `{stage}`.
+    RunRiskSteps,
+    /// Placeholder: `{cap}`.
+    RunRiskCap,
+    RunRiskNoCap,
+    RunRiskLost,
+    RunRiskModels,
+    RunRiskUnseen,
+    RunRiskStop,
+    UnseenLabel,
+    /// Placeholder: `{n}`.
+    UnseenCount,
+    UnseenTitle,
+    UnseenIntro,
+    UnseenEmpty,
+    UnseenOpen,
+    UnseenMark,
+    UnseenMarkAll,
+    /// Placeholder: `{n}`.
+    UnseenMarkAllAsk,
+    UnseenNumbers,
+    /// Placeholder: `{date}`.
+    UnseenMade,
+    /// Placeholders: `{date}`, `{amount}`.
+    UnseenMadeCost,
+    /// Placeholder: `{n}`.
+    UnseenFlags,
+    /// What a run ahead does.
+    RunAheadStep(RunStepKind),
+    RunHaltFailed(RunStepKind),
     BatchHalted,
     BatchBlocked,
     BatchDoneCount,
@@ -7133,7 +7269,6 @@ impl Text {
             Text::ReadingPeopleHint => "reading.people_hint",
             Text::ReadingStopping => "reading.stopping",
             Text::ReadingKept => "reading.kept",
-            Text::ReadingUnreachable => "reading.unreachable",
             Text::ReadingTryingAgain => "reading.trying_again",
             Text::ReadingLimit => "reading.limit",
             Text::ReadingSendsRest => "reading.sends_rest",
@@ -7262,6 +7397,110 @@ impl Text {
             Text::BatchMadeRender => "highlight.batch.made_render",
             Text::BatchMadePosts => "highlight.batch.made_posts",
             Text::BatchNotCut => "highlight.batch.not_cut",
+            Text::RunAheadOpen => "run_ahead.open",
+            Text::RunAheadOpenHint => "run_ahead.open_hint",
+            Text::RunAheadTitle => "run_ahead.title",
+            Text::RunAheadIntro => "run_ahead.intro",
+            Text::RunAheadTag => "run_ahead.tag",
+            Text::RunAheadLast => "run_ahead.last",
+            Text::RunAheadLastHint => "run_ahead.last_hint",
+            Text::RunAheadBefore => "run_ahead.before",
+            Text::RunAheadResearch => "run_ahead.research",
+            Text::RunAheadResearchHint => "run_ahead.research_hint",
+            Text::RunAheadResearchNone => "run_ahead.research_none",
+            Text::RunAheadBible => "run_ahead.bible",
+            Text::RunAheadBibleHint => "run_ahead.bible_hint",
+            Text::RunAheadMarks => "run_ahead.marks",
+            Text::RunAheadDepth => "run_ahead.depth",
+            Text::RunAheadChecks => "run_ahead.checks",
+            Text::RunAheadHaltOnFlags => "run_ahead.halt_on_flags",
+            Text::RunAheadHaltOnFlagsHint => "run_ahead.halt_on_flags_hint",
+            Text::RunAheadMoney => "run_ahead.money",
+            Text::RunAheadCap => "run_ahead.cap",
+            Text::RunAheadCapHint => "run_ahead.cap_hint",
+            Text::RunAheadSpent => "run_ahead.spent",
+            Text::RunAheadEstimate => "run_ahead.estimate",
+            Text::RunAheadEstimateAbout => "run_ahead.estimate_about",
+            Text::RunAheadEstimateMost => "run_ahead.estimate_most",
+            Text::RunAheadEstimatePartial => "run_ahead.estimate_partial",
+            Text::RunAheadLikely => "run_ahead.likely",
+            Text::RunAheadLikelyAt => "run_ahead.likely_at",
+            Text::RunAheadRisks => "run_ahead.risks",
+            Text::RunAheadAccept => "run_ahead.accept",
+            Text::RunAheadStart => "run_ahead.start",
+            Text::RunAheadStop => "run_ahead.stop",
+            Text::RunAheadStopHint => "run_ahead.stop_hint",
+            Text::RunAheadContinue => "run_ahead.continue",
+            Text::RunAheadClose => "run_ahead.close",
+            Text::RunAheadStripGoing => "run_ahead.strip_going",
+            Text::RunAheadStripHalted => "run_ahead.strip_halted",
+            Text::RunAheadSpend => "run_ahead.spend",
+            Text::RunAheadSpendNoCap => "run_ahead.spend_no_cap",
+            Text::RunAheadLineGoing => "run_ahead.line_going",
+            Text::RunAheadLineHalted => "run_ahead.line_halted",
+            Text::RunAheadReached => "run_ahead.reached",
+            Text::RunAheadReachedHint => "run_ahead.reached_hint",
+            Text::RunAheadWaiting => "run_ahead.waiting",
+            Text::RunAheadHeld => "run_ahead.held",
+            Text::RunAheadGoing => "run_ahead.error.going",
+            Text::RunAheadArchived => "run_ahead.error.archived",
+            Text::RunAheadFolderAway => "run_ahead.error.folder",
+            Text::RunAheadPosted => "run_ahead.error.posted",
+            Text::RunAheadCapture => "run_ahead.error.capture",
+            Text::RunAheadNothingAhead => "run_ahead.error.nothing",
+            Text::RunAheadNothingAsked => "run_ahead.error.nothing_asked",
+            Text::RunAheadNoMark => "run_ahead.error.no_mark",
+            Text::RunAheadNotAccepted => "run_ahead.error.not_accepted",
+            Text::RunAheadNotSaved => "run_ahead.error.not_saved",
+            Text::RunHaltCap => "run_ahead.halt.cap",
+            Text::RunHaltBudget => "run_ahead.halt.budget",
+            Text::RunHaltNoPrice => "run_ahead.halt.no_price",
+            Text::RunHaltNoKey => "run_ahead.halt.no_key",
+            Text::RunHaltCheckerNoKey => "run_ahead.halt.checker_no_key",
+            Text::RunHaltCheckerGone => "run_ahead.halt.checker_gone",
+            Text::RunHaltFlags => "run_ahead.halt.flags",
+            Text::RunHaltFailedStep => "run_ahead.halt.failed_step",
+            Text::RunHaltStopped => "run_ahead.halt.stopped",
+            Text::RunHaltTwice => "run_ahead.halt.twice",
+            Text::RunHaltYours => "run_ahead.halt.yours",
+            Text::RunHaltNotStarted => "run_ahead.halt.not_started",
+            Text::RunHaltGone => "run_ahead.halt.gone",
+            Text::RunAdviceCap => "run_ahead.advice.cap",
+            Text::RunAdviceBudget => "run_ahead.advice.budget",
+            Text::RunAdviceNoPrice => "run_ahead.advice.no_price",
+            Text::RunAdviceNoKey => "run_ahead.advice.no_key",
+            Text::RunAdviceCheckerNoKey => "run_ahead.advice.checker_no_key",
+            Text::RunAdviceCheckerGone => "run_ahead.advice.checker_gone",
+            Text::RunAdviceFlags => "run_ahead.advice.flags",
+            Text::RunAdviceFailed => "run_ahead.advice.failed",
+            Text::RunAdviceFailedKnown => "run_ahead.advice.failed_known",
+            Text::RunAdviceFailedBefore => "run_ahead.advice.failed_before",
+            Text::RunAdviceFailedBeforeKnown => "run_ahead.advice.failed_before_known",
+            Text::RunAdviceStopped => "run_ahead.advice.stopped",
+            Text::RunAdviceTwice => "run_ahead.advice.twice",
+            Text::RunAdviceYours => "run_ahead.advice.yours",
+            Text::RunAdviceNotStarted => "run_ahead.advice.not_started",
+            Text::RunAdviceGone => "run_ahead.advice.gone",
+            Text::RunRiskSteps => "run_ahead.risk.steps",
+            Text::RunRiskCap => "run_ahead.risk.cap",
+            Text::RunRiskNoCap => "run_ahead.risk.no_cap",
+            Text::RunRiskLost => "run_ahead.risk.lost",
+            Text::RunRiskModels => "run_ahead.risk.models",
+            Text::RunRiskUnseen => "run_ahead.risk.unseen",
+            Text::RunRiskStop => "run_ahead.risk.stop",
+            Text::UnseenLabel => "run_ahead.unseen.label",
+            Text::UnseenCount => "run_ahead.unseen.count",
+            Text::UnseenTitle => "run_ahead.unseen.title",
+            Text::UnseenIntro => "run_ahead.unseen.intro",
+            Text::UnseenEmpty => "run_ahead.unseen.empty",
+            Text::UnseenOpen => "run_ahead.unseen.open",
+            Text::UnseenMark => "run_ahead.unseen.mark",
+            Text::UnseenMarkAll => "run_ahead.unseen.mark_all",
+            Text::UnseenMarkAllAsk => "run_ahead.unseen.mark_all_ask",
+            Text::UnseenNumbers => "run_ahead.unseen.numbers",
+            Text::UnseenMade => "run_ahead.unseen.made",
+            Text::UnseenMadeCost => "run_ahead.unseen.made_cost",
+            Text::UnseenFlags => "run_ahead.unseen.flags",
             Text::BatchHalted => "highlight.batch.halted",
             Text::BatchBlocked => "highlight.batch.blocked",
             Text::BatchDoneCount => "highlight.batch.done_count",
@@ -7599,6 +7838,12 @@ impl Text {
             }
             Text::PostingBlock(block) => {
                 return format!("highlight.post.block.{}", block.code()).into();
+            }
+            Text::RunAheadStep(step) => {
+                return format!("run_ahead.step.{}", step.code()).into();
+            }
+            Text::RunHaltFailed(step) => {
+                return format!("run_ahead.failed.{}", step.code()).into();
             }
             Text::BatchFailed(step) => {
                 return format!("highlight.batch.failed.{}", step.code()).into();
@@ -8565,6 +8810,7 @@ impl Text {
             Text::JobFailureKindName(kind) => {
                 return job_failure_key(kind, crate::CHATGPT_PLAN_ROUTE_ON).into();
             }
+            Text::JobRetryingUnreachable => "job.retrying_unreachable",
             Text::JobRetryScheduled => "job.retry_scheduled",
             Text::JobFailedAfter => "job.failed_after",
             Text::CancelJob => "job.cancel",
@@ -13184,7 +13430,6 @@ mod tests {
             Text::ReadingPeopleHint,
             Text::ReadingStopping,
             Text::ReadingKept,
-            Text::ReadingUnreachable,
             Text::ReadingTryingAgain,
             Text::ReadingLimit,
             Text::ReadingSendsRest,
@@ -13313,6 +13558,110 @@ mod tests {
             Text::BatchMadeRender,
             Text::BatchMadePosts,
             Text::BatchNotCut,
+            Text::RunAheadOpen,
+            Text::RunAheadOpenHint,
+            Text::RunAheadTitle,
+            Text::RunAheadIntro,
+            Text::RunAheadTag,
+            Text::RunAheadLast,
+            Text::RunAheadLastHint,
+            Text::RunAheadBefore,
+            Text::RunAheadResearch,
+            Text::RunAheadResearchHint,
+            Text::RunAheadResearchNone,
+            Text::RunAheadBible,
+            Text::RunAheadBibleHint,
+            Text::RunAheadMarks,
+            Text::RunAheadDepth,
+            Text::RunAheadChecks,
+            Text::RunAheadHaltOnFlags,
+            Text::RunAheadHaltOnFlagsHint,
+            Text::RunAheadMoney,
+            Text::RunAheadCap,
+            Text::RunAheadCapHint,
+            Text::RunAheadSpent,
+            Text::RunAheadEstimate,
+            Text::RunAheadEstimateAbout,
+            Text::RunAheadEstimateMost,
+            Text::RunAheadEstimatePartial,
+            Text::RunAheadLikely,
+            Text::RunAheadLikelyAt,
+            Text::RunAheadRisks,
+            Text::RunAheadAccept,
+            Text::RunAheadStart,
+            Text::RunAheadStop,
+            Text::RunAheadStopHint,
+            Text::RunAheadContinue,
+            Text::RunAheadClose,
+            Text::RunAheadStripGoing,
+            Text::RunAheadStripHalted,
+            Text::RunAheadSpend,
+            Text::RunAheadSpendNoCap,
+            Text::RunAheadLineGoing,
+            Text::RunAheadLineHalted,
+            Text::RunAheadReached,
+            Text::RunAheadReachedHint,
+            Text::RunAheadWaiting,
+            Text::RunAheadHeld,
+            Text::RunAheadGoing,
+            Text::RunAheadArchived,
+            Text::RunAheadFolderAway,
+            Text::RunAheadPosted,
+            Text::RunAheadCapture,
+            Text::RunAheadNothingAhead,
+            Text::RunAheadNothingAsked,
+            Text::RunAheadNoMark,
+            Text::RunAheadNotAccepted,
+            Text::RunAheadNotSaved,
+            Text::RunHaltCap,
+            Text::RunHaltBudget,
+            Text::RunHaltNoPrice,
+            Text::RunHaltNoKey,
+            Text::RunHaltCheckerNoKey,
+            Text::RunHaltCheckerGone,
+            Text::RunHaltFlags,
+            Text::RunHaltFailedStep,
+            Text::RunHaltStopped,
+            Text::RunHaltTwice,
+            Text::RunHaltYours,
+            Text::RunHaltNotStarted,
+            Text::RunHaltGone,
+            Text::RunAdviceCap,
+            Text::RunAdviceBudget,
+            Text::RunAdviceNoPrice,
+            Text::RunAdviceNoKey,
+            Text::RunAdviceCheckerNoKey,
+            Text::RunAdviceCheckerGone,
+            Text::RunAdviceFlags,
+            Text::RunAdviceFailed,
+            Text::RunAdviceFailedKnown,
+            Text::RunAdviceFailedBefore,
+            Text::RunAdviceFailedBeforeKnown,
+            Text::RunAdviceStopped,
+            Text::RunAdviceTwice,
+            Text::RunAdviceYours,
+            Text::RunAdviceNotStarted,
+            Text::RunAdviceGone,
+            Text::RunRiskSteps,
+            Text::RunRiskCap,
+            Text::RunRiskNoCap,
+            Text::RunRiskLost,
+            Text::RunRiskModels,
+            Text::RunRiskUnseen,
+            Text::RunRiskStop,
+            Text::UnseenLabel,
+            Text::UnseenCount,
+            Text::UnseenTitle,
+            Text::UnseenIntro,
+            Text::UnseenEmpty,
+            Text::UnseenOpen,
+            Text::UnseenMark,
+            Text::UnseenMarkAll,
+            Text::UnseenMarkAllAsk,
+            Text::UnseenNumbers,
+            Text::UnseenMade,
+            Text::UnseenMadeCost,
+            Text::UnseenFlags,
             Text::BatchHalted,
             Text::BatchBlocked,
             Text::BatchDoneCount,
@@ -14117,6 +14466,7 @@ mod tests {
             Text::JobsQueued,
             Text::JobsFailed,
             Text::JobsFinished,
+            Text::JobRetryingUnreachable,
             Text::JobRetryScheduled,
             Text::JobFailedAfter,
             Text::CancelJob,
@@ -15653,6 +16003,8 @@ mod tests {
         texts.extend(MakingGoal::ALL.map(Text::BatchGoalHint));
         texts.extend(MakingStep::ALL.map(Text::BatchWorking));
         texts.extend(MakingStep::ALL.map(Text::BatchWaiting));
+        texts.extend(RunStepKind::ALL.map(Text::RunAheadStep));
+        texts.extend(RunStepKind::ALL.map(Text::RunHaltFailed));
         texts.extend(MakingStep::ALL.map(Text::BatchFailed));
         texts.extend(MakingStep::ALL.map(Text::BatchStopped));
         texts.extend(MakingStep::ALL.map(Text::BatchOverBudget));
@@ -18600,6 +18952,32 @@ mod tests {
                     "{language} is missing {}",
                     text.key()
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn a_job_that_failed_for_good_never_says_it_is_retried() {
+        for (language, retrying, advice) in [
+            (UiLanguage::EnUs, "Retrying", "Try again in a while."),
+            (
+                UiLanguage::PtBr,
+                "Tentando de novo",
+                "Tente de novo daqui a pouco.",
+            ),
+        ] {
+            let catalog = Catalog::load(language);
+            for kind in JobFailureKind::ALL {
+                let shown = catalog.get(Text::JobFailureKindName(kind));
+                assert!(!shown.contains(retrying), "{language}: {shown}");
+            }
+            let shown = catalog.get(Text::JobFailureKindName(
+                JobFailureKind::ProviderUnavailable,
+            ));
+            assert!(shown.ends_with(advice), "{language}: {shown}");
+            for text in [Text::JobRetryingUnreachable, Text::JobRetryScheduled] {
+                let shown = catalog.get(text);
+                assert!(shown.contains(retrying), "{language}: {shown}");
             }
         }
     }

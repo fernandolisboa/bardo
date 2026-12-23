@@ -224,11 +224,32 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Projects
 
+- **Bardo can take a video's next steps by itself** (#506): **Run
+  ahead…**, in a video's header, goes through the dossier and the script
+  while you do something else. You choose the last stage, whether to
+  research the topic and write the story bible first, and whether
+  flagged statements stop it; the form shows what it would cost, where
+  it would halt and what may go wrong, and starts only once you accept
+  that. It stops wherever it would have to ask you: at the video's cap,
+  a budget, a model with no price, a failed or cancelled job, a step
+  that would replace your work. It never sends a lost answer again and
+  goes on after Bardo is closed and opened. Everything it wrote or
+  confirmed is marked **Unseen** and listed until you look.
 - **Faster project export and import** (#702): writing a project's
   package, and reading one in, no longer flushes the disk a few hundred
   times along the way, so both finish sooner, most of all on a slow or
   network drive. The package is still checked whole before it is
   written.
+
+### Jobs
+
+- **A job that failed for good no longer says it is retrying** (#798): when
+  a provider could not be reached and Bardo's automatic attempts were
+  over, Jobs, the stages and the scenes still said "Retrying
+  automatically". They now say to try again in a while, and only a job
+  that is really waiting for its next attempt says that Bardo retries it.
+  In a narrow window, the reason under a stopped stage wraps instead of
+  running past the edge.
 
 ### Settings
 
@@ -345,7 +366,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Each provider is paid for its part** (#787): when one model writes and
   another checks, the estimate adds both, each goes on its own key or plan
   and budget, and Costs has a line for each. A missing key is named before
-  anything is sent, and no other model checks in its place.
+  anything is sent, and no other model checks in its place. A run ahead
+  halts there too, and says it is the model that checks.
 - **Each check says which model made it** (#787), beside its date, the
   media review and the check of post texts included.
 - The privacy policy says what a second provider is sent, so Bardo asks

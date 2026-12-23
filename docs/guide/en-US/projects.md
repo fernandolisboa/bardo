@@ -143,6 +143,8 @@ The stages run across the top on one strip, in order: [Script](script.md), [Narr
 - **Out of date** when an earlier stage changed after it was made.
 - **After the …** when it is locked (below).
 
+**Run ahead…**, in the header, takes the next steps by itself up to a stage you choose, and says under the stages how far it is ([Run ahead](run-ahead.md)). What it made and you have not looked at counts after a stage's state as **Unseen**.
+
 <a id="unlock"></a>
 ## How a stage opens
 
