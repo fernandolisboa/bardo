@@ -29,6 +29,43 @@ moment of the shot before, with no cut, fade or flash, then move into this scene
 /// motion prompt.
 pub const FOLLOW_ON_END: &str = "End exactly on the last frame given.";
 
+/// What an extension's prompt says before the scene's motion prompt
+/// (#494): the video handed over is the end of the scene before.
+pub const EXTEND_PROMPT: &str = "Continue this video from its last moment as the same single \
+continuous shot, keeping its motion, with no scene cut, fade or flash, moving into this scene:";
+
+/// The prompt of a clip that extends the clip before, moved by `motion`.
+pub fn extend_prompt(motion: &str) -> String {
+    format!("{EXTEND_PROMPT} {}", motion.trim())
+}
+
+/// The end of the clip before, as the viewer sees it: what an extension
+/// goes on from (#494). Times are the file's own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClipTail {
+    pub file: String,
+    pub from: Duration,
+    pub to: Duration,
+}
+
+impl ClipTail {
+    pub fn length(&self) -> Duration {
+        self.to.saturating_sub(self.from)
+    }
+}
+
+/// Where the new seconds start in a video a provider returned for an
+/// extension by `new` of a video `before` long (#494): after that video
+/// when the whole came back, at its beginning when only the new part did.
+/// `None` when it holds nothing new.
+pub fn new_seconds_from(returned: Duration, before: Duration, new: Duration) -> Option<Duration> {
+    if returned.abs_diff(new) < returned.abs_diff(before + new) {
+        return Some(Duration::ZERO);
+    }
+    // Less than half a second more than what was sent is no new clip.
+    (returned > before + Duration::from_millis(500)).then_some(before)
+}
+
 /// The prompt of a follow-on clip moved by `motion`.
 pub fn follow_on_prompt(motion: &str, ends_on_image: bool) -> String {
     let motion = motion.trim();
@@ -150,6 +187,12 @@ impl ScenePlan {
     /// The frame a follow-on of scene `index` starts from, given what the
     /// cut shows of every scene before it.
     fn start_of(&self, index: usize, shown: &[VideoSource]) -> Option<FrameSource> {
+        self.end_frame(index.checked_sub(1)?, &self.source_before(index, shown)?)
+    }
+
+    /// What the scene before `index` shows for a follow-on of it: its clip
+    /// waiting for review first, else what the cut shows.
+    fn source_before(&self, index: usize, shown: &[VideoSource]) -> Option<VideoSource> {
         let before = index.checked_sub(1)?;
         let scene = self.scenes().get(before)?;
         // A clip waiting for review counts once it would play: drawn from
@@ -163,15 +206,14 @@ impl ScenePlan {
         match pending {
             Some(clip) => {
                 let played = clip.played_over(scene.duration());
-                let source = VideoSource::Clip {
+                Some(VideoSource::Clip {
                     file: clip.file.clone(),
                     length: played,
                     stretched_from: (played > clip.recorded()).then(|| clip.recorded()),
                     from: Duration::ZERO,
-                };
-                self.end_frame(before, &source)
+                })
             }
-            None => self.end_frame(before, shown.get(before)?),
+            None => shown.get(before).cloned(),
         }
     }
 
@@ -199,6 +241,37 @@ impl ScenePlan {
     /// a composed picture, or a scene before with nothing to show.
     pub fn follow_on_from(&self, index: usize) -> Option<FrameSource> {
         self.start_of(index, &self.shown_until(index))
+    }
+
+    /// The end of the scene before that an extension of it goes on from
+    /// (#494): at most `context` of its video, up to and with the frame
+    /// `follow_on_from` gives, and nothing from before the scene's in
+    /// point. `None` when a follow-on of `index` starts from no video.
+    pub fn follow_on_tail(&self, index: usize, context: Duration) -> Option<ClipTail> {
+        let source = self.source_before(index, &self.shown_until(index))?;
+        let VideoSource::Clip { from: start, .. } = &source else {
+            return None;
+        };
+        let FrameSource::Video { file, at } = self.end_frame(index.checked_sub(1)?, &source)?
+        else {
+            return None;
+        };
+        let to = frame_time(nearest_frame(at) + 1);
+        Some(ClipTail {
+            file,
+            from: to.saturating_sub(context).max(*start),
+            to,
+        })
+    }
+
+    /// How long the cut shows the scene before `index`: the most of its
+    /// clip an extension into `index` goes on from (#494), whatever clip
+    /// it has by then. Zero for the first scene.
+    pub fn length_before(&self, index: usize) -> Duration {
+        index
+            .checked_sub(1)
+            .filter(|before| *before < self.scenes().len())
+            .map_or(Duration::ZERO, |before| self.cut_length(before))
     }
 
     /// Whether scene `index`'s clip is a follow-on that the cut no longer
@@ -313,10 +386,45 @@ mod tests {
     }
 
     #[test]
+    fn the_new_seconds_are_found_whether_the_whole_or_only_they_came_back() {
+        let s = Duration::from_secs;
+        // The whole: 8 s sent, 6 new.
+        assert_eq!(new_seconds_from(s(14), s(8), s(6)), Some(s(8)));
+        // A container a little over or under.
+        assert_eq!(
+            new_seconds_from(Duration::from_millis(13_900), s(8), s(6)),
+            Some(s(8))
+        );
+        // Only the new part.
+        assert_eq!(new_seconds_from(s(6), s(8), s(6)), Some(Duration::ZERO));
+        // Only what was sent.
+        assert_eq!(new_seconds_from(s(10), s(10), s(3)), None);
+        // As much was sent as is new.
+        assert_eq!(new_seconds_from(s(20), s(10), s(10)), Some(s(10)));
+        assert_eq!(new_seconds_from(s(10), s(10), s(10)), Some(Duration::ZERO));
+    }
+
+    #[test]
+    fn an_extension_bills_at_most_what_is_handed_over() {
+        let extending = crate::ClipExtending {
+            models: Vec::new(),
+            durations: crate::ClipDurations::Range { min: 3, max: 10 },
+            context: Duration::from_secs(10),
+        };
+        let seconds = |millis| extending.context_seconds(Duration::from_millis(millis));
+        assert_eq!(seconds(5_000), 5);
+        assert_eq!(seconds(5_033), 5, "a frame over");
+        assert_eq!(seconds(5_300), 6);
+        assert_eq!(seconds(25_000), 10);
+        assert_eq!(seconds(0), 0);
+    }
+
+    #[test]
     fn the_prompt_goes_on_from_the_first_frame_and_may_end_on_the_last() {
         let prompt = follow_on_prompt(" Slow push in ", false);
         assert!(prompt.starts_with(FOLLOW_ON_PROMPT));
         assert!(prompt.ends_with("Slow push in"));
         assert!(follow_on_prompt("Drift", true).ends_with(FOLLOW_ON_END));
+        assert_eq!(extend_prompt(" Drift "), format!("{EXTEND_PROMPT} Drift"));
     }
 }

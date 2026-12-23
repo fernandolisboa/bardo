@@ -98,6 +98,9 @@ struct PlannedScene {
     /// a mode that makes it with the same model.
     paid: Option<crate::clips::PaidAhead>,
     own_model: Option<bardo_domain::ClipModelRef>,
+    /// How long the scene before lasts, when its clip extends that one
+    /// (#494) with a model that does.
+    extends: Option<Duration>,
     /// The final its draft still owes (#617): a draft clip in use or
     /// waiting for review, or one a provider is making, that its model
     /// can still finish or upscale.
@@ -316,6 +319,8 @@ impl Bardo {
                             && !scene.is_undrawn(),
                         paid: paid.remove(&index),
                         own_model: scene.clip_model().cloned(),
+                        extends: crate::clips::asks_to_extend(scene, index)
+                            .then(|| plan.length_before(index)),
                         // The clip waiting for review is the one to finish
                         // next, else the one a provider is making, else
                         // the one in use.
@@ -377,6 +382,7 @@ impl Bardo {
                         needs_clip: !composed,
                         paid: None,
                         own_model: None,
+                        extends: None,
                         owed_final: None,
                     })
                     .collect();
@@ -445,10 +451,24 @@ impl Bardo {
             if missing_key.is_none() && self.work_key_state(provider) == KeyState::NotSet {
                 missing_key = Some(provider);
             }
-            let seconds = model.durations.fit(scene.length, work.stretch).seconds;
+            // An extension counts the most it may bill (#494).
+            let extended = scene.extends.and_then(|before| {
+                Some(self.extending(&model.id)?.most_seconds(
+                    &model.durations,
+                    scene.length,
+                    before,
+                    work.stretch,
+                ))
+            });
+            let seconds =
+                extended.unwrap_or_else(|| model.durations.fit(scene.length, work.stretch).seconds);
             // Drafts first (#617): a draft at its tier's rate, then its
             // final, as the Clips stage makes them.
-            match model.draft.as_ref().filter(|_| work.drafts) {
+            match model
+                .draft
+                .as_ref()
+                .filter(|_| work.drafts && extended.is_none())
+            {
                 Some(tier) => {
                     calls.push(
                         PlannedCall::new(provider, CostPurpose::ClipDraft, 1)

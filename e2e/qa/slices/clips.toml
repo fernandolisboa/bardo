@@ -246,3 +246,87 @@ place = "Clips, Jobs, Costs"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
+
+[[line]]
+id = "Q494"
+title = "A follow-on that extends the clip before (Gemini Omni)"
+issues = [494]
+built = true
+calls = ["Google Files API: the end of the clip before, uploaded", "Gemini Omni: a video extended"]
+
+[[check]]
+id = "Q494.01"
+text = "With **Gemini Omni** as the scene's model and **Start from the previous scene** on, **and continue its clip** shows under it, off. With a Kling or Seedance model it does not show. It holds in the three interface styles, in a light and a dark theme, and at 640 x 600."
+place = "Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q494.02"
+text = "Turned on, the scene's price becomes *up to* the new seconds plus the seconds of the clip before (10 at most), and the total for all the clips, the production mode's estimate and the budget question count that figure. Turned off, the price goes back. The choice holds after Bardo is closed and opened."
+place = "Clips, Production"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q494.03"
+text = "Animated on written answers: one upload and one request go out, the file sent is the last seconds of the clip before as the cut shows it (10 at most), with no sound, and the clip that arrives in the scene has only the new seconds and starts where the clip before ends."
+place = "Clips, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "file", "state"]
+
+[[check]]
+id = "Q494.04"
+text = "Google's answer says it billed only the new seconds: when the clip is ready, Costs has one line for it with those seconds, and the scene's price no longer says *up to*. With an answer that says nothing about billing, the line keeps the most."
+place = "Costs, Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q494.05"
+text = "Google refuses the video because of the account's region: the scene fails without being sent again, says Google takes no uploaded videos there and to turn the option off, and Costs has nothing for it."
+place = "Clips, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q494.06"
+text = "The scene before shows found footage whose licence allows no derived works: the scene says why it cannot start from it, and nothing is sent. With a licence that allows it, the clip carries the footage's credit in the video's description."
+place = "Clips, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q494.07"
+text = "The scene before ends on a picture: the option is on, the clip is made from the picture's frame, at the ordinary price."
+place = "Clips, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q494.08"
+text = "The job is cancelled with the clip being made and the scene animated again: the question offers the clip already paid for, and fetching it sends nothing. With the option turned off first, the scene is sent anew."
+place = "Clips, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q494.09"
+text = "Capture run: a real 3-second clip on **Gemini Omni Flash 720p** is made for one scene, and the next scene extends it by 3 seconds. The clip that arrives is only the new seconds and the movement goes on across the cut. Write down the seconds sent, the seconds asked for, the video tokens in the answer's usage and the charge on Google's usage page: they say whether Google bills only the new seconds or the whole video it returns (5,792 tokens a second at 720p), and Costs has the same figure."
+place = "Clips, Costs"
+route = "capture"
+ticket = 540
+evidence = ["screen", "file", "state"]
+
+[[capture]]
+account = "google"
+what = "A 3 s clip on Omni 720p, and another that extends it by 3 s; up to 6 s are billed for the second"
+estimate_usd = [0.5, 0.8]

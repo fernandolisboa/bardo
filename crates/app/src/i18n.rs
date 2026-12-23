@@ -100,6 +100,8 @@ pub enum Text {
     OverviewNextWithFinals,
     OverviewNextLabel,
     OverviewNextWithCost,
+    /// The same when the price is the most it may cost (#494).
+    OverviewNextUpTo,
     OverviewWorking,
     OverviewWaitingAt,
     OverviewWaiting,
@@ -1779,6 +1781,11 @@ pub enum Text {
     ClipsChannelModelReplaced,
     /// Placeholders: `{seconds}`, `{price}`.
     SceneClipPlan,
+    /// The most the next clip may cost, when its provider does not say what
+    /// it bills (#494): `{seconds}`, `{price}`.
+    SceneClipPlanUpTo,
+    /// `{price}`, the most it may be.
+    SceneClipPriceUpTo,
     /// Placeholder: `{seconds}`.
     SceneClipPlanUnpriced,
     SceneMotionPrompt,
@@ -1858,6 +1865,10 @@ pub enum Text {
     FollowOnHint,
     FollowOnEnds,
     FollowOnEndsHint,
+    /// *and continue its clip* (#494), with a model that extends
+    /// clips.
+    FollowOnExtends,
+    FollowOnExtendsHint,
     /// The planner said the scene continues the one before.
     FollowOnSuggested,
     /// A follow-on whose scene before now ends elsewhere.
@@ -6353,6 +6364,7 @@ impl Text {
             Text::OverviewNextWithFinals => "overview.next_with_finals",
             Text::OverviewNextLabel => "overview.next",
             Text::OverviewNextWithCost => "overview.next_cost",
+            Text::OverviewNextUpTo => "overview.next_up_to",
             Text::OverviewWorking => "overview.working",
             Text::OverviewWaitingAt => "overview.waiting_at",
             Text::OverviewWaiting => "overview.waiting",
@@ -8591,6 +8603,8 @@ impl Text {
             Text::SceneClipModelReplaced => "scenes.clip.model_replaced",
             Text::ClipsChannelModelReplaced => "scenes.clip.channel_model_replaced",
             Text::SceneClipPlan => "scenes.clip.plan",
+            Text::SceneClipPlanUpTo => "scenes.clip.plan_up_to",
+            Text::SceneClipPriceUpTo => "scenes.clip.price_up_to",
             Text::SceneClipPlanUnpriced => "scenes.clip.plan_unpriced",
             Text::SceneMotionPrompt => "scenes.clip.motion_prompt",
             Text::SceneMotionFromImage => "scenes.clip.motion_from_image",
@@ -8665,6 +8679,8 @@ impl Text {
             Text::FollowOnHint => "scenes.follow_on.hint",
             Text::FollowOnEnds => "scenes.follow_on.ends",
             Text::FollowOnEndsHint => "scenes.follow_on.ends_hint",
+            Text::FollowOnExtends => "scenes.follow_on.extends",
+            Text::FollowOnExtendsHint => "scenes.follow_on.extends_hint",
             Text::FollowOnSuggested => "scenes.follow_on.suggested",
             Text::FollowOnStale => "scenes.follow_on.stale",
             Text::FollowOnStaleHint => "scenes.follow_on.stale_hint",
@@ -11804,6 +11820,7 @@ mod tests {
             Text::OverviewNextWithFinals,
             Text::OverviewNextLabel,
             Text::OverviewNextWithCost,
+            Text::OverviewNextUpTo,
             Text::OverviewWorking,
             Text::OverviewWaitingAt,
             Text::OverviewWaiting,
@@ -13146,6 +13163,8 @@ mod tests {
             Text::SceneClipModelReplaced,
             Text::ClipsChannelModelReplaced,
             Text::SceneClipPlan,
+            Text::SceneClipPlanUpTo,
+            Text::SceneClipPriceUpTo,
             Text::SceneClipPlanUnpriced,
             Text::SceneMotionPrompt,
             Text::SceneMotionFromImage,
@@ -13220,6 +13239,8 @@ mod tests {
             Text::FollowOnHint,
             Text::FollowOnEnds,
             Text::FollowOnEndsHint,
+            Text::FollowOnExtends,
+            Text::FollowOnExtendsHint,
             Text::FollowOnSuggested,
             Text::FollowOnStale,
             Text::FollowOnStaleHint,

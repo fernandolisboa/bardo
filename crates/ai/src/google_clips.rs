@@ -28,6 +28,13 @@
 //! Google does not edit uploaded videos for people in the EEA, Switzerland
 //! or the UK; there the submission comes back refused, with Google's words.
 //!
+//! And it extends one (#494): the end of the clip before goes through the
+//! Files API with a prompt that asks to continue it, and the answer is one
+//! video, what was sent and the new seconds after it. Google documents
+//! which part is new only by that length, and not which part it bills, so
+//! `billed_seconds` reads the video tokens its usage reports. The same
+//! region limit holds.
+//!
 //! Google retires models: it shut down Veo 3.1 Preview in this API on
 //! 2026-10-22 (its other Veo models answer on another platform, to another
 //! kind of key) and serves Omni 1.1 Flash as 1.2 from 2026-12-03. `RETIRED`
@@ -37,9 +44,10 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    ApiKey, ClipDurations, ClipEditRequest, ClipEditing, ClipGenerator, ClipHandle, ClipImage,
-    ClipModel, ClipModelRef, ClipRequest, ClipStatus, ClipSubmission, ClipVideo, GeneratedClip,
-    Provider, ProviderFailure, ProviderFailureKind, RetiredClipModel, StagedImage, StagedVideo,
+    ApiKey, ClipDurations, ClipEditRequest, ClipEditing, ClipExtendRequest, ClipExtending,
+    ClipGenerator, ClipHandle, ClipImage, ClipModel, ClipModelRef, ClipRequest, ClipStatus,
+    ClipSubmission, ClipVideo, GeneratedClip, Provider, ProviderFailure, ProviderFailureKind,
+    RetiredClipModel, StagedImage, StagedVideo,
 };
 use base64::Engine as _;
 use serde_json::{Value, json};
@@ -64,6 +72,28 @@ pub const MAX_INLINE_VIDEO_BYTES: usize = 20 * 1024 * 1024;
 pub const MAX_EDIT_SECONDS: u64 = 15;
 /// The shortest clip Omni edits: it makes (and bills) at least 3 seconds.
 pub const MIN_EDIT_SECONDS: u64 = 3;
+
+/// The new seconds an extension adds, and how much of the end of a video
+/// Omni looks at to go on from (Google's extension guide: up to 10 new
+/// seconds, "the last 10 seconds of the input video" as context, 30
+/// seconds in all).
+pub const MIN_EXTEND_SECONDS: u32 = 3;
+pub const MAX_EXTEND_SECONDS: u32 = 10;
+pub const EXTEND_CONTEXT_SECONDS: u64 = 10;
+
+/// What every extension ends with: Omni lets people talk unless told
+/// otherwise, and the narration plays over the clip.
+const EXTEND_FRAMING: &str = "No scene cuts and no dialogue.";
+
+/// Video tokens a second of clip, by resolution (Google's pricing page,
+/// read on 2026-12-23): what turns the usage it reports into seconds.
+fn video_tokens_per_second(resolution: &str) -> Option<u64> {
+    match resolution {
+        "720p" => Some(5_792),
+        "1080p" => Some(8_688),
+        _ => None,
+    }
+}
 
 /// How many times the edit asks whether Google has processed an uploaded
 /// clip, and how long it waits in between: a short clip takes seconds.
@@ -319,10 +349,71 @@ pub fn edit_request(key: &ApiKey, request: &ClipEditRequest) -> Option<HttpReque
     Some(with_key(http, key))
 }
 
+/// The request body of an extension: the end of the clip before, by the
+/// Files API address it was uploaded to, then how it goes on. The length
+/// asked for is the new seconds alone.
+pub fn omni_extend_body(request: &ClipExtendRequest, model: &str, resolution: &str) -> Value {
+    let prompt: String = request.prompt.chars().take(MAX_PROMPT_CHARS).collect();
+    json!({
+        "model": model,
+        "input": [
+            { "type": "video", "uri": request.video.0, "mime_type": "video/mp4" },
+            { "type": "text", "text": format!("{prompt} {EXTEND_FRAMING}") },
+        ],
+        "response_format": {
+            "type": "video",
+            "aspect_ratio": request.aspect.code(),
+            "resolution": resolution,
+            "duration": format!("{}s", request.seconds.clamp(MIN_EXTEND_SECONDS, MAX_EXTEND_SECONDS)),
+        },
+        "background": true,
+    })
+}
+
+/// The request that starts an extension; `None` when the model is not one
+/// Bardo offers through Google, or the video is not at Google's API.
+pub fn extend_request(key: &ApiKey, request: &ClipExtendRequest) -> Option<HttpRequest> {
+    let (model, resolution) = spec(&request.model)?;
+    if !request.video.0.starts_with(API_HOST) {
+        return None;
+    }
+    let http = HttpRequest::post_json(
+        format!("{API_URL}/interactions"),
+        omni_extend_body(request, model, resolution).to_string(),
+    );
+    Some(with_key(http, key))
+}
+
+/// The seconds of video at `resolution` that an interaction's usage says
+/// were made, whole seconds up; `None` when it reports no video tokens.
+pub fn parse_billed_seconds(
+    response: &HttpResponse,
+    resolution: &str,
+) -> Result<Option<u32>, ProviderFailure> {
+    let body = json_body(response)?;
+    let tokens = body["usage"]["output_tokens_by_modality"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| {
+            entry["modality"]
+                .as_str()
+                .is_some_and(|modality| modality.eq_ignore_ascii_case("video"))
+        })
+        .filter_map(|entry| entry["tokens"].as_u64())
+        .sum::<u64>();
+    Ok(video_tokens_per_second(resolution)
+        .filter(|_| tokens > 0)
+        .and_then(|rate| {
+            // A frame over a second is not another second.
+            u32::try_from((tokens.saturating_sub(rate / 20)).div_ceil(rate).max(1)).ok()
+        }))
+}
+
 /// The first call of a resumable upload: what the file is. Google answers
 /// with the address to send its bytes to.
 pub fn upload_start_request(key: &ApiKey, bytes: usize) -> HttpRequest {
-    let body = json!({ "file": { "display_name": "bardo-clip-edit" } }).to_string();
+    let body = json!({ "file": { "display_name": "bardo-clip" } }).to_string();
     with_key(HttpRequest::post_json(UPLOAD_URL, body), key)
         .header("x-goog-upload-protocol", "resumable")
         .header("x-goog-upload-command", "start")
@@ -428,9 +519,9 @@ fn region_failure(said: &str) -> ProviderFailure {
     ProviderFailure::new(
         ProviderFailureKind::NotAllowed,
         format!(
-            "Google does not edit clips for this account's region (no editing of \
+            "Google does not edit or extend clips for this account's region (no \
              uploaded videos in the EEA, Switzerland or the UK); make a new clip \
-             instead ({said})"
+             instead, and let a follow-on start from the last frame only ({said})"
         ),
     )
 }
@@ -762,6 +853,60 @@ impl<T: Transport> GoogleClips<T> {
         once.send_paid(&self.transport, request, own_words, &self.sleep)
     }
 
+    /// Uploads `video` through the Files API and waits until Google has
+    /// processed it. Free: nothing is made yet.
+    fn upload(&self, key: &ApiKey, video: &ClipVideo) -> Result<StagedVideo, ProviderFailure> {
+        if video.bytes.len() as u64 > MAX_CLIP_BYTES {
+            return Err(ProviderFailure::new(
+                ProviderFailureKind::NotAllowed,
+                "the clip is too large to upload",
+            ));
+        }
+        let start = self.send(&upload_start_request(key, video.bytes.len()))?;
+        if !(200..=299).contains(&start.status) {
+            return Err(edit_failure(&start));
+        }
+        // Its bytes go only to Google's own API host.
+        let url = start
+            .header("x-goog-upload-url")
+            .filter(|url| url.starts_with(API_HOST))
+            .ok_or_else(|| unexpected("Google gave no address to upload the clip to"))?
+            .to_owned();
+        let uploaded = self.send(&upload_bytes_request(&url, video))?;
+        if !(200..=299).contains(&uploaded.status) {
+            return Err(edit_failure(&uploaded));
+        }
+        let mut file = parse_file(&uploaded)?;
+        for _ in 0..FILE_CHECKS {
+            match file.state {
+                FileState::Active => return Ok(StagedVideo(file.uri)),
+                FileState::Failed(why) => {
+                    return Err(unexpected(format!(
+                        "Google could not process the uploaded clip: {why}"
+                    )));
+                }
+                FileState::Processing => {}
+            }
+            (self.sleep)(FILE_CHECK_DELAY);
+            let asked = self.send(&with_key(
+                HttpRequest::get(format!("{API_URL}/{}", file.name)),
+                key,
+            ))?;
+            if !(200..=299).contains(&asked.status) {
+                return Err(edit_failure(&asked));
+            }
+            file = parse_file(&asked)?;
+        }
+        match file.state {
+            FileState::Active => Ok(StagedVideo(file.uri)),
+            // Uploaded again on the queue's next try: uploads are free.
+            _ => Err(ProviderFailure::new(
+                ProviderFailureKind::ProviderDown,
+                "Google is still processing the uploaded clip",
+            )),
+        }
+    }
+
     /// Downloads a file Google serves (the key goes only to its API host).
     fn download_file(&self, key: &ApiKey, url: &str) -> Result<GeneratedClip, ProviderFailure> {
         let mut request = HttpRequest::get(url);
@@ -857,54 +1002,70 @@ impl<T: Transport> ClipGenerator for GoogleClips<T> {
         if video.bytes.len() <= MAX_INLINE_VIDEO_BYTES {
             return Ok(StagedVideo(INLINE.to_owned()));
         }
-        if video.bytes.len() as u64 > MAX_CLIP_BYTES {
-            return Err(ProviderFailure::new(
+        self.upload(key, video)
+    }
+
+    /// Omni goes on from a video of any of its models' resolutions.
+    fn clip_extending(&self) -> Option<ClipExtending> {
+        Some(ClipExtending {
+            models: CATALOG.iter().map(|spec| model_ref(spec.id)).collect(),
+            durations: ClipDurations::Range {
+                min: MIN_EXTEND_SECONDS,
+                max: MAX_EXTEND_SECONDS,
+            },
+            context: Duration::from_secs(EXTEND_CONTEXT_SECONDS),
+        })
+    }
+
+    /// Always through the Files API, whatever its size: Google documents
+    /// extensions of uploaded videos that way only.
+    fn stage_video_to_extend(
+        &self,
+        key: &ApiKey,
+        video: &ClipVideo,
+    ) -> Result<StagedVideo, ProviderFailure> {
+        if !is_mp4(&video.bytes) {
+            return Err(unexpected("the clip to extend is not an MP4 file"));
+        }
+        self.upload(key, video)
+    }
+
+    /// Sent once, as a new clip is: Google takes no idempotency key.
+    fn submit_extend(
+        &self,
+        key: &ApiKey,
+        request: &ClipExtendRequest,
+        _submission: &str,
+    ) -> Result<ClipSubmission, ProviderFailure> {
+        let http = extend_request(key, request).ok_or_else(|| {
+            ProviderFailure::new(
                 ProviderFailureKind::NotAllowed,
-                "the clip is too large to upload for an edit",
-            ));
+                format!("{} does not extend clips through Google", request.model),
+            )
+        })?;
+        let response = self.send_submission(&http)?;
+        if !(200..=299).contains(&response.status) {
+            return Err(edit_failure(&response));
         }
-        let start = self.send(&upload_start_request(key, video.bytes.len()))?;
-        if !(200..=299).contains(&start.status) {
-            return Err(edit_failure(&start));
-        }
-        // Its bytes go only to Google's own API host.
-        let url = start
-            .header("x-goog-upload-url")
-            .filter(|url| url.starts_with(API_HOST))
-            .ok_or_else(|| unexpected("Google gave no address to upload the clip to"))?
-            .to_owned();
-        let uploaded = self.send(&upload_bytes_request(&url, video))?;
-        if !(200..=299).contains(&uploaded.status) {
-            return Err(edit_failure(&uploaded));
-        }
-        let mut file = parse_file(&uploaded)?;
-        for _ in 0..FILE_CHECKS {
-            match file.state {
-                FileState::Active => return Ok(StagedVideo(file.uri)),
-                FileState::Failed(why) => {
-                    return Err(unexpected(format!(
-                        "Google could not process the clip to edit: {why}"
-                    )));
-                }
-                FileState::Processing => {}
-            }
-            (self.sleep)(FILE_CHECK_DELAY);
-            let asked = self.send(&with_key(
-                HttpRequest::get(format!("{API_URL}/{}", file.name)),
-                key,
-            ))?;
-            if !(200..=299).contains(&asked.status) {
-                return Err(edit_failure(&asked));
-            }
-            file = parse_file(&asked)?;
-        }
-        match file.state {
-            FileState::Active => Ok(StagedVideo(file.uri)),
-            // Uploaded again on the queue's next try: uploads are free.
-            _ => Err(ProviderFailure::new(
-                ProviderFailureKind::ProviderDown,
-                "Google is still processing the clip to edit",
-            )),
+        accepted(&response)
+    }
+
+    fn billed_seconds(
+        &self,
+        key: &ApiKey,
+        model: &str,
+        handle: &ClipHandle,
+    ) -> Result<Option<u32>, ProviderFailure> {
+        let (Some(http), Some((_, resolution))) = (
+            status_request(key, handle).filter(|_| is_interaction(handle)),
+            spec(model),
+        ) else {
+            return Ok(None);
+        };
+        let response = self.send(&http)?;
+        match response.status {
+            200..=299 => parse_billed_seconds(&response, resolution),
+            _ => Err(google_failure(&response)),
         }
     }
 

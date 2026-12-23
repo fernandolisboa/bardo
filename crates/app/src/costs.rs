@@ -128,6 +128,9 @@ pub struct SpendEstimate {
     /// The models it would call that no rate covers, each once: what they
     /// cost is unknown, so the amounts leave them out.
     pub unpriced: Vec<(Provider, String)>,
+    /// Whether some call is priced at the most it may cost (an extended
+    /// clip, #494): the total is then said as *up to*.
+    pub at_most: bool,
 }
 
 /// A job that would take its video's spend past the video's cap (#248).
@@ -232,6 +235,9 @@ pub(crate) struct PlannedCall {
     /// A web research: it stays on the Claude API key whatever the Claude
     /// route says (#550).
     pub(crate) on_the_web: bool,
+    /// Whether its seconds of video are the most the provider may bill,
+    /// not what such a call usually costs (an extended clip, #494).
+    pub(crate) at_most: bool,
 }
 
 impl PlannedCall {
@@ -265,6 +271,7 @@ impl PlannedCall {
             limited: false,
             picture_tokens: 0,
             on_the_web: false,
+            at_most: false,
         }
     }
 
@@ -294,6 +301,12 @@ impl PlannedCall {
 
     pub(crate) fn with_video_seconds(mut self, seconds: u32) -> Self {
         self.video_seconds = Some(seconds);
+        self
+    }
+
+    /// Its price is the most it may cost.
+    pub(crate) fn at_most(mut self, at_most: bool) -> Self {
+        self.at_most = at_most;
         self
     }
 
@@ -1381,6 +1394,7 @@ impl CostBook {
             providers,
             cap: None,
             unpriced,
+            at_most: paid.iter().any(|call| call.at_most),
         })
     }
 }
@@ -2561,6 +2575,7 @@ pub(crate) mod tests {
             ],
             cap: None,
             unpriced: vec![(Provider::TypeSafe, "jev-next".into())],
+            at_most: false,
         };
         assert_eq!(estimate.total(), Money::from_cents(5));
         assert!(estimate.is_partial());

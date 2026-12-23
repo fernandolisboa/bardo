@@ -253,7 +253,7 @@ What came later adds to it:
 | References, drafts and finals, shot fixes, motion guides, OpenAI's video analysis | `since-the-audit.toml` | US$ 5.30–9.30 |
 | Highlights, with the golden highlights | `highlights.toml` | US$ 3.50–6.70 |
 | The current models of each provider (#729), Eleven v4 narration (#732), Kling 4.0 clips (#731) | `models.toml` | US$ 2.50–3.70 |
-| Clips: a cancelled request (out of what the next row sets aside) | `clips.toml` | US$ 0.10–0.60 |
+| Clips: a cancelled request, and a clip that extends another (out of what the next row sets aside) | `clips.toml` | US$ 0.60–1.40 |
 | Set aside for the other open lines (*Checks that come with a slice*) | their slices' files | US$ 3–8 |
 | **One capture run, everything in** | | **About US$ 38–68** |
 

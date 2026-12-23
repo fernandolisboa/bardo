@@ -1008,3 +1008,50 @@ fn a_follow_on_waits_for_a_cancelled_job_that_still_saves_the_clip_before() {
     assert_eq!(follow_on.follows.as_ref().unwrap().file(), first.file);
     assert_eq!(sent(&h), 3);
 }
+
+/// Whether a clip paid for with the second scene extending the first's clip
+/// or not is still the one asked for once `change` is made (#494).
+fn extension_paid_after(change: impl Fn(&Bardo, &VideoProject)) -> bool {
+    let h = Harness::new();
+    let app = h.start();
+    let project = super::extend::extending(&h, &app);
+    sent_and_cancelled(&h, &app, &project, 1);
+    assert_eq!(h.clips.extensions().len(), 1);
+    assert!(paid(&app, &project, 1));
+    change(&app, &project);
+    let same = paid(&app, &project, 1);
+    done(&app, app.generate_scene_clip(project.id, 1, ASK).unwrap());
+    assert_eq!(sent(&h), if same { 1 } else { 2 });
+    same
+}
+
+#[test]
+fn an_extension_paid_for_is_fetched() {
+    assert!(extension_paid_after(|_, _| {}));
+}
+
+#[test]
+fn a_follow_on_that_no_longer_extends_is_another_clip() {
+    assert!(!extension_paid_after(|app, project| {
+        app.set_scene_extends_before(project.id, 1, false).unwrap();
+    }));
+}
+
+#[test]
+fn a_follow_on_that_now_extends_is_another_clip() {
+    let h = Harness::new();
+    let app = h.start();
+    let project = super::extend::extending(&h, &app);
+    app.set_scene_extends_before(project.id, 1, false).unwrap();
+    sent_and_cancelled(&h, &app, &project, 1);
+    assert!(paid(&app, &project, 1));
+    app.set_scene_extends_before(project.id, 1, true).unwrap();
+    assert!(!paid(&app, &project, 1));
+}
+
+#[test]
+fn an_extension_after_a_scene_back_on_its_still_is_another_clip() {
+    assert!(!extension_paid_after(|app, project| {
+        app.use_scene_still(project.id, 0).unwrap();
+    }));
+}

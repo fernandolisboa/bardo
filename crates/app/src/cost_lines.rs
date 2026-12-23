@@ -65,9 +65,17 @@ impl CostLine {
 
 impl SpendEstimate {
     /// The cost line of an action whose estimate is what it usually
-    /// costs. Nothing when the action calls nobody.
+    /// costs, or *up to* it when a part of it is the most it may cost.
+    /// Nothing when the action calls nobody.
     pub fn cost_line(&self, label: Text) -> Option<CostLine> {
-        self.line(label, CostAmount::About(self.total()))
+        let total = self.total();
+        self.line(
+            label,
+            match self.at_most {
+                true => CostAmount::AtMost(total),
+                false => CostAmount::About(total),
+            },
+        )
     }
 
     /// The cost line of an action whose estimate is the most it can cost
@@ -290,6 +298,7 @@ mod tests {
             providers,
             cap: None,
             unpriced: Vec::new(),
+            at_most: false,
         }
     }
 
@@ -312,7 +321,7 @@ mod tests {
         // stands alone; an estimate that is the usual cost stands alone.
         for usual in [None, Some(cents(741)), Some(cents(900))] {
             let line = run.ceiling_line(Text::EstimateCost, usual).unwrap();
-            assert_eq!(en(&line), "Estimated cost: at most $7.41", "{usual:?}");
+            assert_eq!(en(&line), "Estimated cost: up to $7.41", "{usual:?}");
         }
         let line = run.cost_line(Text::EstimateRedraw).unwrap();
         assert_eq!(en(&line), "Drawing one scene again: about $7.41");

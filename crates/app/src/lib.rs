@@ -3585,6 +3585,9 @@ pub(crate) mod testing {
     /// The bytes of every fake clip: the start of an MP4 file.
     pub(crate) const CLIP: &[u8] = b"\0\0\0\x18ftypmp42\0\0\0\0mp42isom";
 
+    /// What the fake provider returns for an extension (#494).
+    pub(crate) const EXTENDED: &[u8] = b"\0\0\0\x18ftypmp42\0\0\0\0mp42more";
+
     /// One fake request.
     #[derive(Debug, Clone)]
     pub(crate) struct FakeClipRequest {
@@ -3596,6 +3599,9 @@ pub(crate) mod testing {
         /// For a draft's final (#604), what was asked; `request` then holds
         /// "final" as the prompt and no image.
         pub(crate) final_of: Option<bardo_domain::ClipFinalRequest>,
+        /// For an extension (#494), what was asked; `request` then holds
+        /// its prompt and no image.
+        pub(crate) extend_of: Option<bardo_domain::ClipExtendRequest>,
     }
 
     /// A provider call a test holds open, as one still on its way when the
@@ -3694,6 +3700,13 @@ pub(crate) mod testing {
         pub(crate) forgot: std::sync::atomic::AtomicBool,
         /// Edits clips of up to 15 seconds with either model (#370).
         pub(crate) editing: std::sync::atomic::AtomicBool,
+        /// `fake/range` extends clips by 3 to 10 seconds (#494).
+        pub(crate) extending: std::sync::atomic::AtomicBool,
+        /// The ends of clips handed over to extend.
+        pub(crate) staged_tails: Mutex<Vec<bardo_domain::ClipVideo>>,
+        /// The seconds its usage says an extension billed; not said when
+        /// `None`.
+        pub(crate) billed: Mutex<Option<u32>>,
         /// The clips handed over to edit.
         pub(crate) staged_videos: Mutex<Vec<bardo_domain::ClipVideo>>,
         /// `fake/range` has a draft tier (#604), `fake/range-draft`, whose
@@ -3738,6 +3751,16 @@ pub(crate) mod testing {
                 .unwrap()
                 .iter()
                 .filter_map(|sent| sent.final_of.clone())
+                .collect()
+        }
+
+        /// The extensions submitted, in order (#494).
+        pub(crate) fn extensions(&self) -> Vec<bardo_domain::ClipExtendRequest> {
+            self.requests
+                .lock()
+                .unwrap()
+                .iter()
+                .filter_map(|sent| sent.extend_of.clone())
                 .collect()
         }
 
@@ -3959,6 +3982,7 @@ pub(crate) mod testing {
                         submission: submission.to_owned(),
                         edit: None,
                         final_of: None,
+                        extend_of: None,
                     });
                     requests.len() - 1
                 }
@@ -3984,6 +4008,75 @@ pub(crate) mod testing {
                     shortest: Duration::from_secs(3),
                     longest: Duration::from_secs(15),
                 })
+        }
+
+        fn clip_extending(&self) -> Option<bardo_domain::ClipExtending> {
+            self.extending
+                .load(std::sync::atomic::Ordering::SeqCst)
+                .then(|| bardo_domain::ClipExtending {
+                    models: vec![self.models()[0].id.clone()],
+                    durations: ClipDurations::Range { min: 3, max: 10 },
+                    context: Duration::from_secs(10),
+                })
+        }
+
+        fn stage_video_to_extend(
+            &self,
+            key: &ApiKey,
+            video: &bardo_domain::ClipVideo,
+        ) -> Result<bardo_domain::StagedVideo, ProviderFailure> {
+            self.keys.lock().unwrap().push(key.expose().to_owned());
+            if let Some(failure) = self.stage_failure.lock().unwrap().clone() {
+                return Err(failure);
+            }
+            let mut staged = self.staged_tails.lock().unwrap();
+            staged.push(video.clone());
+            Ok(bardo_domain::StagedVideo(format!(
+                "https://fake/tail-{}",
+                staged.len()
+            )))
+        }
+
+        fn submit_extend(
+            &self,
+            key: &ApiKey,
+            request: &bardo_domain::ClipExtendRequest,
+            submission: &str,
+        ) -> Result<ClipSubmission, ProviderFailure> {
+            // Taken as any clip is, then marked as an extension.
+            let submitted = self.submit(
+                key,
+                &ClipRequest {
+                    references: Vec::new(),
+                    model: request.model.clone(),
+                    prompt: request.prompt.clone(),
+                    image: StagedImage(request.video.0.clone()),
+                    first_frame: ClipImage {
+                        bytes: Vec::new(),
+                        format: bardo_domain::ImageFormat::Png,
+                    },
+                    seconds: request.seconds,
+                    aspect: request.aspect,
+                    last: None,
+                    guide: None,
+                },
+                submission,
+            );
+            for sent in self.requests.lock().unwrap().iter_mut() {
+                if sent.submission == submission {
+                    sent.extend_of = Some(request.clone());
+                }
+            }
+            submitted
+        }
+
+        fn billed_seconds(
+            &self,
+            _key: &ApiKey,
+            _model: &str,
+            _handle: &ClipHandle,
+        ) -> Result<Option<u32>, ProviderFailure> {
+            Ok(*self.billed.lock().unwrap())
         }
 
         fn reference_videos(&self, model: &str) -> Option<bardo_domain::VideoReferenceLimits> {
@@ -4066,6 +4159,7 @@ pub(crate) mod testing {
                 submission: submission.to_owned(),
                 edit: Some(request.clone()),
                 final_of: None,
+                extend_of: None,
             });
             let index = requests.len() - 1;
             if Self::take(&self.lost) {
@@ -4113,6 +4207,7 @@ pub(crate) mod testing {
                 submission: submission.to_owned(),
                 edit: None,
                 final_of: Some(request.clone()),
+                extend_of: None,
             });
             Ok(ClipSubmission {
                 handle: ClipHandle(format!("req-{}", requests.len() - 1)),
@@ -4239,7 +4334,7 @@ pub(crate) mod testing {
             Ok(bardo_domain::RequestCancel::Cancelled)
         }
 
-        fn download(&self, key: &ApiKey, _video: &str) -> Result<GeneratedClip, ProviderFailure> {
+        fn download(&self, key: &ApiKey, video: &str) -> Result<GeneratedClip, ProviderFailure> {
             self.keys.lock().unwrap().push(key.expose().to_owned());
             if Self::take(&self.gone) {
                 return Err(ProviderFailure::new(
@@ -4247,8 +4342,17 @@ pub(crate) mod testing {
                     "HTTP 404",
                 ));
             }
+            let extended = self
+                .requests
+                .lock()
+                .unwrap()
+                .iter()
+                .enumerate()
+                .any(|(index, sent)| {
+                    sent.extend_of.is_some() && video == format!("https://fake/req-{index}.mp4")
+                });
             Ok(GeneratedClip {
-                bytes: CLIP.to_vec(),
+                bytes: if extended { EXTENDED } else { CLIP }.to_vec(),
             })
         }
 

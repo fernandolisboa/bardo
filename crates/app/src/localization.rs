@@ -499,6 +499,7 @@ pub(crate) fn copy_plan(
             }))
             .with_found_marks(scene.matches_neighbour(), scene.is_reconstruction())
             .with_follow_on(scene.follows_on(), scene.ends_on_image(), scene.continues())
+            .with_extends_before(scene.extends_before())
             // Another language writes numbers otherwise and its words
             // fall elsewhere: the version composes the scene again.
             .with_composition(

@@ -269,11 +269,12 @@ pub use claude_code::{
     ClaudeRoute, ClaudeRouteSwitches, ClaudeSignIn, PlanLimit, PlanLimitStatus,
 };
 pub use clip::{
-    ClipDraftTier, ClipDurations, ClipEditRequest, ClipEditing, ClipFinalRequest, ClipFit,
-    ClipGenerator, ClipHandle, ClipImage, ClipLength, ClipModel, ClipModelError, ClipModelRef,
-    ClipRequest, ClipStatus, ClipStep, ClipSubmission, ClipVideo, CurrentClipModel, DraftFinal,
-    GeneratedClip, LastFrame, RequestCancel, RetiredClipModel, StagedImage, StagedVideo,
-    StretchLimit, clip_shape, current_clip_model, no_clip_edit, no_draft_final, no_last_frame,
+    ClipDraftTier, ClipDurations, ClipEditRequest, ClipEditing, ClipExtendRequest, ClipExtending,
+    ClipFinalRequest, ClipFit, ClipGenerator, ClipHandle, ClipImage, ClipLength, ClipModel,
+    ClipModelError, ClipModelRef, ClipRequest, ClipStatus, ClipStep, ClipSubmission, ClipVideo,
+    CurrentClipModel, DraftFinal, GeneratedClip, LastFrame, RequestCancel, RetiredClipModel,
+    StagedImage, StagedVideo, StretchLimit, clip_shape, current_clip_model, no_clip_edit,
+    no_clip_extend, no_draft_final, no_last_frame,
 };
 pub use clip_reference::{
     CLIP_PROMPT_CHARS, ClipReference, ClipReferenceJob, ClipReferenceLimits, DrawnReference,
@@ -350,7 +351,10 @@ pub use folders::{
     default_base_folder, is_synced, leaves_room, project_folder_name, safe_folder_name, short_id,
     video_folder_name,
 };
-pub use follow_on::{FOLLOW_ON_END, FOLLOW_ON_PROMPT, follow_on_prompt, last_frame};
+pub use follow_on::{
+    ClipTail, EXTEND_PROMPT, FOLLOW_ON_END, FOLLOW_ON_PROMPT, extend_prompt, follow_on_prompt,
+    last_frame, new_seconds_from,
+};
 pub use format::{AD_TAIL, UnknownVideoFormat, UnknownVideoLength, VideoFormat, VideoLength};
 pub use found_frame::{FrameRefusal, FrameRights};
 pub use framing::{

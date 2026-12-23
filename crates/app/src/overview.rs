@@ -778,7 +778,10 @@ impl Bardo {
                         ),
                     (Some(estimate), None) if estimate.total() > Money::default() => self
                         .text_with(
-                            Text::OverviewNextWithCost,
+                            match estimate.at_most {
+                                true => Text::OverviewNextUpTo,
+                                false => Text::OverviewNextWithCost,
+                            },
                             &[("step", &step), ("amount", &self.money(estimate.total()))],
                         ),
                     _ => self.text_with(Text::OverviewNextLabel, &[("step", &step)]),
@@ -822,15 +825,17 @@ impl Bardo {
         let NextStep::Do(action) = next else {
             return None;
         };
-        let total = action.estimate.as_ref()?.total();
-        (total > Money::default()).then(|| {
-            self.about_with_finals(total, action.finals.as_ref().map(SpendEstimate::total))
+        let estimate = action.estimate.as_ref()?;
+        (estimate.total() > Money::default()).then(|| {
+            self.about_with_finals(estimate, action.finals.as_ref().map(SpendEstimate::total))
         })
     }
 
-    /// "about {amount}", and what the drafts' finals add after it when
+    /// "about {amount}", or "up to" it when the estimate is the most the
+    /// action may cost (#494), and what the drafts' finals add after it when
     /// there are any (#617): a draft is never shown as the whole price.
-    pub fn about_with_finals(&self, amount: Money, finals: Option<Money>) -> String {
+    pub fn about_with_finals(&self, estimate: &SpendEstimate, finals: Option<Money>) -> String {
+        let amount = estimate.total();
         match finals.filter(|finals| *finals > Money::default()) {
             Some(finals) => self.text_with(
                 Text::OverviewAboutWithFinals,
@@ -839,6 +844,9 @@ impl Bardo {
                     ("finals", &self.money(finals)),
                 ],
             ),
+            None if estimate.at_most => {
+                self.text_with(Text::EstimateMost, &[("most", &self.money(amount))])
+            }
             None => self.text_with(Text::OverviewAbout, &[("amount", &self.money(amount))]),
         }
     }
