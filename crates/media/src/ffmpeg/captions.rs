@@ -152,7 +152,7 @@ pub struct CaptionLook {
     pub shadow: f32,
     pub uppercase: bool,
     /// How far up the frame the text's bottom sits, as a fraction of its
-    /// height. A vertical frame may ask for more ([`CaptionLook::place`]).
+    /// height. A vertical frame may ask for more (`CaptionLook::place`).
     pub lift: f32,
 }
 
@@ -175,7 +175,7 @@ const VERTICAL_LIFT: f32 = 0.25;
 
 /// Space kept at each side by captions raised to [`VERTICAL_LIFT`], where
 /// the networks' column of buttons is beside them: 140 px of 1080. A line
-/// Bardo makes still fits in one.
+/// of ordinary words, as long as Bardo makes one, still fits whole.
 const VERTICAL_SIDE: f32 = 0.13;
 
 /// The colour (`0xRRGGBB`) the spoken word lights up in; `None` when off.
