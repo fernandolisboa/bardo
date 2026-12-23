@@ -196,6 +196,46 @@ fn a_window_glides_after_someone_who_walks_and_never_loses_their_face() {
 }
 
 #[test]
+fn ten_minutes_of_pacing_up_and_down_stay_few_enough_points_and_keep_the_face() {
+    let pace = |now: f32| 0.5 + 0.25 * (now * 0.5).sin();
+    let mut someone = Someone::sitting(0.5, &[]);
+    someone.x = Box::new(pace);
+    let faces = look(600.0, &[], &[someone], &[]);
+    let path = path(&faces, 600.0);
+    assert!(path.len() <= 1_200, "{}", path.len());
+    for step in 0..6_000 {
+        let now = step as f32 / 10.0;
+        assert!(holds(&path, now, pace(now)), "at {now}");
+    }
+}
+
+#[test]
+fn words_that_begin_before_a_shot_leave_none_of_no_length() {
+    let word = |start: f32, end: f32, speaker| ReadWord {
+        text: "word".to_owned(),
+        start: at(start),
+        end: at(end),
+        speaker: Some(speaker),
+    };
+    // Both are said across the change of shot at 4 s, one over the other.
+    let said = [word(3.0, 7.0, 0), word(3.2, 7.5, 1)];
+    let people = [
+        Someone::sitting(0.2, &[(0.0, 5.5)]),
+        Someone::sitting(0.8, &[(5.5, 8.0)]),
+    ];
+    let faces = look(8.0, &[4.0], &people, &said);
+    let mut from = Duration::ZERO;
+    for shot in &faces.shots {
+        assert!(
+            shot.range.start == from && shot.range.end > from,
+            "{faces:?}"
+        );
+        from = shot.range.end;
+    }
+    assert_eq!(from, at(8.0));
+}
+
+#[test]
 fn of_two_people_the_window_holds_the_one_whose_mouth_moves_with_the_words() {
     for (talker, x) in [(0, 0.25), (1, 0.75)] {
         let people = [0, 1].map(|index| {

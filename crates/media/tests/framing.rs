@@ -178,14 +178,24 @@ fn a_gliding_window_is_where_it_should_be_in_the_preview_and_the_render() {
 }
 
 #[test]
-fn a_way_of_hundreds_of_points_is_not_too_deep_for_ffmpeg() {
+fn a_way_of_thousands_of_points_is_not_too_deep_or_too_long_for_ffmpeg() {
     let dir = scratch("long-way");
     let source = swapped_sides(&dir);
-    let points = (0..400)
-        .map(|step| point(step as f64 * 0.002, if step % 2 == 0 { 0.0 } else { 0.1 }))
+    // More to say than Windows takes on a command line.
+    let points = (0..2_400)
+        .map(|step| point(f64::from(step) / 3_000.0, (step % 2) as f32 / 10.0))
         .collect();
-    let frames = frames_of(&framed(&source, 0.0, 0.9, Framing::Path(points)), 0.0);
-    assert_eq!(frames.len(), 27);
+    let plan = framed(&source, 0.0, 0.9, Framing::Path(points));
+    assert_eq!(frames_of(&plan, 0.0).len(), 27);
+    let output = Output {
+        size: FrameSize::new(90, 160),
+        fps: (30, 1),
+        encoder: VideoEncoder::OpenH264,
+        video_bitrate: 2_000_000,
+        audio_bitrate: 128_000,
+    };
+    let rendered = dir.join("long-way-out.mp4");
+    (ffmpeg().render(&plan, &output, None, &rendered, &())).unwrap();
 }
 
 #[test]

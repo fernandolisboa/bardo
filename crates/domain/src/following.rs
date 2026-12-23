@@ -70,8 +70,11 @@ const GLIDE_STEP: Duration = Duration::from_millis(100);
 /// steps of its range, so that a few points say its way.
 const PATH_TOLERANCE: f32 = 4.0;
 
-/// The most points one shot's way is said in.
-const MOST_POINTS: usize = 60;
+/// The most points a second a shot's way is said in, and how many even a
+/// short one may have: a renderer works through all of a clip's for every
+/// picture, and a highlight may be one shot of ten minutes.
+const POINTS_A_SECOND: f32 = 2.0;
+const FEWEST_POINTS: usize = 8;
 
 /// One face in one of the pictures looked at.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -431,9 +434,15 @@ fn after_axis(face: &[(f32, f32)], size: f32) -> Vec<f32> {
 }
 
 /// `points` with those left out that a straight way between the others
-/// passes close by (Ramer, Douglas and Peucker), at most [`MOST_POINTS`].
+/// passes close by (Ramer, Douglas and Peucker), at most
+/// [`POINTS_A_SECOND`].
 fn simplified(points: &[WindowPoint]) -> Vec<WindowPoint> {
     let mut tolerance = PATH_TOLERANCE;
+    let length = match points {
+        [first, .., last] => last.at.saturating_sub(first.at),
+        _ => return points.to_vec(),
+    };
+    let most = ((length.as_secs_f32() * POINTS_A_SECOND) as usize).max(FEWEST_POINTS);
     loop {
         let mut keep = vec![false; points.len()];
         if let Some(last) = points.len().checked_sub(1) {
@@ -473,7 +482,7 @@ fn simplified(points: &[WindowPoint]) -> Vec<WindowPoint> {
         {
             kept.truncate(1);
         }
-        if kept.len() <= MOST_POINTS {
+        if kept.len() <= most {
             return kept;
         }
         tolerance *= 1.5;
@@ -689,6 +698,8 @@ fn turns(
     // seen saying goes with the turn before it.
     let mut turns: Vec<(Duration, Duration, usize)> = Vec::new();
     for (start, end, face) in said {
+        // A word may begin before the shot, or end after it.
+        let (start, end) = (start.max(range.start), end.min(range.end));
         match (turns.last_mut(), face) {
             (Some(last), None) => last.1 = end,
             (Some(last), Some(face)) if last.2 == face => last.1 = end,
@@ -733,13 +744,13 @@ fn turns(
             let start = if index == 0 {
                 range.start
             } else {
-                turns[index].0.max(range.start)
+                turns[index].0
             };
-            let end = turns
-                .get(index + 1)
-                .map_or(range.end, |next| next.0.max(range.start));
+            let end = turns.get(index + 1).map_or(range.end, |next| next.0);
             (SourceRange { start, end }, Some(turns[index].2))
         })
+        // Two who begin at once, the later one's words the longer.
+        .filter(|(range, _)| range.start < range.end)
         .collect()
 }
 

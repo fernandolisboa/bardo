@@ -15,6 +15,7 @@ mod credits;
 mod encoders;
 mod finish;
 mod frames;
+mod graph;
 mod join;
 mod listening;
 mod picture;

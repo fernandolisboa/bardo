@@ -20,6 +20,7 @@ use super::captions::{CaptionFiles, CaptionTrack, escape_graph, escape_option, p
 use super::credits::CreditText;
 use super::finish;
 use super::frames::{FrameSize, FrameStream};
+use super::graph::Graph;
 use super::process::{self, Span};
 use super::{
     Ffmpeg, MediaError, Monitor, VideoEncoder, partial_path, path_arg, remove_partial, seconds,
@@ -1175,17 +1176,15 @@ impl Ffmpeg {
         span: Span,
     ) -> Result<Loudness, MediaError> {
         let (inputs, mix) = audio_graph(plan, 0);
+        let graph = Graph::of(format!(
+            "{mix};[amix]{}:print_format=json[aout]",
+            loudnorm(REFERENCE_TARGET)
+        ))?;
         let mut command = self.ffmpeg();
         command.args(["-loglevel", "info"]);
         push_inputs(&mut command, &inputs);
         command
-            .args([
-                "-filter_complex",
-                &format!(
-                    "{mix};[amix]{}:print_format=json[aout]",
-                    loudnorm(REFERENCE_TARGET)
-                ),
-            ])
+            .args(graph.args())
             .args(["-map", "[aout]", "-f", "null", "-"]);
         let log = process::run(command, monitor, span)?;
         parse_loudness(&log)
@@ -1230,12 +1229,13 @@ impl Ffmpeg {
         let (numerator, denominator) = output.fps;
         let keyframes = (2 * numerator).div_ceil(denominator.max(1));
 
+        let graph = Graph::of(format!("{video};{mix};{audio_out}"))?;
         let partial = partial_path(destination);
         let mut command = self.ffmpeg();
         command.arg("-y");
         push_inputs(&mut command, &inputs);
         command
-            .args(["-filter_complex", &format!("{video};{mix};{audio_out}")])
+            .args(graph.args())
             .args(["-map", "[vout]", "-map", "[aout]"])
             .args(output.encoder.args(output.video_bitrate, keyframes))
             .args(["-r", &format!("{numerator}/{denominator}")])
@@ -1281,12 +1281,14 @@ impl Ffmpeg {
         let captions = CaptionFiles::write(plan.captions.as_ref(), &plan.credits, size)?;
         let overlay = captions.as_ref().map(CaptionFiles::filter);
         let (inputs, video) = video_graph(&plan, size, fps, "bgra", overlay.as_deref());
+        let graph = Graph::of(video)?;
         let mut command = self.ffmpeg();
         push_inputs(&mut command, &inputs);
         command
-            .args(["-filter_complex", &video, "-map", "[vout]"])
+            .args(graph.args())
+            .args(["-map", "[vout]"])
             .args(["-f", "rawvideo", "-pix_fmt", "bgra", "pipe:1"]);
-        Ok(FrameStream::spawn(command, size, fps, from)?.keeping(captions))
+        Ok(FrameStream::spawn(command, size, fps, from)?.keeping(captions, graph))
     }
 
     /// The audio mix of `plan` from `from` on, as interleaved stereo f32
