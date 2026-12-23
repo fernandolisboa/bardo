@@ -3990,7 +3990,7 @@ body = "Edit opens this video's settings in a popup: narrator, format, length, v
 
 [tour.projects.stages]
 title = "Its stages"
-body = "Script, narration, scenes, clips, edit, render and publish, in order. The mark before each stage and the fact after its name say where it stands: done, generating, to review, out of date, or what it waits for. Each opens as soon as the one before gives it something to work on, and what was made from an earlier stage that later changed shows as out of date."
+body = "Script, narration, scenes, clips, edit, render and publish, in order. The mark before each stage and the fact after its name say where it stands: done, generating, to review, out of date, or what it waits for. Each opens as soon as the one before gives it something to work on, and what was made from an earlier stage that later changed shows as out of date. Run ahead… in the header takes the next ones by itself."
 
 [tour.projects.loose]
 title = "Loose videos"
@@ -5781,6 +5781,10 @@ body = "Only confirmed entries reach the script and the scene plan. Confirm stan
 [tour.dossier.confirm-all]
 title = "Confirm all waiting"
 body = "Confirms every waiting entry at once, but facts and myths that hold a number stay waiting, for you to check against their source."
+
+[tour.dossier.run-ahead]
+title = "Run ahead"
+body = "Run ahead… lets Bardo take this video's next steps by itself, up to a stage you choose. Before it starts you see what it would cost and what may go wrong, and accept it. It stops wherever it would have to ask you, and lists what it made as Unseen until you look."
 
 [tour.brief]
 name = "Brief tour"
@@ -8555,6 +8559,130 @@ uploads_a_day = "Today's YouTube uploads run out before it, and tomorrow is too 
 unreadable = "Bardo could not read this post. Open the video to see it."
 specs = "The file does not meet the network's rules:"
 problems = "The post breaks the network's rules:"
+
+[run_ahead]
+open = "Run ahead…"
+open_hint = "Let Bardo take this video's next steps by itself, up to a stage you choose"
+title = "Run ahead"
+intro = "Bardo takes the next steps of this video by itself and stops where it would have to ask you."
+tag = "Run ahead"
+last = "Last stage"
+last_hint = "Bardo goes through this stage and stops before the next one."
+before = "Before the script"
+research = "Research the topic first"
+research_hint = "What it finds is confirmed without you reading it, those with numbers included."
+research_none = "This dossier only uses Fiction, so there is nothing to research."
+bible = "Write the story bible"
+bible_hint = "For videos that use Fiction."
+marks = "The video uses"
+depth = "Research depth"
+checks = "Checks"
+halt_on_flags = "Halt when the script has flagged statements"
+halt_on_flags_hint = "Off, it goes on and lists them for you to look at later."
+money = "Money"
+spent = "Spent so far"
+estimate = "This run ahead"
+estimate_about = "about {amount}"
+estimate_partial = "{amount}, plus calls with no price"
+likely = "It would likely halt: {reason}."
+likely_at = "It would likely halt at “{step}”: {reason}."
+risks = "What may happen"
+accept = "I accept these risks"
+start = "Start"
+stop = "Stop"
+stop_hint = "Nothing new starts. A job already going is left to end."
+continue = "Continue"
+close = "Close"
+strip_going = "Running ahead through {stage}"
+strip_halted = "Halted: {reason}"
+spend = "{spent} of {cap} spent, {run} in this run ahead"
+spend_no_cap = "{spent} spent, {run} in this run ahead"
+line_going = "Running ahead: {step}"
+line_halted = "Halted: {reason}"
+reached = "Reached {stage}"
+reached_hint = "Bardo went as far as you asked."
+waiting = "waiting for another job of this video"
+held = "waiting for the project to be back"
+cap = "The video's cap"
+cap_hint = "For the whole video, what is already spent included. Changing it here changes the video's settings."
+estimate_most = "at most {amount}"
+
+[run_ahead.error]
+going = "This video is already running ahead."
+archived = "This video or its project is archived. Take it out of the archive first."
+folder = "Bardo cannot find this project's folder. Bring it back first."
+posted = "This video is posted, or its post is on the way."
+capture = "The narration of this video is a performance you recorded, so its next steps are yours to take."
+nothing = "This video is past the stages Bardo can run ahead through."
+nothing_asked = "To stop at the dossier, choose the research or the story bible."
+no_mark = "Choose what the video uses: facts, myths or fiction."
+not_accepted = "Read what may happen and accept it to start."
+not_saved = "That did not work. Nothing was started."
+
+[run_ahead.halt]
+cap = "it would pass the video's spend cap"
+budget = "the {provider} budget is reached"
+no_price = "{model} has no price"
+no_key = "there is no key for {provider}"
+flags = "the script has flagged statements ({n})"
+failed_step = "a step failed"
+stopped = "you stopped it"
+twice = "the last step changed nothing"
+yours = "it is up to you to {step}"
+not_started = "the next step could not start"
+gone = "the video moved, was archived or was posted"
+
+[run_ahead.advice]
+cap = "Raise the cap in the video's settings (the pencil above) or take the step yourself, then continue."
+budget = "Raise the budget in Costs or wait for next month, then continue."
+no_price = "Set its price in Costs, then continue."
+no_key = "Save the key in Settings › API keys, then continue."
+flags = "Look at them on the Script stage. Continuing goes on with them as they are."
+failed = "Open Jobs to see why. Retry it there or take the step yourself, then continue. Continuing without that takes the step again, and pays for it again."
+failed_before = "Open Jobs to see why. Retry it there, then continue. Continuing without that goes on without it."
+stopped = "Continue takes it on from here."
+twice = "Look at what it left, then continue. Continuing takes the step once more."
+yours = "Take that step, then continue."
+not_started = "Open the stage to see what it asks for, then continue."
+gone = "This run ahead ends here."
+failed_known = "Retry it in Jobs or take the step yourself, then continue. Continuing right away takes the step again and pays for it again."
+failed_before_known = "Retry it in Jobs, then continue. Continuing right away goes on without it."
+
+[run_ahead.risk]
+steps = "Bardo takes the steps up to {stage} without showing them to you, and pays for work nobody looked at first."
+cap = "Before each paid step it checks the estimate against the video's cap ({cap}) and stops when it would pass it. An estimate can be short, so the video can end a little over."
+no_cap = "The video has no spend cap: only the monthly budgets you set stop it, and a provider with no budget is not stopped at all."
+lost = "A step whose answer is lost may still be charged, and is not sent again."
+models = "What models write is used as it comes: a fact can be wrong, and a script can say what the dossier does not back."
+unseen = "Everything it makes or accepts is marked Unseen and listed, so you can look at it afterwards."
+stop = "You can stop it at any time."
+
+[run_ahead.unseen]
+label = "Unseen"
+count = "Unseen: {n}"
+title = "Unseen"
+intro = "What Bardo made or confirmed for you and you have not looked at. Marking it seen changes nothing else."
+empty = "You have looked at everything."
+open = "Open"
+mark = "Mark seen"
+mark_all = "Mark all seen"
+mark_all_ask = "Mark all {n} as seen without opening them?"
+numbers = "Has numbers"
+made = "{date}"
+made_cost = "{date}, cost {amount}"
+flags = "The script went on with flagged statements: {n}."
+
+[run_ahead.step]
+research = "researching the topic"
+story_bible = "writing the story bible"
+confirm_entries = "confirming entries"
+write_script = "writing the script"
+
+[run_ahead.failed]
+research = "the research failed"
+story_bible = "the story bible failed"
+confirm_entries = "confirming entries failed"
+write_script = "writing the script failed"
 
 [highlight.batch]
 one = "Make {count} highlight…"

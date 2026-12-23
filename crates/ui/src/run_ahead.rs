@@ -1,0 +1,1052 @@
+//! What a video shows of running ahead (#506): the run form, the strip
+//! across its stages while one goes and after it ended, and the list of
+//! what nobody looked at yet. The Videos screen puts them on itself; what a
+//! run ahead does, and every word about it, comes from `bardo_app`.
+
+use bardo_app::bardo_domain::{
+    HaltReason, Mark, Marks, RISK_STATEMENT, ResearchDepth, RunAheadChoices, RunState, UnseenThing,
+    VideoProjectId,
+};
+use bardo_app::{
+    Bardo, RunAheadError, RunEstimate, RunForm, RunNow, RunOrder, RunView, Stage, Text, UnseenItem,
+    UnseenList,
+};
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::spinner::Spinner;
+use gpui_kit::component::{
+    Disableable as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
+};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Entity, EventEmitter, FocusHandle, KeyDownEvent, SharedString,
+    Subscription, Window, div,
+};
+
+use crate::appearance::look;
+use crate::kit::{self, TextRoles as _, Tone};
+use crate::shell::tr;
+
+/// What the screen does about a run ahead.
+pub enum RunAheadEvent {
+    /// One started, went on, was stopped or closed, or something was
+    /// marked seen.
+    Changed,
+    /// *Open*, on something unseen: the stage it is shown in.
+    Open(Stage),
+}
+
+/// The run form, while open.
+struct OpenForm {
+    form: RunForm,
+    choices: RunAheadChoices,
+    accepted: bool,
+    /// What it would spend and where it would halt; the error when the cap
+    /// typed is none.
+    estimate: Result<RunEstimate, Text>,
+    error: Option<Text>,
+}
+
+/// The dialog over the video.
+enum Dialog {
+    Form(Box<OpenForm>),
+    /// The unseen list; whether *Mark all seen* asks.
+    Unseen {
+        asking: bool,
+    },
+}
+
+pub struct RunAheadPanel {
+    bardo: Entity<Bardo>,
+    video: Option<VideoProjectId>,
+    /// The video shows *Run ahead…*.
+    offered: bool,
+    view: Option<RunView>,
+    unseen: UnseenList,
+    dialog: Option<Dialog>,
+    /// Why the last thing done about it did not work.
+    error: Option<Text>,
+    /// The spend cap, as the form's user types it.
+    cap: Entity<InputState>,
+    focus: FocusHandle,
+    _typed: Subscription,
+}
+
+impl EventEmitter<RunAheadEvent> for RunAheadPanel {}
+
+/// A caption over a part of the form.
+fn part(name: SharedString, cx: &App) -> gpui_kit::Div {
+    div()
+        .text_caption()
+        .font_semibold()
+        .text_color(look(cx).tokens.text2)
+        .child(name)
+}
+
+/// The mark a state leads with, in its tone.
+fn tone_mark(tone: Tone, cx: &App) -> AnyElement {
+    Icon::new(tone.icon())
+        .size(kit::scaled(14.))
+        .text_color(tone.ink(cx))
+        .into_any_element()
+}
+
+/// A checkbox with a line under it.
+fn ticked(checkbox: impl IntoElement, hint: Option<SharedString>, cx: &App) -> gpui_kit::Div {
+    v_flex()
+        .gap_1()
+        .child(checkbox)
+        .children(hint.map(|hint| kit::field_note(hint, cx).pl_6()))
+}
+
+impl RunAheadPanel {
+    pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let no_cap = tr(bardo.read(cx), Text::SpendCapPlaceholder);
+        let cap = cx.new(|cx| InputState::new(window, cx).placeholder(no_cap));
+        let typed = cx.subscribe(&cap, |this, _, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::Change) {
+                this.estimate_again(cx);
+                cx.notify();
+            }
+        });
+        Self {
+            bardo,
+            video: None,
+            offered: false,
+            view: None,
+            unseen: UnseenList::default(),
+            dialog: None,
+            error: None,
+            cap,
+            focus: cx.focus_handle(),
+            _typed: typed,
+        }
+    }
+
+    /// Reads `video`'s run ahead again; another video closes the dialog.
+    pub fn show(&mut self, video: Option<VideoProjectId>, cx: &mut Context<Self>) {
+        if self.video != video {
+            self.video = video;
+            self.dialog = None;
+            self.error = None;
+        }
+        let bardo = self.bardo.read(cx);
+        self.offered = video.is_some_and(|video| bardo.run_ahead_offered(video));
+        self.view = video.and_then(|video| {
+            bardo.run_ahead(video).unwrap_or_else(|error| {
+                tracing::warn!(%error, "could not read a run ahead");
+                None
+            })
+        });
+        self.unseen = video
+            .map(|video| {
+                bardo.unseen_list(video).unwrap_or_else(|error| {
+                    tracing::warn!(%error, "could not read what is unseen");
+                    UnseenList::default()
+                })
+            })
+            .unwrap_or_default();
+        cx.notify();
+    }
+
+    pub fn unseen(&self) -> &UnseenList {
+        &self.unseen
+    }
+
+    /// Whether the header shows *Run ahead…*.
+    pub fn offered(&self) -> bool {
+        self.offered
+    }
+
+    /// *Run ahead…*: the form over the video.
+    pub fn open_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(video) = self.video else {
+            return;
+        };
+        self.error = None;
+        match self.bardo.read(cx).run_ahead_form(video) {
+            Ok(form) => {
+                let cap = form
+                    .cap
+                    .map(|cap| self.bardo.read(cx).amount_typed(cap))
+                    .unwrap_or_default();
+                self.cap
+                    .update(cx, |input, cx| input.set_value(cap, window, cx));
+                self.dialog = Some(Dialog::Form(Box::new(OpenForm {
+                    choices: form.choices,
+                    form,
+                    accepted: false,
+                    estimate: Err(Text::RunAheadNotSaved),
+                    error: None,
+                })));
+                self.estimate_again(cx);
+                window.focus(&self.focus, cx);
+            }
+            Err(error) => self.error = Some(error.message()),
+        }
+        cx.notify();
+    }
+
+    /// The unseen list over the video.
+    pub fn open_unseen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.dialog = Some(Dialog::Unseen { asking: false });
+        window.focus(&self.focus, cx);
+        cx.notify();
+    }
+
+    fn close(&mut self, cx: &mut Context<Self>) {
+        self.dialog = None;
+        cx.notify();
+    }
+
+    fn estimate_again(&mut self, cx: &mut Context<Self>) {
+        let typed = self.cap.read(cx).value().to_string();
+        if let (Some(video), Some(Dialog::Form(open))) = (self.video, self.dialog.as_mut()) {
+            open.estimate = self
+                .bardo
+                .read(cx)
+                .run_ahead_estimate(video, &open.choices, &typed)
+                .map_err(|error| error.message());
+        }
+    }
+
+    /// Changes a choice of the form.
+    fn choose(&mut self, change: impl FnOnce(&mut RunAheadChoices), cx: &mut Context<Self>) {
+        if let Some(Dialog::Form(open)) = self.dialog.as_mut() {
+            change(&mut open.choices);
+            open.error = None;
+            self.estimate_again(cx);
+            cx.notify();
+        }
+    }
+
+    fn start(&mut self, cx: &mut Context<Self>) {
+        let (Some(video), Some(Dialog::Form(open))) = (self.video, self.dialog.as_mut()) else {
+            return;
+        };
+        let order = RunOrder {
+            choices: open.choices,
+            cap: Some(self.cap.read(cx).value().to_string()),
+            accepted: open.accepted.then_some(RISK_STATEMENT),
+        };
+        match self.bardo.read(cx).start_run_ahead(video, &order) {
+            Ok(_) => {
+                self.dialog = None;
+                self.changed(cx);
+            }
+            Err(error) => {
+                open.error = Some(error.message());
+                cx.notify();
+            }
+        }
+    }
+
+    fn changed(&mut self, cx: &mut Context<Self>) {
+        self.show(self.video, cx);
+        cx.emit(RunAheadEvent::Changed);
+    }
+
+    /// Runs what a button of the strip does.
+    fn act(
+        &mut self,
+        act: impl FnOnce(&Bardo, VideoProjectId) -> Result<(), RunAheadError>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(video) = self.video else {
+            return;
+        };
+        self.error = act(self.bardo.read(cx), video)
+            .err()
+            .map(|error| error.message());
+        self.changed(cx);
+    }
+
+    pub fn mark_seen(&mut self, things: Vec<UnseenThing>, cx: &mut Context<Self>) {
+        self.act(|bardo, video| Ok(bardo.mark_seen(video, &things)?), cx);
+        if let Some(Dialog::Unseen { asking }) = self.dialog.as_mut() {
+            *asking = false;
+        }
+    }
+
+    /// *Unseen: 3*, which opens the list; `None` when everything was seen.
+    pub fn unseen_button(
+        &self,
+        id: &'static str,
+        stage: Option<Stage>,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let count = match stage {
+            Some(stage) => self.unseen.at(stage).count(),
+            None => self.unseen.items.len(),
+        };
+        let open = cx.listener(|this, _: &ClickEvent, window, cx| this.open_unseen(window, cx));
+        (count > 0).then(|| {
+            kit::button(
+                id,
+                SharedString::from(
+                    self.bardo
+                        .read(cx)
+                        .text_with(Text::UnseenCount, &[("n", &count.to_string())]),
+                ),
+                kit::Rank::Secondary,
+            )
+            .on_click(open)
+            .into_any_element()
+        })
+    }
+
+    /// The script a run ahead wrote, on the Script stage: *Unseen* and what
+    /// marks it seen.
+    pub fn script_unseen(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let things: Vec<UnseenThing> = self
+            .unseen
+            .at(Stage::Script)
+            .map(|item| item.thing)
+            .collect();
+        if things.is_empty() {
+            return None;
+        }
+        let seen =
+            cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_seen(things.clone(), cx));
+        let bardo = self.bardo.read(cx);
+        Some(
+            kit::buttons()
+                .child(kit::chip(Tone::Info, tr(bardo, Text::UnseenLabel), cx))
+                .child(
+                    kit::button("script-seen", tr(bardo, Text::UnseenMark), kit::Rank::Quiet)
+                        .on_click(seen),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// The strip across the video's stages: what its run ahead does, or how
+    /// it ended and what to do about it.
+    pub fn strip(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let error = self.error.map(|error| {
+            kit::notice(Tone::Danger, tr(self.bardo.read(cx), error), cx).text_caption()
+        });
+        let Some(view) = &self.view else {
+            return error.map(|error| error.w_full().into_any_element());
+        };
+        let going = view.run.is_going();
+        let unseen = (!going)
+            .then(|| self.unseen_button("run-ahead-unseen", None, cx))
+            .flatten();
+        let stop = cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.act(|bardo, video| Ok(bardo.stop_run_ahead(video)?), cx)
+        });
+        let go_on = cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.act(|bardo, video| bardo.continue_run_ahead(video), cx)
+        });
+        let close = cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.act(|bardo, video| Ok(bardo.close_run_ahead(video)?), cx)
+        });
+        let bardo = self.bardo.read(cx);
+        let t = look(cx).tokens;
+        let (mark, says, detail) = match (&view.run.state, &view.now) {
+            (RunState::Going, now) => (
+                match now {
+                    Some(RunNow::Step(..)) => Spinner::new().small().into_any_element(),
+                    _ => tone_mark(Tone::Info, cx),
+                },
+                bardo.text_with(
+                    Text::RunAheadStripGoing,
+                    &[("stage", &bardo.text(Text::StageName(view.run.choices.last)))],
+                ),
+                now.as_ref()
+                    .map(|now| bardo.run_now_line(now))
+                    .unwrap_or_default(),
+            ),
+            (RunState::Halted(halt), _) => (
+                tone_mark(
+                    match halt.reason {
+                        HaltReason::Stopped => Tone::Info,
+                        HaltReason::JobFailed => Tone::Danger,
+                        _ => Tone::Warning,
+                    },
+                    cx,
+                ),
+                bardo.text_with(
+                    Text::RunAheadStripHalted,
+                    &[("reason", &bardo.run_halt_reason(halt))],
+                ),
+                bardo.run_halt_detail(halt, view.job.as_deref()),
+            ),
+            (RunState::Reached, _) => (
+                tone_mark(Tone::Success, cx),
+                bardo.run_reached_text(&view.run),
+                bardo.text(Text::RunAheadReachedHint).into_owned(),
+            ),
+        };
+        let run_spent = bardo.money(view.run_spent);
+        let spent = bardo.money(view.spent);
+        let spend = match view.cap {
+            Some(cap) => bardo.text_with(
+                Text::RunAheadSpend,
+                &[
+                    ("spent", &spent),
+                    ("cap", &bardo.money(cap)),
+                    ("run", &run_spent),
+                ],
+            ),
+            None => bardo.text_with(
+                Text::RunAheadSpendNoCap,
+                &[("spent", &spent), ("run", &run_spent)],
+            ),
+        };
+        let words = v_flex()
+            .flex_1()
+            .min_w(kit::scaled(260.))
+            .child(
+                h_flex()
+                    .min_w_0()
+                    .flex_wrap()
+                    .gap_x_2()
+                    .items_center()
+                    .child(
+                        div()
+                            .min_w_0()
+                            .text_body()
+                            .font_semibold()
+                            .child(SharedString::from(says)),
+                    )
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(t.text2)
+                            .child(SharedString::from(spend)),
+                    ),
+            )
+            .child(
+                div()
+                    .text_caption()
+                    .text_color(t.text2)
+                    .child(SharedString::from(detail)),
+            );
+        let buttons = kit::buttons()
+            .flex_none()
+            .children(unseen)
+            .when(going, |row| {
+                row.child(
+                    kit::button(
+                        "run-ahead-stop",
+                        tr(bardo, Text::RunAheadStop),
+                        kit::Rank::Secondary,
+                    )
+                    .tooltip(tr(bardo, Text::RunAheadStopHint))
+                    .on_click(stop),
+                )
+            })
+            .when(view.run.can_continue(), |row| {
+                row.child(
+                    kit::button(
+                        "run-ahead-continue",
+                        tr(bardo, Text::RunAheadContinue),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(go_on),
+                )
+            })
+            .when(!going, |row| {
+                row.child(
+                    kit::icon_button(
+                        "run-ahead-close",
+                        IconName::Close,
+                        tr(bardo, Text::RunAheadClose),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(close),
+                )
+            });
+        Some(
+            v_flex()
+                .w_full()
+                .gap_1()
+                .children(error)
+                .child(
+                    h_flex()
+                        .w_full()
+                        .flex_wrap()
+                        .gap_x_3()
+                        .gap_y_1()
+                        .items_center()
+                        .child(
+                            h_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .gap_3()
+                                .items_center()
+                                .child(div().flex_none().child(mark))
+                                .child(words),
+                        )
+                        .child(buttons),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// The dialog over the video, while one is open.
+    pub fn dialog(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let (title, intro, body, foot) = match self.dialog.as_ref()? {
+            Dialog::Form(open) => (
+                Text::RunAheadTitle,
+                Text::RunAheadIntro,
+                self.form_body(open, cx),
+                self.form_foot(open, cx),
+            ),
+            Dialog::Unseen { asking } => (
+                Text::UnseenTitle,
+                Text::UnseenIntro,
+                self.unseen_body(cx),
+                self.unseen_foot(*asking, cx),
+            ),
+        };
+        let close = cx.listener(|this, _: &ClickEvent, _, cx| this.close(cx));
+        let keys = cx.listener(|this, event: &KeyDownEvent, _, cx| {
+            if event.keystroke.key == "escape" {
+                this.close(cx);
+                cx.stop_propagation();
+            }
+        });
+        let bardo = self.bardo.read(cx);
+        let t = look(cx).tokens;
+        let heading = v_flex()
+            .flex_none()
+            .gap_1()
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(kit::title(bardo.text(title))),
+                    )
+                    .child(
+                        kit::icon_button(
+                            "run-ahead-dialog-close",
+                            IconName::Close,
+                            tr(bardo, Text::RunAheadClose),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(close),
+                    ),
+            )
+            .child(kit::field_note(tr(bardo, intro), cx));
+        let card = kit::overlay(cx)
+            .w(kit::scaled(600.))
+            .max_w_full()
+            .max_h_full()
+            .p_4()
+            .gap_3()
+            .border_color(t.accent_edge)
+            .child(heading)
+            .child(
+                v_flex()
+                    .id("run-ahead-dialog-body")
+                    .flex_shrink_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .gap_4()
+                    .children(body),
+            )
+            // Under a line, so what the body cuts reads as scrolled.
+            .children(foot.map(|foot| {
+                div()
+                    .flex_none()
+                    .pt_3()
+                    .border_t(t.border_width)
+                    .border_color(t.border)
+                    .child(foot)
+            }));
+        // Over the screen, which takes no clicks while it is up.
+        Some(
+            div()
+                .id("run-ahead-dialog")
+                .absolute()
+                .inset_0()
+                .occlude()
+                .track_focus(&self.focus)
+                .on_key_down(keys)
+                .p_6()
+                .flex()
+                .items_center()
+                .justify_center()
+                .bg(t.app.opacity(0.8))
+                .child(card)
+                .into_any_element(),
+        )
+    }
+
+    fn form_body(&self, open: &OpenForm, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        if let Some(refusal) = open.form.refusal {
+            return vec![
+                kit::notice(Tone::Warning, tr(bardo, refusal.message()), cx).into_any_element(),
+            ];
+        }
+        let mut body = vec![self.last_stage(open, cx)];
+        if open.form.before_script {
+            body.push(self.before_script(open, cx));
+        }
+        if open.choices.last != Stage::Dossier {
+            body.push(self.checks(open, cx));
+        }
+        body.push(self.money(open, cx));
+        body.push(self.risks(open, cx));
+        body
+    }
+
+    fn last_stage(&self, open: &OpenForm, cx: &mut Context<Self>) -> AnyElement {
+        let stages = open.form.last_stages.clone();
+        let chosen = stages.iter().position(|stage| *stage == open.choices.last);
+        let bardo = self.bardo.read(cx);
+        let names: Vec<SharedString> = stages
+            .iter()
+            .map(|stage| tr(bardo, Text::StageName(*stage)))
+            .collect();
+        let pick = cx.listener(move |this, ix: &usize, _, cx| {
+            if let Some(stage) = stages.get(*ix).copied() {
+                this.choose(|choices| choices.last = stage, cx);
+            }
+        });
+        let bardo = self.bardo.read(cx);
+        v_flex()
+            .gap_2()
+            .child(part(tr(bardo, Text::RunAheadLast), cx))
+            .child(kit::segmented("run-ahead-last", names, chosen, pick, cx))
+            .child(kit::field_note(tr(bardo, Text::RunAheadLastHint), cx))
+            .into_any_element()
+    }
+
+    fn before_script(&self, open: &OpenForm, cx: &mut Context<Self>) -> AnyElement {
+        let choices = open.choices;
+        // A dossier the video has keeps its marks.
+        let marks = open.form.marks.is_none().then(|| {
+            let boxes = Mark::ALL.map(|mark| {
+                let pick = cx.listener(move |this, on: &bool, _, cx| {
+                    let on = *on;
+                    this.choose(
+                        |choices| {
+                            choices.marks = choices.marks.with(mark, on);
+                            // What the marks leave no place for is unticked
+                            // where the user sees it.
+                            choices.research &= choices.can_research();
+                            choices.bible &= choices.can_write_bible();
+                        },
+                        cx,
+                    )
+                });
+                kit::checkbox(
+                    ("run-ahead-mark", mark as usize),
+                    tr(self.bardo.read(cx), Text::DossierMarkName(mark)),
+                    choices.marks.uses(mark),
+                )
+                .on_click(pick)
+            });
+            v_flex()
+                .gap_1()
+                .child(kit::field_note(
+                    tr(self.bardo.read(cx), Text::RunAheadMarks),
+                    cx,
+                ))
+                .child(h_flex().flex_wrap().gap_x_4().gap_y_1().children(boxes))
+        });
+        let research = cx.listener(|this, on: &bool, _, cx| {
+            let on = *on;
+            this.choose(|choices| choices.research = on, cx)
+        });
+        let bible = cx.listener(|this, on: &bool, _, cx| {
+            let on = *on;
+            this.choose(|choices| choices.bible = on, cx)
+        });
+        let depth = cx.listener(|this, ix: &usize, _, cx| {
+            let depth = ResearchDepth::ALL[*ix];
+            this.choose(|choices| choices.depth = depth, cx)
+        });
+        let bardo = self.bardo.read(cx);
+        let marked = choices.marks != Marks::default();
+        let research_hint = if marked && !choices.can_research() {
+            Text::RunAheadResearchNone
+        } else {
+            Text::RunAheadResearchHint
+        };
+        v_flex()
+            .gap_2()
+            .child(part(tr(bardo, Text::RunAheadBefore), cx))
+            .children(marks)
+            .child(ticked(
+                kit::checkbox(
+                    "run-ahead-research",
+                    tr(bardo, Text::RunAheadResearch),
+                    choices.research,
+                )
+                .disabled(!choices.can_research())
+                .on_click(research),
+                Some(tr(bardo, research_hint)),
+                cx,
+            ))
+            .when(choices.research, |part| {
+                part.child(
+                    v_flex()
+                        .pl_6()
+                        .gap_1()
+                        .child(kit::field_note(tr(bardo, Text::RunAheadDepth), cx))
+                        .child(kit::segmented(
+                            "run-ahead-depth",
+                            ResearchDepth::ALL
+                                .map(|depth| tr(bardo, Text::DossierDepthName(depth))),
+                            ResearchDepth::ALL
+                                .iter()
+                                .position(|depth| *depth == choices.depth),
+                            depth,
+                            cx,
+                        )),
+                )
+            })
+            .child(ticked(
+                kit::checkbox(
+                    "run-ahead-bible",
+                    tr(bardo, Text::RunAheadBible),
+                    choices.bible,
+                )
+                .disabled(!choices.can_write_bible())
+                .on_click(bible),
+                Some(tr(bardo, Text::RunAheadBibleHint)),
+                cx,
+            ))
+            .into_any_element()
+    }
+
+    fn checks(&self, open: &OpenForm, cx: &mut Context<Self>) -> AnyElement {
+        let pick = cx.listener(|this, on: &bool, _, cx| {
+            let on = *on;
+            this.choose(|choices| choices.halt_on_flags = on, cx)
+        });
+        let bardo = self.bardo.read(cx);
+        v_flex()
+            .gap_2()
+            .child(part(tr(bardo, Text::RunAheadChecks), cx))
+            .child(ticked(
+                kit::checkbox(
+                    "run-ahead-flags",
+                    tr(bardo, Text::RunAheadHaltOnFlags),
+                    open.choices.halt_on_flags,
+                )
+                .on_click(pick),
+                Some(tr(bardo, Text::RunAheadHaltOnFlagsHint)),
+                cx,
+            ))
+            .into_any_element()
+    }
+
+    /// The cap, what is spent and what the rest would cost, and where it
+    /// would likely halt.
+    fn money(&self, open: &OpenForm, cx: &App) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let figure = |label: Text, value: String| {
+            kit::labelled(
+                tr(bardo, label),
+                SharedString::from(value),
+                None::<AnyElement>,
+            )
+        };
+        let (estimate, halt, wrong) = match &open.estimate {
+            Ok(run) => {
+                let amount = bardo.money(run.estimate.total());
+                let says = if open.choices.research || open.choices.bible {
+                    Text::RunAheadEstimateMost
+                } else {
+                    Text::RunAheadEstimateAbout
+                };
+                let amount = bardo.text_with(says, &[("amount", &amount)]);
+                let amount = if run.estimate.is_partial() {
+                    bardo.text_with(Text::RunAheadEstimatePartial, &[("amount", &amount)])
+                } else {
+                    amount
+                };
+                let halt = run.halt.as_ref().map(|halt| {
+                    let reason = bardo.run_halt_reason(halt);
+                    SharedString::from(match halt.at {
+                        Some(step) => bardo.text_with(
+                            Text::RunAheadLikelyAt,
+                            &[
+                                ("step", &bardo.text(Text::RunAheadStep(step))),
+                                ("reason", &reason),
+                            ],
+                        ),
+                        None => bardo.text_with(Text::RunAheadLikely, &[("reason", &reason)]),
+                    })
+                });
+                (Some(figure(Text::RunAheadEstimate, amount)), halt, None)
+            }
+            Err(error) => (None, None, Some(*error)),
+        };
+        v_flex()
+            .gap_2()
+            .child(part(tr(bardo, Text::RunAheadMoney), cx))
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(kit::field_note(tr(bardo, Text::RunAheadCap), cx))
+                    .child(div().w(kit::scaled(110.)).child(kit::input(&self.cap)))
+                    .children(wrong.map(|error| kit::field_error(tr(bardo, error), cx)))
+                    .child(kit::field_note(tr(bardo, Text::RunAheadCapHint), cx)),
+            )
+            .child(figure(Text::RunAheadSpent, bardo.money(open.form.spent)))
+            .children(estimate)
+            .children(halt.map(|halt| kit::notice(Tone::Warning, halt, cx).text_caption()))
+            .into_any_element()
+    }
+
+    /// The risk statement, and the tick under it.
+    fn risks(&self, open: &OpenForm, cx: &mut Context<Self>) -> AnyElement {
+        let accept = cx.listener(|this, on: &bool, _, cx| {
+            if let Some(Dialog::Form(open)) = this.dialog.as_mut() {
+                open.accepted = *on;
+                open.error = None;
+                cx.notify();
+            }
+        });
+        let bardo = self.bardo.read(cx);
+        // The statement names the cap as it would be saved.
+        let cap = match &open.estimate {
+            Ok(run) => run.cap,
+            Err(_) => open.form.cap,
+        };
+        let lines = bardo
+            .risk_statement(open.choices.last, cap)
+            .into_iter()
+            .map(|line| {
+                h_flex()
+                    .items_start()
+                    .gap_2()
+                    .text_body()
+                    .child(div().flex_none().child("•"))
+                    .child(div().flex_1().min_w_0().child(SharedString::from(line)))
+            });
+        v_flex()
+            .gap_2()
+            .child(part(tr(bardo, Text::RunAheadRisks), cx))
+            .child(kit::well(cx).p_3().gap_2().children(lines))
+            .child(
+                kit::checkbox(
+                    "run-ahead-accept",
+                    tr(bardo, Text::RunAheadAccept),
+                    open.accepted,
+                )
+                .on_click(accept),
+            )
+            .into_any_element()
+    }
+
+    fn form_foot(&self, open: &OpenForm, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if open.form.refusal.is_some() {
+            return None;
+        }
+        let start = cx.listener(|this, _: &ClickEvent, _, cx| this.start(cx));
+        let bardo = self.bardo.read(cx);
+        let ready = open.accepted && open.estimate.is_ok();
+        // Why it cannot start: the form scrolls, so what is missing may be
+        // out of sight.
+        let missing = match &open.estimate {
+            Err(error) => Some(kit::field_error(tr(bardo, *error), cx).into_any_element()),
+            Ok(_) if !open.accepted => {
+                Some(kit::field_note(tr(bardo, Text::RunAheadNotAccepted), cx).into_any_element())
+            }
+            Ok(_) => None,
+        };
+        Some(
+            v_flex()
+                .flex_none()
+                .gap_2()
+                .children(
+                    open.error.map(|error| {
+                        kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()
+                    }),
+                )
+                .child(
+                    h_flex()
+                        .gap_3()
+                        .items_center()
+                        .child(div().flex_1().min_w_0().children(missing))
+                        .child(
+                            kit::button(
+                                "run-ahead-start",
+                                tr(bardo, Text::RunAheadStart),
+                                kit::lead_if(ready, kit::Lead::Dialog),
+                            )
+                            .disabled(!ready)
+                            .on_click(start),
+                        ),
+                )
+                .into_any_element(),
+        )
+    }
+
+    fn unseen_body(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        if self.unseen.items.is_empty() {
+            let bardo = self.bardo.read(cx);
+            return vec![
+                kit::notice(Tone::Success, tr(bardo, Text::UnseenEmpty), cx).into_any_element(),
+            ];
+        }
+        let mut body = Vec::new();
+        for stage in Stage::ALL {
+            let items: Vec<&UnseenItem> = self.unseen.at(stage).collect();
+            if items.is_empty() {
+                continue;
+            }
+            let open = cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.close(cx);
+                cx.emit(RunAheadEvent::Open(stage));
+            });
+            let rows: Vec<AnyElement> = items
+                .into_iter()
+                .map(|item| self.unseen_row(item, cx))
+                .collect();
+            let bardo = self.bardo.read(cx);
+            body.push(
+                v_flex()
+                    .gap_1()
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .items_center()
+                            .justify_between()
+                            .child(kit::section_heading(tr(bardo, Text::StageName(stage))))
+                            .child(
+                                kit::button(
+                                    ("unseen-open", stage as usize),
+                                    tr(bardo, Text::UnseenOpen),
+                                    kit::Rank::Secondary,
+                                )
+                                .on_click(open),
+                            ),
+                    )
+                    .children(rows)
+                    .when(stage == Stage::Script && self.unseen.flags > 0, |part| {
+                        part.child(
+                            kit::notice(
+                                Tone::Warning,
+                                SharedString::from(bardo.text_with(
+                                    Text::UnseenFlags,
+                                    &[("n", &self.unseen.flags.to_string())],
+                                )),
+                                cx,
+                            )
+                            .text_caption(),
+                        )
+                    })
+                    .into_any_element(),
+            );
+        }
+        body
+    }
+
+    fn unseen_row(&self, item: &UnseenItem, cx: &mut Context<Self>) -> AnyElement {
+        let thing = item.thing;
+        let seen = cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_seen(vec![thing], cx));
+        let bardo = self.bardo.read(cx);
+        let t = look(cx).tokens;
+        let date = bardo.time_ago(item.made_at);
+        let made = match item.cost {
+            Some(cost) => bardo.text_with(
+                Text::UnseenMadeCost,
+                &[("date", &date), ("amount", &bardo.money(cost))],
+            ),
+            None => bardo.text_with(Text::UnseenMade, &[("date", &date)]),
+        };
+        h_flex()
+            .gap_3()
+            .py_2()
+            .items_start()
+            .border_t(t.border_width)
+            .border_color(t.border)
+            .child(
+                v_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_body()
+                            .child(SharedString::from(item.label.clone())),
+                    )
+                    .child(
+                        h_flex()
+                            .flex_wrap()
+                            .gap_2()
+                            .items_center()
+                            .child(kit::field_note(made, cx))
+                            .when(item.numbers, |row| {
+                                row.child(kit::chip(
+                                    Tone::Warning,
+                                    tr(bardo, Text::UnseenNumbers),
+                                    cx,
+                                ))
+                            }),
+                    ),
+            )
+            .child(
+                kit::button(
+                    SharedString::from(format!("unseen-seen-{}", thing.id)),
+                    tr(bardo, Text::UnseenMark),
+                    kit::Rank::Quiet,
+                )
+                .on_click(seen),
+            )
+            .into_any_element()
+    }
+
+    fn unseen_foot(&self, asking: bool, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let count = self.unseen.items.len();
+        if count < 2 {
+            return None;
+        }
+        let ask = |asking: bool| {
+            move |this: &mut Self, _: &ClickEvent, _: &mut Window, cx: &mut Context<Self>| {
+                this.dialog = Some(Dialog::Unseen { asking });
+                cx.notify();
+            }
+        };
+        let start = cx.listener(ask(true));
+        let keep = cx.listener(ask(false));
+        let all = cx.listener(|this, _: &ClickEvent, _, cx| {
+            let things = this.unseen.items.iter().map(|item| item.thing).collect();
+            this.mark_seen(things, cx)
+        });
+        let bardo = self.bardo.read(cx);
+        let mark = tr(bardo, Text::UnseenMarkAll);
+        Some(if asking {
+            h_flex()
+                .flex_none()
+                .flex_wrap()
+                .gap_2()
+                .items_center()
+                .justify_end()
+                .child(div().flex_1().min_w(kit::scaled(200.)).text_body().child(
+                    SharedString::from(
+                        bardo.text_with(Text::UnseenMarkAllAsk, &[("n", &count.to_string())]),
+                    ),
+                ))
+                .child(kit::button("unseen-all-yes", mark, kit::Lead::Dialog).on_click(all))
+                .child(
+                    kit::button(
+                        "unseen-all-no",
+                        tr(bardo, Text::DossierDeleteNo),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(keep),
+                )
+                .into_any_element()
+        } else {
+            h_flex()
+                .flex_none()
+                .justify_end()
+                .child(kit::button("unseen-all", mark, kit::Rank::Secondary).on_click(start))
+                .into_any_element()
+        })
+    }
+}

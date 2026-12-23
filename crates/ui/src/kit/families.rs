@@ -605,7 +605,7 @@ pub fn action_icon(action: &Action, cx: &App) -> AnyElement {
     let on_click = action.on_click.clone();
     let button = super::icon_button(
         action.id.clone(),
-        action.icon.clone().unwrap_or(IconName::Plus),
+        action.icon.clone().unwrap_or_else(|| IconName::Plus.into()),
         action.label.clone(),
         asked,
     )

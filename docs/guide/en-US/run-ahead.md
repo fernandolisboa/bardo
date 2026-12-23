@@ -1,0 +1,65 @@
+---
+id: run-ahead
+title: Run ahead
+group: production
+---
+
+# Run ahead
+
+**Run ahead** lets Bardo take a video's next steps by itself, up to a stage you choose. It takes the same steps, in the same order, at the same prices as when you press the buttons, and stops wherever it would have to ask you. You start it for one video at a time, and accept what may go wrong before it starts. Today it goes through [Dossier](dossier.md) and [Script](script.md); every later stage is still yours to take.
+
+<a id="start"></a>
+## Starting it
+
+**Run ahead…**, in the header of an open video, opens the form. It is there while the video's next step is one Bardo can take. The form asks:
+
+- **Last stage**: Bardo goes through this stage and stops before the next one.
+- **Before the script**: for a video whose dossier has no entries yet, whether to research the topic first, how deep, and whether to write the story bible. A video with no dossier also asks what it uses: real facts, myths and legends, fiction. Each runs once at most.
+- **Halt when the script has flagged statements**: on unless you turn it off. When the [dossier check](script.md#dossier-check), or an ad's [claims check](script.md#claims), flags something in the script Bardo wrote, it halts and you decide. Off, it goes on, and the flags are listed with what is unseen.
+- **Money**: **The video's cap**, for the whole video and not only for this run, which you can change here, what the video has spent, and what the steps up to the last stage cost. A research and a story bible count at the most they can cost. When Bardo can already tell where it would halt, the form says so; you can start anyway.
+
+Under them is what may happen when nobody is looking, and **I accept these risks**. **Start** works once that is ticked. Bardo remembers your choices for the channel's next video, never the tick.
+
+An archived video cannot run ahead, nor one narrated by a [recorded performance](capture.md), nor one whose project folder is missing: the form says which. A video that is posted, or already past these stages, does not offer it.
+
+<a id="strip"></a>
+## While it goes
+
+A line under the video's stages says how far it goes, the step at work, what the video has spent against its cap and how much of that was this run. The [Overview](overview.md#next-steps) shows **Running ahead** in place of the video's next step, and [Jobs](jobs.md) marks the jobs it started with **Run ahead**.
+
+You can keep working. While a job of yours runs on the video, it waits; then it goes on from the video as you left it. What you write, confirm or accept stays yours. It never replaces a script or an entry of yours: when a step would, it halts.
+
+**Stop** starts nothing new, and a step still waiting in Jobs for its turn is cancelled. A step already sent to a provider ends by itself, since it is paid for, and what it saves is there as unseen. To cancel it too, use [Jobs](jobs.md#cancel).
+
+It goes on only while Bardo is open. Close Bardo and it picks up when you open it again, without taking or paying for a finished step a second time.
+
+<a id="halts"></a>
+## When it halts
+
+It halts with the reason and what to do about it, on the video and on the Overview:
+
+| Reason | What to do |
+| --- | --- |
+| It would pass the video's spend cap | Raise the cap, or take the step yourself |
+| A provider's [budget](costs.md) is reached | Raise the budget, or wait for next month |
+| A model has no price | Set its price in Costs |
+| There is no key for a provider | Save it in [Settings › API keys](api-keys.md) |
+| The script has flagged statements | Look at them on the Script stage; continuing goes on with them as they are |
+| A step failed, or its answer was lost | Read why in Jobs and retry it there, or continue |
+| You stopped it, or cancelled its job | Continue when you want |
+| The last step changed nothing | Look at what it left; continuing takes it once more |
+| The next step is yours | Take it: confirming your own entries, choosing between two scripts, confirming a brief |
+| The video was archived, moved or posted | Nothing: this run ends here |
+
+**Continue** goes on from there, with the same choices. After a failed step it takes the step again, and pays for it again, unless you retried it from Jobs first; a failed research or story bible is not run again by Bardo, and the run goes on without it. An answer that was lost may have been charged, so Bardo never sends it again by itself.
+
+A provider's price is known only after the call, so the video can end a little over its cap.
+
+<a id="unseen"></a>
+## What you have not seen
+
+Everything Bardo wrote or confirmed for you is **Unseen** until you look at it: each entry it confirmed in the dossier, and the script. The stages show how many, the entry or script says so, and **Unseen** on the line under the stages opens the list, by stage, with when each was made and, for the script, what it cost. Once you close that line, the list stays in the header's ⋯ menu. Entries with a number come first, since a wrong number is the easiest mistake to miss. Statements the check flagged are counted there too.
+
+**Open** takes you to the stage. **Mark seen** takes one off the list, and **Mark all seen** asks first. Editing an entry or the script, or accepting another script, marks it seen too. Marking changes nothing else, and nothing is held back while something is unseen.
+
+The marks stay with the video: a copy in another language, a [backup](backup.md) and a shared video keep them. A backup brings a run back stopped, never going.

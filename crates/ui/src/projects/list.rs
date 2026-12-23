@@ -333,9 +333,9 @@ impl ProjectsScreen {
     pub(super) fn list_link(&self, label: SharedString, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let back = cx.listener(|this, _: &ClickEvent, _, cx| this.show_list(cx));
-        // In the narrowest window the arrow alone leads back: its words
-        // are room the video's title needs (#660).
-        if layout::window_class(cx) == bardo_app::WindowClass::Narrow {
+        // In any window but a wide one the arrow alone leads back: its
+        // words are room the video's title needs (#660, #506).
+        if layout::window_class(cx) != bardo_app::WindowClass::Wide {
             return kit::anchor(
                 TourAnchor::Control(Control::VideoList),
                 kit::icon_button(

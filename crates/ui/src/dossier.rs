@@ -17,12 +17,12 @@ use std::time::Duration;
 use bardo_app::bardo_domain::{
     Dossier, DossierEntry, DossierEntryId, EntryDraft, EntryFieldError, EntryKind, EntryOrigin,
     EntryState, Finish, JobId, JobState, MAX_DOSSIER_QUESTIONS, Mark, Marks, Money, ResearchDepth,
-    ResearchLimits, VideoProjectId,
+    ResearchLimits, UnseenThing, VideoProjectId,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, DossierError, DossierHelp, DossierPage, DossierRun,
     DossierShown, DossierView, EntryAction, GuideRef, SpendEstimate, Stage, Text, TourAnchor,
-    start_refusal,
+    UnseenList, start_refusal,
 };
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::menu::DropdownMenu as _;
@@ -133,6 +133,8 @@ pub struct DossierPanel {
     bardo: Entity<Bardo>,
     video: Option<VideoProjectId>,
     view: Option<DossierView>,
+    /// What a run ahead confirmed and nobody looked at yet (#506).
+    unseen: UnseenList,
     /// Why the stage could not be read.
     unavailable: Option<Text>,
     tab: DossierTab,
@@ -227,6 +229,7 @@ impl DossierPanel {
             bardo,
             video: None,
             view: None,
+            unseen: UnseenList::default(),
             unavailable: None,
             tab: DossierTab::Research,
             media,
@@ -306,6 +309,10 @@ impl DossierPanel {
     /// Reads the video's stage again. `other`: it is another video, which
     /// starts at its own default depth.
     fn reload(&mut self, other: bool, cx: &mut Context<Self>) {
+        self.unseen = self
+            .video
+            .and_then(|video| self.bardo.read(cx).unseen_list(video).ok())
+            .unwrap_or_default();
         let read = self
             .video
             .map(|video| self.bardo.read(cx).dossier_view(video));
@@ -1978,6 +1985,9 @@ impl DossierPanel {
                     ))
                 },
             )
+            .when(self.unseen.is_unseen(UnseenThing::entry(id)), |head| {
+                head.child(kit::chip(Tone::Info, tr(bardo, Text::UnseenLabel), cx))
+            })
             .when(in_world, |head| {
                 head.child(kit::chip(
                     Tone::Neutral,

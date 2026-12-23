@@ -47,6 +47,7 @@ use crate::products::ProductsScreen;
 use crate::project_switcher::{ProjectSwitched, ProjectSwitcher};
 use crate::projects::{NewAd, OpenEditor, OpenProducts, OpenSource, ProjectsScreen};
 use crate::research::ResearchScreen;
+use crate::runs_ahead::{RunsAhead, RunsMoved};
 use crate::settings::SettingsScreen;
 use crate::styles::StylesScreen;
 use crate::templates::TemplatesScreen;
@@ -115,6 +116,8 @@ pub struct Shell {
     missed: Entity<MissedPosts>,
     /// Takes the highlights made in a batch on.
     batches: Entity<Batches>,
+    /// Takes the videos that run ahead on (#506).
+    runs_ahead: Entity<RunsAhead>,
     /// The newer release's notes, over the screens when the banner's "See
     /// what's new" opens them (#359).
     update_notes: Entity<crate::updates::UpdateNotes>,
@@ -187,6 +190,7 @@ impl Shell {
         let jobs = cx.new(|cx| JobsPanel::new(bardo.clone(), window, cx));
         let missed = cx.new(|cx| MissedPosts::new(bardo.clone(), window, cx));
         let batches = cx.new(|cx| Batches::new(bardo.clone(), cx));
+        let runs_ahead = cx.new(|cx| RunsAhead::new(bardo.clone(), cx));
         let update_notes = cx.new(|cx| crate::updates::UpdateNotes::new(bardo.clone(), cx));
         let guide = cx.new(|cx| Guide::new(bardo.clone(), missed.clone(), cx));
         let guide_screen = cx.new(|cx| GuideScreen::new(bardo.clone(), window, cx));
@@ -265,7 +269,23 @@ impl Shell {
                 // And one that ended may have a batch's next step due.
                 this.batches
                     .update(cx, |batches, cx| batches.jobs_moved(cx));
+                this.runs_ahead.update(cx, |runs, cx| runs.jobs_moved(cx));
                 cx.notify();
+            }),
+            // A video that runs ahead (#506) took a step or ended.
+            cx.subscribe_in(&runs_ahead, window, |this, _, _: &RunsMoved, window, cx| {
+                this.projects
+                    .update(cx, |projects, cx| projects.runs_moved(window, cx));
+                if this.screen == Destination::Overview {
+                    this.overview.update(cx, |overview, cx| overview.reload(cx));
+                }
+                cx.notify();
+            }),
+            cx.subscribe(&projects, |this, _, _: &RunsMoved, cx| {
+                this.runs_ahead.update(cx, |runs, cx| runs.go_on(cx));
+            }),
+            cx.subscribe(&overview, |this, _, _: &RunsMoved, cx| {
+                this.runs_ahead.update(cx, |runs, cx| runs.go_on(cx));
             }),
             cx.subscribe_in(&batches, window, |this, _, _: &BatchesMoved, window, cx| {
                 this.highlights
@@ -531,6 +551,7 @@ impl Shell {
             jobs_open: false,
             missed,
             batches,
+            runs_ahead,
             update_notes,
             guide,
             guide_screen,
