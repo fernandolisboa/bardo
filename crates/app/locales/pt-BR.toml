@@ -631,7 +631,7 @@ purpose = "Clipes de vídeo pagos com os créditos do seu plano no higgsfield.ai
 
 [provider.kling]
 name = "Kling"
-purpose = "Clipes de vídeo direto do Kling (Kling 3.0, 2.6 e 2.5 Turbo), pagos com os seus pacotes de recursos do Kling."
+purpose = "Clipes de vídeo direto do Kling (Kling 4.0, 3.0, 2.6 e 2.5 Turbo), pagos com os seus pacotes de recursos do Kling."
 placeholder = "Sua chave de API do Kling"
 
 [provider.byteplus]

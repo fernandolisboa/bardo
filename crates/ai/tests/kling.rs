@@ -67,7 +67,7 @@ fn the_catalog_starts_with_the_default_and_says_which_lengths_each_takes() {
         .find(|model| model.id.model() == "kling-2.6/1080p")
         .unwrap();
     assert_eq!(kling_26.durations, ClipDurations::Choices(vec![5, 10]));
-    assert_eq!(models.len(), 8);
+    assert_eq!(models.len(), 11);
     assert!(
         models
             .iter()
@@ -434,7 +434,7 @@ fn bridge(model: &str) -> ClipRequest {
 }
 
 #[test]
-fn kling_3_and_the_older_models_at_1080p_end_on_a_given_frame() {
+fn every_model_but_flash_and_the_older_ones_at_720p_ends_on_a_given_frame() {
     let ends: Vec<(String, bool)> = clips(&[])
         .models()
         .into_iter()
@@ -451,6 +451,9 @@ fn kling_3_and_the_older_models_at_1080p_end_on_a_given_frame() {
             ("kling-2.5-turbo/1080p".to_owned(), true),
             ("kling-3.0-omni/720p".to_owned(), true),
             ("kling-3.0-omni/1080p".to_owned(), true),
+            ("kling-4.0/720p".to_owned(), true),
+            ("kling-4.0/1080p".to_owned(), true),
+            ("kling-4.0-flash/720p".to_owned(), false),
         ],
         "Kling takes a last frame on 2.6 and 2.5 Turbo at 1080p only"
     );
@@ -496,7 +499,11 @@ fn a_clip_without_a_last_frame_keeps_its_custom_task_id() {
 #[test]
 fn a_last_frame_to_a_model_that_takes_none_is_not_sent() {
     let adapter = clips(&[]);
-    for model in ["kling-2.6/720p", "kling-2.5-turbo/720p"] {
+    for model in [
+        "kling-2.6/720p",
+        "kling-2.5-turbo/720p",
+        "kling-4.0-flash/720p",
+    ] {
         let failure = adapter
             .submit(&key(), &bridge(model), SUBMISSION)
             .unwrap_err();
@@ -560,19 +567,22 @@ fn with_references(model: &str, references: Vec<ClipReference>) -> ClipRequest {
 }
 
 #[test]
-fn only_kling_3_omni_takes_reference_pictures_beside_its_frames() {
+fn kling_3_omni_and_kling_4_take_reference_pictures_beside_their_frames() {
     let references: Vec<(String, Option<ClipReferenceLimits>)> = clips(&[])
         .models()
         .into_iter()
         .map(|model| (model.id.model().to_owned(), model.references))
         .collect();
     for (model, limits) in &references {
-        let expected = model
-            .starts_with("kling-3.0-omni/")
-            .then_some(ClipReferenceLimits {
-                images: 7,
-                with_frames: true,
-            });
+        let images = match model.split_once('/').unwrap().0 {
+            "kling-3.0-omni" => Some(7),
+            "kling-4.0" | "kling-4.0-flash" => Some(10),
+            _ => None,
+        };
+        let expected = images.map(|images| ClipReferenceLimits {
+            images,
+            with_frames: true,
+        });
         assert_eq!(*limits, expected, "{model}");
     }
     let omni = clips(&[])
@@ -711,4 +721,138 @@ fn a_reference_that_can_no_longer_be_read_is_never_replaced() {
     assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
     assert!(failure.detail.contains("could not be read"), "{failure:?}");
     assert!(adapter.transport().sent().is_empty());
+}
+
+const ONE_SHOT: &str = "\n\nOne continuous shot, no cuts.";
+
+fn types(body: &serde_json::Value) -> Vec<&str> {
+    body["contents"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|content| content["type"].as_str().unwrap())
+        .collect()
+}
+
+#[test]
+fn kling_4_makes_a_clip_from_its_frames_on_image_to_video() {
+    let models = clips(&[]).models();
+    let lengths = |id: &str| {
+        models
+            .iter()
+            .find(|model| model.id.model() == id)
+            .unwrap()
+            .durations
+            .clone()
+    };
+    assert_eq!(
+        lengths("kling-4.0/1080p"),
+        ClipDurations::Range { min: 3, max: 30 }
+    );
+    assert_eq!(
+        lengths("kling-4.0-flash/720p"),
+        ClipDurations::Range { min: 3, max: 20 }
+    );
+    let adapter = clips(&["submit-submitted", "submit-submitted"]);
+    adapter
+        .submit(&key(), &bridge("kling-4.0/1080p"), SUBMISSION)
+        .unwrap();
+    adapter
+        .submit(&key(), &request("kling-4.0-flash/720p"), SUBMISSION)
+        .unwrap();
+    let sent = adapter.transport().sent();
+    assert_eq!(sent[0].url, format!("{API_URL}/image-to-video/kling-4.0"));
+    assert_eq!(
+        sent[1].url,
+        format!("{API_URL}/image-to-video/kling-4.0-flash")
+    );
+    assert_eq!(
+        types(&sent[0].body),
+        ["prompt", "first_frame", "last_frame"]
+    );
+    assert_eq!(types(&sent[1].body), ["prompt", "first_frame"]);
+    // Neither model has a setting for its sound or its shots.
+    assert_eq!(
+        sent[0].body["settings"],
+        serde_json::json!({ "resolution": "1080p", "duration": 8 })
+    );
+    assert_eq!(
+        sent[1].body["settings"],
+        serde_json::json!({ "resolution": "720p", "duration": 8 })
+    );
+    assert_eq!(
+        sent[0].body["contents"][0]["text"],
+        format!("Slow push in on the launch pad, steam rising.{ONE_SHOT}"),
+        "the prompt asks for one shot instead"
+    );
+}
+
+#[test]
+fn kling_4_takes_references_on_omni_video_with_the_last_frame_last() {
+    for (model, last) in [("kling-4.0", true), ("kling-4.0-flash", false)] {
+        let adapter = clips(&["submit-submitted"]);
+        let id = format!("{model}/720p");
+        let request = ClipRequest {
+            last: last.then(|| bridge(&id).last.unwrap()),
+            ..with_references(&id, people(2))
+        };
+        adapter.submit(&key(), &request, SUBMISSION).unwrap();
+        let sent = adapter.transport().sent();
+        assert_eq!(sent[0].url, format!("{API_URL}/omni-video/{model}"));
+        let mut expected = vec!["prompt", "first_frame", "refer_image", "refer_image"];
+        expected.extend(last.then_some("last_frame"));
+        assert_eq!(types(&sent[0].body), expected);
+        assert_eq!(sent[0].body["contents"][3]["id"], "image_2");
+        assert_eq!(
+            sent[0].body["settings"],
+            serde_json::json!({
+                "resolution": "720p",
+                "duration": 8,
+                "aspect_ratio": request.aspect.code(),
+            })
+        );
+        let prompt = sent[0].body["contents"][0]["text"].as_str().unwrap();
+        assert!(prompt.contains("\nReference 2 (@image_2), person 2: who"));
+        assert!(prompt.ends_with(ONE_SHOT), "{prompt}");
+    }
+}
+
+#[test]
+fn kling_4_takes_ten_pictures_with_the_frames_among_them() {
+    let adapter = clips(&["submit-submitted"]);
+    let full = with_references("kling-4.0/720p", people(9));
+    adapter.submit(&key(), &full, SUBMISSION).unwrap();
+    let one_more = ClipRequest {
+        last: bridge("kling-4.0/720p").last,
+        ..full
+    };
+    let failure = adapter.submit(&key(), &one_more, SUBMISSION).unwrap_err();
+    assert!(
+        failure.detail.contains("takes fewer reference pictures"),
+        "{failure:?}"
+    );
+    assert_eq!(adapter.transport().sent().len(), 1);
+}
+
+#[test]
+fn a_long_kling_4_prompt_keeps_its_one_shot_line() {
+    let adapter = clips(&["submit-submitted"]);
+    let mut long = request("kling-4.0/720p");
+    long.prompt = "é".repeat(3_000);
+    adapter.submit(&key(), &long, SUBMISSION).unwrap();
+    assert_eq!(
+        adapter.transport().sent()[0].body["contents"][0]["text"],
+        format!("{}{ONE_SHOT}", "é".repeat(2_500))
+    );
+}
+
+#[test]
+fn a_key_that_does_not_allow_this_address_is_not_allowed() {
+    for code in [1304, 1305] {
+        let failure = bardo_ai::kling::kling_failure(&bardo_ai::http::HttpResponse::new(
+            403,
+            format!("{{\"code\":{code},\"message\":\"IP not in the whitelist\"}}"),
+        ));
+        assert_eq!(failure.kind, ProviderFailureKind::NotAllowed, "{code}");
+    }
 }

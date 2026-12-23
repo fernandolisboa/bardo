@@ -157,6 +157,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   of 2.5 Flash. Neither makes drafts: Seedance 2.5 stays for those, and
   every model you already chose stays as it is. Higgsfield's API does
   not offer them yet.
+- **Kling 4.0 and 4.0 Flash for scene clips** (#731): 4.0 at 720p and
+  1080p, for clips of 3 to 30 seconds, and 4.0 Flash at 720p, for 3 to 20,
+  with a Kling key, on the Higgsfield API and on the Higgsfield plan. Both
+  take the scene's references, up to ten pictures with the scene's image
+  among them, and 4.0 can end a clip on a given frame, so it also makes
+  bridges between cuts. They always make sound, at no extra cost, and the
+  cut and the render leave it out. The Kling key you saved works as it is, and every model
+  you already chose stays.
 
 ### Appearance
 

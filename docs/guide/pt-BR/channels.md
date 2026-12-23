@@ -81,7 +81,7 @@ Como os vídeos do canal são feitos: quais cenas viram clipes de IA e com qual 
 <a id="model-picker"></a>
 ## Escolher um modelo
 
-Os dois modelos são escolhidos um passo de cada vez, cada um num menu curto: **Provedor** (Higgsfield, Plano Higgsfield, Kling, Gemini, BytePlus ModelArk), **Modelo** (Kling, Seedance, Wan, Happy Wan, Hailuo, Gemini Omni…), **Versão** (3.0, 2.6, 2.5 Turbo…) e, quando a versão vem em mais de uma, **Variante** (Standard ou Pro, 720p ou 1080p, Motion Control…). Um passo com uma só opção aparece esmaecido. Trocar um passo mantém os passos seguintes quando a nova escolha os oferece: trocar o Kling 3.0 do Higgsfield para o Kling mantém o Kling 3.0. A primeira opção de **Provedor** segue o padrão, e o botão então mostra o provedor do padrão com **(padrão)**. O mesmo seletor escolhe o modelo de uma cena em [Clipes](clips.md#model) e o de uma tomada em [Captura](capture.md#performed).
+Os dois modelos são escolhidos um passo de cada vez, cada um num menu curto: **Provedor** (Higgsfield, Plano Higgsfield, Kling, Gemini, BytePlus ModelArk), **Modelo** (Kling, Seedance, Wan, Happy Wan, Hailuo, Gemini Omni…), **Versão** (4.0, 3.0, 2.6, 2.5 Turbo…) e, quando a versão vem em mais de uma, **Variante** (Standard ou Pro, 720p ou 1080p, Motion Control…). Um passo com uma só opção aparece esmaecido. Trocar um passo mantém os passos seguintes quando a nova escolha os oferece: trocar o Kling 3.0 do Higgsfield para o Kling mantém o Kling 3.0. A primeira opção de **Provedor** segue o padrão, e o botão então mostra o provedor do padrão com **(padrão)**. O mesmo seletor escolhe o modelo de uma cena em [Clipes](clips.md#model) e o de uma tomada em [Captura](capture.md#performed).
 
 <a id="clip-length"></a>
 ## Duração dos clipes
