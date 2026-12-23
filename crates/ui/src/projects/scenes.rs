@@ -1224,22 +1224,26 @@ impl ProjectsScreen {
                 .child(div().text_body().child(tr(bardo, Text::ScenesStopping)))
                 .into_any_element()
         });
-        let files = view.plan.as_ref().map_or(0, |plan| plan.files().count());
+        let lost = view
+            .plan
+            .as_ref()
+            .map_or_else(bardo_app::ReplanLoss::default, bardo_app::ReplanLoss::of);
         let confirm = self.confirm_replan.then(|| {
             kit::card(cx)
                 .p_3()
                 .gap_2()
                 .border_color(theme.warning)
-                .child(div().text_body().child(SharedString::from(
-                    bardo.text_with(Text::ReplanScenesConfirm, &[("n", &files.to_string())]),
-                )))
                 .child(
-                    h_flex()
-                        .gap_2()
+                    div()
+                        .text_body()
+                        .child(SharedString::from(lost.question(bardo))),
+                )
+                .child(
+                    kit::buttons()
                         .child(
                             kit::button(
                                 "confirm-replan-scenes",
-                                tr(bardo, Text::ConfirmReplanScenes),
+                                tr(bardo, lost.confirm()),
                                 kit::Rank::Danger,
                             )
                             .on_click(cx.listener(

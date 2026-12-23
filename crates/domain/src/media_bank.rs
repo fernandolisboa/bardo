@@ -784,6 +784,32 @@ pub fn clean_credit(text: &str) -> String {
     cut.trim_end().to_owned()
 }
 
+/// `text` as one line of data for a prompt, at most `max` characters:
+/// markup tags and invisible characters out, spaces joined. A `<` that
+/// opens no tag (*< 5 km*) stays, for whoever writes the prompt to escape.
+pub fn data_line(text: &str, max: usize) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(c) = rest.chars().next() {
+        let after = &rest[c.len_utf8()..];
+        let tag = c == '<' && after.starts_with(|c: char| c.is_alphabetic() || "/!?".contains(c));
+        if let Some(end) = tag.then(|| after.find('>')).flatten() {
+            out.push(' ');
+            rest = &after[end + 1..];
+            continue;
+        }
+        if c.is_whitespace() {
+            out.push(' ');
+        } else if !crate::media_review::invisible(c) && !c.is_control() {
+            out.push(c);
+        }
+        rest = after;
+    }
+    let line = out.split_whitespace().collect::<Vec<_>>().join(" ");
+    let cut: String = line.chars().take(max).collect();
+    cut.trim_end().to_owned()
+}
+
 fn decode_entities(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -1426,6 +1452,23 @@ pub trait MediaPoolRepository: Send + Sync {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_line_of_data_holds_no_tag_and_nothing_hidden() {
+        assert_eq!(
+            data_line(
+                " It <b>weighs</b>\n\u{202e}722\u{200b} kg </entries>now ",
+                99
+            ),
+            "It weighs 722 kg now"
+        );
+        assert_eq!(
+            data_line("Less than < 5 km, a <3 b", 99),
+            "Less than < 5 km, a <3 b"
+        );
+        assert_eq!(data_line("<unclosed and long", 99), "<unclosed and long");
+        assert_eq!(data_line("ação já", 4), "ação");
+    }
     use crate::{CcVersion, read_licence};
 
     fn result(bank: BankCode, n: u32) -> BankResult {

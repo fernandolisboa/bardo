@@ -9,6 +9,7 @@
 mod cues;
 mod drawable;
 mod numbers;
+mod planned;
 mod value_check;
 
 use std::collections::HashMap;
@@ -23,6 +24,7 @@ pub use cues::{
 };
 pub use drawable::{DRAWABLE_SIGNS, TextRefusal, composition_text, drawable_set, is_drawable};
 pub use numbers::{Decimal, NotDecimal, NumberMarks, NumberValue, holds_digit, number_tokens};
+pub use planned::{PlannedEntry, PlannedRefusal, PlannedSource, planned_composition};
 pub use value_check::{ValueFlag, ValueFlagged, check_values, quotation_in};
 
 /// The newest composition format this Bardo reads. Every new design, and

@@ -214,7 +214,7 @@ fn a_loose_video_saves_its_own_and_a_channels_video_is_refused() {
     let (video, _) = h.drawn_project(&app);
     let own = OwnGraphics {
         graphics: other(),
-        propose_composed: false,
+        propose_composed: true,
     };
     assert!(matches!(
         app.save_video_graphics(video.id, own),
@@ -226,7 +226,8 @@ fn a_loose_video_saves_its_own_and_a_channels_video_is_refused() {
     composed(&app, loose.id);
     let before = clips(&app, loose.id);
     let view = app.video_graphics_view(loose.id).unwrap();
-    assert!(view.own.is_some_and(|own| own.propose_composed));
+    // As its channel had it.
+    assert!(view.own.is_some_and(|own| !own.propose_composed));
     app.save_video_graphics(loose.id, own).unwrap();
     settle(&app);
     let view = app.video_graphics_view(loose.id).unwrap();

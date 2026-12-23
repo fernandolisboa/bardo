@@ -113,7 +113,7 @@ weight = "Line weight"
 sample = "Sample scene, free and drawn on this computer"
 sample_failed = "The sample could not be drawn."
 propose = "Propose composed scenes"
-propose_hint = "Lets the scene planner suggest composed scenes where the narration gives a figure or a list. Kept now; the planner starts to use it in a coming version."
+propose_hint = "The scene planner may suggest composed scenes where the narration states a number, a date, a list or a quotation. You can turn any of them back to Drawn. With this on, the scene plan costs a little more."
 recomposes_one = "Saving composes 1 scene again, for free, in the videos that follow this channel."
 recomposes_many = "Saving composes {n} scenes again, for free, in the videos that follow this channel."
 recomposes_none = "No scene is composed again: no video in progress that follows this channel has a composed scene."
@@ -604,7 +604,7 @@ narration_busy = "A narration is being made for this project, and what this job 
 scenes_busy = "Scenes, images or clips are being made for this project, or a cancelled job is still stopping. Run this again when they are done, or cancel them first."
 same_work = "Another job is working on the same thing now, or this one was cancelled and is still stopping. Run it again when that ends, so nothing is paid for twice."
 over_budget = "What is left of this job needs your go-ahead on its cost. Retry it from the Jobs panel, which asks."
-asks_first = "This video's scenes hold images or clips that running this again would put out of date or discard. Start it from its stage in the project instead, which shows what is at stake and asks first."
+asks_first = "This video's scenes hold images, clips or composed scenes made by hand that running this again would put out of date or discard. Start it from its stage in the project instead, which shows what is at stake and asks first."
 
 [setup]
 step_by_step = "Step by step"
@@ -1299,6 +1299,10 @@ open_in_scenes = "Open in Scenes"
 open_in_clips = "Open in Clips"
 replan_confirm = "Planning again replaces these scenes and their {n} image and clip files."
 replan_confirm_button = "Plan again and discard the files"
+replan_confirm_bare = "Planning again replaces these scenes."
+replan_by_hand_one = "That includes 1 composed scene you made or edited by hand, which is lost."
+replan_by_hand_many = "That includes {n} composed scenes you made or edited by hand, which are lost."
+replan_confirm_button_bare = "Plan again and replace the scenes"
 replan_cancel = "Keep these scenes"
 planning = "Planning the scenes…"
 drawing = "Drawing the images…"
@@ -1564,7 +1568,7 @@ busy = "Scenes, images or clips are already being made for this project, or a ca
 narration_busy = "A narration is being made for this project. Wait for it, or cancel it on the Jobs panel: scenes planned, drawn or animated now would be out of date as soon as it is ready."
 plan_out_of_date = "These scenes are out of date: the narration changed since they were planned, so an image or clip made now would be timed for a narration that is gone. Fit the scenes to the narration or plan them again first (on a version, place them)."
 other_text = "The narration reads other text than these scenes were planned on, so they cannot be fitted to it. Plan them again."
-would_discard_images = "Planning again discards the images and clips of these scenes. Confirm to go ahead."
+would_discard_images = "Planning again discards these scenes, with their images, their clips and what you composed by hand. Confirm to go ahead."
 nothing_to_generate = "Every scene already has an image."
 nothing_to_review = "There is no new image to review."
 not_loaded = "Could not load the scenes. Try again."
@@ -4074,7 +4078,7 @@ body = "Draw again makes a new image from the prompt, in the video's visual styl
 
 [tour.scenes.composed]
 title = "A composed scene"
-body = "Composed turns a scene into one Bardo draws on the computer from what you type, in the channel's graphics: a title, a key number, a comparison, a ranked list, a timeline or a quote. Free, never sent to a model and never animated. Pick the word of the narration each element enters on, and, with a dossier, the confirmed entry a value comes from; Bardo flags a value no entry backs. Turning the scene back keeps its drawing."
+body = "Composed turns a scene into one Bardo draws on the computer from what you type, in the channel's graphics: a title, a key number, a comparison, a ranked list, a timeline or a quote. Free, never sent to a model and never animated. Pick the word of the narration each element enters on, and, with a dossier, the confirmed entry a value comes from; Bardo flags a value no entry backs. With Propose composed scenes on for the channel, the plan suggests some itself, with numbers and quotations taken only from the narration or the dossier. Turning a scene back keeps its drawing and its prompt."
 
 [tour.scenes.place]
 title = "Place the scenes"
@@ -4333,7 +4337,7 @@ body = "Production defaults: the model that animates the channel's scene images 
 
 [tour.channels.graphics]
 title = "Graphics"
-body = "How Bardo draws the channel's composed scenes: the colours, the type, the corners and the lines, with a sample drawn as you change them and a warning where a colour reads poorly. Saving a change composes the scenes of the videos that follow the channel again, for free, after saying how many; a published or exported video keeps its own."
+body = "How Bardo draws the channel's composed scenes, and whether the scene plan may propose them: the colours, the type, the corners and the lines, with a sample drawn as you change them and a warning where a colour reads poorly. Saving a change composes the scenes of the videos that follow the channel again, for free, after saying how many; a published or exported video keeps its own."
 
 [tour.channels.accounts]
 title = "Network accounts"

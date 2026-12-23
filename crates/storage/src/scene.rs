@@ -97,6 +97,8 @@ struct SceneRow {
     composed: (Option<String>, Option<String>, Option<String>, Option<i64>),
     /// What a version's copy of its composition asks to look at (#473).
     composed_marks: i64,
+    /// Whether it is the scene planner's own (#474).
+    composition_proposed: bool,
     /// Its camera (#605): position, lens, move and what the viewer learns.
     camera: [String; 4],
     /// The pictures its image and the image waiting were drawn with.
@@ -484,6 +486,7 @@ impl SceneRow {
             composed_clip(self.composed),
         )
         .with_composed_marks(ComposedMarks::from_bits(self.composed_marks))
+        .with_composition_proposed(self.composition_proposed)
         .with_camera(SceneCamera::new(
             &self.camera[0],
             &self.camera[1],
@@ -522,7 +525,7 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                  s.composed_aspect, s.composed_length_ns, s.composed_marks,
                  s.camera_position, s.camera_lens, s.camera_move, s.camera_learns,
                  s.image_references, s.pending_references, s.motion_guide, s.shot_layout,
-                 s.extends_before
+                 s.extends_before, s.composition_proposed
              FROM scene s
              JOIN scene_plan p ON p.id = s.plan_id
              LEFT JOIN media_asset m
@@ -574,6 +577,7 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                     composition: row.get(43)?,
                     composed: (row.get(44)?, row.get(45)?, row.get(46)?, row.get(47)?),
                     composed_marks: row.get(48)?,
+                    composition_proposed: row.get(58)?,
                     camera: [row.get(49)?, row.get(50)?, row.get(51)?, row.get(52)?],
                     references: (row.get(53)?, row.get(54)?),
                     motion_guide: row.get(55)?,
@@ -938,11 +942,12 @@ fn insert_scene(
              follows_on, ends_on_image, continues, composition, composed_file,
              composed_fingerprint, composed_aspect, composed_length_ns, composed_marks,
              camera_position, camera_lens, camera_move, camera_learns, image_references,
-             pending_references, motion_guide, shot_layout, extends_before)
+             pending_references, motion_guide, shot_layout, extends_before,
+             composition_proposed)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
              ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33,
              ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45, ?46, ?47, ?48, ?49,
-             ?50, ?51, ?52, ?53, ?54, ?55, ?56)",
+             ?50, ?51, ?52, ?53, ?54, ?55, ?56, ?57)",
         params![
             plan,
             position(index)?,
@@ -1003,6 +1008,7 @@ fn insert_scene(
             motion_guide_code(scene),
             shot_layout_code(scene),
             scene.extends_before(),
+            scene.is_composition_proposed(),
         ],
     )
     .map_err(boxed)?;
@@ -1173,7 +1179,7 @@ impl ScenePlanRepository for Database {
                      camera_position = ?39, camera_lens = ?40, camera_move = ?41,
                      camera_learns = ?42, image_references = ?43, pending_references = ?44,
                      motion_guide = ?45, shot_layout = ?46,
-                     extends_before = ?47
+                     extends_before = ?47, composition_proposed = ?48
                  WHERE plan_id = ?1 AND position = ?2",
                 params![
                     id,
@@ -1226,6 +1232,7 @@ impl ScenePlanRepository for Database {
                     motion_guide_code(scene),
                     shot_layout_code(scene),
                     scene.extends_before(),
+                    scene.is_composition_proposed(),
                 ],
             )
             .map_err(boxed)?;
@@ -1867,6 +1874,7 @@ mod tests {
                         ..SceneDraft::default()
                     },
                 ],
+                composed: None,
             },
             time(1_800_000_011),
         )
@@ -2021,6 +2029,7 @@ mod tests {
                         ..SceneDraft::default()
                     },
                 ],
+                composed: None,
             },
             time(1_800_000_011),
         )
@@ -2509,6 +2518,21 @@ mod tests {
         };
         assert_eq!(stored.scenes()[0].composed_marks(), both);
         s.db.save_scene(&stored, 0).unwrap();
+        s.db.save_scene_plan(&stored).unwrap();
+        assert_eq!(s.db.scene_plan(s.project.id).unwrap().unwrap(), stored);
+
+        // Whose composition it is (#474), likewise.
+        assert!(!stored.scenes()[0].is_composition_proposed());
+        s.db.conn()
+            .execute(
+                "UPDATE scene SET composition_proposed = 1 WHERE position = 0",
+                [],
+            )
+            .unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert!(stored.scenes()[0].is_composition_proposed());
+        s.db.save_scene(&stored, 0).unwrap();
+        assert_eq!(s.db.scene_plan(s.project.id).unwrap().unwrap(), stored);
         s.db.save_scene_plan(&stored).unwrap();
         assert_eq!(s.db.scene_plan(s.project.id).unwrap().unwrap(), stored);
 

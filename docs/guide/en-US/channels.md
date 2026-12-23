@@ -125,7 +125,7 @@ Every video can still pick another style, other sections or none ([Style for thi
 - **Background**, **Text**, **Accent** and **Secondary text** are colours written as `#` and six digits, like `#f2b134`. With **Background, bottom** filled, the background fades into it towards the bottom; empty, it is a single colour.
 - Under a colour that reads poorly on the background, Bardo says so: text under a contrast of 4.5 to 1, the accent or the secondary text under 3 to 1. It is a warning: you can save it anyway.
 - **Type** is a pair of fonts, one for titles and big numbers and one for the rest: **Poster**, **Clean**, **Editorial** or **Technical**. **Corners** and **Line weight** shape the bars, boxes and lines.
-- **Propose composed scenes** lets the scene planner suggest composed scenes where the narration gives a figure or a list. It is on for new channels and off for the ones you already had. Your choice is kept now; the planner starts to use it in a coming version.
+- **Propose composed scenes** lets the scene planner suggest composed scenes where the narration states a number, a date, a list or a quotation ([how](scenes.md#composed-proposed)). It is on for new channels and off for the ones you already had, and the scene plan costs a little more with it.
 
 The channel's videos follow its graphics. Before you save a change, the form says how many scenes are composed again; saving composes them in the background, for free.
 
