@@ -37,7 +37,7 @@ A question to [Ask Bardo](ask-bardo.md) is paid to Claude with the app's key, ne
 <a id="cost-line"></a>
 ## The cost beside a paid step
 
-On a video's stages and on Themes, World, Styles, Narrators and Products, a button that pays a provider has one line beside it, of the same shape everywhere: what the step usually costs, then the most it can cost when Bardo knows a ceiling for it (*Estimated cost: about $1.63, at most $7.41*). A step with no ceiling shows the estimate alone, and one whose ceiling is all Bardo knows shows *at most* alone. The video's cap is checked when you press: a video over it says so in its header, and a step that would pass it asks first.
+On a video's stages and on Themes, World, Styles, Narrators and Products, a button that pays a provider has one line beside it, of the same shape everywhere: what the step usually costs, then the most it can cost when Bardo knows a ceiling for it (*Estimated cost: about $1.63, at most $7.41*). A step with no ceiling shows the estimate alone, and one whose ceiling is all Bardo knows shows *up to* alone. The video's cap is checked when you press: a video over it says so in its header, and a step that would pass it asks first.
 
 A budget is not repeated under every button. The month's budgets from 80% on are said once per screen: on a video, in its header with the cap's warning; on Themes, World, Styles, Narrators and Products, at the top of the screen; in the editor, under **Suggest cuts**. Under a button, a budget shows only when that step would be the first to pass it, and the line says what pressing does: Bardo asks first. Once a budget is reached, the cost line of each step it pays ends in *asks first*.
 

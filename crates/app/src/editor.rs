@@ -3226,23 +3226,23 @@ pub(crate) mod testing {
                 });
             }
             let name = path.file_name().unwrap().to_string_lossy().into_owned();
-            let contents = match &self.files {
-                Some(files) => {
-                    let project = path.parent().and_then(Path::file_name).unwrap();
-                    let Ok(project) = uuid::Uuid::parse_str(&project.to_string_lossy()) else {
-                        return Err(MediaError::Failed {
-                            program: "ffprobe".into(),
-                            status: "exit status: 1".into(),
-                            log: format!("{name}: Invalid data found when processing input"),
-                        });
-                    };
-                    let project: VideoProjectId = project.into();
-                    files
-                        .read(project, &name)
-                        .map_err(|error| MediaError::Io(std::io::Error::other(error.to_string())))?
-                }
-                None => std::fs::read(path)?,
-            };
+            let contents =
+                match &self.files {
+                    Some(files) => {
+                        let project = path.parent().and_then(Path::file_name).unwrap();
+                        match uuid::Uuid::parse_str(&project.to_string_lossy()) {
+                            Ok(project) => files
+                                .read(VideoProjectId::from(project), &name)
+                                .map_err(|error| {
+                                    MediaError::Io(std::io::Error::other(error.to_string()))
+                                })?,
+                            // A file outside the projects: what is on disk, if
+                            // anything.
+                            Err(_) => std::fs::read(path).unwrap_or_default(),
+                        }
+                    }
+                    None => std::fs::read(path)?,
+                };
             self.probes
                 .lock()
                 .unwrap()

@@ -37,6 +37,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   falhava, mesmo que uma tarefa parada tivesse exatamente esse clipe.
   Agora ela não é enviada, a cena diz por quê, e Tentar de novo
   busca o clipe pago.
+- **Um clipe pode continuar o clipe anterior** (#494): com o
+  Gemini Omni, **Começar da cena anterior** tem uma segunda opção, **e
+  continuar o clipe dela**. O clipe parte dos últimos segundos
+  do clipe anterior em vez do último quadro, o movimento também
+  continua, e só os segundos novos são guardados. O Google não diz se
+  cobra também o trecho que recebe, então a cena mostra o preço como
+  **até**, os orçamentos contam com ele e Custos guarda o que o Google
+  informa. Vem desligado; o Google recusa no Espaço Econômico Europeu,
+  na Suíça e no Reino Unido. A política de privacidade diz o que é
+  enviado, então o Bardo pede que você a aceite de novo.
 
 ### Cortes
 

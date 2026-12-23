@@ -117,6 +117,9 @@ pub struct ProviderEstimate {
     /// Whose key would pay, so whose budget `spent` and `budget` are: the
     /// app's, or the project's own (#343).
     pub paid_by: KeyPayer,
+    /// Whether some of its calls is priced at the most it may cost (an
+    /// extended clip, #494): the amount is then said as *up to*.
+    pub at_most: bool,
 }
 
 /// What a planned generation would spend, per provider it calls.
@@ -148,6 +151,11 @@ impl SpendEstimate {
             .iter()
             .filter_map(|provider| provider.amount)
             .sum()
+    }
+
+    /// Whether the total is the most it may be, not what it usually is.
+    pub fn at_most(&self) -> bool {
+        self.providers.iter().any(|provider| provider.at_most)
     }
 
     /// Whether some call has no rate, so the total is short.
@@ -232,6 +240,9 @@ pub(crate) struct PlannedCall {
     /// A web research: it stays on the Claude API key whatever the Claude
     /// route says (#550).
     pub(crate) on_the_web: bool,
+    /// Whether its seconds of video are the most the provider may bill,
+    /// not what such a call usually costs (an extended clip, #494).
+    pub(crate) at_most: bool,
 }
 
 impl PlannedCall {
@@ -265,6 +276,7 @@ impl PlannedCall {
             limited: false,
             picture_tokens: 0,
             on_the_web: false,
+            at_most: false,
         }
     }
 
@@ -294,6 +306,12 @@ impl PlannedCall {
 
     pub(crate) fn with_video_seconds(mut self, seconds: u32) -> Self {
         self.video_seconds = Some(seconds);
+        self
+    }
+
+    /// Its price is the most it may cost.
+    pub(crate) fn at_most(mut self, at_most: bool) -> Self {
+        self.at_most = at_most;
         self
     }
 
@@ -1119,6 +1137,25 @@ impl CostBook {
         self.record_as(id, call, self.channel_of(project), Some(project));
     }
 
+    /// Puts the record of a request right with what its provider says it
+    /// billed: `call` for `call.usage` seconds of video. Logged when it
+    /// cannot be: the job goes on.
+    pub(crate) fn settle_request(&self, id: CostRecordId, call: &PaidCall<'_>) {
+        let settled = self.rates().and_then(|rates| {
+            let cost = Cost::of(
+                call.reported,
+                &rates,
+                call.provider,
+                call.model,
+                &call.usage,
+            );
+            self.costs.settle_cost(id, call.usage.video_seconds, cost)
+        });
+        if let Err(error) = settled {
+            tracing::warn!("could not put the cost record {id} right: {error}");
+        }
+    }
+
     /// Takes back the record of a request its provider failed without
     /// billing. Logged when it cannot be: the job goes on.
     pub(crate) fn take_back(&self, id: CostRecordId) {
@@ -1348,6 +1385,7 @@ impl CostBook {
             }
             match providers.iter_mut().find(|p| p.provider == call.provider) {
                 Some(estimate) => {
+                    estimate.at_most |= call.at_most;
                     estimate.amount = estimate
                         .amount
                         .zip(amount)
@@ -1362,6 +1400,7 @@ impl CostBook {
                         budget: None,
                         level: None,
                         paid_by,
+                        at_most: call.at_most,
                     });
                 }
             }
@@ -2549,6 +2588,7 @@ pub(crate) mod tests {
                     budget: Some(Money::from_cents(500)),
                     level: Some(BudgetLevel::Warning),
                     paid_by: KeyPayer::App,
+                    at_most: false,
                 },
                 ProviderEstimate {
                     provider: Provider::TypeSafe,
@@ -2557,6 +2597,7 @@ pub(crate) mod tests {
                     budget: None,
                     level: None,
                     paid_by: KeyPayer::App,
+                    at_most: false,
                 },
             ],
             cap: None,

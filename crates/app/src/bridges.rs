@@ -268,6 +268,7 @@ impl BridgePayload {
             edit: None,
             follows: false,
             ends_on_image: false,
+            extends: false,
             draft: false,
             finish: None,
             priced_as: None,
@@ -629,6 +630,7 @@ impl BridgeJob<'_> {
                 opens_as_reference: false,
                 guide: None,
                 guide_left: None,
+                extended: None,
             });
             self.save_state(cx)?;
         }

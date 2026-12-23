@@ -88,6 +88,7 @@ struct SceneRow {
     matches_neighbour: bool,
     follows_on: bool,
     ends_on_image: bool,
+    extends_before: bool,
     continues: bool,
     reconstruction: bool,
     /// Its composition as stored (#472), and the composed clip's file,
@@ -475,6 +476,7 @@ impl SceneRow {
         .with_found(found)
         .with_found_marks(self.matches_neighbour, self.reconstruction)
         .with_follow_on(self.follows_on, self.ends_on_image, self.continues)
+        .with_extends_before(self.extends_before)
         // Kept as stored, whatever it holds: a composition of a newer Bardo
         // is never rewritten here (#472).
         .with_composition(
@@ -519,7 +521,8 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                  s.continues, s.composition, s.composed_file, s.composed_fingerprint,
                  s.composed_aspect, s.composed_length_ns, s.composed_marks,
                  s.camera_position, s.camera_lens, s.camera_move, s.camera_learns,
-                 s.image_references, s.pending_references, s.motion_guide, s.shot_layout
+                 s.image_references, s.pending_references, s.motion_guide, s.shot_layout,
+                 s.extends_before
              FROM scene s
              JOIN scene_plan p ON p.id = s.plan_id
              LEFT JOIN media_asset m
@@ -566,6 +569,7 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                     reconstruction: row.get(39)?,
                     follows_on: row.get(40)?,
                     ends_on_image: row.get(41)?,
+                    extends_before: row.get(57)?,
                     continues: row.get(42)?,
                     composition: row.get(43)?,
                     composed: (row.get(44)?, row.get(45)?, row.get(46)?, row.get(47)?),
@@ -934,11 +938,11 @@ fn insert_scene(
              follows_on, ends_on_image, continues, composition, composed_file,
              composed_fingerprint, composed_aspect, composed_length_ns, composed_marks,
              camera_position, camera_lens, camera_move, camera_learns, image_references,
-             pending_references, motion_guide, shot_layout)
+             pending_references, motion_guide, shot_layout, extends_before)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
              ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33,
              ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45, ?46, ?47, ?48, ?49,
-             ?50, ?51, ?52, ?53, ?54, ?55)",
+             ?50, ?51, ?52, ?53, ?54, ?55, ?56)",
         params![
             plan,
             position(index)?,
@@ -998,6 +1002,7 @@ fn insert_scene(
             drawn_references_code(scene.pending_references()),
             motion_guide_code(scene),
             shot_layout_code(scene),
+            scene.extends_before(),
         ],
     )
     .map_err(boxed)?;
@@ -1167,7 +1172,8 @@ impl ScenePlanRepository for Database {
                      composed_aspect = ?36, composed_length_ns = ?37, composed_marks = ?38,
                      camera_position = ?39, camera_lens = ?40, camera_move = ?41,
                      camera_learns = ?42, image_references = ?43, pending_references = ?44,
-                     motion_guide = ?45, shot_layout = ?46
+                     motion_guide = ?45, shot_layout = ?46,
+                     extends_before = ?47
                  WHERE plan_id = ?1 AND position = ?2",
                 params![
                     id,
@@ -1219,6 +1225,7 @@ impl ScenePlanRepository for Database {
                     drawn_references_code(scene.pending_references()),
                     motion_guide_code(scene),
                     shot_layout_code(scene),
+                    scene.extends_before(),
                 ],
             )
             .map_err(boxed)?;
@@ -1591,6 +1598,7 @@ mod tests {
         let now = time(1_800_000_040);
         plan.set_follow_on(1, true, now).unwrap();
         plan.set_ends_on_image(1, true, now).unwrap();
+        plan.set_extends_before(1, true, now).unwrap();
         let still = image(&s, "still.png");
         let scene = plan.scene_mut(1, now).unwrap();
         scene.add_image(still.clone());

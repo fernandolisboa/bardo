@@ -148,7 +148,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0144_highlights.sql"),
     include_str!("../migrations/0145_highlight_cut.sql"),
     include_str!("../migrations/0146_highlight_video.sql"),
-    include_str!("../migrations/0147_piece_faces.sql"),
+    include_str!("../migrations/0147_extends_before.sql"),
+    include_str!("../migrations/0148_piece_faces.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's
@@ -1426,7 +1427,7 @@ mod tests {
     #[test]
     fn a_highlights_centred_stretches_start_following_and_nothing_else_moves() {
         let mut conn = Connection::open_in_memory().unwrap();
-        const BEFORE: usize = 146;
+        const BEFORE: usize = 147;
         for sql in &MIGRATIONS[..BEFORE] {
             conn.execute_batch(sql).unwrap();
         }

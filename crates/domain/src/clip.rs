@@ -582,6 +582,77 @@ pub fn no_clip_edit(provider: Provider) -> ProviderFailure {
     )
 }
 
+/// The clips a provider goes on from: handed the end of a video, it gives
+/// that video back with new seconds after it (#494).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClipExtending {
+    /// The models that extend, each at its own resolution and price.
+    pub models: Vec<ClipModelRef>,
+    /// The new seconds one request adds.
+    pub durations: ClipDurations,
+    /// How much of the end of a video it looks at to go on from: nothing
+    /// longer is handed over, since the whole returned video may be
+    /// billed.
+    pub context: Duration,
+}
+
+impl ClipExtending {
+    /// Whether `model` goes on from a video.
+    pub fn extends(&self, model: &ClipModelRef) -> bool {
+        self.models.contains(model)
+    }
+
+    /// The most seconds a clip of a `scene` may bill (#494), going on from
+    /// at most `before` of the clip before: the new seconds and what was
+    /// handed over, or the whole of an ordinary follow-on of `durations`,
+    /// made when the scene before ends on a still after all.
+    pub fn most_seconds(
+        &self,
+        durations: &ClipDurations,
+        scene: Duration,
+        before: Duration,
+        stretch: Option<StretchLimit>,
+    ) -> u32 {
+        (self.durations.fit(scene, stretch).seconds + self.context_seconds(before))
+            .max(durations.fit(scene, stretch).seconds)
+    }
+
+    /// The most seconds of the clip before that a request may bill, for a
+    /// stretch of it `length` long: that stretch, whole seconds up, and
+    /// never more than what is handed over.
+    pub fn context_seconds(&self, length: Duration) -> u32 {
+        let handed = length.min(self.context);
+        // A length a frame over its seconds is still that long.
+        u32::try_from(handed.as_millis().saturating_sub(40).div_ceil(1000)).unwrap_or(u32::MAX)
+    }
+}
+
+/// What to add after a video (#494).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClipExtendRequest {
+    /// The model that extends, as the provider names it: one of
+    /// [`ClipExtending::models`].
+    pub model: String,
+    /// How it goes on, in English.
+    pub prompt: String,
+    /// The end of the clip before, as [`ClipGenerator::stage_video_to_extend`]
+    /// handed it over.
+    pub video: StagedVideo,
+    /// The new seconds.
+    pub seconds: u32,
+    /// The frame shape, which is the video's.
+    pub aspect: AspectRatio,
+}
+
+/// Why an extension goes nowhere: the provider extends no clips. Nothing
+/// was sent.
+pub fn no_clip_extend(provider: Provider) -> ProviderFailure {
+    ProviderFailure::new(
+        crate::ProviderFailureKind::NotAllowed,
+        format!("{provider} does not extend clips"),
+    )
+}
+
 /// The provider's id for submitted work.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClipHandle(pub String);
@@ -738,6 +809,46 @@ pub trait ClipGenerator: Send + Sync {
         Err(no_clip_edit(self.provider()))
     }
 
+    /// How it extends clips (#494); `None` when it extends none.
+    fn clip_extending(&self) -> Option<ClipExtending> {
+        None
+    }
+
+    /// Hands the end of a clip to the provider, to go on from. Free: an
+    /// upload, not work.
+    fn stage_video_to_extend(
+        &self,
+        _key: &ApiKey,
+        _video: &ClipVideo,
+    ) -> Result<StagedVideo, ProviderFailure> {
+        Err(no_clip_extend(self.provider()))
+    }
+
+    /// Starts an extension, under the same promise as `submit` (a provider
+    /// that does not keep it says so with `dedupes_submissions`). A
+    /// provider that extends no clips refuses it with nothing sent.
+    fn submit_extend(
+        &self,
+        _key: &ApiKey,
+        _request: &ClipExtendRequest,
+        _submission: &str,
+    ) -> Result<ClipSubmission, ProviderFailure> {
+        Err(no_clip_extend(self.provider()))
+    }
+
+    /// The seconds of `model`'s video the provider says it billed for a
+    /// finished request, whole seconds up; `None` when it does not say.
+    /// Asked for an extension (#494), whose billed length is not
+    /// documented.
+    fn billed_seconds(
+        &self,
+        _key: &ApiKey,
+        _model: &str,
+        _handle: &ClipHandle,
+    ) -> Result<Option<u32>, ProviderFailure> {
+        Ok(None)
+    }
+
     /// Starts the final of an approved draft (#604), under the same
     /// promise as `submit` (a provider that does not keep it says so with
     /// `dedupes_submissions`). A provider that makes no finals refuses it
@@ -856,6 +967,36 @@ impl<T: ClipGenerator + ?Sized> ClipGenerator for Arc<T> {
         submission: &str,
     ) -> Result<ClipSubmission, ProviderFailure> {
         (**self).submit_edit(key, request, submission)
+    }
+
+    fn clip_extending(&self) -> Option<ClipExtending> {
+        (**self).clip_extending()
+    }
+
+    fn stage_video_to_extend(
+        &self,
+        key: &ApiKey,
+        video: &ClipVideo,
+    ) -> Result<StagedVideo, ProviderFailure> {
+        (**self).stage_video_to_extend(key, video)
+    }
+
+    fn submit_extend(
+        &self,
+        key: &ApiKey,
+        request: &ClipExtendRequest,
+        submission: &str,
+    ) -> Result<ClipSubmission, ProviderFailure> {
+        (**self).submit_extend(key, request, submission)
+    }
+
+    fn billed_seconds(
+        &self,
+        key: &ApiKey,
+        model: &str,
+        handle: &ClipHandle,
+    ) -> Result<Option<u32>, ProviderFailure> {
+        (**self).billed_seconds(key, model, handle)
     }
 
     fn submit_final(

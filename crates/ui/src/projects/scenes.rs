@@ -639,12 +639,11 @@ impl ProjectsScreen {
         // animate, said on the stage before theirs.
         if stage == Stage::Scenes
             && view.plan.is_some()
-            && let Some(amount) = view
+            && let Some(estimate) = view
                 .clips
                 .missing_estimate
                 .as_ref()
-                .map(|estimate| estimate.total())
-                .filter(|total| *total > Money::default())
+                .filter(|estimate| estimate.total() > Money::default())
         {
             tools.facts.push(
                 Fact::labeled(
@@ -654,7 +653,7 @@ impl ProjectsScreen {
                     ),
                     // A draft's final is said beside it (#617).
                     bardo.about_with_finals(
-                        amount,
+                        estimate,
                         view.clips
                             .missing_finals
                             .as_ref()
@@ -1569,9 +1568,14 @@ impl ProjectsScreen {
                         label: tr(bardo, Text::SceneColumnCost),
                         value: clip
                             .filter(|_| !scene.is_undrawn())
-                            .and_then(|clip| clip.price)
-                            .map_or_else(dash, |price| {
-                                plain(SharedString::from(bardo.money(price)))
+                            .and_then(|clip| Some((clip.price?, clip.price_up_to)))
+                            .map_or_else(dash, |(price, up_to)| {
+                                let price = bardo.money(price);
+                                plain(SharedString::from(match up_to {
+                                    true => bardo
+                                        .text_with(Text::SceneClipPriceUpTo, &[("price", &price)]),
+                                    false => price,
+                                }))
                             }),
                         numeric: true,
                     },
@@ -4105,7 +4109,11 @@ impl ProjectsScreen {
                     ],
                 ),
                 (Some(price), None) => bardo.text_with(
-                    Text::SceneClipPlan,
+                    // An extension's price is the most it may be (#494).
+                    match view.price_up_to {
+                        true => Text::SceneClipPlanUpTo,
+                        false => Text::SceneClipPlan,
+                    },
                     &[("seconds", &seconds), ("price", &bardo.money(price))],
                 ),
                 (None, _) => bardo.text_with(Text::SceneClipPlanUnpriced, &[("seconds", &seconds)]),
@@ -4220,6 +4228,43 @@ impl ProjectsScreen {
                         guide::refs::CLIPS_FOLLOW_ON,
                     ))
             });
+            // With a model that extends clips (#494).
+            let extends = (follow.on && follow.extends_offered).then(|| {
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .pl_4()
+                    .child(
+                        kit::checkbox(
+                            ("scene-follow-on-extends", index),
+                            tr(bardo, Text::FollowOnExtends),
+                            follow.extends_before,
+                        )
+                        .disabled(busy)
+                        .on_click(cx.listener(
+                            move |this, checked: &bool, window, cx| {
+                                let on = *checked;
+                                this.scene_action(window, cx, |bardo, id| {
+                                    bardo.set_scene_extends_before(id, index, on)
+                                });
+                            },
+                        )),
+                    )
+                    .child(guide::info(
+                        bardo,
+                        ("scene-follow-on-extends-info", index),
+                        tr(bardo, Text::FollowOnExtendsHint),
+                        guide::refs::CLIPS_FOLLOW_ON,
+                    ))
+            });
+            // On, but there is no clip to go on from yet (#494).
+            let extends_nothing = follow.extends_nothing.then(|| {
+                div()
+                    .pl_4()
+                    .text_caption()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(tr(bardo, Text::FollowOnExtendsNothing))
+            });
             // On, but it can't be made now: say why, so it can be turned
             // off.
             let refused = match follow.refused {
@@ -4234,6 +4279,8 @@ impl ProjectsScreen {
                     .gap_1()
                     .child(switch)
                     .children(ends)
+                    .children(extends)
+                    .children(extends_nothing)
                     .children(refused),
                 Some(&self.inspector_scroll),
             )

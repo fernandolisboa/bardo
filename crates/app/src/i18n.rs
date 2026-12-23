@@ -91,8 +91,6 @@ pub enum Text {
     OverviewOpenVideo,
     /// The heading over the videos under the featured one.
     OverviewAlso,
-    /// A step's estimate beside its button: "about $1.40".
-    OverviewAbout,
     /// A clip step's estimate when its clips are drafts first (#617): the
     /// drafts, and what their finals add after them.
     OverviewAboutWithFinals,
@@ -1841,6 +1839,11 @@ pub enum Text {
     ClipsChannelModelReplaced,
     /// Placeholders: `{seconds}`, `{price}`.
     SceneClipPlan,
+    /// The most the next clip may cost, when its provider does not say what
+    /// it bills (#494): `{seconds}`, `{price}`.
+    SceneClipPlanUpTo,
+    /// `{price}`, the most it may be.
+    SceneClipPriceUpTo,
     /// Placeholder: `{seconds}`.
     SceneClipPlanUnpriced,
     SceneMotionPrompt,
@@ -1920,6 +1923,12 @@ pub enum Text {
     FollowOnHint,
     FollowOnEnds,
     FollowOnEndsHint,
+    /// *and continue its clip* (#494), with a model that extends
+    /// clips.
+    FollowOnExtends,
+    FollowOnExtendsHint,
+    /// The scene before ends on a picture for now.
+    FollowOnExtendsNothing,
     /// The planner said the scene continues the one before.
     FollowOnSuggested,
     /// A follow-on whose scene before now ends elsewhere.
@@ -6424,7 +6433,6 @@ impl Text {
             Text::OverviewOpen => "overview.open",
             Text::OverviewOpenVideo => "overview.open_video",
             Text::OverviewAlso => "overview.also",
-            Text::OverviewAbout => "overview.about",
             Text::OverviewAboutWithFinals => "overview.about_with_finals",
             Text::OverviewNextWithFinals => "overview.next_with_finals",
             Text::OverviewNextLabel => "overview.next",
@@ -8729,6 +8737,8 @@ impl Text {
             Text::SceneClipModelReplaced => "scenes.clip.model_replaced",
             Text::ClipsChannelModelReplaced => "scenes.clip.channel_model_replaced",
             Text::SceneClipPlan => "scenes.clip.plan",
+            Text::SceneClipPlanUpTo => "scenes.clip.plan_up_to",
+            Text::SceneClipPriceUpTo => "scenes.clip.price_up_to",
             Text::SceneClipPlanUnpriced => "scenes.clip.plan_unpriced",
             Text::SceneMotionPrompt => "scenes.clip.motion_prompt",
             Text::SceneMotionFromImage => "scenes.clip.motion_from_image",
@@ -8803,6 +8813,9 @@ impl Text {
             Text::FollowOnHint => "scenes.follow_on.hint",
             Text::FollowOnEnds => "scenes.follow_on.ends",
             Text::FollowOnEndsHint => "scenes.follow_on.ends_hint",
+            Text::FollowOnExtends => "scenes.follow_on.extends",
+            Text::FollowOnExtendsHint => "scenes.follow_on.extends_hint",
+            Text::FollowOnExtendsNothing => "scenes.follow_on.extends_nothing",
             Text::FollowOnSuggested => "scenes.follow_on.suggested",
             Text::FollowOnStale => "scenes.follow_on.stale",
             Text::FollowOnStaleHint => "scenes.follow_on.stale_hint",
@@ -11953,7 +11966,6 @@ mod tests {
             Text::OverviewOpen,
             Text::OverviewOpenVideo,
             Text::OverviewAlso,
-            Text::OverviewAbout,
             Text::OverviewAboutWithFinals,
             Text::OverviewNextWithFinals,
             Text::OverviewNextLabel,
@@ -13362,6 +13374,8 @@ mod tests {
             Text::SceneClipModelReplaced,
             Text::ClipsChannelModelReplaced,
             Text::SceneClipPlan,
+            Text::SceneClipPlanUpTo,
+            Text::SceneClipPriceUpTo,
             Text::SceneClipPlanUnpriced,
             Text::SceneMotionPrompt,
             Text::SceneMotionFromImage,
@@ -13436,6 +13450,9 @@ mod tests {
             Text::FollowOnHint,
             Text::FollowOnEnds,
             Text::FollowOnEndsHint,
+            Text::FollowOnExtends,
+            Text::FollowOnExtendsHint,
+            Text::FollowOnExtendsNothing,
             Text::FollowOnSuggested,
             Text::FollowOnStale,
             Text::FollowOnStaleHint,

@@ -35,6 +35,14 @@
 //! waits for review beside the current one. The scene's image is left as
 //! it is.
 //!
+//! A follow-on may extend the clip before (#494), with a model that extends
+//! clips: the end of that clip, as the cut shows it, is cut out on this
+//! computer and handed over instead of its last frame, and only the new
+//! seconds of what comes back are the scene's clip. Which seconds the
+//! provider bills is not documented, so it is priced, checked against the
+//! budgets and recorded at the most it may bill, and the record is put
+//! right with what the provider's usage says once the clip is made.
+//!
 //! A clip is billed when its provider makes it, not when Bardo fetches it,
 //! so its cost is recorded when the provider accepts the request: a clip
 //! still being made counts against the video's cap and the budgets, and so
@@ -55,15 +63,15 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, AspectRatio, ClipDraftOf, ClipEditRequest, ClipFinalRequest, ClipGenerator, ClipHandle,
-    ClipImage, ClipLength, ClipModel, ClipModelRef, ClipReference, ClipReferenceJob, ClipRequest,
-    ClipStatus, ClipStep, ClipSubmission, ClipVideo, CostPurpose, CostRecordId, DrawnReference,
-    FrameSource, Generation, GenerationId, ImageFormat, Job, JobFailure, JobFailureKind, JobId,
-    JobKind, JobRepository, LastFrame, Metered, Money, NarrationRepository, ProductionMode,
-    ProfileId, Progress, ProjectFiles, Provider, ProviderFailure, ProviderFailureKind,
-    RepositoryError, RequestCancel, Scene, SceneClip, ScenePlan, ScenePlanId, ScenePlanRepository,
-    ScenePrompt, SecretStore, StagedImage, StagedVideo, StretchLimit, TokenUsage, VideoProject,
-    VideoProjectId,
+    ApiKey, AspectRatio, ClipDraftOf, ClipEditRequest, ClipExtendRequest, ClipExtending,
+    ClipFinalRequest, ClipGenerator, ClipHandle, ClipImage, ClipLength, ClipModel, ClipModelRef,
+    ClipReference, ClipReferenceJob, ClipRequest, ClipStatus, ClipStep, ClipSubmission, ClipVideo,
+    CostPurpose, CostRecordId, DrawnReference, FrameSource, Generation, GenerationId, ImageFormat,
+    Job, JobFailure, JobFailureKind, JobId, JobKind, JobRepository, LastFrame, Metered, Money,
+    NarrationRepository, ProductionMode, ProfileId, Progress, ProjectFiles, Provider,
+    ProviderFailure, ProviderFailureKind, RepositoryError, RequestCancel, Scene, SceneClip,
+    ScenePlan, ScenePlanId, ScenePlanRepository, ScenePrompt, SecretStore, StagedImage,
+    StagedVideo, StretchLimit, TokenUsage, VideoProject, VideoProjectId,
 };
 use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
@@ -145,6 +153,12 @@ pub struct SceneClipView {
     pub replaces: Option<String>,
     /// How long its next clip would be.
     pub seconds: Option<u32>,
+    /// The seconds its price counts: the clip's, or for one that extends
+    /// the clip before (#494) the most its provider may bill.
+    pub billed_seconds: Option<u32>,
+    /// Whether its next clip extends the clip before: its price is then
+    /// the most it may cost.
+    pub price_up_to: bool,
     /// Whether that is shorter than the scene on purpose: the clip would
     /// play slowed, to end when the scene does (#260).
     pub stretched: bool,
@@ -203,6 +217,13 @@ pub struct FollowOnView {
     /// on a frame.
     pub ends_offered: bool,
     pub ends_on_image: bool,
+    /// Whether *and continue its clip* is offered (#494): its model
+    /// extends clips.
+    pub extends_offered: bool,
+    pub extends_before: bool,
+    /// Whether that is on with no clip to go on from: the scene before
+    /// ends on a picture and no clip of it is being made.
+    pub extends_nothing: bool,
     /// Whether Bardo suggests it: the planner said the scene continues
     /// the one before.
     pub suggested: bool,
@@ -285,6 +306,12 @@ pub(crate) struct ClipOrder {
     /// a frame.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) ends_on_image: bool,
+    /// The follow-on extends the clip before (#494), with a model that
+    /// extends clips: the end of that clip is handed over instead of its
+    /// last frame. A scene before that ends on a still leaves an ordinary
+    /// follow-on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) extends: bool,
     /// A draft (#604): asked of the model's draft tier, priced as it, and
     /// saved as a draft that keeps what its final needs.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -381,15 +408,37 @@ impl ClipOrder {
             false => &self.model,
         }
     }
+
+    /// How the order's clip extends the clip before (#494), when it does:
+    /// a follow-on asked to, starting now from a video (`start`), with a
+    /// model that `generator` extends clips with.
+    fn extends_from(
+        &self,
+        start: Option<&FrameSource>,
+        generator: &dyn ClipGenerator,
+    ) -> Option<ClipExtending> {
+        (self.follows && self.extends && matches!(start, Some(FrameSource::Video { .. })))
+            .then(|| generator.clip_extending())
+            .flatten()
+            .filter(|extending| {
+                extending
+                    .models
+                    .iter()
+                    .any(|model| model.model() == self.model)
+            })
+    }
+
     /// What the scene's clip is asked to do: the order's motion prompt
-    /// when it brings one, else the scene's.
-    fn prompt(&self, scene: &Scene) -> String {
+    /// when it brings one, else the scene's; as the clip before going on
+    /// when it `extends` that (#494).
+    fn prompt(&self, scene: &Scene, extends: bool) -> String {
         let prompt = match &self.motion {
             Some(motion) => scene.clip_prompt_with(motion),
             None => scene.clip_prompt(),
         };
         match (&self.shot, self.follows) {
             (Some(shot), _) => bardo_domain::shot_fix_prompt(&shot.name, &prompt),
+            (None, true) if extends => bardo_domain::extend_prompt(&prompt),
             (None, true) => bardo_domain::follow_on_prompt(&prompt, self.ends_on_image),
             (None, false) => prompt,
         }
@@ -556,6 +605,43 @@ pub(crate) struct ClipRun {
     /// Why the scene's motion guide did not go, for the clip's notes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) guide_left: Option<String>,
+    /// The end of the clip before that it goes on from (#494):
+    /// `image_file` then holds that stretch, cut into the project folder.
+    /// `None` for a clip that starts from a picture.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) extended: Option<Extended>,
+}
+
+/// What an extension handed over, and what it bills for it (#494).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Extended {
+    /// Where the stretch is in the file `ClipRun::follows` names.
+    pub(crate) from_ns: u64,
+    pub(crate) to_ns: u64,
+    /// How long the file handed over is: the new seconds come after it.
+    pub(crate) sent_ns: u64,
+    /// The most seconds of it the provider may bill beside the new ones.
+    pub(crate) most: u32,
+    /// The frame's shape.
+    pub(crate) aspect: String,
+    /// What the provider's usage says it billed in all, once it is made.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) billed: Option<u32>,
+}
+
+impl Extended {
+    fn sent(&self) -> std::time::Duration {
+        std::time::Duration::from_nanos(self.sent_ns)
+    }
+
+    /// Whether it went on from `tail`.
+    fn is_of(&self, tail: &bardo_domain::ClipTail) -> bool {
+        (self.from_ns, self.to_ns) == (nanos(tail.from), nanos(tail.to))
+    }
+}
+
+fn nanos(at: std::time::Duration) -> u64 {
+    u64::try_from(at.as_nanos()).unwrap_or(u64::MAX)
 }
 
 /// A motion guide handed over with a clip (#625).
@@ -635,6 +721,16 @@ impl ClipRun {
         self.opens_as_reference = false;
         self.guide = None;
         self.guide_left = None;
+        self.extended = None;
+    }
+
+    /// The seconds it is priced for: the clip's; for an extension (#494),
+    /// what the provider said it billed, else the most it may.
+    fn billed_seconds(&self) -> u32 {
+        match &self.extended {
+            None => self.seconds,
+            Some(extended) => extended.billed.unwrap_or(self.seconds + extended.most),
+        }
     }
 
     /// The references sent, by job and name.
@@ -1067,6 +1163,8 @@ pub(crate) enum Ask<'a> {
     Edit(&'a ClipEditRequest),
     /// The final of an approved draft (#604).
     Final(&'a ClipFinalRequest),
+    /// The clip before, extended (#494).
+    Extend(&'a ClipExtendRequest),
 }
 
 impl Ask<'_> {
@@ -1080,6 +1178,7 @@ impl Ask<'_> {
             Ask::Clip(request) => generator.submit(key, request, submission),
             Ask::Edit(request) => generator.submit_edit(key, request, submission),
             Ask::Final(request) => generator.submit_final(key, request, submission),
+            Ask::Extend(request) => generator.submit_extend(key, request, submission),
         }
     }
 
@@ -1090,17 +1189,17 @@ impl Ask<'_> {
     ) -> Result<(), ProviderFailure> {
         match self {
             Ask::Clip(request) => generator.check_submit(key, request),
-            Ask::Edit(_) | Ask::Final(_) => Ok(()),
+            Ask::Edit(_) | Ask::Final(_) | Ask::Extend(_) => Ok(()),
         }
     }
 
-    /// Whether a lost submission can be looked for: an edit or a final is
-    /// listed nowhere Bardo can look, whatever the provider lists of its
+    /// Whether a lost submission can be looked for: an edit, a final or an
+    /// extension is listed nowhere Bardo can look, whatever the provider lists of its
     /// clips.
     fn listed(self, generator: &Arc<dyn ClipGenerator>) -> bool {
         match self {
             Ask::Clip(_) => generator.lists_submissions(),
-            Ask::Edit(_) | Ask::Final(_) => false,
+            Ask::Edit(_) | Ask::Final(_) | Ask::Extend(_) => false,
         }
     }
 
@@ -1113,7 +1212,7 @@ impl Ask<'_> {
     ) -> Result<Option<ClipHandle>, ProviderFailure> {
         match self {
             Ask::Clip(request) => generator.find_submitted(key, request),
-            Ask::Edit(_) | Ask::Final(_) => Ok(None),
+            Ask::Edit(_) | Ask::Final(_) | Ask::Extend(_) => Ok(None),
         }
     }
 }
@@ -1160,6 +1259,17 @@ pub(crate) trait ClipRequests {
     /// when the provider accepted it.
     fn save_clip(&mut self, order: &ClipOrder, bytes: &[u8]) -> Result<(), JobFailure>;
 
+    /// What of the downloaded clip is new: all of it, unless the request
+    /// extended another clip (#494). The inner `Err` says why the provider
+    /// gave nothing new.
+    fn new_part(
+        &self,
+        _run: &ClipRun,
+        bytes: Vec<u8>,
+    ) -> Result<Result<Vec<u8>, String>, JobFailure> {
+        Ok(Ok(bytes))
+    }
+
     /// Removes frames a request read into the project folder and no
     /// longer sends (a follow-on's, #446).
     fn forget_frames(&self, _names: &[String]) {}
@@ -1202,7 +1312,12 @@ pub(crate) trait ClipRequests {
         self.run_of(order.scene)
             .is_some_and(|run| run.sent_at.is_some())
             && !generator.dedupes_submissions()
-            && (order.edit.is_some() || order.finish.is_some() || !generator.lists_submissions())
+            && (order.edit.is_some()
+                || order.finish.is_some()
+                || self
+                    .run_of(order.scene)
+                    .is_some_and(|run| run.extended.is_some())
+                || !generator.lists_submissions())
     }
 
     /// Asks how the request `request` is going, and saves the clip when it
@@ -1221,7 +1336,39 @@ pub(crate) trait ClipRequests {
             Ok(ClipStatus::Done { video }) => {
                 match self.call(generator, key, |key| generator.download(key, &video)) {
                     Ok(clip) => {
-                        self.save_clip(order, &clip.bytes)?;
+                        let run = self
+                            .run_of(order.scene)
+                            .expect("a submitted request has its run")
+                            .clone();
+                        if run.extended.is_some() {
+                            self.settle_extension(order, generator, key, &handle, cx)?;
+                        }
+                        let bytes = match self.new_part(&run, clip.bytes) {
+                            Ok(Ok(bytes)) => bytes,
+                            // Made, and perhaps billed: its cost stays.
+                            Ok(Err(why)) => {
+                                let failure = ProviderFailure::new(
+                                    ProviderFailureKind::Unexpected,
+                                    format!(
+                                        "{why} (it may have been charged, so its cost stays \
+                                         in Costs)"
+                                    ),
+                                );
+                                return self.request_ended(order, failure, cx);
+                            }
+                            // Fetched again by a retry, at no new cost.
+                            Err(failure) => {
+                                let failure = ProviderFailure::new(
+                                    ProviderFailureKind::Unexpected,
+                                    format!(
+                                        "its new seconds could not be cut out: {}",
+                                        failure.detail
+                                    ),
+                                );
+                                return self.not_fetched(order, failure);
+                            }
+                        };
+                        self.save_clip(order, &bytes)?;
                         self.delivered(order.scene, cx)?;
                         Ok(Step::Saved)
                     }
@@ -1254,6 +1401,70 @@ pub(crate) trait ClipRequests {
         }
     }
 
+    /// Records what the provider's usage says a finished extension billed
+    /// (#494), in place of the most it might: whether the part handed over
+    /// is billed is not documented. A usage that cannot be read leaves the
+    /// record as it is, never lower than the bill.
+    fn settle_extension(
+        &mut self,
+        order: &ClipOrder,
+        generator: &Arc<dyn ClipGenerator>,
+        key: &mut ApiKey,
+        handle: &ClipHandle,
+        cx: &mut JobContext,
+    ) -> Result<(), JobFailure> {
+        let told = self
+            .call(generator, key, |key| {
+                generator.billed_seconds(key, &order.model, handle)
+            })
+            .unwrap_or_else(|failure| {
+                tracing::warn!(
+                    scene = order.scene,
+                    "could not read what an extension billed: {}",
+                    failure.detail
+                );
+                None
+            });
+        // An earlier attempt may have read it and stopped before Costs did.
+        let known = self
+            .run_of(order.scene)
+            .and_then(|run| run.extended.as_ref()?.billed);
+        let Some(billed) = told.or(known) else {
+            tracing::warn!(
+                scene = order.scene,
+                "an extension keeps the most it may cost"
+            );
+            return Ok(());
+        };
+        let run = self
+            .run_of(order.scene)
+            .expect("a submitted request has its run");
+        if let Some(extended) = &mut run.extended {
+            if billed > run.seconds.saturating_add(extended.most) {
+                tracing::warn!(scene = order.scene, billed, "more was billed than expected");
+            }
+            tracing::info!(
+                scene = order.scene,
+                new = run.seconds,
+                handed_over_ns = extended.sent_ns,
+                billed,
+                "an extension's billed seconds, as the provider reports them"
+            );
+            extended.billed = Some(billed);
+        }
+        let run = run.clone();
+        // Saved first, so that a record written again after a restart
+        // (`record_accepted`) is the settled one.
+        self.save_state(cx)?;
+        self.record(order)?;
+        // The record stays where it is, on the day the clip was paid.
+        if let Some(cost) = &run.cost {
+            self.costs()
+                .settle_request(id(cost)?, &self.paid_call(order, &run)?);
+        }
+        Ok(())
+    }
+
     /// Sends `request`, whose images are handed over: once. The job may be
     /// told to stop while a call is on its way (cancelled, or the app
     /// closing): it looks again right before the call that starts, and
@@ -1278,6 +1489,7 @@ pub(crate) trait ClipRequests {
         let prompt = match request {
             Ask::Clip(request) => request.prompt.as_str(),
             Ask::Edit(request) => request.instruction.as_str(),
+            Ask::Extend(request) => request.prompt.as_str(),
             Ask::Final(_) => "",
         };
         let refused = if already_sent {
@@ -1498,19 +1710,25 @@ pub(crate) trait ClipRequests {
 
     /// Writes what the request's clip costs under the record id `cost`.
     fn write_cost(&self, order: &ClipOrder, run: &ClipRun, cost: &str) -> Result<(), JobFailure> {
-        self.costs().record_request(
-            id(cost)?,
-            PaidCall {
-                provider: order.provider.parse().map_err(unexpected)?,
-                model: order.priced_as(),
-                purpose: self.purpose(order),
-                usage: Metered::video_seconds(u64::from(run.seconds)),
-                job: Some(self.job()),
-                reported: run.quote_micros.map(Money::from_micros),
-            },
-            self.project(),
-        );
+        self.costs()
+            .record_request(id(cost)?, self.paid_call(order, run)?, self.project());
         Ok(())
+    }
+
+    /// The paid call the request of `run` is in Costs.
+    fn paid_call<'a>(
+        &self,
+        order: &'a ClipOrder,
+        run: &ClipRun,
+    ) -> Result<PaidCall<'a>, JobFailure> {
+        Ok(PaidCall {
+            provider: order.provider.parse().map_err(unexpected)?,
+            model: order.priced_as(),
+            purpose: self.purpose(order),
+            usage: Metered::video_seconds(u64::from(run.billed_seconds())),
+            job: Some(self.job()),
+            reported: run.quote_micros.map(Money::from_micros),
+        })
     }
 
     /// Takes back the cost record of the request.
@@ -1721,6 +1939,17 @@ impl ClipRequests for ClipJob<'_> {
         order.animates() && order.motion.is_none()
     }
 
+    fn new_part(
+        &self,
+        run: &ClipRun,
+        bytes: Vec<u8>,
+    ) -> Result<Result<Vec<u8>, String>, JobFailure> {
+        match &run.extended {
+            Some(extended) => self.new_seconds(run, extended, bytes),
+            None => Ok(Ok(bytes)),
+        }
+    }
+
     fn forget_frames(&self, names: &[String]) {
         names.iter().for_each(|name| self.remove_frame(name));
     }
@@ -1847,6 +2076,17 @@ impl ClipRequests for ClipJob<'_> {
                         (None, _) if order.finish.is_some() => format!(
                             "Final, {} s, of the approved draft {}",
                             run.seconds, run.image_file
+                        ),
+                        (None, Some(start)) if run.extended.is_some() => format!(
+                            "Follow-on, {} s{}, extends the clip of scene {} ({})",
+                            run.seconds,
+                            if run.stretch_percent > 0 {
+                                " (played slowed to fit the scene)"
+                            } else {
+                                ""
+                            },
+                            order.scene,
+                            start.file,
                         ),
                         (None, Some(start)) => format!(
                             "Follow-on, {} s{}, from the last frame of scene {} ({}){}",
@@ -2442,16 +2682,23 @@ impl ClipJob<'_> {
             return self.note_ended(order, failure, cx);
         }
         let stretch = order.stretch(self.stretch);
+        // How it goes on from the clip before, when it extends it (#494).
+        let extending = order.extends_from(start.as_ref(), generator.as_ref());
+        let tail = extending
+            .as_ref()
+            .and_then(|extending| plan.follow_on_tail(order.scene, extending.context));
         let length = generator
             .models()
             .into_iter()
             .find(|model| model.id.model() == order.model)
-            .map(|model| model.durations.fit(order.covers(scene), stretch));
+            .map(|model| lengths_of(&model, extending.as_ref()).fit(order.covers(scene), stretch));
         let image = scene.image().map(|image| image.generation.id.to_string());
         if let Some(run) = self.run_of(order.scene)
             && run.sent_at.is_none()
             && run.staged.is_some()
-            && (run.prompt != order.prompt(scene)
+            && (run.prompt != order.prompt(scene, tail.is_some())
+                || !same_extension(run, tail.as_ref())
+                || (run.extended.is_some() && upload_expired(run))
                 || length.as_ref().is_none_or(|length| {
                     run.seconds != length.seconds
                         || run.stretch_percent != length.stretch.map_or(0, StretchLimit::percent)
@@ -2464,6 +2711,26 @@ impl ClipJob<'_> {
         let staged = self.run_of(order.scene).and_then(|run| run.staged.clone());
         let staged = match staged {
             Some(staged) => staged,
+            None if tail.is_some() => {
+                let from = extending.as_ref().zip(tail.as_ref()).zip(start.as_ref());
+                let ((extending, tail), start) = from.expect("a tail has where it starts");
+                // Counted on the plan's own times, as in the estimate the
+                // user saw and the budgets were asked about: the file cut
+                // out may run a frame longer.
+                let handed = tail.length().min(plan.length_before(order.scene));
+                let most = extending.context_seconds(handed);
+                match self.stage_extension(
+                    (order, scene),
+                    (start, tail),
+                    (extending, most),
+                    generator,
+                    key,
+                    cx,
+                )? {
+                    Ok(staged) => staged,
+                    Err(step) => return Ok(step),
+                }
+            }
             None => match self.stage(order, (plan, scene), start.as_ref(), generator, key, cx)? {
                 Ok(staged) => staged,
                 Err(step) => return Ok(step),
@@ -2483,6 +2750,16 @@ impl ClipJob<'_> {
                 format!("the frame of the scene before may not go to a video model ({why:?})"),
             );
             return self.scene_failed(order, failure, cx);
+        }
+        if let Some(extended) = &run.extended {
+            let request = ClipExtendRequest {
+                model: order.model.clone(),
+                prompt: run.request_prompt(),
+                video: StagedVideo(staged),
+                seconds: run.seconds,
+                aspect: extended.aspect.parse().unwrap_or(AspectRatio::Landscape),
+            };
+            return self.send(order, generator, key, Ask::Extend(&request), cx);
         }
         let format = image_format(&run.image_file)
             .ok_or_else(|| unexpected(format!("{} is not an image", run.image_file)))?;
@@ -2602,9 +2879,7 @@ impl ClipJob<'_> {
             && run.staged.is_some()
             && (run.image_file != clip.file
                 || run.prompt != edit.instruction
-                || run
-                    .staged_at
-                    .is_none_or(|at| now_secs().saturating_sub(at) > STAGED_VIDEO_SECS))
+                || upload_expired(run))
         {
             run.staged = None;
         }
@@ -2644,6 +2919,7 @@ impl ClipJob<'_> {
                     opens_as_reference: false,
                     guide: None,
                     guide_left: None,
+                    extended: None,
                 };
                 match self.run_of(order.scene) {
                     Some(run) => {
@@ -2745,6 +3021,7 @@ impl ClipJob<'_> {
                 opens_as_reference: false,
                 guide: None,
                 guide_left: None,
+                extended: None,
             });
             self.save_state(cx)?;
         }
@@ -2961,7 +3238,7 @@ impl ClipJob<'_> {
             // the scene's picture given as the first one.
             opens_as_reference = true;
         }
-        let prompt = order.prompt(scene);
+        let prompt = order.prompt(scene, false);
         let ClipLength { seconds, stretch } = model
             .durations
             .fit(order.covers(scene), order.stretch(self.stretch));
@@ -2991,7 +3268,20 @@ impl ClipJob<'_> {
             opens_as_reference,
             guide,
             guide_left,
+            extended: None,
         };
+        self.keep_staged(order, fields, cx)?;
+        Ok(Ok(staged))
+    }
+
+    /// Notes what was handed over for `order` as its run, under the number
+    /// it had, and removes the frames an earlier staging had read.
+    fn keep_staged(
+        &mut self,
+        order: &ClipOrder,
+        fields: ClipRun,
+        cx: &mut JobContext,
+    ) -> Result<(), JobFailure> {
         // The frames of an earlier staging are not sent any more.
         let earlier = self.run_of(order.scene).map(|run| run.frames());
         match self.run_of(order.scene) {
@@ -3013,7 +3303,239 @@ impl ClipJob<'_> {
                 self.remove_frame(&name);
             }
         }
+        Ok(())
+    }
+
+    /// Cuts the end of the clip before out on this computer and hands it to
+    /// the provider (#494), under the rules of a follow-on's frame (#444).
+    /// The inner `Err` is the scene's step when that did not work.
+    fn stage_extension(
+        &mut self,
+        (order, scene): (&ClipOrder, &Scene),
+        (start, tail): (&FrameSource, &bardo_domain::ClipTail),
+        (extending, most): (&ClipExtending, u32),
+        generator: &Arc<dyn ClipGenerator>,
+        key: &mut ApiKey,
+        cx: &mut JobContext,
+    ) -> Result<Result<String, Step>, JobFailure> {
+        let models = generator.models();
+        let (Some(image), Some(model)) = (
+            scene.image(),
+            models.iter().find(|model| model.id.model() == order.model),
+        ) else {
+            let failure = ProviderFailure::new(
+                ProviderFailureKind::Unexpected,
+                "the scene has no image, or its model is no longer offered",
+            );
+            return self.scene_failed(order, failure, cx).map(Err);
+        };
+        if let Some(why) = self.found_frame_refusal(start.file())? {
+            let failure = ProviderFailure::new(
+                ProviderFailureKind::NotAllowed,
+                format!("the clip of the scene before may not go to a video model ({why:?})"),
+            );
+            return self.scene_failed(order, failure, cx).map(Err);
+        }
+        // The scene's shape, as for a clip of its image.
+        let aspect = self
+            .handler
+            .files
+            .read(self.project, &image.file)
+            .ok()
+            .and_then(|bytes| bardo_domain::image_dimensions(&bytes))
+            .map_or(AspectRatio::Landscape, |(width, height)| {
+                bardo_domain::shape_of(width, height)
+            });
+        let (name, bytes, sent) = match self.cut_tail(tail, aspect) {
+            Ok(cut) => cut,
+            Err(failure) => {
+                let failure = ProviderFailure::new(
+                    ProviderFailureKind::Unexpected,
+                    format!(
+                        "the end of the clip before could not be read: {}",
+                        failure.detail
+                    ),
+                );
+                return self.scene_failed(order, failure, cx).map(Err);
+            }
+        };
+        let video = ClipVideo { bytes };
+        let staged = match self.call(generator, key, |key| {
+            generator.stage_video_to_extend(key, &video)
+        }) {
+            Ok(staged) => staged.0,
+            Err(failure) => {
+                self.remove_frame(&name);
+                return self.submit_failed(order, failure, cx).map(Err);
+            }
+        };
+        let ClipLength { seconds, stretch } = extending
+            .durations
+            .fit(order.covers(scene), order.stretch(self.stretch));
+        // The scene's motion guide does not go: the clip before says how
+        // it starts moving.
+        let guide_left = match guide_to_send(scene, model, None, true, None) {
+            Some(Err(why)) => Some(why.to_string()),
+            _ => None,
+        };
+        let fields = ClipRun {
+            scene: order.scene,
+            submission: 1,
+            prompt: order.prompt(scene, true),
+            seconds,
+            stretch_percent: stretch.map_or(0, StretchLimit::percent),
+            source_image: image.generation.id.to_string(),
+            image_file: name,
+            staged: Some(staged.clone()),
+            staged_last: None,
+            follows: Some(FollowStart::from(start)),
+            last_file: None,
+            staged_at: Some(now_secs()),
+            request: None,
+            quote_micros: None,
+            sent_at: None,
+            cost: None,
+            references: Vec::new(),
+            left_out: Vec::new(),
+            opens_as_reference: false,
+            guide: None,
+            guide_left,
+            extended: Some(Extended {
+                from_ns: nanos(tail.from),
+                to_ns: nanos(tail.to),
+                sent_ns: nanos(sent),
+                most,
+                aspect: aspect.code().to_owned(),
+                billed: None,
+            }),
+        };
+        self.keep_staged(order, fields, cx)?;
         Ok(Ok(staged))
+    }
+
+    /// `tail` as a silent MP4 of its own in the project folder, in the
+    /// shape `aspect`: its name, bytes and length.
+    fn cut_tail(
+        &self,
+        tail: &bardo_domain::ClipTail,
+        aspect: AspectRatio,
+    ) -> Result<(String, Vec<u8>, std::time::Duration), JobFailure> {
+        let files = &self.handler.files;
+        let path = files.path(self.project, &tail.file);
+        let failed = |e: bardo_media::ffmpeg::MediaError| {
+            JobFailure::new(JobFailureKind::Media, e.to_string())
+        };
+        let video = self
+            .handler
+            .media
+            .probe(&path)
+            .map_err(failed)?
+            .video
+            .ok_or_else(|| JobFailure::new(JobFailureKind::Media, "it has no picture"))?;
+        // At 1080p only when the clip is: larger says nothing more.
+        let (long, short) = match video.width.min(video.height) >= 1080 {
+            true => (1920, 1080),
+            false => (1280, 720),
+        };
+        let size = match aspect {
+            AspectRatio::Vertical => (short, long),
+            _ => (long, short),
+        };
+        let bytes = self.cut_video(&path, (tail.from, tail.to), size, EXTEND_FPS)?;
+        let name = format!("follow-on-{}.mp4", uuid::Uuid::new_v4());
+        files
+            .write(self.project, &name, &bytes)
+            .map_err(unexpected)?;
+        // As the file came out: a clip may end a little before its length.
+        let length = self
+            .handler
+            .media
+            .probe(&files.path(self.project, &name))
+            .map_err(failed)
+            .inspect_err(|_| self.remove_frame(&name))?
+            .duration;
+        Ok((name, bytes, length))
+    }
+
+    /// The new seconds of what `run`'s provider returned for an extension
+    /// (#494): Google gives back one video, what was handed over and the
+    /// new part after it, and only the new part is the scene's clip. The
+    /// inner `Err` says why there is none.
+    fn new_seconds(
+        &self,
+        run: &ClipRun,
+        extended: &Extended,
+        bytes: Vec<u8>,
+    ) -> Result<Result<Vec<u8>, String>, JobFailure> {
+        let files_failed =
+            |e: std::io::Error| JobFailure::new(JobFailureKind::Files, e.to_string());
+        let folder = tempfile::Builder::new()
+            .prefix("bardo-extension-")
+            .tempdir()
+            .map_err(files_failed)?;
+        let whole = folder.path().join("whole.mp4");
+        std::fs::write(&whole, &bytes).map_err(files_failed)?;
+        let info = self
+            .handler
+            .media
+            .probe(&whole)
+            .map_err(|e| JobFailure::new(JobFailureKind::Media, e.to_string()))?;
+        let new = std::time::Duration::from_secs(run.seconds.into());
+        let Some(from) = bardo_domain::new_seconds_from(info.duration, extended.sent(), new) else {
+            return Ok(Err(
+                "the provider gave the clip before back with nothing new after it, or too \
+                 little to use"
+                    .to_owned(),
+            ));
+        };
+        if from.is_zero() {
+            return Ok(Ok(bytes));
+        }
+        let video = info
+            .video
+            .ok_or_else(|| JobFailure::new(JobFailureKind::Media, "it has no picture"))?;
+        self.cut_video(
+            &whole,
+            (from, info.duration),
+            (video.width & !1, video.height & !1),
+            whole_fps(video.frame_rate),
+        )
+        .map(Ok)
+    }
+
+    /// The stretch `from` to `to` of the video at `path` as a silent MP4 of
+    /// its own, at `size` and `fps`.
+    fn cut_video(
+        &self,
+        path: &Path,
+        (from, to): (std::time::Duration, std::time::Duration),
+        size: (u32, u32),
+        fps: u32,
+    ) -> Result<Vec<u8>, JobFailure> {
+        let files_failed =
+            |e: std::io::Error| JobFailure::new(JobFailureKind::Files, e.to_string());
+        let failed = |e: bardo_media::ffmpeg::MediaError| {
+            JobFailure::new(JobFailureKind::Media, e.to_string())
+        };
+        let folder = tempfile::Builder::new()
+            .prefix("bardo-extend-")
+            .tempdir()
+            .map_err(files_failed)?;
+        let destination = folder.path().join("cut.mp4");
+        let media = self.handler.media.as_ref();
+        let encoder = media
+            .encoders()
+            .and_then(|encoders| encoders.for_drawn_clips())
+            .map_err(failed)?;
+        let part = bardo_media::ffmpeg::VideoPart {
+            path: path.to_path_buf(),
+            from,
+            to,
+        };
+        media
+            .join_video(&[part], size, fps, encoder, &destination, &())
+            .map_err(failed)?;
+        std::fs::read(&destination).map_err(files_failed)
     }
 
     /// Hands the scene's references over (#605): the pictures its image
@@ -3192,13 +3714,7 @@ impl ClipJob<'_> {
         let video = info
             .video
             .ok_or_else(|| failed("the scene's clip has no picture".to_owned()))?;
-        let (num, den) = video.frame_rate;
-        let fps = match den {
-            0 => 24,
-            den => u32::try_from((u64::from(num) + u64::from(den) / 2) / u64::from(den))
-                .unwrap_or(24)
-                .clamp(1, 120),
-        };
+        let fps = whole_fps(video.frame_rate);
         let folder = tempfile::Builder::new()
             .prefix("bardo-shot-fix-")
             .tempdir()
@@ -3344,6 +3860,46 @@ impl ClipJob<'_> {
             let _ = files.remove(self.project, name);
         }
     }
+}
+
+/// The frame rate the end of a clip is handed over at to be extended
+/// (#494): what the video models make.
+const EXTEND_FPS: u32 = 24;
+
+/// A video's frame rate in whole frames a second.
+fn whole_fps((num, den): (u32, u32)) -> u32 {
+    match den {
+        0 => 24,
+        den => u32::try_from((u64::from(num) + u64::from(den) / 2) / u64::from(den))
+            .unwrap_or(24)
+            .clamp(1, 120),
+    }
+}
+
+/// The lengths a clip of `model` comes in: those it extends a clip by when
+/// it does that (#494).
+fn lengths_of<'a>(
+    model: &'a ClipModel,
+    extending: Option<&'a ClipExtending>,
+) -> &'a bardo_domain::ClipDurations {
+    extending.map_or(&model.durations, |extending| &extending.durations)
+}
+
+/// Whether `run` went on from the very stretch `tail` of the clip before,
+/// or from none when there is none.
+fn same_extension(run: &ClipRun, tail: Option<&bardo_domain::ClipTail>) -> bool {
+    match (&run.extended, tail) {
+        (Some(extended), Some(tail)) => extended.is_of(tail),
+        (None, None) => true,
+        _ => false,
+    }
+}
+
+/// Whether the clip `run` handed over is one its provider may no longer
+/// keep.
+fn upload_expired(run: &ClipRun) -> bool {
+    run.staged_at
+        .is_none_or(|at| now_secs().saturating_sub(at) > STAGED_VIDEO_SECS)
 }
 
 /// The references of `scene` that go with a clip of `model`, before any is
@@ -3561,6 +4117,15 @@ impl Bardo {
         }
     }
 
+    /// How `model` extends clips (#494), when it does.
+    pub(crate) fn extending(&self, model: &ClipModelRef) -> Option<ClipExtending> {
+        self.clips
+            .iter()
+            .find(|generator| generator.provider() == model.provider())?
+            .clip_extending()
+            .filter(|extending| extending.extends(model))
+    }
+
     /// The project's clip jobs, oldest first.
     fn clip_jobs(&self, project: VideoProjectId) -> Vec<(Job, ClipsPayload)> {
         let project = project.to_string();
@@ -3705,7 +4270,24 @@ impl Bardo {
                 let model = models.iter().find(|model| {
                     model.id.provider() == provider && model.id.model() == order.model
                 })?;
-                let length = model.durations.fit(scene.duration(), payload.stretch());
+                // An extension at the most it may bill (#494).
+                let seconds = match self
+                    .extending(&model.id)
+                    .filter(|_| order.follows && order.extends)
+                {
+                    Some(extending) => extending.most_seconds(
+                        &model.durations,
+                        scene.duration(),
+                        plan.length_before(order.scene),
+                        payload.stretch(),
+                    ),
+                    None => {
+                        model
+                            .durations
+                            .fit(scene.duration(), payload.stretch())
+                            .seconds
+                    }
+                };
                 let purpose = if order.draft {
                     CostPurpose::ClipDraft
                 } else {
@@ -3714,7 +4296,7 @@ impl Bardo {
                 Some(
                     PlannedCall::new(provider, purpose, 1)
                         .with_model(order.priced_as())
-                        .with_video_seconds(length.seconds),
+                        .with_video_seconds(seconds),
                 )
             })
             .collect();
@@ -3780,11 +4362,29 @@ impl Bardo {
             .map(|(index, scene)| {
                 let (model, replaces) =
                     Self::scene_clip_model(&models, &retired, default_model.as_ref(), scene);
+                let extends_offered = model.as_ref().and_then(|model| self.extending(&model.id));
+                // Its next clip extends the clip before (#494).
+                let extending = extends_offered
+                    .as_ref()
+                    .filter(|_| asks_to_extend(scene, index));
                 let length = model
                     .as_ref()
-                    .map(|model| model.durations.fit(scene.duration(), stretch));
+                    .map(|model| lengths_of(model, extending).fit(scene.duration(), stretch));
+                // What it is priced for: an extension at the most it may
+                // bill, since what its provider bills is not documented.
+                let billed = model.as_ref().zip(length).map(|(model, length)| {
+                    extending.map_or(length.seconds, |extending| {
+                        extending.most_seconds(
+                            &model.durations,
+                            scene.duration(),
+                            plan.length_before(index),
+                            stretch,
+                        )
+                    })
+                });
                 let step = model
                     .as_ref()
+                    .filter(|_| extending.is_none())
                     .map_or(ClipStep::Full, |model| model.step_for(drafts));
                 let priced = |model: &ClipModelRef, seconds: u32| {
                     rates.price(
@@ -3795,8 +4395,8 @@ impl Bardo {
                 };
                 let full_price = model
                     .as_ref()
-                    .zip(length)
-                    .and_then(|(model, length)| priced(&model.id, length.seconds));
+                    .zip(billed)
+                    .and_then(|(model, billed)| priced(&model.id, billed));
                 let price = match step {
                     ClipStep::Draft => model.as_ref().zip(length).and_then(|(model, length)| {
                         priced(&model.draft.as_ref()?.model, length.seconds)
@@ -3829,15 +4429,17 @@ impl Bardo {
                 });
                 // The job at work on the scene, else the latest: an older
                 // job the user retried counts while it runs.
-                let covering = || {
-                    jobs.iter().rev().filter(|(_, payload)| {
+                let covering = |index: usize| {
+                    jobs.iter().rev().filter(move |(_, payload)| {
                         payload.plan == plan.id.to_string()
                             && payload.scenes.iter().any(|order| order.scene == index)
                     })
                 };
-                let job = covering()
+                let animating =
+                    |index: usize| covering(index).any(|(job, _)| job.state().is_active());
+                let job = covering(index)
                     .find(|(job, _)| job.state().is_active())
-                    .or_else(|| covering().next())
+                    .or_else(|| covering(index).next())
                     .map(|(job, _)| job.clone());
                 // A follow-on (#446): offered on a drawn scene after one
                 // with a picture whose frame may go to a video model.
@@ -3852,6 +4454,11 @@ impl Bardo {
                     on: scene.follows_on(),
                     ends_offered,
                     ends_on_image: scene.ends_on_image(),
+                    extends_offered: extends_offered.is_some(),
+                    extends_before: scene.extends_before(),
+                    extends_nothing: extending.is_some()
+                        && matches!(start, Some(FrameSource::Still { .. }))
+                        && !animating(index - 1),
                     suggested: plan.suggests_follow_on(index) && refused.is_none(),
                     stale,
                     // Stale only because the scene before's new clip, which
@@ -3867,6 +4474,8 @@ impl Bardo {
                     model,
                     replaces,
                     seconds: length.map(|length| length.seconds),
+                    billed_seconds: billed,
+                    price_up_to: extending.is_some(),
                     stretched: length.is_some_and(|length| length.stretch.is_some()),
                     price,
                     paid: false,
@@ -4154,6 +4763,7 @@ impl Bardo {
             edit: None,
             follows: false,
             ends_on_image: false,
+            extends: false,
             draft: false,
             finish: Some(clip.generation.id.to_string()),
             priced_as: Some(call.model.to_string()),
@@ -4324,6 +4934,7 @@ impl Bardo {
             edit: None,
             follows: false,
             ends_on_image: false,
+            extends: false,
             draft: false,
             finish: None,
             priced_as: None,
@@ -4393,6 +5004,7 @@ impl Bardo {
             }),
             follows: false,
             ends_on_image: false,
+            extends: false,
             draft: false,
             finish: None,
             priced_as: None,
@@ -4541,7 +5153,11 @@ impl Bardo {
                     motion: motion.map(str::to_owned),
                     edit: None,
                     follows,
-                    ends_on_image: follows && scene.ends_on_image() && model.ends_on_frame,
+                    ends_on_image: follows
+                        && scene.ends_on_image()
+                        && model.ends_on_frame
+                        && !views[index].price_up_to,
+                    extends: views[index].price_up_to,
                     draft: tier.is_some(),
                     finish: None,
                     priced_as: tier.map(|tier| tier.model.model().to_owned()),
@@ -4611,6 +5227,21 @@ impl Bardo {
     ) -> Result<ScenePlan, SceneError> {
         let mut plan = self.own_plan(project)?;
         if plan.set_ends_on_image(index, on, SystemTime::now())? {
+            self.scene_plans.save_scene(&plan, index)?;
+        }
+        Ok(plan)
+    }
+
+    /// Turns *and continue its clip* (#494) on or off for scene
+    /// `index`; it applies with a model that extends clips.
+    pub fn set_scene_extends_before(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        on: bool,
+    ) -> Result<ScenePlan, SceneError> {
+        let mut plan = self.own_plan(project)?;
+        if plan.set_extends_before(index, on, SystemTime::now())? {
             self.scene_plans.save_scene(&plan, index)?;
         }
         Ok(plan)
@@ -4751,6 +5382,12 @@ fn starts_from_before(scene: &Scene, index: usize) -> bool {
     index > 0 && scene.follows_on() && !scene.is_undrawn()
 }
 
+/// Whether scene `index`'s next clip is asked to extend the clip before
+/// (#494): it does with a model that extends clips.
+pub(crate) fn asks_to_extend(scene: &Scene, index: usize) -> bool {
+    starts_from_before(scene, index) && scene.extends_before()
+}
+
 /// The paid calls that animate `scenes`, one per scene at its model and
 /// length.
 /// The paid calls of the next clips of `scenes`: each a draft where the
@@ -4770,7 +5407,10 @@ fn clip_calls(views: &[SceneClipView], scenes: &[usize], full: bool) -> Vec<Plan
                 _ => PlannedCall::new(model.id.provider(), CostPurpose::SceneClip, 1)
                     .with_model(model.id.model()),
             };
-            Some(call.with_video_seconds(view.seconds?))
+            Some(
+                call.with_video_seconds(view.billed_seconds?)
+                    .at_most(view.price_up_to),
+            )
         })
         .collect()
 }
@@ -4817,6 +5457,7 @@ pub(crate) fn draft_final_call(
 
 #[cfg(test)]
 mod tests {
+    mod extend;
     mod paid;
 
     use std::sync::Mutex;

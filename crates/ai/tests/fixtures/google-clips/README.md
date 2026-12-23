@@ -53,6 +53,12 @@ guide and reference, resumable upload; API errors; read on 2026-12-02):
   `omni-edit-quota-region.http` (a per-minute limit whose words mention a
   region, as Google's quota messages do, which stays a limit).
 
+Extensions (#494; "Extend a video" of the same guide, read on 2026-12-23)
+use the same shapes: the upload of an edit, a new clip's submission, and the
+usage in `omni-completed.http`, from which the billed seconds are read.
+Google does not document whether that usage counts the new seconds or the
+whole returned video.
+
 The edit submission itself is answered as a new clip's (`omni-submit.http`).
 Re-record these with a real key and an account outside the EEA, Switzerland
 and the UK.
