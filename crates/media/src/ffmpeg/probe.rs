@@ -20,6 +20,7 @@ pub struct MediaInfo {
 #[derive(Debug, Clone, PartialEq)]
 pub struct VideoStream {
     pub codec: String,
+    /// The picture's size as it is shown, turned if the file says so.
     pub width: u32,
     pub height: u32,
     /// Frames per second, as a fraction (30000/1001 for 29.97).
@@ -105,6 +106,24 @@ struct Stream {
     channels: Option<u32>,
     #[serde(default)]
     disposition: Disposition,
+    #[serde(default)]
+    side_data_list: Vec<SideData>,
+}
+
+impl Stream {
+    /// Whether players turn the picture on its side to show it, as ffmpeg
+    /// does before any filter: a phone held upright records that way.
+    fn is_turned(&self) -> bool {
+        self.side_data_list
+            .iter()
+            .filter_map(|data| data.rotation)
+            .any(|degrees| (degrees.abs() % 180.0 - 90.0).abs() < 1.0)
+    }
+}
+
+#[derive(Deserialize)]
+struct SideData {
+    rotation: Option<f64>,
 }
 
 #[derive(Deserialize, Default)]
@@ -156,10 +175,14 @@ fn parse(json: &[u8]) -> Result<MediaInfo, MediaError> {
             stream.codec_type.as_deref() == Some("video") && stream.disposition.attached_pic == 0
         })
         .and_then(|stream| {
+            let (mut width, mut height) = (stream.width?, stream.height?);
+            if stream.is_turned() {
+                (width, height) = (height, width);
+            }
             Some(VideoStream {
                 codec: stream.codec_name.clone().unwrap_or_default(),
-                width: stream.width?,
-                height: stream.height?,
+                width,
+                height,
                 frame_rate: [&stream.avg_frame_rate, &stream.r_frame_rate]
                     .into_iter()
                     .find_map(|rate| rate.as_deref().and_then(fraction))?,
@@ -248,6 +271,25 @@ mod tests {
             (audio.codec.as_str(), audio.sample_rate, audio.channels),
             ("aac", 48000, 2)
         );
+    }
+
+    #[test]
+    fn a_picture_the_file_turns_has_the_size_it_is_shown_at() {
+        for (degrees, size) in [
+            ("-90", (1080, 1920)),
+            ("90.0", (1080, 1920)),
+            ("270", (1080, 1920)),
+            ("180", (1920, 1080)),
+            ("0", (1920, 1080)),
+        ] {
+            let turned = format!(
+                r#""height": 1080, "side_data_list": [{{"side_data_type": "Content light"}},
+                    {{"side_data_type": "Display Matrix", "rotation": {degrees}}}],"#
+            );
+            let json = CLIP.replace(r#""height": 1080,"#, &turned);
+            let video = parse(json.as_bytes()).unwrap().video.unwrap();
+            assert_eq!((video.width, video.height), size, "{degrees}");
+        }
     }
 
     #[test]

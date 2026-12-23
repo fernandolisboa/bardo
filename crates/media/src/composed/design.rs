@@ -175,6 +175,56 @@ impl Layout {
     /// Lays `scene` out, measuring its texts with `shaper` (of the
     /// graphics' type pair).
     pub fn new(scene: &ComposedScene, shaper: &mut Shaper) -> Layout {
+        Self::laid_out(scene, shaper, |builder| {
+            builder.lay_out(scene.composition);
+        })
+    }
+
+    /// A sample of a scene's graphics (#504): `title` and `subtitle` as a
+    /// chapter opening over (beside, in a wide frame) the bars of `scene`,
+    /// so every colour, both faces, the corners and the line weight show
+    /// in one frame.
+    pub fn sample(
+        scene: &ComposedScene,
+        title: &str,
+        subtitle: &str,
+        shaper: &mut Shaper,
+    ) -> Layout {
+        Self::laid_out(scene, shaper, |builder| {
+            let (room, tall) = (builder.room, builder.tall);
+            let (opening, bars) = match tall {
+                true => (
+                    Area {
+                        height: room.height * 0.44,
+                        ..room
+                    },
+                    Area {
+                        y: room.y + room.height * 0.48,
+                        height: room.height * 0.52,
+                        ..room
+                    },
+                ),
+                false => (
+                    Area {
+                        width: room.width * 0.46,
+                        ..room
+                    },
+                    Area {
+                        x: room.x + room.width * 0.52,
+                        width: room.width * 0.48,
+                        ..room
+                    },
+                ),
+            };
+            builder.title_design(title, Some(subtitle), opening);
+            // The bars stack in a half as in a tall frame.
+            (builder.room, builder.tall) = (bars, true);
+            builder.lay_out(scene.composition);
+            (builder.room, builder.tall) = (room, tall);
+        })
+    }
+
+    fn laid_out(scene: &ComposedScene, shaper: &mut Shaper, lay: impl Fn(&mut Builder)) -> Layout {
         let colours = scene.graphics.colours;
         let ground = Rgba::of(colours.ground);
         let mut builder = Builder {
@@ -196,7 +246,7 @@ impl Layout {
         // Laid out again with the title and footnote smaller while the
         // body does not fit the height they leave it.
         loop {
-            builder.lay_out(scene.composition);
+            lay(&mut builder);
             if !builder.overflow {
                 break;
             }

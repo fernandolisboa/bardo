@@ -77,6 +77,9 @@ mod files;
 mod finish;
 mod folders;
 mod follow_on;
+mod following;
+#[cfg(test)]
+mod following_tests;
 mod format;
 mod found_frame;
 mod framing;
@@ -356,6 +359,10 @@ pub use folders::{
 pub use follow_on::{
     ClipTail, EXTEND_PROMPT, FOLLOW_ON_END, FOLLOW_ON_PROMPT, extend_prompt, follow_on_prompt,
     last_frame, new_seconds_from,
+};
+pub use following::{
+    FOLLOWING_FPS, FOLLOWING_SIDE, FaceFollower, FacePoint, FacesSeen, FollowedFace, FollowedShot,
+    PieceFaces, SeenFace, ShotWindow, ShotWindows, WindowPoint, position_on,
 };
 pub use format::{AD_TAIL, UnknownVideoFormat, UnknownVideoLength, VideoFormat, VideoLength};
 pub use found_frame::{FrameRefusal, FrameRights};

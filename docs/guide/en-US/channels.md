@@ -132,7 +132,7 @@ The channel's videos follow its graphics. Before you save a change, the form say
 <a id="graphics-kept"></a>
 ## Published videos keep their graphics
 
-A video with composed scenes keeps the graphics it had when it is exported, uploaded or linked to its post. A later change on the channel does not touch it, so it renders again as it went out. Its [settings](projects.md#graphics) say **Graphics kept from the published video**, and **Follow the channel's again** drops that copy after saying how many scenes are composed again.
+A video with composed scenes keeps the graphics it had when it is exported, uploaded or linked to its post. A later change on the channel does not touch it, so it renders again as it went out. Its [settings](projects.md#graphics) say **Graphics kept from when this video went out**, and **Follow the channel's again** drops that copy after saying how many scenes are composed again.
 
 <a id="project"></a>
 ## Its project

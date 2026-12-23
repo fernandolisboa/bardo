@@ -482,12 +482,16 @@ pub struct ComposedPreview {
     look: ComposeLook,
     words: SceneWords,
     length: Duration,
+    /// A form's sample: the title and the line under it, over the
+    /// composition's bars.
+    opening: Option<(&'static str, &'static str)>,
 }
 
 impl ComposedPreview {
-    /// A frame of `composition` for no scene: its elements in place, in
-    /// `graphics`, for a form's sample (#504).
+    /// A form's sample (#504), for no scene: `opening` over the bars of
+    /// `composition`, in `graphics`.
     pub(crate) fn sample(
+        opening: (&'static str, &'static str),
         composition: Composition,
         graphics: Graphics,
         language: ContentLanguage,
@@ -502,6 +506,7 @@ impl ComposedPreview {
             },
             words: SceneWords::default(),
             length: Duration::from_secs(6),
+            opening: Some(opening),
         }
     }
 
@@ -510,16 +515,17 @@ impl ComposedPreview {
     pub fn draw(&self, side: u32) -> Result<PreviewFrame, String> {
         let timing = entrances(&self.composition.elements(), &self.words, self.length);
         let mut shaper = Shaper::new(self.look.graphics.type_pair).map_err(|e| format!("{e:?}"))?;
-        let layout = Layout::new(
-            &ComposedScene {
-                composition: &self.composition,
-                graphics: &self.look.graphics,
-                language: self.look.language,
-                shape: self.look.aspect.into(),
-                entrances: &timing,
-            },
-            &mut shaper,
-        );
+        let scene = ComposedScene {
+            composition: &self.composition,
+            graphics: &self.look.graphics,
+            language: self.look.language,
+            shape: self.look.aspect.into(),
+            entrances: &timing,
+        };
+        let layout = match self.opening {
+            Some((title, subtitle)) => Layout::sample(&scene, title, subtitle, &mut shaper),
+            None => Layout::new(&scene, &mut shaper),
+        };
         let (width, height) = layout.size();
         let mut renderer = Renderer::new((width, height), layout.room(), layout.type_pair())
             .map_err(|e| format!("{e:?}"))?;
@@ -718,6 +724,7 @@ impl Bardo {
             look: self.compose_look(&video)?,
             words: scene_words(narration.as_ref(), scene),
             length: scene.duration(),
+            opening: None,
         })
     }
 

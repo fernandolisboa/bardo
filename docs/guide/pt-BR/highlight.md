@@ -25,6 +25,14 @@ Se o vídeo de origem for removido antes de o corte terminar, não sobra de onde
 
 **Abrir no editor** é o próximo passo, e **Ir para o render** usa o corte como está. O [editor](editor.md) abre em uma montagem vertical que já traz a voz, com legendas no estilo do canal quando o que é dito foi lido. Ali você apara, enquadra, coloca títulos e música como em qualquer vídeo.
 
+<a id="who-speaks"></a>
+## Quem fala
+
+Com o trecho cortado, o Bardo procura os rostos nele e quem está falando, para o quadro vertical ficar nessa pessoa em cada plano. Isso roda no seu computador e não custa nada. É no editor que você [muda um plano](editor.md#who-speaks).
+
+- Quando nenhum rosto é encontrado, o quadro fica no centro.
+- **Parar** deixa o vídeo pronto, com o quadro no centro. **Procurar quem fala** começa a busca de novo. O mesmo botão aparece quando a busca falhou, e nos vídeos feitos antes de o Bardo fazer isso.
+
 <a id="credit"></a>
 ## O crédito
 

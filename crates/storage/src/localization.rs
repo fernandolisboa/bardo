@@ -904,6 +904,7 @@ mod tests {
             mix: Mix::default(),
             captions: None,
             aspect: AspectRatio::Vertical,
+            windows: Default::default(),
             updated_at: time(1_800_000_030),
             finish: Finish::None,
         };

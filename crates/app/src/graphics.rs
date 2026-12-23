@@ -77,66 +77,61 @@ fn composed_scenes(plan: &ScenePlan) -> usize {
         .count()
 }
 
-/// The `comparison` the forms draw as a sample, in `language`: no real
-/// figure of the channel's, only shapes to look at.
-fn sample_composition(language: ContentLanguage) -> bardo_domain::Composition {
-    let (title, unit, labels, footnote) = match language {
+/// What the forms' sample says in `language`: a title, a line under it and
+/// the labels of its bars. No real figure of the channel's, only shapes to
+/// look at.
+fn sample_texts(language: ContentLanguage) -> (&'static str, &'static str, [&'static str; 3]) {
+    match language {
         ContentLanguage::English => (
-            "How deep they go",
-            "metres",
+            "Deepest dives",
+            "Sample figures, in metres",
             ["Blue whale", "Emperor penguin", "Sea lion"],
-            "Sample figures",
         ),
         ContentLanguage::Portuguese => (
             "Até onde eles mergulham",
-            "metros",
+            "Números de exemplo, em metros",
             ["Baleia-azul", "Pinguim-imperador", "Leão-marinho"],
-            "Números de exemplo",
         ),
         ContentLanguage::Spanish => (
             "Hasta dónde bucean",
-            "metros",
+            "Cifras de ejemplo, en metros",
             ["Ballena azul", "Pingüino emperador", "León marino"],
-            "Cifras de ejemplo",
         ),
         ContentLanguage::German => (
             "Wie tief sie tauchen",
-            "Meter",
+            "Beispielzahlen, in Metern",
             ["Blauwal", "Kaiserpinguin", "Seelöwe"],
-            "Beispielzahlen",
         ),
         ContentLanguage::French => (
             "Jusqu’où ils plongent",
-            "mètres",
+            "Chiffres d’exemple, en mètres",
             ["Baleine bleue", "Manchot empereur", "Lion de mer"],
-            "Chiffres d’exemple",
         ),
-    };
-    let items: Vec<serde_json::Value> = labels
-        .into_iter()
-        .zip(["562.5", "480", "274.5"])
-        .map(|(label, value)| serde_json::json!({ "label": label, "value": value }))
-        .collect();
-    bardo_domain::Composition::from_value(&serde_json::json!({
-        "format": 1,
-        "design": "comparison",
-        "title": title,
-        "unit": unit,
-        "items": items,
-        "footnote": footnote,
-    }))
-    .expect("the sample is a valid composition")
+    }
 }
 
-/// The sample frame of `graphics` a form shows: a `comparison` in the
-/// channel's language and format, settled. Drawn off the window's thread
-/// with [`ComposedPreview::draw`]; free, and nothing leaves the computer.
+/// The sample frame of `graphics` a form shows, in the channel's language
+/// and format, settled: a title over bars, so that every field shows.
+/// Drawn off the window's thread with [`ComposedPreview::draw`]; free, and
+/// nothing leaves the computer.
 pub fn graphics_sample(
     graphics: Graphics,
     language: ContentLanguage,
     aspect: AspectRatio,
 ) -> ComposedPreview {
-    ComposedPreview::sample(sample_composition(language), graphics, language, aspect)
+    let (title, subtitle, labels) = sample_texts(language);
+    let items: Vec<serde_json::Value> = labels
+        .into_iter()
+        .zip(["562.5", "480", "274.5"])
+        .map(|(label, value)| serde_json::json!({ "label": label, "value": value }))
+        .collect();
+    let bars = bardo_domain::Composition::from_value(&serde_json::json!({
+        "format": 1,
+        "design": "comparison",
+        "items": items,
+    }))
+    .expect("the sample is a valid composition");
+    ComposedPreview::sample((title, subtitle), bars, graphics, language, aspect)
 }
 
 impl Bardo {

@@ -31,7 +31,7 @@ use crate::shell::tr;
 
 /// The longest side of the sample, in pixels: what the preview of a
 /// composed scene takes too.
-const SAMPLE_SIDE: u32 = 480;
+const SAMPLE_SIDE: u32 = 960;
 
 /// The five colours, in the order of the form.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -168,8 +168,14 @@ fn choices<T: Copy + 'static, const N: usize>(
 
 impl GraphicsForm {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let colours =
-            Colour::ALL.map(|_| cx.new(|cx| InputState::new(window, cx).placeholder("#rrggbb")));
+        let none = tr(bardo.read(cx), Text::GraphicsGroundEndNone);
+        let colours = Colour::ALL.map(|colour| {
+            let placeholder = match colour {
+                Colour::GroundEnd => none.clone(),
+                _ => "#rrggbb".into(),
+            };
+            cx.new(|cx| InputState::new(window, cx).placeholder(placeholder))
+        });
         let (starts, pairs, all_corners, weights) = {
             let bardo = bardo.read(cx);
             (
@@ -276,10 +282,18 @@ impl GraphicsForm {
             });
         }
         let bardo = self.bardo.read(cx);
+        let none = tr(bardo, Text::GraphicsGroundEndNone);
         let starts = start_choices(bardo);
         let pairs = choices(bardo, TypePair::ALL, Text::TypePairName);
         let corners = choices(bardo, Corners::ALL, Text::CornersName);
         let weights = choices(bardo, LineWeight::ALL, Text::LineWeightName);
+        for (colour, input) in Colour::ALL.into_iter().zip(&self.colours) {
+            if colour == Colour::GroundEnd {
+                input.update(cx, |input, cx| {
+                    input.set_placeholder(none.clone(), window, cx)
+                });
+            }
+        }
         again(&self.start, starts, window, cx);
         again(&self.type_pair, pairs, window, cx);
         again(&self.corners, corners, window, cx);
@@ -612,7 +626,7 @@ impl GraphicsForm {
                         .into_any_element()
                 }),
             none,
-            Frame::alone(self.aspect == AspectRatio::Vertical),
+            Frame::sample(self.aspect == AspectRatio::Vertical),
             cx,
         )
     }

@@ -4,8 +4,8 @@
 //!
 //! The video is there at once, with its own copy of the stretch, the
 //! opening line and the credit; one job then hears the stretch, where
-//! nobody read it and the user agreed to what that costs, and cuts the
-//! piece it plays. From then on neither the source nor its file is needed.
+//! nobody read it and the user agreed to what that costs, cuts the piece it
+//! plays and looks for who speaks in it (`crate::following`). From then on neither the source nor its file is needed.
 //!
 //! Whom it credits is the user's to change or switch off, place by place:
 //! nothing here asks for a credit or refuses a video for the lack of one.
@@ -25,6 +25,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::ads::as_data;
 use crate::costs::{BudgetConsent, PlannedCall, SpendEstimate};
+use crate::following::{FaceSearch, FollowingState, NotFollowed};
 use crate::highlight_pieces::{PieceCutter, PieceError, PieceOrder};
 use crate::highlights::{HighlightError, said_in};
 use crate::jobs::work::Work;
@@ -45,6 +46,9 @@ struct MakingPayload {
     /// provider the estimate was for.
     #[serde(flatten, default, skip_serializing_if = "Option::is_none")]
     reading: Option<ReadingPayload>,
+    /// Only looks for who speaks in a piece that is already cut (#710).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    following: bool,
 }
 
 impl MakingPayload {
@@ -62,7 +66,12 @@ pub(crate) struct MakingHandler {
     pub(crate) readings: Arc<ReadingHandler>,
     pub(crate) videos: Arc<dyn HighlightVideoRepository>,
     pub(crate) cutter: PieceCutter,
+    pub(crate) faces: FaceSearch,
 }
+
+/// How much of what is left once the words are heard is cutting the piece;
+/// looking for who speaks is the rest.
+const CUTTING_SHARE: f64 = 0.4;
 
 /// What a request says where there is nothing to say.
 const NONE: &str = "none";
@@ -79,8 +88,8 @@ impl JobHandler for MakingHandler {
         let project: VideoProjectId = uuid::Uuid::parse_str(&payload.project)
             .map_err(unexpected)?
             .into();
-        // A video removed meanwhile leaves nothing to do, and neither does
-        // one whose piece was kept right before Bardo closed.
+        // A video removed meanwhile leaves nothing to do. One whose piece
+        // was kept right before Bardo closed may have its faces to look for.
         let Some(video) = self.videos.highlight_video(project).map_err(unexpected)? else {
             return Ok(());
         };
@@ -89,7 +98,19 @@ impl JobHandler for MakingHandler {
             .pieces
             .highlight_piece(project)
             .map_err(unexpected)?;
-        if made.is_some() {
+        if let Some(piece) = made {
+            let looked = self.cutter.pieces.piece_faces(piece.id);
+            if looked
+                .map_err(unexpected)?
+                .is_some_and(|faces| faces.looked)
+            {
+                return Ok(());
+            }
+            let found = self.follow(&piece, cx, 0.0);
+            // Asked for by itself, it says why it did not go.
+            return if payload.following { found } else { Ok(()) };
+        }
+        if payload.following {
             return Ok(());
         }
         let mut from = 0.0;
@@ -106,11 +127,14 @@ impl JobHandler for MakingHandler {
         let monitor = StretchMonitor {
             cx,
             from,
-            share: 1000.0 - from,
+            share: (1000.0 - from) * CUTTING_SHARE,
         };
         match self.cutter.cut(&order, &monitor) {
-            Ok(_) => {
+            Ok(piece) => {
+                let from = monitor.from + monitor.share;
                 tracing::info!("made a highlight's video");
+                // The video is made whether or not anyone is found in it.
+                let _ = self.follow(&piece, cx, from);
                 Ok(())
             }
             Err(PieceError::Cancelled) if cx.should_stop() => Ok(()),
@@ -120,6 +144,26 @@ impl JobHandler for MakingHandler {
 }
 
 impl MakingHandler {
+    /// Looks for who speaks in `piece`, the last step of the job from
+    /// `from` thousandths on. Stopped, it is no failure.
+    fn follow(&self, piece: &HighlightPiece, cx: &JobContext, from: f64) -> Result<(), JobFailure> {
+        let monitor = StretchMonitor {
+            cx,
+            from,
+            share: 1000.0 - from,
+        };
+        match self.faces.run(piece, &monitor) {
+            Ok(()) | Err(NotFollowed::Stopped) => Ok(()),
+            Err(NotFollowed::Failed(failure)) => {
+                tracing::warn!(
+                    detail = failure.detail,
+                    "nobody was followed in a highlight"
+                );
+                Err(failure)
+            }
+        }
+    }
+
     /// What to cut, from what the video holds and the source's file and
     /// words as they are now.
     fn order(&self, video: &HighlightVideo) -> Result<PieceOrder, JobFailure> {
@@ -210,6 +254,8 @@ pub struct HighlightStage {
     pub video: HighlightVideo,
     pub title: String,
     pub making: MakingState,
+    /// How following who speaks stands; `None` until the piece is cut.
+    pub following: Option<FollowingState>,
     /// The source, while it is still among the open project's.
     pub source: Option<SourceVideoId>,
     /// The source is in Bardo, in whichever project.
@@ -397,10 +443,23 @@ impl Bardo {
         project: VideoProjectId,
         reading: Option<ReadingPayload>,
     ) -> Result<(), RepositoryError> {
-        let payload = MakingPayload {
+        self.enqueue_making(MakingPayload {
             project: project.to_string(),
             reading,
-        };
+            following: false,
+        })
+    }
+
+    /// Looks for who speaks in the video's piece, and nothing else.
+    pub(crate) fn start_following(&self, project: VideoProjectId) -> Result<(), RepositoryError> {
+        self.enqueue_making(MakingPayload {
+            project: project.to_string(),
+            reading: None,
+            following: true,
+        })
+    }
+
+    fn enqueue_making(&self, payload: MakingPayload) -> Result<(), RepositoryError> {
         let payload = serde_json::to_string(&payload).expect("a making's payload becomes JSON");
         self.jobs
             .enqueue(Job::new(self.profile.id, JobKind::HighlightMaking, payload))
@@ -431,11 +490,20 @@ impl Bardo {
 
     /// The video's latest making job.
     pub fn making_job(&self, project: VideoProjectId) -> Option<Job> {
+        self.making_job_that(project, false)
+    }
+
+    /// The video's latest job that only looks for who speaks.
+    pub(crate) fn following_job(&self, project: VideoProjectId) -> Option<Job> {
+        self.making_job_that(project, true)
+    }
+
+    fn making_job_that(&self, project: VideoProjectId, following: bool) -> Option<Job> {
         let project = project.to_string();
-        self.jobs()
-            .into_iter()
-            .rev()
-            .find(|job| MakingPayload::of(job).is_some_and(|payload| payload.project == project))
+        self.jobs().into_iter().rev().find(|job| {
+            MakingPayload::of(job)
+                .is_some_and(|payload| payload.project == project && payload.following == following)
+        })
     }
 
     fn making_state(&self, project: VideoProjectId) -> Result<MakingState, RepositoryError> {
@@ -499,6 +567,7 @@ impl Bardo {
             (None, None) => String::new(),
         };
         Ok(Some(HighlightStage {
+            following: self.following(id, piece.as_ref())?,
             making: self.making_state(id)?,
             source_there: source.is_some(),
             file_away: source.as_ref().is_some_and(|source| !has_file(source)),
@@ -656,4 +725,4 @@ fn source_named(credit: &VideoCredit) -> String {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

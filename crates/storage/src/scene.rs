@@ -2573,7 +2573,7 @@ mod tests {
     #[test]
     fn the_migration_pins_the_videos_already_out_with_a_composed_scene() {
         use bardo_domain::{ChannelRepository, PinnedGraphicsRepository};
-        let migration = include_str!("../migrations/0148_channel_graphics.sql");
+        let migration = include_str!("../migrations/0149_channel_graphics.sql");
         let from = migration.find("INSERT INTO pinned_graphics").unwrap();
         let to = migration.find("ALTER TABLE render").unwrap();
         let pin = &migration[from..to];

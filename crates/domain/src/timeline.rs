@@ -40,7 +40,7 @@ use crate::{
     AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, DuckEnvelope, Edge, Finish,
     Framing, HighlightPiece, HighlightPieceId, MediaAsset, MediaKind, Mix, Motion, MotionDefault,
     MotionKind, Narration, NarrationId, PlayedTransition, ProfileId, RepositoryError,
-    SavedCaptions, Scene, ScenePlan, ScenePlanId, Transition, VideoProjectId,
+    SavedCaptions, Scene, ScenePlan, ScenePlanId, ShotWindows, Transition, VideoProjectId,
 };
 
 /// The timeline's frame rate.
@@ -357,6 +357,10 @@ pub struct Timeline {
     pub(crate) aspect: AspectRatio,
     /// How every picture of the cut is graded (#445).
     pub(crate) finish: Finish,
+    /// What the user picked for shots of the piece, where a stretch of it
+    /// follows who speaks (#710); every stretch that plays a shot takes its
+    /// window from the same pick.
+    pub(crate) windows: ShotWindows,
     /// Where the project's performed clips belong in the narration
     /// (`crate::PerformedPlace`): not saved with the cut, read with it.
     pub(crate) performed: Vec<crate::PerformedPlace>,
@@ -412,6 +416,7 @@ impl PartialEq for Timeline {
             captions,
             aspect,
             finish,
+            windows,
             performed: _,
             card: _,
             piece: _,
@@ -424,6 +429,7 @@ impl PartialEq for Timeline {
             && *captions == other.captions
             && *aspect == other.aspect
             && *finish == other.finish
+            && *windows == other.windows
     }
 }
 
@@ -525,6 +531,7 @@ impl Timeline {
             captions,
             aspect,
             finish: Finish::None,
+            windows: ShotWindows::new(),
             performed: Vec::new(),
             card,
             piece: None,
@@ -535,7 +542,8 @@ impl Timeline {
     /// and voice, in `aspect`. The words of the whole piece come captioned,
     /// those of the spare seconds apart from the highlight's own, so a
     /// caption never shows words the cut does not play and an end moved
-    /// out into them finds its captions there.
+    /// out into them finds its captions there. Its window follows who
+    /// speaks (#710), and stays in the middle while nobody was looked for.
     pub fn highlight_cut(piece: &HighlightPiece, aspect: AspectRatio) -> Timeline {
         let start = piece
             .stretch
@@ -550,7 +558,7 @@ impl Timeline {
             start,
             at: Duration::ZERO,
             duration: frame_time(wanted.min(room).max(1)),
-            framing: Framing::default(),
+            framing: Framing::Follow,
             transition: None,
             motion: None,
             kept_as_is: false,
@@ -564,6 +572,7 @@ impl Timeline {
             captions: captions_of_piece(piece),
             aspect,
             finish: Finish::None,
+            windows: ShotWindows::new(),
             performed: Vec::new(),
             card: None,
             piece: Some(cut_piece),
@@ -787,6 +796,7 @@ impl Timeline {
             captions,
             aspect: saved.aspect,
             finish: saved.finish,
+            windows: saved.windows.clone(),
             performed: Vec::new(),
             card: None,
             piece: None,
@@ -832,6 +842,7 @@ impl Timeline {
             }),
             aspect: self.aspect,
             finish: self.finish,
+            windows: self.windows.clone(),
             updated_at: now,
         }
     }
@@ -1010,6 +1021,11 @@ impl Timeline {
     /// How every picture of the cut is graded.
     pub fn finish(&self) -> Finish {
         self.finish
+    }
+
+    /// What the user picked for shots of the piece (#710).
+    pub fn windows(&self) -> &ShotWindows {
+        &self.windows
     }
 
     /// How the video item at `index` plays (#445): in the cut's finish,
@@ -1448,6 +1464,8 @@ pub struct SavedTimeline {
     pub aspect: AspectRatio,
     /// How every picture of the cut is graded (#445).
     pub finish: Finish,
+    /// The user's picks for shots of the piece (#710).
+    pub windows: ShotWindows,
     pub updated_at: SystemTime,
 }
 

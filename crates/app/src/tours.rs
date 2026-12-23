@@ -405,6 +405,9 @@ pub enum Control {
     EditorAspect,
     /// Editor: the finish of the cut, over the preview (#445).
     EditorFinish,
+    /// Editor: the inspector's framing of a selected clip in a 9:16 cut,
+    /// where a highlight's window follows who speaks (#710).
+    EditorFraming,
     /// Editor: the inspector's motion of a selected still.
     EditorMotion,
     /// Editor: the inspector's sync and cover of a selected performed clip.

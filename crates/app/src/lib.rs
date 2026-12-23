@@ -41,6 +41,7 @@ mod export;
 mod fit;
 mod flow;
 mod folders;
+mod following;
 mod formats;
 mod found_scenes;
 mod google_plan;
@@ -194,7 +195,7 @@ pub use backup::{
 };
 pub use bardo_domain;
 /// How each caption style looks, for the editor's style swatches.
-pub use bardo_media::ffmpeg::{CaptionLook, caption_look, highlight_colour};
+pub use bardo_media::ffmpeg::{CaptionLook, VideoFrame, caption_look, highlight_colour};
 pub use bridges::{
     BridgeAsk, BridgeError, BridgeLength, BridgeModel, BridgeOptions, BridgeState, BridgeView,
 };
@@ -253,7 +254,7 @@ pub use dossiers::{
 pub use editor::{
     BinScene, ClipMedia, ClipPerformance, ClipProblem, ClipShows, ClipView, ComposedInCut,
     EditAction, Editor, EditorError, EditorView, NarrationTrack, PREVIEW_LANDSCAPE,
-    PREVIEW_PORTRAIT, SlowedClip, WordMark, media_framing, preview_size,
+    PREVIEW_PORTRAIT, ShotInHand, SlowedClip, WordMark, media_framing, preview_size,
 };
 pub use end_cards::{CardDraft, EndCardView, card_field_errors};
 pub use export::{
@@ -270,6 +271,7 @@ pub use folders::{
     BaseFolder, FOLDER_CHECK_EVERY, FOLDER_READ_LIMIT, FolderDesk, FolderNamer, LocateError,
     MOVE_HOLD, NewFolderError,
 };
+pub use following::FollowingState;
 pub use found_scenes::FoundMedia;
 pub use google_plan::{
     GOOGLE_MODELS, GooglePlanCheck, GooglePlanChecked, GooglePlanNotSaved, GooglePlanOutcome,
@@ -1546,6 +1548,12 @@ impl Bardo {
                 media: Arc::clone(&providers.media),
                 files: Arc::clone(&files),
                 pieces: Arc::clone(&highlight_pieces),
+            },
+            faces: crate::following::FaceSearch {
+                media: Arc::clone(&providers.media),
+                files: Arc::clone(&files),
+                pieces: Arc::clone(&highlight_pieces),
+                vision: Arc::clone(&providers.vision),
             },
         };
         let finding_handler = crate::highlights::FindingHandler {

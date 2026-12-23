@@ -1,9 +1,9 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    Composition, ContentLanguage, Decimal, Design, Entrance, FrameShape, Graphics,
-    STARTING_GRAPHICS, SceneWord, SceneWords, composition_limits as limits, drawable_set,
-    entrances,
+    Composition, ContentLanguage, Corners, Decimal, Design, Entrance, FrameShape, Graphics,
+    LineWeight, Rgb, STARTING_GRAPHICS, SceneWord, SceneWords, TypePair,
+    composition_limits as limits, drawable_set, entrances,
 };
 use serde_json::json;
 
@@ -306,6 +306,64 @@ fn a_ranked_list_counts_down_when_descending_and_shows_dots_when_unnumbered() {
         .filter(|op| matches!(op, Op::Circle { .. }))
         .count();
     assert_eq!(dots, 2);
+}
+
+/// The forms' sample answers every field: another colour, type pair,
+/// corner or weight changes what it draws, and it fits in every pair.
+#[test]
+fn a_sample_shows_every_field_of_the_graphics() {
+    let value = json!({
+        "format": 1,
+        "design": "comparison",
+        "items": [
+            {"label": "Emperor penguin", "value": "562.5"},
+            {"label": "Sea lion", "value": "274.5"},
+        ],
+    });
+    let bars = Composition::from_value(&value).unwrap();
+    for shape in [FrameShape::Vertical, FrameShape::Landscape] {
+        let ops = |graphics: &Graphics| {
+            let mut shaper = Shaper::new(graphics.type_pair).unwrap();
+            let layout = Layout::sample(
+                &ComposedScene {
+                    composition: &bars,
+                    graphics,
+                    language: ContentLanguage::English,
+                    shape,
+                    entrances: &[],
+                },
+                "How deep they go",
+                "Sample figures, in metres",
+                &mut shaper,
+            );
+            assert!(layout.fits(), "{:?}", layout.misfits());
+            layout.frame(Duration::ZERO)
+        };
+        let start = graphics();
+        let base = ops(&start);
+        let other = Rgb(0x12, 0x34, 0x56);
+        let mut changed: Vec<Graphics> = Vec::new();
+        for field in 0..5 {
+            let mut one = start;
+            match field {
+                0 => one.colours.ground = other,
+                1 => one.colours.ground_end = Some(other),
+                2 => one.colours.ink = other,
+                3 => one.colours.accent = other,
+                _ => one.colours.muted = other,
+            }
+            changed.push(one);
+        }
+        let pairs = TypePair::ALL.into_iter().filter(|p| *p != start.type_pair);
+        changed.extend(pairs.map(|type_pair| Graphics { type_pair, ..start }));
+        let corners = Corners::ALL.into_iter().filter(|c| *c != start.corners);
+        changed.extend(corners.map(|corners| Graphics { corners, ..start }));
+        let weights = LineWeight::ALL.into_iter().filter(|w| *w != start.weight);
+        changed.extend(weights.map(|weight| Graphics { weight, ..start }));
+        for one in changed {
+            assert_ne!(ops(&one), base, "{shape:?} {one:?}");
+        }
+    }
 }
 
 #[test]

@@ -464,7 +464,8 @@ pub fn project_color(color: ProjectColor) -> Hsla {
 
 /// A colour of a video's graphics (#504) as a square swatch beside where
 /// it is typed: data of the video, never a colour of the interface.
-/// Without one, an empty square.
+/// Without one, an empty square crossed by a line: a square in the form's
+/// own ground would read as that colour.
 pub fn colour_swatch(colour: Option<bardo_app::bardo_domain::Rgb>, cx: &App) -> Div {
     let t = look(cx).tokens;
     div()
@@ -472,10 +473,30 @@ pub fn colour_swatch(colour: Option<bardo_app::bardo_domain::Rgb>, cx: &App) -> 
         .size(t.control)
         .rounded(t.radius)
         .border(t.border_width)
-        .border_color(t.border)
-        .when_some(colour, |swatch, bardo_app::bardo_domain::Rgb(r, g, b)| {
-            swatch.bg(gpui_kit::rgb(u32::from_be_bytes([0, r, g, b])))
+        .border_color(t.border_strong)
+        .overflow_hidden()
+        .map(|swatch| match colour {
+            Some(bardo_app::bardo_domain::Rgb(r, g, b)) => {
+                swatch.bg(gpui_kit::rgb(u32::from_be_bytes([0, r, g, b])))
+            }
+            None => swatch.child(crossed(t.border_strong, t.border_width)),
         })
+}
+
+/// A line from corner to corner over its parent.
+fn crossed(colour: gpui_kit::Hsla, width: gpui_kit::Pixels) -> impl IntoElement {
+    gpui_kit::canvas(
+        |_, _, _| {},
+        move |bounds, _, window, _| {
+            let mut line = gpui_kit::PathBuilder::stroke(width);
+            line.move_to(bounds.bottom_left());
+            line.line_to(bounds.top_right());
+            if let Ok(line) = line.build() {
+                window.paint_path(line, colour);
+            }
+        },
+    )
+    .size_full()
 }
 
 /// [`colour_swatch`] in a line of text: a suggested colour.

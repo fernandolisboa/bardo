@@ -1,8 +1,12 @@
 //! The pieces of highlights (#708): the stretch of a source each
-//! highlight's cut plays, with the words said in it.
+//! highlight's cut plays, with the words said in it, and where the faces in
+//! it are (#710).
+
+use std::time::Duration;
 
 use bardo_domain::{
-    HighlightPiece, HighlightPieceId, HighlightPieceRepository, ProfileId, ReadWord,
+    FacePoint, FollowedFace, FollowedShot, HighlightPiece, HighlightPieceId,
+    HighlightPieceRepository, PictureSize, PieceFaces, ProfileId, ReadWord, Region,
     RepositoryError, SourceRange, VideoProjectId,
 };
 use rusqlite::{OptionalExtension, params};
@@ -85,9 +89,17 @@ impl HighlightPieceRepository for Database {
                 ))
             })
             .collect::<Result<Vec<_>, RepositoryError>>()?;
-        self.conn()
-            .execute(
-                "INSERT INTO highlight_piece
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        // What was seen in the piece it takes the place of is not in it.
+        tx.execute(
+            "DELETE FROM piece_faces WHERE piece_id IN
+                 (SELECT id FROM highlight_piece WHERE project_id = ?1 AND id <> ?2)",
+            params![piece.project.to_string(), piece.id.to_string()],
+        )
+        .map_err(boxed)?;
+        tx.execute(
+            "INSERT INTO highlight_piece
                      (id, project_id, profile_id, picture, voice, from_ns, length_ns, start_ns,
                       end_ns, words, made_at)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
@@ -97,18 +109,113 @@ impl HighlightPieceRepository for Database {
                      from_ns = excluded.from_ns, length_ns = excluded.length_ns,
                      start_ns = excluded.start_ns, end_ns = excluded.end_ns,
                      words = excluded.words, made_at = excluded.made_at",
+            params![
+                piece.id.to_string(),
+                piece.project.to_string(),
+                piece.owner.to_string(),
+                piece.picture,
+                piece.voice,
+                nanos(piece.from)?,
+                nanos(piece.length)?,
+                nanos(piece.stretch.start)?,
+                nanos(piece.stretch.end)?,
+                serde_json::to_string(&words).map_err(boxed)?,
+                to_unix_millis(piece.made_at),
+            ],
+        )
+        .map_err(boxed)?;
+        tx.commit().map_err(boxed)
+    }
+
+    fn piece_faces(&self, piece: HighlightPieceId) -> Result<Option<PieceFaces>, RepositoryError> {
+        let row: Option<(u32, u32, bool, String)> = self
+            .conn()
+            .query_row(
+                "SELECT width, height, looked, shots FROM piece_faces WHERE piece_id = ?1",
+                [piece.to_string()],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            )
+            .optional()
+            .map_err(boxed)?;
+        let Some((width, height, looked, shots)) = row else {
+            return Ok(None);
+        };
+        let place = |value: i32| value as f32 / PLACES;
+        let face = |points: Vec<PointRow>| FollowedFace {
+            points: points
+                .into_iter()
+                .map(|(at, x, y, width, height)| FacePoint {
+                    at: Duration::from_millis(at),
+                    region: Region {
+                        x: place(x),
+                        y: place(y),
+                        width: place(width),
+                        height: place(height),
+                    },
+                })
+                .collect(),
+        };
+        let shots = serde_json::from_str::<Vec<ShotRow>>(&shots)
+            .map_err(boxed)?
+            .into_iter()
+            .map(|(start, end, speaking, faces)| {
+                Ok(FollowedShot {
+                    range: SourceRange {
+                        start: duration(start)?,
+                        end: duration(end)?,
+                    },
+                    speaking: speaking.filter(|face| *face < faces.len()),
+                    faces: faces.into_iter().map(face).collect(),
+                })
+            })
+            .collect::<Result<Vec<_>, RepositoryError>>()?;
+        Ok(Some(PieceFaces {
+            piece,
+            picture: PictureSize::new(width, height),
+            looked,
+            shots,
+        }))
+    }
+
+    fn save_piece_faces(&self, faces: &PieceFaces) -> Result<(), RepositoryError> {
+        let place = |value: f32| (value * PLACES).round() as i32;
+        let shots = faces
+            .shots
+            .iter()
+            .map(|shot| {
+                let points = |face: &FollowedFace| {
+                    face.points
+                        .iter()
+                        .map(|point| {
+                            let region = point.region;
+                            (
+                                point.at.as_millis() as u64,
+                                place(region.x),
+                                place(region.y),
+                                place(region.width),
+                                place(region.height),
+                            )
+                        })
+                        .collect()
+                };
+                Ok((
+                    nanos(shot.range.start)?,
+                    nanos(shot.range.end)?,
+                    shot.speaking,
+                    shot.faces.iter().map(points).collect(),
+                ))
+            })
+            .collect::<Result<Vec<ShotRow>, RepositoryError>>()?;
+        self.conn()
+            .execute(
+                "INSERT OR REPLACE INTO piece_faces (piece_id, width, height, looked, shots)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
                 params![
-                    piece.id.to_string(),
-                    piece.project.to_string(),
-                    piece.owner.to_string(),
-                    piece.picture,
-                    piece.voice,
-                    nanos(piece.from)?,
-                    nanos(piece.length)?,
-                    nanos(piece.stretch.start)?,
-                    nanos(piece.stretch.end)?,
-                    serde_json::to_string(&words).map_err(boxed)?,
-                    to_unix_millis(piece.made_at),
+                    faces.piece.to_string(),
+                    faces.picture.width,
+                    faces.picture.height,
+                    faces.looked,
+                    serde_json::to_string(&shots).map_err(boxed)?,
                 ],
             )
             .map(|_| ())
@@ -116,12 +223,57 @@ impl HighlightPieceRepository for Database {
     }
 }
 
+/// A place of a face as stored: when, and its middle and size in
+/// [`PLACES`]ths of the picture.
+type PointRow = (u64, i32, i32, i32, i32);
+
+/// A shot as stored: its start and end, who speaks, and each face's places.
+type ShotRow = (i64, i64, Option<usize>, Vec<Vec<PointRow>>);
+
+/// The parts of a picture's side a face's place is kept in: finer than a
+/// pixel of any picture that is looked at.
+const PLACES: f32 = 10_000.0;
+
 #[cfg(test)]
 mod tests {
     use std::time::{Duration, SystemTime};
 
     use super::*;
     use crate::timeline::tests::project;
+
+    fn faces(piece: HighlightPieceId) -> PieceFaces {
+        let ns = Duration::from_nanos;
+        let shot = |start, end, speaking, faces: &[f32]| FollowedShot {
+            range: SourceRange { start, end },
+            faces: faces
+                .iter()
+                .map(|x| FollowedFace {
+                    points: [0, 250]
+                        .map(|at| FacePoint {
+                            at: Duration::from_millis(at),
+                            region: Region {
+                                x: *x,
+                                // Partly out of the picture.
+                                y: -0.0123,
+                                width: 0.1016,
+                                height: 0.25,
+                            },
+                        })
+                        .to_vec(),
+                })
+                .collect(),
+            speaking,
+        };
+        PieceFaces {
+            piece,
+            picture: PictureSize::new(1920, 1080),
+            looked: true,
+            shots: vec![
+                shot(ns(0), ns(4_033_333_333), Some(1), &[0.25, 0.7501]),
+                shot(ns(4_033_333_333), ns(71_712_666_667), None, &[]),
+            ],
+        }
+    }
 
     #[test]
     fn a_piece_is_kept_to_the_nanosecond_and_a_new_one_takes_its_place() {
@@ -162,15 +314,31 @@ mod tests {
 
         // The same piece with a cleaned voice, then another altogether.
         piece.voice = "piece-1-clean.flac".into();
+        // The faces found in it stay through the first, not the second.
+        assert_eq!(db.piece_faces(piece.id).unwrap(), None);
+        let mut faces = faces(piece.id);
+        db.save_piece_faces(&faces).unwrap();
         db.save_highlight_piece(&piece).unwrap();
         assert_eq!(db.highlight_piece(video.id).unwrap().as_ref(), Some(&piece));
+        assert_eq!(db.piece_faces(piece.id).unwrap().as_ref(), Some(&faces));
+        let before = piece.id;
         piece.id = HighlightPieceId::new();
         piece.words.clear();
         db.save_highlight_piece(&piece).unwrap();
         assert_eq!(db.highlight_piece(video.id).unwrap(), Some(piece));
+        assert_eq!(db.piece_faces(before).unwrap(), None);
 
-        // It goes with its video.
+        // Looked at again, the last look counts; all of it goes with its
+        // video.
+        let id = db.highlight_piece(video.id).unwrap().unwrap().id;
+        faces.piece = id;
+        db.save_piece_faces(&faces).unwrap();
+        faces.shots.truncate(1);
+        db.save_piece_faces(&faces).unwrap();
+        assert_eq!(db.piece_faces(id).unwrap().as_ref(), Some(&faces));
         db.conn().execute("DELETE FROM video_project", []).unwrap();
         assert_eq!(db.highlight_piece(video.id).unwrap(), None);
+        assert_eq!(db.piece_faces(id).unwrap(), None);
+        assert!(db.save_piece_faces(&faces).is_err(), "a piece that is gone");
     }
 }

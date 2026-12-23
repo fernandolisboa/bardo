@@ -132,7 +132,7 @@ Os vídeos do canal seguem o grafismo dele. Antes de você salvar uma mudança, 
 <a id="graphics-kept"></a>
 ## Vídeos publicados mantêm o grafismo
 
-Um vídeo com cenas compostas mantém o grafismo que tinha quando é exportado, enviado ou ligado à publicação dele. Uma mudança posterior no canal não mexe nele, então ele é renderizado de novo como saiu. As [configurações](projects.md#graphics) dele mostram **Grafismo mantido do vídeo publicado**, e **Seguir o do canal de novo** descarta essa cópia, depois de dizer quantas cenas são compostas de novo.
+Um vídeo com cenas compostas mantém o grafismo que tinha quando é exportado, enviado ou ligado à publicação dele. Uma mudança posterior no canal não mexe nele, então ele é renderizado de novo como saiu. As [configurações](projects.md#graphics) dele mostram **Grafismo mantido de quando o vídeo saiu**, e **Voltar a seguir o canal** descarta essa cópia, depois de dizer quantas cenas são compostas de novo.
 
 <a id="project"></a>
 ## O projeto dele

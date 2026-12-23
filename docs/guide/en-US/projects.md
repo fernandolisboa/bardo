@@ -92,7 +92,7 @@ Changing it costs nothing and changes nothing already made: the next script, sce
 
 **Graphics**, in the settings, is how the video's [composed scenes](scenes.md#composed) are drawn. A channel's video follows its [channel's graphics](channels.md#graphics), and says so. A [loose video](#loose-videos) holds its own, with the same fields and sample as a channel's: **Save graphics** keeps them and composes its scenes again, for free, after saying how many. A video keeps its own when it moves into a project.
 
-Once a video with composed scenes is exported, uploaded or linked to its post, it keeps the graphics it went out with: **Graphics kept from the published video**. **Follow the channel's again** (**Use the video's settings again** when the video holds its own) drops that copy; the line beside it says how many scenes are composed again.
+Once a video with composed scenes is exported, uploaded or linked to its post, it keeps the graphics it went out with: **Graphics kept from when this video went out**. **Follow the channel's again** (**Use the video's settings again** when the video holds its own) drops that copy; the line beside it says how many scenes are composed again.
 
 <a id="mode"></a>
 ## How it is produced, and what it will cost

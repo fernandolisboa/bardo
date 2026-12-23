@@ -6,8 +6,9 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use bardo_domain::{
-    BLENDSHAPE_NAMES, DepthEstimator, FACE_LANDMARKS, FaceObservation, FaceTracker, RgbFrame,
-    VisionError, VisionModels, distinct_faces,
+    AspectRatio, BLENDSHAPE_NAMES, DepthEstimator, FACE_LANDMARKS, FaceObservation, FaceTracker,
+    FacesSeen, HighlightPieceId, PictureSize, ReadWord, RgbFrame, ShotWindows, VisionError,
+    VisionModels, crop_window, distinct_faces,
 };
 use bardo_media::ffmpeg::Ffmpeg;
 use bardo_vision::{DepthKind, OnnxVision, Wanted};
@@ -260,4 +261,115 @@ fn a_covered_face_shows_no_skin_inside_its_outline() {
     }
     // The clip's face does read as skin before it is covered.
     assert!(skin_before > 1_000, "{skin_before}");
+}
+
+/// The head clip beside a still of itself, `talker` on which side: two
+/// people, of whom one speaks.
+fn talker_and_listener(talks_left: bool) -> Vec<RgbFrame> {
+    let frames = frames("head-3s.mp4", 3);
+    let still = frames[0].clone();
+    frames
+        .iter()
+        .map(|frame| {
+            let (left, right) = if talks_left {
+                (frame, &still)
+            } else {
+                (&still, frame)
+            };
+            side_by_side(left, right)
+        })
+        .collect()
+}
+
+fn side_by_side(left: &RgbFrame, right: &RgbFrame) -> RgbFrame {
+    let row = left.width as usize * 3;
+    RgbFrame {
+        width: left.width * 2,
+        height: left.height,
+        rgb: left
+            .rgb
+            .chunks(row)
+            .zip(right.rgb.chunks(row))
+            .flat_map(|(left, right)| [left, right].concat())
+            .collect(),
+    }
+}
+
+fn word(start: u64, end: u64) -> ReadWord {
+    ReadWord {
+        text: "word".to_owned(),
+        start: Duration::from_millis(start),
+        end: Duration::from_millis(end),
+        speaker: None,
+    }
+}
+
+#[test]
+fn of_two_faces_the_one_that_speaks_has_the_window() {
+    let vision = vision();
+    for talks_left in [true, false] {
+        let frames = talker_and_listener(talks_left);
+        let mut follower = vision.face_follower().expect("loads");
+        let length = Duration::from_secs(3);
+        let mut seen = FacesSeen::new(length, &[]);
+        for (index, frame) in frames.iter().enumerate() {
+            if seen.starts_shot(at(index)) {
+                follower.new_shot();
+            }
+            let faces = follower.follow(frame, at(index)).expect("follows");
+            assert_eq!(faces.len(), 2, "picture {index}: {faces:?}");
+            seen.saw(at(index), &faces);
+        }
+        let picture = PictureSize::new(frames[0].width, frames[0].height);
+        let words = [word(100, 900), word(950, 1_800), word(1_850, 2_900)];
+        let found = seen.finish(HighlightPieceId::new(), picture, &words);
+        let [shot] = &found.shots[..] else {
+            panic!("one shot: {:?}", found.shots);
+        };
+        assert_eq!(shot.faces.len(), 2, "each with one track throughout");
+        assert_eq!(shot.speaking, Some(usize::from(!talks_left)), "{shot:?}");
+        // And the window has all of that face.
+        let path = found.window_path(
+            Duration::ZERO,
+            length,
+            &ShotWindows::new(),
+            AspectRatio::Vertical,
+        );
+        let window = crop_window(picture, AspectRatio::Vertical, path[0].position);
+        let face = shot.faces[usize::from(!talks_left)].points[0].region;
+        let (left, right) = (face.x - face.width / 2.0, face.x + face.width / 2.0);
+        let across = |pixels: u32| pixels as f32 / picture.width as f32;
+        assert!(
+            across(window.x) <= left && right <= across(window.x + window.width),
+            "{window:?} {face:?}"
+        );
+    }
+}
+
+#[test]
+fn small_faces_are_followed_without_a_person_mask_and_a_new_shot_starts_over() {
+    let vision = vision();
+    let mut follower = vision.face_follower().expect("loads");
+    let frames = frames("standing-1s.mp4", 1);
+    let mut tracks = Vec::new();
+    for (index, frame) in frames.iter().enumerate() {
+        let faces = follower.follow(frame, at(index)).expect("follows");
+        tracks.extend(faces.iter().map(|face| face.track));
+        for face in &faces {
+            assert!(face.region.height < 0.15, "{face:?}");
+        }
+    }
+    assert!(tracks.len() >= frames.len() - 2, "{tracks:?}");
+    assert!(tracks.iter().all(|track| *track == tracks[0]), "{tracks:?}");
+    follower.new_shot();
+    let faces = follower
+        .follow(&frames[0], Duration::from_secs(2))
+        .expect("follows");
+    assert_eq!(faces.len(), 1);
+    assert_ne!(faces[0].track, tracks[0], "a new shot, a new face");
+    // Nobody in the picture: nothing, and nothing fails.
+    follower.new_shot();
+    let black = RgbFrame::black(640, 360);
+    let faces = follower.follow(&black, Duration::from_secs(3)).unwrap();
+    assert!(faces.is_empty());
 }

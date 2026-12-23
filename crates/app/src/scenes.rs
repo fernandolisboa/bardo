@@ -4174,6 +4174,7 @@ pub(crate) mod tests {
         /// Lyria's stand-in (#574).
         pub(crate) lyria: Arc<crate::testing::FakeMusic>,
         pub(crate) clips: Arc<FakeClips>,
+        pub(crate) vision: Arc<crate::take_analysis::testing::FakeVision>,
         /// Video providers after the fake one.
         pub(crate) more_clips: Vec<Arc<dyn bardo_domain::ClipGenerator>>,
         /// How long a closing app waits for its handlers
@@ -4247,6 +4248,7 @@ pub(crate) mod tests {
                 music: Arc::default(),
                 lyria: Arc::new(crate::testing::FakeMusic::google()),
                 clips: Arc::default(),
+                vision: Arc::default(),
                 more_clips: Vec::new(),
                 closing_wait: None,
                 retry_delay: None,
@@ -4433,7 +4435,7 @@ pub(crate) mod tests {
                     .unwrap_or_else(crate::captures::testing::FakeTranscriber::both),
                 voice_changer: Arc::new(crate::captures::testing::FakeVoiceChanger::default()),
                 voice_isolator: Arc::new(crate::captures::testing::FakeVoiceIsolator::default()),
-                vision: Arc::new(crate::take_analysis::testing::FakeVision::default()),
+                vision: Arc::clone(&self.vision) as _,
                 images: Arc::clone(&self.images) as _,
                 music: vec![Arc::clone(&self.music) as _, Arc::clone(&self.lyria) as _],
                 clips: std::iter::once(Arc::clone(&self.clips) as _)

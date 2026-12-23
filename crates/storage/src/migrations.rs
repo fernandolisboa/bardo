@@ -149,7 +149,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0145_highlight_cut.sql"),
     include_str!("../migrations/0146_highlight_video.sql"),
     include_str!("../migrations/0147_extends_before.sql"),
-    include_str!("../migrations/0148_channel_graphics.sql"),
+    include_str!("../migrations/0148_piece_faces.sql"),
+    include_str!("../migrations/0149_channel_graphics.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's
@@ -1422,6 +1423,62 @@ mod tests {
         assert!(parts.iter().all(|table| count(table, "1") > 0));
         conn.execute("DELETE FROM timeline", []).unwrap();
         assert!(parts.iter().all(|table| count(table, "1") == 0));
+    }
+
+    #[test]
+    fn a_highlights_centred_stretches_start_following_and_nothing_else_moves() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        const BEFORE: usize = 147;
+        for sql in &MIGRATIONS[..BEFORE] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", BEFORE as i64)
+            .unwrap();
+        conn.execute_batch(
+            "INSERT INTO user_profile (id, ui_language) VALUES ('p', 'en-US');
+             INSERT INTO project (id, profile_id, name, color, created_at)
+             VALUES ('pr', 'p', 'Space', 'teal', 0);
+             INSERT INTO channel (id, profile_id, name, niche, aesthetic_notes, language, country,
+                 owner_project_id)
+             VALUES ('c', 'p', 'Space', '', '', 'en', 'US', 'pr');
+             INSERT INTO video_project (id, profile_id, channel_id, niche, title, created_at)
+             VALUES ('v', 'p', 'c', 'space', 'Probe', 0);
+             INSERT INTO timeline (project_id, profile_id, piece_id, updated_at)
+             VALUES ('v', 'p', 'piece', 7);
+             INSERT INTO timeline_item
+                 (project_id, track, position, file, piece, start_ns, at_ns, duration_ns, framing,
+                  crop_x)
+             VALUES
+                 ('v', 'video', 0, NULL, 1, 1, 0, 9, 'crop', 500),
+                 ('v', 'video', 1, NULL, 1, 1, 0, 9, 'crop', 120),
+                 ('v', 'video', 2, NULL, 1, 1, 0, 9, 'fit', 500),
+                 ('v', 'video', 3, 'walk.mov', 0, 1, 0, 9, 'crop', 500);",
+        )
+        .unwrap();
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+        run(&mut conn).unwrap();
+        let mut statement = conn
+            .prepare("SELECT framing, crop_x, piece FROM timeline_item ORDER BY position")
+            .unwrap();
+        let framings: Vec<(String, i64, bool)> = statement
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        let of = |framing: &str, x, piece| (framing.to_owned(), x, piece);
+        assert_eq!(
+            framings,
+            [
+                of("follow", 500, true),
+                of("crop", 120, true),
+                of("fit", 500, true),
+                of("crop", 500, false)
+            ]
+        );
+        let picks: String = conn
+            .query_row("SELECT shot_windows FROM timeline", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(picks, "[]");
     }
 
     #[test]

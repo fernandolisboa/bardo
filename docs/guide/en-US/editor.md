@@ -133,7 +133,21 @@ An ad's [end card](scenes.md#end-card) says the call to action itself: no captio
 
 The switch over the preview sets the cut's frame shape: 16:9 (landscape) or 9:16 (vertical). A new cut starts in the shape of the video's [format](projects.md#format): 9:16 for a Short, 16:9 for a long video. Changing it is an edit you can undo.
 
-In 9:16, a clip whose picture is 16:9 is cropped from it. Select a clip and keep the playhead on it: the preview shows the whole picture, dimmed outside the 9:16 window. Drag the window to choose what stays in view, or use the inspector's **Framing**: **Fit** shows the whole picture with bars above and below, **Fill** crops at the center, and moving the window makes it **Custom**. A 9:16 render for a network goes through each clip's crop window too; a 16:9 render shows each picture whole, a tall one with bars at the sides.
+In 9:16, a clip whose picture is 16:9 is cropped from it. Select a clip and keep the playhead on it: the preview shows the whole picture, dimmed outside the 9:16 window. Drag the window to choose what stays in view, or use the inspector's **Framing**: **Fit** shows the whole picture with bars above and below, **Over a blur** puts a blur of the picture in place of the bars, **Fill** crops at the center, and moving the window makes it **Custom**. A 9:16 render for a network goes through each clip's crop window too; a 16:9 render shows each picture whole, a tall one with bars at the sides.
+
+<a id="who-speaks"></a>
+## Who speaks
+
+A [highlight](highlight.md) starts with **Who speaks**: in each shot, the window holds the person who is speaking, and glides after them if they move. A shot here is a stretch with one window: a new one starts where the picture changes, or where another person takes over talking.
+
+Select the clip and keep the playhead on it. The preview shows the whole picture, with a numbered outline on each face, and plays the vertical video when you press play. In the inspector, the arrows go from one shot to the next, and each shot takes:
+
+- **Automatic**: whoever speaks. When nobody is seen speaking, the largest face.
+- **Person 1**, **Person 2** and so on, from left to right. A click on a face in the preview does the same.
+- **Centered**.
+- A place of your own: drag the window, or use − and +.
+
+A change is for that shot only and is undone like any edit. **Fit** and **Over a blur** are for the whole clip; [split it](#cuts) to use them in one part.
 
 <a id="finish"></a>
 ## Finish

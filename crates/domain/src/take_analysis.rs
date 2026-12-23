@@ -5,7 +5,7 @@
 
 use std::time::{Duration, SystemTime};
 
-use crate::{CaptureId, JobId, VideoProjectId};
+use crate::{CaptureId, FaceFollower, JobId, VideoProjectId};
 
 /// What the take model receives for a take (the spec's control video
 /// modes).
@@ -546,6 +546,8 @@ pub trait DepthEstimator: Send {
 /// Loads the vision models. Shared with job worker threads.
 pub trait VisionModels: Send + Sync {
     fn face_tracker(&self) -> Result<Box<dyn FaceTracker>, VisionError>;
+    /// The same face models, following everyone in a video (#710).
+    fn face_follower(&self) -> Result<Box<dyn FaceFollower>, VisionError>;
     fn person_segmenter(&self) -> Result<Box<dyn PersonSegmenter>, VisionError>;
     /// For a take taller than wide when `vertical`.
     fn depth_estimator(&self, vertical: bool) -> Result<Box<dyn DepthEstimator>, VisionError>;
