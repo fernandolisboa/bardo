@@ -17,8 +17,8 @@ use bardo_app::{
 use gpui_kit::component::{IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, ImageSource, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
-    ObjectFit, RenderImage, SharedString, canvas, div, img, px, relative,
+    AnyElement, Bounds, ClickEvent, ImageSource, MouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, ObjectFit, Pixels, RenderImage, SharedString, canvas, div, img, px, relative,
 };
 
 use super::tokens::*;
@@ -28,6 +28,13 @@ use crate::tour::Anchored as _;
 
 /// How far − and + move the window, in [`CROP_STEPS`].
 const CROP_STEP: i32 = 50;
+
+/// The narrowest preview that says what it shows: on a smaller one the words
+/// would hide the picture.
+const LABELED_FROM: Pixels = px(320.);
+
+/// How tall a face's number is.
+const NUMBER: f32 = 16.;
 
 /// A scene picture as the preview draws it (16:9), for placing a crop
 /// window over it.
@@ -153,9 +160,19 @@ impl EditorScreen {
             }),
         };
         let bounds = self.framing_box.clone();
-        let measure = canvas(move |measured, _, _| bounds.set(measured), |_, _, _, _| {})
-            .absolute()
-            .inset_0();
+        let wide = |bounds: Bounds<Pixels>| bounds.size.width >= LABELED_FROM;
+        let labeled = wide(bounds.get());
+        let measure = canvas(
+            move |measured, window, _| {
+                bounds.set(measured);
+                if wide(measured) != labeled {
+                    window.on_next_frame(|window, _| window.refresh());
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .inset_0();
         let index = framed.index;
         let start = framed.position;
         let shot = framed.shot.as_ref().map(|shot| shot.starts);
@@ -201,20 +218,22 @@ impl EditorScreen {
                     .map(|shot| self.render_faces(shot, bardo, cx)),
             )
             // On the side the window leaves free; over it where it is wide.
-            .child(
-                label(tr(bardo, says), TEXT_2)
-                    .absolute()
-                    .bottom_2()
-                    .map(|label| match left + width / 2. < 0.5 {
-                        true => label.right_2(),
-                        false => label.left_2(),
-                    })
-                    .px_1p5()
-                    .py_0p5()
-                    .rounded(px(3.))
-                    .bg(color(APP).opacity(0.8))
-                    .text_size(px(10.)),
-            )
+            .when(labeled, |frame| {
+                frame.child(
+                    label(tr(bardo, says), TEXT_2)
+                        .absolute()
+                        .bottom_2()
+                        .map(|label| match left + width / 2. < 0.5 {
+                            true => label.right_2(),
+                            false => label.left_2(),
+                        })
+                        .px_1p5()
+                        .py_0p5()
+                        .rounded(px(3.))
+                        .bg(color(APP).opacity(0.8))
+                        .text_size(px(10.)),
+                )
+            })
             .on_mouse_move(cx.listener(move |this, event: &MouseMoveEvent, _, cx| {
                 let size = this.framing_box.get().size;
                 let (width, height): (f32, f32) = (size.width.into(), size.height.into());
@@ -249,7 +268,10 @@ impl EditorScreen {
     /// inspector names them; the one the window holds stands out, and a
     /// click gives the window to another.
     fn render_faces(&self, shot: &ShotInHand, bardo: &Bardo, cx: &Context<Self>) -> AnyElement {
+        let tall: f32 = self.framing_box.get().size.height.into();
         let faces = shot.faces.iter().enumerate().map(|(n, face)| {
+            // Over the face, unless the picture ends there.
+            let room = (face.y - face.height / 2.) * tall >= NUMBER;
             let held = shot.held == Some(n);
             let ink = if held { ACCENT } else { TEXT };
             let pick = EditAction::SetShotWindow {
@@ -269,8 +291,9 @@ impl EditorScreen {
                 .child(
                     label((n + 1).to_string(), TEXT)
                         .absolute()
-                        .top_0()
+                        .top(px(if room { -NUMBER } else { 0. }))
                         .left_0()
+                        .h(px(NUMBER))
                         .px_1()
                         .rounded(px(3.))
                         .bg(color(APP).opacity(0.8))
