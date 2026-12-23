@@ -33,7 +33,7 @@ calls = ["Highlights proposed: Claude, OpenAI, Gemini", "Highlights ranked: deci
 id = "Q708"
 title = "The cut of a highlight"
 issues = [708]
-built = false
+built = true
 
 [[line]]
 id = "Q709"
@@ -374,7 +374,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q708.01"
-text = "In the editor a stretch is split, trimmed, removed and reordered, then all is undone and done again: picture and sound move together, and on a source with a clap at every second they stay within one frame."
+text = "In the editor of a highlight a stretch is split, trimmed, removed and reordered, by its picture and by its voice, then all is undone and done again: the two lanes move together, and on a source with a flash and a clap at every second they stay within one frame. The voice alone is not moved, and says so. Closed and opened again, the cut is as it was left."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -382,7 +382,7 @@ evidence = ["video", "file"]
 
 [[check]]
 id = "Q708.02"
-text = "The same alignment in the rendered file, from H.264, HEVC and VP9 sources, one with a variable frame rate and one whose sound starts late; no click where two stretches meet."
+text = "The same alignment in the rendered file, from H.264, HEVC and VP9 sources, one with a variable frame rate and one whose sound starts late; no click where two stretches meet, and no gap where a stretch was only split."
 place = "Render"
 route = "journey"
 ticket = 536
@@ -390,7 +390,7 @@ evidence = ["file"]
 
 [[check]]
 id = "Q708.03"
-text = "The ends grow into the spare seconds with the source's file gone."
+text = "The ends grow into the spare seconds with the source's file gone, and stop where the piece ends; the words said there come with their captions."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -398,7 +398,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q708.04"
-text = "Music goes under the voice, captions light the word being said, and an imported picture placed between two stretches makes the voice wait."
+text = "Music goes under the voice, captions light the word being said, word snapping catches its words, and imported footage placed between two stretches is silent and makes the voice wait."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -406,7 +406,31 @@ evidence = ["video", "file"]
 
 [[check]]
 id = "Q708.05"
-text = "A narrated video, an ad and a performed one, cut before this slice, open, edit and render the same picture and sound as before."
+text = "A narrated video, an ad and a performed one, cut before this slice, open, edit and render the same picture and sound as before; a file rendered before the update still reads as current."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["file", "state"]
+
+[[check]]
+id = "Q708.06"
+text = "A highlight's inspector says the clip is a stretch of the source video with its voice on A1; a clip and a problem with it are named Highlight. The editor of one is right in the three styles."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["screen"]
+
+[[check]]
+id = "Q708.07"
+text = "With the piece's file gone from the video's folder, the editor names it and the render says a clip is missing."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["screen"]
+
+[[check]]
+id = "Q708.08"
+text = "A project package with a highlight's video, opened on another computer, brings its piece and its voice: the cut opens, plays and renders with no source there."
 place = "Editor"
 route = "journey"
 ticket = 536

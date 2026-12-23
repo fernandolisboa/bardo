@@ -432,3 +432,71 @@ fn a_cut_that_is_stopped_or_fails_leaves_nothing() {
     std::fs::remove_dir_all(&sound).unwrap();
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
 }
+
+#[test]
+fn two_stretches_that_meet_mid_beep_line_up_and_make_no_click() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("meet");
+    let source = dir.join("talk.mp4");
+    sample(
+        &ffmpeg,
+        &source,
+        "",
+        &H264,
+        0.0,
+        &["-g", "150", "-c:a", "aac"],
+    );
+    let cut = cut(&ffmpeg, &dir, &source, 5.0, 60.0);
+    // Up to a tenth of a second into the third beep, and on from the
+    // silence a second before the sixth: whole frames of the piece.
+    let first = (secs(10.0), 12.0 - 0.3);
+    let second = (secs(35.5) - cut.piece.start, 5.0);
+    let half = 0.005;
+    let mut plan = plan(&cut.picture, &cut.sound, first.0, first.1);
+    let after = self::plan(&cut.picture, &cut.sound, second.0, second.1);
+    plan.video.extend(after.video);
+    let clips = &mut plan.audio[0].clips;
+    let met = secs(first.1);
+    clips[0].duration += secs(half);
+    clips[0].fade_out = secs(2.0 * half);
+    clips.extend(after.audio.into_iter().flat_map(|track| track.clips));
+    clips[1].at = met - secs(half);
+    clips[1].start -= secs(half);
+    clips[1].duration += secs(half);
+    clips[1].fade_in = secs(2.0 * half);
+
+    let (seen, heard) = seen_and_heard(&ffmpeg, &plan);
+    let from = cut.piece.start.as_secs_f64() + first.0.as_secs_f64();
+    let expected: Vec<f64> = flashes(from, from + first.1 + 0.2)
+        .into_iter()
+        .map(|at| at - from)
+        .chain(
+            flashes(35.5, 40.5)
+                .into_iter()
+                .map(|at| at - 35.5 + first.1),
+        )
+        .collect();
+    assert_eq!((seen.len(), heard.len()), (expected.len(), expected.len()));
+    for ((seen, heard), at) in seen.iter().zip(&heard).zip(&expected) {
+        assert!((seen - at).abs() <= FRAME, "{seen} of {at}");
+        assert!((heard - at).abs() <= FRAME, "{heard} of {at}");
+    }
+    // The steepest step of the beep itself, and a little for the codec: a
+    // voice cut off in the middle of it steps up to its whole height.
+    let steepest = 0.5 * std::f32::consts::TAU * 880.0 / 48_000.0 * 1.2;
+    let step = |plan: &RenderPlan| {
+        let sound = ffmpeg.preview_audio(plan, Duration::ZERO).unwrap();
+        let mut samples = Vec::new();
+        while let Some(chunk) = sound.next_chunk() {
+            samples.extend(chunk);
+        }
+        samples
+            .chunks_exact(2)
+            .map(|pair| pair[0])
+            .collect::<Vec<f32>>()
+            .windows(2)
+            .map(|pair| (pair[1] - pair[0]).abs())
+            .fold(0.0, f32::max)
+    };
+    assert!(step(&plan) <= steepest, "{} > {steepest}", step(&plan));
+}

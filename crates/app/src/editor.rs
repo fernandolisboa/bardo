@@ -1917,8 +1917,13 @@ impl Bardo {
                     ),
                     Picture::Piece => ClipShows::Piece,
                 };
+                // A stretch of a piece whose voice is gone would play mute.
+                let mute = piece
+                    .as_ref()
+                    .filter(|piece| item.is_piece() && !has(&piece.voice))
+                    .map(|piece| piece.voice.as_str());
                 let media = match (item.source.file(), ProxyKind::of(&item.source)) {
-                    (Some(file), Some(kind)) if has(file) => {
+                    (Some(file), Some(kind)) if has(file) && mute.is_none() => {
                         if has(&proxy_name(file, kind)) {
                             ClipMedia::Ready
                         } else {
@@ -1956,7 +1961,7 @@ impl Bardo {
                 clips.push(ClipView {
                     composed_scene,
                     shows,
-                    file: item.source.file().map(str::to_owned),
+                    file: mute.or(item.source.file()).map(str::to_owned),
                     is_clip,
                     at: item.at,
                     duration: item.duration,

@@ -154,6 +154,18 @@ The rough cut of every other video is built from a scene plan and a narration. A
 - Music, effects, imported media, transitions and finish work as in any cut. Covering the picture while the voice goes on (a picture over the talk) is not in the first version.
 - A highlight takes no version in another language (ADR-0023), run ahead, dossier or scene chat.
 
+As built (#708):
+
+- **What a cut is made on.** A saved cut names its basis: a scene plan and a narration, or a piece. It opens again only on the same one; on another the editor starts over, keeping the shape and the finish, and says so. The rough cut of a highlight is its stretch of the piece, in the video's shape, with the channel's captions and finish and the track in use.
+- **One clock.** The piece and its voice file start at the same moment and are read by the file's own times, so one number says where both are. That moment is measured: every packet copied is compared with the packet it came from, and their distance is where the piece starts. It is usually earlier than asked, at the keyframe before, so a piece may have more than its 20 seconds before the highlight and a shorter one near the start or the end of the source.
+- **When it is encoded.** Once, by the best encoder that works, when the picture is not H.264, HEVC, VP9 or AV1, when the keyframe is more than a minute back, or when the copy's packets are not all at one distance or its first picture does not come first. The voice file is FLAC at 48 kHz, one or two channels, with the source's gaps kept as silence; a source without sound gives a silent one.
+- **The words** come from all that was read of the file, the spare seconds' too, in the piece's time. One an end of the piece cuts is left out. Captions break where the highlight begins and ends, so none shows words the cut does not play. A stretch nothing was read of gets no captions: reading it then is the making's part (#709).
+- **The voice track is worked out**, never stored: each stretch of the piece on the picture track gives its own. An edit asked of the voice (split, trim, remove) is made on its picture; moving it, fading it or adding to it is refused. A cut of a highlight is counted in whole frames, and nothing in it is held past the end of its file.
+- **The crossover** is 10 ms, half on each side of the point where two stretches meet, and only in what is played and rendered. Stretches that go on from each other, as after a split, play as one. An end that meets nothing fades over 5 ms.
+- **Room for an opening (#715).** One place in the timeline says what an item sounds like. An item with a voice of its own answers there, with its file, and moves whole as any other; how its words join the highlight's for the captions is that slice's to settle.
+- **Cut again**, a piece is another one with files of its own, and those of the one before go. A piece that was stopped or failed leaves nothing. A file that is not the one that was read is not cut.
+- **What travels.** The piece's record and its two files go with the video, in its folder, in a project package and in a backup.
+
 ## Options
 
 Applied when made, changed later in the Highlight stage or the editor. A channel remembers its last options and may save them under a name (*Podcast*, *Stream*). Free unless marked paid.

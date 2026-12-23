@@ -63,6 +63,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   player. Créditos ainda vazios recebem o programa ou as pessoas ouvidas.
   Modelos tem um tipo novo para a busca, e a política de privacidade diz
   o que é enviado.
+- **A montagem de um corte** (#708): a base para fazer os vídeos, ainda
+  sem nada na tela. O Bardo já consegue copiar um corte de um vídeo longo
+  sem codificar de novo, com 20 segundos de sobra de cada lado, e montá-lo
+  no editor com a imagem e a voz presas uma à outra: dividir, aparar,
+  remover ou reordenar um pedaço move as duas, e desfazer traz as duas de
+  volta. As legendas, a palavra que está sendo dita, o encaixe nas
+  palavras e a música que abaixa sob a voz seguem o que é dito nele. Todo
+  o resto abre, edita e renderiza como antes.
 
 ### Cenas
 

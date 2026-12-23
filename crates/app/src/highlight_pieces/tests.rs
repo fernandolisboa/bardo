@@ -420,14 +420,17 @@ fn a_highlight_is_checked_rendered_and_out_of_date_once_it_changes() {
 
 #[test]
 fn a_piece_file_that_is_gone_is_named_and_holds_the_render() {
-    let s = setup();
-    let piece = s.cut();
-    s.h.files.remove(s.order.project, &piece.picture).unwrap();
-    let editor = s.app.open_editor(s.order.project).unwrap();
-    let problems = editor.view().problems();
-    assert_eq!(problems.len(), 1);
-    assert_eq!(problems[0].shows, ClipShows::Piece);
-    assert_eq!(problems[0].file, Some(piece.picture));
-    let review = checked(&s.app, s.order.project);
-    assert_eq!(review.cut.missing_media, 1);
+    for voice in [false, true] {
+        let s = setup();
+        let piece = s.cut();
+        let gone = if voice { piece.voice } else { piece.picture };
+        s.h.files.remove(s.order.project, &gone).unwrap();
+        let editor = s.app.open_editor(s.order.project).unwrap();
+        let problems = editor.view().problems();
+        assert_eq!(problems.len(), 1);
+        assert_eq!(problems[0].shows, ClipShows::Piece);
+        assert_eq!(problems[0].file, Some(gone));
+        let review = checked(&s.app, s.order.project);
+        assert_eq!(review.cut.missing_media, 1);
+    }
 }
