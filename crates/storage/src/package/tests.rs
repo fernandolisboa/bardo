@@ -1834,6 +1834,7 @@ fn a_video_s_own_cut_settings_and_models_travel_with_it() {
                 .unwrap(),
         ),
         guide: Some(bardo_domain::GuideRendererId::Cpp),
+        checker: Some("google:gemini-helium".parse().unwrap()),
         ..Default::default()
     };
     source

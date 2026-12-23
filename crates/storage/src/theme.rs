@@ -756,12 +756,12 @@ impl ThemeRepository for Database {
 
     fn own_models(&self, id: VideoProjectId) -> Result<VideoModels, RepositoryError> {
         type Pair = (Option<String>, Option<String>);
-        let row: Option<(Pair, Pair, Pair, Option<String>)> = self
+        let row: Option<(Pair, Pair, Pair, Option<String>, Option<String>)> = self
             .conn()
             .query_row(
                 "SELECT own_text_provider, own_text_model, own_picture_provider,
                         own_picture_model, own_clip_provider, own_clip_model,
-                        own_guide_renderer
+                        own_guide_renderer, own_checker
                  FROM video_project WHERE id = ?1",
                 [id.to_string()],
                 |row| {
@@ -770,12 +770,13 @@ impl ThemeRepository for Database {
                         (row.get(2)?, row.get(3)?),
                         (row.get(4)?, row.get(5)?),
                         row.get(6)?,
+                        row.get(7)?,
                     ))
                 },
             )
             .optional()
             .map_err(boxed)?;
-        let Some((text, picture, clip, guide)) = row else {
+        let Some((text, picture, clip, guide, checker)) = row else {
             return Ok(VideoModels::default());
         };
         Ok(VideoModels {
@@ -785,6 +786,7 @@ impl ThemeRepository for Database {
             // A renderer of a newer Bardo follows Settings: both draw the
             // same guide, and neither is paid.
             guide: guide.as_deref().and_then(GuideRendererId::from_code),
+            checker: crate::channel::checker(checker)?,
         })
     }
 
@@ -793,7 +795,8 @@ impl ThemeRepository for Database {
             .execute(
                 "UPDATE video_project SET own_text_provider = ?2, own_text_model = ?3,
                      own_picture_provider = ?4, own_picture_model = ?5, own_clip_provider = ?6,
-                     own_clip_model = ?7, own_guide_renderer = ?8
+                     own_clip_model = ?7, own_guide_renderer = ?8,
+                     own_checker = ?9
                  WHERE id = ?1",
                 params![
                     id.to_string(),
@@ -804,6 +807,7 @@ impl ThemeRepository for Database {
                     own.clip.as_ref().map(|model| model.provider().code()),
                     own.clip.as_ref().map(|model| model.model()),
                     own.guide.map(GuideRendererId::code),
+                    own.checker.as_ref().map(ToString::to_string),
                 ],
             )
             .map_err(boxed)?;
@@ -1313,6 +1317,7 @@ mod tests {
                     .unwrap(),
             ),
             guide: Some(GuideRendererId::Cpp),
+            checker: Some(bardo_domain::Checker::SameAsWriter),
         };
         db.set_own_models(project.id, &own).unwrap();
         assert_eq!(db.own_models(project.id).unwrap(), own);

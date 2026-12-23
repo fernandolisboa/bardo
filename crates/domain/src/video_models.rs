@@ -7,6 +7,7 @@
 //! the user picks one, and what was already made keeps what made it.
 
 use std::fmt;
+use std::str::FromStr;
 
 use crate::{ClipModelError, ClipModelRef, GuideRendererId, ImageModelRef, TextProvider};
 
@@ -45,6 +46,64 @@ impl fmt::Display for TextModelRef {
     }
 }
 
+/// Who does Bardo's AI checks of what was written (#787): the dossier check
+/// of a script, the claims check of an ad, the review of found media.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
+pub enum Checker {
+    /// The text model in force for the video when the check runs.
+    #[default]
+    SameAsWriter,
+    /// This model, whoever writes; the writer's own may be named too.
+    Model(TextModelRef),
+}
+
+impl Checker {
+    /// The model named, when one is.
+    pub fn model(&self) -> Option<&TextModelRef> {
+        match self {
+            Checker::SameAsWriter => None,
+            Checker::Model(model) => Some(model),
+        }
+    }
+}
+
+/// How a checker that is the writer is kept.
+const WRITER: &str = "writer";
+
+impl fmt::Display for Checker {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Checker::SameAsWriter => f.write_str(WRITER),
+            Checker::Model(model) => model.fmt(f),
+        }
+    }
+}
+
+/// A checker as kept does not read. It is never taken for another: the
+/// text would go to a provider the user did not pick for it.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("not a checker: {0}")]
+pub struct InvalidChecker(String);
+
+impl FromStr for Checker {
+    type Err = InvalidChecker;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        if text == WRITER {
+            return Ok(Checker::SameAsWriter);
+        }
+        text.split_once(':')
+            .and_then(|(code, model)| {
+                let provider = TextProvider::ALL
+                    .into_iter()
+                    .find(|provider| provider.code() == code)?;
+                TextModelRef::new(provider, model).ok()
+            })
+            .map(Checker::Model)
+            .ok_or_else(|| InvalidChecker(text.to_owned()))
+    }
+}
+
 /// What a video picked for itself. `None` follows its channel.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct VideoModels {
@@ -57,6 +116,8 @@ pub struct VideoModels {
     pub clip: Option<ClipModelRef>,
     /// What draws the video's motion guides.
     pub guide: Option<GuideRendererId>,
+    /// Who checks what is written for the video.
+    pub checker: Option<Checker>,
 }
 
 impl VideoModels {
@@ -83,6 +144,21 @@ mod tests {
             (&"g".repeat(101), ClipModelError::TooLong),
         ] {
             assert_eq!(TextModelRef::new(TextProvider::Claude, text), Err(error));
+        }
+    }
+
+    #[test]
+    fn a_checker_is_kept_as_text_and_never_read_as_another() {
+        let astra = TextModelRef::new(TextProvider::OpenAi, "gpt-6.3-astra").unwrap();
+        for (checker, text) in [
+            (Checker::SameAsWriter, "writer"),
+            (Checker::Model(astra), "openai:gpt-6.3-astra"),
+        ] {
+            assert_eq!(checker.to_string(), text);
+            assert_eq!(text.parse(), Ok(checker));
+        }
+        for text in ["", "openai", "openai:", "mistral:large", "openai:gpt 6"] {
+            assert_eq!(text.parse::<Checker>(), Err(InvalidChecker(text.into())));
         }
     }
 

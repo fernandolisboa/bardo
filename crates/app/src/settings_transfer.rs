@@ -505,6 +505,11 @@ struct PreferencesEntry {
     /// older files: the current choice stays.
     #[serde(default)]
     models_per_video: Option<bool>,
+    /// Who does the AI checks (#787), as the profile keeps it. Missing
+    /// from older files: the current choice stays. A model this copy does
+    /// not offer, or whose provider's key is not here, keeps it too.
+    #[serde(default)]
+    checker: Option<String>,
     /// The custom media banks' descriptions (#443), as Bardo writes them.
     /// They come in switched off and untested. Missing from older files:
     /// the current ones stay.
@@ -944,6 +949,10 @@ struct ChannelEntry {
     /// Missing from older files: Settings' text model.
     #[serde(default)]
     text_model: Option<ClipEntry>,
+    /// Who checks what is written for the channel (#787), as the channel
+    /// keeps it. Missing, or a model this copy does not offer: Settings'.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    checker: Option<String>,
     /// Missing from files made before performed takes: the default one.
     #[serde(default)]
     take_model: Option<ClipEntry>,
@@ -1141,6 +1150,16 @@ fn at_seconds(seconds: u64) -> SystemTime {
 }
 
 impl ChannelEntry {
+    /// The channel's checker, when this copy offers it: a channel comes in
+    /// without one it does not (#787).
+    fn checker(&self) -> Option<bardo_domain::Checker> {
+        self.checker
+            .as_deref()?
+            .parse()
+            .ok()
+            .and_then(|checker| crate::text_choice::offered_checker(&checker))
+    }
+
     fn draft(&self, persona: Option<bardo_domain::PersonaId>) -> Option<ChannelDraft> {
         Some(ChannelDraft {
             name: self.name.clone(),
@@ -1170,6 +1189,7 @@ impl ChannelEntry {
                 Some(text) => Some(text.text_model()?),
                 None => None,
             },
+            checker: self.checker(),
             caption_style: match &self.caption_style {
                 Some(style) => style.parse().ok()?,
                 None => Default::default(),
@@ -1586,6 +1606,7 @@ impl Bardo {
                 narration_model: Some(profile.narration_model.code().to_owned()),
                 video_analysis_provider: Some(profile.video_analysis_provider.code().to_owned()),
                 models_per_video: Some(profile.models_per_video),
+                checker: Some(profile.checker.to_string()),
                 picture_model: profile.picture_model.as_ref().map(|model| ClipEntry {
                     provider: model.provider().code().to_owned(),
                     model: model.model().to_owned(),
@@ -1726,6 +1747,7 @@ impl Bardo {
                     provider: model.provider().code().to_owned(),
                     model: model.model().to_owned(),
                 }),
+                checker: details.checker().map(ToString::to_string),
                 caption_style: Some(details.caption_style().code().to_owned()),
                 caption_highlight: Some(details.caption_highlight().code().to_owned()),
                 thumbnail_look: Some(details.thumbnail_look().code().to_owned()),
@@ -2049,6 +2071,14 @@ impl Bardo {
         }
         if let Some(on) = entry.models_per_video {
             let _ = self.set_models_per_video(on);
+        }
+        if let Some(checker) = entry
+            .checker
+            .as_deref()
+            .and_then(|checker| checker.parse().ok())
+            .and_then(|checker| crate::text_choice::offered_checker(&checker))
+        {
+            let _ = self.set_checker(checker);
         }
     }
 
@@ -4186,6 +4216,45 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_channels_checker_travels_and_one_nobody_offers_is_left_out() {
+        use bardo_domain::Checker;
+        let file = |checker: &str| {
+            let json = serde_json::json!({
+                "channels": [{
+                    "name": "Arquivos do Espaço",
+                    "language": "pt",
+                    "country": "BR",
+                    "checker": checker,
+                }],
+            });
+            let bytes = seal_cheaply(json.to_string().as_bytes(), &password());
+            open_bytes(&bytes, &password(), PathBuf::from("x")).unwrap()
+        };
+        let brought = |checker: &str| {
+            let h = Harness::new();
+            let mut app = h.start();
+            let file = file(checker);
+            let choices = app.settings_to_import(&file);
+            app.import_settings(&file, &items(&choices));
+            app.channels()
+                .unwrap()
+                .into_iter()
+                .find(|channel| channel.details.same_name("Arquivos do Espaço"))
+                .expect("the channel comes in whatever its checker is")
+                .details
+                .checker()
+                .cloned()
+        };
+        assert_eq!(brought("writer"), Some(Checker::SameAsWriter));
+        let sol =
+            bardo_domain::TextModelRef::new(bardo_domain::TextProvider::OpenAi, "gpt-6.2-sol")
+                .unwrap();
+        assert_eq!(brought("openai:gpt-6.2-sol"), Some(Checker::Model(sol)));
+        assert_eq!(brought("openai:gpt-9"), None);
+        assert_eq!(brought("nobody knows"), None);
+    }
+
+    #[test]
     fn a_channel_from_a_file_made_before_its_model_was_retired_brings_the_replacement() {
         let mut h = Harness::new();
         h.more_clips
@@ -4238,6 +4307,10 @@ pub(crate) mod tests {
         from.set_narration_model(bardo_domain::NarrationModel::V4)
             .unwrap();
         from.set_models_per_video(false).unwrap();
+        let google = bardo_domain::Checker::Model(
+            bardo_domain::TextModelRef::new(TextProvider::Google, "gemini-4-neon").unwrap(),
+        );
+        from.set_checker(google.clone()).unwrap();
 
         // The key comes in with the preferences: the choice follows it.
         let other = Harness::new();
@@ -4257,6 +4330,7 @@ pub(crate) mod tests {
         );
         assert_eq!(choice.narration, bardo_domain::NarrationModel::V4);
         assert!(!to.models_per_video());
+        assert_eq!(choice.checker, google);
 
         // Without the key, the choice here stays as it was.
         let third = Harness::new();

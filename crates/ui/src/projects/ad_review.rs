@@ -195,9 +195,13 @@ impl ProjectsScreen {
                     div()
                         .text_caption()
                         .text_color(theme.muted_foreground)
-                        .child(SharedString::from(bardo.text_with(
-                            Text::ScriptClaimsCheckedAt,
-                            &[("when", &bardo.time_ago(check.checked_at))],
+                        .child(SharedString::from(format!(
+                            "{} · {}",
+                            bardo.text_with(
+                                Text::ScriptClaimsCheckedAt,
+                                &[("when", &bardo.time_ago(check.checked_at))],
+                            ),
+                            bardo_app::model_name(&check.model)
                         ))),
                 );
             }

@@ -4,8 +4,8 @@
 
 use std::rc::Rc;
 
-use bardo_app::bardo_domain::TextModelRef;
-use bardo_app::{Bardo, Text, TextOption};
+use bardo_app::bardo_domain::{Checker, TextModelRef};
+use bardo_app::{Bardo, CheckerOption, Text, TextOption};
 use gpui_kit::component::Disableable as _;
 use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::prelude::*;
@@ -141,6 +141,97 @@ pub fn text_price(bardo: &Bardo, option: &TextOption) -> Option<String> {
     })
 }
 
+/// Why a model whose provider has no key cannot be picked.
+fn needs_key(bardo: &Bardo, model: &TextModelRef) -> String {
+    let provider = model.provider().provider();
+    bardo.text_with(
+        Text::PictureModelNeedsKey,
+        &[("provider", &bardo.text(Text::ProviderName(provider)))],
+    )
+}
+
+/// What checking one script with `option` costs, worded.
+fn check_price(bardo: &Bardo, option: &CheckerOption) -> Option<String> {
+    if option.on_plan {
+        return Some(bardo.text(Text::VideoModelsOnPlan).into_owned());
+    }
+    option
+        .per_check
+        .map(|price| bardo.text_with(Text::CheckerPerCheck, &[("price", &bardo.money(price))]))
+}
+
+/// What one check of a script with `checker` costs, worded, where
+/// `writer` writes.
+pub fn checker_price(
+    bardo: &Bardo,
+    options: &[CheckerOption],
+    checker: &Checker,
+    writer: &TextModelRef,
+) -> Option<String> {
+    let model = checker.model().unwrap_or(writer);
+    options
+        .iter()
+        .find(|option| option.model == *model)
+        .and_then(|option| check_price(bardo, option))
+}
+
+/// The menu of who does the AI checks (#787): the writer first, then every
+/// main model, each with what checking one script costs. `follow` words
+/// the default of a channel or a video and names what it is today; Settings
+/// has none to follow.
+pub fn checker_picker(
+    bardo: &Bardo,
+    id: &'static str,
+    options: Vec<CheckerOption>,
+    value: Option<Checker>,
+    follow: Option<(Text, &Checker)>,
+    writer: &TextModelRef,
+    on_pick: OnPriced<Checker>,
+) -> AnyElement {
+    let worded =
+        |text: Text, name: &str| SharedString::from(bardo.text_with(text, &[("model", name)]));
+    let followed = follow.map(|(text, checker)| (text, checker.clone()));
+    let (follow, closed) = match &followed {
+        None => (None, None),
+        Some((text, Checker::SameAsWriter)) => {
+            let name = bardo.text(Text::CheckerWriter);
+            (Some(worded(*text, &name)), None)
+        }
+        Some((text, Checker::Model(model))) => (
+            Some(worded(*text, &text_model_title(bardo, model))),
+            Some(worded(*text, bardo_app::model_name(model.model()))),
+        ),
+    };
+    let as_writer = PricedOption {
+        title: bardo.text(Text::CheckerWriter).into_owned(),
+        price: checker_price(bardo, &options, &Checker::SameAsWriter, writer),
+        held: None,
+        model: Checker::SameAsWriter,
+    };
+    PricedPicker {
+        id: SharedString::from(id),
+        gone: value
+            .as_ref()
+            .and_then(Checker::model)
+            .map(|model| SharedString::from(model.model().to_owned()))
+            .unwrap_or_default(),
+        options: std::iter::once(as_writer)
+            .chain(options.into_iter().map(|option| PricedOption {
+                title: text_model_title(bardo, &option.model),
+                price: check_price(bardo, &option),
+                held: (!option.ready).then(|| needs_key(bardo, &option.model)),
+                model: Checker::Model(option.model),
+            }))
+            .collect(),
+        value,
+        follow,
+        closed,
+        followed: followed.map(|(_, checker)| checker),
+        on_pick,
+    }
+    .render()
+}
+
 /// The text model's menu (#607): `follow` words the default and names the
 /// model it is today.
 pub fn text_model_picker(
@@ -164,13 +255,7 @@ pub fn text_model_picker(
             .map(|option| PricedOption {
                 title: text_model_title(bardo, &option.model),
                 price: text_price(bardo, &option),
-                held: (!option.ready).then(|| {
-                    let provider = option.model.provider().provider();
-                    bardo.text_with(
-                        Text::PictureModelNeedsKey,
-                        &[("provider", &bardo.text(Text::ProviderName(provider)))],
-                    )
-                }),
+                held: (!option.ready).then(|| needs_key(bardo, &option.model)),
                 model: option.model,
             })
             .collect(),

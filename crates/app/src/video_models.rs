@@ -9,6 +9,8 @@
 //!   thread that works for a video (its job, or the screen that prices the
 //!   work and checks its key) writes with the video's text model, and the
 //!   key ring, the cost book and the generators all follow;
+//! - the **checker** of its AI checks (#787) beside it, by the same guard:
+//!   a check takes [`AiChoiceHandle::checking`] on top;
 //! - the **picture** model through [`crate::pictures::PictureChoice`];
 //! - the **clip** model through [`Bardo::video_clip_model`], below a
 //!   scene's own and above the way to produce;
@@ -21,13 +23,15 @@
 use std::sync::Arc;
 
 use bardo_domain::{
-    ChannelRepository, ClipModel, ClipModelRef, CostPurpose, GuideRendererId, ImageModelRef, Money,
-    Provider, RepositoryError, TextModelRef, TextProvider, ThemeRepository, VideoModels,
-    VideoProject, VideoProjectId,
+    ChannelRepository, Checker, ClipModel, ClipModelRef, CostPurpose, GuideRendererId,
+    ImageModelRef, Money, Provider, RepositoryError, TextModelRef, TextProvider, ThemeRepository,
+    VideoModels, VideoProject, VideoProjectId,
 };
 
 use crate::costs::PlannedCall;
-use crate::text_choice::{AiChoiceHandle, Writing, main_model, main_models, writing_with};
+use crate::text_choice::{
+    AiChoiceHandle, Writing, main_model, main_models, working_with, writing_with,
+};
 use crate::{AppError, Bardo, KeyState, PictureOption, Text};
 
 /// Reads what a video is made with, for job handlers and the app alike.
@@ -48,32 +52,39 @@ impl ModelsOfVideos {
         self.themes.own_models(video)
     }
 
-    /// Who writes `video`'s text: its own choice, else its channel's (or
-    /// what a loose video holds); `None` follows Settings.
-    pub(crate) fn text(
+    /// Who writes `video`'s text and who checks it (#787): its own choice,
+    /// else its channel's (or what a loose video holds); `None` follows
+    /// Settings.
+    fn text_and_checker(
         &self,
         video: VideoProjectId,
-    ) -> Result<Option<TextModelRef>, RepositoryError> {
-        if let Some(own) = self.own(video)?.text {
-            return Ok(Some(own));
+    ) -> Result<(Option<TextModelRef>, Option<Checker>), RepositoryError> {
+        let own = self.own(video)?;
+        if own.text.is_some() && own.checker.is_some() {
+            return Ok((own.text, own.checker));
         }
-        let Some(project) = self.themes.project(video)? else {
-            return Ok(None);
-        };
-        Ok(
-            crate::loose::details_of(&*self.themes, &*self.channels, &project)?
-                .and_then(|details| details.text_model().cloned()),
-        )
-    }
-
-    /// Has this thread write for the video a job's `payload` names, until
-    /// the guard is dropped; a job of no video writes with Settings'.
-    pub(crate) fn writing_for_job(&self, payload: &str) -> Result<Writing, RepositoryError> {
-        let text = match video_of_payload(payload) {
-            Some(video) => self.text(video)?,
+        let details = match self.themes.project(video)? {
+            Some(project) => crate::loose::details_of(&*self.themes, &*self.channels, &project)?,
             None => None,
         };
-        Ok(writing_with(text))
+        let details = details.as_ref();
+        Ok((
+            own.text
+                .or_else(|| details.and_then(|details| details.text_model().cloned())),
+            own.checker
+                .or_else(|| details.and_then(|details| details.checker().cloned())),
+        ))
+    }
+
+    /// Has this thread write for the video a job's `payload` names, and
+    /// check with its checker, until the guard is dropped; a job of no
+    /// video works with Settings'.
+    pub(crate) fn writing_for_job(&self, payload: &str) -> Result<Writing, RepositoryError> {
+        let (text, checker) = match video_of_payload(payload) {
+            Some(video) => self.text_and_checker(video)?,
+            None => (None, None),
+        };
+        Ok(working_with(text, checker))
     }
 }
 
@@ -96,6 +107,18 @@ pub struct TextOption {
     /// no rate.
     pub per_script: Option<Money>,
     /// Whether a plan writes it, at no charge per request.
+    pub on_plan: bool,
+}
+
+/// A model the AI checks can be done with (#787).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckerOption {
+    pub model: TextModelRef,
+    /// As a [`TextOption`]'s: only a ready one can be picked.
+    pub ready: bool,
+    /// What checking one script with it is estimated at; `None` on a plan,
+    /// or with no rate.
+    pub per_check: Option<Money>,
     pub on_plan: bool,
 }
 
@@ -137,6 +160,13 @@ pub struct VideoModelsView {
     /// What following would write with.
     pub text_followed: TextModelRef,
     pub texts: Vec<TextOption>,
+    /// Who checks what is written for the video (#787): a retired model
+    /// as its replacement.
+    pub checker: Checker,
+    pub checker_from: ModelFrom,
+    /// What following would check with.
+    pub checker_followed: Checker,
+    pub checkers: Vec<CheckerOption>,
     /// `None` when the choice in force is one nobody offers any more.
     pub picture: Option<ImageModelRef>,
     pub picture_followed: Option<ImageModelRef>,
@@ -209,17 +239,21 @@ impl Bardo {
     /// writes. A choice that cannot be read leaves Settings' here, and
     /// stops the video's jobs.
     pub fn writing_for(&self, video: VideoProjectId) -> Writing {
-        writing_with(self.video_choices.text(video).unwrap_or_else(|error| {
-            tracing::warn!(%video, "could not read the video's text model: {error}");
-            None
-        }))
+        let (text, checker) = self
+            .video_choices
+            .text_and_checker(video)
+            .unwrap_or_else(|error| {
+                tracing::warn!(%video, "could not read the video's text model: {error}");
+                (None, None)
+            });
+        working_with(text, checker)
     }
 
     /// `writing_for` the video `job` is for.
     pub(crate) fn writing_for_job(&self, job: &bardo_domain::Job) -> Writing {
         match video_of_payload(job.payload()) {
             Some(video) => self.writing_for(video),
-            None => writing_with(None),
+            None => working_with(None, None),
         }
     }
 
@@ -228,10 +262,11 @@ impl Bardo {
         &self,
         channel: bardo_domain::ChannelId,
     ) -> Result<Writing, RepositoryError> {
-        Ok(writing_with(
-            self.channels
-                .get(channel)?
-                .and_then(|channel| channel.details.text_model().cloned()),
+        let channel = self.channels.get(channel)?;
+        let details = channel.as_ref().map(|channel| &channel.details);
+        Ok(working_with(
+            details.and_then(|details| details.text_model().cloned()),
+            details.and_then(|details| details.checker().cloned()),
         ))
     }
 
@@ -321,9 +356,58 @@ impl Bardo {
         main_models(model.provider()).contains(&model.model())
     }
 
+    /// A checker as a choice names it today (#787), as
+    /// [`Self::text_model_now`] reads a text model.
+    pub fn checker_now(&self, saved: &Checker) -> Checker {
+        crate::text_choice::offered_checker(saved).unwrap_or_else(|| saved.clone())
+    }
+
+    /// The checker Settings names, which a channel follows.
+    pub fn settings_checker(&self) -> Checker {
+        self.checker_now(&self.profile.checker)
+    }
+
+    /// Whether `checker` can check today: the writer, or a main model its
+    /// provider offers.
+    pub fn offers_checker(&self, checker: &Checker) -> bool {
+        checker
+            .model()
+            .is_none_or(|model| self.offers_text_model(model))
+    }
+
     /// Every text model Bardo offers, each with whether it can write now
     /// for the open project and what a script with it is estimated at.
     pub fn text_options(&self) -> Vec<TextOption> {
+        self.models_priced(CostPurpose::Script)
+            .map(|(model, ready, per_script, on_plan)| TextOption {
+                model,
+                ready,
+                per_script,
+                on_plan,
+            })
+            .collect()
+    }
+
+    /// The same models as checkers (#787), each with what checking one
+    /// script with it is estimated at.
+    pub fn checker_options(&self) -> Vec<CheckerOption> {
+        self.models_priced(CostPurpose::DossierCheck)
+            .map(|(model, ready, per_check, on_plan)| CheckerOption {
+                model,
+                ready,
+                per_check,
+                on_plan,
+            })
+            .collect()
+    }
+
+    /// Every main text model, whether it can be used now for the open
+    /// project, what one call for `purpose` with it is estimated at, and
+    /// whether a plan makes it.
+    fn models_priced(
+        &self,
+        purpose: CostPurpose,
+    ) -> impl Iterator<Item = (TextModelRef, bool, Option<Money>, bool)> + '_ {
         let rates = self.cost_book.rates().ok();
         TextProvider::ALL
             .into_iter()
@@ -332,20 +416,16 @@ impl Bardo {
                     .iter()
                     .map(move |model| text_model(provider, model))
             })
-            .map(|model| {
+            .map(move |model| {
                 let _writing = writing_with(Some(model.clone()));
-                let call = PlannedCall::new(Provider::Claude, CostPurpose::Script, 1);
+                let call = PlannedCall::new(Provider::Claude, purpose, 1);
                 let on_plan = !self.cost_book.routed(&call).provider.is_paid();
-                TextOption {
-                    ready: self.work_key_state(Provider::Claude) != KeyState::NotSet,
-                    per_script: (!on_plan)
-                        .then(|| self.listed_price(rates.as_ref(), call))
-                        .flatten(),
-                    on_plan,
-                    model,
-                }
+                let ready = self.work_key_state(Provider::Claude) != KeyState::NotSet;
+                let price = (!on_plan)
+                    .then(|| self.listed_price(rates.as_ref(), call))
+                    .flatten();
+                (model, ready, price, on_plan)
             })
-            .collect()
     }
 
     /// Every clip model Bardo offers, each with whether its provider's key
@@ -400,6 +480,17 @@ impl Bardo {
             (None, None) => (text_followed.clone(), ModelFrom::Settings),
         };
 
+        let channel_checker = details
+            .as_ref()
+            .and_then(|details| details.checker().cloned());
+        let checker_followed =
+            self.checker_now(channel_checker.as_ref().unwrap_or(&self.profile.checker));
+        let (checker, checker_from) = match (&own.checker, channel_checker) {
+            (Some(own), _) => (self.checker_now(own), ModelFrom::Video),
+            (None, Some(_)) => (checker_followed.clone(), ModelFrom::Channel),
+            (None, None) => (checker_followed.clone(), ModelFrom::Settings),
+        };
+
         let picture_followed = self.pictures.in_force_for_details(details.as_ref()).ok();
 
         let models = self.clip_models();
@@ -433,6 +524,10 @@ impl Bardo {
             text_from,
             text_followed,
             texts: self.text_options(),
+            checker,
+            checker_from,
+            checker_followed,
+            checkers: self.checker_options(),
             picture: self.picture_model_for(Some(video)).ok(),
             picture_followed,
             pictures: self.picture_options_for_work(),
@@ -469,6 +564,26 @@ impl Bardo {
             }
         }
         self.save_video_models(video, |own| own.text = model)
+    }
+
+    /// Has `checker` do `video`'s AI checks from the next one on (#787),
+    /// or its channel's with `None`. What was checked stays.
+    pub fn set_video_checker(
+        &self,
+        video: VideoProjectId,
+        checker: Option<Checker>,
+    ) -> Result<(), VideoModelsError> {
+        if let Some(model) = checker.as_ref().and_then(Checker::model) {
+            let option = self
+                .checker_options()
+                .into_iter()
+                .find(|option| option.model == *model)
+                .ok_or(VideoModelsError::NotOffered)?;
+            if !option.ready {
+                return Err(VideoModelsError::NeedsKey(model.provider().provider()));
+            }
+        }
+        self.save_video_models(video, |own| own.checker = checker)
     }
 
     /// Draws `video`'s pictures with `model` from the next one queued on,

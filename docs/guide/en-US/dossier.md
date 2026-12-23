@@ -137,7 +137,7 @@ Each candidate is a card with a thumbnail, its title and author, one line for it
 <a id="media-review"></a>
 ## Reviewing the candidates
 
-**Review the candidates** has a model with vision look at the thumbnails of the candidates that wait and have not been reviewed, and write what to know before choosing. It is advice: you still approve each candidate. The button says how many it reads and, beside it, what the run costs at most (with every thumbnail at its largest and all the room to answer), before it starts; past a budget, Bardo asks first. It runs in [Jobs](jobs.md) as *Media review*, twelve thumbnails a call and at most 120 candidates a run (a later run reads the rest), and a run stopped and resumed never pays for a batch it already kept. It needs a Claude key, and uses the quick model unless [Settings › Dossier](dossier-settings.md#media-review) picks the main one.
+**Review the candidates** has a model with vision look at the thumbnails of the candidates that wait and have not been reviewed, and write what to know before choosing. It is advice: you still approve each candidate. The button says how many it reads and, beside it, what the run costs at most (with every thumbnail at its largest and all the room to answer), before it starts; past a budget, Bardo asks first. It runs in [Jobs](jobs.md) as *Media review*, twelve thumbnails a call and at most 120 candidates a run (a later run reads the rest), and a run stopped and resumed never pays for a batch it already kept. It goes to the provider that does your [AI checks](ai-providers.md#checks) and needs its key, and uses that provider's quick model unless [Settings › Dossier](dossier-settings.md#media-review) picks the main one.
 
 Each reviewed candidate then shows:
 

@@ -19,7 +19,7 @@ These choices are in [Settings › API keys](bardo:go/settings/keys), under **Wh
 - **OpenAI**, the GPT models, by the [OpenAI route](chatgpt-plan.md#route): paid in dollars from your [OpenAI key](get-api-keys.md#openai), or your ChatGPT plan.
 - **Gemini**, Google's Gemini models, by the [Google route](google-plan.md#route): paid in dollars from your [Gemini key](get-api-keys.md#gemini), the same key that draws your scene images, or your Google AI plan.
 
-A provider whose key is not saved yet can't be picked; the field says which key to save. A new choice applies to the next request. A job that is running when you change it fails at its next request with nothing sent, so no job is ever split between two providers; retry it to run it with the new choice.
+A provider whose key is not saved yet can't be picked; the field says which key to save. A new choice applies to the next request. A job that is running when you change it fails at its next request with nothing sent, so what one job writes is never split between two providers; retry it to run it with the new choice. Checking what was written can go to a provider of its own: see [AI checks](#checks).
 
 Bardo's templates were tuned on Claude. Another provider writes from the same templates, so read what it writes before you build on it.
 
@@ -36,6 +36,28 @@ With OpenAI or Gemini, **Main model** picks the model every text task is written
 | Gemini | Gemini 4 Neon, Gemini 4 Carbon, Gemini Helium | Gemini 3.5 Flash-Lite |
 
 The quick model answers the short questions of Ask Bardo when you picked the quick one there. The stronger model costs more, and Gemini Helium half of what Gemini 4 Neon does, for simpler videos: the estimate before each job shows its price, and [Costs](costs.md) records each answer under the provider and model that wrote it.
+
+<a id="checks"></a>
+## AI checks
+
+**AI checks** ([show me](bardo:show/settings/keys#ai-checks)) picks which model checks what was written. It covers three checks, and nothing else is checked by AI:
+
+- the [dossier check](script.md#dossier-check) of a script;
+- the [claims check](script.md#claims) of an ad's script and of its [post texts](uploading.md#ad-review);
+- the [media review](dossier.md#media-review) of the pictures and footage found.
+
+**Same as the writer**, the default, has the text model check its own work. Any other model of the list can check instead, and a model from another company may catch what the writer missed; it is never required. The menu shows what checking one script costs with each. A model whose provider's key is not saved is listed and can't be picked: it says which key to save.
+
+A [channel](channels.md#defaults) can pick its own, and so can a [video](projects.md#models). Each starts on **(default)**, which follows the level above; **Same as the writer** is an answer of its own there, so a video can have its writer check even when its channel names another model.
+
+What changes when another model checks:
+
+- **Two providers in one job.** A script and its check are then two requests to two providers, each paid with its own key or plan and held against its own budget. The estimate is the sum, and [Costs](costs.md) has a line for each. Each provider keeps its own route: moving one job's Claude text to your plan leaves OpenAI's where it was.
+- **Both keys are asked for first.** If the checker's key is missing, nothing is sent: save it, or set **AI checks** to **Same as the writer**. No other model ever checks in its place.
+- **A check that fails keeps the script.** Running the job again from [Jobs](jobs.md) pays for the check only.
+- **A check says who made it**, beside its date. Changing this setting makes no check out of date; checking again uses the new model.
+
+A check points things out and never rewrites: you decide what stays. Which model reads thumbnails, the quick or the main one of the provider that checks, is in [Settings › Dossier](dossier-settings.md#media-review).
 
 <a id="research"></a>
 ## Research on the web
@@ -64,7 +86,7 @@ A picture job never changes model by itself. It draws with the model in force wh
 <a id="per-video"></a>
 ## AI models of each video
 
-The text model, the picture model and the video model chosen here and on a [channel](channels.md#defaults) are where each video starts. **AI models of each video** ([show me](bardo:show/settings/keys#models-per-video)) says whether a video can have its own:
+The text model, the model of the AI checks, the picture model and the video model chosen here and on a [channel](channels.md#defaults) are where each video starts. **AI models of each video** ([show me](bardo:show/settings/keys#models-per-video)) says whether a video can have its own:
 
 - **Each video can pick**, the default: a video's settings have a [Models](projects.md#models) group. A video that picks nothing follows its channel.
 - **Always the channel's**: no video asks, and every one is made with its channel's models. What videos had picked is kept, and used again when you change this back.

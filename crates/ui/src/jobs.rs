@@ -658,7 +658,7 @@ impl JobsPanel {
             .unwrap_or_default();
         // Which route wrote a job that was asked onto the other one or
         // switched: the first route needs no line.
-        let ran_on = bardo.job_ran_on(id).map(|(route, plan)| {
+        let ran_on = bardo.job_ran_on(id).into_iter().map(|(route, plan)| {
             div()
                 .text_caption()
                 .text_color(theme.muted_foreground)

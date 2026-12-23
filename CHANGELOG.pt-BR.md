@@ -326,6 +326,24 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Modelos de IA de cada vídeo**, em Configurações › Chaves de API, em
   **Sempre os do canal** faz todo vídeo com os modelos do canal (#607).
 
+### Revisão por IA
+
+- **O que foi escrito pode ser conferido por outro modelo** (#787):
+  **Revisão por IA**, em Configurações › Chaves de API, escolhe quem
+  confere um roteiro com o dossiê, o roteiro e os textos de post de um
+  anúncio com as afirmações dele, e a mídia encontrada. Começa em **O
+  mesmo que escreve**, como antes. Cada opção mostra quanto custa conferir
+  um roteiro. Um canal e um vídeo podem escolher os seus.
+- **Cada provedor é pago pela sua parte** (#787): quando um modelo escreve
+  e outro confere, a estimativa soma os dois, cada um vai na sua chave ou
+  no seu plano e no seu orçamento, e Custos tem uma linha para cada. Uma
+  chave que falta é dita pelo nome antes de qualquer envio, e nenhum outro
+  modelo confere no lugar.
+- **Cada conferência diz qual modelo a fez** (#787), ao lado da data,
+  inclusive a revisão de mídia e a conferência dos textos de post.
+- A política de privacidade diz o que um segundo provedor recebe, então o
+  Bardo pede que você a aceite de novo antes de usar o YouTube (#787).
+
 ## 0.9.0
 
 ### Clipes

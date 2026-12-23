@@ -134,7 +134,7 @@ fn claims_findings(bardo: &Bardo, check: &ClaimsCheckView, outdated_hint: Text, 
                         Text::ScriptClaimsCheckedAt,
                         &[("when", &bardo.time_ago(check.checked_at))],
                     ),
-                    check.model
+                    bardo_app::model_name(&check.model)
                 ))),
         )
 }

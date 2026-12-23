@@ -77,12 +77,13 @@ The style applies to what is drawn next: the next scene plan, scene images, cast
 
 **AI models**, in the video's settings, says what this video is made with:
 
-- **Text**: the model that writes its script, scene plan, prompts, titles and descriptions, checks its claims and answers its scene chat.
+- **Text**: the model that writes its script, scene plan, prompts, titles and descriptions and answers its scene chat.
+- **AI checks**: the model that checks its script, its ad's claims and its found media ([AI checks](ai-providers.md#checks)). **Same as the writer** is a choice of its own here.
 - **Pictures**: the model that draws its scenes, cast and thumbnail background.
 - **Clips**: the model that animates its scenes, a step at a time as on [Channels](channels.md#model-picker).
 - **Motion guides**: the renderer that draws its [motion guides](motion-guide-settings.md#default).
 
-Each one starts on **(default)**: the video follows its [channel](channels.md#defaults), and the channel follows [Settings](ai-providers.md). Pick another and it is this video's alone; the first entry of the menu goes back to following. Every choice shows its price: a script, a picture, a clip of 5 seconds. Only a model whose key is saved, or whose plan is signed in, can be picked. The models a video picked for itself join the facts beside its name.
+Each one starts on **(default)**: the video follows its [channel](channels.md#defaults), and the channel follows [Settings](ai-providers.md). Pick another and it is this video's alone; the first entry of the menu goes back to following. Every choice shows its price: a script, a check of a script, a picture, a clip of 5 seconds. Only a model whose key is saved, or whose plan is signed in, can be picked. The models a video picked for itself join the facts beside its name.
 
 A video's own clip model comes before the one its [mode](#mode) names, and the mode still says which scenes are animated; a scene that picked its own model on [Clips](clips.md#model) keeps it. What the whole video will cost, in every mode, is worked out with the models picked here.
 

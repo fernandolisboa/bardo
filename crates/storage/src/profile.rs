@@ -29,7 +29,8 @@ impl ProfileRepository for Database {
                         google_route, google_switch_to_plan, google_switch_to_key,
                         video_analysis_provider, guide_rust_on, guide_cpp_on, guide_default,
                         index_papers_on, index_government_on, narration_model,
-                        models_per_video, variety_threshold, variety_look_back
+                        models_per_video, variety_threshold, variety_look_back,
+                        checker
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -97,7 +98,11 @@ impl ProfileRepository for Database {
                         ),
                         (row.get::<_, bool>(50)?, row.get::<_, bool>(51)?),
                         (row.get::<_, String>(52)?, row.get::<_, bool>(53)?),
-                        (row.get::<_, i64>(54)?, row.get::<_, i64>(55)?),
+                        (
+                            row.get::<_, i64>(54)?,
+                            row.get::<_, i64>(55)?,
+                            row.get::<_, Option<String>>(56)?,
+                        ),
                     ))
                 },
             )
@@ -150,7 +155,7 @@ impl ProfileRepository for Database {
             (guide_rust_on, guide_cpp_on, guide_default),
             (index_papers_on, index_government_on),
             (narration_model, models_per_video),
-            (variety_threshold, variety_look_back),
+            (variety_threshold, variety_look_back, checker),
         )) = row
         else {
             return Ok(None);
@@ -191,6 +196,7 @@ impl ProfileRepository for Database {
             },
             text_provider: bardo_domain::TextProvider::from_code(&text_provider),
             text_model,
+            checker: crate::channel::checker(checker)?.unwrap_or_default(),
             research_provider: bardo_domain::ResearchProvider::from_code(&research_provider),
             transcription_provider: bardo_domain::TranscriptionProvider::from_code(
                 &transcription_provider,
@@ -261,11 +267,11 @@ impl ProfileRepository for Database {
                                            guide_cpp_on, guide_default, index_papers_on,
                                            index_government_on, narration_model,
                                            models_per_video, variety_threshold,
-                                           variety_look_back)
+                                           variety_look_back, checker)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
                          ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45,
-                         ?46, ?47, ?48, ?49, ?50, ?51, ?52, ?53, ?54, ?55, ?56)
+                         ?46, ?47, ?48, ?49, ?50, ?51, ?52, ?53, ?54, ?55, ?56, ?57)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -321,7 +327,8 @@ impl ProfileRepository for Database {
                      narration_model = excluded.narration_model,
                      models_per_video = excluded.models_per_video,
                      variety_threshold = excluded.variety_threshold,
-                     variety_look_back = excluded.variety_look_back",
+                     variety_look_back = excluded.variety_look_back,
+                     checker = excluded.checker",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -397,6 +404,7 @@ impl ProfileRepository for Database {
                     profile.models_per_video,
                     profile.variety_threshold.percent(),
                     i64::try_from(profile.variety_look_back.videos()).map_err(boxed)?,
+                    profile.checker.model().map(ToString::to_string),
                 ],
             )
             .map_err(boxed)?;
@@ -536,6 +544,23 @@ mod tests {
         db.save(&profile).unwrap();
         let loaded = db.load_default().unwrap().unwrap();
         assert!(!loaded.models_per_video);
+    }
+
+    #[test]
+    fn the_checker_is_kept_and_starts_as_the_writer() {
+        use bardo_domain::Checker;
+
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.checker, Checker::SameAsWriter);
+        for checker in ["openai:gpt-6.3-astra", "writer"] {
+            profile.checker = checker.parse().unwrap();
+            db.save(&profile).unwrap();
+            let loaded = db.load_default().unwrap().unwrap();
+            assert_eq!(loaded.checker, profile.checker);
+        }
     }
 
     #[test]

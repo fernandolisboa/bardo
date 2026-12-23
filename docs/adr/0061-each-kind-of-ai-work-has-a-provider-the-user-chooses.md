@@ -3,7 +3,7 @@
 - Status: Proposed
 - Date: 2026-12-13
 - Issue: #561 (tracking #560)
-- Amended: 2026-12-23 by #607 (point 12: a channel and a video may name their own text, picture and clip model)
+- Amended: 2026-12-23 by #607 (point 12: a channel and a video may name their own text, picture and clip model) and by #787 (point 13: the AI checks may have a model of their own)
 - Amended by: ADR-0066 (points 1 and 2: writing a scene's code is a kind of work of its own, *Scene writing*, which starts as the text provider and may name another model that reads pictures)
 - Spec: `docs/spec/openai-and-google.md`
 - Builds on: ADR-0001 (every integration an adapter behind a domain interface), ADR-0015 (generated music), ADR-0028 (a provider plan without a key), ADR-0031 (streamed answers), ADR-0034 (a stopped job gives up its request), ADR-0037 (web research behind a port), ADR-0059 (the regression pass), ADR-0060 (routes to Claude and the switch each way)
@@ -38,8 +38,14 @@ What the providers' own pages said on 2026-12-13:
     - *A change applies to work not yet done.* Pictures and clips name their model when they are queued; a text task reads it when it starts and keeps it to its end. Nothing made is made again.
     - *One switch turns it off.* With **AI models of each video** on *Always the channel's*, no video uses a model of its own; what videos picked is kept.
     - Work that belongs to no video (themes, research, ad angles, looks, highlights found in a source, Ask Bardo) stays with Settings'. Research run by OpenAI keeps the main model picked in Settings, whatever the video writes with.
+13. **The AI checks may have a model of their own, the checker; until the user names one, the writer checks.** *Added 2026-12-23 (#787).* A model reads its own text with the same blind spots it wrote it with, and another family's may catch what the first missed. That is experience, not a measurement of Bardo's, and a second provider is a second key and a second bill, so *Same as the writer* is the default everywhere, any model may be named, the writer's own included, and nothing warns about families. The checker does the checks Bardo already has: the dossier check, the claims check of an ad's script and post texts, and the media review. It is read as the text model is (point 12): the video's, the channel's, Settings'. *Same as the writer* is an answer of its own at each level, apart from having none. The rest of this decision holds:
+    - *Decided in one place (point 2).* A planned call says whether it writes or checks, and a check runs with the checker in force for its thread, from its price and key to its answer. The estimate, the key asked for, the budget, the request, Costs and provenance read that, and no feature names a provider.
+    - *Two providers in one job, each on its own route (point 5).* A route asked for, or a switch made, settles that provider's text for the job and leaves the other's alone; the *Other route* offer follows the provider that failed. Routes and switches stay one choice per provider for the whole app.
+    - *Nothing takes over by itself (point 3).* A checker without its key, out of credit, past its budget or no longer offered stops the work and says so by name. No other model checks in its place, not even the writer, since a check by the writer that reads as another's would be false.
+    - *A failed check fails the job as before.* The script is kept and a retry pays for the check alone. A check keeps who made it, and changing the checker puts no check out of date.
+    - A checker per kind of check, and two checkers that vote, were set aside: more choices and more cost with no need shown.
 
-Other ways were set aside: OpenAI text through the user's Codex command line (OpenAI offers apps a sign-in made for the purpose, and names API keys as the default for automating Codex); pictures on a plan through Codex (documented for interactive sessions only); Google's pilot for listed coding agents (closed to Bardo, and to Pro subscribers); OpenAI speech and transcription (shut-down dates within weeks, no word timings); a provider chosen per task (one more choice on every screen for a need nobody has shown; choosing per video was set aside here too, until point 12).
+Other ways were set aside: OpenAI text through the user's Codex command line (OpenAI offers apps a sign-in made for the purpose, and names API keys as the default for automating Codex); pictures on a plan through Codex (documented for interactive sessions only); Google's pilot for listed coding agents (closed to Bardo, and to Pro subscribers); OpenAI speech and transcription (shut-down dates within weeks, no word timings); a provider chosen per task (one more choice on every screen for a need nobody has shown; choosing per video was set aside here too, until point 12, and checks apart from writing, until point 13).
 
 ## Consequences
 

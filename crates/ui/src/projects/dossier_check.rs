@@ -110,7 +110,7 @@ fn check_findings(bardo: &Bardo, check: &DossierCheckView, outdated_hint: Text, 
                         Text::ScriptDossierCheckedAt,
                         &[("when", &bardo.time_ago(check.checked_at))],
                     ),
-                    check.model
+                    bardo_app::model_name(&check.model)
                 ))),
         )
 }

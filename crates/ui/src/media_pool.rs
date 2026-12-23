@@ -997,6 +997,17 @@ impl MediaPoolPanel {
                 .when(!review.reason.is_empty(), |column| {
                     column.child(Self::small(review.reason.clone(), cx))
                 })
+                .child(Self::small(
+                    format!(
+                        "{} · {}",
+                        bardo.text_with(
+                            Text::ReviewedAt,
+                            &[("when", &bardo.time_ago(review.reviewed_at))],
+                        ),
+                        bardo_app::model_name(&review.model)
+                    ),
+                    cx,
+                ))
                 .when(!review.summary.is_empty(), |column| {
                     column.child(div().text_caption().child(review.summary.clone()))
                 })

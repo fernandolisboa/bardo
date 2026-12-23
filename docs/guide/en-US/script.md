@@ -44,7 +44,7 @@ Before you generate, the estimate under the buttons says what the call will cost
 <a id="claims"></a>
 ## The claims check
 
-Only an ad has one; a video is checked against its dossier instead ([The dossier check](#dossier-check)). With every ad script Claude writes, the same job makes a second, small call that reads the script and lists what it states about the product: what it is, what it does, what it costs, any number, comparison, result or promise. Each statement is tied to one claim of the [brief](brief.md#claims), or to none. The **Claims check** card under the script shows the result:
+Only an ad has one; a video is checked against its dossier instead ([The dossier check](#dossier-check)). With every ad script Claude writes, the same job makes a second, small call, to the model of your [AI checks](ai-providers.md#checks), that reads the script and lists what it states about the product: what it is, what it does, what it costs, any number, comparison, result or promise. Each statement is tied to one claim of the [brief](brief.md#claims), or to none. The **Claims check** card under the script shows the result:
 
 - **Everything it states is backed**, or how many statements have no backing. Each of those is listed with the sentence that makes it and, under it, what it states. A script that states nothing about the product reads **States nothing about the product**.
 - **Claims this script uses**, and **Sensitive claims this script uses** apart from them: the ones marked [sensitive](products.md#claims) on the product, which need care.
@@ -62,7 +62,7 @@ The check is not a template: its instructions are fixed, so no edit makes it loo
 <a id="dossier-check"></a>
 ## The dossier check
 
-Only a video with a [dossier](dossier.md) has one, and only once the dossier has a confirmed entry. With every script Claude writes for such a video, the same job makes a second call, with no web search, that reads the script and the dossier's confirmed entries and lists what the script states about the world: who did what, when and where, what happened, any name, date, number, cause or record. Each statement is tied to the confirmed entry that backs it, or to none, and the check says how the sentence tells it: **as true**, **as a claim or legend** ("legend has it", "some say"), or **as story**. The **Dossier check** card under the script shows what needs a look:
+Only a video with a [dossier](dossier.md) has one, and only once the dossier has a confirmed entry. With every script Claude writes for such a video, the same job makes a second call, to the model of your [AI checks](ai-providers.md#checks) and with no web search, that reads the script and the dossier's confirmed entries and lists what the script states about the world: who did what, when and where, what happened, any name, date, number, cause or record. Each statement is tied to the confirmed entry that backs it, or to none, and the check says how the sentence tells it: **as true**, **as a claim or legend** ("legend has it", "some say"), or **as story**. The **Dossier check** card under the script shows what needs a look:
 
 - **No confirmed entry backs this**: a statement no confirmed entry says, or one that says more than its entry does (another date or number, a stronger word, a detail the entry does not hold).
 - **A myth told as fact**: a statement a [myth](dossier.md#marks) backs, told as true. Tell it as a legend or a claim, or leave it out.

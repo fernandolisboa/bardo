@@ -56,6 +56,9 @@ pub enum ScriptError {
     /// Generation calls this provider, and no key is saved for it.
     #[error("no {0} key saved")]
     MissingKey(Provider),
+    /// The model picked for the AI checks cannot do them (#787).
+    #[error(transparent)]
+    Checker(#[from] crate::CheckerError),
     /// A script of the project is being generated.
     #[error("a script is already being generated for this project")]
     Busy,
@@ -87,6 +90,15 @@ pub enum ScriptError {
     Repository(#[from] RepositoryError),
 }
 
+impl From<crate::checker::CheckHeld> for ScriptError {
+    fn from(held: crate::checker::CheckHeld) -> Self {
+        match held {
+            crate::checker::CheckHeld::WriterKey => ScriptError::MissingKey(Provider::Claude),
+            crate::checker::CheckHeld::Checker(error) => ScriptError::Checker(error),
+        }
+    }
+}
+
 impl ScriptError {
     /// What the projects screen says.
     pub fn message(&self) -> Text {
@@ -97,6 +109,7 @@ impl ScriptError {
             ScriptError::NoScript => Text::ScriptMissing,
             ScriptError::NothingToReview(_) => Text::ScriptNothingToReview,
             ScriptError::MissingKey(_) => Text::ScriptMissingKey,
+            ScriptError::Checker(error) => error.message(),
             ScriptError::Busy => Text::ScriptBusy,
             ScriptError::OverBudget(_) => Text::BudgetReachedTitle,
             ScriptError::CapInvalid => Text::SpendCapInvalid,
@@ -797,6 +810,8 @@ impl Bardo {
         if let Some(dossier) = &dossier {
             calls.push(dossier.call_ahead());
         }
+        // Both keys are asked for before anything is sent (#787).
+        self.checks_ready(self.open_project_id().ok().flatten(), &calls)?;
         if let Err(estimate) = self.check_video_budget(project.id, &calls, consent)? {
             return Err(ScriptError::OverBudget(estimate));
         }

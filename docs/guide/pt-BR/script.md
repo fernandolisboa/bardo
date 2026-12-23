@@ -44,7 +44,7 @@ Antes de gerar, a estimativa sob os botões diz quanto a chamada vai custar pela
 <a id="claims"></a>
 ## A checagem de afirmações
 
-Só um anúncio tem; um vídeo é checado contra o dossiê ([A checagem do dossiê](#dossier-check)). A cada roteiro de anúncio que o Claude escreve, a mesma tarefa faz uma segunda chamada, pequena, que lê o roteiro e lista o que ele diz sobre o produto: o que é, o que faz, quanto custa, qualquer número, comparação, resultado ou promessa. Cada ponto fica ligado a uma afirmação do [briefing](brief.md#claims), ou a nenhuma. O cartão **Checagem de afirmações**, sob o roteiro, mostra o resultado:
+Só um anúncio tem; um vídeo é checado contra o dossiê ([A checagem do dossiê](#dossier-check)). A cada roteiro de anúncio que o Claude escreve, a mesma tarefa faz uma segunda chamada, pequena, ao modelo da sua [revisão por IA](ai-providers.md#checks), que lê o roteiro e lista o que ele diz sobre o produto: o que é, o que faz, quanto custa, qualquer número, comparação, resultado ou promessa. Cada ponto fica ligado a uma afirmação do [briefing](brief.md#claims), ou a nenhuma. O cartão **Checagem de afirmações**, sob o roteiro, mostra o resultado:
 
 - **Tudo o que o roteiro diz tem base**, ou quantos pontos estão sem base. Cada um deles aparece com a frase que o diz e, embaixo, o que ela diz. Um roteiro que não diz nada sobre o produto mostra **Não diz nada sobre o produto**.
 - **Afirmações que este roteiro usa**, e, separadas, as **Afirmações sensíveis que este roteiro usa**: as marcadas como [sensíveis](products.md#claims) no produto, que pedem cuidado.
@@ -62,7 +62,7 @@ A checagem não é um modelo editável: as instruções dela são fixas, então 
 <a id="dossier-check"></a>
 ## A checagem do dossiê
 
-Só um vídeo com [dossiê](dossier.md) tem, e só depois que o dossiê tem uma entrada confirmada. A cada roteiro que o Claude escreve para um vídeo assim, a mesma tarefa faz uma segunda chamada, sem busca na web, que lê o roteiro e as entradas confirmadas do dossiê e lista o que o roteiro diz sobre o mundo: quem fez o quê, quando e onde, o que aconteceu, qualquer nome, data, número, causa ou recorde. Cada ponto fica ligado à entrada confirmada que o sustenta, ou a nenhuma, e a checagem diz como a frase conta aquilo: **como verdade**, **como alegação ou lenda** ("diz a lenda", "há quem diga") ou **como história**. O cartão **Checagem do dossiê**, sob o roteiro, mostra o que precisa de um olhar:
+Só um vídeo com [dossiê](dossier.md) tem, e só depois que o dossiê tem uma entrada confirmada. A cada roteiro que o Claude escreve para um vídeo assim, a mesma tarefa faz uma segunda chamada, ao modelo da sua [revisão por IA](ai-providers.md#checks) e sem busca na web, que lê o roteiro e as entradas confirmadas do dossiê e lista o que o roteiro diz sobre o mundo: quem fez o quê, quando e onde, o que aconteceu, qualquer nome, data, número, causa ou recorde. Cada ponto fica ligado à entrada confirmada que o sustenta, ou a nenhuma, e a checagem diz como a frase conta aquilo: **como verdade**, **como alegação ou lenda** ("diz a lenda", "há quem diga") ou **como história**. O cartão **Checagem do dossiê**, sob o roteiro, mostra o que precisa de um olhar:
 
 - **Nenhuma entrada confirmada sustenta isto**: um ponto que nenhuma entrada confirmada diz, ou que diz mais do que a entrada dele (outra data ou número, uma palavra mais forte, um detalhe que a entrada não tem).
 - **Um mito contado como fato**: um ponto que um [mito](dossier.md#marks) sustenta, contado como verdade. Conte como lenda ou alegação, ou tire.

@@ -4,10 +4,10 @@
 
 use std::rc::Rc;
 
-use bardo_app::bardo_domain::{ClipModelRef, GuideRendererId, ModelName, VideoProjectId};
+use bardo_app::bardo_domain::{Checker, ClipModelRef, GuideRendererId, ModelName, VideoProjectId};
 use bardo_app::{
     Bardo, ClipOption, ModelFrom, Text, VideoModelsError, VideoModelsView, Writing, model_name,
-    writing_with,
+    working_with,
 };
 use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -17,7 +17,9 @@ use super::{ProjectsScreen, group_caption};
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::model_picker::ModelPicker;
 use crate::parts::Fact;
-use crate::priced_picker::{PricedOption, PricedPicker, text_model_picker, text_price};
+use crate::priced_picker::{
+    PricedOption, PricedPicker, checker_picker, checker_price, text_model_picker, text_price,
+};
 use crate::shell::tr;
 use crate::{guide, picture_picker};
 
@@ -27,9 +29,14 @@ impl ProjectsScreen {
         self.models = self.bardo.read(cx).video_models(id).ok();
     }
 
-    /// Has what this frame says of who writes name the video's own writer.
+    /// Has what this frame says of who writes and who checks name the
+    /// video's own.
     pub(super) fn writing_shown(&self) -> Writing {
-        writing_with(self.models.as_ref().map(|view| view.text.clone()))
+        let view = self.models.as_ref();
+        working_with(
+            view.map(|view| view.text.clone()),
+            view.map(|view| view.checker.clone()),
+        )
     }
 
     /// Changes one of the video's models and re-reads what it changes: its
@@ -102,6 +109,7 @@ impl ProjectsScreen {
             );
         }
         let text = self.text_control(view, cx);
+        let checker = self.checker_control(view, cx);
         let picture = self.picture_control(view, cx);
         let clip = self.clip_control(view, cx);
         let guides = (!view.guides.is_empty()).then(|| self.guide_control(view, cx));
@@ -134,6 +142,9 @@ impl ProjectsScreen {
             .and_then(|option| picture_picker::picture_price(bardo, option));
         let text_gone =
             (!bardo.offers_text_model(&view.text)).then(|| warning(Text::VideoModelsTextGone));
+        let check_price = checker_price(bardo, &view.checkers, &view.checker, &view.text);
+        let checker_gone =
+            (!bardo.offers_checker(&view.checker)).then(|| warning(Text::CheckerVideoGone));
         let picture_gone = (view.own.picture.is_some() && view.picture.is_none())
             .then(|| warning(Text::VideoModelsPictureGone));
         let clip_gone = (view.own.clip.is_some() && view.clip.is_none())
@@ -165,6 +176,12 @@ impl ProjectsScreen {
                             setting(Text::VideoModelsText, text)
                                 .children(text_price.map(said))
                                 .children(text_gone),
+                        )
+                        .child(
+                            setting(Text::CheckerLabel, checker)
+                                .children(check_price.map(said))
+                                .children(checker_gone)
+                                .child(caption(bardo, Text::CheckerHint)),
                         )
                         .child(
                             setting(Text::VideoModelsPicture, picture)
@@ -208,6 +225,24 @@ impl ProjectsScreen {
                     this.set_model(window, cx, |bardo, id| {
                         bardo.set_video_text_model(id, model)
                     })
+                });
+            }),
+        )
+    }
+
+    fn checker_control(&self, view: &VideoModelsView, cx: &mut Context<Self>) -> AnyElement {
+        let screen = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        checker_picker(
+            bardo,
+            "video-checker",
+            view.checkers.clone(),
+            view.own.checker.as_ref().map(|own| bardo.checker_now(own)),
+            Some((Text::VideoModelsFollow, &view.checker_followed)),
+            &view.text,
+            Rc::new(move |checker, window, cx| {
+                let _ = screen.update(cx, |this, cx| {
+                    this.set_model(window, cx, |bardo, id| bardo.set_video_checker(id, checker))
                 });
             }),
         )
@@ -390,6 +425,13 @@ fn own_models(bardo: &Bardo, view: &VideoModelsView) -> Vec<String> {
         .text
         .as_ref()
         .map(|_| model_name(view.text.model()).to_owned());
+    let checker = view.own.checker.as_ref().map(|_| match &view.checker {
+        Checker::SameAsWriter => bardo.text(Text::VideoChecksAsWriter).into_owned(),
+        Checker::Model(model) => bardo.text_with(
+            Text::VideoChecksWith,
+            &[("model", model_name(model.model()))],
+        ),
+    });
     let picture = view.own.picture.as_ref().map(|own| {
         let model = view.picture.as_ref().unwrap_or(own);
         view.pictures
@@ -415,5 +457,8 @@ fn own_models(bardo: &Bardo, view: &VideoModelsView) -> Vec<String> {
         .guide
         .filter(|own| view.guides.contains(own))
         .map(|own| bardo.text(guide_name(own)).into_owned());
-    [text, picture, clip, guide].into_iter().flatten().collect()
+    [text, checker, picture, clip, guide]
+        .into_iter()
+        .flatten()
+        .collect()
 }
