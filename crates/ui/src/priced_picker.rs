@@ -87,7 +87,8 @@ impl<M: Clone + PartialEq + 'static> PricedPicker<M> {
         kit::choice_button(self.id, label)
             .disabled(items.is_empty() && follow.is_none())
             .dropdown_menu(move |menu, _, _| {
-                let mut menu = menu.scrollable(true);
+                // A row ends with its price: the library's 500 px cut it.
+                let mut menu = menu.scrollable(true).max_w(kit::scaled_px(600.));
                 if let Some(follow) = &follow {
                     let on_pick = Rc::clone(&on_pick);
                     menu = menu

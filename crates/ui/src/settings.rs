@@ -2853,7 +2853,7 @@ impl SettingsScreen {
             }),
         )
         .render(bardo);
-        FormField::new(tr(bardo, Text::PictureModelLabel), h_flex().child(picker))
+        FormField::new(tr(bardo, Text::PictureModelLabel), picker)
             .failed(Self::choice_message(self.picture_said, bardo))
             .hint(FieldHint::while_focused(
                 tr(bardo, Text::PictureModelHint),

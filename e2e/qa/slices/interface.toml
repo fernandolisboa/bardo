@@ -66,3 +66,11 @@ place = "Scenes"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[check]]
+id = "Q779.04"
+text = "In both high contrast themes, in each interface style: with the pointer over it and then with its menu open, the text of a model's menu in a video's settings stays easy to read, and so does a dossier filter that is on (**Waiting only**, **Só as que aguardam** in Portuguese) or whose menu is open. In the open menus of models and of **Mode** each row shows its whole price."
+place = "Dossier, Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen"]

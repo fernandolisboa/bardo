@@ -377,10 +377,11 @@ pub fn choice_button(id: impl Into<ElementId>, label: impl Into<SharedString>) -
 /// [`choice_button`] where there is only one choice: it says what it is
 /// and opens nothing.
 pub fn choice_held(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button {
-    // The library's outline variant draws the ground its inputs have; the
-    // corners are a field's too, where a style rounds its buttons fully.
+    // The library keeps a button's own ground while its menu is open, as a
+    // select keeps its. The corners are a field's too, where a style rounds
+    // its buttons fully.
     button(id, label, Rank::Secondary)
-        .outline()
+        .bg(tokens().field)
         .rounded(ButtonRounded::Size(tokens().radius))
 }
 
@@ -1610,6 +1611,22 @@ mod tests {
             assert!(right - left <= long, "{width}: {left} to {right}");
             assert!(left >= 0. && right <= width, "{width}: {left} to {right}");
         }
+    }
+
+    /// Issue #779: a choice stands on the ground of the selects beside it,
+    /// and a pressed or open button on the palette's selected tone, whose
+    /// contrast with the text the app crate checks.
+    #[gpui_kit::test]
+    fn the_grounds_of_buttons_and_fields_follow_the_theme(cx: &mut TestAppContext) {
+        init(cx);
+        cx.update(|cx| {
+            for theme in UiTheme::ALL {
+                appearance::show(theme, cx);
+                let shown = gpui_kit::component::Theme::global(cx);
+                assert_eq!(tokens().field, shown.input_background(), "{theme:?}");
+                assert_eq!(shown.button_active, tokens().selected, "{theme:?}");
+            }
+        });
     }
 
     #[test]

@@ -262,9 +262,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   o modo aparece inteiro** (#779): uma dica longa, como a do **+N** no
   cabeçalho de um vídeo, agora quebra em linhas em vez de sair de uma
   janela estreita. Os menus que mostram um modelo têm a mesma aparência
-  das outras listas ao lado. Nas configurações de um vídeo, **Modo**
-  ocupa uma linha própria e não é mais cortado; quanto o vídeo inteiro
-  custa nele, e a chave que falta, ficam logo abaixo.
+  das outras listas ao lado e mostram cada preço inteiro. Nas
+  configurações de um vídeo, **Modo** ocupa uma linha própria e não é
+  mais cortado; quanto o vídeo inteiro custa nele, e a chave que falta,
+  ficam logo abaixo. Um botão pressionado, ligado ou com o menu aberto
+  continua legível nos temas de alto contraste.
 
 ### Cenas compostas
 
