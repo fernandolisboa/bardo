@@ -39,7 +39,7 @@ Com o trecho cortado, o Bardo procura os rostos nele e quem está falando, para 
 
 O cartão **Som** limpa a voz ou a diz na voz de um narrador, para todos ou para uma pessoa só, e coloca uma trilha por baixo. [Voz e trilha](highlights.md#sound) diz o que cada opção faz.
 
-- Escolha em **Voz**. O cartão diz quanto som vai para o ElevenLabs e quanto custa, e o botão ao lado começa. **Parar** guarda o que já foi pago, então tentar de novo não paga duas vezes.
+- Escolha em **Voz**. O cartão diz quanto som vai para a ElevenLabs e quanto custa, e o botão ao lado começa. **Parar** guarda o que já foi pago, então tentar de novo não paga duas vezes.
 - **Vozes prontas** guarda cada voz que este vídeo já teve, com a que foi gravada. **Usar** volta para qualquer uma na hora, de graça. A montagem e as legendas não saem do lugar.
 - Quando você alonga a montagem no editor depois de trocar a voz, a parte nova toca como foi gravada. O cartão diz quanto, e **Fazer o resto** manda só isso.
 - **Trilha** coloca uma, troca ou tira. A música que você colocou no editor fica.

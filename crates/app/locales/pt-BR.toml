@@ -682,7 +682,7 @@ placeholder = "sk-proj-…"
 
 [provider.elevenlabs]
 name = "ElevenLabs"
-purpose = "Narração, as suas vozes e a música do vídeo. A chave precisa de Text to Speech, Voices (leitura), Forced Alignment e Music, e de Speech to Text, Speech to Speech e Audio Isolation para você se gravar; a música exige um plano pago."
+purpose = "Narração, as suas vozes e a música do vídeo. A chave precisa de Text to Speech, Voices (leitura), Forced Alignment e Music, e de Speech to Text, Speech to Speech e Audio Isolation para você se gravar ou para limpar ou trocar a voz de um corte; a música exige um plano pago."
 placeholder = "Sua chave de API da ElevenLabs"
 
 [provider.gemini]
@@ -8582,7 +8582,7 @@ hint = "Nenhum corte e nenhuma legenda saem do lugar quando a voz muda, e voltar
 voice = "Voz"
 narrator = "Voz do narrador"
 narrator_pick = "Escolher…"
-narrators_none = "Nenhum narrador daqui tem uma voz do ElevenLabs. Adicione um em Narradores."
+narrators_none = "Nenhum narrador daqui tem uma voz da ElevenLabs. Adicione um em Narradores."
 whose = "Voz de quem"
 everyone = "Todos"
 whose_hint = "Os outros ficam como foram gravados. Onde duas pessoas falam ao mesmo tempo, também fica como foi gravado."
@@ -8606,7 +8606,7 @@ stopped = "Parou antes de fazer a voz. O que já foi pago fica guardado."
 no_narrator = "Escolha o narrador que empresta a voz."
 not_heard = "Ninguém do que foi escolhido fala neste corte."
 busy = "A voz deste corte já está sendo feita."
-no_key = "Salve uma chave do ElevenLabs em Configurações › Chaves de API para limpar ou trocar a voz."
+no_key = "Salve uma chave da ElevenLabs em Configurações › Chaves de API para limpar ou trocar a voz."
 voice_gone = "O arquivo dessa voz não está na pasta do vídeo."
 track = "Trilha"
 track_none = "Nenhuma"
@@ -8642,8 +8642,8 @@ change = "Trocar"
 
 [highlight.sound.treatment_hint]
 as_filmed = "O som do vídeo de origem, como ele é."
-clean = "Tira ruído, música e eco em volta da voz. Esse som vai para o ElevenLabs."
-change = "As mesmas palavras nos mesmos tempos, na voz de um narrador. Esse som vai para o ElevenLabs, e o aviso de conteúdo sintético começa marcado na revisão do envio."
+clean = "Tira ruído, música e eco em volta da voz. Esse som vai para a ElevenLabs."
+change = "As mesmas palavras nos mesmos tempos, na voz de um narrador. Esse som vai para a ElevenLabs, e o aviso de conteúdo sintético começa marcado na revisão do envio."
 
 [highlight.touches]
 text = "Texto"

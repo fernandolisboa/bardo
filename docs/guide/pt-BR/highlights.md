@@ -201,17 +201,17 @@ Em **Som**, um corte pode ter a voz limpa ou trocada, e música por baixo. Escol
 **Voz**
 
 - **Limpar** tira o ruído, a música e o eco em volta da voz.
-- **Trocar** diz as mesmas palavras, nos mesmos tempos, na voz de um dos seus [narradores](personas.md). Escolha um que tenha uma voz do ElevenLabs.
+- **Trocar** diz as mesmas palavras, nos mesmos tempos, na voz de um dos seus [narradores](personas.md). Escolha um que tenha uma voz da ElevenLabs.
 - **Voz de quem**: **Todos**, ou uma das pessoas ouvidas no vídeo de origem. Os outros ficam como foram gravados. Onde duas pessoas falam ao mesmo tempo, também fica como foi gravado.
 
-Quem faz os dois é o ElevenLabs, com a sua chave, pago por minuto. Só vai o que o corte toca, em partes quando é longo, e o preço aparece antes de você confirmar. A montagem e as legendas ficam no lugar, porque cada palavra mantém o seu tempo. O Bardo não oferece mudar o tom nem a velocidade.
+Quem faz os dois é a ElevenLabs, com a sua chave, pago por minuto. Só vai o que o corte toca, em partes quando é longo, e o preço aparece antes de você confirmar. A montagem e as legendas ficam no lugar, porque cada palavra mantém o seu tempo. O Bardo não oferece mudar o tom nem a velocidade.
 
 Uma voz trocada é fala sintética, então o [aviso de conteúdo sintético](uploading.md#disclosure) começa marcado na revisão do envio, com o motivo. Você pode desmarcar ali. Uma voz limpa continua sendo a da pessoa e não muda nada na revisão.
 
 **Trilha**
 
 - **Importar um arquivo…** adiciona um arquivo de som seu, de até 40 MB.
-- **Compor uma…** manda o ElevenLabs ou o Lyria, do Google, compor uma instrumental a partir de uma linha que você escreve. É paga uma vez, e você pode usar em quantos cortes quiser. Ouça antes de usar: quando o que voltou sugere que ela canta, o Bardo pede para você tocar primeiro.
+- **Compor uma…** manda a ElevenLabs ou o Lyria, do Google, compor uma instrumental a partir de uma linha que você escreve. É paga uma vez, e você pode usar em quantos cortes quiser. Ouça antes de usar: quando o que voltou sugere que ela canta, o Bardo pede para você tocar primeiro.
 
 Ela toca por baixo da voz, abaixa enquanto alguém fala e termina com o vídeo. Uma mais curta que o corte toca de novo até o fim. Cada vídeo guarda uma cópia, então excluir uma trilha aqui não muda nenhum vídeo.
 

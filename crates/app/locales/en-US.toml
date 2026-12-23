@@ -682,7 +682,7 @@ placeholder = "sk-proj-…"
 
 [provider.elevenlabs]
 name = "ElevenLabs"
-purpose = "Narration, your voices and the video's music. The key needs Text to Speech, Voices (read), Forced Alignment and Music, and Speech to Text, Speech to Speech and Audio Isolation to record yourself; music needs a paid plan."
+purpose = "Narration, your voices and the video's music. The key needs Text to Speech, Voices (read), Forced Alignment and Music, and Speech to Text, Speech to Speech and Audio Isolation to record yourself or to clean or change a highlight's voice; music needs a paid plan."
 placeholder = "Your ElevenLabs API key"
 
 [provider.gemini]

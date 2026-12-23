@@ -159,7 +159,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
   à que foi gravada, é grátis. Uma voz trocada marca o aviso de conteúdo
   sintético na revisão do envio, onde você pode desmarcar. Uma trilha, importada ou composta uma vez a partir de uma linha sua, vai por
   baixo de quantos cortes você quiser e abaixa enquanto alguém fala. A
-  política de privacidade (versão 29) diz o que vai para o ElevenLabs ou o
+  política de privacidade (versão 29) diz o que vai para a ElevenLabs ou o
   Google para isso.
 
 ### Legendas

@@ -292,8 +292,8 @@ mod tests {
         let jump = |sound: &VoiceSound| {
             sound
                 .samples
-                .chunks_exact(2)
-                .collect::<Vec<_>>()
+                .as_chunks::<2>()
+                .0
                 .windows(2)
                 .map(|pair| (i32::from(pair[1][0]) - i32::from(pair[0][0])).abs())
                 .max()

@@ -3125,8 +3125,10 @@ pub(crate) mod testing {
         VoiceSound {
             channels: usize::from(wav[22]),
             samples: wav[44..]
-                .chunks_exact(2)
-                .map(|sample| i16::from_le_bytes([sample[0], sample[1]]))
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|sample| i16::from_le_bytes(*sample))
                 .collect(),
         }
     }
