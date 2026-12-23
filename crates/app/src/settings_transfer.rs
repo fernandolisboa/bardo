@@ -449,6 +449,13 @@ struct PreferencesEntry {
     /// (#444). Missing from older files: the current setting stays.
     #[serde(default)]
     reuse_threshold: Option<i64>,
+    /// The variety notice's threshold, in percent, and how many videos it
+    /// looks back on (#476). Missing from older files: the current
+    /// settings stay.
+    #[serde(default)]
+    variety_threshold: Option<i64>,
+    #[serde(default)]
+    variety_look_back: Option<i64>,
     /// The motion guide renderers (#624): each on or off and the default.
     /// Missing from older files: the current settings stay.
     #[serde(default)]
@@ -1558,6 +1565,8 @@ impl Bardo {
                 research_depth: Some(profile.research_depth.code().to_owned()),
                 allow_share_alike: Some(profile.allow_share_alike),
                 reuse_threshold: Some(profile.reuse_threshold.percent().into()),
+                variety_threshold: Some(profile.variety_threshold.percent().into()),
+                variety_look_back: i64::try_from(profile.variety_look_back.videos()).ok(),
                 guide_renderers: Some(GuideRenderersEntry {
                     rust: profile.guide_renderers.is_on(GuideRendererId::Rust),
                     cpp: profile.guide_renderers.is_on(GuideRendererId::Cpp),
@@ -2278,6 +2287,12 @@ impl Bardo {
         if let Some(percent) = entry.reuse_threshold {
             self.set_reuse_threshold(percent).map_err(failed)?;
         }
+        if let Some(percent) = entry.variety_threshold {
+            self.set_variety_threshold(percent).map_err(failed)?;
+        }
+        if let Some(videos) = entry.variety_look_back {
+            self.set_variety_look_back(videos).map_err(failed)?;
+        }
         if let Some(guides) = &entry.guide_renderers {
             // Saved at once, as the file has them; a default this copy
             // does not know leaves the one here (made to fit what is on).
@@ -2757,6 +2772,8 @@ pub(crate) mod tests {
             .unwrap();
         app.set_allow_share_alike(true).unwrap();
         app.set_reuse_threshold(55).unwrap();
+        app.set_variety_threshold(80).unwrap();
+        app.set_variety_look_back(7).unwrap();
         // The motion guide renderers (#624).
         app.set_guide_default(bardo_domain::GuideDefault::Renderer(GuideRendererId::Cpp))
             .unwrap();
@@ -3220,6 +3237,8 @@ pub(crate) mod tests {
         assert_eq!(other.analysis_limit().minutes(), 25);
         assert!(other.allow_share_alike());
         assert_eq!(other.reuse_threshold().percent(), 55);
+        assert_eq!(other.variety_threshold().percent(), 80);
+        assert_eq!(other.variety_look_back().videos(), 7);
         assert_eq!(
             other.guide_renderer_settings(),
             app.guide_renderer_settings()

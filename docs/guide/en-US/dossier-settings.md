@@ -8,7 +8,7 @@ tour: dossier-settings
 
 # Dossier settings
 
-[Settings › Dossier](bardo:go/settings/dossier) holds how a video's [dossier](dossier.md) is researched, which indexes give its research leads, which licenses its found media may have and which model reviews its candidates. [Show me the tab](bardo:tour/dossier-settings).
+[Settings › Dossier](bardo:go/settings/dossier) holds how a video's [dossier](dossier.md) is researched, which indexes give its research leads, which licenses its found media may have, which model reviews its candidates, and when Bardo warns of reused material and of videos too much alike. [Show me the tab](bardo:tour/dossier-settings).
 
 <a id="research-depth"></a>
 ## Research depth
@@ -71,3 +71,13 @@ Each review shows its price before it starts, and the choice applies from the ne
 ## Reuse notice
 
 **Reuse notice above** sets the share of someone else's material in a cut (found media, clips made from it, and declared imports that are not your own) above which Edit and the render, upload and export reviews show a [notice](editor.md#reuse), from 10% to 90% in steps of 5. 40% is Bardo's rule of thumb, not a network's number, and the notice never blocks. It travels in the [settings file](backup.md#settings-file).
+
+<a id="variety"></a>
+## Variety notice
+
+The [variety notice](uploading.md#variety) says when a video repeats most of what its channel's last videos do. Two numbers decide it:
+
+- **Notice above**: the share of the things compared that must repeat, from 50% to 90% in steps of 5. It starts at 75%.
+- **Compared with**: how many of the channel's last videos it looks back on, from 3 to 10. It starts at 5. A channel with fewer made videos shows no notice.
+
+Both are Bardo's rule of thumb, not a network's number, and the notice never blocks. They apply to every channel and travel in the [settings file](backup.md#settings-file).

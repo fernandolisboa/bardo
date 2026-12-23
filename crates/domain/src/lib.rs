@@ -180,6 +180,7 @@ mod tour;
 mod transition;
 mod update;
 mod upload;
+mod variety;
 mod video_analyst;
 mod video_models;
 mod video_reader;
@@ -765,6 +766,10 @@ pub use upload::{
     InvalidUploadTransition, NetworkPost, ScheduleChange, ScheduleOutcome, ThumbnailOutcome,
     UPLOAD_CHUNK, UPLOAD_CHUNK_UNIT, Upload, UploadError, UploadErrorKind, UploadFailure,
     UploadOutcome, UploadRun, UploadStatus, UploadedVideo, VideoState, VideoUpload, VideoUploader,
+};
+pub use variety::{
+    LookBack, Opening, Repeated, SceneKindCounts, Variety, VarietyAspect, VarietyThreshold,
+    VideoTraits,
 };
 pub use video_analyst::{
     AnalysisAnswer, AnalysisRequest, AnalysisSource, AnalysisTurns, Excerpt, ProviderFile,

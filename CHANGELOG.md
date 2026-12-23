@@ -182,6 +182,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A learned style suggests graphics** (#504): the colours and the kind
   of type seen in the reference videos' on-screen text join the
   suggested settings, for a channel or a loose video.
+- **A notice when a channel's videos are too much alike** (#476): the
+  Overview and the upload and export reviews say when a video repeats
+  most of what its channel's last videos do: script template, length,
+  number of scenes, look, first words of the script and of the title,
+  thumbnail, mix of scene kinds and music. Each name goes where it is
+  changed. Bardo compares what it already holds, with no AI and no cost,
+  and blocks nothing; the limit and how many videos it looks back on are
+  in **Settings › Dossier**.
 
 ### Ads
 
