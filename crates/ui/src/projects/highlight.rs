@@ -1118,11 +1118,23 @@ impl ProjectsScreen {
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.treat_voice(true, BudgetConsent::Ask, window, cx)
                 }));
+                // What the fields ask says it already.
+                let said =
+                    matches!(&sound.plan, Some(Ok(asked)) if asked.missing_key && !asked.in_use);
+                let (no_key, keys) = (plan.missing_key && !said)
+                    .then(|| {
+                        (
+                            kit::notice(Tone::Warning, tr(bardo, Text::SoundNoKey), cx),
+                            open_keys("open-keys-to-finish", kit::Rank::Secondary, bardo),
+                        )
+                    })
+                    .unzip();
                 Some(
                     v_flex()
                         .gap_2()
                         .child(self.sends(plan, cx))
-                        .child(h_flex().child(button))
+                        .children(no_key)
+                        .child(h_flex().flex_wrap().gap_2().children(keys).child(button))
                         .into_any_element(),
                 )
             }
