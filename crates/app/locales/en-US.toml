@@ -8322,6 +8322,119 @@ open_video = "Open the video"
 is_video = "Video made"
 made_hint = "This highlight is a video now. What it says and how it is cut are changed there."
 
+[highlight.batch]
+one = "Make {count} highlight…"
+many = "Make {count} highlights…"
+title = "Make the highlights you kept"
+hint = "Each becomes a video of its own, with these options. You confirm once for all of them, and nothing is posted."
+sets = "Saved options"
+sets_pick = "Choose…"
+set_name = "Name"
+set_name_hint = "A name already used is replaced."
+set_save_as = "Save these options…"
+set_save = "Save"
+set_saved = "Options saved."
+set_delete = "Delete these saved options"
+shape = "Shape"
+shape_tall = "Vertical (9:16)"
+shape_wide = "Horizontal (16:9)"
+frame_label = "Vertical frame"
+captions = "Show captions"
+credit = "Credit"
+goal_label = "How far to go"
+hear = "Read what is missing first"
+hear_hint = "{length} is not read yet. For the captions, that sound goes to {provider}. Without it, those parts have no captions."
+posts_send = "To write the posts, what is said goes as text to {text_provider}."
+free = "Nothing here is paid."
+disk = "Takes about {size} on disk; {free} are free."
+disk_alone = "Takes about {size} on disk."
+disk_short = "It takes about {size} and only {free} are free. The highlights that do not fit stop there, and go on once there is room."
+no_key = "Save a {provider} key in Settings › API keys first, or choose to go less far."
+start_one = "Make {count} video"
+start_many = "Make {count} videos"
+results = "Videos made"
+results_hint = "Watch each one before you post it."
+play_all = "Play all"
+play_to_watch = "Play what is left to watch"
+playing = "{number} of {count}"
+next = "Next video"
+previous = "Previous video"
+play_piece = "Not rendered yet: this is the part as it was filmed."
+close = "Close the player"
+to_watch = "To watch"
+watched = "Mark as watched"
+watch_all = "Mark all as watched"
+play = "Play {title}"
+open = "Open"
+again = "Try again"
+continue = "Continue"
+all_again = "Continue all that stopped"
+stop = "Stop"
+stop_hint = "What is made stays. You can go on later."
+made_edit = "Ready to edit"
+made_render = "Rendered"
+made_posts = "Rendered, posts written"
+not_cut = "Not cut"
+halted = "Stopped"
+blocked = "No file for {network}. {reason}"
+done_count = "{done} of {count} done"
+gates = "No file could be made for any network. It is ready to edit."
+not_started = "The next step did not start. Try again."
+error_name = "Give these options a name of up to 60 letters."
+error_nothing = "Every highlight you kept is a video already."
+error_cut = "The cut did not start again. Try again."
+error_options = "The saved options could not be read."
+
+[highlight.batch.frame]
+follow = "Follow who speaks"
+blur = "All of it, over a blur"
+middle = "Stay in the middle"
+
+[highlight.batch.goal]
+edit = "Ready to edit"
+render = "Rendered"
+posts = "Rendered with posts written"
+
+[highlight.batch.goal_hint]
+edit = "Each is cut, and you render it yourself."
+render = "Each is also rendered for the channel's networks. Where a quality check blocks every file, it stays ready to edit."
+posts = "Each is rendered, and its titles and descriptions are written. You read them before posting."
+
+[highlight.batch.working]
+cut = "Cutting"
+render = "Rendering"
+posts = "Writing the posts"
+
+[highlight.batch.waiting]
+cut = "Waiting to be cut"
+render = "Waiting to be rendered"
+posts = "Waiting for its posts"
+
+[highlight.batch.failed]
+cut = "It was not cut."
+render = "It was not rendered."
+posts = "Its posts were not written."
+
+[highlight.batch.stopped]
+cut = "Stopped before it was cut."
+render = "Stopped before it was rendered."
+posts = "Stopped before its posts were written."
+
+[highlight.batch.over_budget]
+cut = "Reading what is missing would pass a budget or the video's cap, so it was not cut."
+render = "Rendering it would pass a budget."
+posts = "Writing its posts would pass a budget or the video's cap."
+
+[highlight.batch.disk_full]
+cut = "There is no room on disk to cut it: it takes about {size}."
+render = "There is no room on disk to render it: it takes about {size}."
+posts = "There is no room on disk."
+
+[highlight.batch.missing_key]
+cut = "Reading what is missing needs a {provider} key. Save one in Settings › API keys."
+render = "It needs a {provider} key."
+posts = "Writing its posts needs a {provider} key. Save one in Settings › API keys."
+
 [highlight.move]
 at = "{end}: {move}"
 word_earlier = "one word earlier"
@@ -8445,6 +8558,10 @@ body = "Transcript holds what is said in the source and who says it. Read the vi
 [tour.highlights.find]
 title = "Find highlights"
 body = "Once the video is read, Bardo suggests its best moments here. Say how many, how long and what to look for; what it sends and costs is under the choices. Then play each one, adjust it, and keep or discard it. Make video turns one you kept into a video of its own."
+
+[tour.highlights.batch]
+title = "Make them all at once"
+body = "Once you have kept some, Make highlights asks once for all of them: their options, how far each goes, what it costs and the disk it takes. Each becomes a video of its own, and one that fails leaves the others going. Watch the results here, one after the other."
 
 [tour.highlights.mark]
 title = "Mark one yourself"

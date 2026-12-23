@@ -80,6 +80,7 @@ mod scene_chat;
 mod scenes;
 
 pub(crate) use composed_scenes::render_image;
+pub(crate) use highlight::on_screen_name;
 pub(crate) use scenes::{Frame, framed_picture};
 mod stage_help;
 mod upload;
@@ -148,6 +149,7 @@ impl EventEmitter<OpenEditor> for ProjectsScreen {}
 pub struct OpenSource(pub SourceVideoId);
 
 impl EventEmitter<OpenSource> for ProjectsScreen {}
+impl EventEmitter<crate::batches::BatchesMoved> for ProjectsScreen {}
 
 /// Asks the window to show a global product's *Ad angles* tab, picked in
 /// *New ad…* (ADR-0064).

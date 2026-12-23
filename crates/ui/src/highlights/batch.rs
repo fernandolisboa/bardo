@@ -1,0 +1,1428 @@
+//! Making highlights in a batch (#711): the form that asks once for all the
+//! kept ones, and the videos made of them, side by side and played one
+//! after the other. What each step does and why one stops lives in
+//! `bardo_app`.
+
+use std::sync::Arc;
+use std::time::Instant;
+
+use bardo_app::bardo_domain::{
+    BatchOptions, HighlightFrame, HighlightState, MakingGoal, OnScreenCredit, OptionSet,
+    OptionSetId, SourceVideoId, VideoFormat, VideoProjectId,
+};
+use bardo_app::{
+    Bardo, BatchPlan, BudgetConsent, Control, HighlightError, MadeState, MadeVideo, Played,
+    ResultPlayer, SpendEstimate, Text, TourAnchor,
+};
+use gpui_kit::component::button::Button;
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::searchable_list::SearchableVec;
+use gpui_kit::component::select::{SelectEvent, SelectState};
+use gpui_kit::component::{
+    Disableable as _, IconName, Selectable as _, StyledExt as _, h_flex, v_flex,
+};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Context, Entity, ImageSource, ObjectFit, RenderImage,
+    SharedString, Subscription, Window, div, img,
+};
+
+use super::HighlightsScreen;
+use super::finding::{Choice, PICTURE_AT, Picker};
+use super::transcript::{SourceTab, is_narrow, open_keys};
+use crate::batches::BatchesMoved;
+use crate::guide;
+use crate::icons::Lucide;
+use crate::kit::TextRoles as _;
+use crate::kit::{self, Tone};
+use crate::parts::{Fact, Form, FormField, FormGroup, FormHeading};
+use crate::projects::on_screen_name;
+use crate::shell::tr;
+use crate::spend::{budget_question, estimate_note};
+
+/// How high the picture of a video made is.
+const PICTURE: f32 = 96.;
+/// The player's picture: how high, and the most it is wide.
+const SCREEN: (f32, f32) = (220., 390.);
+/// The same in a narrow window.
+const NARROW_SCREEN: (f32, f32) = (120., 214.);
+/// The most of the window's height the player's picture takes.
+const SCREEN_SHARE: f32 = 0.4;
+
+/// What would pass a budget, waiting for the user's answer.
+struct Asked {
+    estimate: SpendEstimate,
+    what: AskedFor,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum AskedFor {
+    /// The batch itself.
+    Start,
+    /// A video that halted.
+    GoOn(VideoProjectId),
+    /// All of them.
+    AllGoOn,
+}
+
+/// The videos made, being played.
+struct Playing {
+    held: ResultPlayer,
+    frame: Option<Arc<RenderImage>>,
+    /// The videos to play, and which one this is.
+    queue: Vec<VideoProjectId>,
+    at: usize,
+}
+
+impl Playing {
+    fn video(&self) -> VideoProjectId {
+        self.queue[self.at]
+    }
+}
+
+pub(super) struct Batch {
+    source: Option<SourceVideoId>,
+    asking: bool,
+    options: BatchOptions,
+    /// What nobody read is heard first.
+    hear: bool,
+    plan: Option<Result<BatchPlan, Text>>,
+    ask: Option<Asked>,
+    frame: Picker<HighlightFrame>,
+    goal: Picker<MakingGoal>,
+    on_screen: Picker<OnScreenCredit>,
+    sets: Vec<OptionSet>,
+    set: Picker<OptionSetId>,
+    /// The named options picked, while nothing of them was changed.
+    picked: Option<OptionSetId>,
+    /// The name being typed for the options, when they are being saved.
+    naming: bool,
+    name: Entity<InputState>,
+    /// What came of saving or deleting named options.
+    said: Option<(Tone, Text)>,
+    made: Vec<MadeVideo>,
+    playing: Option<Playing>,
+    /// The pickers show something else than what is chosen.
+    stale: bool,
+    _changes: Vec<Subscription>,
+}
+
+impl Batch {
+    pub(super) fn new(window: &mut Window, cx: &mut Context<HighlightsScreen>) -> Self {
+        fn picker<T: Clone + PartialEq + 'static>(
+            window: &mut Window,
+            cx: &mut Context<HighlightsScreen>,
+        ) -> Picker<T> {
+            cx.new(|cx| SelectState::new(SearchableVec::new(Vec::new()), None, window, cx))
+        }
+        let frame = picker(window, cx);
+        let goal = picker(window, cx);
+        let on_screen = picker(window, cx);
+        let set = picker(window, cx);
+        let name = cx.new(|cx| InputState::new(window, cx));
+        let changes = vec![
+            cx.subscribe(
+                &frame,
+                |this, _, event: &SelectEvent<SearchableVec<Choice<HighlightFrame>>>, cx| {
+                    let SelectEvent::Confirm(Some(frame)) = event else {
+                        return;
+                    };
+                    let frame = *frame;
+                    this.change_batch(|batch| batch.options.frame = frame, cx);
+                },
+            ),
+            cx.subscribe(
+                &goal,
+                |this, _, event: &SelectEvent<SearchableVec<Choice<MakingGoal>>>, cx| {
+                    let SelectEvent::Confirm(Some(goal)) = event else {
+                        return;
+                    };
+                    let goal = *goal;
+                    this.change_batch(|batch| batch.goal = goal, cx);
+                },
+            ),
+            cx.subscribe(
+                &on_screen,
+                |this, _, event: &SelectEvent<SearchableVec<Choice<OnScreenCredit>>>, cx| {
+                    let SelectEvent::Confirm(Some(choice)) = event else {
+                        return;
+                    };
+                    let choice = *choice;
+                    this.change_batch(|batch| batch.options.places.on_screen = choice, cx);
+                },
+            ),
+            cx.subscribe(
+                &set,
+                |this, _, event: &SelectEvent<SearchableVec<Choice<OptionSetId>>>, cx| {
+                    let SelectEvent::Confirm(Some(id)) = event else {
+                        return;
+                    };
+                    this.take_set(*id, cx);
+                },
+            ),
+            cx.subscribe(&name, |this, _, event, cx| match event {
+                InputEvent::PressEnter { .. } => this.save_set(cx),
+                InputEvent::Change => {
+                    this.batch.said = None;
+                    cx.notify();
+                }
+                _ => {}
+            }),
+        ];
+        Self {
+            source: None,
+            asking: false,
+            options: BatchOptions::default(),
+            hear: true,
+            plan: None,
+            ask: None,
+            frame,
+            goal,
+            on_screen,
+            sets: Vec::new(),
+            set,
+            picked: None,
+            naming: false,
+            name,
+            said: None,
+            made: Vec::new(),
+            playing: None,
+            stale: true,
+            _changes: changes,
+        }
+    }
+
+    /// The pickers follow the interface language and what is chosen.
+    pub(super) fn relabel(&mut self, bardo: &Entity<Bardo>, window: &mut Window, cx: &mut App) {
+        fn fill<T: Clone + PartialEq + 'static>(
+            picker: &Picker<T>,
+            choices: Vec<Choice<T>>,
+            chosen: Option<&T>,
+            window: &mut Window,
+            cx: &mut App,
+        ) {
+            picker.update(cx, |select, cx| {
+                select.set_items(SearchableVec::new(choices), window, cx);
+                match chosen {
+                    Some(chosen) => select.set_selected_value(chosen, window, cx),
+                    None => select.set_selected_index(None, window, cx),
+                }
+            });
+        }
+        self.stale = false;
+        let bardo = bardo.read(cx);
+        let frames = HighlightFrame::ALL
+            .map(|frame| Choice {
+                value: frame,
+                title: tr(bardo, Text::BatchFrame(frame)),
+            })
+            .to_vec();
+        let goals = MakingGoal::ALL
+            .map(|goal| Choice {
+                value: goal,
+                title: tr(bardo, Text::BatchGoalName(goal)),
+            })
+            .to_vec();
+        let screens = OnScreenCredit::ALL
+            .map(|choice| Choice {
+                value: choice,
+                title: tr(bardo, on_screen_name(choice)),
+            })
+            .to_vec();
+        let sets = self
+            .sets
+            .iter()
+            .map(|set| Choice {
+                value: set.id,
+                title: set.name.clone().into(),
+            })
+            .collect();
+        let options = self.options;
+        fill(
+            &self.frame,
+            frames,
+            Some(&options.options.frame),
+            window,
+            cx,
+        );
+        fill(&self.goal, goals, Some(&options.goal), window, cx);
+        let on_screen = options.options.places.on_screen;
+        fill(&self.on_screen, screens, Some(&on_screen), window, cx);
+        fill(&self.set, sets, self.picked.as_ref(), window, cx);
+    }
+}
+
+impl HighlightsScreen {
+    /// Another source is open, or none: its options and its videos.
+    pub(super) fn show_batch(
+        &mut self,
+        source: Option<SourceVideoId>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.close_results(window, cx);
+        let batch = &mut self.batch;
+        batch.source = source;
+        batch.asking = false;
+        batch.ask = None;
+        batch.said = None;
+        batch.naming = false;
+        batch.plan = None;
+        batch.made.clear();
+    }
+
+    /// Asks again for the videos made, and for what the form would take.
+    pub(super) fn load_batch(&mut self, cx: &mut Context<Self>) {
+        let Some(source) = self.batch.source else {
+            return;
+        };
+        match self.bardo.read(cx).made_videos(source) {
+            Ok(made) => self.batch.made = made,
+            Err(error) => tracing::warn!("the videos made of a source were not read: {error}"),
+        }
+        self.plan_batch(cx);
+        cx.notify();
+    }
+
+    /// Whether a video on the list is at work: its progress shows.
+    pub(super) fn batch_moves(&self) -> bool {
+        self.batch
+            .made
+            .iter()
+            .any(|made| matches!(made.state, MadeState::Working(..) | MadeState::Waiting(_)))
+    }
+
+    /// The kept highlights that are no video yet.
+    fn batch_count(&self) -> usize {
+        self.shown_highlights().map_or(0, |view| {
+            view.highlights
+                .iter()
+                .filter(|highlight| highlight.state == HighlightState::Kept)
+                .filter(|highlight| self.video_of(highlight.id).is_none())
+                .count()
+        })
+    }
+
+    fn plan_batch(&mut self, cx: &App) {
+        self.batch.plan = self
+            .batch
+            .source
+            .filter(|_| self.batch.asking && self.tab == SourceTab::Highlights)
+            .map(|source| {
+                self.bardo
+                    .read(cx)
+                    .batch_plan(source, &self.batch.options, self.batch.hear)
+                    .map_err(|error| {
+                        tracing::info!("no batch is offered: {error}");
+                        error.message()
+                    })
+            });
+    }
+
+    fn change_batch(&mut self, change: impl FnOnce(&mut BatchOptions), cx: &mut Context<Self>) {
+        change(&mut self.batch.options);
+        self.batch.picked = None;
+        self.batch.said = None;
+        self.batch.ask = None;
+        self.batch.stale = true;
+        self.plan_batch(cx);
+        cx.notify();
+    }
+
+    /// Opens the form with the options its channel used last.
+    fn ask_batch(&mut self, cx: &mut Context<Self>) {
+        let Some(source) = self.batch.source else {
+            return;
+        };
+        self.keep_words(cx);
+        self.finding.stop_asking();
+        let bardo = self.bardo.read(cx);
+        let batch = &mut self.batch;
+        match bardo.batch_options(source) {
+            Ok(options) => batch.options = options,
+            Err(error) => tracing::warn!("the last options were not read: {error}"),
+        }
+        batch.asking = true;
+        batch.ask = None;
+        batch.said = None;
+        batch.naming = false;
+        batch.picked = None;
+        self.load_sets(cx);
+        self.form_scroll.set_offset(Default::default());
+        self.plan_batch(cx);
+        cx.notify();
+    }
+
+    pub(super) fn close_batch(&mut self, cx: &mut Context<Self>) {
+        self.batch.asking = false;
+        if matches!(&self.batch.ask, Some(asked) if asked.what == AskedFor::Start) {
+            self.batch.ask = None;
+        }
+        cx.notify();
+    }
+
+    // Named options.
+
+    fn load_sets(&mut self, cx: &App) {
+        match self.bardo.read(cx).option_sets() {
+            Ok(sets) => self.batch.sets = sets,
+            Err(error) => {
+                tracing::warn!("the saved options were not read: {error}");
+                self.batch.said = Some((Tone::Danger, Text::BatchNoOptions));
+            }
+        }
+        self.batch.stale = true;
+    }
+
+    fn take_set(&mut self, id: OptionSetId, cx: &mut Context<Self>) {
+        let Some(set) = self.batch.sets.iter().find(|set| set.id == id) else {
+            return;
+        };
+        self.batch.options = set.batch;
+        self.batch.picked = Some(id);
+        self.batch.said = None;
+        self.batch.ask = None;
+        self.batch.stale = true;
+        self.plan_batch(cx);
+        cx.notify();
+    }
+
+    fn save_set(&mut self, cx: &mut Context<Self>) {
+        let name = self.batch.name.read(cx).value();
+        let saved = self
+            .bardo
+            .read(cx)
+            .save_option_set(&name, &self.batch.options);
+        match saved {
+            Ok(id) => {
+                self.batch.naming = false;
+                self.batch.said = Some((Tone::Success, Text::BatchSetSaved));
+                self.load_sets(cx);
+                self.batch.picked = Some(id);
+            }
+            Err(error) => self.batch.said = Some((Tone::Danger, error.message())),
+        }
+        cx.notify();
+    }
+
+    fn delete_set(&mut self, id: OptionSetId, cx: &mut Context<Self>) {
+        self.batch.said = None;
+        if let Err(error) = self.bardo.read(cx).delete_option_set(id) {
+            tracing::warn!("the saved options were not deleted: {error}");
+            self.batch.said = Some((Tone::Danger, Text::HighlightNotSaved));
+        }
+        self.batch.picked = None;
+        self.load_sets(cx);
+        cx.notify();
+    }
+
+    // Making.
+
+    fn start_batch(&mut self, consent: BudgetConsent, cx: &mut Context<Self>) {
+        let Some(source) = self.batch.source else {
+            return;
+        };
+        let started =
+            self.bardo
+                .read(cx)
+                .start_batch(source, &self.batch.options, self.batch.hear, consent);
+        self.batch.ask = None;
+        match started {
+            Ok(_) => {
+                self.batch.asking = false;
+                self.form_scroll.set_offset(Default::default());
+                cx.emit(BatchesMoved);
+            }
+            Err(HighlightError::OverBudget(estimate)) => {
+                self.batch.ask = Some(Asked {
+                    estimate,
+                    what: AskedFor::Start,
+                });
+            }
+            Err(error) => {
+                tracing::info!("no batch started: {error}");
+                self.finding.say(error.message());
+                self.form_scroll.set_offset(Default::default());
+            }
+        }
+        self.load_finding(cx);
+    }
+
+    fn go_on_with(&mut self, what: AskedFor, consent: BudgetConsent, cx: &mut Context<Self>) {
+        let Some(source) = self.batch.source else {
+            return;
+        };
+        let bardo = self.bardo.read(cx);
+        let went = match what {
+            AskedFor::Start => return self.start_batch(consent, cx),
+            AskedFor::GoOn(video) => bardo.continue_batch(video, consent),
+            AskedFor::AllGoOn => bardo.continue_batches(source, consent),
+        };
+        self.batch.ask = None;
+        match went {
+            Ok(()) => {}
+            Err(HighlightError::OverBudget(estimate)) => {
+                self.batch.ask = Some(Asked { estimate, what });
+            }
+            Err(error) => {
+                tracing::info!("a batch did not go on: {error}");
+                self.finding.say(error.message());
+                self.form_scroll.set_offset(Default::default());
+            }
+        }
+        cx.emit(BatchesMoved);
+        self.load_batch(cx);
+    }
+
+    fn stop_batch(&mut self, cx: &mut Context<Self>) {
+        let Some(source) = self.batch.source else {
+            return;
+        };
+        if let Err(error) = self.bardo.read(cx).stop_batches(source) {
+            tracing::warn!("a batch was not stopped: {error}");
+            self.finding.say(error.message());
+        }
+        self.load_batch(cx);
+    }
+
+    fn mark_watched(&mut self, videos: &[VideoProjectId], cx: &mut Context<Self>) {
+        for video in videos {
+            if let Err(error) = self.bardo.read(cx).set_to_watch(*video, false) {
+                tracing::warn!("a video was not marked as watched: {error}");
+            }
+        }
+        self.load_batch(cx);
+    }
+
+    // Playing.
+
+    /// Plays these one after the other, from the one at `at`.
+    fn play_results(
+        &mut self,
+        queue: Vec<VideoProjectId>,
+        at: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.stop_playing();
+        self.close_results(window, cx);
+        let Some(video) = queue.get(at).copied() else {
+            return;
+        };
+        match self.bardo.read(cx).result_player(video) {
+            Ok(mut held) => {
+                held.player.play_from(held.range.start);
+                self.batch.playing = Some(Playing {
+                    held,
+                    frame: None,
+                    queue,
+                    at,
+                });
+            }
+            Err(error) => {
+                tracing::info!("a video made does not play: {error}");
+                self.finding.say(error.message());
+                self.form_scroll.set_offset(Default::default());
+            }
+        }
+        cx.notify();
+    }
+
+    /// Frees the results' player with its picture.
+    pub(super) fn close_results(&mut self, window: &mut Window, cx: &mut App) {
+        if let Some(playing) = self.batch.playing.take()
+            && let Some(frame) = playing.frame
+        {
+            cx.drop_image(frame, Some(window));
+        }
+    }
+
+    /// Stops the sound when nobody sees the player any more.
+    pub(super) fn stop_results(&mut self) {
+        if let Some(playing) = self.batch.playing.as_mut() {
+            playing.held.player.stop();
+        }
+    }
+
+    fn toggle_results(&mut self, cx: &mut Context<Self>) {
+        if let Some(Playing { held, .. }) = self.batch.playing.as_mut() {
+            if held.player.is_playing() {
+                held.player.stop();
+            } else if held.player.position() >= held.range.end {
+                held.player.play_from(held.range.start);
+            } else {
+                held.player.resume();
+            }
+        }
+        cx.notify();
+    }
+
+    /// Moves the player on; a video that reached its end is watched, and
+    /// the next one starts.
+    pub(super) fn advance_results(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(playing) = self.batch.playing.as_mut() else {
+            return;
+        };
+        if !playing.held.player.needs_ticks() {
+            return;
+        }
+        if let Some(frame) = playing.held.player.tick(Instant::now()) {
+            let size = frame.size;
+            // RenderImage holds BGRA in an RGBA-typed buffer; no swizzle.
+            if let Some(buffer) = image::RgbaImage::from_raw(size.width, size.height, frame.bgra) {
+                let next = Arc::new(RenderImage::new(vec![image::Frame::new(buffer)]));
+                if let Some(old) = playing.frame.replace(next) {
+                    cx.drop_image(old, Some(window));
+                }
+            }
+        }
+        if playing.held.player.position() >= playing.held.range.end {
+            playing.held.player.stop();
+            let (video, next, queue) = (playing.video(), playing.at + 1, playing.queue.clone());
+            self.mark_watched(&[video], cx);
+            if next < queue.len() {
+                self.play_results(queue, next, window, cx);
+            }
+        }
+        // Asked for after this frame: one asked for while it is drawn is
+        // dropped when nothing else changed.
+        window.request_animation_frame();
+    }
+
+    // Drawing.
+
+    /// *Make N highlights…*, while there are any and the form is closed.
+    pub(super) fn batch_button(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let count = self.batch_count();
+        if count == 0 || self.batch.asking {
+            return None;
+        }
+        let text = if count == 1 {
+            Text::BatchOne
+        } else {
+            Text::BatchMany
+        };
+        let says = self
+            .bardo
+            .read(cx)
+            .text_with(text, &[("count", &count.to_string())]);
+        // Keeping goes on while there are suggestions to go through.
+        let left = self
+            .shown_highlights()
+            .is_some_and(|view| view.count(HighlightState::Suggested) > 0);
+        let button = kit::button(
+            "make-highlights",
+            says,
+            kit::lead_if(!left, kit::Lead::NextStep),
+        )
+        .disabled(self.is_missing())
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.ask_batch(cx)));
+        Some(kit::anchor(TourAnchor::Control(Control::SourceBatch), button).into_any_element())
+    }
+
+    pub(super) fn batch_line(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        self.batch_button(cx)
+            .map(|button| h_flex().child(button).into_any_element())
+    }
+
+    /// The form that asks for all of them, while it is open.
+    pub(super) fn batch_form(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Form> {
+        if !self.batch.asking || self.batch_count() == 0 {
+            return None;
+        }
+        if self.batch.stale {
+            let bardo = self.bardo.clone();
+            self.batch.relabel(&bardo, window, cx);
+        }
+        let sets = self.sets_field(cx);
+        let bardo = self.bardo.read(cx);
+        let batch = &self.batch;
+        let options = batch.options.options;
+        let shape = kit::segmented(
+            "batch-shape",
+            [Text::BatchShapeTall, Text::BatchShapeWide].map(|text| tr(bardo, text)),
+            VideoFormat::ALL
+                .into_iter()
+                .position(|format| format == options.format),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(format) = VideoFormat::ALL.get(*picked).copied() {
+                    this.change_batch(|batch| batch.options.format = format, cx);
+                }
+            }),
+            cx,
+        );
+        let tick = |id: &'static str, text: Text, on: bool, set: fn(&mut BatchOptions, bool)| {
+            kit::checkbox(id, tr(bardo, text), on).on_click(cx.listener(
+                move |this, on: &bool, _, cx| {
+                    let on = *on;
+                    this.change_batch(|batch| set(batch, on), cx);
+                },
+            ))
+        };
+        let captions = tick(
+            "batch-captions",
+            Text::BatchCaptions,
+            options.captions,
+            |batch, on| batch.options.captions = on,
+        );
+        let in_text = tick(
+            "batch-credit-text",
+            Text::HighlightVideoInText,
+            options.places.in_text,
+            |batch, on| batch.options.places.in_text = on,
+        );
+        let card = tick(
+            "batch-credit-card",
+            Text::HighlightVideoCard,
+            options.places.card,
+            |batch, on| batch.options.places.card = on,
+        );
+        let group = FormGroup::unnamed()
+            .field(sets)
+            .field(
+                FormField::new(tr(bardo, Text::BatchGoal), kit::select(&batch.goal))
+                    .after([kit::field_note(
+                        tr(bardo, Text::BatchGoalHint(batch.options.goal)),
+                        cx,
+                    )])
+                    .wide(),
+            )
+            .field(FormField::new(tr(bardo, Text::BatchShape), shape))
+            .field(FormField::new(
+                tr(bardo, Text::BatchFrameLabel),
+                kit::select(&batch.frame),
+            ))
+            .field(FormField::new(
+                tr(bardo, Text::HighlightVideoOnScreen),
+                kit::select(&batch.on_screen),
+            ))
+            .field(FormField::new(
+                tr(bardo, Text::BatchCredit),
+                v_flex().gap_1().child(in_text).child(card),
+            ))
+            .field(FormField::unlabeled(captions));
+        let mut heading = FormHeading::new(tr(bardo, Text::BatchTitle));
+        heading.marks.push(
+            guide::info(
+                bardo,
+                "batch-info",
+                tr(bardo, Text::BatchHint),
+                guide::refs::HIGHLIGHTS_BATCH,
+            )
+            .into_any_element(),
+        );
+        Some(Form {
+            heading: Some(heading),
+            notices: Vec::new(),
+            groups: vec![group.anchor(TourAnchor::Control(Control::SourceBatch))],
+        })
+    }
+
+    /// The options saved under a name: picking them, saving these, and
+    /// deleting the picked ones.
+    fn sets_field(&self, cx: &mut Context<Self>) -> FormField {
+        let bardo = self.bardo.read(cx);
+        let batch = &self.batch;
+        let save =
+            |id: &'static str, text: Text| kit::button(id, tr(bardo, text), kit::Rank::Secondary);
+        let control = if batch.naming {
+            h_flex()
+                .flex_wrap()
+                .gap_2()
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(kit::scaled(140.))
+                        .child(kit::input(&batch.name)),
+                )
+                .child(
+                    save("save-options", Text::BatchSetSave)
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.save_set(cx))),
+                )
+                .child(
+                    kit::button(
+                        "cancel-options",
+                        tr(bardo, Text::SourceCancel),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.batch.naming = false;
+                        this.batch.said = None;
+                        cx.notify();
+                    })),
+                )
+        } else {
+            let pick = (!batch.sets.is_empty()).then(|| {
+                div()
+                    .flex_1()
+                    .min_w(kit::scaled(140.))
+                    .child(kit::select(&batch.set).placeholder(tr(bardo, Text::BatchSetsPick)))
+            });
+            let delete = batch.picked.map(|id| {
+                kit::icon_button(
+                    "delete-options",
+                    Lucide::Trash,
+                    tr(bardo, Text::BatchSetDelete),
+                    kit::Rank::Quiet,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.delete_set(id, cx)))
+            });
+            h_flex()
+                .flex_wrap()
+                .gap_2()
+                .children(pick)
+                .children(delete)
+                .child(
+                    save("name-options", Text::BatchSetSaveAs).on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
+                            this.batch.naming = true;
+                            this.batch.said = None;
+                            let name = this
+                                .batch
+                                .picked
+                                .and_then(|id| this.batch.sets.iter().find(|set| set.id == id))
+                                .map(|set| set.name.clone())
+                                .unwrap_or_default();
+                            this.batch.name.update(cx, |input, cx| {
+                                input.set_value(name, window, cx);
+                                input.focus(window, cx);
+                            });
+                            cx.notify();
+                        },
+                    )),
+                )
+        };
+        let label = if batch.naming {
+            Text::BatchSetName
+        } else {
+            Text::BatchSets
+        };
+        let mut field = FormField::new(tr(bardo, label), control).wide();
+        match batch.said {
+            Some((Tone::Danger, text)) => field = field.error(Some(tr(bardo, text))),
+            Some((_, text)) => field = field.after([kit::field_note(tr(bardo, text), cx)]),
+            None if batch.naming => {
+                field = field.after([kit::field_note(tr(bardo, Text::BatchSetNameHint), cx)])
+            }
+            None => {}
+        }
+        field
+    }
+
+    /// What the batch sends, costs and fills, and the one way to start it.
+    pub(super) fn batch_offer(&self, window: &Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let ask = self.batch_ask(cx, |what| what == AskedFor::Start);
+        let bardo = self.bardo.read(cx);
+        let batch = &self.batch;
+        let plan = match &batch.plan {
+            Some(Ok(plan)) => plan,
+            Some(Err(problem)) => {
+                return vec![
+                    v_flex()
+                        .gap_2()
+                        .child(kit::notice(Tone::Warning, tr(bardo, *problem), cx))
+                        .child(h_flex().child(self.batch_close(cx)))
+                        .into_any_element(),
+                ];
+            }
+            None => return Vec::new(),
+        };
+        let hear = (!plan.unread.is_zero()).then(|| {
+            let length = bardo.clock(plan.unread.as_millis().div_ceil(1000) as u64);
+            let provider = bardo.text(Text::ProviderName(plan.provider.provider()));
+            v_flex()
+                .gap_1()
+                .child(
+                    kit::checkbox("batch-hear", tr(bardo, Text::BatchHear), batch.hear).on_click(
+                        cx.listener(|this, on: &bool, _, cx| {
+                            this.batch.hear = *on;
+                            this.batch.ask = None;
+                            this.plan_batch(cx);
+                            cx.notify();
+                        }),
+                    ),
+                )
+                .child(kit::field_note(
+                    bardo.text_with(
+                        Text::BatchHearHint,
+                        &[("length", &length), ("provider", &provider)],
+                    ),
+                    cx,
+                ))
+        });
+        let posts = batch
+            .options
+            .goal
+            .writes_posts()
+            .then(|| kit::field_note(tr(bardo, Text::BatchPostsSend), cx));
+        let size = bardo.size_text(plan.disk);
+        let free = plan.free.map(|free| bardo.size_text(free));
+        let room = |text: Text| {
+            let free = free.as_deref().unwrap_or_default();
+            bardo.text_with(text, &[("size", &size), ("free", free)])
+        };
+        let disk = if plan.short_of_disk() {
+            kit::notice(Tone::Warning, room(Text::BatchDiskShort), cx)
+        } else if free.is_some() {
+            kit::field_note(room(Text::BatchDisk), cx)
+        } else {
+            kit::field_note(room(Text::BatchDiskAlone), cx)
+        };
+        let missing: Vec<AnyElement> = plan
+            .missing_keys
+            .iter()
+            .map(|provider| {
+                let name = bardo.text(Text::ProviderName(*provider));
+                let says = bardo.text_with(Text::BatchNoKey, &[("provider", &name)]);
+                kit::notice(Tone::Warning, says, cx).into_any_element()
+            })
+            .collect();
+        let held = !missing.is_empty();
+        let keys = held.then(|| {
+            open_keys(
+                "open-keys-to-batch",
+                kit::lead_if(true, kit::Lead::Decision),
+                bardo,
+            )
+        });
+        let count = plan.highlights.len();
+        let start = if count == 1 {
+            Text::BatchStartOne
+        } else {
+            Text::BatchStartMany
+        };
+        let ready = !held && ask.is_none() && !self.is_missing();
+        let start = kit::button(
+            "start-batch",
+            bardo.text_with(start, &[("count", &count.to_string())]),
+            kit::lead_if(ready, kit::Lead::Decision),
+        )
+        .disabled(!ready)
+        .on_click(
+            cx.listener(|this, _: &ClickEvent, _, cx| this.start_batch(BudgetConsent::Ask, cx)),
+        );
+        let cost = estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx)
+            .unwrap_or_else(|| kit::field_note(tr(bardo, Text::BatchFree), cx).into_any_element());
+        // A question has its own two buttons.
+        let start = ask.is_none().then(|| {
+            h_flex()
+                .flex_wrap()
+                .gap_2()
+                .items_center()
+                .children(keys)
+                .child(start)
+                .child(self.batch_close(cx))
+        });
+        let narrow = is_narrow(window);
+        vec![
+            v_flex()
+                .gap_3()
+                .children(hear)
+                .children(missing)
+                .child(
+                    v_flex()
+                        .gap_1()
+                        .children(posts.filter(|_| !narrow))
+                        .child(disk)
+                        .child(cost),
+                )
+                .children(ask)
+                .children(start)
+                .into_any_element(),
+        ]
+    }
+
+    fn batch_close(&self, cx: &mut Context<Self>) -> Button {
+        kit::button(
+            "close-batch",
+            tr(self.bardo.read(cx), Text::SourceCancel),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close_batch(cx)))
+    }
+
+    /// What would pass a budget, when it is of the kind asked for.
+    fn batch_ask(
+        &self,
+        cx: &mut Context<Self>,
+        of: impl Fn(AskedFor) -> bool,
+    ) -> Option<AnyElement> {
+        let asked = self.batch.ask.as_ref().filter(|asked| of(asked.what))?;
+        let what = asked.what;
+        Some(budget_question(
+            "batch-budget",
+            self.bardo.read(cx),
+            &asked.estimate,
+            cx,
+            cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.go_on_with(what, BudgetConsent::Confirmed, cx)
+            }),
+            cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.batch.ask = None;
+                cx.notify();
+            }),
+        ))
+    }
+
+    /// The videos made, side by side.
+    pub(super) fn results(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let made = &self.batch.made;
+        if made.is_empty() {
+            return None;
+        }
+        let ask = self.batch_ask(cx, |what| what == AskedFor::AllGoOn);
+        let bardo = self.bardo.read(cx);
+        let narrow = is_narrow(window);
+        let done = made
+            .iter()
+            .filter(|made| matches!(made.state, MadeState::Made(_)))
+            .count();
+        let goes_on = made
+            .iter()
+            .any(|made| matches!(made.state, MadeState::Working(..) | MadeState::Waiting(_)));
+        let halted = made
+            .iter()
+            .filter(|made| matches!(made.state, MadeState::Halted(_)))
+            .count();
+        let playable: Vec<VideoProjectId> = made
+            .iter()
+            .filter(|made| made.plays)
+            .map(|made| made.project)
+            .collect();
+        let to_watch: Vec<VideoProjectId> = made
+            .iter()
+            .filter(|made| made.plays && made.to_watch)
+            .map(|made| made.project)
+            .collect();
+        let some = !to_watch.is_empty() && to_watch.len() < playable.len();
+        let queue = if some { to_watch.clone() } else { playable };
+        let says = if some {
+            Text::BatchPlayToWatch
+        } else {
+            Text::BatchPlayAll
+        };
+        let play = (!queue.is_empty()).then(|| {
+            kit::button("play-results", tr(bardo, says), kit::Rank::Secondary)
+                .icon(IconName::Play)
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.play_results(queue.clone(), 0, window, cx)
+                }))
+        });
+        let watched = (to_watch.len() > 1).then(|| {
+            kit::link("watch-results", tr(bardo, Text::BatchWatchAll)).on_click(
+                cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_watched(&to_watch, cx)),
+            )
+        });
+        let again = (halted > 1 && ask.is_none()).then(|| {
+            kit::button(
+                "continue-results",
+                tr(bardo, Text::BatchAllAgain),
+                kit::Rank::Secondary,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.go_on_with(AskedFor::AllGoOn, BudgetConsent::Ask, cx)
+            }))
+        });
+        let stop = goes_on.then(|| {
+            kit::button("stop-results", tr(bardo, Text::BatchStop), kit::Rank::Quiet)
+                .tooltip(tr(bardo, Text::BatchStopHint))
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.stop_batch(cx)))
+        });
+        let count = kit::field_note(
+            bardo.text_with(
+                Text::BatchDoneCount,
+                &[
+                    ("done", &done.to_string()),
+                    ("count", &made.len().to_string()),
+                ],
+            ),
+            cx,
+        );
+        let heading = h_flex()
+            .flex_wrap()
+            .gap_2()
+            .items_center()
+            .child(kit::section_heading(tr(bardo, Text::BatchResults)))
+            .child(guide::info(
+                bardo,
+                "results-info",
+                tr(bardo, Text::BatchResultsHint),
+                guide::refs::HIGHLIGHTS_RESULTS,
+            ))
+            .child(count.flex_none());
+        let ways = h_flex()
+            .flex_wrap()
+            .gap_2()
+            .items_center()
+            .children(play)
+            .children(again)
+            .children(stop)
+            .children(watched);
+        let tiles = made
+            .iter()
+            .enumerate()
+            .map(|(ix, made)| self.result_tile(ix, made, cx))
+            .collect::<Vec<_>>();
+        let tiles = div()
+            .grid()
+            .grid_cols(if narrow { 1 } else { 2 })
+            .gap_2()
+            .children(tiles);
+        Some(
+            kit::anchor(
+                TourAnchor::Control(Control::SourceResults),
+                v_flex()
+                    .gap_2()
+                    .child(heading)
+                    .child(ways)
+                    .children(ask)
+                    .child(tiles),
+            )
+            .into_any_element(),
+        )
+    }
+
+    /// A video made: its picture, how it stands, and what can be done.
+    fn result_tile(&self, ix: usize, made: &MadeVideo, cx: &mut Context<Self>) -> AnyElement {
+        let video = made.project;
+        let ask = self.batch_ask(cx, |what| what == AskedFor::GoOn(video));
+        let bardo = self.bardo.read(cx);
+        let path = self
+            .rows
+            .iter()
+            .find(|row| Some(row.id) == self.batch.source)
+            .and_then(|row| row.path.as_deref());
+        let mut miniature = self
+            .finding
+            .pictures
+            .miniature(None, made.format)
+            .titled(&made.title);
+        miniature.picture = self
+            .finding
+            .pictures
+            .ready_at(path, made.start + PICTURE_AT);
+        let (tone, says) = match &made.state {
+            MadeState::Working(step, _) => (Tone::Info, Text::BatchWorking(*step)),
+            MadeState::Waiting(step) => (Tone::Neutral, Text::BatchWaiting(*step)),
+            MadeState::Halted(_) => (Tone::Warning, Text::BatchHalted),
+            MadeState::Made(goal) => (
+                Tone::Success,
+                match goal {
+                    MakingGoal::Edit => Text::BatchMadeEdit,
+                    MakingGoal::Render => Text::BatchMadeRender,
+                    MakingGoal::Posts => Text::BatchMadePosts,
+                },
+            ),
+            MadeState::NotCut => (Tone::Neutral, Text::BatchNotCut),
+        };
+        let progress = match &made.state {
+            MadeState::Working(_, Some(job)) => Some(kit::progress(
+                ("result-progress", ix),
+                f32::from(job.progress().percent()),
+                None,
+                cx,
+            )),
+            _ => None,
+        };
+        let why = match &made.state {
+            MadeState::Halted(halt) => Some(kit::field_note(bardo.halt_text(video, halt), cx)),
+            _ => None,
+        };
+        let blocked = made.blocked.iter().map(|blocked| {
+            let network = bardo.text(Text::NetworkName(blocked.network));
+            let reason = bardo.gate_text(&blocked.gate);
+            kit::field_note(
+                bardo.text_with(
+                    Text::BatchBlocked,
+                    &[("network", &network), ("reason", &reason)],
+                ),
+                cx,
+            )
+        });
+        let shown = (self.batch.playing.as_ref())
+            .is_some_and(|playing| playing.video() == video && playing.held.player.is_playing());
+        let play = kit::icon_button(
+            ("play-result", ix),
+            if shown {
+                IconName::Pause
+            } else {
+                IconName::Play
+            },
+            if shown {
+                tr(bardo, Text::ReadingPause)
+            } else {
+                bardo
+                    .text_with(Text::BatchPlay, &[("title", &made.title)])
+                    .into()
+            },
+            kit::Rank::Quiet,
+        )
+        .disabled(!made.plays)
+        .with_button(|button| button.selected(shown))
+        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            let held = (this.batch.playing.as_ref()).is_some_and(|held| held.video() == video);
+            if held {
+                this.toggle_results(cx);
+            } else {
+                this.play_results(vec![video], 0, window, cx);
+            }
+        }));
+        let watched = (made.to_watch && made.plays).then(|| {
+            kit::icon_button(
+                ("watch-result", ix),
+                IconName::Check,
+                tr(bardo, Text::BatchWatched),
+                kit::Rank::Quiet,
+            )
+            .on_click(
+                cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_watched(&[video], cx)),
+            )
+        });
+        let open = kit::button(
+            ("open-result", ix),
+            tr(bardo, Text::BatchOpen),
+            kit::Rank::Secondary,
+        )
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.open_video(video, cx)));
+        let again = matches!(made.state, MadeState::Halted(_)).then(|| {
+            kit::button(
+                ("continue-result", ix),
+                tr(bardo, Text::BatchAgain),
+                kit::Rank::Secondary,
+            )
+            .disabled(ask.is_some())
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.go_on_with(AskedFor::GoOn(video), BudgetConsent::Ask, cx)
+            }))
+        });
+        let mut length = Fact::new(bardo.clock(made.length.as_secs()));
+        length.figure = true;
+        kit::card(cx)
+            .p_3()
+            .gap_2()
+            .min_w_0()
+            .child(
+                h_flex()
+                    .gap_3()
+                    .items_start()
+                    .child(kit::miniature(&miniature, PICTURE, cx))
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_body()
+                                    .font_semibold()
+                                    .line_clamp(2)
+                                    .text_ellipsis()
+                                    .child(SharedString::from(made.title.clone())),
+                            )
+                            .child(kit::facts(&[length], cx))
+                            .child(
+                                h_flex()
+                                    .flex_wrap()
+                                    .gap_1()
+                                    .child(kit::chip(tone, tr(bardo, says), cx))
+                                    .children((made.to_watch && made.plays).then(|| {
+                                        kit::chip(Tone::Info, tr(bardo, Text::BatchToWatch), cx)
+                                    })),
+                            )
+                            .children(progress),
+                    ),
+            )
+            .children(why)
+            .children(blocked)
+            .children(ask)
+            // At the foot of its tile, in line with the one beside it.
+            .child(
+                h_flex()
+                    .mt_auto()
+                    .flex_wrap()
+                    .gap_1()
+                    .items_center()
+                    .child(open)
+                    .children(again)
+                    .child(div().flex_1())
+                    .children(watched)
+                    .child(play),
+            )
+            .into_any_element()
+    }
+
+    /// The player of the videos made, in the source's player's place.
+    pub(super) fn results_foot(
+        &self,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let playing = self.batch.playing.as_ref()?;
+        let video = playing.video();
+        let made = self.batch.made.iter().find(|made| made.project == video)?;
+        let bardo = self.bardo.read(cx);
+        let narrow = is_narrow(window);
+        let (height, most) = if narrow { NARROW_SCREEN } else { SCREEN };
+        let room = crate::appearance::measure(window.viewport_size().height);
+        let height = height.min(room * SCREEN_SHARE);
+        let size = playing.held.player.size();
+        let width = (height * size.width as f32 / size.height.max(1) as f32).min(most);
+        let screen = div()
+            .flex_none()
+            .w(kit::scaled(width))
+            .h(kit::scaled(height))
+            .bg(gpui_kit::black())
+            .rounded_md()
+            .overflow_hidden()
+            .children(playing.frame.clone().map(|frame| {
+                img(ImageSource::Render(frame))
+                    .size_full()
+                    .object_fit(ObjectFit::Contain)
+            }));
+        let runs = playing.held.player.is_playing();
+        let toggle = kit::icon_button(
+            "toggle-result",
+            if runs {
+                IconName::Pause
+            } else {
+                IconName::Play
+            },
+            tr(
+                bardo,
+                if runs {
+                    Text::ReadingPause
+                } else {
+                    Text::ReadingPlay
+                },
+            ),
+            kit::Rank::Secondary,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_results(cx)));
+        let (at, count) = (playing.at, playing.queue.len());
+        let step = |id: &'static str, icon: Lucide, text: Text, to: Option<usize>| {
+            kit::icon_button(id, icon, tr(bardo, text), kit::Rank::Quiet)
+                .disabled(to.is_none())
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    let queue = this.batch.playing.as_ref().map(|held| held.queue.clone());
+                    if let Some((queue, to)) = queue.zip(to) {
+                        this.play_results(queue, to, window, cx);
+                    }
+                }))
+        };
+        let steps = (count > 1).then(|| {
+            let of = bardo.text_with(
+                Text::BatchPlaying,
+                &[
+                    ("number", &(at + 1).to_string()),
+                    ("count", &count.to_string()),
+                ],
+            );
+            h_flex()
+                .gap_1()
+                .items_center()
+                .child(step(
+                    "previous-result",
+                    Lucide::ChevronLeft,
+                    Text::BatchPrevious,
+                    at.checked_sub(1),
+                ))
+                .child(kit::field_note(of, cx).flex_none())
+                .child(step(
+                    "next-result",
+                    Lucide::ChevronRight,
+                    Text::BatchNext,
+                    Some(at + 1).filter(|next| *next < count),
+                ))
+        });
+        let range = playing.held.range;
+        let position = playing.held.player.position().saturating_sub(range.start);
+        let time = kit::field_note(
+            format!(
+                "{} / {}",
+                bardo.clock(position.as_secs()),
+                bardo.clock(range.length().as_secs())
+            ),
+            cx,
+        )
+        .flex_none();
+        let close = kit::icon_button(
+            "close-results",
+            IconName::Close,
+            tr(bardo, Text::BatchClose),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+            this.close_results(window, cx);
+            cx.notify();
+        }));
+        let piece = (playing.held.played == Played::Piece)
+            .then(|| kit::field_note(tr(bardo, Text::BatchPlayPiece), cx));
+        let failed = playing
+            .held
+            .player
+            .error()
+            .map(|error| kit::field_note(tr(bardo, *error), cx));
+        let watched = made.to_watch.then(|| {
+            kit::button(
+                "watched-result",
+                tr(bardo, Text::BatchWatched),
+                kit::Rank::Quiet,
+            )
+            .on_click(
+                cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_watched(&[video], cx)),
+            )
+        });
+        let open = kit::button(
+            "open-playing-result",
+            tr(bardo, Text::BatchOpen),
+            kit::Rank::Secondary,
+        )
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.open_video(video, cx)));
+        Some(
+            h_flex()
+                .w_full()
+                .gap_3()
+                .items_start()
+                .child(screen)
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .gap_2()
+                        .child(
+                            h_flex()
+                                .gap_2()
+                                .items_start()
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .text_body()
+                                        .font_semibold()
+                                        .line_clamp(2)
+                                        .text_ellipsis()
+                                        .child(SharedString::from(made.title.clone())),
+                                )
+                                .child(close),
+                        )
+                        .child(
+                            h_flex()
+                                .flex_wrap()
+                                .gap_2()
+                                .items_center()
+                                .child(toggle)
+                                .child(time)
+                                .children(steps),
+                        )
+                        .children(piece)
+                        .children(failed)
+                        .child(h_flex().flex_wrap().gap_2().child(open).children(watched)),
+                )
+                .into_any_element(),
+        )
+    }
+}

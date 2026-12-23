@@ -820,6 +820,11 @@ impl FolderNamer {
 }
 
 impl Bardo {
+    /// The bytes free on the drive that holds `folder`, when it can be told.
+    pub(crate) fn free_space(&self, folder: &Path) -> Option<u64> {
+        self.folder_book.disk.free_space(folder)
+    }
+
     /// Where new projects' folders go.
     pub fn base_folder(&self) -> BaseFolder {
         let book = &self.folder_book;
@@ -1390,6 +1395,10 @@ mod tests {
 
         fn exists(&self, path: &Path) -> bool {
             self.inner.exists(path)
+        }
+
+        fn free_space(&self, path: &Path) -> Option<u64> {
+            self.inner.free_space(path)
         }
 
         fn size(&self, path: &Path) -> std::io::Result<u64> {

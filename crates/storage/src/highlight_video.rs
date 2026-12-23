@@ -3,20 +3,21 @@
 //! `source_video`.
 
 use bardo_domain::{
-    CreditPlaces, HighlightVideo, HighlightVideoRepository, OnScreenCredit, ProfileId,
-    RepositoryError, SourceRange, SourceVideoId, VideoCredit, VideoProject, VideoProjectId,
-    VideoSettings,
+    CreditPlaces, HighlightFrame, HighlightMaking, HighlightVideo, HighlightVideoRepository,
+    OnScreenCredit, ProfileId, RepositoryError, SourceRange, SourceVideoId, VideoCredit,
+    VideoProject, VideoProjectId, VideoSettings,
 };
 use rusqlite::{OptionalExtension, Row, named_params};
 use uuid::Uuid;
 
+use crate::highlight_making::write_making;
 use crate::source_video::{duration, millis};
 use crate::theme::{insert_loose, insert_project_row};
 use crate::{Database, boxed};
 
 const SELECT: &str = "SELECT project_id, profile_id, highlight_id, source_id, source_file, \
      start_ms, end_ms, opening, author, title, address, own_credit, credit_in_text, \
-     credit_screen, credit_card FROM highlight_video";
+     credit_screen, credit_card, frame, captions FROM highlight_video";
 
 fn id<T: From<Uuid>>(text: &str) -> Result<T, RepositoryError> {
     Uuid::parse_str(text).map(T::from).map_err(boxed)
@@ -64,6 +65,8 @@ impl VideoRow {
                     ),
                     card: row.get("credit_card")?,
                 },
+                frame: HighlightFrame::from_code_or_default(&row.get::<_, String>("frame")?),
+                captions: row.get("captions")?,
             },
         })
     }
@@ -117,6 +120,7 @@ impl HighlightVideoRepository for Database {
         project: &VideoProject,
         loose: Option<(&VideoSettings, &std::path::Path)>,
         video: &HighlightVideo,
+        making: Option<&HighlightMaking>,
     ) -> Result<bool, RepositoryError> {
         let mut conn = self.conn();
         let tx = conn.transaction().map_err(boxed)?;
@@ -139,9 +143,10 @@ impl HighlightVideoRepository for Database {
         tx.execute(
             "INSERT INTO highlight_video (project_id, profile_id, highlight_id, source_id,
                  source_file, start_ms, end_ms, opening, author, title, address, own_credit,
-                 credit_in_text, credit_screen, credit_card)
+                 credit_in_text, credit_screen, credit_card, frame, captions)
              VALUES (:project, :owner, :highlight, :source, :file, :start, :end, :opening,
-                 :author, :title, :address, :own, :in_text, :screen, :card)",
+                 :author, :title, :address, :own, :in_text, :screen, :card, :frame,
+                 :captions)",
             named_params! {
                 ":project": video.project.to_string(),
                 ":owner": video.owner.to_string(),
@@ -158,9 +163,14 @@ impl HighlightVideoRepository for Database {
                 ":in_text": video.places.in_text,
                 ":screen": video.places.on_screen.code(),
                 ":card": video.places.card,
+                ":frame": video.frame.code(),
+                ":captions": video.captions,
             },
         )
         .map_err(boxed)?;
+        if let Some(making) = making {
+            write_making(&tx, making)?;
+        }
         tx.commit().map_err(boxed)?;
         Ok(true)
     }
@@ -200,7 +210,7 @@ impl HighlightVideoRepository for Database {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::time::{Duration, SystemTime};
 
     use bardo_domain::{
@@ -212,10 +222,10 @@ mod tests {
     use crate::source_video::tests::{Store, store};
 
     /// A source with a kept highlight, and a loose video made from it.
-    struct Made {
-        store: Store,
-        source: SourceVideo,
-        video: HighlightVideo,
+    pub(crate) struct Made {
+        pub(crate) store: Store,
+        pub(crate) source: SourceVideo,
+        pub(crate) video: HighlightVideo,
     }
 
     fn start(store: &Store, video: &mut HighlightVideo) -> bool {
@@ -229,11 +239,12 @@ mod tests {
                 &project,
                 Some((&settings, std::path::Path::new("Loose videos"))),
                 video,
+                None,
             )
             .unwrap()
     }
 
-    fn made() -> Made {
+    pub(crate) fn made() -> Made {
         let store = store();
         let mut source = crate::source_video::tests::source(&store, None, 1);
         source.credit = SourceCredit::default();
@@ -255,6 +266,8 @@ mod tests {
             credit: VideoCredit::from(&source.credit),
             own_credit: false,
             places: CreditPlaces::default(),
+            frame: HighlightFrame::Blur,
+            captions: false,
         };
         assert!(start(&store, &mut video));
         Made {

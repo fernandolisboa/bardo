@@ -599,7 +599,7 @@ fn unexpected(error: impl std::fmt::Display) -> JobFailure {
 }
 
 /// The Claude call that writes the metadata from `rendered`.
-fn metadata_call(rendered: &RenderedPrompt) -> PlannedCall {
+pub(crate) fn metadata_call(rendered: &RenderedPrompt) -> PlannedCall {
     PlannedCall::new(Provider::Claude, CostPurpose::Metadata, 1)
         .with_prompt(&rendered.instructions, &rendered.prompt)
 }
@@ -1001,7 +1001,7 @@ impl Bardo {
 
     /// The facts the metadata template is filled with: the script's, plus
     /// the script itself and the networks to write for.
-    fn metadata_values(
+    pub(crate) fn metadata_values(
         &self,
         project: &VideoProject,
         accounts: &[NetworkAccount],
@@ -1037,7 +1037,10 @@ impl Bardo {
     /// The template a project's metadata is written from: the ad metadata
     /// template for an ad, the highlight one for a highlight, the metadata
     /// template for every other project.
-    fn metadata_template(&self, project: &VideoProject) -> Result<TemplateVersion, ExportError> {
+    pub(crate) fn metadata_template(
+        &self,
+        project: &VideoProject,
+    ) -> Result<TemplateVersion, ExportError> {
         Ok(self.channel_template(
             if project.is_ad() {
                 TemplateKind::AdMetadata
@@ -1101,7 +1104,10 @@ impl Bardo {
 
     /// The calls writing an ad's metadata makes: the text, then the check
     /// of what it wrote.
-    fn metadata_calls(rendered: &RenderedPrompt, brief: Option<&ScriptBrief>) -> Vec<PlannedCall> {
+    pub(crate) fn metadata_calls(
+        rendered: &RenderedPrompt,
+        brief: Option<&ScriptBrief>,
+    ) -> Vec<PlannedCall> {
         let mut calls = vec![metadata_call(rendered)];
         if brief.is_some() {
             calls.push(check_call_ahead());
@@ -1470,7 +1476,11 @@ impl Bardo {
         if accounts.is_empty() {
             return Err(ExportError::NoAccounts);
         }
-        if self.work_key_state(Provider::Claude) == KeyState::NotSet {
+        // The video's own project pays, whichever project is open.
+        let payer = project
+            .channel
+            .and_then(|channel| self.project_of_channel(channel));
+        if self.key_state_for(payer, Provider::Claude) == KeyState::NotSet {
             return Err(ExportError::MissingKey(Provider::Claude));
         }
         let template = self.metadata_template(&project)?;

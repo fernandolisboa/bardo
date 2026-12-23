@@ -115,7 +115,10 @@ impl SourceTab {
             | Control::SourceLink
             | Control::SourceCredit
             | Control::SourceActions => Some(Self::Details),
-            Control::SourceFind | Control::SourceHighlights => Some(Self::Highlights),
+            Control::SourceFind
+            | Control::SourceBatch
+            | Control::SourceResults
+            | Control::SourceHighlights => Some(Self::Highlights),
             Control::SourceRead
             | Control::SourcePeople
             | Control::SourceSearch
@@ -456,6 +459,8 @@ impl HighlightsScreen {
         self.load_transcript(false, cx);
         if self.finding_moved(cx) {
             self.load_finding(cx);
+        } else if self.batch_moves() {
+            self.load_batch(cx);
         }
         cx.notify();
     }
@@ -650,10 +655,12 @@ impl HighlightsScreen {
         }
         self.transcript.heard = None;
         self.transcript.until = None;
+        self.close_results(window, cx);
     }
 
     /// Stops the sound when nobody sees the player any more.
     pub fn stop_playing(&mut self) {
+        self.stop_results();
         if let Some(player) = self.transcript.player.as_mut() {
             player.player.stop();
         }
@@ -670,6 +677,7 @@ impl HighlightsScreen {
         let Some(source) = self.transcript.source else {
             return;
         };
+        self.stop_results();
         if self.transcript.player.is_none() {
             match self.bardo.read(cx).source_player(source) {
                 Ok(player) => {

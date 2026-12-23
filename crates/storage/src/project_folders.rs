@@ -207,6 +207,16 @@ impl ProjectFolders for LocalProjectFolders {
         }
     }
 
+    fn free_space(&self, path: &Path) -> Option<u64> {
+        let disks = sysinfo::Disks::new_with_refreshed_list();
+        disks
+            .list()
+            .iter()
+            .filter(|disk| path.starts_with(disk.mount_point()))
+            .max_by_key(|disk| disk.mount_point().components().count())
+            .map(sysinfo::Disk::available_space)
+    }
+
     fn pack(
         &self,
         videos: &Path,
@@ -433,6 +443,8 @@ struct MemoryFolders {
     archives: HashMap<PathBuf, Vec<(PathBuf, Vec<String>)>>,
     /// Sizes set by a test; otherwise a folder weighs a byte per file.
     sizes: HashMap<PathBuf, u64>,
+    /// The bytes free, set by a test; nothing is known otherwise.
+    free: Option<u64>,
     /// The next pack or unpack fails its check.
     fail_check: bool,
 }
@@ -538,6 +550,11 @@ impl MemoryProjectFolders {
         self.state().sizes.insert(path.to_owned(), bytes);
     }
 
+    /// `free_space` reports `bytes`, wherever it is asked of.
+    pub fn set_free_space(&self, bytes: Option<u64>) {
+        self.state().free = bytes;
+    }
+
     /// The next pack or unpack finds a file that does not match: nothing
     /// is removed.
     pub fn fail_next_check(&self) {
@@ -603,6 +620,10 @@ impl ProjectFolders for MemoryProjectFolders {
             .filter(|(folder, _)| folder.starts_with(path))
             .map(|(_, files)| files.len() as u64)
             .sum())
+    }
+
+    fn free_space(&self, _: &Path) -> Option<u64> {
+        self.state().free
     }
 
     fn pack(
@@ -699,6 +720,16 @@ mod tests {
         assert_eq!(folders.manifest(&dir.path().join("elsewhere")), None);
         fs::write(folder.join(PROJECT_MANIFEST), "not json").unwrap();
         assert_eq!(folders.manifest(&folder), None);
+    }
+
+    #[test]
+    fn the_drive_of_a_folder_says_what_is_free() {
+        let dir = tempfile::tempdir().unwrap();
+        let folders = LocalProjectFolders::new();
+        // A folder not made yet is on a drive all the same.
+        let later = dir.path().join("Space").join("Videos");
+        assert!(folders.free_space(&later).is_none_or(|free| free > 0));
+        assert_eq!(folders.free_space(Path::new("nowhere")), None);
     }
 
     #[test]

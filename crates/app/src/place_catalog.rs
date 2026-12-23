@@ -113,6 +113,10 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         Control::SourceHighlights,
     ),
     (
+        GuidePlace::Screen(Destination::Highlights),
+        Control::SourceResults,
+    ),
+    (
         GuidePlace::Screen(Destination::Products),
         Control::NewProduct,
     ),
@@ -485,7 +489,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 266] = [
+    pub const ALL: [Control; 268] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -600,6 +604,8 @@ impl Control {
         Control::SourceSearch,
         Control::SourceFind,
         Control::SourceHighlights,
+        Control::SourceBatch,
+        Control::SourceResults,
         Control::SourceMark,
         Control::HighlightCut,
         Control::HighlightCredit,
@@ -873,6 +879,8 @@ impl Control {
             Control::SourceSearch => "source-search",
             Control::SourceFind => "source-find",
             Control::SourceHighlights => "source-highlights",
+            Control::SourceBatch => "source-batch",
+            Control::SourceResults => "source-results",
             Control::SourceMark => "source-mark",
             Control::HighlightCut => "highlight-cut",
             Control::HighlightCredit => "highlight-credit",

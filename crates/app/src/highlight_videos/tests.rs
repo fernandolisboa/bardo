@@ -22,10 +22,10 @@ use crate::{ExportTarget, NextStep, Removable, Stage, StageState, StepKind};
 pub(crate) struct Setup {
     pub(crate) h: Harness,
     pub(crate) app: Bardo,
-    listener: Arc<Listener>,
+    pub(crate) listener: Arc<Listener>,
     files: Videos,
-    path: PathBuf,
-    source: SourceVideoId,
+    pub(crate) path: PathBuf,
+    pub(crate) source: SourceVideoId,
 }
 
 /// Bardo with the ten-minute talk *Money, honestly* by Ana as a source,
@@ -60,7 +60,7 @@ fn setup(open: impl FnOnce(&Bardo)) -> Setup {
     s
 }
 
-fn in_a_channel() -> Setup {
+pub(crate) fn in_a_channel() -> Setup {
     setup(|app| {
         project(app, "Space");
         channel(app);
@@ -140,7 +140,7 @@ impl Setup {
         self.app.highlight_stage(video).unwrap().unwrap()
     }
 
-    fn project(&self, video: VideoProjectId) -> VideoProject {
+    pub(crate) fn project(&self, video: VideoProjectId) -> VideoProject {
         self.app.themes.project(video).unwrap().unwrap()
     }
 
@@ -170,6 +170,17 @@ impl Setup {
 
     /// Writes the posts of every network the video exports for.
     fn write_posts(&self, video: VideoProjectId) {
+        self.answer_posts();
+        done(
+            &self.app,
+            self.app
+                .generate_metadata(video, BudgetConsent::Ask)
+                .unwrap(),
+        );
+    }
+
+    /// Queues an answer with the posts of every network.
+    pub(crate) fn answer_posts(&self) {
         let posts: Vec<_> = Network::ALL
             .iter()
             .map(|network| {
@@ -183,12 +194,6 @@ impl Setup {
             .collect();
         let answer = serde_json::json!({ "posts": posts }).to_string();
         self.h.text.answers.lock().unwrap().push(answer);
-        done(
-            &self.app,
-            self.app
-                .generate_metadata(video, BudgetConsent::Ask)
-                .unwrap(),
-        );
     }
 
     fn target(&self, video: VideoProjectId, network: Network) -> ExportTarget {
@@ -206,7 +211,7 @@ impl Setup {
     }
 
     /// What the last render for `network` was made of.
-    fn rendered(&self, network: Network) -> RenderPlan {
+    pub(crate) fn rendered(&self, network: Network) -> RenderPlan {
         self.h
             .media
             .renders

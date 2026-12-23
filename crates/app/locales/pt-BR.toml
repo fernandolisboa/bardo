@@ -8321,6 +8321,119 @@ open_video = "Abrir o vídeo"
 is_video = "Vídeo criado"
 made_hint = "Este corte já é um vídeo. Agora o texto e o corte são alterados no vídeo."
 
+[highlight.batch]
+one = "Criar {count} corte…"
+many = "Criar {count} cortes…"
+title = "Criar os cortes que você manteve"
+hint = "Cada um vira um vídeo próprio, com estas opções. Você confirma uma vez para todos, e nada é postado."
+sets = "Opções salvas"
+sets_pick = "Escolher…"
+set_name = "Nome"
+set_name_hint = "Um nome já usado é substituído."
+set_save_as = "Salvar estas opções…"
+set_save = "Salvar"
+set_saved = "Opções salvas."
+set_delete = "Excluir estas opções salvas"
+shape = "Formato"
+shape_tall = "Vertical (9:16)"
+shape_wide = "Horizontal (16:9)"
+frame_label = "Quadro vertical"
+captions = "Mostrar legendas"
+credit = "Crédito"
+goal_label = "Até onde ir"
+hear = "Ler antes o que falta"
+hear_hint = "Falta ler {length}. Para ter legendas, esse som vai para {provider}. Sem isso, esses trechos ficam sem legendas."
+posts_send = "Para escrever os posts, o que é dito vai em texto para {text_provider}."
+free = "Nada aqui é pago."
+disk = "Ocupa cerca de {size} no disco; há {free} livres."
+disk_alone = "Ocupa cerca de {size} no disco."
+disk_short = "Ocupa cerca de {size} e só há {free} livres. Os cortes que não couberem param ali e continuam quando houver espaço."
+no_key = "Salve antes uma chave de {provider} em Configurações › Chaves de API, ou escolha ir menos longe."
+start_one = "Criar {count} vídeo"
+start_many = "Criar {count} vídeos"
+results = "Vídeos criados"
+results_hint = "Assista a cada um antes de postar."
+play_all = "Reproduzir todos"
+play_to_watch = "Reproduzir os que faltam assistir"
+playing = "{number} de {count}"
+next = "Próximo vídeo"
+previous = "Vídeo anterior"
+play_piece = "Ainda sem render: este é o trecho como foi filmado."
+close = "Fechar o player"
+to_watch = "A assistir"
+watched = "Marcar como assistido"
+watch_all = "Marcar todos como assistidos"
+play = "Reproduzir {title}"
+open = "Abrir"
+again = "Tentar de novo"
+continue = "Continuar"
+all_again = "Continuar todos os que pararam"
+stop = "Parar"
+stop_hint = "O que já foi feito fica. Dá para continuar depois."
+made_edit = "Pronto para editar"
+made_render = "Renderizado"
+made_posts = "Renderizado, posts escritos"
+not_cut = "Não cortado"
+halted = "Parou"
+blocked = "Sem arquivo para {network}. {reason}"
+done_count = "{done} de {count} prontos"
+gates = "Não deu para fazer um arquivo para nenhuma rede. Está pronto para editar."
+not_started = "A próxima etapa não começou. Tente de novo."
+error_name = "Dê a estas opções um nome de até 60 letras."
+error_nothing = "Todo corte que você manteve já é um vídeo."
+error_cut = "O corte não recomeçou. Tente de novo."
+error_options = "Não foi possível ler as opções salvas."
+
+[highlight.batch.frame]
+follow = "Seguir quem fala"
+blur = "Tudo, sobre um desfoque"
+middle = "Ficar no centro"
+
+[highlight.batch.goal]
+edit = "Pronto para editar"
+render = "Renderizado"
+posts = "Renderizado com posts escritos"
+
+[highlight.batch.goal_hint]
+edit = "Cada um é cortado, e você renderiza."
+render = "Cada um também é renderizado para as redes do canal. Se uma verificação de qualidade bloquear todos os arquivos, ele fica pronto para editar."
+posts = "Cada um é renderizado, e os títulos e as descrições são escritos. Você lê antes de postar."
+
+[highlight.batch.working]
+cut = "Cortando"
+render = "Renderizando"
+posts = "Escrevendo os posts"
+
+[highlight.batch.waiting]
+cut = "Esperando o corte"
+render = "Esperando o render"
+posts = "Esperando os posts"
+
+[highlight.batch.failed]
+cut = "O trecho não foi cortado."
+render = "O vídeo não foi renderizado."
+posts = "Os posts não foram escritos."
+
+[highlight.batch.stopped]
+cut = "Parou antes do corte."
+render = "Parou antes do render."
+posts = "Parou antes de escrever os posts."
+
+[highlight.batch.over_budget]
+cut = "Ler o que falta passaria de um orçamento ou do teto do vídeo, então o trecho não foi cortado."
+render = "Renderizar passaria de um orçamento."
+posts = "Escrever os posts passaria de um orçamento ou do teto do vídeo."
+
+[highlight.batch.disk_full]
+cut = "Não há espaço no disco para o corte: ele ocupa cerca de {size}."
+render = "Não há espaço no disco para o render: ele ocupa cerca de {size}."
+posts = "Não há espaço no disco."
+
+[highlight.batch.missing_key]
+cut = "Ler o que falta precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
+render = "Precisa de uma chave de {provider}."
+posts = "Escrever os posts precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
+
 [highlight.move]
 at = "{end}: {move}"
 word_earlier = "uma palavra antes"
@@ -8444,6 +8557,10 @@ body = "Transcrição guarda o que é dito no vídeo de origem e quem diz. Leia 
 [tour.highlights.find]
 title = "Encontrar cortes"
 body = "Depois que o vídeo é lido, o Bardo sugere aqui os melhores momentos. Diga quantos, de que duração e o que procurar; o que é enviado e quanto custa fica embaixo das escolhas. Então reproduza cada um, ajuste, e mantenha ou descarte. Criar vídeo transforma um que você manteve em um vídeo próprio."
+
+[tour.highlights.batch]
+title = "Criar todos de uma vez"
+body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
 
 [tour.highlights.mark]
 title = "Marque um você mesmo"

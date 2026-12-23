@@ -136,6 +136,14 @@ pub enum HighlightError {
     MissingVoiceKey(bardo_domain::TranscriptionProvider),
     #[error("the source is being read")]
     ReadingBusy,
+    /// A set of options of a batch is saved with no name, or too long a one.
+    #[error("not a name for options")]
+    OptionsName,
+    /// No kept highlight of the source is left to make.
+    #[error("no kept highlight without a video")]
+    NothingKept,
+    #[error("the cut was not queued again")]
+    CutNotStarted,
     /// The search would reach a provider's budget: the screen asks before
     /// starting it with `BudgetConsent::Confirmed`.
     #[error("over budget")]
@@ -166,6 +174,9 @@ impl HighlightError {
             Self::NoChannel => Text::HighlightNoChannel,
             Self::MissingVoiceKey(provider) => crate::readings::missing_key(*provider),
             Self::ReadingBusy => Text::ReadingBusy,
+            Self::OptionsName => Text::BatchOptionsName,
+            Self::NothingKept => Text::BatchNothingKept,
+            Self::CutNotStarted => Text::BatchCutNotStarted,
             // The ask stands in its place.
             Self::OverBudget(_) | Self::NotStarted(_) => Text::HighlightsNotStarted,
             Self::Template(error) => error.message(),

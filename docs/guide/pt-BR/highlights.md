@@ -8,7 +8,7 @@ tour: highlights
 
 # Cortes: os melhores momentos de um vídeo longo
 
-**Cortes** parte de um vídeo longo: um podcast, uma entrevista, uma palestra, uma aula, uma live. Esse vídeo é um **vídeo de origem**, e [Cortes](bardo:go/highlights) é onde eles ficam, no projeto aberto e em **Sem projeto**. O Bardo descobre de quem são os créditos de cada um, [lê o vídeo](#reading) (o que é dito, por quem, e onde a câmera corta) e [encontra os trechos](#find) que merecem um vídeo próprio. Você [revisa os cortes](#review), ou [marca um à mão](#mark). Cada um que você mantém [vira um vídeo](#make), já com legendas e o crédito. Só ler um vídeo de origem e encontrar os cortes custam dinheiro. [Mostrar a tela](bardo:tour/highlights).
+**Cortes** parte de um vídeo longo: um podcast, uma entrevista, uma palestra, uma aula, uma live. Esse vídeo é um **vídeo de origem**, e [Cortes](bardo:go/highlights) é onde eles ficam, no projeto aberto e em **Sem projeto**. O Bardo descobre de quem são os créditos de cada um, [lê o vídeo](#reading) (o que é dito, por quem, e onde a câmera corta) e [encontra os trechos](#find) que merecem um vídeo próprio. Você [revisa os cortes](#review), ou [marca um à mão](#mark). Cada um que você mantém [vira um vídeo](#make), já com legendas e o crédito, sozinho ou [todos de uma vez](#batch). Ler um vídeo de origem e encontrar os cortes custam dinheiro, e os posts também, quando você pede para escrevê-los. [Mostrar a tela](bardo:tour/highlights).
 
 <a id="sources"></a>
 ## Seus vídeos de origem
@@ -150,6 +150,33 @@ Um corte vira um vídeo só. A partir daí ele mostra **Vídeo criado**, com **A
 
 O vídeo guarda a própria cópia de tudo, então continua funcionando quando você remove o vídeo de origem ou o arquivo dele.
 
+<a id="batch"></a>
+## Criar todos de uma vez
+
+Depois que você mantém alguns, **Criar N cortes…**, no topo da aba **Cortes**, cria um vídeo de cada corte mantido que ainda não tem um. Você responde uma vez por todos:
+
+- **Até onde ir**. **Pronto para editar** corta cada um e para ali. **Renderizado** também faz os arquivos para as redes do canal, ou um arquivo no formato do próprio vídeo quando não há conta. **Renderizado com posts escritos** também escreve os títulos e as descrições. Nada é enviado nem agendado: isso continua com você.
+- **Formato**: vertical ou horizontal.
+- **Quadro vertical**: seguir quem fala, mostrar a imagem inteira sobre um desfoque dela, ou ficar no centro.
+- **Sobre a imagem**, **Crédito** e **Mostrar legendas**: onde o crédito aparece, e se há legendas. **Criar vídeo** em um corte só usa as escolhas de sempre: vertical, seguindo quem fala, com legendas.
+
+O Bardo lembra as últimas opções de cada canal. Para guardar várias, clique em **Salvar estas opções…** e dê um nome; depois escolha em **Opções salvas**. Os nomes e as últimas opções de cada canal também vão no [arquivo de configurações](backup.md).
+
+Antes de você confirmar, o formulário mostra quanto todos custam juntos, quanto ocupam no disco e quanto há livre. Quando falta ler uma parte do som, **Ler antes o que falta** manda ouvir para fazer as legendas; sem isso, esses trechos ficam sem elas. Se passar de um orçamento, ou se um dos vídeos passar do próprio teto, o Bardo pergunta. Uma chave que falta é dita aqui, antes de começar.
+
+Cada corte segue sozinho. Feche o Bardo no meio e o resto continua quando você abrir de novo, sem pagar duas vezes.
+
+<a id="results"></a>
+## Os vídeos criados
+
+Os vídeos criados de um vídeo de origem ficam lado a lado em **Vídeos criados**, cada um com o que está sendo feito ou até onde chegou.
+
+- **Reproduzir todos** toca um depois do outro. Um vídeo fica marcado como **A assistir** até tocar até o fim, ou até você clicar no sinal de assistido. Um que ainda não foi renderizado toca o trecho como foi filmado.
+- **Abrir** vai para o vídeo, para editar, renderizar e publicar como qualquer outro.
+- Um que não pôde continuar diz por quê, e não atrapalha os outros: um arquivo que não está onde estava, falta de espaço no disco, um orçamento, uma chave, um provedor que não respondeu. **Tentar de novo** continua de onde ele parou, e o que já foi feito e pago fica.
+- Quando uma verificação de qualidade bloqueia uma rede, como um corte mais longo do que o X aceita, o arquivo daquela rede não é feito e o vídeo avisa. Quando bloqueia todas, o vídeo fica pronto para editar.
+- **Parar** para todos. O que já foi feito fica, e **Continuar todos os que pararam** segue com eles.
+
 <a id="locate"></a>
 ## Encontrar um arquivo de novo
 
@@ -162,4 +189,4 @@ Em um [pacote de projeto](your-projects.md#export), um vídeo de origem viaja co
 <a id="remove"></a>
 ## Remover um vídeo de origem
 
-**Remover…**, no menu **⋯** ao lado do título, tira o vídeo de origem, os créditos, a transcrição e os cortes do Bardo, depois de perguntar. A transcrição continua enquanto outro vídeo de origem usar o mesmo arquivo. O arquivo do vídeo continua onde está.
+**Remover…**, no menu **⋯** ao lado do título, tira o vídeo de origem, os créditos, a transcrição e os cortes do Bardo, depois de perguntar. Os vídeos criados a partir deles ficam. A transcrição continua enquanto outro vídeo de origem usar o mesmo arquivo. O arquivo do vídeo continua onde está.
