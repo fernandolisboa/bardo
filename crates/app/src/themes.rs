@@ -1505,6 +1505,7 @@ mod tests {
                 source_videos: Arc::clone(&self.db) as _,
                 readings: Arc::clone(&self.db) as _,
                 highlights: Arc::clone(&self.db) as _,
+                highlight_pieces: Arc::clone(&self.db) as _,
                 dossiers: Arc::clone(&self.db) as _,
                 provider_files: Arc::clone(&self.db) as _,
                 help: Arc::clone(&self.db) as _,

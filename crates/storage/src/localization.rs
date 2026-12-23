@@ -885,8 +885,10 @@ mod tests {
         let cut = SavedTimeline {
             project: placed.project,
             owner: placed.owner,
-            scene_plan: placed.id,
-            narration: placed.narration,
+            basis: bardo_domain::CutBasis::Plan {
+                scene_plan: placed.id,
+                narration: placed.narration,
+            },
             video: vec![bardo_domain::SavedVideoItem {
                 picture: bardo_domain::Picture::Scene(0),
                 start: Duration::ZERO,
@@ -915,7 +917,7 @@ mod tests {
                 .db
                 .saved_timeline(placed.project)
                 .unwrap()
-                .map(|saved| saved.scene_plan),
+                .and_then(|saved| saved.basis.scene_plan()),
             Some(placed.id)
         );
     }

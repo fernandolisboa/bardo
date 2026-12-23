@@ -71,6 +71,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   free and with no key, over the words or with the player. A credit still
   empty is filled with the show or the people heard. Templates has a new
   kind for the search, and the privacy policy says what is sent.
+- **The cut of a highlight** (#708): groundwork for making the videos,
+  with nothing on screen yet. Bardo can copy a highlight out of a long
+  video without encoding it again, with 20 seconds to spare on each side,
+  and cut it in the editor with its picture and its voice tied: splitting,
+  trimming, removing or reordering a stretch moves both, and undo brings
+  both back. Captions, the word being said, snapping and the music's
+  ducking follow what is said in it. Everything else opens, edits and
+  renders as before.
 
 ### Scenes
 

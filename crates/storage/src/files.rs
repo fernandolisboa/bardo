@@ -170,6 +170,23 @@ impl ProjectFiles for LocalProjectFiles {
         checked(name).is_ok_and(|name| self.folder(project).join(name).is_file())
     }
 
+    fn list(&self, project: VideoProjectId) -> Result<Vec<String>, ProjectFileError> {
+        let folder = self.folder(project);
+        let failed = |e| error(&project.to_string(), e);
+        let entries = match std::fs::read_dir(&folder) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            entries => entries.map_err(failed)?,
+        };
+        let mut names = Vec::new();
+        for entry in entries {
+            let entry = entry.map_err(failed)?;
+            if entry.file_type().map_err(failed)?.is_file() {
+                names.extend(entry.file_name().into_string());
+            }
+        }
+        Ok(names)
+    }
+
     fn size(&self, project: VideoProjectId, name: &str) -> Result<u64, ProjectFileError> {
         let name = checked(name)?;
         std::fs::metadata(self.folder(project).join(name))
@@ -272,6 +289,10 @@ impl ProjectFiles for MemoryProjectFiles {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .contains_key(&(project, name.to_owned()))
+    }
+
+    fn list(&self, project: VideoProjectId) -> Result<Vec<String>, ProjectFileError> {
+        Ok(self.names(project))
     }
 
     fn remove(&self, project: VideoProjectId, name: &str) -> Result<(), ProjectFileError> {

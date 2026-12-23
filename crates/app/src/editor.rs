@@ -50,12 +50,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
 use bardo_domain::{
-    AspectRatio, AudioLane, CaptionHighlight, CaptionSpan, CaptionStyle, DuckEnvelope, Ducking,
-    Edge, Edit, EditError, FPS, Finish, Framing, Generation, History, ItemRef, Job, JobKind,
-    JobState, LaneMix, MediaAsset, MediaAssetId, MediaKind, Motion, MotionDefault, MotionKind,
-    MotionPattern, MotionStrength, MotionView, Narration, NarrationId, NarrationRepository,
-    PerformedClip, PerformedPlace, PerformedSync, Picture, PlayedTransition, ProjectFiles,
-    RepositoryError, Scene, ScenePlanId, ScenePlanRepository, Shift, ThemeRepository, Timeline,
+    AspectRatio, AudioLane, CaptionHighlight, CaptionSpan, CaptionStyle, CutBasis, DuckEnvelope,
+    Ducking, Edge, Edit, EditError, FPS, Finish, Framing, Generation, HighlightPiece, History,
+    ItemRef, Job, JobKind, JobState, LaneMix, MediaAsset, MediaAssetId, MediaKind, Motion,
+    MotionDefault, MotionKind, MotionPattern, MotionStrength, MotionView, Narration,
+    NarrationRepository, PerformedClip, PerformedPlace, PerformedSync, Picture, PlayedTransition,
+    ProjectFiles, RepositoryError, Scene, ScenePlanRepository, Shift, ThemeRepository, Timeline,
     TimelineRepository, Track, Transition, VideoFormat, VideoItem, VideoProject, VideoProjectId,
     VideoSource, frame_at, frame_time, min_length, nearest_frame, snap,
 };
@@ -161,6 +161,8 @@ pub enum ClipShows {
     Scene(usize),
     /// Imported footage, by its file name as the user had it.
     Footage(String),
+    /// A stretch of the highlight's piece, with its own voice (#708).
+    Piece,
 }
 
 impl ClipShows {
@@ -168,7 +170,7 @@ impl ClipShows {
     pub fn scene(&self) -> Option<usize> {
         match self {
             ClipShows::Scene(scene) => Some(*scene),
-            ClipShows::Footage(_) => None,
+            ClipShows::Footage(_) | ClipShows::Piece => None,
         }
     }
 }
@@ -302,13 +304,6 @@ pub struct NarrationTrack {
     pub peaks: Option<(u32, Vec<f32>)>,
 }
 
-/// The scene plan and narration a cut is made on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct CutBasis {
-    pub scene_plan: ScenePlanId,
-    pub narration: NarrationId,
-}
-
 /// A clip that needs the user: what the banner names.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClipProblem {
@@ -328,7 +323,8 @@ pub struct EditorView {
     /// The channel's motions for new cuts; its strength is what a motion
     /// picked for a still takes.
     pub motion: MotionDefault,
-    /// `None` until the project has a narration and a scene plan.
+    /// `None` until the project has a narration and a scene plan, or a
+    /// highlight's piece (#708).
     pub timeline: Option<Timeline>,
     /// What the timeline is cut on, when there is one.
     pub basis: Option<CutBasis>,
@@ -342,8 +338,8 @@ pub struct EditorView {
     pub ducking: Option<DuckEnvelope>,
     /// Where the captions show on the timeline, in order.
     pub captions: Vec<CaptionSpan>,
-    /// Whether the project has a narration (the empty state says what is
-    /// missing).
+    /// Whether the project has a narration, or a highlight's voice (the
+    /// empty state says what is missing).
     pub has_narration: bool,
     /// Whether the narration changed since the scenes were planned.
     pub stale: bool,
@@ -376,6 +372,12 @@ impl EditorView {
     /// away.
     pub fn is_empty(&self) -> bool {
         self.timeline.as_ref().is_none_or(Timeline::is_empty)
+    }
+
+    /// Whether the narration track is a highlight's own voice: it goes where
+    /// its picture goes, and is neither moved alone nor faded (#708).
+    pub fn voice_is_tied(&self) -> bool {
+        self.timeline.as_ref().is_some_and(Timeline::is_tied)
     }
 
     /// Where `item` sits on the timeline and how long it is.
@@ -1398,6 +1400,9 @@ pub(crate) fn timeline_plan(
 ) -> Option<RenderPlan> {
     let timeline = view.timeline.as_ref().filter(|t| !t.is_empty())?;
     let project = view.project.id;
+    // A tied cut's voice as it is heard: crossing where stretches meet. The
+    // narration of any other plays as it is laid out.
+    let voice = timeline.played_narration();
     let mut video: Vec<VideoClip> = timeline
         .video()
         .iter()
@@ -1414,6 +1419,8 @@ pub(crate) fn timeline_plan(
                     .then(|| (kind, files.path(project, &name)))
             });
             let source = match shown {
+                // Its picture and its voice are one clock.
+                Some((ProxyKind::Clip, path)) if item.is_piece() => ClipSource::Piece(path),
                 Some((ProxyKind::Clip, path)) => ClipSource::Video(path),
                 Some((_, path)) => ClipSource::Still(path),
                 None => ClipSource::Black,
@@ -1475,8 +1482,11 @@ pub(crate) fn timeline_plan(
     let mix = timeline.mix();
     let audio = AudioLane::ALL
         .map(|lane| {
-            let clips = timeline
-                .audio(lane)
+            let items = match lane {
+                AudioLane::Narration => &voice[..],
+                _ => timeline.audio(lane),
+            };
+            let clips = items
                 .iter()
                 .filter(|_| mix.is_audible(lane))
                 .filter(|item| files.exists(project, &item.file))
@@ -1602,24 +1612,14 @@ pub(crate) fn project_cut(
     music: Option<&MediaAsset>,
     performed: &PerformedCut,
 ) -> (Timeline, bool) {
-    // A new cut's stills move as the channel says.
-    let motion = channel.map_or(MotionDefault::default(), |details| details.motion());
-    // A new cut's captions take the channel's style and highlight.
-    let caption_style = channel.map_or(CaptionStyle::default(), |details| details.caption_style());
-    let caption_highlight = channel.map_or(CaptionHighlight::default(), |details| {
-        details.caption_highlight()
-    });
-    // A new cut starts in the shape of the project's format.
-    let aspect = project
-        .format(channel.map_or(VideoFormat::default(), |details| details.format()))
-        .aspect();
+    let new = NewCut::of(project, channel, saved);
     let restored = saved.and_then(|saved| {
         let timeline = Timeline::restore(saved, plan, narration, assets)?;
         // A cut saved before captions existed gets them now.
         Some(if saved.captions.is_none() {
             timeline
-                .with_caption_style(caption_style)
-                .with_caption_highlight(caption_highlight)
+                .with_caption_style(new.caption_style)
+                .with_caption_highlight(new.caption_highlight)
         } else {
             timeline
         })
@@ -1630,21 +1630,10 @@ pub(crate) fn project_cut(
     let timeline = match restored {
         Some(timeline) => timeline.with_performed(performed.places.clone()),
         None => {
-            // It keeps the finish it had too, or takes the channel's.
-            let finish = saved.map_or_else(
-                || channel.map_or(Finish::None, |details| details.finish()),
-                |saved| saved.finish,
+            let cut = new.start(
+                Timeline::rough_cut(plan, narration, new.aspect).with_motion(new.motion),
+                music,
             );
-            let cut = Timeline::rough_cut(plan, narration, aspect)
-                .with_caption_style(caption_style)
-                .with_caption_highlight(caption_highlight)
-                .with_motion(motion)
-                .with_aspect(saved.map_or(aspect, |saved| saved.aspect))
-                .with_finish(finish);
-            let cut = match music {
-                Some(music) => cut.use_music(None, music).unwrap_or(cut),
-                None => cut,
-            };
             let cut = cut.with_performed(performed.places.clone());
             if performed.in_rough_cut {
                 cut.with_performed_takes(&performed.rough)
@@ -1658,6 +1647,81 @@ pub(crate) fn project_cut(
     // pan would carry the product out of the frame or under the captions,
     // and a window of another shape would cut it.
     (timeline.with_composed_whole(plan), found)
+}
+
+/// How a cut that starts over looks: as the channel starts one, keeping the
+/// frame shape and the finish of the cut it replaces.
+struct NewCut {
+    motion: MotionDefault,
+    caption_style: CaptionStyle,
+    caption_highlight: CaptionHighlight,
+    aspect: AspectRatio,
+    finish: Finish,
+}
+
+impl NewCut {
+    fn of(
+        project: &VideoProject,
+        channel: Option<&bardo_domain::ChannelDetails>,
+        saved: Option<&bardo_domain::SavedTimeline>,
+    ) -> NewCut {
+        NewCut {
+            // A new cut's stills move as the channel says.
+            motion: channel.map_or(MotionDefault::default(), |details| details.motion()),
+            // Its captions take the channel's style and highlight.
+            caption_style: channel
+                .map_or(CaptionStyle::default(), |details| details.caption_style()),
+            caption_highlight: channel.map_or(CaptionHighlight::default(), |details| {
+                details.caption_highlight()
+            }),
+            // It has the shape the one before it had, or the shape of the
+            // project's format.
+            aspect: saved.map_or_else(
+                || {
+                    project
+                        .format(channel.map_or(VideoFormat::default(), |details| details.format()))
+                        .aspect()
+                },
+                |saved| saved.aspect,
+            ),
+            // It keeps the finish it had too, or takes the channel's.
+            finish: saved.map_or_else(
+                || channel.map_or(Finish::None, |details| details.finish()),
+                |saved| saved.finish,
+            ),
+        }
+    }
+
+    /// `cut`, just made, looking so, with the track in use under it.
+    fn start(&self, cut: Timeline, music: Option<&MediaAsset>) -> Timeline {
+        let cut = cut
+            .with_caption_style(self.caption_style)
+            .with_caption_highlight(self.caption_highlight)
+            .with_finish(self.finish);
+        match music {
+            Some(music) => cut.use_music(None, music).unwrap_or(cut),
+            None => cut,
+        }
+    }
+}
+
+/// The cut the highlight `project` plays now, and whether it is the one the
+/// user saved: the saved cut while it still fits the piece and the media,
+/// else the piece's stretch, started as any cut of the channel is (#708).
+fn highlight_cut(
+    project: &VideoProject,
+    channel: Option<&bardo_domain::ChannelDetails>,
+    piece: &HighlightPiece,
+    saved: Option<&bardo_domain::SavedTimeline>,
+    assets: &[MediaAsset],
+    music: Option<&MediaAsset>,
+) -> (Timeline, bool) {
+    if let Some(cut) = saved.and_then(|saved| Timeline::restore_highlight(saved, piece, assets)) {
+        return (cut, true);
+    }
+    let new = NewCut::of(project, channel, saved);
+    let cut = Timeline::highlight_cut(piece, new.aspect);
+    (new.start(cut, music), false)
 }
 
 /// What a cut knows of a project's performed clips (#193).
@@ -1729,6 +1793,14 @@ impl PerformedCut {
     }
 }
 
+/// The file a cut's voice is read from, and what is said in it: each word
+/// with its start and end in the file.
+struct Voice<'a> {
+    file: &'a str,
+    duration: Duration,
+    said: Vec<(&'a str, Duration, Duration)>,
+}
+
 /// The project a proxies job serves.
 #[derive(Deserialize)]
 struct ProjectOf {
@@ -1770,6 +1842,8 @@ impl Bardo {
         let motion = channel
             .as_ref()
             .map_or(MotionDefault::default(), |details| details.motion());
+        // A highlight is cut from its piece, and has neither of the rest.
+        let piece = self.highlight_pieces.highlight_piece(project.id)?;
         let narration = self.narrations.narration(project.id)?;
         let plan = self.scene_plans.scene_plan(project.id)?;
         let job = self.latest_proxies_job(project.id);
@@ -1808,8 +1882,20 @@ impl Bardo {
             ),
             None => PerformedCut::default(),
         };
-        let (timeline, basis, cut_outdated) = match (&plan, &narration) {
-            (Some(plan), Some(narration)) => {
+        let (timeline, basis, cut_outdated) = match (&piece, &plan, &narration) {
+            (Some(piece), ..) => {
+                let (timeline, restored) = highlight_cut(
+                    &project,
+                    channel.as_ref(),
+                    piece,
+                    saved.as_ref(),
+                    &assets,
+                    music.as_ref(),
+                );
+                let basis = CutBasis::Highlight { piece: piece.id };
+                (Some(timeline), Some(basis), saved.is_some() && !restored)
+            }
+            (None, Some(plan), Some(narration)) => {
                 let (timeline, restored) = project_cut(
                     &project,
                     channel.as_ref(),
@@ -1820,7 +1906,7 @@ impl Bardo {
                     music.as_ref(),
                     &performed,
                 );
-                let basis = CutBasis {
+                let basis = CutBasis::Plan {
                     scene_plan: plan.id,
                     narration: narration.id,
                 };
@@ -1830,9 +1916,11 @@ impl Bardo {
         };
         let mut clips = Vec::new();
         let (mut ready, mut total) = (0, 0);
-        if let (Some(timeline), Some(plan)) = (&timeline, &plan) {
+        if let Some(timeline) = &timeline {
             for (index, item) in timeline.video().iter().enumerate() {
-                let scene = item.scene().and_then(|index| plan.scenes().get(index));
+                let scene = item
+                    .scene()
+                    .and_then(|index| plan.as_ref()?.scenes().get(index));
                 let shows = match &item.picture {
                     Picture::Scene(index) => ClipShows::Scene(*index),
                     Picture::Footage(file) => ClipShows::Footage(
@@ -1841,9 +1929,15 @@ impl Bardo {
                             .find(|asset| &asset.file == file)
                             .map_or_else(|| file.clone(), |asset| asset.name.clone()),
                     ),
+                    Picture::Piece => ClipShows::Piece,
                 };
+                // A stretch of a piece whose voice is gone would play mute.
+                let mute = piece
+                    .as_ref()
+                    .filter(|piece| item.is_piece() && !has(&piece.voice))
+                    .map(|piece| piece.voice.as_str());
                 let media = match (item.source.file(), ProxyKind::of(&item.source)) {
-                    (Some(file), Some(kind)) if has(file) => {
+                    (Some(file), Some(kind)) if has(file) && mute.is_none() => {
                         if has(&proxy_name(file, kind)) {
                             ClipMedia::Ready
                         } else {
@@ -1881,7 +1975,7 @@ impl Bardo {
                 clips.push(ClipView {
                     composed_scene,
                     shows,
-                    file: item.source.file().map(str::to_owned),
+                    file: mute.or(item.source.file()).map(str::to_owned),
                     is_clip,
                     at: item.at,
                     duration: item.duration,
@@ -1995,16 +2089,38 @@ impl Bardo {
                 }
             })
             .collect();
-        let narration_track = narration.as_ref().map(|narration| {
-            let peaks = peaks(&narration.audio_file);
-            let words = timeline.as_ref().map_or_else(Vec::new, |timeline| {
-                narration
+        // The voice of the cut and what it says: a highlight's own words
+        // are read as a narration's (#708).
+        let voice = match (&piece, &narration) {
+            (Some(piece), _) => Some(Voice {
+                file: &piece.voice,
+                duration: piece.length,
+                said: piece
+                    .words
+                    .iter()
+                    .map(|word| (word.text.as_str(), word.start, word.end))
+                    .collect(),
+            }),
+            (None, Some(narration)) => Some(Voice {
+                file: &narration.audio_file,
+                duration: narration.duration,
+                said: narration
                     .words()
-                    .filter_map(|(text, timing)| {
-                        let start = timeline.on_narration(timing.start)?;
+                    .map(|(text, timing)| (text, timing.start, timing.end))
+                    .collect(),
+            }),
+            (None, None) => None,
+        };
+        let narration_track = voice.as_ref().map(|voice| {
+            let words = timeline.as_ref().map_or_else(Vec::new, |timeline| {
+                voice
+                    .said
+                    .iter()
+                    .filter_map(|&(text, start, end)| {
+                        let start = timeline.on_narration(start)?;
                         // A word cut short ends where its piece does.
                         let end = timeline
-                            .on_narration(timing.end)
+                            .on_narration(end)
                             .filter(|end| *end >= start)
                             .unwrap_or(start);
                         Some(WordMark {
@@ -2016,17 +2132,17 @@ impl Bardo {
                     .collect()
             });
             NarrationTrack {
-                file: narration.audio_file.clone(),
-                duration: narration.duration,
+                file: voice.file.to_owned(),
+                duration: voice.duration,
                 words,
-                peaks,
+                peaks: peaks(voice.file),
             }
         });
         let words = || {
-            narration
+            voice
                 .iter()
-                .flat_map(|narration| narration.words())
-                .map(|(_, timing)| (timing.start, timing.end))
+                .flat_map(|voice| &voice.said)
+                .map(|&(_, start, end)| (start, end))
         };
         let word_boundaries = timeline
             .as_ref()
@@ -2060,7 +2176,7 @@ impl Bardo {
             stale: plan
                 .as_ref()
                 .is_some_and(|plan| plan.is_stale(narration.as_ref())),
-            has_narration: narration.is_some(),
+            has_narration: voice.is_some(),
             timeline,
             basis,
             cut_outdated,
@@ -2186,11 +2302,15 @@ impl Bardo {
         Ok(())
     }
 
-    /// The scene plan and narration a cut of `project` is made on now.
+    /// What a cut of `project` is made on now: its highlight's piece, or its
+    /// scene plan and narration.
     fn cut_basis(&self, project: VideoProjectId) -> Result<Option<CutBasis>, EditorError> {
+        if let Some(piece) = self.highlight_pieces.highlight_piece(project)? {
+            return Ok(Some(CutBasis::Highlight { piece: piece.id }));
+        }
         let plan = self.scene_plans.scene_plan(project)?;
         let narration = self.narrations.narration(project)?;
-        Ok(plan.zip(narration).map(|(plan, narration)| CutBasis {
+        Ok(plan.zip(narration).map(|(plan, narration)| CutBasis::Plan {
             scene_plan: plan.id,
             narration: narration.id,
         }))
@@ -2205,8 +2325,7 @@ impl Bardo {
         self.timelines.save_timeline(&timeline.to_saved(
             project,
             self.profile.id,
-            basis.scene_plan,
-            basis.narration,
+            basis,
             SystemTime::now(),
         ))
     }
@@ -2490,8 +2609,8 @@ pub(crate) mod testing {
     use bardo_media::ffmpeg::{
         ControlOutput, Encoders, FileTags, FrameSink, FrameSize, FrameSource, FrameStream,
         GrayDepth, GraySink, GraySource, Loudness, LoudnessTarget, MediaError, MediaInfo,
-        MemoryFrames, Monitor, Output, RenderPlan, ThumbnailSpec, VideoEncoder, VideoFrame,
-        VideoPart, VideoStream, VoiceCut, Waveform,
+        MemoryFrames, Monitor, Output, PieceCut, RenderPlan, ThumbnailSpec, VideoEncoder,
+        VideoFrame, VideoPart, VideoStream, VoiceCut, Waveform,
     };
     use bardo_media::{MediaEngine, PcmStream};
     use bardo_storage::MemoryProjectFiles;
@@ -2614,6 +2733,10 @@ pub(crate) mod testing {
         pub(crate) guides: Arc<Mutex<Vec<GuideCall>>>,
         /// Composed clips fail to start while set.
         pub(crate) composed_failing: AtomicBool,
+        /// How long before the moment asked for a piece (#708) starts.
+        pub(crate) keyframe_before: Mutex<Duration>,
+        /// Where the source of a piece really ends, when before it says.
+        pub(crate) source_ends: Mutex<Option<Duration>>,
     }
 
     /// A composed clip made: where, at what size, with what encoder, how
@@ -2791,6 +2914,32 @@ pub(crate) mod testing {
                 .unwrap()
                 .push((path.to_path_buf(), demuxer.to_owned()));
             self.probe(path)
+        }
+
+        fn cut_piece(
+            &self,
+            source: &Path,
+            (start, length): (Duration, Duration),
+            _encoder: VideoEncoder,
+            picture: &Path,
+            sound: &Path,
+            monitor: &dyn Monitor,
+        ) -> Result<PieceCut, MediaError> {
+            self.check(source)?;
+            self.write(picture);
+            self.write(sound);
+            if monitor.should_stop() {
+                return Err(MediaError::Cancelled);
+            }
+            // A copy starts at the keyframe before the moment asked for.
+            let early = (*self.keyframe_before.lock().unwrap()).min(start);
+            let end = (*self.source_ends.lock().unwrap())
+                .map_or(start + length, |end| end.min(start + length));
+            Ok(PieceCut {
+                start: start - early,
+                length: end.saturating_sub(start - early),
+                copied: true,
+            })
         }
 
         fn probe_tagged(&self, path: &Path) -> Result<(MediaInfo, FileTags), MediaError> {

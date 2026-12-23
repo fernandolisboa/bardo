@@ -1589,7 +1589,15 @@ fn render_ready(
             .apply(&edit)
             .map_err(|error| anyhow!("placing {}: {error:?}", asset.name))?;
     }
-    db.save_timeline(&timeline.to_saved(project.id, profile, plan.id, narration.id, now))?;
+    db.save_timeline(&timeline.to_saved(
+        project.id,
+        profile,
+        bardo_domain::CutBasis::Plan {
+            scene_plan: plan.id,
+            narration: narration.id,
+        },
+        now,
+    ))?;
 
     let mut music_prompt = generation(Provider::Claude, "claude-fixture", &templates.music);
     music_prompt.output = "Slow cinematic ambient bed at 70 BPM in D minor: warm analog pads, \

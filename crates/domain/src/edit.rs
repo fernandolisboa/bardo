@@ -20,6 +20,13 @@
 //! trim, move, fade and go the same way. Placing an imported asset on a
 //! track is an insert ([`Timeline::place`]), undone by removing it.
 //!
+//! A highlight's cut is tied (#708): its voice is read off its picture, so
+//! an edit made to a stretch of the voice is made to the stretch of the
+//! piece it belongs to, one that only the voice could take (moving it,
+//! fading it) is refused, and cuts and trims land on whole frames. Nothing
+//! on it is played past its end: the voice has nothing for a held frame of
+//! the piece, and waits for no longer than imported media lasts.
+//!
 //! Captions live in narration-file time (`crate::Captions`): trimming one
 //! moves its end in the file by the shift asked, and it stops at the
 //! captions beside it, at one frame long and at the narration's ends.
@@ -29,7 +36,8 @@ use std::time::Duration;
 use crate::{
     AspectRatio, AudioItem, AudioLane, Caption, CaptionHighlight, CaptionStyle, DUCK_RANGE,
     Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion, MotionDefault, Timeline,
-    Transition, VideoItem, VideoSource, caption_text, min_length,
+    Transition, VideoItem, VideoSource, caption_text, frame_at, frame_time, min_length,
+    nearest_frame,
 };
 
 /// Less than this left out of a generated track is cut without a fade:
@@ -161,6 +169,26 @@ impl Shift {
     pub fn move_time(self, time: Duration) -> Option<Duration> {
         let moved = Self::nanos(time).checked_add(self.0)?;
         u64::try_from(moved).ok().map(Duration::from_nanos)
+    }
+
+    /// This shift in whole frames, no further than it goes.
+    fn in_frames(self) -> Self {
+        if self.0.abs() >= Self::FAR.0 {
+            return self;
+        }
+        let whole = Self::nanos(frame_time(frame_at(Duration::from_nanos(
+            self.0.unsigned_abs(),
+        ))));
+        Shift(whole * self.0.signum())
+    }
+
+    /// This shift on the nearest whole frame.
+    fn on_a_frame(self) -> Self {
+        if self.0.abs() >= Self::FAR.0 {
+            return self;
+        }
+        let time = Duration::from_nanos(self.0.unsigned_abs());
+        Shift(Self::nanos(frame_time(nearest_frame(time))) * self.0.signum())
     }
 
     fn reversed(self) -> Self {
@@ -402,6 +430,10 @@ impl Timeline {
     /// a trim of `edge` makes.
     pub fn trim_limits(&self, item: ItemRef, edge: Edge) -> Result<(Shift, Shift), EditError> {
         self.check(item.track, item.index)?;
+        if self.is_tied() && item.track == Track::Narration {
+            let index = self.pictured_by(item.index).ok_or(EditError::NoSuchItem)?;
+            return self.trim_limits(ItemRef::video(index), edge);
+        }
         // A caption's ends live in the narration file, cut away or not.
         if item.track == Track::Captions {
             return Ok(self.caption_trim_limits(item.index, edge));
@@ -409,7 +441,7 @@ impl Timeline {
         let (_, duration) = self.span(item).ok_or(EditError::NoSuchItem)?;
         // Each edge stops a frame short of the other.
         let shrink = Shift::later(duration.saturating_sub(min_length()));
-        Ok(match (item.track, edge) {
+        let limits = match (item.track, edge) {
             (Track::Video, Edge::Start) => {
                 let video = &self.video[item.index];
                 match &video.source {
@@ -422,7 +454,16 @@ impl Timeline {
                     _ => (-Shift::FAR, shrink),
                 }
             }
-            (Track::Video, Edge::End) => (-shrink, Shift::FAR),
+            (Track::Video, Edge::End) => {
+                let video = &self.video[item.index];
+                match &video.source {
+                    VideoSource::Clip { length, .. } if self.is_tied() => {
+                        let room = length.saturating_sub(video.start + video.duration);
+                        (-shrink, Shift::later(room))
+                    }
+                    _ => (-shrink, Shift::FAR),
+                }
+            }
             (Track::Captions, _) => unreachable!("captions return above"),
             (track, Edge::Start) => {
                 let items = self.audio_items(track)?;
@@ -439,6 +480,11 @@ impl Timeline {
                     .map_or(in_file, |next| in_file.min(next.at - audio.end()));
                 (-shrink, Shift::later(room))
             }
+        };
+        Ok(if self.is_tied() && item.track == Track::Video {
+            (limits.0.in_frames(), limits.1.in_frames())
+        } else {
+            limits
         })
     }
 
@@ -468,6 +514,9 @@ impl Timeline {
     /// The earliest and latest start an audio item can move to; the latest
     /// is `None` when nothing comes after it.
     pub fn move_limits(&self, item: ItemRef) -> Result<(Duration, Option<Duration>), EditError> {
+        if self.is_tied() && item.track == Track::Narration {
+            return Err(EditError::WrongTrack);
+        }
         let items = self.audio_items(item.track)?;
         let audio = items.get(item.index).ok_or(EditError::NoSuchItem)?;
         let latest = items
@@ -582,7 +631,8 @@ impl Timeline {
     /// Makes `edit` and returns the edit that undoes it. On error the
     /// timeline is unchanged.
     pub fn apply(&mut self, edit: &Edit) -> Result<Edit, EditError> {
-        let undo = match edit {
+        let tied = self.tied(edit)?;
+        let undo = match tied.as_ref().unwrap_or(edit) {
             Edit::Split { track, index, at } => self.split(*track, *index, *at)?,
             Edit::Join { track, index } => self.join(*track, *index)?,
             Edit::Trim {
@@ -625,6 +675,65 @@ impl Timeline {
         };
         self.relayout();
         Ok(undo)
+    }
+
+    /// `edit` as a tied cut makes it, where that is not as it was asked:
+    /// what is done to a stretch of the voice done to its picture, and on
+    /// whole frames. `WrongTrack` for one that would part them.
+    fn tied(&self, edit: &Edit) -> Result<Option<Edit>, EditError> {
+        if !self.is_tied() {
+            return Ok(None);
+        }
+        let voice = Track::Narration;
+        let pictured = |track: Track, index: usize| match track {
+            Track::Narration => self.pictured_by(index).ok_or(EditError::NoSuchItem),
+            _ => Ok(index),
+        };
+        let shown = |track: Track| if track == voice { Track::Video } else { track };
+        let edit = match *edit {
+            Edit::Split { track, index, at } if shown(track) == Track::Video => Edit::Split {
+                track: Track::Video,
+                index: pictured(track, index)?,
+                at: frame_time(nearest_frame(at)),
+            },
+            Edit::Trim {
+                track,
+                index,
+                edge,
+                by,
+            } if shown(track) == Track::Video => Edit::Trim {
+                track: Track::Video,
+                index: pictured(track, index)?,
+                edge,
+                by: by.on_a_frame(),
+            },
+            Edit::Join { track, index } if track == voice => Edit::Join {
+                track: Track::Video,
+                index: pictured(track, index)?,
+            },
+            Edit::Delete { track, index } if track == voice => Edit::Delete {
+                track: Track::Video,
+                index: pictured(track, index)?,
+            },
+            Edit::Move { track, .. }
+            | Edit::Insert { track, .. }
+            | Edit::SetFades { track, .. }
+                if track == voice =>
+            {
+                return Err(EditError::WrongTrack);
+            }
+            _ => return Ok(None),
+        };
+        Ok(Some(edit))
+    }
+
+    /// Whether `item` can go on the video track: a stretch of a piece only
+    /// on a cut of that piece.
+    fn takes(&self, item: &VideoItem) -> Result<(), EditError> {
+        if item.duration < min_length() || (item.is_piece() && !self.in_the_piece(item)) {
+            return Err(EditError::OutsideItem);
+        }
+        Ok(())
     }
 
     fn split(&mut self, track: Track, index: usize, at: Duration) -> Result<Edit, EditError> {
@@ -816,9 +925,7 @@ impl Timeline {
         }
         match (track, item) {
             (Track::Video, Item::Video(video)) => {
-                if video.duration < min_length() {
-                    return Err(EditError::OutsideItem);
-                }
+                self.takes(video)?;
                 self.video.insert(index, video.clone());
             }
             (track, Item::Audio(audio)) if track.is_audio() => {
@@ -867,9 +974,7 @@ impl Timeline {
         if index + count > self.video.len() {
             return Err(EditError::NoSuchItem);
         }
-        if items.iter().any(|item| item.duration < min_length()) {
-            return Err(EditError::OutsideItem);
-        }
+        items.iter().try_for_each(|item| self.takes(item))?;
         if count == 0 && items.is_empty() {
             return Err(EditError::NoChange);
         }

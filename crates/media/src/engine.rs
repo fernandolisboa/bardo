@@ -11,7 +11,8 @@ use bardo_domain::RgbFrame;
 use crate::ffmpeg::{
     ControlOutput, Encoders, Ffmpeg, FileTags, FrameSink, FrameSize, FrameSource, FrameStream,
     GrayDepth, GraySink, GraySource, Loudness, LoudnessTarget, MediaError, MediaInfo, Monitor,
-    Output, ProxySettings, RenderPlan, ThumbnailSpec, VideoEncoder, VideoPart, VoiceCut, Waveform,
+    Output, PieceCut, ProxySettings, RenderPlan, ThumbnailSpec, VideoEncoder, VideoPart, VoiceCut,
+    Waveform,
 };
 
 /// The media work the editor and the render need: probing, proxies,
@@ -286,6 +287,20 @@ pub trait MediaEngine: Send + Sync {
         mark: Duration,
         window: Duration,
     ) -> Result<Duration, MediaError>;
+
+    /// Cuts the `stretch` (start and length) of `source` into a
+    /// highlight's piece (#708): its picture at `picture`, copied where it
+    /// can be and encoded by `encoder` where not, and its sound at
+    /// `sound`, both starting at the moment the answer says.
+    fn cut_piece(
+        &self,
+        source: &Path,
+        stretch: (Duration, Duration),
+        encoder: VideoEncoder,
+        picture: &Path,
+        sound: &Path,
+        monitor: &dyn Monitor,
+    ) -> Result<PieceCut, MediaError>;
 
     /// When the picture of `length` of `source` from `start` changes shot,
     /// counted from the start of the file (#706). `notes` is a file to
@@ -619,6 +634,19 @@ impl MediaEngine for BundledFfmpeg {
         window: Duration,
     ) -> Result<Duration, MediaError> {
         self.ffmpeg()?.pause_before(source, mark, window)
+    }
+
+    fn cut_piece(
+        &self,
+        source: &Path,
+        stretch: (Duration, Duration),
+        encoder: VideoEncoder,
+        picture: &Path,
+        sound: &Path,
+        monitor: &dyn Monitor,
+    ) -> Result<PieceCut, MediaError> {
+        self.ffmpeg()?
+            .cut_piece(source, stretch, encoder, picture, sound, monitor)
     }
 
     fn shot_changes(

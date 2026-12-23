@@ -1435,6 +1435,77 @@ fn highlights_travel_with_their_source() {
 }
 
 #[test]
+fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
+    use bardo_domain::*;
+    let source = source();
+    let [video, other] = [&source.seeded, &source.other].map(|seeded| seeded.video);
+    let mut pieces = Vec::new();
+    for project in [video, other] {
+        let id = HighlightPieceId::new();
+        let piece = HighlightPiece {
+            id,
+            project,
+            owner: source.owner,
+            picture: format!("piece-{id}.mp4"),
+            voice: format!("piece-{id}.flac"),
+            from: Duration::from_secs(8),
+            length: Duration::from_secs(70),
+            stretch: SourceRange {
+                start: Duration::from_secs(20),
+                end: Duration::from_secs(50),
+            },
+            words: vec![ReadWord {
+                text: "Dawn".into(),
+                start: Duration::from_secs(21),
+                end: Duration::from_secs(22),
+                speaker: Some(1),
+            }],
+            made_at: time(3),
+        };
+        source.db.save_highlight_piece(&piece).unwrap();
+        let cut = Timeline::highlight_cut(&piece, AspectRatio::Vertical);
+        let basis = CutBasis::Highlight { piece: id };
+        let saved = cut.to_saved(project, source.owner, basis, time(4));
+        source.db.save_timeline(&saved).unwrap();
+        pieces.push(piece);
+    }
+    // The files are in the video's folder, and go as all of it does.
+    let (folder, ..) = source.media();
+    fs::write(folder.join(&pieces[0].picture), b"picture").unwrap();
+    fs::write(folder.join(&pieces[0].voice), b"voice").unwrap();
+
+    let (package, _) = source.export();
+    let (db, imported) = import_into_clean(&source, package);
+    imported.unwrap();
+    let project: String = db
+        .conn()
+        .query_row("SELECT id FROM video_project", [], |row| row.get(0))
+        .unwrap();
+    let project = VideoProjectId::from(Uuid::parse_str(&project).unwrap());
+    let piece = db.highlight_piece(project).unwrap().unwrap();
+    assert_ne!(piece.id, pieces[0].id);
+    assert_eq!(piece.picture, format!("piece-{}.mp4", piece.id));
+    assert_eq!(piece.words, pieces[0].words);
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM highlight_piece"), 1);
+    let saved = db.saved_timeline(project).unwrap().unwrap();
+    let cut = Timeline::restore_highlight(&saved, &piece, &[]).unwrap();
+    assert_eq!(cut, Timeline::highlight_cut(&piece, AspectRatio::Vertical));
+    let mut found = Vec::new();
+    let mut folders = vec![source.dir.path().to_owned()];
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                folders.push(path);
+            } else {
+                found.push(path.file_name().unwrap().to_string_lossy().into_owned());
+            }
+        }
+    }
+    assert!(found.contains(&piece.picture) && found.contains(&piece.voice));
+}
+
+#[test]
 fn a_file_read_here_already_stays_as_it_is_read_here() {
     let source = source();
     let owner = source.owner.to_string();

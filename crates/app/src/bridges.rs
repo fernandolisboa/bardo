@@ -103,6 +103,7 @@ impl BridgeError {
             BridgeError::Refused(BridgeRefusal::TooLong) => Text::EditorBridgeTooLong,
             BridgeError::Refused(BridgeRefusal::NoPicture) => Text::EditorBridgeNoPicture,
             BridgeError::Refused(BridgeRefusal::DrawnByBardo) => Text::EditorBridgeDrawnByBardo,
+            BridgeError::Refused(BridgeRefusal::Highlight) => Text::EditorBridgeHighlight,
             BridgeError::FoundFrame(why) => Text::FoundFrameRefused(*why),
             BridgeError::NoModel => Text::EditorBridgeNoModel,
             BridgeError::NotOffered => Text::EditorBridgeNotOffered,
@@ -781,6 +782,11 @@ impl Bardo {
             found_frame: None,
             any_model,
         };
+        // What a highlight says is on its pictures: a bridge would drop it.
+        if timeline.is_tied() {
+            options.refusal = Some(BridgeRefusal::Highlight);
+            return Ok(options);
+        }
         // No cut, or a picture with nothing to show, whatever the length.
         if cut == 0 || cut >= timeline.video().len() {
             options.refusal = Some(BridgeRefusal::NoCut);

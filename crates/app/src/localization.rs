@@ -1663,7 +1663,15 @@ impl Bardo {
         let map = localization.time_map(&times, narration_length(&narration));
         let media = self.media_assets.media_assets(project.id)?;
         let cut = localized_cut(&placed, &narration, &localization.cut, &map, &media);
-        let saved = cut.to_saved(project.id, self.profile.id, placed.id, narration.id, now);
+        let saved = cut.to_saved(
+            project.id,
+            self.profile.id,
+            bardo_domain::CutBasis::Plan {
+                scene_plan: placed.id,
+                narration: narration.id,
+            },
+            now,
+        );
         self.localizations.place_scenes(&placed, &saved)?;
         // Its composed scenes are composed again on its narration, for
         // free (#503).
@@ -2563,8 +2571,8 @@ mod tests {
         assert!(!after.stale);
         assert!(after.version.as_ref().is_some_and(|v| !v.can_place));
         let saved = app.timelines.saved_timeline(version.id).unwrap().unwrap();
-        assert_eq!(saved.scene_plan, placed.id);
-        assert_eq!(saved.narration, narration.id);
+        assert_eq!(saved.basis.scene_plan(), Some(placed.id));
+        assert_eq!(saved.basis.narration(), Some(narration.id));
         assert!(matches!(
             app.place_scenes(version.id),
             Err(LocalizationError::NothingToPlace)

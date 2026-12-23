@@ -1162,10 +1162,11 @@ impl Bardo {
         // A cut never saved, or left behind by a new plan or narration,
         // is the rough cut: it plays the performed clips of the narration
         // when the project's rough cut puts them on (#193).
-        let saved = self
-            .timelines
-            .saved_timeline(project)?
-            .filter(|saved| plan == Some(saved.scene_plan) && narration == Some(saved.narration));
+        let saved = self.timelines.saved_timeline(project)?.filter(|saved| {
+            plan.is_some()
+                && plan == saved.basis.scene_plan()
+                && narration == saved.basis.narration()
+        });
         let Some(saved) = saved else {
             return Ok(plan.is_some()
                 && self.media_assets.performed_in_rough_cut(project)?

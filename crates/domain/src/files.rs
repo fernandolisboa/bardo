@@ -59,6 +59,10 @@ pub trait ProjectFiles: Send + Sync {
 
     fn exists(&self, project: VideoProjectId, name: &str) -> bool;
 
+    /// The names of the project's files, in no order; none where it has no
+    /// folder yet.
+    fn list(&self, project: VideoProjectId) -> Result<Vec<String>, ProjectFileError>;
+
     /// The file's size in bytes.
     fn size(&self, project: VideoProjectId, name: &str) -> Result<u64, ProjectFileError>;
 
@@ -115,6 +119,10 @@ impl<T: ProjectFiles + ?Sized> ProjectFiles for Arc<T> {
 
     fn exists(&self, project: VideoProjectId, name: &str) -> bool {
         (**self).exists(project, name)
+    }
+
+    fn list(&self, project: VideoProjectId) -> Result<Vec<String>, ProjectFileError> {
+        (**self).list(project)
     }
 
     fn remove(&self, project: VideoProjectId, name: &str) -> Result<(), ProjectFileError> {

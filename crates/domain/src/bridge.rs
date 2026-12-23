@@ -62,6 +62,10 @@ pub enum BridgeRefusal {
     /// (ADR-0040 point 9, ADR-0057).
     #[error("a picture around the cut was drawn by Bardo and never goes to a model")]
     DrawnByBardo,
+    /// The pictures are a highlight's, tied to its voice (#708): what a
+    /// bridge covers would be neither seen nor heard.
+    #[error("a bridge would cover what a highlight says")]
+    Highlight,
 }
 
 /// The stretch of the video track a bridge covers: the end of the picture
@@ -159,6 +163,9 @@ impl Timeline {
     /// the rest from the start of the one after. Each picture keeps at
     /// least a frame of its own.
     pub fn bridge_span(&self, cut: usize, seconds: u32) -> Result<BridgeSpan, BridgeRefusal> {
+        if self.is_tied() {
+            return Err(BridgeRefusal::Highlight);
+        }
         let before = cut
             .checked_sub(1)
             .and_then(|before| self.video.get(before))
@@ -204,6 +211,9 @@ impl Timeline {
         span: &BridgeSpan,
         item: VideoItem,
     ) -> Result<(Edit, ItemRef), EditError> {
+        if self.is_tied() {
+            return Err(EditError::WrongTrack);
+        }
         let before = span
             .cut
             .checked_sub(1)

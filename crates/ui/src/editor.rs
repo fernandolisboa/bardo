@@ -612,6 +612,8 @@ impl EditorScreen {
                     to,
                 }
             }
+            // A highlight's voice goes where its picture goes.
+            Track::Narration if editor.view().voice_is_tied() => return,
             Track::Narration | Track::Music | Track::Sfx => {
                 let Some((at, _)) = editor.view().span(item) else {
                     return;
@@ -1802,8 +1804,10 @@ impl EditorScreen {
             ))
         });
         let section = |text: Text| label(tr(bardo, text), TEXT_3);
+        // A highlight's voice is played as it was said.
+        let tied = (self.editor.as_ref()).is_some_and(|editor| editor.view().voice_is_tied());
         let fades = selection
-            .filter(|item| item.track.is_audio())
+            .filter(|item| item.track.is_audio() && !(tied && item.track == Track::Narration))
             .zip(audio.as_ref())
             .map(|(item, piece)| {
                 let (fade_in, fade_out) = piece.fades();
@@ -3187,6 +3191,10 @@ fn provenance_lines(bardo: &Bardo, clip: &ClipView) -> Vec<String> {
         lines.push(bardo.text(Text::EditorSourceFootage).into_owned());
         return lines;
     }
+    if clip.shows == ClipShows::Piece {
+        lines.push(bardo.text(Text::EditorSourcePiece).into_owned());
+        return lines;
+    }
     match &clip.image {
         Some(image) => lines.push(source(Text::EditorSourceImage, image)),
         // A composed picture came from no model: it is never animated,
@@ -3226,6 +3234,12 @@ fn problem_line(bardo: &Bardo, problem: &ClipProblem) -> String {
         (_, None) => bardo.text(Text::EditorProblemNoImage).into_owned(),
     };
     let file = problem.file.as_deref().unwrap_or("—");
+    let named = |name: &str| {
+        bardo.text_with(
+            Text::EditorProblemFootageLine,
+            &[("name", name), ("file", file), ("reason", &reason)],
+        )
+    };
     match &problem.shows {
         ClipShows::Scene(scene) => bardo.text_with(
             Text::EditorProblemLine,
@@ -3235,10 +3249,8 @@ fn problem_line(bardo: &Bardo, problem: &ClipProblem) -> String {
                 ("reason", &reason),
             ],
         ),
-        ClipShows::Footage(name) => bardo.text_with(
-            Text::EditorProblemFootageLine,
-            &[("name", name), ("file", file), ("reason", &reason)],
-        ),
+        ClipShows::Footage(name) => named(name),
+        ClipShows::Piece => named(&bardo.text(Text::EditorPieceLabel)),
     }
 }
 
@@ -3279,6 +3291,7 @@ pub(crate) fn clip_name(bardo: &Bardo, clip: &ClipView) -> String {
             bardo.text_with(Text::EditorSceneLabel, &[("n", &(scene + 1).to_string())])
         }
         ClipShows::Footage(name) => name.clone(),
+        ClipShows::Piece => bardo.text(Text::EditorPieceLabel).into_owned(),
     }
 }
 

@@ -24,15 +24,23 @@
 //! Besides the scenes and the narration, the user places the project's
 //! imported media (`crate::MediaAsset`, stories 40, 41) on it: audio on the
 //! music and SFX tracks, footage on the video track between the scenes.
+//!
+//! A highlight's cut (#708) is made on its piece (`crate::HighlightPiece`)
+//! and its words instead: stretches of the piece on the video track, and a
+//! voice track that is never edited but read off them. Each stretch plays
+//! its own sound, and the voice waits while anything else is shown. Such a
+//! cut is **tied**: what is done to a stretch's voice is done to the
+//! stretch, and everything on its video track lasts whole frames, so the
+//! picture and the voice cannot part.
 
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use crate::{
     AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, DuckEnvelope, Edge, Finish,
-    Framing, MediaAsset, MediaKind, Mix, Motion, MotionDefault, MotionKind, Narration, NarrationId,
-    PlayedTransition, ProfileId, RepositoryError, SavedCaptions, Scene, ScenePlan, ScenePlanId,
-    Transition, VideoProjectId,
+    Framing, HighlightPiece, HighlightPieceId, MediaAsset, MediaKind, Mix, Motion, MotionDefault,
+    MotionKind, Narration, NarrationId, PlayedTransition, ProfileId, RepositoryError,
+    SavedCaptions, Scene, ScenePlan, ScenePlanId, Transition, VideoProjectId,
 };
 
 /// The timeline's frame rate.
@@ -209,8 +217,13 @@ impl VideoItem {
     pub fn scene(&self) -> Option<usize> {
         match self.picture {
             Picture::Scene(scene) => Some(scene),
-            Picture::Footage(_) => None,
+            Picture::Footage(_) | Picture::Piece => None,
         }
+    }
+
+    /// Whether it is a stretch of a highlight's piece.
+    pub fn is_piece(&self) -> bool {
+        self.picture == Picture::Piece
     }
 
     /// How its picture fills a frame of `aspect`: only 9:16 applies its
@@ -350,7 +363,43 @@ pub struct Timeline {
     /// The plan's end card (#281), by scene index: no caption shows
     /// while it is on screen. Read with the plan, not saved.
     pub(crate) card: Option<usize>,
+    /// The files of the highlight's piece this is a cut of, which its
+    /// picture and voice are tied over; `None` for a cut of scenes. Read
+    /// with the cut, not saved.
+    pub(crate) piece: Option<CutPiece>,
 }
+
+/// What a tied cut needs of its piece.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CutPiece {
+    pub picture: String,
+    pub voice: String,
+    pub length: Duration,
+}
+
+impl CutPiece {
+    fn of(piece: &HighlightPiece) -> CutPiece {
+        CutPiece {
+            picture: piece.picture.clone(),
+            voice: piece.voice.clone(),
+            length: piece.length,
+        }
+    }
+
+    fn source(&self) -> VideoSource {
+        VideoSource::Clip {
+            file: self.picture.clone(),
+            length: self.length,
+            stretched_from: None,
+            from: Duration::ZERO,
+        }
+    }
+}
+
+/// How long the voice takes to cross from one stretch of a piece to the
+/// next, half on each side of the cut: too short to hear, long enough that
+/// a cut makes no click.
+pub const VOICE_CROSSOVER: Duration = Duration::from_millis(10);
 
 impl PartialEq for Timeline {
     fn eq(&self, other: &Self) -> bool {
@@ -365,6 +414,7 @@ impl PartialEq for Timeline {
             finish,
             performed: _,
             card: _,
+            piece: _,
         } = self;
         *video == other.video
             && *narration == other.narration
@@ -477,7 +527,49 @@ impl Timeline {
             finish: Finish::None,
             performed: Vec::new(),
             card,
+            piece: None,
         }
+    }
+
+    /// The first cut of a highlight (#708): its stretch of `piece`, picture
+    /// and voice, in `aspect`. The words of the whole piece come captioned,
+    /// those of the spare seconds apart from the highlight's own, so a
+    /// caption never shows words the cut does not play and an end moved
+    /// out into them finds its captions there.
+    pub fn highlight_cut(piece: &HighlightPiece, aspect: AspectRatio) -> Timeline {
+        let start = piece
+            .stretch
+            .start
+            .min(piece.length.saturating_sub(min_length()));
+        let wanted = nearest_frame(piece.stretch.end.saturating_sub(start));
+        let room = frame_at(piece.length - start);
+        let cut_piece = CutPiece::of(piece);
+        let video = vec![VideoItem {
+            picture: Picture::Piece,
+            source: cut_piece.source(),
+            start,
+            at: Duration::ZERO,
+            duration: frame_time(wanted.min(room).max(1)),
+            framing: Framing::default(),
+            transition: None,
+            motion: None,
+            kept_as_is: false,
+        }];
+        let mut timeline = Timeline {
+            video,
+            narration: Vec::new(),
+            music: Vec::new(),
+            sfx: Vec::new(),
+            mix: Mix::default(),
+            captions: captions_of_piece(piece),
+            aspect,
+            finish: Finish::None,
+            performed: Vec::new(),
+            card: None,
+            piece: Some(cut_piece),
+        };
+        timeline.relayout();
+        timeline
     }
 
     /// This timeline with its captions in `style` (a channel's default, for
@@ -571,8 +663,11 @@ impl Timeline {
         narration: &Narration,
         media: &[MediaAsset],
     ) -> Option<Self> {
-        if saved.scene_plan != plan.id
-            || saved.narration != narration.id
+        let made_on = CutBasis::Plan {
+            scene_plan: plan.id,
+            narration: narration.id,
+        };
+        if saved.basis != made_on
             || saved
                 .narration_items
                 .iter()
@@ -580,31 +675,79 @@ impl Timeline {
         {
             return None;
         }
+        let shown = plan.shown_sources();
+        let mut timeline =
+            Self::restored(
+                saved,
+                captions_of(narration),
+                media,
+                |picture| match picture {
+                    Picture::Scene(scene) => {
+                        Some(shown.get(*scene).cloned().unwrap_or(VideoSource::Missing))
+                    }
+                    Picture::Footage(_) | Picture::Piece => None,
+                },
+            )?;
+        timeline.narration = saved
+            .narration_items
+            .iter()
+            .map(|item| item.restored(narration.duration))
+            .collect();
+        timeline.card = plan.end_card();
+        timeline.relayout();
+        timeline.holds_together().then_some(timeline)
+    }
+
+    /// The highlight's cut `saved` keeps, on its `piece` and the project's
+    /// imported `media`, playing the voice the piece has now. `None` when
+    /// it was cut on another piece or on scenes, plays media the project
+    /// does not have, or does not hold together.
+    pub fn restore_highlight(
+        saved: &SavedTimeline,
+        piece: &HighlightPiece,
+        media: &[MediaAsset],
+    ) -> Option<Self> {
+        if saved.basis != (CutBasis::Highlight { piece: piece.id }) {
+            return None;
+        }
+        let cut_piece = CutPiece::of(piece);
+        let mut timeline = Self::restored(saved, captions_of_piece(piece), media, |picture| {
+            (*picture == Picture::Piece).then(|| cut_piece.source())
+        })?;
+        timeline.piece = Some(cut_piece);
+        timeline.relayout();
+        timeline.holds_together().then_some(timeline)
+    }
+
+    /// What `saved` keeps whatever it was made on, `source` telling what
+    /// its pictures other than footage show; its narration and card are
+    /// left to add. `made` are the captions the words make anew.
+    fn restored(
+        saved: &SavedTimeline,
+        made: Captions,
+        media: &[MediaAsset],
+        source: impl Fn(&Picture) -> Option<VideoSource>,
+    ) -> Option<Self> {
         let captions = match &saved.captions {
             Some(saved) => Captions {
                 lines: saved.lines.clone(),
                 shown: saved.shown,
                 style: saved.style,
                 highlight: saved.highlight,
-                spoken: captions_of(narration).spoken,
-                length: narration.duration,
+                ..made
             },
-            None => captions_of(narration),
+            None => made,
         };
         let asset = |file: &str, kind: MediaKind| {
             media
                 .iter()
                 .find(|asset| asset.file == file && asset.kind == kind)
         };
-        let shown = plan.shown_sources();
         let video = saved
             .video
             .iter()
             .map(|item| {
                 let source = match &item.picture {
-                    Picture::Scene(scene) => {
-                        shown.get(*scene).cloned().unwrap_or(VideoSource::Missing)
-                    }
                     Picture::Footage(file) => {
                         let footage = asset(file, MediaKind::Video)?;
                         VideoSource::Clip {
@@ -614,6 +757,7 @@ impl Timeline {
                             from: Duration::ZERO,
                         }
                     }
+                    other => source(other)?,
                 };
                 Some(VideoItem {
                     picture: item.picture.clone(),
@@ -634,14 +778,9 @@ impl Timeline {
                 .map(|item| Some(item.restored(asset(&item.file, MediaKind::Audio)?.duration)))
                 .collect::<Option<Vec<_>>>()
         };
-        let narration = saved
-            .narration_items
-            .iter()
-            .map(|item| item.restored(narration.duration))
-            .collect();
-        let mut timeline = Timeline {
+        Some(Timeline {
             video,
-            narration,
+            narration: Vec::new(),
             music: placed(&saved.music_items)?,
             sfx: placed(&saved.sfx_items)?,
             mix: saved.mix,
@@ -649,26 +788,25 @@ impl Timeline {
             aspect: saved.aspect,
             finish: saved.finish,
             performed: Vec::new(),
-            card: plan.end_card(),
-        };
-        timeline.relayout();
-        timeline.holds_together().then_some(timeline)
+            card: None,
+            piece: None,
+        })
     }
 
-    /// What saving this timeline keeps.
+    /// What saving this timeline keeps. A tied cut's voice is not kept: it
+    /// is read off the picture again.
     pub fn to_saved(
         &self,
         project: VideoProjectId,
         owner: ProfileId,
-        scene_plan: ScenePlanId,
-        narration: NarrationId,
+        basis: CutBasis,
         now: SystemTime,
     ) -> SavedTimeline {
+        let voice: &[AudioItem] = if self.is_tied() { &[] } else { &self.narration };
         SavedTimeline {
             project,
             owner,
-            scene_plan,
-            narration,
+            basis,
             video: self
                 .video
                 .iter()
@@ -682,7 +820,7 @@ impl Timeline {
                     kept_as_is: item.kept_as_is,
                 })
                 .collect(),
-            narration_items: self.narration.iter().map(SavedAudioItem::of).collect(),
+            narration_items: voice.iter().map(SavedAudioItem::of).collect(),
             music_items: self.music.iter().map(SavedAudioItem::of).collect(),
             sfx_items: self.sfx.iter().map(SavedAudioItem::of).collect(),
             mix: self.mix,
@@ -698,8 +836,30 @@ impl Timeline {
         }
     }
 
-    /// Lays the video track out back to back from the start.
+    /// Whether the voice is read off the picture: a highlight's cut.
+    pub fn is_tied(&self) -> bool {
+        self.piece.is_some()
+    }
+
+    /// Lays the video track out back to back from the start, and a tied
+    /// cut's voice under it.
     pub(crate) fn relayout(&mut self) {
+        if self.is_tied() {
+            // Whole frames, counted from the start: lengths that carry the
+            // rounding of the edits that made them would add up.
+            let mut frame = 0;
+            for item in &mut self.video {
+                item.at = frame_time(frame);
+                frame += nearest_frame(item.duration).max(1);
+                item.duration = frame_time(frame) - item.at;
+            }
+            self.narration = self
+                .video
+                .iter()
+                .filter_map(|item| self.voice_of(item))
+                .collect();
+            return;
+        }
         let mut at = Duration::ZERO;
         for item in &mut self.video {
             item.at = at;
@@ -707,11 +867,89 @@ impl Timeline {
         }
     }
 
+    /// The voice under `item` of a tied cut: the same stretch of the voice
+    /// file for a stretch of the piece, and nothing for the rest, which is
+    /// silent. An item with a sound of its own, an opening say, gives it
+    /// here.
+    fn voice_of(&self, item: &VideoItem) -> Option<AudioItem> {
+        let piece = self.piece.as_ref()?;
+        match item.picture {
+            Picture::Piece => Some(AudioItem {
+                file: piece.voice.clone(),
+                start: item.start,
+                at: item.at,
+                duration: item.duration.min(piece.length.saturating_sub(item.start)),
+                length: piece.length,
+                fade_in: Duration::ZERO,
+                fade_out: Duration::ZERO,
+            }),
+            Picture::Scene(_) | Picture::Footage(_) => None,
+        }
+    }
+
+    /// The video item whose voice is item `index` of a tied cut's voice
+    /// track.
+    pub fn pictured_by(&self, index: usize) -> Option<usize> {
+        self.video
+            .iter()
+            .enumerate()
+            .filter(|(_, item)| self.voice_of(item).is_some())
+            .nth(index)
+            .map(|(at, _)| at)
+    }
+
+    /// The narration as it is heard. For a tied cut, stretches that go on
+    /// from each other play as one, and where two others meet the voice
+    /// crosses from one to the next over [`VOICE_CROSSOVER`]; an end that
+    /// meets nothing fades over half of it. These may overlap.
+    pub fn played_narration(&self) -> Vec<AudioItem> {
+        if !self.is_tied() {
+            return self.narration.clone();
+        }
+        /// Times that differ by less are the same.
+        const SAME: Duration = Duration::from_micros(10);
+        let mut heard: Vec<AudioItem> = Vec::new();
+        for item in &self.narration {
+            match heard.last_mut() {
+                Some(last)
+                    if last.file == item.file
+                        && last.end().abs_diff(item.at) < SAME
+                        && (last.start + last.duration).abs_diff(item.start) < SAME =>
+                {
+                    last.duration = item.end() - last.at;
+                }
+                _ => heard.push(item.clone()),
+            }
+        }
+        let half = VOICE_CROSSOVER / 2;
+        for item in &mut heard {
+            item.duration = item.duration.min(item.length.saturating_sub(item.start));
+            (item.fade_in, item.fade_out) = (half, half);
+        }
+        for index in 1..heard.len() {
+            let (before, after) = heard.split_at_mut(index);
+            let (before, after) = (&mut before[index - 1], &mut after[0]);
+            let left = before.length.saturating_sub(before.start + before.duration);
+            // Both files must go on past the cut for the voices to cross.
+            if before.end().abs_diff(after.at) < SAME && left >= half && after.start >= half {
+                before.duration += half;
+                before.fade_out = VOICE_CROSSOVER;
+                after.start -= half;
+                after.at -= half;
+                after.duration += half;
+                after.fade_in = VOICE_CROSSOVER;
+            }
+        }
+        heard
+    }
+
     /// Every item at least a frame long; audio items in order, apart, and
     /// within their file; every level of the mix in range; captions in
     /// order, apart and within the narration.
     fn holds_together(&self) -> bool {
-        let video = self.video.iter().all(|item| item.duration >= min_length());
+        let video = self.video.iter().all(|item| {
+            item.duration >= min_length() && (!item.is_piece() || self.in_the_piece(item))
+        });
         let audio = AudioLane::ALL.into_iter().all(|lane| {
             let items = self.audio(lane);
             items.iter().all(|item| {
@@ -719,6 +957,18 @@ impl Timeline {
             }) && items.windows(2).all(|pair| pair[0].end() <= pair[1].at)
         });
         video && audio && self.mix.holds_together() && self.captions.holds_together(min_length())
+    }
+
+    /// Whether `item`, a stretch of a piece, is of this cut's and within
+    /// it.
+    pub(crate) fn in_the_piece(&self, item: &VideoItem) -> bool {
+        // A frame count turned into time may fall a hair past the end.
+        const HAIR: Duration = Duration::from_micros(1);
+        self.piece.as_ref().is_some_and(|piece| {
+            item.source == piece.source()
+                && item.start + min_length() <= piece.length + HAIR
+                && item.start + item.duration <= piece.length + HAIR
+        })
     }
 
     pub fn video(&self) -> &[VideoItem] {
@@ -1051,6 +1301,29 @@ fn captions_of(narration: &Narration) -> Captions {
     )
 }
 
+/// The captions a piece's words make: those before its highlight, those of
+/// the highlight and those after it each in lines of their own.
+fn captions_of_piece(piece: &HighlightPiece) -> Captions {
+    let (from, to) = (piece.stretch.start, piece.stretch.end);
+    let part = |word: &crate::ReadWord| {
+        let middle = word.start + word.end.saturating_sub(word.start) / 2;
+        usize::from(middle >= from) + usize::from(middle >= to)
+    };
+    Captions::from_parts(
+        piece
+            .words
+            .chunk_by(|one, next| part(one) == part(next))
+            .map(|words| {
+                words
+                    .iter()
+                    .map(|word| (word.text.as_str(), word.start, word.end))
+                    .collect()
+            })
+            .collect(),
+        piece.length,
+    )
+}
+
 /// The target nearest `time` within `within` of it, if any: where a cut
 /// snaps.
 pub fn snap(time: Duration, targets: &[Duration], within: Duration) -> Option<Duration> {
@@ -1070,6 +1343,37 @@ pub enum Picture {
     Scene(usize),
     /// Imported footage, by its file in the project folder.
     Footage(String),
+    /// A stretch of the highlight's piece (#708), which plays with its own
+    /// sound. Not by its file: the cut is of one piece.
+    Piece,
+}
+
+/// What a cut was made on. Another one in its place leaves the cut behind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CutBasis {
+    /// A scene plan and the narration it is timed on.
+    Plan {
+        scene_plan: ScenePlanId,
+        narration: NarrationId,
+    },
+    /// A highlight's piece, with its words (#708).
+    Highlight { piece: HighlightPieceId },
+}
+
+impl CutBasis {
+    pub fn scene_plan(self) -> Option<ScenePlanId> {
+        match self {
+            CutBasis::Plan { scene_plan, .. } => Some(scene_plan),
+            CutBasis::Highlight { .. } => None,
+        }
+    }
+
+    pub fn narration(self) -> Option<NarrationId> {
+        match self {
+            CutBasis::Plan { narration, .. } => Some(narration),
+            CutBasis::Highlight { .. } => None,
+        }
+    }
 }
 
 /// A video item as saved.
@@ -1121,17 +1425,18 @@ impl SavedAudioItem {
     }
 }
 
-/// A video project's cut as the user left it, on the scene plan and the
-/// narration it was made on. A new plan or narration leaves it behind.
+/// A video project's cut as the user left it, on what it was made on: the
+/// scene plan and the narration, or the highlight's piece. A new one of
+/// those leaves it behind.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SavedTimeline {
     pub project: VideoProjectId,
     pub owner: ProfileId,
-    pub scene_plan: ScenePlanId,
-    pub narration: NarrationId,
+    pub basis: CutBasis,
     /// In order; positions follow from the lengths (the track is magnetic).
     pub video: Vec<SavedVideoItem>,
-    /// The narration track (A1), in order.
+    /// The narration track (A1), in order; empty for a highlight, whose
+    /// voice follows from the picture.
     pub narration_items: Vec<SavedAudioItem>,
     /// The music (A2) and SFX (A3) tracks, in order.
     pub music_items: Vec<SavedAudioItem>,
@@ -1668,8 +1973,10 @@ pub(crate) mod tests {
         timeline.to_saved(
             plan.project,
             plan.owner,
-            plan.id,
-            narration.id,
+            CutBasis::Plan {
+                scene_plan: plan.id,
+                narration: narration.id,
+            },
             SystemTime::UNIX_EPOCH,
         )
     }

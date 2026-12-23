@@ -1,10 +1,10 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    AspectRatio, AudioLane, Caption, CaptionHighlight, CaptionStyle, CropPosition, Decibels,
-    Ducking, Finish, Framing, LaneMix, Mix, Motion, NarrationId, Picture, ProfileId,
-    RepositoryError, SavedAudioItem, SavedCaptions, SavedTimeline, SavedVideoItem, ScenePlanId,
-    TimelineRepository, Transition, TransitionKind, VideoProjectId,
+    AspectRatio, AudioLane, Caption, CaptionHighlight, CaptionStyle, CropPosition, CutBasis,
+    Decibels, Ducking, Finish, Framing, HighlightPieceId, LaneMix, Mix, Motion, NarrationId,
+    Picture, ProfileId, RepositoryError, SavedAudioItem, SavedCaptions, SavedTimeline,
+    SavedVideoItem, ScenePlanId, TimelineRepository, Transition, TransitionKind, VideoProjectId,
 };
 use rusqlite::{OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -143,6 +143,26 @@ struct ItemRow {
     motion: Option<String>,
     motion_strength: Option<String>,
     kept_as_is: bool,
+    piece: bool,
+}
+
+/// What a cut was made on, as stored: a plan with its narration, or a
+/// piece.
+fn basis(
+    plan: Option<String>,
+    narration: Option<String>,
+    piece: Option<String>,
+) -> Result<CutBasis, RepositoryError> {
+    match (plan, narration, piece) {
+        (Some(plan), Some(narration), None) => Ok(CutBasis::Plan {
+            scene_plan: ScenePlanId::from(uuid(&plan)?),
+            narration: NarrationId::from(uuid(&narration)?),
+        }),
+        (None, None, Some(piece)) => Ok(CutBasis::Highlight {
+            piece: HighlightPieceId::from(uuid(&piece)?),
+        }),
+        _ => Err(invalid("a cut made on nothing it can be told")),
+    }
 }
 
 impl TimelineRepository for Database {
@@ -156,15 +176,14 @@ impl TimelineRepository for Database {
             .query_row(
                 "SELECT profile_id, scene_plan_id, narration_id, updated_at, duck_music,
                         duck_depth_tenths, has_captions, captions_shown, caption_style, aspect,
-                        caption_highlight, finish
+                        caption_highlight, finish, piece_id
                  FROM timeline WHERE project_id = ?1",
                 [&project_id],
                 |row| {
                     Ok((
                         (
                             row.get::<_, String>(0)?,
-                            row.get::<_, String>(1)?,
-                            row.get::<_, String>(2)?,
+                            (row.get(1)?, row.get(2)?, row.get(12)?),
                             row.get::<_, i64>(3)?,
                         ),
                         (row.get::<_, bool>(4)?, row.get::<_, i64>(5)?),
@@ -182,7 +201,7 @@ impl TimelineRepository for Database {
             .optional()
             .map_err(boxed)?;
         let Some((
-            (owner, plan, narration, updated_at),
+            (owner, (plan, narration, piece), updated_at),
             (duck, depth),
             (has_captions, captions_shown, caption_style, caption_highlight),
             aspect,
@@ -227,7 +246,7 @@ impl TimelineRepository for Database {
             .prepare(
                 "SELECT track, scene, file, start_ns, at_ns, duration_ns, fade_in_ns, fade_out_ns,
                         framing, crop_x, crop_y, transition, transition_frames, motion,
-                        motion_strength, kept_as_is
+                        motion_strength, kept_as_is, piece
                  FROM timeline_item
                  WHERE project_id = ?1 ORDER BY track, position",
             )
@@ -251,6 +270,7 @@ impl TimelineRepository for Database {
                     motion: row.get(13)?,
                     motion_strength: row.get(14)?,
                     kept_as_is: row.get(15)?,
+                    piece: row.get(16)?,
                 })
             })
             .map_err(boxed)?
@@ -298,8 +318,7 @@ impl TimelineRepository for Database {
         let mut saved = SavedTimeline {
             project,
             owner: ProfileId::from(uuid(&owner)?),
-            scene_plan: ScenePlanId::from(uuid(&plan)?),
-            narration: NarrationId::from(uuid(&narration)?),
+            basis: basis(plan, narration, piece)?,
             video: Vec::new(),
             narration_items: Vec::new(),
             music_items: Vec::new(),
@@ -313,6 +332,7 @@ impl TimelineRepository for Database {
         };
         for row in rows {
             let picture = match (row.track.as_str(), row.scene, &row.file) {
+                (VIDEO, None, None) if row.piece => Some(Picture::Piece),
                 (VIDEO, Some(scene), None) => {
                     Some(Picture::Scene(usize::try_from(scene).map_err(boxed)?))
                 }
@@ -375,13 +395,16 @@ pub(crate) fn write_timeline(
     tx.execute(
         "INSERT INTO timeline (project_id, profile_id, scene_plan_id, narration_id, updated_at,
                                duck_music, duck_depth_tenths, has_captions, captions_shown,
-                               caption_style, aspect, caption_highlight, finish)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                               caption_style, aspect, caption_highlight, finish, piece_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
         params![
             project,
             timeline.owner.to_string(),
-            timeline.scene_plan.to_string(),
-            timeline.narration.to_string(),
+            timeline.basis.scene_plan().map(|plan| plan.to_string()),
+            timeline
+                .basis
+                .narration()
+                .map(|narration| narration.to_string()),
             to_unix_millis(timeline.updated_at),
             timeline.mix.ducking.on,
             timeline.mix.ducking.depth.tenths(),
@@ -402,6 +425,10 @@ pub(crate) fn write_timeline(
                 .map_or(CaptionHighlight::Off, |captions| captions.highlight)
                 .code(),
             timeline.finish.code(),
+            match timeline.basis {
+                CutBasis::Plan { .. } => None,
+                CutBasis::Highlight { piece } => Some(piece.to_string()),
+            },
         ],
     )
     .map_err(boxed)?;
@@ -445,9 +472,9 @@ pub(crate) fn write_timeline(
                 "INSERT INTO timeline_item
                      (project_id, track, position, scene, file, start_ns, at_ns, duration_ns,
                       fade_in_ns, fade_out_ns, framing, crop_x, crop_y, transition,
-                      transition_frames, motion, motion_strength, kept_as_is)
+                      transition_frames, motion, motion_strength, kept_as_is, piece)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
-                         ?16, ?17, ?18)",
+                         ?16, ?17, ?18, ?19)",
             )
             .map_err(boxed)?;
         let mut at = Duration::ZERO;
@@ -458,6 +485,7 @@ pub(crate) fn write_timeline(
             let (scene, file) = match &item.picture {
                 Picture::Scene(scene) => (Some(i64::try_from(*scene).map_err(boxed)?), None),
                 Picture::Footage(file) => (None, Some(file)),
+                Picture::Piece => (None, None),
             };
             insert
                 .execute(params![
@@ -479,6 +507,7 @@ pub(crate) fn write_timeline(
                     motion,
                     motion_strength,
                     item.kept_as_is,
+                    item.picture == Picture::Piece,
                 ])
                 .map_err(boxed)?;
             at += item.duration;
@@ -514,6 +543,7 @@ pub(crate) fn write_timeline(
                     None::<&str>,
                     None::<&str>,
                     false,
+                    false,
                 ])
                 .map_err(boxed)?;
         }
@@ -522,7 +552,7 @@ pub(crate) fn write_timeline(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::time::SystemTime;
 
     use bardo_domain::{
@@ -536,7 +566,7 @@ mod tests {
         SystemTime::UNIX_EPOCH + Duration::from_millis(millis)
     }
 
-    fn project(db: &Database) -> VideoProject {
+    pub(crate) fn project(db: &Database) -> VideoProject {
         let profile = UserProfile::new(UiLanguage::EnUs);
         ProfileRepository::save(db, &profile).unwrap();
         let details = ChannelDetails::validate(ChannelDraft {
@@ -569,8 +599,10 @@ mod tests {
         SavedTimeline {
             project: project.id,
             owner: project.owner,
-            scene_plan: ScenePlanId::new(),
-            narration: NarrationId::new(),
+            basis: CutBasis::Plan {
+                scene_plan: ScenePlanId::new(),
+                narration: NarrationId::new(),
+            },
             video: vec![
                 SavedVideoItem {
                     picture: Picture::Scene(2),
@@ -711,6 +743,33 @@ mod tests {
         let saved = cut(&project);
         db.save_timeline(&saved).unwrap();
         assert_eq!(db.saved_timeline(project.id).unwrap(), Some(saved));
+    }
+
+    #[test]
+    fn a_highlights_cut_round_trips_on_its_piece() {
+        let db = Database::open_in_memory().unwrap();
+        let project = project(&db);
+        let piece = HighlightPieceId::new();
+        let mut saved = cut(&project);
+        saved.basis = CutBasis::Highlight { piece };
+        saved.narration_items.clear();
+        saved.video[0].picture = Picture::Piece;
+        saved.video[2].picture = Picture::Piece;
+        db.save_timeline(&saved).unwrap();
+        assert_eq!(db.saved_timeline(project.id).unwrap(), Some(saved));
+
+        // A cut is made on one thing, and an item shows one.
+        let conn = db.conn();
+        for broken in [
+            "UPDATE timeline SET scene_plan_id = 'p', narration_id = 'n'",
+            "UPDATE timeline SET piece_id = NULL",
+            "UPDATE timeline SET scene_plan_id = 'p', piece_id = NULL",
+            "UPDATE timeline_item SET scene = 1 WHERE piece = 1",
+            "UPDATE timeline_item SET piece = 0",
+            "UPDATE timeline_item SET piece = 1 WHERE track = 'music'",
+        ] {
+            assert!(conn.execute(broken, []).is_err(), "{broken}");
+        }
     }
 
     #[test]
