@@ -152,6 +152,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   sem o cartão final, que o TikTok não aceita de apps. As listas de
   palavras vão no arquivo de configurações.
 
+### Legendas
+
+- **As legendas de um vídeo vertical saem de baixo do texto das redes**
+  (#783): em 9:16, os estilos Limpa e Tarja ficavam bem embaixo, onde
+  TikTok, Reels e Shorts escrevem a conta e a descrição. Agora ficam a
+  um quarto da altura, como Impacto já ficava, e as longas se afastam
+  dos botões da direita. O editor também mostra as legendas ali. Vídeos
+  em 16:9, 4:5 e 1:1 continuam iguais. Os arquivos que você já
+  renderizou não ficam desatualizados: renderize de novo para mudar as
+  legendas de lugar.
+
 ### Cenas
 
 - **Um filmador para cenas escritas em HTML** (#740): a base das cenas

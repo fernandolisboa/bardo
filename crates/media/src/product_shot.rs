@@ -624,7 +624,7 @@ mod tests {
     use image::{Rgba, RgbaImage};
 
     use super::*;
-    use crate::ffmpeg::caption_look;
+    use crate::ffmpeg::{FrameSize, caption_look};
 
     /// A picture with no two neighbors alike: bands, a slope and noise.
     fn pattern(width: u32, height: u32) -> RgbImage {
@@ -1162,7 +1162,7 @@ mod tests {
     }
 
     /// The band composed pictures keep clear ([`caption_band`]) is what
-    /// the caption styles take: from each style's lift, two lines of its
+    /// the caption styles take: from where each sits, two lines of its
     /// letters in a vertical frame and one in a wide one, with its outline
     /// or band around them.
     #[test]
@@ -1181,7 +1181,8 @@ mod tests {
                     .map(|(_, width)| width)
                     .or(look.band.map(|(_, _, padding)| padding))
                     .unwrap_or(0.0);
-                let top = look.lift + (lines * look.size + 2.0 * around) * short / height as f32;
+                let lift = look.place(FrameSize::new(width, height)).lift;
+                let top = lift + (lines * look.size + 2.0 * around) * short / height as f32;
                 assert!(
                     f64::from(top) <= caption_band(aspect),
                     "{style:?} in {aspect}: {top}"
