@@ -3511,6 +3511,10 @@ pub(crate) mod tests {
             ..BatchOptions::default()
         };
         app.save_option_set("Interviews", &named).unwrap();
+        // A name that cannot be one here leaves the others to come.
+        app.highlight_makings
+            .save_option_set(app.profile.id, " ", &named)
+            .unwrap();
         let path = export(&app, &ticked(&app.settings_to_export()), dir.path());
 
         let target = Harness::new();

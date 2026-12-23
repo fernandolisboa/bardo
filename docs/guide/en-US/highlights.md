@@ -157,7 +157,7 @@ Once you have kept some, **Make N highlights…** at the top of the **Highlights
 
 - **How far to go**. **Ready to edit** cuts each one and stops there. **Rendered** also makes the files for the channel's networks, or one file in the video's own shape when there is no account. **Rendered with posts written** also writes the titles and descriptions. Nothing is uploaded or scheduled: that stays with you.
 - **Shape**: 9:16 or 16:9.
-- **Vertical frame**: follow who speaks, show the whole picture over a blur of it, or stay in the middle.
+- **Vertical frame**, for a vertical shape: follow who speaks, show the whole picture over a blur of it, or stay in the middle.
 - **Over the picture**, **Credit** and **Show captions**: where the credit goes, and whether there are captions. **Make video** on a single highlight uses the usual choices: vertical, following who speaks, with captions.
 
 Bardo remembers the last options of each channel. To keep several, press **Save these options…** and give them a name; pick them later under **Saved options**. The names and each channel's last options go in the [settings file](backup.md) too.
@@ -171,7 +171,7 @@ Each highlight goes on by itself. Close Bardo in the middle and the rest goes on
 
 The videos made from a source stand side by side under **Videos made**, each with what is being done or how far it got.
 
-- **Play all** plays them one after the other. A video is marked **To watch** until it plays to its end, or until you press the check. One that is not rendered yet plays the part as it was filmed.
+- **Play all** plays them one after the other. A video is marked **To watch** until the finished one plays to its end, or until you press the check. One that is not rendered yet plays the part as it was filmed.
 - **Open** goes to the video, to edit, render and publish it like any other.
 - One that could not go on says why, and leaves the others alone: a file that is not where it was, no room on disk, a spending limit, a key, a provider that did not answer. **Try again** takes it on from where it stopped, and what was done and paid is kept.
 - When a quality check blocks a network, such as a highlight longer than X takes, the file for that network is not made and the video says so. When it blocks all of them, the video stays ready to edit.

@@ -188,7 +188,7 @@ As built (#711), all of them at once:
 - **Quality gates.** A gate that blocks a network leaves that network's file out and says so on the video; the others are rendered. When all are blocked the video halts at *ready to edit*. With no account there is one file in the video's own shape.
 - **Stop** stops the batch's videos and their jobs; what is made stays, and each goes on alone or all together.
 - **A restored backup** never goes on by itself: a batch that was going is stopped there, since the computer it came from may have paid for the same steps since.
-- **The results** list every video made of the source, one by one or in a batch. They play in the source's player, one after the other: the rendered file when there is one, otherwise the piece as it was filmed. One made by a batch is *to watch* until it plays to its end or the user clears it.
+- **The results** list every video made of the source, one by one or in a batch. They play in the source's player, one after the other: the rendered file when there is one, otherwise the piece as it was filmed. One made by a batch is *to watch* until it plays to its end, once there is nothing more to make of it, or the user clears it: the filmed part, played while the render is under way, clears nothing.
 - **Options that travel.** The named ones go in the settings file with the preferences, and a channel's last ones with the channel.
 
 ## Options

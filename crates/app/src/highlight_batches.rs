@@ -61,8 +61,8 @@ pub struct BatchPlan {
     pub estimate: SpendEstimate,
     /// How many files each is rendered into.
     pub files: usize,
-    /// The keys its paid steps need and nobody saved.
-    pub missing_keys: Vec<Provider>,
+    /// The keys nobody saved, each with the step that needs it.
+    pub missing_keys: Vec<(MakingStep, Provider)>,
     /// The bytes it writes, and the bytes free where they go, when that can
     /// be told.
     pub disk: u64,
@@ -286,11 +286,14 @@ impl Bardo {
         let unset =
             |provider| self.key_state_for(source.owner_project, provider) == KeyState::NotSet;
         if hear && !plan.unread.is_zero() && unset(provider.provider()) {
-            plan.missing_keys.push(provider.provider());
+            plan.missing_keys
+                .push((MakingStep::Cut, provider.provider()));
         }
         if batch.goal.writes_posts() && !highlights.is_empty() && unset(Provider::Claude) {
-            plan.missing_keys
-                .push(self.claude_route.choice.text().provider());
+            plan.missing_keys.push((
+                MakingStep::Posts,
+                self.claude_route.choice.text().provider(),
+            ));
         }
         plan.estimate = self.estimate_for(source.owner_project, &calls)?;
         plan.estimate.cap = cap;
@@ -388,8 +391,8 @@ impl Bardo {
         if !has_file(&source) {
             return Err(HighlightError::FileMissing);
         }
-        if let Some(provider) = plan.missing_keys.first() {
-            return Err(if *provider == plan.provider.provider() {
+        if let Some((step, provider)) = plan.missing_keys.first() {
+            return Err(if *step == MakingStep::Cut {
                 HighlightError::MissingVoiceKey(plan.provider)
             } else {
                 HighlightError::MissingKey(*provider)

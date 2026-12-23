@@ -3,12 +3,14 @@
 //! after the other. What each step does and why one stops lives in
 //! `bardo_app`.
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
-    BatchOptions, HighlightFrame, HighlightState, MakingGoal, OnScreenCredit, OptionSet,
-    OptionSetId, SourceVideoId, VideoFormat, VideoProjectId,
+    BatchOptions, HighlightFrame, HighlightState, MakingGoal, MakingStep, OnScreenCredit,
+    OptionSet, OptionSetId, SourceVideoId, VideoFormat, VideoProjectId,
 };
 use bardo_app::{
     Bardo, BatchPlan, BudgetConsent, Control, HighlightError, MadeState, MadeVideo, Played,
@@ -18,6 +20,7 @@ use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::SearchableVec;
 use gpui_kit::component::select::{SelectEvent, SelectState};
+use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::{
     Disableable as _, IconName, Selectable as _, StyledExt as _, h_flex, v_flex,
 };
@@ -29,7 +32,7 @@ use gpui_kit::{
 
 use super::HighlightsScreen;
 use super::finding::{Choice, PICTURE_AT, Picker};
-use super::transcript::{SourceTab, is_narrow, open_keys};
+use super::transcript::{SourceTab, how_it_goes, is_narrow, open_keys};
 use crate::batches::BatchesMoved;
 use crate::guide;
 use crate::icons::Lucide;
@@ -78,12 +81,25 @@ struct Playing {
     /// The source plays instead: it goes with the next frame, which can
     /// free its picture.
     leaving: bool,
+    seek: Entity<SliderState>,
+    /// The user holds the seek line: playing does not move it.
+    seeking: bool,
+    _moved: Subscription,
 }
 
 impl Playing {
     fn video(&self) -> VideoProjectId {
         self.queue[self.at]
     }
+}
+
+/// Nothing more is to be made of it.
+fn has_arrived(made: &MadeVideo) -> bool {
+    matches!(made.state, MadeState::Made(_)) && !made.can_go_on
+}
+
+fn is_under_way(made: &MadeVideo) -> bool {
+    matches!(made.state, MadeState::Working(..) | MadeState::Waiting(_))
 }
 
 pub(super) struct Batch {
@@ -94,6 +110,8 @@ pub(super) struct Batch {
     hear: bool,
     plan: Option<Result<BatchPlan, Text>>,
     ask: Option<Asked>,
+    /// The question just asked scrolls into view.
+    reveal_ask: Rc<Cell<bool>>,
     frame: Picker<HighlightFrame>,
     goal: Picker<MakingGoal>,
     on_screen: Picker<OnScreenCredit>,
@@ -182,6 +200,7 @@ impl Batch {
             hear: true,
             plan: None,
             ask: None,
+            reveal_ask: Rc::default(),
             frame,
             goal,
             on_screen,
@@ -444,6 +463,7 @@ impl HighlightsScreen {
                     estimate,
                     what: AskedFor::Start,
                 });
+                self.batch.reveal_ask.set(true);
             }
             Err(error) => {
                 tracing::info!("no batch started: {error}");
@@ -469,6 +489,7 @@ impl HighlightsScreen {
             Ok(()) => {}
             Err(HighlightError::OverBudget(estimate)) => {
                 self.batch.ask = Some(Asked { estimate, what });
+                self.batch.reveal_ask.set(true);
             }
             Err(error) => {
                 tracing::info!("a batch did not go on: {error}");
@@ -517,12 +538,16 @@ impl HighlightsScreen {
             match self.bardo.read(cx).result_player(queue[at]) {
                 Ok(mut held) => {
                     held.player.play_from(held.range.start);
+                    let (seek, moved) = Self::result_seek(held.range.length(), window, cx);
                     self.batch.playing = Some(Playing {
                         held,
                         frame: None,
                         queue,
                         at,
                         leaving: false,
+                        seek,
+                        seeking: false,
+                        _moved: moved,
                     });
                     break;
                 }
@@ -534,6 +559,36 @@ impl HighlightsScreen {
             }
         }
         cx.notify();
+    }
+
+    /// The seek line of a video `length` long, from its own start.
+    fn result_seek(
+        length: Duration,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> (Entity<SliderState>, Subscription) {
+        let seek = cx.new(|_| {
+            SliderState::new()
+                .min(0.)
+                .max(length.as_secs_f32().max(0.1))
+                .step(0.1)
+        });
+        let moved = cx.subscribe_in(&seek, window, |this, _, event, _, cx| {
+            let Some(playing) = this.batch.playing.as_mut() else {
+                return;
+            };
+            match event {
+                SliderEvent::Change(_) => playing.seeking = true,
+                SliderEvent::Release(value) => {
+                    playing.seeking = false;
+                    let at = Duration::from_secs_f32(value.start().max(0.));
+                    let range = playing.held.range;
+                    playing.held.player.play_from(range.start + at);
+                }
+            }
+            cx.notify();
+        });
+        (seek, moved)
     }
 
     /// Frees the results' player with its picture.
@@ -596,10 +651,27 @@ impl HighlightsScreen {
                 }
             }
         }
-        if playing.held.player.position() >= playing.held.range.end {
+        let (position, range) = (playing.held.player.position(), playing.held.range);
+        if !playing.seeking {
+            let at = position.saturating_sub(range.start).as_secs_f32();
+            playing
+                .seek
+                .update(cx, |seek, cx| seek.set_value(at, window, cx));
+        }
+        if !playing.seeking && position >= range.end {
             playing.held.player.stop();
+            let rendered = playing.held.played == Played::Render;
             let (video, next, queue) = (playing.video(), playing.at + 1, playing.queue.clone());
-            self.mark_watched(&[video], cx);
+            // Of one still being made only the filmed part was seen.
+            let whole = rendered
+                || self
+                    .batch
+                    .made
+                    .iter()
+                    .any(|made| made.project == video && has_arrived(made));
+            if whole {
+                self.mark_watched(&[video], cx);
+            }
             if next < queue.len() {
                 self.play_results(queue, next, window, cx);
             }
@@ -718,10 +790,10 @@ impl HighlightsScreen {
                     .wide(),
             )
             .field(FormField::new(tr(bardo, Text::BatchShape), shape))
-            .field(FormField::new(
-                tr(bardo, Text::BatchFrameLabel),
-                kit::select(&batch.frame),
-            ))
+            // A wide video is not cropped: there is nothing to choose.
+            .fields((options.format != VideoFormat::Long).then(|| {
+                FormField::new(tr(bardo, Text::BatchFrameLabel), kit::select(&batch.frame))
+            }))
             .field(FormField::new(
                 tr(bardo, Text::HighlightVideoOnScreen),
                 kit::select(&batch.on_screen),
@@ -907,9 +979,13 @@ impl HighlightsScreen {
         let missing: Vec<AnyElement> = plan
             .missing_keys
             .iter()
-            .map(|provider| {
+            .map(|(step, provider)| {
                 let name = bardo.text(Text::ProviderName(*provider));
-                let says = bardo.text_with(Text::BatchNoKey, &[("provider", &name)]);
+                let text = match step {
+                    MakingStep::Cut => Text::BatchNoKeyToHear,
+                    MakingStep::Render | MakingStep::Posts => Text::BatchNoKeyForPosts,
+                };
+                let says = bardo.text_with(text, &[("provider", &name)]);
                 kit::notice(Tone::Warning, says, cx).into_any_element()
             })
             .collect();
@@ -978,7 +1054,7 @@ impl HighlightsScreen {
     ) -> Option<AnyElement> {
         let asked = self.batch.ask.as_ref().filter(|asked| of(asked.what))?;
         let what = asked.what;
-        Some(budget_question(
+        let question = budget_question(
             "batch-budget",
             self.bardo.read(cx),
             &asked.estimate,
@@ -990,7 +1066,17 @@ impl HighlightsScreen {
                 this.batch.ask = None;
                 cx.notify();
             }),
-        ))
+        );
+        Some(
+            div()
+                .relative()
+                .child(question)
+                .child(kit::reveal_once(
+                    Rc::clone(&self.batch.reveal_ask),
+                    Some(&self.form_scroll),
+                ))
+                .into_any_element(),
+        )
     }
 
     /// The videos made, side by side.
@@ -1002,13 +1088,12 @@ impl HighlightsScreen {
         let ask = self.batch_ask(cx, |what| what == AskedFor::AllGoOn);
         let bardo = self.bardo.read(cx);
         let narrow = is_narrow(window);
-        let done = made
+        let done = made.iter().filter(|made| has_arrived(made)).count();
+        let stopped = made
             .iter()
-            .filter(|made| matches!(made.state, MadeState::Made(_)) && !made.can_go_on)
+            .filter(|made| matches!(made.state, MadeState::Halted(_)))
             .count();
-        let goes_on = made
-            .iter()
-            .any(|made| matches!(made.state, MadeState::Working(..) | MadeState::Waiting(_)));
+        let goes_on = made.iter().any(is_under_way);
         let halted = made.iter().filter(|made| made.can_go_on).count();
         let playable: Vec<VideoProjectId> = made
             .iter()
@@ -1017,10 +1102,12 @@ impl HighlightsScreen {
             .collect();
         let to_watch: Vec<VideoProjectId> = made
             .iter()
-            .filter(|made| made.plays && made.to_watch)
+            .filter(|made| made.plays && made.to_watch && !is_under_way(made))
             .map(|made| made.project)
             .collect();
         let several = playable.len() > 1;
+        // With nothing left to make, watching comes next.
+        let next = !goes_on && !to_watch.is_empty() && self.batch_count() == 0;
         let some = !to_watch.is_empty() && to_watch.len() < playable.len();
         let queue = if some { to_watch.clone() } else { playable };
         let says = if some {
@@ -1030,11 +1117,15 @@ impl HighlightsScreen {
         };
         // One alone is played from its own tile.
         let play = several.then(|| {
-            kit::button("play-results", tr(bardo, says), kit::Rank::Secondary)
-                .icon(IconName::Play)
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.play_results(queue.clone(), 0, window, cx)
-                }))
+            kit::button(
+                "play-results",
+                tr(bardo, says),
+                kit::lead_if(next, kit::Lead::NextStep),
+            )
+            .icon(IconName::Play)
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.play_results(queue.clone(), 0, window, cx)
+            }))
         });
         let watched = (to_watch.len() > 1).then(|| {
             kit::link("watch-results", tr(bardo, Text::BatchWatchAll)).on_click(
@@ -1058,10 +1149,15 @@ impl HighlightsScreen {
         });
         let count = kit::field_note(
             bardo.text_with(
-                Text::BatchDoneCount,
+                match stopped {
+                    0 => Text::BatchDoneCount,
+                    1 => Text::BatchDoneStoppedOne,
+                    _ => Text::BatchDoneStoppedMany,
+                },
                 &[
                     ("done", &done.to_string()),
                     ("count", &made.len().to_string()),
+                    ("stopped", &stopped.to_string()),
                 ],
             ),
             cx,
@@ -1129,7 +1225,18 @@ impl HighlightsScreen {
             .finding
             .pictures
             .ready_at(path, made.start + PICTURE_AT);
+        // Waiting to try again is not work: it says so, with no bar.
+        let retries = match &made.state {
+            MadeState::Working(step, Some(job)) => {
+                let usual = Text::BatchWorking(*step);
+                Some(how_it_goes(job, usual)).filter(|says| *says != usual)
+            }
+            _ => None,
+        };
         let (tone, says) = match &made.state {
+            MadeState::Working(step, _) if retries.is_some() => {
+                (Tone::Neutral, Text::BatchWaiting(*step))
+            }
             MadeState::Working(step, _) => (Tone::Info, Text::BatchWorking(*step)),
             MadeState::Waiting(step) => (Tone::Neutral, Text::BatchWaiting(*step)),
             MadeState::Halted(_) => (Tone::Warning, Text::BatchHalted),
@@ -1144,7 +1251,7 @@ impl HighlightsScreen {
             MadeState::NotCut => (Tone::Neutral, Text::BatchNotCut),
         };
         let progress = match &made.state {
-            MadeState::Working(_, Some(job)) => Some(kit::progress(
+            MadeState::Working(_, Some(job)) if retries.is_none() => Some(kit::progress(
                 ("result-progress", ix),
                 f32::from(job.progress().percent()),
                 None,
@@ -1154,7 +1261,7 @@ impl HighlightsScreen {
         };
         let why = match &made.state {
             MadeState::Halted(halt) => Some(kit::field_note(bardo.halt_text(video, halt), cx)),
-            _ => None,
+            _ => retries.map(|says| kit::field_note(tr(bardo, says), cx)),
         };
         let blocked = made.blocked.iter().map(|blocked| {
             let network = bardo.text(Text::NetworkName(blocked.network));
@@ -1168,8 +1275,7 @@ impl HighlightsScreen {
             )
         });
         // To watch is said once there is nothing more to wait for.
-        let under_way =
-            !made.plays || matches!(made.state, MadeState::Working(..) | MadeState::Waiting(_));
+        let under_way = !made.plays || is_under_way(made);
         let shown = (self.batch.playing.as_ref())
             .is_some_and(|playing| playing.video() == video && playing.held.player.is_playing());
         let play = kit::icon_button(
@@ -1282,9 +1388,15 @@ impl HighlightsScreen {
                     .items_center()
                     .child(open)
                     .children(again)
-                    .child(div().flex_1())
-                    .children(watched)
-                    .child(play),
+                    // Together, whichever line they fall on.
+                    .child(
+                        h_flex()
+                            .flex_none()
+                            .ml_auto()
+                            .gap_1()
+                            .children(watched)
+                            .child(play),
+                    ),
             )
             .into_any_element()
     }
@@ -1378,7 +1490,12 @@ impl HighlightsScreen {
                 ))
         });
         let range = playing.held.range;
-        let position = playing.held.player.position().saturating_sub(range.start);
+        let position = if playing.seeking {
+            Duration::from_secs_f32(playing.seek.read(cx).value().start().max(0.))
+        } else {
+            playing.held.player.position().saturating_sub(range.start)
+        };
+        let line = Slider::new(&playing.seek).horizontal();
         let time = kit::field_note(
             format!(
                 "{} / {}",
@@ -1426,15 +1543,18 @@ impl HighlightsScreen {
             .player
             .error()
             .map(|error| kit::field_note(tr(bardo, *error), cx));
-        let watched = made.to_watch.then(|| {
-            kit::button(
-                "watched-result",
-                tr(bardo, Text::BatchWatched),
-                kit::Rank::Quiet,
-            )
-            .on_click(
-                cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_watched(&[video], cx)),
-            )
+        let watch = cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_watched(&[video], cx));
+        let watched = (made.to_watch && !is_under_way(made)).then(|| {
+            let says = tr(bardo, Text::BatchWatched);
+            if narrow {
+                kit::icon_button("watched-result", IconName::Check, says, kit::Rank::Quiet)
+                    .on_click(watch)
+                    .into_any_element()
+            } else {
+                kit::button("watched-result", says, kit::Rank::Quiet)
+                    .on_click(watch)
+                    .into_any_element()
+            }
         });
         let open = kit::button(
             "open-playing-result",
@@ -1479,6 +1599,7 @@ impl HighlightsScreen {
                                 .child(time)
                                 .children(steps),
                         )
+                        .child(line)
                         .children(piece)
                         .children(failed)
                         .child(h_flex().flex_wrap().gap_2().child(open).children(watched)),

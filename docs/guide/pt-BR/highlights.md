@@ -157,7 +157,7 @@ Depois que você mantém alguns, **Criar N cortes…**, no topo da aba **Cortes*
 
 - **Até onde ir**. **Pronto para editar** corta cada um e para ali. **Renderizado** também faz os arquivos para as redes do canal, ou um arquivo no formato do próprio vídeo quando não há conta. **Renderizado com posts escritos** também escreve os títulos e as descrições. Nada é enviado nem agendado: isso continua com você.
 - **Formato**: 9:16 ou 16:9.
-- **Quadro vertical**: seguir quem fala, mostrar a imagem inteira sobre um desfoque dela, ou ficar no centro.
+- **Quadro vertical**, no formato vertical: seguir quem fala, mostrar a imagem inteira sobre um desfoque dela, ou ficar no centro.
 - **Sobre a imagem**, **Crédito** e **Mostrar legendas**: onde o crédito aparece, e se há legendas. **Criar vídeo** em um corte só usa as escolhas de sempre: vertical, seguindo quem fala, com legendas.
 
 O Bardo lembra as últimas opções de cada canal. Para guardar várias, clique em **Salvar estas opções…** e dê um nome; depois escolha em **Opções salvas**. Os nomes e as últimas opções de cada canal também vão no [arquivo de configurações](backup.md).
@@ -171,7 +171,7 @@ Cada corte segue sozinho. Feche o Bardo no meio e o resto continua quando você 
 
 Os vídeos criados de um vídeo de origem ficam lado a lado em **Vídeos criados**, cada um com o que está sendo feito ou até onde chegou.
 
-- **Reproduzir todos** toca um depois do outro. Um vídeo fica marcado como **A assistir** até tocar até o fim, ou até você clicar no sinal de assistido. Um que ainda não foi renderizado toca o trecho como foi filmado.
+- **Reproduzir todos** toca um depois do outro. Um vídeo fica marcado como **Não assistido** até o arquivo pronto tocar até o fim, ou até você clicar no sinal de assistido. Um que ainda não foi renderizado toca o trecho como foi filmado.
 - **Abrir** vai para o vídeo, para editar, renderizar e publicar como qualquer outro.
 - Um que não pôde continuar diz por quê, e não atrapalha os outros: um arquivo que não está onde estava, falta de espaço no disco, um orçamento, uma chave, um provedor que não respondeu. **Tentar de novo** continua de onde ele parou, e o que já foi feito e pago fica.
 - Quando uma verificação de qualidade bloqueia uma rede, como um corte mais longo do que o X aceita, o arquivo daquela rede não é feito e o vídeo avisa. Quando bloqueia todas, o vídeo fica pronto para editar.

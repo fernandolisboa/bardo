@@ -124,7 +124,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
   cada um segue sozinho: um que não pode continuar diz por quê e não
   atrapalha os outros, e fechar o Bardo no meio não perde nada nem paga
   duas vezes. Os vídeos ficam lado a lado no vídeo de origem, para tocar um
-  depois do outro, marcados como A assistir até você assistir. Nada é
+  depois do outro, marcados como Não assistido até você assistir. Nada é
   enviado. O Bardo lembra as opções de cada canal, e você pode salvar outras
   com um nome; o arquivo de configurações leva as duas.
 

@@ -68,6 +68,12 @@ impl Setup {
         self.app.jobs().iter().all(|job| !self.app.at_work(job))
     }
 
+    fn quiet_but(&self, id: bardo_domain::JobId) -> bool {
+        let jobs = self.app.jobs();
+        jobs.iter()
+            .all(|job| job.id() == id || !self.app.at_work(job))
+    }
+
     fn going(&self) -> usize {
         self.h.db.makings_going(self.app.profile.id).unwrap().len()
     }
@@ -263,7 +269,13 @@ fn a_missing_key_is_said_before_anything_is_made() {
     s.app.remove_provider_key(Provider::Claude).unwrap();
     let batch = s.batch(MakingGoal::Posts);
     let plan = s.plan(&batch, true);
-    assert_eq!(plan.missing_keys, [Provider::ElevenLabs, Provider::Claude]);
+    assert_eq!(
+        plan.missing_keys,
+        [
+            (MakingStep::Cut, Provider::ElevenLabs),
+            (MakingStep::Posts, Provider::Claude)
+        ]
+    );
     assert!(matches!(
         s.app
             .start_batch(s.source, &batch, true, BudgetConsent::Ask),
@@ -774,4 +786,33 @@ fn a_wide_video_looks_for_nobody() {
     let video = s.made()[0].project;
     let video = s.app.highlight_videos.highlight_video(video).unwrap();
     assert_eq!(video.unwrap().frame, HighlightFrame::Middle);
+}
+
+#[test]
+fn a_video_on_its_way_out_waits_and_the_others_render() {
+    let s = channel_with(&[Network::YouTube]);
+    s.keep(2);
+    s.start(MakingGoal::Render);
+    let first = s.made()[0].project;
+    let mut export = Job::new(
+        s.app.profile.id,
+        JobKind::Export,
+        format!(r#"{{"project":"{first}"}}"#),
+    );
+    let jobs: &dyn bardo_domain::JobRepository = &*s.h.db;
+    jobs.save(&export).unwrap();
+    // Another copy of Bardo is at it.
+    let now = SystemTime::now();
+    assert!(jobs.lease(export.id(), now, now + secs(600)).unwrap());
+    arriving::wait_until("the other ends", || {
+        s.step();
+        s.going() == 1 && s.quiet_but(export.id())
+    });
+    assert_eq!(s.renders(), 1);
+    assert_eq!(s.halts(), [None; 2]);
+    assert!(s.app.latest_render_job(first).is_none());
+    export.cancel().unwrap();
+    jobs.save(&export).unwrap();
+    s.run();
+    assert_eq!(s.renders(), 2);
 }
