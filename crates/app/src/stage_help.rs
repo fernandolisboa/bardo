@@ -54,6 +54,8 @@ pub enum StagePage {
     /// `loaded`: the brief was read and its cards show; `confirm`: it is not confirmed
     /// yet, so *Confirm the brief* is offered.
     Brief { loaded: bool, confirm: bool },
+    /// A highlight: what it was cut from and whom it credits.
+    Highlight,
     /// `version_of`: the video is a version of another; `versions`: the
     /// channels it could be made again for are listed.
     Script { version_of: bool, versions: bool },
@@ -89,6 +91,8 @@ pub enum StageHelp {
     BriefWords,
     /// What confirming the brief opens.
     BriefConfirm,
+    /// Whom a highlight credits, and where.
+    HighlightCredit,
     /// A version adapts its original's sentences.
     VersionOf,
     /// What making the video again for another channel keeps.
@@ -153,6 +157,7 @@ impl StageHelp {
             StageHelp::BriefClaims => Text::BriefClaimsInfo,
             StageHelp::BriefWords => Text::BriefWordsInfo,
             StageHelp::BriefConfirm => Text::BriefConfirmHint,
+            StageHelp::HighlightCredit => Text::HighlightVideoCreditInfo,
             StageHelp::VersionOf => Text::VersionAdaptHint,
             StageHelp::Versions => Text::VersionsHint,
             StageHelp::Delivery => Text::StyleUseDeliveryHint,
@@ -187,6 +192,7 @@ impl StageHelp {
     /// not name it: the title or the button the mark stood beside.
     pub fn name(self) -> Option<Text> {
         Some(match self {
+            StageHelp::HighlightCredit => Text::HighlightVideoCredit,
             StageHelp::BriefWords => Text::BriefWordsTitle,
             StageHelp::BriefConfirm => Text::BriefConfirm,
             StageHelp::Versions => Text::VersionsTitle,
@@ -237,6 +243,7 @@ impl StageHelp {
                 when(loaded, StageHelp::BriefWords);
                 when(loaded && confirm, StageHelp::BriefConfirm);
             }
+            StagePage::Highlight => when(true, StageHelp::HighlightCredit),
             StagePage::Script {
                 version_of,
                 versions,

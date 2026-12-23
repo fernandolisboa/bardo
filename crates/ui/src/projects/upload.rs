@@ -964,6 +964,7 @@ impl ProjectsScreen {
                         .into(),
                 )
             }
+            bardo_app::bardo_domain::Placement::OnScreen => Some(tr(bardo, Text::CreditsOnScreen)),
             bardo_app::bardo_domain::Placement::Missing => Some(tr(bardo, Text::CreditsMissing)),
             bardo_app::bardo_domain::Placement::None => None,
         };

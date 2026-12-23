@@ -90,9 +90,12 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 26: the policy says that finding highlights sends what is said
 /// in a source video to the text provider, and each highlight's words to
 /// the decision engine (#707).
-/// Version 27: the policy says that a clip that continues the clip
+/// Version 27: the policy says that making a highlight's video may send the
+/// sound of what was not read of it to the transcription provider, and
+/// that its posts are written from what is said in it (#709).
+/// Version 28: the policy says that a clip that continues the clip
 /// before it sends Google that clip's last seconds (#494).
-pub const PRIVACY_POLICY_VERSION: u32 = 27;
+pub const PRIVACY_POLICY_VERSION: u32 = 28;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -88,6 +88,7 @@ mod highlight;
 #[cfg(test)]
 mod highlight_cut_tests;
 mod highlight_piece;
+mod highlight_video;
 mod image;
 mod job;
 mod learned_style;
@@ -212,9 +213,10 @@ pub use appearance::{
 };
 pub use attribution::{
     CARD_ADVANCE, CARD_LINE_HEIGHT, CARD_PAGE_LEAST, CARD_SIDE, CARD_TEXT, CARD_TOP, CardPage,
-    Credit, Notice, PageChange, Placement, RenderAttribution, block_fingerprint, block_fits,
-    card_always, card_length, card_pages, card_pointer, clean_post_text, first_appearances,
-    footer_for, footer_with, needs_card, page_change, placement, short_address,
+    Credit, Notice, PageChange, Placement, PostCredits, RenderAttribution, block_fingerprint,
+    block_fits, card_always, card_length, card_pages, card_pointer, clean_post_text,
+    first_appearances, footer_for, footer_with, needs_card, page_change, placement, short_address,
+    source_on_screen,
 };
 pub use backup::{
     AUTOMATIC_BACKUP_EVERY, AUTOMATIC_BACKUPS_KEPT, BackupError, BackupInfo, BackupOptions,
@@ -383,6 +385,10 @@ pub use highlight::{
 pub use highlight_piece::{
     HighlightPiece, HighlightPieceId, HighlightPieceRepository, PIECE_SPARE, in_piece, piece_range,
     words_in_piece,
+};
+pub use highlight_video::{
+    CreditPlaces, HighlightVideo, HighlightVideoRepository, ON_SCREEN_START, OnScreenCredit,
+    VideoCredit,
 };
 pub use image::{
     CurrentImageModel, GeneratedImage, ImageFormat, ImageGenerator, ImageModel, ImageModelRef,

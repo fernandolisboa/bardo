@@ -487,6 +487,7 @@ pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
         "ALTER TABLE scene DROP COLUMN extends_before;
+         DROP TABLE highlight_video;
          DROP TABLE highlight_piece;
          DROP TABLE highlight;
          DROP TABLE reading_speaker;

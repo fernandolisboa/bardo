@@ -195,6 +195,11 @@ pub enum JobKind {
     /// time, Bardo checks and saves, and the decision engine scores when
     /// its key is there. Each answer is kept before the next call.
     HighlightFinding,
+    /// Makes a highlight's video from the source's file (#709): hears its
+    /// stretch when nothing was read there and the user agreed to pay for
+    /// it, then cuts the piece it plays. The words heard are kept before
+    /// the cut, so a resumed job does not pay for them again.
+    HighlightMaking,
     /// Writes a video project's export package: one folder per chosen
     /// network with its rendered file and metadata. Networks already
     /// written are not written again on resume.
@@ -293,7 +298,7 @@ pub enum JobKind {
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 60] = [
+    pub const ALL: [JobKind; 61] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -354,6 +359,7 @@ impl JobKind {
         JobKind::SceneGuide,
         JobKind::SourceReading,
         JobKind::HighlightFinding,
+        JobKind::HighlightMaking,
     ];
 
     /// Stable name stored in the database.
@@ -411,6 +417,7 @@ impl JobKind {
             JobKind::StyleLearning => "style_learning",
             JobKind::SourceReading => "source_reading",
             JobKind::HighlightFinding => "highlight_finding",
+            JobKind::HighlightMaking => "highlight_making",
             JobKind::HelpQuestion => "help_question",
             JobKind::DossierResearch => "dossier_research",
             JobKind::DossierCheck => "dossier_check",

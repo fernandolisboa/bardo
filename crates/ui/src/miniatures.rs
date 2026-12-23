@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{AspectRatio, ProjectColor, VideoFormat};
-use bardo_app::{Bardo, MiniatureBook, MiniatureSlot};
+use bardo_app::{Bardo, MiniatureBook, MiniatureSlot, Pictured};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Entity, Task};
 
@@ -32,17 +32,12 @@ impl MiniatureLoader {
     /// this loader in the screen again when one arrives.
     pub fn want<V: 'static>(
         &mut self,
-        pictures: impl IntoIterator<Item = PathBuf>,
+        pictures: impl IntoIterator<Item = Pictured>,
         bardo: &Entity<Bardo>,
         loader: fn(&mut V) -> &mut MiniatureLoader,
         cx: &mut Context<V>,
     ) {
-        self.make(
-            pictures.into_iter().map(|picture| (picture, None)),
-            bardo,
-            loader,
-            cx,
-        );
+        self.make(pictures.into_iter(), bardo, loader, cx);
     }
 
     /// As [`Self::want`], for video files (#705): each one's miniature is
@@ -64,7 +59,7 @@ impl MiniatureLoader {
 
     fn make<V: 'static>(
         &mut self,
-        listed: impl Iterator<Item = (PathBuf, Option<Duration>)>,
+        listed: impl Iterator<Item = Pictured>,
         bardo: &Entity<Bardo>,
         loader: fn(&mut V) -> &mut MiniatureLoader,
         cx: &mut Context<V>,
@@ -103,18 +98,13 @@ impl MiniatureLoader {
         }));
     }
 
-    /// The miniature of `picture` once it is made.
-    pub fn ready(&self, picture: Option<&Path>) -> Option<PathBuf> {
-        self.pictured(picture?.to_path_buf(), None)
-    }
-
     /// The miniature of the moment `at` of `video` once it is made.
     pub fn ready_at(&self, video: Option<&Path>, at: Duration) -> Option<PathBuf> {
-        self.pictured(video?.to_path_buf(), Some(at))
+        self.pictured(&(video?.to_path_buf(), Some(at)))
     }
 
-    fn pictured(&self, file: PathBuf, at: Option<Duration>) -> Option<PathBuf> {
-        match self.book.slot(Some(&(file, at))) {
+    fn pictured(&self, picture: &Pictured) -> Option<PathBuf> {
+        match self.book.slot(Some(picture)) {
             MiniatureSlot::Ready(miniature) => Some(miniature.to_path_buf()),
             MiniatureSlot::Placeholder => None,
         }
@@ -123,9 +113,9 @@ impl MiniatureLoader {
     /// What the slot of a video with `picture` shows: its miniature once
     /// made, else the placeholder in the video's shape with the open
     /// project's color.
-    pub fn miniature(&self, picture: Option<&Path>, format: VideoFormat) -> Miniature {
+    pub fn miniature(&self, picture: Option<&Pictured>, format: VideoFormat) -> Miniature {
         Miniature {
-            picture: self.ready(picture),
+            picture: picture.and_then(|picture| self.pictured(picture)),
             upright: format.aspect() == AspectRatio::Vertical,
             swatch: self.swatch,
             initial: None,

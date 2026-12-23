@@ -271,23 +271,29 @@ impl OverviewScreen {
         })
     }
 
-    /// A video's facts: its channel and its format.
+    /// A video's facts: its channel, and its format where it says something.
     fn facts(&self, video: &VideoInProgress, cx: &App) -> Vec<Fact> {
         let bardo = self.bardo.read(cx);
-        vec![
-            Fact::new(video.channel_name.clone()),
-            Fact::new(tr(bardo, Text::VideoFormatName(video.format))),
-        ]
+        // A highlight is as long as what was cut, which no format says.
+        let format = (!video.is_highlight)
+            .then(|| Fact::new(tr(bardo, Text::VideoFormatName(video.format))));
+        [Fact::new(video.channel_name.clone())]
+            .into_iter()
+            .chain(format)
+            .collect()
     }
 
-    /// A video's states, as chips: an ad says so.
+    /// A video's states, as chips: an ad says so, and a highlight.
     fn chips(&self, video: &VideoInProgress, cx: &App) -> Vec<AnyElement> {
         let bardo = self.bardo.read(cx);
-        video
-            .is_ad
-            .then(|| kit::chip(Tone::Info, tr(bardo, Text::OverviewAd), cx).into_any_element())
-            .into_iter()
-            .collect()
+        [
+            (video.is_ad, Text::OverviewAd),
+            (video.is_highlight, Text::OverviewHighlight),
+        ]
+        .into_iter()
+        .filter(|(is, _)| *is)
+        .map(|(_, text)| kit::chip(Tone::Info, tr(bardo, text), cx).into_any_element())
+        .collect()
     }
 
     /// Where the stage of a video's next step stands: "Clips: 7 of 14".
@@ -305,17 +311,19 @@ impl OverviewScreen {
     /// A video's miniature, or its placeholder until it is made.
     fn miniature(&self, video: &VideoInProgress) -> Miniature {
         self.miniatures
-            .miniature(video.picture.as_deref(), video.format)
+            .miniature(video.picture.as_ref(), video.format)
             .titled(&video.title)
     }
 
     /// A video's facts with its format in a word.
     fn facts_brief(&self, video: &VideoInProgress, cx: &App) -> Vec<Fact> {
         let bardo = self.bardo.read(cx);
-        vec![
-            Fact::new(video.channel_name.clone()),
-            Fact::new(tr(bardo, Text::VideoFormatBrief(video.format))),
-        ]
+        let format = (!video.is_highlight)
+            .then(|| Fact::new(tr(bardo, Text::VideoFormatBrief(video.format))));
+        [Fact::new(video.channel_name.clone())]
+            .into_iter()
+            .chain(format)
+            .collect()
     }
 
     /// The video touched last (*Resume*), with the step that moves it on

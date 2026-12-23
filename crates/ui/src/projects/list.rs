@@ -185,13 +185,19 @@ impl ProjectsScreen {
             facts.push(Fact::new(channel.clone()));
         }
         let mut facts_brief = facts.clone();
-        facts.push(Fact::new(tr(bardo, Text::VideoFormatName(video.format))));
-        facts_brief.push(Fact::new(tr(bardo, Text::VideoFormatBrief(video.format))));
+        // A highlight is as long as what was cut, which no format says.
+        if !video.is_highlight {
+            facts.push(Fact::new(tr(bardo, Text::VideoFormatName(video.format))));
+            facts_brief.push(Fact::new(tr(bardo, Text::VideoFormatBrief(video.format))));
+        }
         let standing = progress.map(|progress| bardo.video_standing(progress));
         let chip = |tone, text| kit::chip(tone, tr(bardo, text), cx).into_any_element();
         let mut chips = Vec::new();
         if video.is_ad {
             chips.push(chip(Tone::Info, Text::ProjectAd));
+        }
+        if video.is_highlight {
+            chips.push(chip(Tone::Info, Text::OverviewHighlight));
         }
         if video.is_concept {
             chips.push(chip(Tone::Info, Text::ConceptBadge));
@@ -226,7 +232,7 @@ impl ProjectsScreen {
             miniature: self
                 .list
                 .miniatures
-                .miniature(video.picture.as_deref(), video.format)
+                .miniature(video.picture.as_ref(), video.format)
                 .titled(&video.title),
             title: SharedString::from(video.title.clone()),
             facts,

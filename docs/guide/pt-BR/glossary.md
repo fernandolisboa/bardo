@@ -96,7 +96,7 @@ As palavras que o Bardo usa, em termos simples.
 
 **Créditos da origem**: de quem é um vídeo de origem: autor, título e endereço, cada um com de onde veio (o link, o arquivo, o que é dito ou você).
 
-**Corte**: um trecho de um vídeo de origem que merece um vídeo próprio, de 10 segundos a 10 minutos, encontrado pelo Bardo ou marcado por você, que você mantém ou descarta ([Encontrar cortes](highlights.md#find)).
+**Corte**: um trecho de um vídeo de origem que merece um vídeo próprio, de 10 segundos a 10 minutos, encontrado pelo Bardo ou marcado por você, que você mantém ou descarta ([Encontrar cortes](highlights.md#find)). Um que você mantém pode virar [um vídeo](highlight.md).
 
 **Vídeo de referência**: um vídeo com que um estilo aprendido é aprendido: um arquivo de vídeo, seu ou que você pode usar desta forma, ou o link de um vídeo público do YouTube. O Bardo analisa um **trecho** dele, com no máximo o **limite de análise** (10 minutos por padrão), e guarda a **análise**, as **medidas** (ou, para um link, as **estimativas** do modelo) e os **momentos**, nunca o vídeo ([Vídeos de referência](styles.md#reference-videos), [Links do YouTube](styles.md#youtube-links)).
 

@@ -1072,7 +1072,7 @@ impl ProjectsScreen {
             // shows by how much the text is over.
             let footer = match target.placement_for(&draft) {
                 Placement::Missing => {
-                    bardo_app::bardo_domain::footer_with(&target.footer, &target.credits)
+                    bardo_app::bardo_domain::footer_with(&target.footer, &target.credits.required)
                 }
                 _ => target.footer_for(&draft),
             };

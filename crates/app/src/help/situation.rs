@@ -67,6 +67,8 @@ pub struct VideoFacts {
     pub title: String,
     pub format: VideoFormat,
     pub ad: bool,
+    /// Taken from a source video (#709).
+    pub highlight: bool,
     /// A version in another language of another video.
     pub version: bool,
     /// Outside any project.
@@ -208,9 +210,16 @@ impl Situation {
         match &self.video {
             None => lines.push("Open video: none".to_owned()),
             Some(video) => {
-                let mut kind = vec![name(Text::VideoFormatName(video.format))];
+                let mut kind = Vec::new();
+                // A highlight is as long as what was cut, which no format says.
+                if !video.highlight {
+                    kind.push(name(Text::VideoFormatName(video.format)));
+                }
                 if video.ad {
                     kind.push("an ad".to_owned());
+                }
+                if video.highlight {
+                    kind.push("a highlight taken from a source video".to_owned());
                 }
                 if video.version {
                     kind.push("a version in another language".to_owned());
@@ -470,6 +479,7 @@ impl Bardo {
             title: video.title.clone(),
             format,
             ad: video.is_ad(),
+            highlight: video.is_highlight(),
             version: self.localizations.localization(id).ok().flatten().is_some(),
             loose: video.is_loose(),
             stages: stages

@@ -914,6 +914,46 @@ line, the words on screen in its first seconds that make people want to hear it,
 characters; the number of its strongest sentence; why it was chosen, in one sentence under 200 \
 characters; and its kind: story, opinion, tip, funny, emotional, argument or explanation.";
 
+const HIGHLIGHT_METADATA_INSTRUCTIONS: &str = "\
+You write the post text of a short video cut from a longer one, for each social network it is \
+posted on. The people in it speak for themselves: nobody narrates. For each network you are \
+given, write what its upload form asks for, within its limits: a title where it has one, a \
+description or caption where it takes one, and tags.
+
+Write each network's text in the language given for it, whatever language is spoken. Open with \
+what makes somebody stop: the claim, the question or the turn the clip is about. Do not tell how \
+it ends. State only what is said in it, as something its speaker says and not as a fact of your \
+own. No clickbait it does not pay off. Keep it safe for advertisers.
+
+Tags are single topics without the # sign. Start from the account's default tags when it has \
+some, then add the most specific topics of this clip, and stop within the network's tag limits. \
+Leave links, credits and calls to follow out of the text: Bardo credits the longer video itself, \
+and the account adds its own footer.
+
+Stay well inside every limit: the footer, the credit and hashtags are added to the text after you \
+write it.";
+
+const HIGHLIGHT_METADATA_PROMPT: &str = "\
+Channel: {{channel_name}}
+Channel niche: {{channel_niche}}
+Channel language: {{language}}
+Audience country: {{country}}
+
+The longer video: {{source_title}}
+The clip's title: {{theme_title}}
+The line it opens on: {{highlight_opening}}
+
+What is said in the clip:
+<transcript>
+{{highlight_words}}
+</transcript>
+
+The networks, one per line, with what each one takes:
+{{networks}}
+
+Write the title, description and tags for each network listed. Leave a field empty where the \
+network does not take it.";
+
 const AD_SCRIPT_INSTRUCTIONS: &str = "\
 You write the narration of short video ads for a faceless channel: a narrator speaks over \
 visuals, with no host on camera and no customer on screen. Write in {{language}}; the audience's \
@@ -1393,7 +1433,8 @@ fn retired_defaults(kind: TemplateKind) -> Vec<TemplateBody> {
         | TemplateKind::AdScript
         | TemplateKind::ConceptPrompt
         | TemplateKind::AdMetadata
-        | TemplateKind::Highlights => return Vec::new(),
+        | TemplateKind::Highlights
+        | TemplateKind::HighlightMetadata => return Vec::new(),
     };
     vec![TemplateBody::new(kind, instructions, prompt).expect("the retired templates are valid")]
 }
@@ -1461,6 +1502,9 @@ pub fn default_template(kind: TemplateKind) -> TemplateBody {
         TemplateKind::AdMetadata => (AD_METADATA_INSTRUCTIONS, AD_METADATA_PROMPT),
         TemplateKind::SceneChat => (SCENE_CHAT_INSTRUCTIONS, SCENE_CHAT_PROMPT),
         TemplateKind::Highlights => (HIGHLIGHTS_INSTRUCTIONS, HIGHLIGHTS_PROMPT),
+        TemplateKind::HighlightMetadata => {
+            (HIGHLIGHT_METADATA_INSTRUCTIONS, HIGHLIGHT_METADATA_PROMPT)
+        }
     };
     TemplateBody::new(kind, instructions, prompt).expect("the default templates are valid")
 }

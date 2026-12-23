@@ -86,6 +86,7 @@ pub(super) struct FieldFocus {
 fn section(help: StageHelp) -> GuideRef {
     match help {
         StageHelp::Brief => guide::refs::BRIEF_ANGLE,
+        StageHelp::HighlightCredit => guide::refs::HIGHLIGHT_VIDEO_CREDIT,
         StageHelp::BriefClaims => guide::refs::BRIEF_CLAIMS,
         StageHelp::BriefWords => guide::refs::BRIEF_WORDS,
         StageHelp::BriefConfirm => guide::refs::BRIEF_CONFIRM,
@@ -142,6 +143,7 @@ impl ProjectsScreen {
                 loaded: drawn.brief,
                 confirm: drawn.brief_confirm,
             },
+            Stage::Highlight => StagePage::Highlight,
             Stage::Script => StagePage::Script {
                 version_of: drawn.version_of,
                 versions: drawn.versions,

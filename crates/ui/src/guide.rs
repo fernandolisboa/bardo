@@ -195,6 +195,8 @@ pub mod refs {
     pub const MEDIA_BANKS_SENT: GuideRef = at("media-banks", "sent");
     pub const GUIDE_RENDERERS: GuideRef = at("motion-guide-settings", "renderers");
     pub const GUIDE_DEFAULT: GuideRef = at("motion-guide-settings", "default");
+    pub const HIGHLIGHT_VIDEO_CREDIT: GuideRef = at("highlight", "credit");
+    pub const HIGHLIGHTS_MAKE: GuideRef = at("highlights", "make");
     pub const BRIEF_ANGLE: GuideRef = at("brief", "angle");
     pub const BRIEF_CLAIMS: GuideRef = at("brief", "claims");
     pub const BRIEF_WORDS: GuideRef = at("brief", "words");
@@ -398,7 +400,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 215] = [
+    pub const ALL: [GuideRef; 217] = [
         HIGHLIGHTS_SOURCES,
         HIGHLIGHTS_FILE,
         HIGHLIGHTS_RANGE,
@@ -457,6 +459,8 @@ pub mod refs {
         DOSSIER_SETTINGS_REVIEW_MODEL,
         DOSSIER_SETTINGS_INDEX_LEADS,
         DOSSIER_SHARE_ALIKE,
+        HIGHLIGHT_VIDEO_CREDIT,
+        HIGHLIGHTS_MAKE,
         BRIEF_ANGLE,
         BRIEF_CLAIMS,
         BRIEF_WORDS,

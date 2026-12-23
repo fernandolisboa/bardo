@@ -50,6 +50,7 @@ mod guide_settings;
 mod guide_site;
 pub mod help;
 mod highlight_pieces;
+mod highlight_videos;
 mod highlights;
 pub mod i18n;
 mod index_leads;
@@ -287,6 +288,9 @@ pub use help::{
     check_answer, folded_bar_edge,
 };
 pub use highlight_pieces::{PieceCutter, PieceError, PieceOrder};
+pub use highlight_videos::{
+    HighlightStage, HighlightStanding, MakingPlan, MakingState, making_failure,
+};
 pub use highlights::{
     FindRequest, FindingPlan, FindingState, HighlightDetail, HighlightError, HighlightsView,
     highlight_length, keeps_answers,
@@ -409,8 +413,8 @@ pub use source_videos::{
 };
 pub use stage_help::{CaptureShown, PublishShown, RenderShown, StageHelp, StagePage};
 pub use stages::{
-    SceneState, Stage, StageNote, StageState, StageStatus, opening_stage, project_stages,
-    scene_states,
+    SceneState, Stage, StageNote, StageState, StageStatus, highlight_stages, opening_stage,
+    project_stages, scene_states,
 };
 pub use style_in_use::{DefaultStyleView, StyleUseError, VideoStyleView};
 pub use style_learning::boards::{BoardView, MomentLink, StillView};
@@ -602,6 +606,7 @@ pub struct Repositories {
     pub highlights: Arc<dyn bardo_domain::HighlightRepository>,
     /// What the videos that are highlights are cut from (#708).
     pub highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
+    pub highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
     /// Each video's dossier (#435). Shared with the job queue.
     pub dossiers: Arc<dyn bardo_domain::DossierRepository>,
     /// The files staged at a provider and not yet seen removed (#384).
@@ -763,6 +768,7 @@ impl Repositories {
             readings: Arc::clone(&db) as _,
             highlights: Arc::clone(&db) as _,
             highlight_pieces: Arc::clone(&db) as _,
+            highlight_videos: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,
@@ -1059,6 +1065,7 @@ pub struct Bardo {
     readings: Arc<dyn bardo_domain::ReadingRepository>,
     highlights: Arc<dyn bardo_domain::HighlightRepository>,
     highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
+    highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
     transcribers: Vec<Arc<dyn SpeechTranscriber>>,
     /// Each video's dossier (#435).
     dossiers: Arc<dyn bardo_domain::DossierRepository>,
@@ -1232,6 +1239,7 @@ impl Bardo {
             readings,
             highlights,
             highlight_pieces,
+            highlight_videos,
             dossiers,
             provider_files,
             help,
@@ -1518,7 +1526,7 @@ impl Bardo {
             costs: cost_book.clone(),
             jobs: Arc::clone(&jobs),
         };
-        let reading_handler = crate::readings::ReadingHandler {
+        let reading_handler = Arc::new(crate::readings::ReadingHandler {
             owner: profile.id,
             sources: Arc::clone(&source_videos),
             readings: Arc::clone(&readings),
@@ -1526,6 +1534,17 @@ impl Bardo {
             transcribers: providers.transcribers.clone(),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
+        });
+        let making_handler = crate::highlight_videos::MakingHandler {
+            owner: profile.id,
+            sources: Arc::clone(&source_videos),
+            readings: Arc::clone(&reading_handler),
+            videos: Arc::clone(&highlight_videos),
+            cutter: crate::highlight_pieces::PieceCutter {
+                media: Arc::clone(&providers.media),
+                files: Arc::clone(&files),
+                pieces: Arc::clone(&highlight_pieces),
+            },
         };
         let finding_handler = crate::highlights::FindingHandler {
             owner: profile.id,
@@ -2002,6 +2021,7 @@ impl Bardo {
                     },
                     readings: reading_handler,
                     highlights: finding_handler,
+                    makings: making_handler,
                 }),
                 &cost_book,
             ),
@@ -2025,6 +2045,7 @@ impl Bardo {
             readings,
             highlights,
             highlight_pieces,
+            highlight_videos,
             dossiers,
             provider_files,
             help: Arc::clone(&help),
@@ -5460,6 +5481,7 @@ mod tests {
             readings: Arc::clone(&db) as _,
             highlights: Arc::clone(&db) as _,
             highlight_pieces: Arc::clone(&db) as _,
+            highlight_videos: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,

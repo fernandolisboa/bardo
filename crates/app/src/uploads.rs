@@ -61,14 +61,14 @@ use bardo_domain::{
     AdPostReview, CommercialDisclosure, CostPurpose, DisclosureStep, DraftRoom, DueStep, Job,
     JobFailure, JobFailureKind, JobId, JobKind, JobRepository, JobState, LIMIT_RECHECK,
     MetadataProblem, Metered, Network, NetworkAccount, NetworkAccountId, NetworkAccountRepository,
-    NetworkPost, Placement, Post, Progress, ProjectFiles, Provider, Publication, PublicationId,
-    PublicationKind, PublicationRepository, ReelFile, ReelSpecProblem, Render, RenderRepository,
-    RepositoryError, ScheduleProblem, SecretText, SignInFailureKind, SponsorError,
-    TIKTOK_DRAFT_WINDOW, TIKTOK_PENDING_DRAFTS, ThumbnailOutcome, TikTokFile, TikTokSpecProblem,
-    Upload, UploadError, UploadErrorKind, UploadFailure, UploadOutcome, UploadRun, UploadStatus,
-    VideoProjectId, VideoState, VideoUpload, VideoUploader, Visibility, check_publish_time,
-    check_reel, check_tiktok, disclosure_step, draft_room, due_step, mp4_layout, prepare_at,
-    sponsor_ids, unacknowledged, video_container, x_post_model,
+    NetworkPost, Placement, Post, PostCredits, Progress, ProjectFiles, Provider, Publication,
+    PublicationId, PublicationKind, PublicationRepository, ReelFile, ReelSpecProblem, Render,
+    RenderRepository, RepositoryError, ScheduleProblem, SecretText, SignInFailureKind,
+    SponsorError, TIKTOK_DRAFT_WINDOW, TIKTOK_PENDING_DRAFTS, ThumbnailOutcome, TikTokFile,
+    TikTokSpecProblem, Upload, UploadError, UploadErrorKind, UploadFailure, UploadOutcome,
+    UploadRun, UploadStatus, VideoProjectId, VideoState, VideoUpload, VideoUploader, Visibility,
+    check_publish_time, check_reel, check_tiktok, disclosure_step, draft_room, due_step,
+    mp4_layout, prepare_at, sponsor_ids, unacknowledged, video_container, x_post_model,
 };
 use serde::{Deserialize, Serialize};
 
@@ -238,7 +238,7 @@ pub struct UploadReview {
     pub studio_link: Option<String>,
     /// What the render shows that the post credits, in the video's
     /// language (#442); empty when there is nothing to credit or say.
-    pub credits: String,
+    pub credits: PostCredits,
     /// Where the credits are: in the text, on the render's card, or
     /// neither, which keeps the upload from going.
     pub placement: Placement,

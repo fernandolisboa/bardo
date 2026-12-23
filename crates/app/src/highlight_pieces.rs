@@ -70,6 +70,7 @@ impl PieceError {
     fn media(error: &MediaError, source: &Path, folder: Option<&Path>) -> PieceError {
         match error {
             MediaError::Cancelled => PieceError::Cancelled,
+            MediaError::PastEnd => PieceError::EndsBefore,
             error => {
                 let mut words = error.to_string();
                 words = words.replace(&*source.to_string_lossy(), "the video file");
@@ -210,7 +211,8 @@ impl PieceCutter {
             taken.map_err(failed)
         };
         match take(best) {
-            Err(PieceError::Cancelled) => Err(PieceError::Cancelled),
+            // Another encoder changes neither.
+            Err(error @ (PieceError::Cancelled | PieceError::EndsBefore)) => Err(error),
             Err(error) if best.is_hardware() => {
                 tracing::warn!(%error, encoder = best.name(), "a piece's encoder failed");
                 take(encoders.software(VideoCodec::H264).map_err(failed)?)

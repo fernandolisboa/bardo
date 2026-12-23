@@ -263,10 +263,12 @@ fn a_file_with_less_in_it_than_it_says_makes_no_piece() {
     // A last picture that is a little early is no reason to refuse.
     *s.h.media.source_ends.lock().unwrap() = Some(end - secs(1) / 5);
     s.cut();
-    *s.h.media.source_ends.lock().unwrap() = Some(end - secs(5));
     let before = s.kept();
-    let error = s.app.piece_cutter().cut(&s.order, &()).unwrap_err();
-    assert!(matches!(error, PieceError::EndsBefore), "{error}");
+    for ends in [end - secs(5), Duration::ZERO] {
+        *s.h.media.source_ends.lock().unwrap() = Some(ends);
+        let error = s.app.piece_cutter().cut(&s.order, &()).unwrap_err();
+        assert!(matches!(error, PieceError::EndsBefore), "{error}");
+    }
     assert!(s.kept() == before);
     assert_eq!(
         s.h.files

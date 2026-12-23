@@ -83,6 +83,8 @@ pub(crate) enum Work {
     /// The search for highlights in a source video, by the source (#707):
     /// each has its own request and its own list.
     Highlights(String),
+    /// The video of a highlight, being cut from its source (#709).
+    Making(String),
 }
 
 /// The fields the payloads of these jobs name what they work on with.
@@ -153,6 +155,7 @@ impl Work {
                 | JobKind::MediaReview
                 | JobKind::SourceReading
                 | JobKind::HighlightFinding
+                | JobKind::HighlightMaking
         ) {
             return None;
         }
@@ -201,6 +204,11 @@ impl Work {
             JobKind::MediaReview => Self::MediaReview(on.project?),
             JobKind::SourceReading => Self::Reading(on.fingerprint?),
             JobKind::HighlightFinding => Self::Highlights(on.source?),
+            // One that hears its stretch first works on the file's reading.
+            JobKind::HighlightMaking => match on.fingerprint {
+                Some(file) => Self::Reading(file),
+                None => Self::Making(on.project?),
+            },
             _ => return None,
         })
     }

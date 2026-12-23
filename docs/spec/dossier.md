@@ -448,7 +448,7 @@ Settled in #494 (*and continue its clip*; Google's documentation read on 2026-12
 - **What is kept.** Google returns one video: what it was sent, then 3 to 10 new seconds. The scene's clip is only the new seconds, cut out on the computer. An answer with only the new seconds is kept whole; one with nothing new ends the request, with its cost kept.
 - **The price.** Google documents no rule for which seconds an extension bills, so the price is an upper bound: the new seconds plus those handed over (as many as the cut shows of the scene before, 10 at most), at the model's price per second. The scene shows it as *up to*; the estimates, the video's cap and the budgets count it, and so does Costs once the request is sent. When the clip is ready Bardo reads the video tokens in the interaction's usage and puts the record right; a usage it cannot read leaves the upper bound. The real-key check Q494.09 says which rule holds.
 - **Everything else is a follow-on's**: sent once and never again by itself, made after the clip before, stale by the same frame, the rules and credits of found media, fetched when a stopped job holds it paid for (compared by whether it extended, and by the stretch handed over). It takes no references and no motion guide.
-- Migration 0146; privacy policy version 27. No ADR. Kling extends only its v1.x models and Seedance only through resellers, so neither offers it.
+- Migration 0147; privacy policy version 28. No ADR. Kling extends only its v1.x models and Seedance only through resellers, so neither offers it.
 
 ## Excerpts for commentary
 

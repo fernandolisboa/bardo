@@ -17,6 +17,16 @@ use super::frames::FrameSize;
 const CORNER_TEXT: f64 = 0.026;
 /// Space kept around a clip's credit, as a share of the short side.
 const CORNER_MARGIN: f64 = 0.035;
+/// A source's letters, as a share of the short side.
+const SOURCE_TEXT: f64 = 0.045;
+/// Space beside a source's line, as a share of the short side: the sides
+/// the networks ask to keep clear on a vertical video.
+const SOURCE_SIDE: f64 = 0.06;
+/// How far down a source's line starts, as a share of the height: under
+/// what the networks draw over a vertical video, and near the top of any
+/// other.
+const SOURCE_TOP_UPRIGHT: f64 = 0.145;
+const SOURCE_TOP: f64 = 0.1;
 
 /// Where a credit is drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,6 +36,10 @@ pub enum CreditPlace {
     Page,
     /// A clip's credit, small, in the top left corner, over the clip.
     Corner,
+    /// Whose video this was taken from (#709), larger than a clip's credit
+    /// and further down: what the networks draw over the top of a vertical
+    /// video does not cover it, and no clip's credit is under it.
+    Source,
 }
 
 /// Credit text drawn over the plan's timeline from `at` for `duration`.
@@ -78,6 +92,8 @@ pub(super) fn script(credits: &[CreditText], size: FrameSize) -> String {
          1,0,0,8,{side},{side},{top},1\n\
          Style: Corner,Poppins,{small},{white},{white},{none},{band},-1,0,0,0,100,100,0,0,\
          4,{pad},0,7,{corner},{corner},{corner},1\n\
+         Style: Source,Poppins,{source},{white},{white},{none},{band},-1,0,0,0,100,100,0,0,\
+         4,{pad},0,7,{source_side},{source_side},{source_top},1\n\
          \n\
          [Events]\n\
          Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n",
@@ -85,6 +101,14 @@ pub(super) fn script(credits: &[CreditText], size: FrameSize) -> String {
         size.height,
         page = px(CARD_TEXT),
         small = px(CORNER_TEXT),
+        source = px(SOURCE_TEXT),
+        source_side = px(SOURCE_SIDE),
+        source_top = if height > width {
+            SOURCE_TOP_UPRIGHT * height
+        } else {
+            SOURCE_TOP * height
+        }
+        .round(),
         none = ass_colour(0, 0.0),
         band = ass_colour(0, 0.6),
         pad = px(0.008),
@@ -97,6 +121,7 @@ pub(super) fn script(credits: &[CreditText], size: FrameSize) -> String {
         let style = match credit.place {
             CreditPlace::Page => "Page",
             CreditPlace::Corner => "Corner",
+            CreditPlace::Source => "Source",
         };
         let text = credit
             .lines
@@ -107,7 +132,7 @@ pub(super) fn script(credits: &[CreditText], size: FrameSize) -> String {
         // A page never draws past the frame, whatever the fonts do.
         let clip = match credit.place {
             CreditPlace::Page => format!("{{\\clip(0,0,{},{})}}", size.width, size.height),
-            CreditPlace::Corner => String::new(),
+            CreditPlace::Corner | CreditPlace::Source => String::new(),
         };
         script.push_str(&format!(
             "Dialogue: 0,{from},{to},{style},,0,0,0,,{clip}{text}\n"
@@ -143,6 +168,20 @@ mod tests {
         assert!(script.contains("Style: Page,Poppins,43,"));
         assert!(script.contains("Dialogue: 0,0:00:10.00,0:00:13.00,Page,,0,0,0,,{\\clip(0,0,1080,1920)}Credits\\N\u{201c}A \\{b\\}\u{201d} by C"));
         assert!(script.contains("Dialogue: 0,0:00:02.00,0:00:06.00,Corner,,0,0,0,,Credits\\N"));
+    }
+
+    #[test]
+    fn a_source_is_named_under_what_the_networks_draw_at_the_top() {
+        let script = script(
+            &[credit(CreditPlace::Source, 0, 5)],
+            FrameSize::new(1080, 1920),
+        );
+        assert!(script.contains("Style: Source,Poppins,49,"));
+        assert!(script.contains(",7,65,65,278,1\n"), "{script}");
+        assert!(
+            script.contains("Dialogue: 0,0:00:00.00,0:00:05.00,Source,,0,0,0,,Credits\\N"),
+            "{script}"
+        );
     }
 
     #[test]

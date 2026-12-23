@@ -14,8 +14,8 @@ use std::time::Duration;
 
 use bardo_domain::Finish;
 use bardo_media::ffmpeg::{
-    AudioClip, AudioTrack, ClipSource, Ffmpeg, FrameSize, Framing, PieceCut, ProxySettings,
-    RenderPlan, VideoClip, VideoEncoder,
+    AudioClip, AudioTrack, ClipSource, CreditPlace, CreditText, Ffmpeg, FrameSize, Framing,
+    MediaError, Output, PieceCut, ProxySettings, RenderPlan, VideoClip, VideoEncoder,
 };
 
 /// A frame of the slowest sample, and what times rounded to the
@@ -622,5 +622,62 @@ fn a_file_cut_off_on_its_way_gives_only_what_it_holds() {
         &sound,
         &(),
     );
-    assert!(cut.is_err() && !picture.exists() && !sound.exists());
+    assert!(matches!(cut, Err(MediaError::PastEnd)) && !picture.exists() && !sound.exists());
+}
+
+#[test]
+fn a_vertical_render_of_a_piece_keeps_its_sound_and_names_its_source() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("render");
+    let source = dir.join("talk.mp4");
+    sample(&ffmpeg, &source, "", &H264, 0.0, &["-c:a", "aac"]);
+    let cut = cut(&ffmpeg, &dir, &source, 34.0, 12.0);
+    // The flash and the beep of 36.5 s fall 1.5 s in.
+    let start = secs(35.0) - cut.piece.start;
+    let mut made = plan(&cut.picture, &cut.sound, start, 4.0);
+    made.credits = vec![CreditText {
+        lines: vec!["Video: @the_talk".into()],
+        at: Duration::ZERO,
+        duration: secs(1.0),
+        place: CreditPlace::Source,
+    }];
+    let output = Output {
+        size: FrameSize::new(360, 640),
+        fps: (30, 1),
+        encoder: VideoEncoder::OpenH264,
+        video_bitrate: 2_000_000,
+        audio_bitrate: 128_000,
+    };
+    let rendered = dir.join("rendered.mp4");
+    ffmpeg.render(&made, &output, None, &rendered, &()).unwrap();
+
+    // Where bright rows are, as shares of the height.
+    let rows = |at: f64| -> Vec<f64> {
+        let frame = ffmpeg.frame_at(&rendered, secs(at), output.size).unwrap();
+        frame
+            .bgra
+            .chunks(output.size.width as usize * 4)
+            .enumerate()
+            .filter(|(_, row)| row.chunks(4).any(|pixel| pixel[0] > 160))
+            .map(|(row, _)| row as f64 / f64::from(output.size.height))
+            .collect()
+    };
+    let named = rows(0.5);
+    assert!(!named.is_empty(), "the source is named");
+    assert!(
+        named.iter().all(|row| (0.09..0.2).contains(row)),
+        "{named:?}"
+    );
+    assert!(rows(1.2).is_empty(), "and only while it is asked to be");
+
+    let (seen, heard) = seen_and_heard(&ffmpeg, &plan(&rendered, &rendered, Duration::ZERO, 4.0));
+    let [seen] = seen[..] else {
+        panic!("one flash: {seen:?}")
+    };
+    let [heard] = heard[..] else {
+        panic!("one beep: {heard:?}")
+    };
+    assert!((seen - 1.5).abs() <= FRAME, "{seen}");
+    // The encoder's own padding may add a few milliseconds.
+    assert!((heard - 1.5).abs() <= FRAME + 0.03, "{heard}");
 }

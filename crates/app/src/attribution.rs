@@ -10,6 +10,9 @@
 //! black pages of white text drawn by libass, appended to the network's
 //! render after the last word. A clip may also carry its credit in its
 //! corner while it plays (*Credit on screen while it plays*).
+//!
+//! A highlight's video credits its source too (#709, docs/spec/highlights.md
+//! *Credit*), wherever the user left it on: that one is never asked for.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -18,9 +21,10 @@ use std::time::Duration;
 
 use bardo_domain::{
     AspectRatio, BankCode, BankError, BankKeys, CardPage, ContentLanguage, Credit, FoundKind,
-    KeyNeed, LicenceRecord, MediaAsset, MediaAssetId, MediaBank, MediaKind, MediaRights,
-    PageChange, ProfileId, RenderAttribution, RepositoryError, VideoProject, VideoProjectId,
-    block_fingerprint, card_length, card_pages, first_appearances, page_change,
+    HighlightVideo, KeyNeed, LicenceRecord, MediaAsset, MediaAssetId, MediaBank, MediaKind,
+    MediaRights, ON_SCREEN_START, OnScreenCredit, PageChange, PostCredits, ProfileId,
+    RenderAttribution, RepositoryError, VideoProject, VideoProjectId, block_fingerprint,
+    card_length, card_pages, first_appearances, page_change, source_on_screen,
 };
 use bardo_media::ffmpeg::{ClipSource, CreditPlace, CreditText, Framing, RenderPlan, VideoClip};
 use serde::{Deserialize, Serialize};
@@ -53,6 +57,8 @@ pub(crate) struct AttributionSource {
     pub(crate) rights: MediaRights,
     pub(crate) dramatized: bool,
     pub(crate) language: ContentLanguage,
+    /// The highlight the video is, whose source it credits.
+    pub(crate) highlight: Option<HighlightVideo>,
 }
 
 impl AttributionSource {
@@ -80,22 +86,80 @@ impl AttributionSource {
             .any(|file| self.of(std::slice::from_ref(file)).credits.is_empty())
     }
 
-    /// The block of a render that shows `files`, in the video's language.
-    pub(crate) fn block(&self, files: &[String]) -> String {
-        self.of(files).block(self.language)
+    /// What a render that shows `files` credits and where it goes, in the
+    /// video's language.
+    pub(crate) fn credits(&self, files: &[String]) -> PostCredits {
+        let others = self.of(files);
+        let block = others.block(self.language);
+        let Some(video) = self.credited_highlight() else {
+            return PostCredits::all_required(block);
+        };
+        let with_source = others.with_source(&video.credit).block(self.language);
+        let places = video.places;
+        let on_screen = (places.on_screen != OnScreenCredit::Off)
+            .then(|| source_on_screen(&video.credit, self.language))
+            .flatten();
+        let source_alone = block.is_empty();
+        PostCredits {
+            text: if places.in_text {
+                with_source.clone()
+            } else {
+                block.clone()
+            },
+            card: if self.card_has_source(video) {
+                with_source.clone()
+            } else {
+                block.clone()
+            },
+            // Where the text has no room for the source, it is on the card
+            // unless it is on screen already.
+            required: if places.in_text && on_screen.is_none() {
+                with_source
+            } else {
+                block
+            },
+            card_asked: places.card,
+            on_screen,
+            source_alone,
+        }
+    }
+
+    /// The highlight, when there is something to credit of its source.
+    fn credited_highlight(&self) -> Option<&HighlightVideo> {
+        self.highlight
+            .as_ref()
+            .filter(|video| !video.credit.is_empty())
+    }
+
+    /// Whether a card of the highlight names its source: when it was asked
+    /// for, or stands in for a text with no room.
+    fn card_has_source(&self, video: &HighlightVideo) -> bool {
+        video.places.card || (video.places.in_text && video.places.on_screen == OnScreenCredit::Off)
     }
 
     /// The card of a render that shows `files`, in frames of `aspect`.
     pub(crate) fn card(&self, files: &[String], aspect: AspectRatio) -> CardOrder {
-        let attribution = self.of(files);
+        let mut attribution = self.of(files);
+        if let Some(video) = self
+            .credited_highlight()
+            .filter(|video| self.card_has_source(video))
+        {
+            attribution = attribution.with_source(&video.credit);
+        }
         let block = attribution.block(self.language);
         let pages = card_pages(&attribution.card_lines(self.language), aspect);
         CardOrder::new(&block, &pages)
     }
 
     /// `plan` with each clip's credit in its corner while it plays, for
-    /// the assets whose *Credit on screen while it plays* is on.
+    /// the assets whose *Credit on screen while it plays* is on, and a
+    /// highlight's source over the picture for as long as the user chose.
     pub(crate) fn with_on_screen(&self, mut plan: RenderPlan) -> RenderPlan {
+        plan.credits.extend(
+            self.highlight
+                .as_ref()
+                .and_then(|video| source_over(video, self.language, plan.duration())),
+        );
         if self.rights.on_screen.is_empty() {
             return plan;
         }
@@ -123,6 +187,8 @@ impl AttributionSource {
                 .filter(|credit| match credit {
                     Credit::Found(record) | Credit::Adapted(record) => shown(record.asset),
                     Credit::Declared { asset, .. } => shown(*asset),
+                    // Drawn once over the whole cut, not clip by clip.
+                    Credit::Source(_) => false,
                 })
                 .map(|credit| RenderAttribution::on_screen_line(credit, self.language))
                 .collect();
@@ -139,6 +205,26 @@ impl AttributionSource {
         plan.credits.extend(credits);
         plan
     }
+}
+
+/// A highlight's source over a cut of `length`, for as long as the user
+/// chose: renders and the editor's preview draw it the same.
+pub(crate) fn source_over(
+    video: &HighlightVideo,
+    language: ContentLanguage,
+    length: Duration,
+) -> Option<CreditText> {
+    let duration = match video.places.on_screen {
+        OnScreenCredit::Off => return None,
+        OnScreenCredit::Start => ON_SCREEN_START.min(length),
+        OnScreenCredit::Throughout => length,
+    };
+    Some(CreditText {
+        lines: vec![source_on_screen(&video.credit, language)?],
+        at: Duration::ZERO,
+        duration,
+        place: CreditPlace::Source,
+    })
 }
 
 /// The attribution card a render ends on: its pages, and the fingerprint
@@ -406,6 +492,11 @@ impl Bardo {
             rights,
             dramatized,
             language,
+            highlight: if project.is_highlight() {
+                self.highlight_videos.highlight_video(project.id)?
+            } else {
+                None
+            },
         })
     }
 }

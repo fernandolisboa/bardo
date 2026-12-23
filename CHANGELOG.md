@@ -89,6 +89,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   both back. Captions, the word being said, snapping and the music's
   ducking follow what is said in it. Everything else opens, edits and
   renders as before.
+- **A video of a highlight** (#709): every highlight you kept has Make
+  video. It becomes a vertical video of the source's channel, or a loose
+  one, with its captions and the source's voice, and goes through four
+  stages: Highlight, Edit, Render and Publish. It costs nothing when the
+  words were already read; when they were not, you see what hearing them
+  costs first, or make it without captions. The video keeps its own copy,
+  so it works on when the source or its file is gone. It credits whomever
+  the source does, in the post's text and over the picture for the first
+  5 seconds, and on a closing card if you want one; each place can be
+  switched off, and a video can hold a credit of its own. Correcting the
+  source's credit reaches its videos and marks what carried the old one.
+  The posts are written from what is said in it. Templates has a new kind
+  for them, and the privacy policy says what is sent.
 
 ### Scenes
 
