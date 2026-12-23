@@ -8,7 +8,7 @@ tour: highlight
 
 # Highlight: a video cut from a longer one
 
-A highlight you made into a video is an ordinary video with a short path: **Highlight**, **Edit**, **Render** and **Publish**. There is no script, narration or scene to make, because the picture and the voice are the source's. This first stage says where the video was cut from, how the cut goes and whom it credits. Making one starts in [Highlights](highlights.md#make). The stage lives at [Highlight](bardo:go/videos/highlight); while another kind of video is open, that link opens your newest highlight. [Show me the stage](bardo:tour/highlight).
+A highlight you made into a video is an ordinary video with a short path: **Highlight**, **Edit**, **Render** and **Publish**. There is no script, narration or scene to make, because the picture and the voice are the source's. This first stage says where the video was cut from, how the cut goes, how it sounds and whom it credits. Making one starts in [Highlights](highlights.md#make). The stage lives at [Highlight](bardo:go/videos/highlight); while another kind of video is open, that link opens your newest highlight. [Show me the stage](bardo:tour/highlight).
 
 <a id="cut"></a>
 ## The cut
@@ -33,6 +33,18 @@ Once the part is cut, Bardo looks for the faces in it and for who is speaking, s
 
 - When no face is found, the frame stays in the middle.
 - **Stop** leaves the video made, with the frame in the middle. **Look for who speaks** starts the search again. The same button is there when the search failed, and for videos made before Bardo could do this.
+
+<a id="sound"></a>
+## The sound
+
+The **Sound** card cleans the voice or says it in a narrator's voice, for everyone or for one person, and lays a soundtrack under it. [Voice and soundtrack](highlights.md#sound) says what each one does.
+
+- Choose under **Voice**. The card says how much sound goes to ElevenLabs and what it costs, and the button under it starts. **Stop** keeps what was already paid for, so trying again does not pay for it twice. When a voice was not made, the card names it, says why, and keeps the choices ready to try again.
+- **Voices made** keeps every voice this video had, with the one it was filmed with. **Use** puts any of them back at once, for free. The cut and the captions do not move.
+- When you lengthen the cut in the editor after changing the voice, the new part plays as it was filmed. Under the voice in use, the card says how much is missing and what it costs, and **Do the rest** sends only that.
+- **Soundtrack** puts one in, changes it or takes it out. Music you placed in the editor stays.
+
+The voice or the soundtrack changes the file, so one already rendered is out of date until you render it again.
 
 <a id="credit"></a>
 ## The credit

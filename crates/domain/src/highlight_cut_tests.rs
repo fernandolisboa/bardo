@@ -591,3 +591,93 @@ fn picture_and_voice_stay_together_through_any_edits_and_undos() {
         }
     }
 }
+
+#[test]
+fn a_soundtrack_plays_under_the_whole_cut_and_comes_out_as_it_went_in() {
+    let cut = cut();
+    let end = cut.duration();
+    let long = asset(MediaKind::Audio, "long.mp3", 90_000);
+    let under = cut.lay_soundtrack(None, Some(&long)).unwrap();
+    assert_eq!(under.music().len(), 1);
+    assert_eq!(under.music()[0].duration, end);
+    assert!(under.music()[0].fade_out > Duration::ZERO);
+    assert_eq!(under.duration(), end);
+    assert!(under.mix().ducking.on, "the voice stays above it");
+
+    // A short one plays again until the cut is over.
+    let short = asset(MediaKind::Audio, "short.mp3", 12_000);
+    let again = under
+        .lay_soundtrack(Some("long.mp3"), Some(&short))
+        .unwrap();
+    let plays: Vec<_> = again
+        .music()
+        .iter()
+        .map(|item| (item.at, item.duration))
+        .collect();
+    assert_eq!(
+        plays,
+        [
+            (ms(0), ms(12_000)),
+            (ms(12_000), ms(12_000)),
+            (ms(24_000), end - ms(24_000))
+        ]
+    );
+    assert_eq!(again.duration(), end);
+    assert_eq!(again.lay_soundtrack(None, Some(&short)).unwrap(), again);
+    assert_eq!(again.lay_soundtrack(Some("short.mp3"), None).unwrap(), cut);
+    // The picture and the voice are as they were.
+    assert_eq!(again.video(), cut.video());
+    assert_eq!(again.narration(), cut.narration());
+
+    // Beside music of the user's it plays where there is room, once.
+    let own = asset(MediaKind::Audio, "own.mp3", 5_000);
+    let (edit, _) = cut.place(&own, Track::Music, ms(10_000)).unwrap();
+    let mut placed = cut.clone();
+    placed.apply(&edit).unwrap();
+    let both = placed.lay_soundtrack(None, Some(&long)).unwrap();
+    assert_eq!(both.music().len(), 2);
+    assert_eq!(both.lay_soundtrack(Some("long.mp3"), None).unwrap(), placed);
+}
+
+#[test]
+fn another_voice_moves_no_cut_and_no_caption() {
+    let piece = piece();
+    let other = HighlightPiece {
+        voice: piece.voice_file(PieceVoiceId::new()),
+        ..piece.clone()
+    };
+    assert_eq!(other.first_voice(), piece.voice);
+    assert!(other.voice.starts_with("piece-1-voice-"));
+    let mut cut = Timeline::highlight_cut(&piece, AspectRatio::Vertical);
+    cut.apply(&split(Track::Video, 0, ms(4_000))).unwrap();
+    cut.apply(&Edit::Delete {
+        track: Track::Video,
+        index: 0,
+    })
+    .unwrap();
+    let saved = cut.to_saved(
+        piece.project,
+        piece.owner,
+        CutBasis::Highlight { piece: piece.id },
+        SystemTime::UNIX_EPOCH,
+    );
+    let there = Timeline::restore_highlight(&saved, &other, &[]).unwrap();
+    assert_eq!(there.video(), cut.video());
+    assert_eq!(there.caption_spans(), cut.caption_spans());
+    let times = |cut: &Timeline| -> Vec<_> {
+        cut.narration()
+            .iter()
+            .map(|item| (item.at, item.start, item.duration))
+            .collect()
+    };
+    assert_eq!(times(&there), times(&cut));
+    assert!(
+        there
+            .narration()
+            .iter()
+            .all(|item| item.file == other.voice)
+    );
+    let played = there.piece_played();
+    assert_eq!(played.len(), 1);
+    assert_eq!(played[0].start, piece.stretch.start + ms(4_000));
+}

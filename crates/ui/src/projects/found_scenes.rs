@@ -106,6 +106,15 @@ pub(crate) fn synthetic_reasons(
     if reasons.is_empty() {
         return None;
     }
+    // A highlight has this one alone, a sentence of its own (#714).
+    if reasons == [bardo_app::bardo_domain::SyntheticReason::ChangedVoice] {
+        return Some(
+            div()
+                .text_caption()
+                .child(tr(bardo, Text::SyntheticReasonName(reasons[0])))
+                .into_any_element(),
+        );
+    }
     Some(
         v_flex()
             .gap_1()

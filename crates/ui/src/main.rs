@@ -60,6 +60,7 @@ mod sharing;
 mod shell;
 #[cfg(feature = "showcase")]
 mod showcase;
+mod sound;
 mod spend;
 mod storage;
 mod style_in_use;

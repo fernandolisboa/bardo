@@ -204,6 +204,12 @@ pub enum JobKind {
     /// it, then cuts the piece it plays. The words heard are kept before
     /// the cut, so a resumed job does not pay for them again.
     HighlightMaking,
+    /// Makes another voice for a highlight's piece (#714): what the cut
+    /// plays of it, cleaned or in a narrator's voice, each word where it
+    /// was. Each part is kept before its cost is recorded.
+    HighlightVoice,
+    /// Composes a soundtrack to lay under highlights (#714).
+    Soundtrack,
     /// Writes a video project's export package: one folder per chosen
     /// network with its rendered file and metadata. Networks already
     /// written are not written again on resume.
@@ -302,7 +308,7 @@ pub enum JobKind {
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 62] = [
+    pub const ALL: [JobKind; 64] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -365,6 +371,8 @@ impl JobKind {
         JobKind::SourceReading,
         JobKind::HighlightFinding,
         JobKind::HighlightMaking,
+        JobKind::HighlightVoice,
+        JobKind::Soundtrack,
     ];
 
     /// Stable name stored in the database.
@@ -424,6 +432,8 @@ impl JobKind {
             JobKind::SourceReading => "source_reading",
             JobKind::HighlightFinding => "highlight_finding",
             JobKind::HighlightMaking => "highlight_making",
+            JobKind::HighlightVoice => "highlight_voice",
+            JobKind::Soundtrack => "soundtrack",
             JobKind::HelpQuestion => "help_question",
             JobKind::DossierResearch => "dossier_research",
             JobKind::DossierCheck => "dossier_check",

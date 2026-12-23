@@ -593,7 +593,7 @@ impl ProjectsScreen {
         let brief_offer = cx.new(|cx| InputState::new(window, cx));
         let brief_call_to_action = cx.new(|cx| InputState::new(window, cx));
         let brief_link = cx.new(|cx| InputState::new(window, cx));
-        let highlight_form = highlight::CreditForm::new(window, cx);
+        let highlight_form = highlight::CreditForm::new(&bardo, window, cx);
         let card_headline = cx.new(|cx| InputState::new(window, cx));
         let render_bitrate = cx.new(|cx| InputState::new(window, cx));
         let render_max_duration = cx.new(|cx| InputState::new(window, cx));

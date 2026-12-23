@@ -84,14 +84,23 @@ impl Bardo {
     }
 
     /// Why `timeline` turns the synthetic-content disclosure on in
-    /// `project`, a video whose dossier uses *Real facts*; empty for any
-    /// other.
+    /// `project`: a video whose dossier uses *Real facts*, or a highlight
+    /// with a changed voice; empty for any other.
     pub(crate) fn synthetic_reasons_of(
         &self,
         project: &VideoProject,
         timeline: &Timeline,
         plan: Option<&ScenePlan>,
     ) -> Result<Vec<SyntheticReason>, RepositoryError> {
+        // The people of a highlight speak for themselves, unless their
+        // voice was changed (#714); nothing in it is drawn.
+        if project.is_highlight() {
+            return Ok(if self.voice_is_changed(project.id)? {
+                vec![SyntheticReason::ChangedVoice]
+            } else {
+                Vec::new()
+            });
+        }
         let real_facts = self
             .dossiers
             .dossier(project.id)?

@@ -68,6 +68,7 @@ pub(crate) struct MakingHandler {
     pub(crate) readings: Arc<ReadingHandler>,
     pub(crate) videos: Arc<dyn HighlightVideoRepository>,
     pub(crate) highlights: Arc<dyn HighlightRepository>,
+    pub(crate) soundtracks: crate::soundtracks::SoundtrackCopier,
     pub(crate) cutter: PieceCutter,
     pub(crate) faces: FaceSearch,
 }
@@ -119,6 +120,7 @@ impl JobHandler for MakingHandler {
         if payload.following {
             return Ok(());
         }
+        self.lay_soundtrack(&video)?;
         let follows = video.frame == HighlightFrame::Follow;
         let mut from = 0.0;
         if let Some(reading) = &payload.reading {
@@ -153,6 +155,26 @@ impl JobHandler for MakingHandler {
 }
 
 impl MakingHandler {
+    /// Copies the soundtrack chosen for `video` into it, before its piece is
+    /// there and its first cut is made. One removed meanwhile is no reason
+    /// not to make the video.
+    fn lay_soundtrack(&self, video: &HighlightVideo) -> Result<(), JobFailure> {
+        let files = |error: RepositoryError| {
+            JobFailure::new(
+                JobFailureKind::Files,
+                format!("the soundtrack was not copied: {error}"),
+            )
+        };
+        let (Some(id), None) = (video.soundtrack, &video.soundtrack_file) else {
+            return Ok(());
+        };
+        let asset = self.soundtracks.copy(id, video.project).map_err(files)?;
+        let file = asset.as_ref().map(|asset| asset.file.as_str());
+        self.videos
+            .save_highlight_soundtrack(video.project, asset.as_ref().map(|_| id), file)
+            .map_err(unexpected)
+    }
+
     /// Looks for who speaks in `piece`, the last step of the job from
     /// `from` thousandths on. Stopped, it is no failure.
     fn follow(&self, piece: &HighlightPiece, cx: &JobContext, from: f64) -> Result<(), JobFailure> {
@@ -509,6 +531,14 @@ impl Bardo {
                 language,
                 project.channel,
             )?,
+            voice: self.voice_order(&options.sound.voice, source.owner_project)?,
+            soundtrack: options
+                .sound
+                .soundtrack
+                .map(|id| self.usable_soundtrack(id))
+                .transpose()?
+                .map(|soundtrack| soundtrack.id),
+            soundtrack_file: None,
         };
         Ok(NewHighlightVideo {
             project,
