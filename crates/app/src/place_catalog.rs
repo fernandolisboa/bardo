@@ -497,7 +497,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 270] = [
+    pub const ALL: [Control; 271] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
