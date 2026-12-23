@@ -14,8 +14,8 @@ use std::time::{Duration, Instant, SystemTime};
 
 use bardo_domain::{
     BackupError, BackupInfo, BackupOptions, BackupStore, DUE_GRACE, FolderPlaces, GLOBAL_DIR,
-    JobFailureKind, MediaSize, Network, PROJECT_MANIFEST, Progress, ProgressReport,
-    ProjectManifest, Provider, RestoreOutcome, SavedBackup,
+    JobFailureKind, MakingHalt, MakingProgress, MakingStep, MediaSize, Network, PROJECT_MANIFEST,
+    Progress, ProgressReport, ProjectManifest, Provider, RestoreOutcome, SavedBackup,
 };
 use rusqlite::Connection;
 use rusqlite::backup::{Backup, StepResult};
@@ -914,7 +914,7 @@ fn snapshot(db: &Database, to: &Path) -> Result<(), BackupError> {
 /// A copy being restored (`restored_at`) also has every claimed scheduled
 /// post claimed long enough ago that Bardo asks the network and lists it as
 /// missed, instead of resuming it (ADR-0006, `due`).
-fn clean(conn: &Connection, restored_at: Option<SystemTime>) -> Result<(), BackupError> {
+pub(crate) fn clean(conn: &Connection, restored_at: Option<SystemTime>) -> Result<(), BackupError> {
     conn.execute_batch(
         "DELETE FROM runner_hold;
          DELETE FROM job_runner;
@@ -929,6 +929,17 @@ fn clean(conn: &Connection, restored_at: Option<SystemTime>) -> Result<(), Backu
         conn.execute(
             "UPDATE publication SET upload_claimed_at = ?1 WHERE upload_claimed_at > ?1",
             [to_unix_millis(cutoff)],
+        )
+        .map_err(database_error)?;
+        // What a batch of highlights still had to make may have been made,
+        // and paid, after the backup: it goes on only when asked.
+        conn.execute(
+            "UPDATE highlight_making SET state = 'halted', halt = ?1 WHERE state = 'going'",
+            [MakingProgress::Halted(MakingHalt::Stopped {
+                step: MakingStep::Cut,
+            })
+            .stored()
+            .1],
         )
         .map_err(database_error)?;
         // An upload Bardo does not schedule itself, waiting or sending in the

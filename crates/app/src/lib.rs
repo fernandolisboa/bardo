@@ -53,6 +53,7 @@ mod guide;
 mod guide_settings;
 mod guide_site;
 pub mod help;
+mod highlight_batches;
 mod highlight_pieces;
 mod highlight_videos;
 mod highlights;
@@ -295,6 +296,7 @@ pub use help::{
     ProjectFacts, SentPlace, Situation, SourceView, StepView, SwitcherState, TurnView, VideoFacts,
     check_answer, folded_bar_edge,
 };
+pub use highlight_batches::{BatchPlan, BatchReview, MadeState, MadeVideo, Played, ResultPlayer};
 pub use highlight_pieces::{PieceCutter, PieceError, PieceOrder};
 pub use highlight_videos::{
     HighlightStage, HighlightStanding, MakingPlan, MakingState, making_failure,
@@ -618,6 +620,8 @@ pub struct Repositories {
     /// What the videos that are highlights are cut from (#708).
     pub highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
     pub highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
+    /// Batches of highlights and their options (#711).
+    pub highlight_makings: Arc<dyn bardo_domain::HighlightMakingRepository>,
     /// Each video's dossier (#435). Shared with the job queue.
     pub dossiers: Arc<dyn bardo_domain::DossierRepository>,
     /// The files staged at a provider and not yet seen removed (#384).
@@ -784,6 +788,7 @@ impl Repositories {
             highlights: Arc::clone(&db) as _,
             highlight_pieces: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,
+            highlight_makings: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,
@@ -1085,6 +1090,7 @@ pub struct Bardo {
     highlights: Arc<dyn bardo_domain::HighlightRepository>,
     highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
     highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
+    highlight_makings: Arc<dyn bardo_domain::HighlightMakingRepository>,
     transcribers: Vec<Arc<dyn SpeechTranscriber>>,
     /// Each video's dossier (#435).
     dossiers: Arc<dyn bardo_domain::DossierRepository>,
@@ -1263,6 +1269,7 @@ impl Bardo {
             highlights,
             highlight_pieces,
             highlight_videos,
+            highlight_makings,
             dossiers,
             provider_files,
             help,
@@ -2091,6 +2098,7 @@ impl Bardo {
             highlights,
             highlight_pieces,
             highlight_videos,
+            highlight_makings,
             dossiers,
             provider_files,
             help: Arc::clone(&help),
@@ -5531,6 +5539,7 @@ mod tests {
             highlights: Arc::clone(&db) as _,
             highlight_pieces: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,
+            highlight_makings: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,

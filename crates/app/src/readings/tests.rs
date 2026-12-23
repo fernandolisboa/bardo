@@ -50,7 +50,7 @@ impl Listener {
         self.held.store(held, Ordering::SeqCst);
     }
 
-    fn lose(&self, request: usize) {
+    pub(crate) fn lose(&self, request: usize) {
         self.failures.lock().unwrap().insert(
             request,
             ProviderFailure::new(ProviderFailureKind::AnswerLost, "the connection dropped"),

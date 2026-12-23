@@ -7,6 +7,7 @@
 //! are read, and links' networks asked, on background tasks; how a source
 //! is checked, credited and kept lives in `bardo_app`.
 
+mod batch;
 mod finding;
 mod transcript;
 
@@ -37,16 +38,18 @@ use gpui_kit::{
     ScrollHandle, SharedString, Subscription, Task, Window, div, img,
 };
 
+use crate::batches::BatchesMoved;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::miniatures::MiniatureLoader;
 use crate::overview::OpenVideo;
 use crate::parts::{
     Action, Collection, CollectionKind, Form, FormField, FormGroup, FormHeading, Header, Inspector,
-    More, MoreItem, ScreenParts, Tile,
+    More, MoreItem, ScreenParts, ShownPlace, Tile,
 };
 use crate::shell::tr;
 use crate::{guide, layout};
+use batch::Batch;
 use finding::Finding;
 use transcript::{SourceTab, Transcript};
 
@@ -177,11 +180,13 @@ pub struct HighlightsScreen {
     tab: SourceTab,
     transcript: Transcript,
     finding: Finding,
+    batch: Batch,
     _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl EventEmitter<OpenVideo> for HighlightsScreen {}
+impl EventEmitter<BatchesMoved> for HighlightsScreen {}
 
 impl HighlightsScreen {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -230,6 +235,7 @@ impl HighlightsScreen {
         }
         let transcript = Transcript::new(window, cx);
         let finding = Finding::new(window, cx);
+        let batch = Batch::new(window, cx);
         let poll = cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(POLL_EVERY).await;
@@ -277,6 +283,7 @@ impl HighlightsScreen {
             tab: SourceTab::default(),
             transcript,
             finding,
+            batch,
             _poll: poll,
             _subscriptions: subscriptions,
         };
@@ -292,6 +299,13 @@ impl HighlightsScreen {
         self.relabel(window, cx);
         self.open_first(window, cx);
         cx.notify();
+    }
+
+    /// A video of a batch stands otherwise than it did.
+    pub fn batches_moved(&mut self, cx: &mut Context<Self>) {
+        if cx.try_global::<ShownPlace>() == Some(&ShownPlace(Destination::Highlights)) {
+            self.load_batch(cx);
+        }
     }
 
     /// Re-reads the sources and looks for their files again. What is
@@ -414,6 +428,7 @@ impl HighlightsScreen {
         }
         self.transcript.relabel(search, window, cx);
         self.finding.relabel(&self.bardo, window, cx);
+        self.batch.relabel(&self.bardo, window, cx);
         if channels != self.channels {
             let items = SearchableVec::new(channels.clone());
             let chosen = self.form.channel;

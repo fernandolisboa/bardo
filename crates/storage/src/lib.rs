@@ -26,6 +26,7 @@ mod folders;
 mod graphics;
 mod help_question;
 mod highlight;
+mod highlight_making;
 mod highlight_piece;
 mod highlight_video;
 mod installers;

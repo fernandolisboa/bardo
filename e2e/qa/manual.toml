@@ -334,7 +334,6 @@ steps = [
 ]
 expect = "Write how many you would post as they are, and for the others what was wrong: the moment, the start, the end or the framing."
 covers = ["Q711.09"]
-waits_on = 711
 
 # --- D. A video of your own -------------------------------------------
 
@@ -380,7 +379,6 @@ steps = [
 ]
 expect = "The author is right; the speaker stays in frame; lips and voice match; the cost was close to the estimate. Keep them for session E."
 covers = []
-waits_on = 711
 
 [[item]]
 id = "M22"

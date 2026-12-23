@@ -91,6 +91,7 @@ mod help_question;
 mod highlight;
 #[cfg(test)]
 mod highlight_cut_tests;
+mod highlight_making;
 mod highlight_piece;
 mod highlight_video;
 mod image;
@@ -394,6 +395,12 @@ pub use highlight::{
     ProposedHighlight, ReadSentence, SHORTEST_HIGHLIGHT, check_proposal, choose_proposals,
     finding_window, highlights_wanted, may_be_highlight, moved_end, moves_by_words,
     order_highlights, room_for_words, same_highlight, stretch_of_words,
+};
+pub use highlight_making::{
+    BatchOptions, BlockedNetwork, HighlightFrame, HighlightMaking, HighlightMakingRepository,
+    HighlightOptions, KeyOf, MakingGoal, MakingHalt, MakingProgress, MakingStep, NextMove,
+    OPTION_SET_NAME_LIMIT, OptionSet, OptionSetId, StepStanding, StepStandings, left_out_from_json,
+    left_out_json, next_move, option_set_name,
 };
 pub use highlight_piece::{
     HighlightPiece, HighlightPieceId, HighlightPieceRepository, PIECE_SPARE, in_piece, piece_range,

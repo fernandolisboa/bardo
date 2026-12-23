@@ -3234,6 +3234,7 @@ mod tests {
             readings: Arc::clone(db) as _,
             highlights: Arc::clone(db) as _,
             highlight_videos: Arc::clone(db) as _,
+            highlight_makings: Arc::clone(db) as _,
             highlight_pieces: Arc::clone(db) as _,
             dossiers: Arc::clone(db) as _,
             provider_files: Arc::clone(db) as _,

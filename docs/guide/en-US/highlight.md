@@ -17,6 +17,7 @@ The first card names the source, the part of it this video is, and what is said 
 
 - **Stop** stops the cut. **Cut it again** takes it up from where it was: what was already heard for the captions is kept and not paid for again.
 - When the source's file is not where it was, the card says so. Find it in the source with **Locate…**, then press **Cut it again**.
+- A video [made with others](highlights.md#batch) that could not go on says why here, and **Try again** takes it on from where it stopped.
 - **Open the source** goes back to it in Highlights.
 
 Once cut, the video needs neither the source nor its file. Remove the source, move the file or delete it, and the video goes on working.

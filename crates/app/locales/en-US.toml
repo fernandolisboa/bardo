@@ -4731,7 +4731,9 @@ source_actions = "The source's menu"
 source_read = "Read the video"
 source_people = "Who speaks"
 source_search = "Search what is said"
+source_link = "The original's link"
 source_highlights = "The highlights"
+source_results = "The videos made"
 loose_new_ad = "New ad…"
 new_product = "New product"
 style_render_line = "Render line"
@@ -4769,7 +4771,9 @@ source_actions = "Remove… takes the source out of Bardo. Its file stays where 
 source_read = "Turns the source's sound into a transcript. It shows what is sent, to whom and what it costs before you press it."
 source_people = "Everyone heard in the source. Type a name for each, and the menu beside it joins two that are the same person."
 source_search = "Finds a word or a phrase in what is said, and takes you to it."
+source_link = "The address of the original on YouTube, TikTok, X or Vimeo. Bardo asks that network who made it, and nothing else."
 source_highlights = "What was found or marked in the source. Play each one, move its start and end, change its title, and keep or discard it."
+source_results = "The videos made of the highlights you kept. Play them one after the other, open one, or take on one that stopped."
 loose_new_ad = "With No project open: lists the global products ready for an ad, not archived and with a confirmed claim, and opens the one you pick on its Ad angles tab, for an audience you describe."
 new_product = "Opens an empty brief for a new product: in the open project, on its Products entry, or in the global library on its Products tab."
 style_render_line = "What a learned style sets for the render of the videos that use it. It stays empty until the style has been learned from its reference videos."
@@ -8369,6 +8373,121 @@ open_video = "Open the video"
 is_video = "Video made"
 made_hint = "This highlight is a video now. What it says and how it is cut are changed there."
 
+[highlight.batch]
+one = "Make {count} highlight…"
+many = "Make {count} highlights…"
+title = "Make the highlights you kept"
+hint = "Each becomes a video of its own, with these options. You confirm once for all of them, and nothing is posted."
+sets = "Saved options"
+sets_pick = "Choose…"
+set_name = "Name"
+set_name_hint = "A name already used is replaced."
+set_save_as = "Save these options…"
+set_save = "Save"
+set_saved = "Options saved."
+set_delete = "Delete these saved options"
+shape = "Shape"
+shape_tall = "Vertical (9:16)"
+shape_wide = "Horizontal (16:9)"
+frame_label = "Vertical frame"
+captions = "Show captions"
+credit = "Credit"
+goal_label = "How far to go"
+hear = "Read what is missing first"
+hear_hint = "{length} is not read yet. For the captions, that sound goes to {provider}. Without it, those parts have no captions."
+posts_send = "To write the posts, what is said goes as text to {text_provider}."
+free = "Nothing here is paid."
+disk = "Takes about {size} on disk; {free} are free."
+disk_alone = "Takes about {size} on disk."
+disk_short = "It takes about {size} and only {free} are free. The highlights that do not fit stop there, and go on once there is room."
+no_key_to_hear = "Reading what is missing needs a key for {provider}. Save it in Settings › API keys, or untick Read what is missing first."
+no_key_for_posts = "Writing the posts needs a key for {provider}. Save it in Settings › API keys, or choose to go only as far as Rendered."
+start_one = "Make {count} video"
+start_many = "Make {count} videos"
+results = "Videos made"
+results_hint = "Watch each one before you post it."
+play_all = "Play all"
+play_to_watch = "Play what is left to watch"
+playing = "{number} of {count}"
+next = "Next video"
+previous = "Previous video"
+play_piece = "Not rendered yet: this is the part as it was filmed."
+close = "Close the player"
+to_watch = "To watch"
+watched = "Mark as watched"
+watch_all = "Mark all as watched"
+play = "Play {title}"
+open = "Open"
+again = "Try again"
+continue = "Continue"
+all_again = "Continue all that stopped"
+stop = "Stop"
+stop_hint = "What is made stays. You can go on later."
+made_edit = "Ready to edit"
+made_render = "Rendered"
+made_posts = "Rendered, posts written"
+not_cut = "Not cut"
+halted = "Stopped"
+blocked = "No file for {network}. {reason}"
+done_count = "{done} of {count} done"
+done_stopped_one = "{done} of {count} done · {stopped} stopped"
+done_stopped_many = "{done} of {count} done · {stopped} stopped"
+gates = "No file could be made for any network. It is ready to edit."
+not_started = "The next step did not start. Try again."
+error_name = "Give these options a name of up to 60 letters."
+error_nothing = "Every highlight you kept is a video already."
+error_options = "The saved options could not be read."
+
+[highlight.batch.frame]
+follow = "Follow who speaks"
+blur = "All of it, over a blur"
+middle = "Stay in the middle"
+
+[highlight.batch.goal]
+edit = "Ready to edit"
+render = "Rendered"
+posts = "Rendered with posts written"
+
+[highlight.batch.goal_hint]
+edit = "Each is cut, and you render it yourself."
+render = "Each is also rendered for the channel's networks. Where a quality check blocks every file, it stays ready to edit."
+posts = "Each is rendered, and its titles and descriptions are written. You read them before posting."
+
+[highlight.batch.working]
+cut = "Cutting"
+render = "Rendering"
+posts = "Writing the posts"
+
+[highlight.batch.waiting]
+cut = "Waiting to be cut"
+render = "Waiting to be rendered"
+posts = "Waiting for its posts"
+
+[highlight.batch.failed]
+cut = "It was not cut."
+render = "It was not rendered."
+posts = "Its posts were not written."
+
+[highlight.batch.stopped]
+cut = "Stopped before it was cut."
+render = "Stopped before it was rendered."
+posts = "Stopped before its posts were written."
+
+[highlight.batch.over_budget]
+cut = "Reading what is missing would pass a budget or the video's cap, so it was not cut."
+render = "Rendering it would pass a budget."
+posts = "Writing its posts would pass a budget or the video's cap."
+
+[highlight.batch.disk_full]
+cut = "There is no room on disk to cut it: it takes about {size}."
+render = "There is no room on disk to render it: it takes about {size}."
+posts = "There is no room on disk."
+
+[highlight.batch.missing_key]
+cut = "Reading what is missing needs a key for {provider}. Save it in Settings › API keys."
+render = "It needs a key for {provider}."
+posts = "Writing its posts needs a key for {provider}. Save it in Settings › API keys."
+
 [highlight.move]
 at = "{end}: {move}"
 word_earlier = "one word earlier"
@@ -8477,13 +8596,9 @@ body = "Long videos to take highlights from: a podcast, a talk, a stream. Each r
 title = "The file"
 body = "Choose a video file on your computer. Bardo reads what it holds in a moment and copies nothing. If the file moves, this source says so and Locate… finds it again. The times limit what is read of a long video."
 
-[tour.highlights.link]
-title = "The original's link"
-body = "Optional. Paste the address of a video on YouTube, TikTok, X or Vimeo and Bardo asks that network who made it. That is all it asks: nothing is downloaded."
-
 [tour.highlights.credit]
 title = "The credit"
-body = "Whom the video is credited to, with where each field came from. Correct anything that is wrong: what you type is never overwritten."
+body = "Whom the video is credited to. Paste the original's address and Bardo asks that network who made it; nothing is downloaded. Correct anything that is wrong: what you type is never overwritten."
 
 [tour.highlights.transcript]
 title = "Details, highlights and transcript"
@@ -8492,6 +8607,10 @@ body = "Transcript holds what is said in the source and who says it. Read the vi
 [tour.highlights.find]
 title = "Find highlights"
 body = "Once the video is read, Bardo suggests its best moments here. Say how many, how long and what to look for; what it sends and costs is under the choices. Then play each one, adjust it, and keep or discard it. Make video turns one you kept into a video of its own."
+
+[tour.highlights.batch]
+title = "Make them all at once"
+body = "Once you have kept some, Make highlights asks once for all of them: their options, how far each goes, what it costs and the disk it takes. Each becomes a video of its own, and one that fails leaves the others going. Watch the results here, one after the other."
 
 [tour.highlights.mark]
 title = "Mark one yourself"

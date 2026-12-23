@@ -385,6 +385,10 @@ pub trait ProjectFolders: Send + Sync {
     /// it is not there.
     fn size(&self, path: &Path) -> std::io::Result<u64>;
 
+    /// The bytes free on the drive `path` is on, whether or not anything is
+    /// there yet; `None` when that cannot be told, as on a network folder.
+    fn free_space(&self, path: &Path) -> Option<u64>;
+
     /// Packs every folder in `videos` into the zip file `archive` (issue
     /// #336), reads it back to check each file whole, and only then
     /// removes the folders packed. `progress` gets the bytes done and the

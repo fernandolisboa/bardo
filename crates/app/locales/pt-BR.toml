@@ -4730,7 +4730,9 @@ source_actions = "O menu do vídeo de origem"
 source_read = "Ler o vídeo"
 source_people = "Quem fala"
 source_search = "Buscar no que é dito"
+source_link = "O link do original"
 source_highlights = "Os cortes"
+source_results = "Os vídeos criados"
 loose_new_ad = "Novo anúncio…"
 new_product = "Novo produto"
 style_render_line = "Linha de renderização"
@@ -4768,7 +4770,9 @@ source_read = "Transforma o som do vídeo de origem em transcrição. Mostra o q
 source_people = "Todas as pessoas ouvidas no vídeo de origem. Digite um nome para cada uma, e o menu ao lado junta duas que são a mesma pessoa."
 source_actions = "Remover… tira o vídeo de origem do Bardo. O arquivo continua onde está."
 source_search = "Encontra uma palavra ou frase no que é dito e leva você até ela."
+source_link = "O endereço do original no YouTube, TikTok, X ou Vimeo. O Bardo pergunta a essa rede quem o fez, e só isso."
 source_highlights = "O que foi encontrado ou marcado no vídeo de origem. Reproduza cada um, mova o início e o fim, mude o título, e mantenha ou descarte."
+source_results = "Os vídeos criados dos cortes que você manteve. Reproduza um depois do outro, abra um, ou continue um que parou."
 loose_new_ad = "Com Sem projeto aberto: lista os produtos globais prontos para um anúncio, não arquivados e com uma afirmação confirmada, e abre o escolhido na aba Ângulos de anúncio, para um público que você descreve."
 new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, na entrada Produtos dele, ou na biblioteca global, na aba Produtos."
 style_render_line = "O que um estilo aprendido define para a renderização dos vídeos que o usam. Fica vazio até o estilo ser aprendido com os vídeos de referência."
@@ -8368,6 +8372,121 @@ open_video = "Abrir o vídeo"
 is_video = "Vídeo criado"
 made_hint = "Este corte já é um vídeo. Agora o texto e o corte são alterados no vídeo."
 
+[highlight.batch]
+one = "Criar {count} corte…"
+many = "Criar {count} cortes…"
+title = "Criar os cortes que você manteve"
+hint = "Cada um vira um vídeo próprio, com estas opções. Você confirma uma vez para todos, e nada é postado."
+sets = "Opções salvas"
+sets_pick = "Escolher…"
+set_name = "Nome"
+set_name_hint = "Um nome já usado é substituído."
+set_save_as = "Salvar estas opções…"
+set_save = "Salvar"
+set_saved = "Opções salvas."
+set_delete = "Excluir estas opções salvas"
+shape = "Formato"
+shape_tall = "Vertical (9:16)"
+shape_wide = "Horizontal (16:9)"
+frame_label = "Quadro vertical"
+captions = "Mostrar legendas"
+credit = "Crédito"
+goal_label = "Até onde ir"
+hear = "Ler antes o que falta"
+hear_hint = "Falta ler {length}. Para ter legendas, esse som vai para {provider}. Sem isso, esses trechos ficam sem legendas."
+posts_send = "Para escrever os posts, o que é dito vai em texto para {text_provider}."
+free = "Nada aqui é pago."
+disk = "Ocupa cerca de {size} no disco; há {free} livres."
+disk_alone = "Ocupa cerca de {size} no disco."
+disk_short = "Ocupa cerca de {size} e só há {free} livres. Os cortes que não couberem param ali e continuam quando houver espaço."
+no_key_to_hear = "Ler o que falta precisa de uma chave de {provider}. Salve em Configurações › Chaves de API ou desmarque Ler antes o que falta."
+no_key_for_posts = "Escrever os posts precisa de uma chave de {provider}. Salve em Configurações › Chaves de API ou escolha ir só até Renderizado."
+start_one = "Criar {count} vídeo"
+start_many = "Criar {count} vídeos"
+results = "Vídeos criados"
+results_hint = "Assista a cada um antes de postar."
+play_all = "Reproduzir todos"
+play_to_watch = "Reproduzir os não assistidos"
+playing = "{number} de {count}"
+next = "Próximo vídeo"
+previous = "Vídeo anterior"
+play_piece = "Ainda sem render: este é o trecho como foi filmado."
+close = "Fechar o player"
+to_watch = "Não assistido"
+watched = "Marcar como assistido"
+watch_all = "Marcar todos como assistidos"
+play = "Reproduzir {title}"
+open = "Abrir"
+again = "Tentar de novo"
+continue = "Continuar"
+all_again = "Continuar todos os que pararam"
+stop = "Parar"
+stop_hint = "O que já foi feito fica. Dá para continuar depois."
+made_edit = "Pronto para editar"
+made_render = "Renderizado"
+made_posts = "Renderizado, posts escritos"
+not_cut = "Não cortado"
+halted = "Parou"
+blocked = "Sem arquivo para {network}. {reason}"
+done_count = "{done} de {count} prontos"
+done_stopped_one = "{done} de {count} prontos · {stopped} parou"
+done_stopped_many = "{done} de {count} prontos · {stopped} pararam"
+gates = "Não deu para fazer um arquivo para nenhuma rede. Está pronto para editar."
+not_started = "A próxima etapa não começou. Tente de novo."
+error_name = "Dê a estas opções um nome de até 60 letras."
+error_nothing = "Todo corte que você manteve já é um vídeo."
+error_options = "Não foi possível ler as opções salvas."
+
+[highlight.batch.frame]
+follow = "Seguir quem fala"
+blur = "Tudo, sobre um desfoque"
+middle = "Ficar no centro"
+
+[highlight.batch.goal]
+edit = "Pronto para editar"
+render = "Renderizado"
+posts = "Renderizado com posts escritos"
+
+[highlight.batch.goal_hint]
+edit = "Cada um é cortado, e você renderiza."
+render = "Cada um também é renderizado para as redes do canal. Se uma verificação de qualidade bloquear todos os arquivos, ele fica pronto para editar."
+posts = "Cada um é renderizado, e os títulos e as descrições são escritos. Você lê antes de postar."
+
+[highlight.batch.working]
+cut = "Cortando"
+render = "Renderizando"
+posts = "Escrevendo os posts"
+
+[highlight.batch.waiting]
+cut = "Esperando o corte"
+render = "Esperando o render"
+posts = "Esperando os posts"
+
+[highlight.batch.failed]
+cut = "O trecho não foi cortado."
+render = "O vídeo não foi renderizado."
+posts = "Os posts não foram escritos."
+
+[highlight.batch.stopped]
+cut = "Parou antes do corte."
+render = "Parou antes do render."
+posts = "Parou antes de escrever os posts."
+
+[highlight.batch.over_budget]
+cut = "Ler o que falta passaria de um orçamento ou do teto do vídeo, então o trecho não foi cortado."
+render = "Renderizar passaria de um orçamento."
+posts = "Escrever os posts passaria de um orçamento ou do teto do vídeo."
+
+[highlight.batch.disk_full]
+cut = "Não há espaço no disco para o corte: ele ocupa cerca de {size}."
+render = "Não há espaço no disco para o render: ele ocupa cerca de {size}."
+posts = "Não há espaço no disco."
+
+[highlight.batch.missing_key]
+cut = "Ler o que falta precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
+render = "Precisa de uma chave de {provider}."
+posts = "Escrever os posts precisa de uma chave de {provider}. Salve uma em Configurações › Chaves de API."
+
 [highlight.move]
 at = "{end}: {move}"
 word_earlier = "uma palavra antes"
@@ -8476,13 +8595,9 @@ body = "Vídeos longos de onde saem os cortes: um podcast, uma palestra, uma liv
 title = "O arquivo"
 body = "Escolha um arquivo de vídeo no seu computador. O Bardo lê o que ele tem em um instante e não copia nada. Se o arquivo mudar de lugar, o vídeo de origem avisa e Localizar… o encontra de novo. Os tempos limitam o que é lido de um vídeo longo."
 
-[tour.highlights.link]
-title = "O link do original"
-body = "Opcional. Cole o endereço de um vídeo no YouTube, TikTok, X ou Vimeo e o Bardo pergunta a essa rede quem o fez. É só isso que ele pergunta: nada é baixado."
-
 [tour.highlights.credit]
 title = "Os créditos"
-body = "De quem é o vídeo, com o lugar de onde veio cada campo. Corrija o que estiver errado: o que você digita nunca é substituído."
+body = "De quem é o vídeo. Cole o endereço do original e o Bardo pergunta a essa rede quem o fez; nada é baixado. Corrija o que estiver errado: o que você digita nunca é substituído."
 
 [tour.highlights.transcript]
 title = "Detalhes, cortes e transcrição"
@@ -8491,6 +8606,10 @@ body = "Transcrição guarda o que é dito no vídeo de origem e quem diz. Leia 
 [tour.highlights.find]
 title = "Encontrar cortes"
 body = "Depois que o vídeo é lido, o Bardo sugere aqui os melhores momentos. Diga quantos, de que duração e o que procurar; o que é enviado e quanto custa fica embaixo das escolhas. Então reproduza cada um, ajuste, e mantenha ou descarte. Criar vídeo transforma um que você manteve em um vídeo próprio."
+
+[tour.highlights.batch]
+title = "Criar todos de uma vez"
+body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
 
 [tour.highlights.mark]
 title = "Marque um você mesmo"

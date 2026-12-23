@@ -595,6 +595,24 @@ impl Timeline {
         self
     }
 
+    /// This timeline with its captions shown or not (a highlight's options,
+    /// for a new cut).
+    pub fn with_captions_shown(mut self, shown: bool) -> Timeline {
+        self.captions.shown = shown;
+        self
+    }
+
+    /// This timeline with every stretch of its piece framed so (a
+    /// highlight's options, for a new cut).
+    pub fn with_piece_framing(mut self, framing: Framing) -> Timeline {
+        for item in &mut self.video {
+            if item.picture == Picture::Piece {
+                item.framing = framing;
+            }
+        }
+        self
+    }
+
     /// This timeline with each scene's motion from `default` (a channel's,
     /// for a new cut): the scene at each place of the video track gets the
     /// pattern's motion for that place. Footage keeps none.
