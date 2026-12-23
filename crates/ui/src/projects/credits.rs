@@ -94,7 +94,7 @@ impl ProjectsScreen {
         // only a card the render already ends on is worth saying.
         let place = match placement {
             Placement::None => None,
-            Placement::Text | Placement::Missing if draft.is_none() => None,
+            Placement::Text | Placement::OnScreen | Placement::Missing if draft.is_none() => None,
             Placement::Text => Some(kit::notice(Tone::Info, tr(bardo, Text::CreditsInText), cx)),
             Placement::Card => Some(kit::notice(
                 Tone::Info,

@@ -7665,7 +7665,7 @@ hint = "What the render shows that is not your own is credited in every post: at
 in_text = "At the end of the post's text."
 on_card = "On the credits card the video ends on ({seconds} s). The post's text points to it when there is room."
 missing = "The credits fit neither the post's text nor a credits card. Shorten the text, or render again so the video ends on a card."
-on_screen = "The credit is over the picture: this network's text has no room for it."
+on_screen = "The credit is over the picture, not in this network's text."
 
 [attribution.recheck]
 unoffered = "a license Bardo does not offer"

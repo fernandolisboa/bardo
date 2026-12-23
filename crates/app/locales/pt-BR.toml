@@ -7664,7 +7664,7 @@ hint = "O que o render mostra e não é seu recebe crédito em todo post: no fim
 in_text = "No fim do texto do post."
 on_card = "No cartão de créditos do fim do vídeo ({seconds} s). O texto do post aponta para ele quando há espaço."
 missing = "Os créditos não cabem no texto do post nem num cartão de créditos. Encurte o texto ou renderize de novo para o vídeo terminar num cartão."
-on_screen = "O crédito está sobre a imagem: não cabe no texto desta rede."
+on_screen = "O crédito está sobre a imagem, e não no texto desta rede."
 
 [attribution.recheck]
 unoffered = "uma licença que o Bardo não aceita"

@@ -1402,6 +1402,8 @@ impl HighlightsScreen {
         }));
         let buttons = h_flex()
             .flex_none()
+            // At the end of the line wherever a narrow row puts them.
+            .ml_auto()
             .child(play)
             .child(keep)
             .child(discard)
@@ -1470,7 +1472,6 @@ impl HighlightsScreen {
                         .gap_2()
                         .items_center()
                         .children(becomes)
-                        .child(div().flex_1())
                         .child(buttons),
                 )
         } else {
