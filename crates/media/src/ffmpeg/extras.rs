@@ -23,8 +23,8 @@ pub(super) const MARK_ROOM: f64 = MARK_SIDE + MARK_BOX + 0.03;
 /// How thick the bar is, as a share of the short side.
 const BAR_THICKNESS: f64 = 0.009;
 /// The end card's letters: the channel's name and the lines under it.
-const NAME_TEXT: f64 = 0.085;
-const CARD_LINE_TEXT: f64 = 0.045;
+const NAME_TEXT: f64 = 0.13;
+const CARD_LINE_TEXT: f64 = 0.065;
 /// Room beside the end card's text, as a share of the width.
 const CARD_MARGIN: f64 = 0.1;
 /// The tone that covers a word: the one everybody knows.
@@ -311,7 +311,7 @@ mod tests {
         let events = extras().events(FrameSize::new(1080, 1920));
         assert!(events.contains("Dialogue: 3,0:00:10.00,0:00:13.00,Shape"));
         assert!(
-            events.contains("\\1c&HEAF1F4&\\fs92\\clip(0,0,1080,1920)}Deep \\{Sea\\}"),
+            events.contains("\\1c&HEAF1F4&\\fs140\\clip(0,0,1080,1920)}Deep \\{Sea\\}"),
             "{events}"
         );
         assert!(events.contains("Full video\\NThe trench"));

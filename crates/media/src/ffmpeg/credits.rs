@@ -30,7 +30,7 @@ const SOURCE_TOP_UPRIGHT: f64 = 0.145;
 const SOURCE_TOP: f64 = 0.1;
 
 /// An opening line's letters, as a share of the short side.
-const OPENING_TEXT: f64 = 0.06;
+const OPENING_TEXT: f64 = 0.08;
 /// How far down it starts, as a share of the height: under two lines of a
 /// source.
 const OPENING_TOP_UPRIGHT: f64 = 0.225;

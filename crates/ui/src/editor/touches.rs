@@ -6,7 +6,6 @@
 use bardo_app::bardo_domain::{ContentLanguage, OpeningLine, TouchChoice, Touches, WordList};
 use bardo_app::{Bardo, Editor, EditorError, EditorView, Text};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -377,7 +376,7 @@ impl EditorScreen {
                     .id("touches")
                     .flex_1()
                     .min_h_0()
-                    .overflow_y_scrollbar()
+                    .overflow_y_scroll()
                     .child(v_flex().p_3().gap_4().child(text).child(rhythm)),
             )
             .into_any_element()
@@ -396,12 +395,7 @@ impl EditorScreen {
             Some(language) => bardo
                 .text_with(
                     Text::TouchesFillersList,
-                    &[(
-                        "language",
-                        &bardo
-                            .text(Text::ContentLanguageName(language))
-                            .to_lowercase(),
-                    )],
+                    &[("language", &bardo.text(Text::ContentLanguageName(language)))],
                 )
                 .into(),
             None => tr(bardo, Text::TouchesMasksList),

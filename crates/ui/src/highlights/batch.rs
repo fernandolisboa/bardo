@@ -728,12 +728,7 @@ impl HighlightsScreen {
         let name = match language {
             Some(language) => bardo.text_with(
                 Text::TouchesFillersList,
-                &[(
-                    "language",
-                    &bardo
-                        .text(Text::ContentLanguageName(language))
-                        .to_lowercase(),
-                )],
+                &[("language", &bardo.text(Text::ContentLanguageName(language)))],
             ),
             None => bardo.text(Text::TouchesMasksList).into_owned(),
         };

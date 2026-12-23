@@ -1409,7 +1409,11 @@ impl EditorScreen {
                     return None;
                 }
                 let item = ItemRef::caption(span.index);
-                let text = captions.lines().get(span.index)?.text.clone();
+                // As the picture has it: with no filler the cut left out, and
+                // covered words covered. The inspector has what is written.
+                let text = timeline
+                    .shown_caption(span)
+                    .map_or_else(String::new, |shown| shown.text);
                 let (start, end) = hulls[&span.index];
                 let edges: Vec<Edge> = [
                     (span.at == start).then_some(Edge::Start),
