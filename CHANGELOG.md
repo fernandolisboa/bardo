@@ -141,8 +141,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   with a Kling key, on the Higgsfield API and on the Higgsfield plan. Both
   take the scene's references, up to ten pictures with the scene's image
   among them, and 4.0 can end a clip on a given frame, so it also makes
-  bridges between cuts. They always make sound, at no extra cost, and Bardo
-  never plays it. The Kling key you saved works as it is, and every model
+  bridges between cuts. They always make sound, at no extra cost, and the
+  cut and the render leave it out. The Kling key you saved works as it is, and every model
   you already chose stays.
 
 ### Appearance

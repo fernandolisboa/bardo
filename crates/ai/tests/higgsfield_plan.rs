@@ -1083,6 +1083,16 @@ fn kling_4_takes_references_in_the_mode_that_keeps_them_out_of_the_clip() {
         expected["mode"] = "reference-to-video".into();
         expected["medias"] = medias.into();
         assert_eq!(params(1), expected, "{id}");
+        // Ten pictures, the frames among them.
+        let room = 10 - 1 - usize::from(last);
+        let pictures = |n: usize| {
+            bardo_ai::higgsfield_plan::clip_params(&ClipRequest {
+                references: with_references(id, &vec![REF_A; n]).references,
+                ..from_frames.clone()
+            })
+        };
+        assert!(pictures(room).is_some(), "{id}");
+        assert!(pictures(room + 1).is_none(), "{id}");
     }
 }
 

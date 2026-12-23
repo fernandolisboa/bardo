@@ -279,7 +279,7 @@ evidence = ["file", "state"]
 
 [[check]]
 id = "Q731.07"
-text = "Capture run, Higgsfield API: a 3-second clip on **Kling 4.0 Flash 720p** with the portrait as its reference. The estimate answers for that endpoint, the cost recorded is that quote, the clip opens on the scene's image in the scene's shape, and it is one shot with no cut."
+text = "Capture run, Higgsfield API: a 3-second clip on **Kling 4.0 720p** of a scene with two drawn people who look nothing alike, both portraits as references. The estimate answers for that endpoint, the cost recorded is that quote, the clip opens on the scene's image in the scene's shape, each person keeps their own portrait's face (a swap means the pictures are counted from the first frame), and it is one shot with no cut."
 place = "Clips, Costs"
 route = "capture"
 ticket = 540
@@ -293,6 +293,14 @@ route = "real-account"
 ticket = 539
 evidence = ["screen"]
 
+[[check]]
+id = "Q731.09"
+text = "Kling refuses Kling 4.0 because the key only allows other network addresses (code 1305), on a recording: the scene says the key lacks access, with Kling's own reason under **Details**, nothing is added to Costs, and the clip in place stays."
+place = "Clips, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
 [[capture]]
 account = "kling"
 what = "Two 3-second clips, on Kling 4.0 Flash with a reference and on Kling 4.0 ending on a frame"
@@ -300,5 +308,5 @@ estimate_usd = [0.7, 0.8]
 
 [[capture]]
 account = "higgsfield"
-what = "A 3-second clip on Kling 4.0 Flash with a reference"
+what = "A 3-second clip on Kling 4.0 with two references"
 estimate_usd = [0.3, 0.4]

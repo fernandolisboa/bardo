@@ -77,7 +77,9 @@ struct Kling4 {
     /// A clip from its frames. The pictures it takes in `image_urls` would
     /// be frames in the middle of the clip, so references never go here.
     frames: &'static str,
-    /// A clip with reference pictures beside its frames.
+    /// A clip with reference pictures (`image_urls`) beside its frames. The
+    /// 4.0 page's table leaves the frames out; the input schema it embeds
+    /// takes them as `image_url` and `end_image_url`, as Flash's does.
     references: &'static str,
 }
 
@@ -475,8 +477,9 @@ pub fn clip_body(request: &ClipRequest) -> Result<Value, ProviderFailure> {
             .collect();
         body.insert(field.into(), json!(pictures));
         if kling_4 {
-            // The first frame's shape. Flash would make 16:9 of any scene.
-            body.insert("aspect_ratio".into(), json!("adaptive"));
+            // Only this endpoint takes a frame shape. Left out, a shape named
+            // in the prompt would win, and Flash makes 16:9.
+            body.insert("aspect_ratio".into(), json!(request.aspect.code()));
         }
     }
     // Models that take a frame shape get the first frame's.

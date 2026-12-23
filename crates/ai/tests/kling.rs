@@ -805,7 +805,11 @@ fn kling_4_takes_references_on_omni_video_with_the_last_frame_last() {
         assert_eq!(sent[0].body["contents"][3]["id"], "image_2");
         assert_eq!(
             sent[0].body["settings"],
-            serde_json::json!({ "resolution": "720p", "duration": 8 })
+            serde_json::json!({
+                "resolution": "720p",
+                "duration": 8,
+                "aspect_ratio": request.aspect.code(),
+            })
         );
         let prompt = sent[0].body["contents"][0]["text"].as_str().unwrap();
         assert!(prompt.contains("\nReference 2 (@image_2), person 2: who"));

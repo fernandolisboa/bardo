@@ -149,7 +149,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Higgsfield. Os dois recebem as referências da cena, até dez imagens
   contando a da própria cena, e o 4.0 consegue terminar um clipe num quadro
   escolhido, então também faz pontes entre cortes. Eles sempre fazem som,
-  sem custo a mais, e o Bardo nunca o toca. A chave do Kling que você salvou
+  sem custo a mais, e o corte e o render o deixam de fora. A chave do Kling que você salvou
   funciona como está, e todo modelo que você já escolheu fica.
 
 ### Aparência

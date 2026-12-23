@@ -241,8 +241,9 @@ const CATALOG: &[Spec] = &[
         references: OMNI_REFERENCES,
     },
     // Kling 4.0 and 4.0 Flash (#731). Not offered: 4K and HDR (a render is
-    // 1080p at most), middle frames and reference videos (Bardo has
-    // nothing to give them).
+    // 1080p at most), middle frames (Bardo has none to give) and reference
+    // videos (priced by the seconds of both videos, which a per-second rate
+    // cannot tell).
     Spec {
         id: "kling-4.0/720p",
         name: ["Kling", "4.0", "720p"],
@@ -328,6 +329,11 @@ fn task_body(request: &ClipRequest) -> Option<Value> {
     let mut settings: Map<String, Value> = (spec.fixed)().as_object().cloned().unwrap_or_default();
     settings.insert("resolution".into(), json!(resolution));
     settings.insert("duration".into(), json!(request.seconds));
+    if spec.route == Route::Kling4 && !references.is_empty() {
+        // `omni-video` alone takes a frame shape. Left out, a shape named in
+        // the prompt would win over the first frame's.
+        settings.insert("aspect_ratio".into(), json!(request.aspect.code()));
+    }
     let mut contents = vec![
         json!({ "type": "prompt", "text": prompt }),
         json!({ "type": "first_frame", "url": inline(&request.first_frame.bytes) }),

@@ -720,8 +720,18 @@ fn kling_4_goes_to_the_endpoint_that_takes_what_it_carries_priced_there_too() {
             "Walk in.\nReference 1 (@image_1), Ana: who.\n\nOne continuous shot, no cuts.".into();
         expected["image_urls"] =
             serde_json::json!(["https://cdn.higgsfield.example/input/ref-1.jpg"]);
-        expected["aspect_ratio"] = "adaptive".into();
+        expected["aspect_ratio"] = with_people.aspect.code().into();
         assert_eq!(sent[3].body, expected, "{id}");
         assert_eq!(sent[2].body, sent[3].body, "{id}: priced as sent");
+        // Ten pictures, the frames among them.
+        let room = 10 - 1 - usize::from(last);
+        let pictures = |n: usize| {
+            bardo_ai::higgsfield::clip_body(&ClipRequest {
+                references: people(u8::try_from(n).unwrap()),
+                ..from_frames.clone()
+            })
+        };
+        assert!(pictures(room).is_ok(), "{id}");
+        assert!(pictures(room + 1).is_err(), "{id}");
     }
 }
