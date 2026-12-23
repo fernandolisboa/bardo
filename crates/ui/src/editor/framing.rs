@@ -1,0 +1,563 @@
+//! How a clip fills a 9:16 frame: the inspector's choices, and the window
+//! over the whole picture in the preview, which a drag moves. For a
+//! highlight's piece the window follows who speaks (#710), and what it
+//! holds is picked shot by shot: the shot under the playhead.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+
+use bardo_app::bardo_domain::{
+    AspectRatio, CROP_STEPS, CropPosition, Framing, PictureSize, ShotWindow, crop_window,
+};
+use bardo_app::{
+    Bardo, ClipMedia, Control, EditAction, Editor, PREVIEW_LANDSCAPE, ShotInHand, Side, Text,
+    TourAnchor,
+};
+use gpui_kit::component::{IconName, h_flex, v_flex};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, ClickEvent, ImageSource, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
+    ObjectFit, RenderImage, SharedString, canvas, div, img, px, relative,
+};
+
+use super::tokens::*;
+use super::{EditorScreen, color, icon, label, tool_button};
+use crate::shell::tr;
+use crate::tour::Anchored as _;
+
+/// How far − and + move the window, in [`CROP_STEPS`].
+const CROP_STEP: i32 = 50;
+
+/// A scene picture as the preview draws it (16:9), for placing a crop
+/// window over it.
+const SOURCE: PictureSize = PictureSize::new(PREVIEW_LANDSCAPE.0, PREVIEW_LANDSCAPE.1);
+
+/// A crop window being dragged across its picture in the preview.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct CropDrag {
+    /// The clip, by index on the video track.
+    index: usize,
+    /// When the highlight's shot it is dragged in starts (#710).
+    shot: Option<Duration>,
+    from: (f32, f32),
+    start: CropPosition,
+    /// Where the window is now.
+    position: CropPosition,
+}
+
+/// A clip's crop window as the preview shows it over its picture.
+pub(super) struct FramedWindow {
+    index: usize,
+    /// The whole picture; none while it is read.
+    behind: Option<ImageSource>,
+    /// Its size.
+    source: PictureSize,
+    position: CropPosition,
+    dragging: bool,
+    /// The shot of a highlight it is the window of (#710).
+    shot: Option<ShotInHand>,
+}
+
+impl FramedWindow {
+    /// The shape of the whole picture.
+    pub(super) fn ratio(&self) -> f32 {
+        self.source.width as f32 / self.source.height.max(1) as f32
+    }
+}
+
+impl EditorScreen {
+    /// Whether what `drag` moves is still under the playhead.
+    pub(super) fn is_in_hand(&self, drag: &CropDrag) -> bool {
+        self.editor.as_ref().is_some_and(|editor| match drag.shot {
+            Some(shot) => {
+                !editor.is_playing()
+                    && (editor.shot_in_hand()).is_some_and(|hand| hand.starts == shot)
+            }
+            None => editor.framed_clip() == Some(drag.index),
+        })
+    }
+
+    /// The clip whose crop window the preview shows over its picture, the
+    /// picture, and where the window is (where a drag has it, while one
+    /// goes on). A highlight's shows while it is paused: playing, the
+    /// preview is what the video will be.
+    pub(super) fn framed_window(&self, editor: &Editor) -> Option<FramedWindow> {
+        if let Some(shot) = editor.shot_in_hand().filter(|_| !editor.is_playing()) {
+            let drag = self.crop_drag.filter(|drag| drag.shot == Some(shot.starts));
+            return Some(FramedWindow {
+                index: shot.clip,
+                behind: self.whole.clone().map(ImageSource::Render),
+                source: shot.picture,
+                position: drag.map_or(shot.position, |drag| drag.position),
+                dragging: drag.is_some(),
+                shot: Some(shot),
+            });
+        }
+        let index = editor.framed_clip()?;
+        let item = editor.view().timeline.as_ref()?.video().get(index)?;
+        let thumbnail: PathBuf = editor.view().clips.get(index)?.thumbnail.clone()?;
+        let Framing::Crop(position) = item.framing else {
+            return None;
+        };
+        let drag = self.crop_drag.filter(|drag| drag.index == index);
+        Some(FramedWindow {
+            index,
+            behind: Some(thumbnail.into()),
+            source: SOURCE,
+            position: drag.map_or(position, |drag| drag.position),
+            dragging: drag.is_some(),
+            shot: None,
+        })
+    }
+
+    /// A 9:16 crop window over its whole picture: the picture dimmed, the
+    /// window showing the preview (or, while dragged, the picture under
+    /// it), outlined, and draggable. Over a highlight's shot, its faces are
+    /// outlined too, and a click gives one the window.
+    pub(super) fn render_framing(
+        &self,
+        frame: gpui_kit::Div,
+        framed: FramedWindow,
+        picture: Option<Arc<RenderImage>>,
+        bardo: &Bardo,
+        cx: &Context<Self>,
+    ) -> gpui_kit::Div {
+        let source = framed.source;
+        let window = crop_window(source, AspectRatio::Vertical, framed.position);
+        let across = |pixels: u32| pixels as f32 / source.width.max(1) as f32;
+        let down = |pixels: u32| pixels as f32 / source.height.max(1) as f32;
+        let (left, width) = (across(window.x), across(window.width));
+        let (top, height) = (down(window.y), down(window.height));
+        let backdrop = || {
+            framed
+                .behind
+                .clone()
+                .map(|behind| img(behind).absolute().object_fit(ObjectFit::Cover))
+        };
+        let content = match picture.filter(|_| !framed.dragging) {
+            Some(image) => Some(
+                img(ImageSource::Render(image))
+                    .absolute()
+                    .inset_0()
+                    .size_full()
+                    .object_fit(ObjectFit::Cover),
+            ),
+            // The window's share of the picture behind it.
+            None => backdrop().map(|behind| {
+                behind
+                    .left(relative(-left / width))
+                    .top(relative(-top / height))
+                    .w(relative(1. / width))
+                    .h(relative(1. / height))
+            }),
+        };
+        let bounds = self.framing_box.clone();
+        let measure = canvas(move |measured, _, _| bounds.set(measured), |_, _, _, _| {})
+            .absolute()
+            .inset_0();
+        let index = framed.index;
+        let start = framed.position;
+        let shot = framed.shot.as_ref().map(|shot| shot.starts);
+        let says = match framed.shot {
+            Some(_) => Text::EditorFramingWhole,
+            None => Text::EditorFramingSource,
+        };
+        frame
+            .child(measure)
+            .children(backdrop().map(|behind| behind.inset_0().size_full().opacity(0.32)))
+            .child(
+                div()
+                    .absolute()
+                    .top(relative(top))
+                    .h(relative(height))
+                    .left(relative(left))
+                    .w(relative(width))
+                    .overflow_hidden()
+                    .border_1()
+                    .border_color(color(TEXT))
+                    .cursor_ew_resize()
+                    .children(content)
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                            cx.stop_propagation();
+                            this.crop_drag = Some(CropDrag {
+                                index,
+                                shot,
+                                from: (event.position.x.into(), event.position.y.into()),
+                                start,
+                                position: start,
+                            });
+                            cx.notify();
+                        }),
+                    ),
+            )
+            .children(
+                framed
+                    .shot
+                    .as_ref()
+                    .filter(|_| !framed.dragging)
+                    .map(|shot| self.render_faces(shot, bardo, cx)),
+            )
+            // On the side the window leaves free; over it where it is wide.
+            .child(
+                label(tr(bardo, says), TEXT_2)
+                    .absolute()
+                    .bottom_2()
+                    .map(|label| match left + width / 2. < 0.5 {
+                        true => label.right_2(),
+                        false => label.left_2(),
+                    })
+                    .px_1p5()
+                    .py_0p5()
+                    .rounded(px(3.))
+                    .bg(color(APP).opacity(0.8))
+                    .text_size(px(10.)),
+            )
+            .on_mouse_move(cx.listener(move |this, event: &MouseMoveEvent, _, cx| {
+                let size = this.framing_box.get().size;
+                let (width, height): (f32, f32) = (size.width.into(), size.height.into());
+                if event.pressed_button != Some(MouseButton::Left) {
+                    // The button came up where this view did not see it.
+                    this.crop_drag = None;
+                    return;
+                }
+                let Some(drag) = this.crop_drag.as_mut() else {
+                    return;
+                };
+                if width <= 0. || height <= 0. {
+                    return;
+                }
+                let (x, y): (f32, f32) = (event.position.x.into(), event.position.y.into());
+                let dx = f64::from((x - drag.from.0) / width) * f64::from(source.width);
+                let dy = f64::from((y - drag.from.1) / height) * f64::from(source.height);
+                drag.position = drag.start.dragged(source, AspectRatio::Vertical, dx, dy);
+                cx.notify();
+            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _: &MouseUpEvent, _, cx| this.drop_crop(cx)),
+            )
+            .on_mouse_up_out(
+                MouseButton::Left,
+                cx.listener(|this, _: &MouseUpEvent, _, cx| this.drop_crop(cx)),
+            )
+    }
+
+    /// The faces of the shot in hand over the whole picture, numbered as the
+    /// inspector names them; the one the window holds stands out, and a
+    /// click gives the window to another.
+    fn render_faces(&self, shot: &ShotInHand, bardo: &Bardo, cx: &Context<Self>) -> AnyElement {
+        let faces = shot.faces.iter().enumerate().map(|(n, face)| {
+            let held = shot.held == Some(n);
+            let ink = if held { ACCENT } else { TEXT };
+            let pick = EditAction::SetShotWindow {
+                shot: shot.starts,
+                window: Some(ShotWindow::Face(n)),
+            };
+            div()
+                .id(("shot-face", n))
+                .absolute()
+                .left(relative(face.x - face.width / 2.))
+                .top(relative(face.y - face.height / 2.))
+                .w(relative(face.width))
+                .h(relative(face.height))
+                .rounded(px(4.))
+                .border_1()
+                .border_color(color(ink))
+                .child(
+                    label((n + 1).to_string(), TEXT)
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .px_1()
+                        .rounded(px(3.))
+                        .bg(color(APP).opacity(0.8))
+                        .text_size(px(10.)),
+                )
+                // The one held lets the drag of the window through.
+                .when(!held, |outline| {
+                    outline
+                        .cursor_pointer()
+                        .hover(|style| style.border_color(color(ACCENT)))
+                        .aria_label(person(bardo, n))
+                        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.edit(pick, cx);
+                        }))
+                })
+        });
+        div()
+            .absolute()
+            .inset_0()
+            .children(faces)
+            .into_any_element()
+    }
+
+    /// Ends a crop drag with the edit it shows.
+    pub(super) fn drop_crop(&mut self, cx: &mut Context<Self>) {
+        let Some(drag) = self.crop_drag.take() else {
+            return;
+        };
+        cx.notify();
+        if drag.position != drag.start {
+            let action = match drag.shot {
+                Some(shot) => EditAction::SetShotWindow {
+                    shot,
+                    window: Some(ShotWindow::At(drag.position)),
+                },
+                None => EditAction::SetFraming {
+                    index: drag.index,
+                    framing: Framing::Crop(drag.position),
+                },
+            };
+            self.edit(action, cx);
+        }
+    }
+
+    /// A selected clip's framing in a 9:16 cut: fit, whole over a blur, fill
+    /// (a centered window) or a window placed elsewhere, and where across it
+    /// sits; for a highlight's piece, following who speaks in place of the
+    /// last two. Hidden while the clip's media is missing.
+    pub(super) fn render_framing_controls(
+        &self,
+        index: usize,
+        cx: &Context<Self>,
+    ) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let editor = self.editor.as_ref()?;
+        let item = editor.view().timeline.as_ref()?.video().get(index)?;
+        let clip = editor.view().clips.get(index)?;
+        // A composed picture is always shown whole (#278).
+        if clip.media == ClipMedia::Missing || clip.composed {
+            return None;
+        }
+        let vertical = editor.aspect() == AspectRatio::Vertical;
+        let framing = item.framing;
+        let set = move |framing: Framing| EditAction::SetFraming { index, framing };
+        let custom = matches!(framing, Framing::Crop(position) if position != CropPosition::CENTER);
+        let whole = [
+            (Text::EditorFramingFit, Some(Framing::Fit)),
+            (Text::EditorFramingBlur, Some(Framing::Blur)),
+        ];
+        let choices: Vec<(Text, Option<Framing>)> = if item.is_piece() {
+            [(Text::EditorFramingFollow, Some(Framing::Follow))]
+                .into_iter()
+                .chain(whole)
+                .collect()
+        } else {
+            whole
+                .into_iter()
+                .chain([
+                    (Text::EditorFramingFill, Some(Framing::FILL)),
+                    // Reached by moving the window, not picked.
+                    (Text::EditorFramingCustom, None),
+                ])
+                .collect()
+        };
+        let choices = choices
+            .into_iter()
+            .enumerate()
+            .map(|(position, (text, target))| {
+                let active = target.map_or(custom, |target| target == framing);
+                let target = target.filter(|_| vertical && !active);
+                chip(
+                    ("framing", position),
+                    vertical && (target.is_some() || active),
+                    active,
+                    tr(bardo, text),
+                )
+                .when_some(target, |button, target| {
+                    button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.edit(set(target), cx);
+                    }))
+                })
+            });
+        let placed = match framing {
+            _ if !vertical => None,
+            Framing::Crop(position) => Some((
+                format!("{}%", position.x() / 10),
+                (position.x() > 0).then(|| set(Framing::Crop(position.nudged(-CROP_STEP)))),
+                (position.x() < CROP_STEPS).then(|| set(Framing::Crop(position.nudged(CROP_STEP)))),
+            )),
+            Framing::Fit | Framing::Blur | Framing::Follow => None,
+        };
+        let says = match framing {
+            _ if !vertical => Text::EditorFramingLandscapeHint,
+            Framing::Fit => Text::EditorFramingFitHint,
+            Framing::Blur => Text::EditorFramingBlurHint,
+            Framing::Follow => Text::EditorFramingFollowHint,
+            Framing::Crop(_) => Text::EditorFramingDragHint,
+        };
+        let follows = vertical && framing == Framing::Follow && item.is_piece();
+        Some(
+            v_flex()
+                .gap_1p5()
+                .child(label(tr(bardo, Text::EditorFraming), TEXT_3))
+                .child(h_flex().flex_wrap().gap_1().children(choices))
+                .children(placed.map(|(value, less, more)| {
+                    self.stepper(
+                        "crop-x",
+                        tr(bardo, Text::EditorFramingPosition),
+                        value,
+                        less,
+                        more,
+                        cx,
+                    )
+                }))
+                .child(hint(tr(bardo, says)))
+                .when(follows, |section| {
+                    section.child(match editor.shot_in_hand() {
+                        Some(shot) => self.render_shot_controls(&shot, cx),
+                        None => hint(tr(bardo, Text::EditorFramingNoShot)).into_any_element(),
+                    })
+                })
+                .tour_anchor(
+                    TourAnchor::Control(Control::EditorFraming),
+                    Side::Left,
+                    Some(&self.inspector_scroll),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// The shot of a highlight under the playhead: going from one to the
+    /// next, and what its window holds.
+    fn render_shot_controls(&self, shot: &ShotInHand, cx: &Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let looked = (self.editor.as_ref())
+            .and_then(|editor| editor.view().faces.as_ref())
+            .is_some_and(|faces| faces.looked);
+        let starts = shot.starts;
+        let set = move |window: Option<ShotWindow>| EditAction::SetShotWindow {
+            shot: starts,
+            window,
+        };
+        let step = |id: &'static str, glyph: IconName, enabled: bool, forward: bool| {
+            tool_button(id, enabled, false)
+                .h(px(24.))
+                .min_w(px(24.))
+                .px_1()
+                .border_1()
+                .border_color(color(OUTLINE))
+                .child(icon(glyph, TEXT_2).size_3())
+                .when(enabled, |button| {
+                    button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.with_editor(cx, |editor| editor.step_shot(forward));
+                    }))
+                })
+        };
+        let which = bardo.text_with(
+            Text::EditorFramingShot,
+            &[
+                ("n", &(shot.place + 1).to_string()),
+                ("total", &shot.shots.to_string()),
+            ],
+        );
+        let nav = h_flex()
+            .justify_between()
+            .items_center()
+            .gap_2()
+            .child(label(which, TEXT_2))
+            .when(shot.shots > 1, |row| {
+                row.child(
+                    h_flex()
+                        .gap_1()
+                        .child(step(
+                            "shot-before",
+                            IconName::ChevronLeft,
+                            shot.place > 0,
+                            false,
+                        ))
+                        .child(step(
+                            "shot-after",
+                            IconName::ChevronRight,
+                            shot.place + 1 < shot.shots,
+                            true,
+                        )),
+                )
+            });
+        let picks = [(tr(bardo, Text::EditorFramingAuto), None)]
+            .into_iter()
+            .chain((0..shot.faces.len()).map(|n| (person(bardo, n), Some(ShotWindow::Face(n)))))
+            .chain([(
+                tr(bardo, Text::EditorFramingCentered),
+                Some(ShotWindow::CENTERED),
+            )])
+            // Reached by moving the window, not picked.
+            .chain(
+                shot.pick
+                    .filter(|pick| {
+                        matches!(pick, ShotWindow::At(_)) && *pick != ShotWindow::CENTERED
+                    })
+                    .map(|pick| (tr(bardo, Text::EditorFramingCustom), Some(pick))),
+            )
+            .enumerate()
+            .map(|(n, (name, window))| {
+                let active = window == shot.pick;
+                chip(("shot-window", n), true, active, name).when(!active, |button| {
+                    button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.edit(set(window), cx);
+                    }))
+                })
+            });
+        let at = shot.position;
+        let moved = |by: i32| set(Some(ShotWindow::At(at.nudged(by))));
+        let position = self.stepper(
+            "shot-x",
+            tr(bardo, Text::EditorFramingPosition),
+            format!("{}%", at.x() / 10),
+            (at.x() > 0).then(|| moved(-CROP_STEP)),
+            (at.x() < CROP_STEPS).then(|| moved(CROP_STEP)),
+            cx,
+        );
+        let says = if !looked {
+            Text::EditorFramingNotLooked
+        } else if shot.faces.is_empty() {
+            Text::EditorFramingNobody
+        } else if shot.speaking.is_none() && shot.pick.is_none() {
+            Text::EditorFramingNobodySpeaks
+        } else {
+            Text::EditorFramingShotHint
+        };
+        v_flex()
+            .gap_1p5()
+            .pt_1p5()
+            .border_t_1()
+            .border_color(color(HAIRLINE))
+            .child(nav)
+            .child(h_flex().flex_wrap().gap_1().children(picks))
+            .child(position)
+            .child(hint(tr(bardo, says)))
+            .into_any_element()
+    }
+}
+
+/// The name of a shot's face: its number from the left.
+fn person(bardo: &Bardo, n: usize) -> SharedString {
+    bardo
+        .text_with(Text::EditorFramingPerson, &[("n", &(n + 1).to_string())])
+        .into()
+}
+
+/// One of a row of choices.
+fn chip(
+    id: impl Into<gpui_kit::ElementId>,
+    enabled: bool,
+    active: bool,
+    name: SharedString,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    tool_button(id, enabled, active)
+        .h(px(24.))
+        .border_1()
+        .border_color(color(OUTLINE))
+        .child(name)
+}
+
+fn hint(text: SharedString) -> gpui_kit::Div {
+    div()
+        .text_size(px(11.))
+        .text_color(color(TEXT_3))
+        .child(text)
+}

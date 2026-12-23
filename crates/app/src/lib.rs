@@ -194,7 +194,7 @@ pub use backup::{
 };
 pub use bardo_domain;
 /// How each caption style looks, for the editor's style swatches.
-pub use bardo_media::ffmpeg::{CaptionLook, caption_look, highlight_colour};
+pub use bardo_media::ffmpeg::{CaptionLook, VideoFrame, caption_look, highlight_colour};
 pub use bridges::{
     BridgeAsk, BridgeError, BridgeLength, BridgeModel, BridgeOptions, BridgeState, BridgeView,
 };

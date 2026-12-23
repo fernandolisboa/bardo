@@ -2097,6 +2097,18 @@ fn source_videos(
         .ok_or_else(|| anyhow!("the projects folder's parent"))?
         .join("Source videos");
     std::fs::create_dir_all(&dir)?;
+    // Two people at a table, a quarter in from each side.
+    let people = TALKERS
+        .map(|x| {
+            let middle = (x * 320.) as i32;
+            format!(
+                "drawbox=x={}:y=108:w=84:h=72:color=0x0d1520@1:t=fill,\
+                 drawbox=x={}:y=52:w=36:h=48:color=0xc98f68@1:t=fill",
+                middle - 42,
+                middle - 18
+            )
+        })
+        .join(",");
     // 45 minutes at a frame a second: long to Bardo, quick to make.
     let talk = dir.join("night-sky-live-ep-12.mp4");
     make(
@@ -2105,8 +2117,7 @@ fn source_videos(
             "-f",
             "lavfi",
             "-i",
-            "gradients=s=320x180:r=1:c0=0x1b2a41:c1=0xd98e4a:d=2712,\
-             drawbox=x=125:y=55:w=70:h=125:color=0x0d1520@1:t=fill",
+            &format!("gradients=s=320x180:r=1:c0=0x1b2a41:c1=0xd98e4a:d=2712,{people}"),
             "-f",
             "lavfi",
             "-i",
@@ -2187,7 +2198,54 @@ fn source_videos(
     if cut["state"] != "done" {
         bail!("the highlight was not cut: {cut}");
     }
+    let piece = db
+        .highlight_piece(video)?
+        .ok_or_else(|| anyhow!("the highlight's piece"))?;
+    db.save_piece_faces(&talkers(&piece))?;
     Ok(())
+}
+
+/// Where the two people of the talk are across its picture.
+const TALKERS: [f32; 2] = [0.25, 0.75];
+
+/// The faces of the talk's highlight as the models would find them, were
+/// its drawn people real: the host on the left, the guests on the right.
+fn talkers(piece: &HighlightPiece) -> PieceFaces {
+    let changes: Vec<Duration> = (1..)
+        .map(|nth| Duration::from_millis(17_300 * nth))
+        .skip_while(|at| *at <= piece.from)
+        .map(|at| at - piece.from)
+        .take_while(|at| *at < piece.length)
+        .collect();
+    let mut seen = FacesSeen::new(piece.length, &changes);
+    let mut at = Duration::ZERO;
+    for tick in 0u32.. {
+        if at >= piece.length {
+            break;
+        }
+        seen.starts_shot(at);
+        let speaker = piece
+            .words
+            .iter()
+            .find(|word| word.start <= at && at < word.end)
+            .and_then(|word| word.speaker);
+        let faces = [(1, TALKERS[0]), (2, TALKERS[1])].map(|(track, x)| SeenFace {
+            track,
+            region: Region {
+                x,
+                y: 0.42,
+                width: 0.12,
+                height: 0.27,
+            },
+            mouth: match speaker {
+                Some(number) if (number == 1) == (track == 1) && tick % 4 < 2 => 0.12,
+                _ => 0.01,
+            },
+        });
+        seen.saw(at, &faces);
+        at += Duration::from_secs(1) / FOLLOWING_FPS;
+    }
+    seen.finish(piece.id, PictureSize::new(320, 180), &piece.words)
 }
 
 /// What is said in the talk, by three people, as a provider that tells

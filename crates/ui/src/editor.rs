@@ -18,6 +18,7 @@
 //! selection and the primary button.
 
 mod bridge;
+mod framing;
 mod retention;
 mod suggestions;
 
@@ -30,23 +31,22 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
-    AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, CropPosition, DUCK_RANGE, Decibels,
-    Ducking, Edge, FPS, Finish, Framing, GAIN_RANGE, Generation, ItemRef, LaneMix, MediaKind,
-    Motion, MotionKind, MotionStrength, PerformedSync, PictureSize, Track, Transition,
-    TransitionKind, VideoProjectId, crop_window, frame_time, timecode,
+    AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, DUCK_RANGE, Decibels, Ducking, Edge,
+    FPS, Finish, GAIN_RANGE, Generation, ItemRef, LaneMix, MediaKind, Motion, MotionKind,
+    MotionStrength, PerformedSync, Track, Transition, TransitionKind, VideoProjectId, frame_time,
+    timecode,
 };
 use bardo_app::{
     Bardo, ClipMedia, ClipProblem, ClipShows, ClipView, Control, EditAction, Editor, EditorView,
-    PREVIEW_LANDSCAPE, Side, Stage, Text, TourAnchor, caption_look, highlight_colour,
+    Side, Stage, Text, TourAnchor, VideoFrame, caption_look, highlight_colour,
 };
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Bounds, ClickEvent, Entity, EventEmitter, FocusHandle, Focusable as _, Hsla,
-    ImageSource, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
-    ObjectFit, PathPromptOptions, Pixels, RenderImage, ScrollHandle, SharedString, Subscription,
-    Task, Window, canvas, div, img, px, relative, rgb,
+    ImageSource, KeyDownEvent, ObjectFit, PathPromptOptions, Pixels, RenderImage, ScrollHandle,
+    SharedString, Subscription, Task, Window, div, img, px, rgb,
 };
 
 use crate::appearance::{self, EditorColor};
@@ -75,31 +75,6 @@ const FADE_STEP: Duration = Duration::from_millis(100);
 const COVER_LENGTH: Duration = Duration::from_secs(2);
 const COVER_STEP: Duration = Duration::from_millis(500);
 const COVER_LONGEST: Duration = Duration::from_secs(10);
-/// What one click of the crop position's − or + moves: 5% of the room.
-const CROP_STEP: i32 = 50;
-/// A scene picture as the preview draws it (16:9), for placing a crop
-/// window over it.
-const SOURCE: PictureSize = PictureSize::new(PREVIEW_LANDSCAPE.0, PREVIEW_LANDSCAPE.1);
-
-/// A crop window being dragged across its picture in the preview.
-#[derive(Debug, Clone, Copy)]
-struct CropDrag {
-    /// The clip, by index on the video track.
-    index: usize,
-    from_x: f32,
-    start: CropPosition,
-    /// Where the window is now.
-    position: CropPosition,
-}
-
-/// A clip's crop window as the preview shows it over its picture.
-struct FramedWindow {
-    index: usize,
-    thumbnail: std::path::PathBuf,
-    position: CropPosition,
-    dragging: bool,
-}
-
 /// The design's palette (`docs/design/editor.md`) by role. The colors
 /// follow the interface theme (`appearance::EditorTokens`): Graphite under
 /// light and base dark themes, the theme's own under dark terminal and high
@@ -168,6 +143,8 @@ pub struct EditorScreen {
     error: Option<Text>,
     /// The picture shown in the preview.
     frame: Option<Arc<RenderImage>>,
+    /// The whole picture under the playhead, for the shot in hand (#710).
+    whole: Option<Arc<RenderImage>>,
     focus: FocusHandle,
     timeline: timeline::TimelineState,
     revision: u64,
@@ -175,7 +152,7 @@ pub struct EditorScreen {
     caption_input: Entity<InputState>,
     /// The caption the field holds, by index, and its text when loaded.
     caption_loaded: Option<(usize, String)>,
-    crop_drag: Option<CropDrag>,
+    crop_drag: Option<framing::CropDrag>,
     /// Where the picture behind a crop window is drawn.
     framing_box: Rc<Cell<Bounds<Pixels>>>,
     bin_tab: BinTab,
@@ -245,6 +222,7 @@ impl EditorScreen {
             editor,
             error,
             frame: None,
+            whole: None,
             focus,
             timeline: timeline::TimelineState::default(),
             revision,
@@ -656,7 +634,7 @@ impl EditorScreen {
     /// Frees the preview's picture from the window's atlas; the shell calls
     /// it before closing the editor.
     pub fn release(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(old) = self.frame.take() {
+        for old in [self.frame.take(), self.whole.take()].into_iter().flatten() {
             cx.drop_image(old, Some(window));
         }
     }
@@ -669,19 +647,26 @@ impl EditorScreen {
         if !editor.needs_ticks() {
             return;
         }
-        if let Some(frame) = editor.tick(Instant::now()) {
-            let size = frame.size;
-            // RenderImage holds BGRA in an RGBA-typed buffer; no swizzle.
-            if let Some(buffer) = image::RgbaImage::from_raw(size.width, size.height, frame.bgra) {
-                let next = Arc::new(RenderImage::new(vec![image::Frame::new(buffer)]));
-                // Each frame is a new atlas entry; free the last one.
-                if let Some(old) = self.frame.replace(next) {
-                    cx.drop_image(old, Some(window));
-                }
+        let next = editor.tick(Instant::now()).and_then(as_image);
+        let whole = editor.tick_whole().and_then(as_image);
+        for (shown, next) in [(&mut self.frame, next), (&mut self.whole, whole)] {
+            // Each frame is a new atlas entry; free the last one.
+            if let Some(next) = next
+                && let Some(old) = shown.replace(next)
+            {
+                cx.drop_image(old, Some(window));
             }
         }
         window.request_animation_frame();
     }
+}
+
+/// A decoded picture as the window draws it.
+fn as_image(frame: VideoFrame) -> Option<Arc<RenderImage>> {
+    let size = frame.size;
+    // RenderImage holds BGRA in an RGBA-typed buffer; no swizzle.
+    let buffer = image::RgbaImage::from_raw(size.width, size.height, frame.bgra)?;
+    Some(Arc::new(RenderImage::new(vec![image::Frame::new(buffer)])))
 }
 
 /// Whether the editor is narrower than [`COMPACT_BELOW`].
@@ -1426,8 +1411,9 @@ impl EditorScreen {
         });
         let framed = editor.and_then(|editor| self.framed_window(editor));
         let ratio = match (aspect, &framed) {
+            (_, Some(framed)) => framed.ratio(),
             (AspectRatio::Vertical, None) => 9. / 16.,
-            _ => 16. / 9.,
+            (AspectRatio::Landscape, None) => 16. / 9.,
         };
         // The frame takes the stage's height at the preview's shape; on a
         // narrow stage it is clipped to the width and the picture letterboxed.
@@ -1527,156 +1513,6 @@ impl EditorScreen {
                 None,
             )
             .into_any_element()
-    }
-
-    /// The clip whose crop window the preview shows over its picture, the
-    /// picture, and where the window is (where a drag has it, while one
-    /// goes on).
-    fn framed_window(&self, editor: &Editor) -> Option<FramedWindow> {
-        let index = editor.framed_clip()?;
-        let item = editor.view().timeline.as_ref()?.video().get(index)?;
-        let thumbnail = editor.view().clips.get(index)?.thumbnail.clone()?;
-        let Framing::Crop(position) = item.framing else {
-            return None;
-        };
-        let drag = self.crop_drag.filter(|drag| drag.index == index);
-        Some(FramedWindow {
-            index,
-            thumbnail,
-            position: drag.map_or(position, |drag| drag.position),
-            dragging: drag.is_some(),
-        })
-    }
-
-    /// A 9:16 crop window over its 16:9 picture: the picture dimmed, the
-    /// window showing the preview (or, while dragged, the picture under
-    /// it), outlined, and draggable across.
-    fn render_framing(
-        &self,
-        frame: gpui_kit::Div,
-        framed: FramedWindow,
-        picture: Option<Arc<RenderImage>>,
-        bardo: &Bardo,
-        cx: &Context<Self>,
-    ) -> gpui_kit::Div {
-        let window = crop_window(SOURCE, AspectRatio::Vertical, framed.position);
-        let across = |pixels: u32| pixels as f32 / SOURCE.width as f32;
-        let (left, width) = (across(window.x), across(window.width));
-        let backdrop = || {
-            img(framed.thumbnail.clone())
-                .absolute()
-                .top_0()
-                .h_full()
-                .object_fit(ObjectFit::Cover)
-        };
-        let content = if framed.dragging || picture.is_none() {
-            // The window's share of the picture behind it.
-            backdrop()
-                .left(relative(-left / width))
-                .w(relative(1. / width))
-                .into_any_element()
-        } else {
-            picture
-                .map(|image| {
-                    img(ImageSource::Render(image))
-                        .absolute()
-                        .inset_0()
-                        .size_full()
-                        .object_fit(ObjectFit::Cover)
-                        .into_any_element()
-                })
-                .unwrap_or_else(|| div().into_any_element())
-        };
-        let bounds = self.framing_box.clone();
-        let measure = canvas(move |measured, _, _| bounds.set(measured), |_, _, _, _| {})
-            .absolute()
-            .inset_0();
-        let index = framed.index;
-        let start = framed.position;
-        frame
-            .child(measure)
-            .child(backdrop().left_0().w_full().opacity(0.32))
-            .child(
-                div()
-                    .absolute()
-                    .top_0()
-                    .h_full()
-                    .left(relative(left))
-                    .w(relative(width))
-                    .overflow_hidden()
-                    .border_1()
-                    .border_color(color(TEXT))
-                    .cursor_ew_resize()
-                    .child(content)
-                    .on_mouse_down(
-                        MouseButton::Left,
-                        cx.listener(move |this, event: &MouseDownEvent, _, cx| {
-                            cx.stop_propagation();
-                            this.crop_drag = Some(CropDrag {
-                                index,
-                                from_x: event.position.x.into(),
-                                start,
-                                position: start,
-                            });
-                            cx.notify();
-                        }),
-                    ),
-            )
-            // Over the window, which can slide under it.
-            .child(
-                label(tr(bardo, Text::EditorFramingSource), TEXT_2)
-                    .absolute()
-                    .bottom_2()
-                    .left_2()
-                    .px_1p5()
-                    .py_0p5()
-                    .rounded(px(3.))
-                    .bg(color(APP).opacity(0.8))
-                    .text_size(px(10.)),
-            )
-            .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _, cx| {
-                let width: f32 = this.framing_box.get().size.width.into();
-                if event.pressed_button != Some(MouseButton::Left) {
-                    // The button came up where this view did not see it.
-                    this.crop_drag = None;
-                    return;
-                }
-                let Some(drag) = this.crop_drag.as_mut() else {
-                    return;
-                };
-                if width <= 0. {
-                    return;
-                }
-                let x: f32 = event.position.x.into();
-                let dx = f64::from((x - drag.from_x) / width) * f64::from(SOURCE.width);
-                drag.position = drag.start.dragged(SOURCE, AspectRatio::Vertical, dx, 0.0);
-                cx.notify();
-            }))
-            .on_mouse_up(
-                MouseButton::Left,
-                cx.listener(|this, _: &MouseUpEvent, _, cx| this.drop_crop(cx)),
-            )
-            .on_mouse_up_out(
-                MouseButton::Left,
-                cx.listener(|this, _: &MouseUpEvent, _, cx| this.drop_crop(cx)),
-            )
-    }
-
-    /// Ends a crop drag with the edit it shows.
-    fn drop_crop(&mut self, cx: &mut Context<Self>) {
-        let Some(drag) = self.crop_drag.take() else {
-            return;
-        };
-        cx.notify();
-        if drag.position != drag.start {
-            self.edit(
-                EditAction::SetFraming {
-                    index: drag.index,
-                    framing: Framing::Crop(drag.position),
-                },
-                cx,
-            );
-        }
     }
 
     /// What covers the preview: progress while proxies build, "Media
@@ -1927,6 +1763,15 @@ impl EditorScreen {
                 .into_any_element(),
             (None, Some(clip), _, _) => {
                 let provenance = provenance_lines(bardo, &clip);
+                let framing = (self.editor.as_ref())
+                    .and_then(Editor::selected_clip)
+                    .and_then(|index| self.render_framing_controls(index, cx));
+                // Whom the frame shows is what there is to do in a
+                // highlight's clip (#710).
+                let (framing_first, framing) = match clip.shows {
+                    ClipShows::Piece => (framing, None),
+                    _ => (None, framing),
+                };
                 v_flex()
                     .p_3()
                     .gap_3()
@@ -1975,6 +1820,7 @@ impl EditorScreen {
                                 )
                             })),
                     )
+                    .children(framing_first)
                     .child(
                         v_flex()
                             .gap_1p5()
@@ -2009,12 +1855,7 @@ impl EditorScreen {
                             .and_then(Editor::selected_clip)
                             .and_then(|index| self.render_motion_controls(index, cx)),
                     )
-                    .children(
-                        self.editor
-                            .as_ref()
-                            .and_then(Editor::selected_clip)
-                            .and_then(|index| self.render_framing_controls(index, cx)),
-                    )
+                    .children(framing)
                     .children(
                         self.editor
                             .as_ref()
@@ -2339,96 +2180,6 @@ impl EditorScreen {
                     .child(button(1, IconName::Plus, more)),
             )
             .into_any_element()
-    }
-
-    /// A selected clip's framing in a 9:16 cut: fit, fill (a centered
-    /// window) or a window placed elsewhere, and where across it sits.
-    /// Hidden while the clip's media is missing.
-    fn render_framing_controls(&self, index: usize, cx: &Context<Self>) -> Option<AnyElement> {
-        let bardo = self.bardo.read(cx);
-        let editor = self.editor.as_ref()?;
-        let item = editor.view().timeline.as_ref()?.video().get(index)?;
-        let clip = editor.view().clips.get(index)?;
-        // A composed picture is always shown whole (#278).
-        if clip.media == ClipMedia::Missing || clip.composed {
-            return None;
-        }
-        let vertical = editor.aspect() == AspectRatio::Vertical;
-        let framing = item.framing;
-        let set = move |framing: Framing| EditAction::SetFraming { index, framing };
-        let custom = matches!(framing, Framing::Crop(position) if position != CropPosition::CENTER);
-        let choices = [
-            (
-                Text::EditorFramingFit,
-                Some(Framing::Fit),
-                framing == Framing::Fit,
-            ),
-            (
-                Text::EditorFramingFill,
-                Some(Framing::FILL),
-                framing == Framing::FILL,
-            ),
-            // Reached by moving the window, not picked.
-            (Text::EditorFramingCustom, None, custom),
-        ]
-        .into_iter()
-        .enumerate()
-        .map(|(position, (text, target, active))| {
-            let target = target.filter(|_| vertical && !active);
-            tool_button(
-                ("framing", position),
-                vertical && (target.is_some() || active),
-                active,
-            )
-            .h(px(24.))
-            .flex_1()
-            .border_1()
-            .border_color(color(OUTLINE))
-            .child(tr(bardo, text))
-            .when_some(target, |button, target| {
-                button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.edit(set(target), cx);
-                }))
-            })
-        });
-        let (value, less, more) = match framing {
-            Framing::Crop(position) => (
-                format!("{}%", position.x() / 10),
-                (vertical && position.x() > 0)
-                    .then(|| set(Framing::Crop(position.nudged(-CROP_STEP)))),
-                (vertical && position.x() < bardo_app::bardo_domain::CROP_STEPS)
-                    .then(|| set(Framing::Crop(position.nudged(CROP_STEP)))),
-            ),
-            Framing::Fit => ("—".to_owned(), None, None),
-        };
-        let hint = if !vertical {
-            Text::EditorFramingLandscapeHint
-        } else if framing == Framing::Fit {
-            Text::EditorFramingFitHint
-        } else {
-            Text::EditorFramingDragHint
-        };
-        Some(
-            v_flex()
-                .gap_1p5()
-                .child(label(tr(bardo, Text::EditorFraming), TEXT_3))
-                .child(h_flex().gap_1().children(choices))
-                .child(self.stepper(
-                    "crop-x",
-                    tr(bardo, Text::EditorFramingPosition),
-                    value,
-                    less,
-                    more,
-                    cx,
-                ))
-                .child(
-                    div()
-                        .text_size(px(11.))
-                        .text_color(color(TEXT_3))
-                        .child(tr(bardo, hint)),
-                )
-                .into_any_element(),
-        )
     }
 
     /// The cut's finish, with nothing selected: one chip per finish and
@@ -3316,7 +3067,7 @@ impl Render for EditorScreen {
         // A drag whose clip left the preview (playback moved on, the clip
         // changed) never sees its mouse-up: drop it without an edit.
         if let Some(drag) = self.crop_drag
-            && self.editor.as_ref().and_then(Editor::framed_clip) != Some(drag.index)
+            && !self.is_in_hand(&drag)
         {
             self.crop_drag = None;
         }

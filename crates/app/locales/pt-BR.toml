@@ -2090,6 +2090,20 @@ landscape_hint = "Vale no 9:16. No 16:9 o clipe aparece inteiro no quadro."
 drag_hint = "Arraste a imagem na prévia, ou use − e +, para posicionar a janela 9:16."
 fit_hint = "A imagem aparece inteira, com faixas em cima e embaixo."
 source = "Origem 16:9 · área cortada escurecida"
+blur = "Sobre desfoque"
+blur_hint = "A imagem aparece inteira sobre um desfoque dela mesma, no lugar das faixas."
+follow = "Quem fala"
+follow_hint = "Em cada plano, a janela 9:16 fica na pessoa que fala e vai atrás dela se ela se mexe."
+shot = "Plano {n} de {total}"
+auto = "Automático"
+person = "Pessoa {n}"
+centered = "No centro"
+shot_hint = "Clique em um rosto ou arraste a janela na prévia. Muda só este plano."
+nobody_speaks = "Ninguém é visto falando neste plano, então a janela fica no maior rosto."
+nobody = "Nenhum rosto foi encontrado neste plano. A janela espera no centro até você posicionar."
+not_looked = "Ainda não foi procurado quem fala neste vídeo: peça na etapa Corte. Até lá, a janela espera no centro."
+no_shot = "Leve o cursor de reprodução até o clipe para ver e mudar os planos dele."
+whole = "Imagem inteira · área cortada escurecida"
 
 [editor.mix]
 inspector_track = "Faixa"
@@ -3865,7 +3879,7 @@ name = "Tour do corte"
 
 [tour.highlight.cut]
 title = "De onde foi cortado"
-body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir. Depois abra no editor: a voz e as legendas já estão lá."
+body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir, e enquadra quem está falando. Depois abra no editor: a voz e as legendas já estão lá."
 
 [tour.highlight.credit]
 title = "O crédito"
@@ -4170,7 +4184,7 @@ body = "As legendas seguem as palavras da narração. Selecione uma para editar 
 
 [tour.editor-more.framing]
 title = "16:9 ou 9:16"
-body = "O formato do quadro do corte inteiro. Em 9:16, o clipe selecionado mostra a janela de recorte sobre a imagem: arraste-a para escolher o que fica à vista, ou escolha Ajustar ou Preencher no inspetor."
+body = "O formato do quadro do corte inteiro. Em 9:16, o clipe selecionado mostra a janela de recorte sobre a imagem: arraste-a para escolher o que fica à vista, ou escolha Ajustar, Sobre desfoque ou Preencher no inspetor. Em um corte de vídeo longo, a janela segue quem fala, e você pode mudá-la plano a plano."
 
 [tour.editor-more.motion]
 title = "Movimento nas imagens"
@@ -8288,6 +8302,13 @@ open_source = "Abrir o vídeo de origem"
 source_gone = "O vídeo de origem não está mais em Cortes. Este vídeo não precisa dele."
 no_words = "Nada foi lido neste trecho, então o vídeo não tem legendas."
 cutting = "Cortando o trecho"
+following = "Procurando quem fala"
+followed = "O quadro vertical segue quem fala. Qualquer plano pode ser mudado no editor."
+followed_nobody = "Nenhum rosto foi encontrado, então o quadro vertical fica no centro. Você pode posicioná-lo no editor."
+not_followed = "O quadro vertical espera no centro: ainda não foi procurado quem fala."
+not_followed_models = "O quadro vertical espera no centro: os modelos de rosto não estão neste computador, ou não rodaram."
+not_followed_file = "O quadro vertical espera no centro: o vídeo não pôde ser lido durante a busca por quem fala."
+follow = "Procurar quem fala"
 stopping = "Parando…"
 failed = "O trecho não foi cortado."
 stopped = "Parou antes de cortar o trecho."

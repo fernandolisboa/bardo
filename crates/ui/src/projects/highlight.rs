@@ -4,12 +4,12 @@
 //! `bardo_app`; this file maps them to the screen.
 
 use bardo_app::bardo_domain::{
-    CreditPlaces, JobFailureKind, JobState, OnScreenCredit, VideoCredit, VideoFormat,
+    CreditPlaces, Job, JobFailureKind, JobId, JobState, OnScreenCredit, VideoCredit, VideoFormat,
     VideoProjectId, source_on_screen,
 };
 use bardo_app::{
-    BudgetConsent, Control, HighlightStage, JobActionError, MakingState, Pictured, SpendEstimate,
-    Stage, Text, TourAnchor, making_failure,
+    BudgetConsent, Control, FollowingState, HighlightStage, JobActionError, MakingState, Pictured,
+    SpendEstimate, Stage, Text, TourAnchor, making_failure,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
@@ -229,13 +229,9 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    fn stop_cutting(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(MakingState::Working(job)) = self.highlight.as_ref().map(|stage| &stage.making)
-        else {
-            return;
-        };
-        if let Err(error) = self.bardo.read(cx).cancel_job(job.id()) {
-            tracing::info!("a highlight's cut was not stopped: {error}");
+    fn stop_job(&mut self, id: JobId, window: &mut Window, cx: &mut Context<Self>) {
+        if let Err(error) = self.bardo.read(cx).cancel_job(id) {
+            tracing::info!("a highlight's job was not stopped: {error}");
         }
         self.load(window, cx);
         cx.notify();
@@ -311,6 +307,7 @@ impl ProjectsScreen {
     /// Where it was cut from, how the cut goes and what is said in it.
     fn cut_card(&self, stage: &HighlightStage, cx: &mut Context<Self>) -> AnyElement {
         let making = self.making(stage, cx);
+        let following = self.following(stage, cx);
         let bardo = self.bardo.read(cx);
         let video = &stage.video;
         let credit = &video.credit;
@@ -412,7 +409,114 @@ impl ProjectsScreen {
             )
             .children(gone)
             .children(words)
+            .children(following)
             .child(making)
+            .into_any_element()
+    }
+
+    /// Whether the vertical frame follows who speaks (#710), once the
+    /// highlight is cut, and looking for it again.
+    fn following(&self, stage: &HighlightStage, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if stage.making != MakingState::Ready {
+            return None;
+        }
+        let bardo = self.bardo.read(cx);
+        let failure = match stage.following.as_ref()? {
+            FollowingState::Working(job) => {
+                return Some(self.at_work(job, Text::HighlightFollowing, cx));
+            }
+            FollowingState::Followed { anyone, .. } => {
+                let says = match anyone {
+                    true => Text::HighlightFollowed,
+                    false => Text::HighlightFollowedNobody,
+                };
+                return Some(kit::field_note(tr(bardo, says), cx).into_any_element());
+            }
+            FollowingState::NotLooked(failure) => failure.as_ref(),
+        };
+        let says = match failure.map(|failure| failure.kind) {
+            None => Text::HighlightNotFollowed,
+            Some(JobFailureKind::VisionModels) => Text::HighlightNotFollowedModels,
+            Some(_) => Text::HighlightNotFollowedFile,
+        };
+        let details = failure.map(|failure| {
+            kit::details(
+                "highlight-following-failure",
+                tr(bardo, Text::Details),
+                vec![SharedString::from(failure.detail.clone())],
+            )
+        });
+        Some(
+            v_flex()
+                .gap_2()
+                .child(kit::notice(Tone::Neutral, tr(bardo, says), cx))
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_2()
+                        .items_center()
+                        .child(
+                            kit::button(
+                                "look-for-speakers",
+                                tr(bardo, Text::HighlightFollow),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| {
+                                    this.look_for_speakers(window, cx)
+                                },
+                            )),
+                        )
+                        .children(details),
+                )
+                .into_any_element(),
+        )
+    }
+
+    fn look_for_speakers(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.project else {
+            return;
+        };
+        self.highlight_form.problem = None;
+        if let Err(error) = self.bardo.read(cx).look_for_speakers(id) {
+            tracing::info!("who speaks was not looked for: {error}");
+            self.highlight_form.problem = Some(error.message());
+        }
+        self.load(window, cx);
+        cx.notify();
+    }
+
+    /// A job of the highlight at work: what it does, how far it is and
+    /// stopping it.
+    fn at_work(&self, job: &Job, usual: Text, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let percent = job.progress().percent();
+        let id = job.id();
+        v_flex()
+            .gap_1()
+            .child(div().text_body().child(tr(bardo, how_it_goes(job, usual))))
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(div().flex_1().child(kit::progress(
+                        "highlight-cut-progress",
+                        f32::from(percent),
+                        None,
+                        cx,
+                    )))
+                    .child(kit::field_note(format!("{percent}%"), cx).flex_none())
+                    .child(
+                        kit::button(
+                            "stop-highlight-cut",
+                            tr(bardo, Text::ReadingStop),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| this.stop_job(id, window, cx),
+                        )),
+                    ),
+            )
             .into_any_element()
     }
 
@@ -459,39 +563,12 @@ impl ProjectsScreen {
                 )
                 .into_any_element(),
             MakingState::Working(job) => {
-                let percent = job.progress().percent();
-                v_flex()
-                    .gap_1()
-                    .child(
-                        div()
-                            .text_body()
-                            .child(tr(bardo, how_it_goes(job, Text::HighlightVideoCutting))),
-                    )
-                    .child(
-                        h_flex()
-                            .gap_2()
-                            .items_center()
-                            .child(div().flex_1().child(kit::progress(
-                                "highlight-cut-progress",
-                                f32::from(percent),
-                                None,
-                                cx,
-                            )))
-                            .child(kit::field_note(format!("{percent}%"), cx).flex_none())
-                            .child(
-                                kit::button(
-                                    "stop-highlight-cut",
-                                    tr(bardo, Text::ReadingStop),
-                                    kit::Rank::Quiet,
-                                )
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, window, cx| {
-                                        this.stop_cutting(window, cx)
-                                    },
-                                )),
-                            ),
-                    )
-                    .into_any_element()
+                // The last step: the piece is there.
+                let usual = match stage.following {
+                    Some(_) => Text::HighlightFollowing,
+                    None => Text::HighlightVideoCutting,
+                };
+                self.at_work(job, usual, cx)
             }
             // Nothing can be cut any more, so there is no button to try.
             MakingState::Unfinished(_) if !stage.source_there => {
