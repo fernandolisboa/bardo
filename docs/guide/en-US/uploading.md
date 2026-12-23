@@ -72,6 +72,27 @@ An export's metadata file says where to set the label on each network.
 
 In a video whose [dossier](dossier.md#marks) uses *Real facts*, the disclosure is also on, with the reason listed beside it, when the cut shows a [reconstruction](scenes.md#found) (a drawn scene of a real event or person), drawn scenes in a look that reads as a photograph (a photographic catalog style, a learned look, or a look from the channel's notes), or a clip a video model made from found media. You may turn it off; the review still says why it was on. The upload and export reviews also show [someone else's material](editor.md#reuse) in the cut.
 
+<a id="variety"></a>
+## Variety notice
+
+YouTube's channel monetization policies refuse channels whose videos feel interchangeable. The upload and export reviews compare the video with the last videos its channel made (rendered or posted, the newest five unless you change it) and show a notice when it repeats most of what they do. The [Overview](overview.md#variety) shows the same for a video in progress.
+
+Bardo compares what it already holds, on this computer, at no cost and with no AI:
+
+| What | The same when |
+| --- | --- |
+| Script template | the script was written with the same version of the same [template](templates.md) |
+| Script length, number of scenes | they differ by 10% or less, or by one scene |
+| Visual style | most scenes were drawn in the same look |
+| First words of the script, of the title | the first three words match; case, punctuation and which number it is do not count |
+| Thumbnail look | the saved [thumbnail](#thumbnail) uses the same look, with its text in the same place |
+| Mix of scene kinds | composed, drawn, found and animated scenes come in the same shares, give or take 10% |
+| Music prompt | at least half of its longer words are the same |
+
+Something counts as repeated when more than half of those last videos are the same as this one in it. What the video does not have yet is left out, and with fewer than four things to compare there is no notice. The notice names each one that repeats, with how many of the last videos share it, and each name opens the place to change it.
+
+The limit (75% of what was compared) and how many videos are compared are Bardo's rule of thumb, not a network's number; change both in [Settings › Dossier](dossier-settings.md#variety). A channel keeping one format on purpose stays under the limit as long as what it says is new. The notice never blocks, and nothing is sent anywhere. Ads, [highlights](highlights.md) and loose videos are not compared, and a channel with fewer videos than the comparison asks for shows nothing.
+
 <a id="credits"></a>
 ## Credits
 

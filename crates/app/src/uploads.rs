@@ -215,6 +215,9 @@ pub struct UploadReview {
     /// How much of the cut shows someone else's material (#444); `None`
     /// when nothing of it does. Its notice never blocks.
     pub reuse: Option<crate::ReuseNotice>,
+    /// The video is much like its channel's last ones (#476). Its notice
+    /// never blocks.
+    pub variety: Option<crate::VarietyNotice>,
     /// The network's publication now, which the upload replaces.
     pub replaces: Option<Publication>,
     /// What the post costs and where it leaves the network's budget, on a
@@ -2557,6 +2560,7 @@ impl Bardo {
             voice_disclosure: view.voice_disclosure,
             synthetic_reasons: view.synthetic_reasons.clone(),
             reuse: view.reuse,
+            variety: view.variety.clone(),
             replaces,
             cost,
             rendering,

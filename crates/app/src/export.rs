@@ -358,6 +358,9 @@ pub struct ExportView {
     /// How much of the cut shows someone else's material (#444); `None`
     /// when nothing of it does.
     pub reuse: Option<crate::ReuseNotice>,
+    /// The video is much like its channel's last ones (#476). Its notice
+    /// never blocks.
+    pub variety: Option<crate::VarietyNotice>,
     /// The project's latest metadata job.
     pub metadata_job: Option<Job>,
     /// The project's latest export job.
@@ -1442,6 +1445,7 @@ impl Bardo {
             voice_disclosure,
             synthetic_reasons,
             reuse,
+            variety: self.variety_of(&project),
             metadata_job,
             export_job: self.latest_job_of(JobKind::Export, project.id),
             estimate: self.estimate(&Self::metadata_calls(&rendered, brief.as_ref()))?,

@@ -1,0 +1,64 @@
+# A channel whose videos are alike. Guarded by `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q476"
+title = "Variety notice"
+built = true
+issues = [476]
+why = "Bardo compares what it stores: nothing is sent, so nothing here needs a key or a person."
+
+[[check]]
+id = "Q476.01"
+text = "Six videos of one channel from one template, five of them rendered, same look and lengths, titles and scripts opening alike: the sixth, still in progress, shows the notice on the Overview, under the featured video, with its title, its channel, what repeats and how many of the last five share it. No job starts and Costs does not move."
+place = "Overview, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q476.02"
+text = "Each name in the Overview's notice is clicked in turn: the template opens Templates, the length and the script's first words open Script, the number and mix of scenes open Scenes, the visual style opens that video's settings, and the title's first words open Publish, always on the video the notice names."
+place = "Overview, Videos, Templates"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q476.03"
+text = "The same video rendered: the export stage and the upload review show the notice under someone else's material, what is changed on that stage says so and is no link, and both the export and the upload to the test account go on as before."
+place = "Publish"
+route = "journey"
+ticket = 537
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q476.04"
+text = "The sixth video's title and first sentence are rewritten and its look changed: the notice goes from the Overview and from both reviews without closing Bardo."
+place = "Script, Overview, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q476.05"
+text = "No notice shows for: a channel with four other made videos; a channel of six videos of which only four are rendered; an ad; a highlight; a loose video. An archived video never posted stops counting, and one posted still counts."
+place = "Overview, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q476.06"
+text = "**Variety notice** in Settings › Dossier: the limit goes from 50% to 90% and the comparison from 3 to 10 videos, each button stops at its end, a notice comes and goes as the numbers change, and both are kept after closing and opening Bardo, in a backup and in the settings file."
+place = "Settings, Overview"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q476.07"
+text = "The notice with nine names, for two channels at once on the Overview and in the upload review, and its group in Settings, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: every name reads whole or wraps to the next line, and the keyboard reaches each link."
+place = "Overview, Publish, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

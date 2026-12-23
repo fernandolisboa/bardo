@@ -68,6 +68,7 @@ mod themes;
 mod title_bar;
 mod tour;
 mod updates;
+mod variety;
 mod who_appears;
 mod world;
 

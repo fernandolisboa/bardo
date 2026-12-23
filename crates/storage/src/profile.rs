@@ -29,7 +29,7 @@ impl ProfileRepository for Database {
                         google_route, google_switch_to_plan, google_switch_to_key,
                         video_analysis_provider, guide_rust_on, guide_cpp_on, guide_default,
                         index_papers_on, index_government_on, narration_model,
-                        models_per_video
+                        models_per_video, variety_threshold, variety_look_back
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -97,6 +97,7 @@ impl ProfileRepository for Database {
                         ),
                         (row.get::<_, bool>(50)?, row.get::<_, bool>(51)?),
                         (row.get::<_, String>(52)?, row.get::<_, bool>(53)?),
+                        (row.get::<_, i64>(54)?, row.get::<_, i64>(55)?),
                     ))
                 },
             )
@@ -149,6 +150,7 @@ impl ProfileRepository for Database {
             (guide_rust_on, guide_cpp_on, guide_default),
             (index_papers_on, index_government_on),
             (narration_model, models_per_video),
+            (variety_threshold, variety_look_back),
         )) = row
         else {
             return Ok(None);
@@ -179,6 +181,8 @@ impl ProfileRepository for Database {
             allow_share_alike,
             media_review_model: ReviewModel::from_code_or_default(&media_review_model),
             reuse_threshold: ReuseThreshold::new(reuse_threshold),
+            variety_threshold: bardo_domain::VarietyThreshold::new(variety_threshold),
+            variety_look_back: bardo_domain::LookBack::new(variety_look_back),
             claude_code_path: claude_code_path.map(std::path::PathBuf::from),
             claude_route: bardo_domain::ClaudeRoute::from_code(&claude_route),
             claude_switches: bardo_domain::ClaudeRouteSwitches {
@@ -256,11 +260,12 @@ impl ProfileRepository for Database {
                                            video_analysis_provider, guide_rust_on,
                                            guide_cpp_on, guide_default, index_papers_on,
                                            index_government_on, narration_model,
-                                           models_per_video)
+                                           models_per_video, variety_threshold,
+                                           variety_look_back)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
                          ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45,
-                         ?46, ?47, ?48, ?49, ?50, ?51, ?52, ?53, ?54)
+                         ?46, ?47, ?48, ?49, ?50, ?51, ?52, ?53, ?54, ?55, ?56)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -314,7 +319,9 @@ impl ProfileRepository for Database {
                      index_papers_on = excluded.index_papers_on,
                      index_government_on = excluded.index_government_on,
                      narration_model = excluded.narration_model,
-                     models_per_video = excluded.models_per_video",
+                     models_per_video = excluded.models_per_video,
+                     variety_threshold = excluded.variety_threshold,
+                     variety_look_back = excluded.variety_look_back",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -388,6 +395,8 @@ impl ProfileRepository for Database {
                     profile.index_leads.government,
                     profile.narration_model.code(),
                     profile.models_per_video,
+                    profile.variety_threshold.percent(),
+                    i64::try_from(profile.variety_look_back.videos()).map_err(boxed)?,
                 ],
             )
             .map_err(boxed)?;
@@ -527,6 +536,21 @@ mod tests {
         db.save(&profile).unwrap();
         let loaded = db.load_default().unwrap().unwrap();
         assert!(!loaded.models_per_video);
+    }
+
+    #[test]
+    fn the_variety_settings_are_kept_and_start_on_the_rule_of_thumb() {
+        use bardo_domain::{LookBack, VarietyThreshold};
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.variety_threshold, VarietyThreshold::DEFAULT);
+        assert_eq!(loaded.variety_look_back, LookBack::DEFAULT);
+        profile.variety_threshold = VarietyThreshold::new(85);
+        profile.variety_look_back = LookBack::new(8);
+        db.save(&profile).unwrap();
+        assert_eq!(db.load_default().unwrap(), Some(profile));
     }
 
     #[test]

@@ -459,6 +459,24 @@ impl VideoLook {
             VideoLook::Learned(look) => prompt.contains(&look.mark()),
         }
     }
+
+    /// The look an image drawn from `prompt` was drawn in: the inverse of
+    /// [`VideoLook::drew`].
+    pub fn that_drew(prompt: &str) -> VideoLook {
+        let learned = prompt
+            .split_once(&format!("{STYLE_LINE}\n"))
+            .and_then(|(_, rest)| LearnedLook::new(rest.lines().next()?));
+        match learned {
+            Some(look) => VideoLook::Learned(look),
+            None => VideoLook::Chosen(
+                VisualStyle::ALL
+                    .into_iter()
+                    .map(StyleChoice::Catalog)
+                    .find(|choice| choice.drew(prompt))
+                    .unwrap_or_default(),
+            ),
+        }
+    }
 }
 
 impl From<StyleChoice> for VideoLook {
@@ -526,6 +544,19 @@ mod tests {
             assert!(!look.drew(&StyleChoice::Catalog(style).applied("A ship.")));
         }
         assert!(!look.drew("A ship. Soft gouache shapes."));
+    }
+
+    #[test]
+    fn a_prompt_tells_the_look_that_drew_it() {
+        let looks = StyleChoice::all()
+            .map(VideoLook::Chosen)
+            .chain([learned("Soft gouache shapes on warm paper.")]);
+        for look in looks {
+            assert_eq!(
+                VideoLook::that_drew(&look.applied("A ship.\nAt dawn.")),
+                look
+            );
+        }
     }
 
     #[test]
