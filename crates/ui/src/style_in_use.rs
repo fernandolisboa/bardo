@@ -1012,6 +1012,8 @@ impl StyleUsePanel {
             // A colour stands between its swatches: the one held now
             // before the words, the suggested one after them.
             let value = h_flex()
+                .max_w_full()
+                .min_w_0()
                 .gap_2()
                 .items_center()
                 .when(!row.changes, |value| value.text_color(muted))

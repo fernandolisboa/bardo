@@ -169,8 +169,8 @@ pub fn graphics_sample(
 impl Bardo {
     /// The videos that follow `channel`'s graphics, with how many composed
     /// scenes each has: not pinned, with no settings of their own and not
-    /// archived (an archived one is composed again when it comes back and
-    /// is opened).
+    /// archived (the scenes of an archived one wait for *Compose now* on
+    /// its Scenes stage).
     fn videos_following(
         &self,
         channel: ChannelId,
