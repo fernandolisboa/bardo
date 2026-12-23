@@ -36,3 +36,41 @@ place = "Clips"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
+
+[[line]]
+id = "Q779"
+title = "Tooltips inside the window, and one look for what holds a choice"
+issues = [779]
+built = true
+
+[[check]]
+id = "Q779.01"
+text = "At 640 x 600, in each interface style and both languages, the pointer rests on the **+N** of an open video's header, then on a video's **⋯**: the first tooltip wraps between words and is whole inside the window, the second stays on one line. The same at 1260 px, where the long one still wraps."
+place = "Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q779.02"
+text = "In a video's settings and in the channel form, in a light, a dark and both high contrast themes and in each interface style, the menus that name a model (text, picture, clips and motion guides) have the ground, the outline, the corners and the height of the selects beside them (narrator, format). A level with a single model stays dimmed and opens nothing."
+place = "Scenes, Channels"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q779.03"
+text = "In a video's settings, **Mode** (**Modo** in Portuguese) shows the mode's whole name while closed, following the channel and with each mode picked, in both languages, at 640 x 600 and at 90% and 125% interface size. The line under it says what the whole video costs and, without the key of the mode's clip provider, that the key is missing; then comes **Cap** (**Teto**). Open, each mode says its price."
+place = "Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q779.04"
+text = "In both high contrast themes, in each interface style: with the pointer over it and then with its menu open, the text of a model's menu in a video's settings stays easy to read, and so does a dossier filter that is on (**Waiting only**, **Só as que aguardam** in Portuguese) or whose menu is open. In the open menus of models and of **Mode** each row shows its whole price."
+place = "Dossier, Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
