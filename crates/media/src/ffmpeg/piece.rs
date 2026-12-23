@@ -170,6 +170,10 @@ impl Ffmpeg {
         let part = partial_path(picture);
         let voice = partial_path(sound);
         let cut = (|| {
+            // The first files of their video: its folder may not be there.
+            for folder in [picture.parent(), sound.parent()].into_iter().flatten() {
+                std::fs::create_dir_all(folder)?;
+            }
             let copied = if COPIED.contains(&video.codec.as_str()) {
                 self.copy_picture(source, start, length, &part, monitor)?
             } else {

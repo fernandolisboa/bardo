@@ -34,9 +34,11 @@ pub(crate) fn plan_files(plan: &RenderPlan) -> Vec<String> {
         .video
         .iter()
         .filter_map(|clip| match &clip.source {
-            ClipSource::Video(path) | ClipSource::Still(path) => Path::new(path)
-                .file_name()
-                .map(|name| name.to_string_lossy().into_owned()),
+            ClipSource::Video(path) | ClipSource::Piece(path) | ClipSource::Still(path) => {
+                Path::new(path)
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+            }
             ClipSource::Black => None,
         })
         .collect();
@@ -103,7 +105,9 @@ impl AttributionSource {
         for clip in &plan.video {
             let start = at;
             at += clip.duration;
-            let (ClipSource::Video(path) | ClipSource::Still(path)) = &clip.source else {
+            let (ClipSource::Video(path) | ClipSource::Piece(path) | ClipSource::Still(path)) =
+                &clip.source
+            else {
                 continue;
             };
             let Some(file) = Path::new(path)

@@ -49,6 +49,7 @@ mod guide;
 mod guide_settings;
 mod guide_site;
 pub mod help;
+mod highlight_pieces;
 mod highlights;
 pub mod i18n;
 mod index_leads;
@@ -249,7 +250,7 @@ pub use dossiers::{
 };
 pub use editor::{
     BinScene, ClipMedia, ClipPerformance, ClipProblem, ClipShows, ClipView, ComposedInCut,
-    CutBasis, EditAction, Editor, EditorError, EditorView, NarrationTrack, PREVIEW_LANDSCAPE,
+    EditAction, Editor, EditorError, EditorView, NarrationTrack, PREVIEW_LANDSCAPE,
     PREVIEW_PORTRAIT, SlowedClip, WordMark, media_framing, preview_size,
 };
 pub use end_cards::{CardDraft, EndCardView, card_field_errors};
@@ -285,6 +286,7 @@ pub use help::{
     ProjectFacts, SentPlace, Situation, SourceView, StepView, SwitcherState, TurnView, VideoFacts,
     check_answer, folded_bar_edge,
 };
+pub use highlight_pieces::{PieceCutter, PieceError, PieceOrder};
 pub use highlights::{
     FindRequest, FindingPlan, FindingState, HighlightDetail, HighlightError, HighlightsView,
     highlight_length, keeps_answers,
@@ -598,6 +600,8 @@ pub struct Repositories {
     /// What is read of their files (#706). Shared with the job queue.
     pub readings: Arc<dyn bardo_domain::ReadingRepository>,
     pub highlights: Arc<dyn bardo_domain::HighlightRepository>,
+    /// What the videos that are highlights are cut from (#708).
+    pub highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
     /// Each video's dossier (#435). Shared with the job queue.
     pub dossiers: Arc<dyn bardo_domain::DossierRepository>,
     /// The files staged at a provider and not yet seen removed (#384).
@@ -758,6 +762,7 @@ impl Repositories {
             source_videos: Arc::clone(&db) as _,
             readings: Arc::clone(&db) as _,
             highlights: Arc::clone(&db) as _,
+            highlight_pieces: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,
@@ -1053,6 +1058,7 @@ pub struct Bardo {
     /// them.
     readings: Arc<dyn bardo_domain::ReadingRepository>,
     highlights: Arc<dyn bardo_domain::HighlightRepository>,
+    highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
     transcribers: Vec<Arc<dyn SpeechTranscriber>>,
     /// Each video's dossier (#435).
     dossiers: Arc<dyn bardo_domain::DossierRepository>,
@@ -1225,6 +1231,7 @@ impl Bardo {
             source_videos,
             readings,
             highlights,
+            highlight_pieces,
             dossiers,
             provider_files,
             help,
@@ -2017,6 +2024,7 @@ impl Bardo {
             source_videos,
             readings,
             highlights,
+            highlight_pieces,
             dossiers,
             provider_files,
             help: Arc::clone(&help),
@@ -5347,6 +5355,7 @@ mod tests {
             source_videos: Arc::clone(&db) as _,
             readings: Arc::clone(&db) as _,
             highlights: Arc::clone(&db) as _,
+            highlight_pieces: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,

@@ -115,6 +115,9 @@ pub enum HighlightError {
     /// The two points of a marked one are too close, or too far apart.
     #[error("a highlight takes from ten seconds to ten minutes")]
     Stretch,
+    /// Nobody knows where the source's file is.
+    #[error("the video file is not where it was")]
+    FileMissing,
     /// The end cannot go that way.
     #[error("the end cannot move there")]
     CannotMove,
@@ -141,6 +144,7 @@ impl HighlightError {
             Self::MissingKey(_) => Text::HighlightsMissingKey,
             Self::Busy => Text::HighlightsBusy,
             Self::Stretch => Text::HighlightStretchRefused,
+            Self::FileMissing => Text::ReadingFileMissing,
             Self::CannotMove => Text::HighlightCannotMove,
             // The ask stands in its place.
             Self::OverBudget(_) | Self::NotStarted(_) => Text::HighlightsNotStarted,
@@ -1248,7 +1252,10 @@ fn usable(
 }
 
 impl Bardo {
-    fn own_highlight(&self, id: HighlightId) -> Result<(Highlight, SourceVideo), HighlightError> {
+    pub(crate) fn own_highlight(
+        &self,
+        id: HighlightId,
+    ) -> Result<(Highlight, SourceVideo), HighlightError> {
         let highlight = self
             .highlights
             .highlight(id)?
@@ -1259,7 +1266,7 @@ impl Bardo {
 
     /// All that is read of the source's file, in range or not: a
     /// highlight stays where it is when the range changes.
-    fn whole_reading(
+    pub(crate) fn whole_reading(
         &self,
         source: &SourceVideo,
     ) -> Result<(ReadText, SourceRange), HighlightError> {
