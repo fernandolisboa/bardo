@@ -84,7 +84,10 @@ pub(crate) fn fetch(
             format!("expected SHA-256 {}, the file has {digest}", wanted.sha256),
         ));
     }
-    store.finish(wanted.name, &attempt).map_err(files)?;
+    if let Err(error) = store.finish(wanted.name, &attempt) {
+        discard();
+        return Err(files(error));
+    }
     Ok(Fetched::Kept)
 }
 

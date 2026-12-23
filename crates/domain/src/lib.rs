@@ -329,7 +329,7 @@ pub use cut_suggestion::{
 };
 pub use cutout::{
     CUTOUT_MAX_BYTES, CUTOUT_MAX_SIDE, CutError, CutoutDoubt, CutoutMask, CutoutModel, CutoutPhoto,
-    PendingCutout, ProductCutter, cutout_shrink,
+    CutoutState, PendingCutout, ProductCutter, WaitingCutout, cutout_shrink,
 };
 pub use decision::{
     Answer, ChoiceAnswer, Confidence, DecisionEngine, DecisionEngineId, Decisions, InvalidQuestion,

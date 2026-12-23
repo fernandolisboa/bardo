@@ -62,7 +62,7 @@ impl Default for OnnxCutter {
 fn prepared(photo: &CutoutPhoto, entry: &Entry) -> Vec<f32> {
     let points = photo.width * photo.height;
     let mut values = vec![0.0; 3 * points];
-    for (at, pixel) in photo.rgb.chunks_exact(3).enumerate() {
+    for (at, pixel) in photo.rgb.as_chunks::<3>().0.iter().enumerate() {
         for (color, &value) in pixel.iter().enumerate() {
             values[color * points + at] =
                 (f32::from(value) / 255.0 - entry.mean[color]) / entry.std[color];

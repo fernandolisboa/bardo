@@ -1,8 +1,9 @@
 use bardo_domain::{
-    ConceptDrawing, CutoutDoubt, JobId, MAX_PRODUCT_IMAGES, PendingCutout, Product, ProductBrief,
-    ProductConcept, ProductDraft, ProductId, ProductImage, ProductImageId, ProductImageKind,
-    ProductKind, ProductLogo, ProductOwnership, ProductPicture, ProductRepository, ProductSheet,
-    ProfileId, ProjectId, RepositoryError, TemplateUsed, TemplateVersionId,
+    ConceptDrawing, CutoutDoubt, CutoutState, JobId, MAX_PRODUCT_IMAGES, PendingCutout, Product,
+    ProductBrief, ProductConcept, ProductDraft, ProductId, ProductImage, ProductImageId,
+    ProductImageKind, ProductKind, ProductLogo, ProductOwnership, ProductPicture,
+    ProductRepository, ProductSheet, ProfileId, ProjectId, RepositoryError, TemplateUsed,
+    TemplateVersionId, WaitingCutout,
 };
 use rusqlite::{OptionalExtension, Row, params};
 use uuid::Uuid;
@@ -154,6 +155,16 @@ impl ImageRow {
                 .map_err(boxed)?,
         })
     }
+}
+
+/// A waiting cutout's doubts, one code per line.
+fn doubts_of(text: &str) -> Result<Vec<CutoutDoubt>, RepositoryError> {
+    text.lines()
+        .map(|code| {
+            CutoutDoubt::from_code(code)
+                .ok_or_else(|| boxed(InvalidRow(format!("cutout doubt {code:?}"))))
+        })
+        .collect()
 }
 
 impl ProductRepository for Database {
@@ -583,18 +594,82 @@ impl ProductRepository for Database {
                     image: ProductImageId::from(uuid(&image)?),
                     product,
                     picture: ProductPicture::cutout(picture).map_err(boxed)?,
-                    doubts: doubts
-                        .lines()
-                        .map(|code| {
-                            CutoutDoubt::from_code(code)
-                                .ok_or_else(|| boxed(InvalidRow(format!("cutout doubt {code:?}"))))
-                        })
-                        .collect::<Result<_, _>>()?,
+                    doubts: doubts_of(&doubts)?,
                     job: job
                         .as_deref()
                         .map(|id| uuid(id).map(JobId::from))
                         .transpose()?,
                     made_at: from_unix_millis(made_at),
+                })
+            })
+            .collect()
+    }
+
+    fn cutout_states(&self, product: ProductId) -> Result<Vec<CutoutState>, RepositoryError> {
+        struct StateRow {
+            image: String,
+            kind: String,
+            see_through: Option<bool>,
+            /// Read only while nobody looked at its pixels (#320).
+            undecided: Option<Vec<u8>>,
+            kept: bool,
+            waiting: Option<(String, Option<String>, i64)>,
+        }
+        let rows: Vec<StateRow> = self
+            .conn()
+            .prepare(
+                "SELECT i.id, i.kind, i.see_through,
+                        CASE WHEN i.see_through IS NULL THEN i.image END,
+                        i.cutout IS NOT NULL, c.doubts, c.job_id, c.made_at
+                 FROM product_image i LEFT JOIN product_cutout c ON c.image_id = i.id
+                 WHERE i.product_id = ?1 ORDER BY i.position",
+            )
+            .and_then(|mut statement| {
+                statement
+                    .query_map([product.to_string()], |row| {
+                        let doubts: Option<String> = row.get(5)?;
+                        Ok(StateRow {
+                            image: row.get(0)?,
+                            kind: row.get(1)?,
+                            see_through: row.get(2)?,
+                            undecided: row.get(3)?,
+                            kept: row.get(4)?,
+                            waiting: match doubts {
+                                Some(doubts) => Some((doubts, row.get(6)?, row.get(7)?)),
+                                None => None,
+                            },
+                        })
+                    })?
+                    .collect()
+            })
+            .map_err(boxed)?;
+        let uuid = |text: &str| Uuid::parse_str(text).map_err(boxed);
+        rows.into_iter()
+            .map(|row| {
+                let kind = ProductImageKind::from_code(&row.kind)
+                    .ok_or_else(|| boxed(InvalidRow(format!("image kind {:?}", row.kind))))?;
+                let see_through = match (row.see_through, row.undecided) {
+                    (Some(decided), _) => decided,
+                    (None, Some(image)) => stored_picture(image, None)?.see_through(),
+                    (None, None) => false,
+                };
+                Ok(CutoutState {
+                    image: ProductImageId::from(uuid(&row.image)?),
+                    may_be_cut: kind == ProductImageKind::Photo && !see_through && !row.kept,
+                    kept: kind.is_photo() && row.kept,
+                    waiting: row
+                        .waiting
+                        .map(|(doubts, job, made_at)| {
+                            Ok::<_, RepositoryError>(WaitingCutout {
+                                doubts: doubts_of(&doubts)?,
+                                job: job
+                                    .as_deref()
+                                    .map(|id| uuid(id).map(JobId::from))
+                                    .transpose()?,
+                                made_at: from_unix_millis(made_at),
+                            })
+                        })
+                        .transpose()?,
                 })
             })
             .collect()
@@ -938,7 +1013,9 @@ mod tests {
         let (db, owner) = database_with_profile();
         let saved = product(owner, "Lamp");
         ProductRepository::save(&db, &saved).unwrap();
-        let photo = image(saved.id, 1, ProductImageKind::Photo);
+        // One looked at and opaque, the other as its file declares (#320).
+        let mut photo = image(saved.id, 1, ProductImageKind::Photo);
+        photo.picture = photo.picture.decided(false);
         let other = image(saved.id, 2, ProductImageKind::Photo);
         db.add_image(&photo).unwrap();
         db.add_image(&other).unwrap();
@@ -960,6 +1037,17 @@ mod tests {
             std::slice::from_ref(&second)
         );
 
+        // The same, read without a picture.
+        let states = db.cutout_states(saved.id).unwrap();
+        let waiting = states[0].waiting.clone().unwrap();
+        assert_eq!(states[0].image, photo.id);
+        assert!(states[0].may_be_cut && !states[0].kept);
+        assert_eq!(waiting.doubts, second.doubts);
+        assert_eq!((waiting.job, waiting.made_at), (second.job, second.made_at));
+        assert!(!waiting.suggested());
+        assert!(states[1].waiting.is_none());
+        assert_eq!(states[1].may_be_cut, other.may_be_cut());
+
         // Not through another product.
         let stranger = product(owner, "Other");
         ProductRepository::save(&db, &stranger).unwrap();
@@ -973,6 +1061,8 @@ mod tests {
         assert_eq!(images[0].cutout, Some(second.picture));
         assert_eq!(images[0].picture, photo.picture, "the user's own file");
         assert_eq!(images[1].cutout, None);
+        let states = db.cutout_states(saved.id).unwrap();
+        assert!(states[0].kept && !states[0].may_be_cut && states[0].waiting.is_none());
 
         assert!(!db.remove_cutout(stranger.id, photo.id).unwrap());
         assert!(db.remove_cutout(saved.id, photo.id).unwrap());

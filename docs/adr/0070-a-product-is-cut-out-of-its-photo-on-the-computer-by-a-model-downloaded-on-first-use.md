@@ -25,4 +25,5 @@ A product shot looks best when the product stands free of its photo's background
 - A new model or export is a new `cutout-models-<n>` release and pin. A release that exists is never replaced, so older versions of Bardo keep theirs.
 - Copies of a product in the same database, backups and packages of a project carry the cutout. A product saved to a file does not: the photo is there and can be cut again.
 - A mask cannot be corrected by hand. The answer to a wrong cutout is the card, or another photo.
+- A second window of Bardo keeps its own queue, so a cut in one and an analysis in the other can run together. Each looks at the free memory first, which is what then holds one of them back.
 - Highlights and look framing run small models and are not kept apart from a cut.

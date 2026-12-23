@@ -59,7 +59,7 @@ Fotos em que funciona:
 
 Fotos em que não funciona: o produto na mão de alguém, vestido, ou no meio de outras coisas. Ali o Bardo não tem como saber o que é do produto. Tire outra foto, ou use um PNG transparente feito em outro lugar.
 
-Na primeira vez, o Bardo baixa das próprias versões dele no GitHub o modelo que faz o recorte, de uns 90 MB, confere e guarda junto dos dados dele; depois disso não precisa de internet. Recortar leva alguns segundos e aparece em [Tarefas](jobs.md), onde dá para cancelar. Precisa de cerca de 1,3 GB de memória livre: com menos, não começa, e avisa. Espera enquanto as tomadas de uma atuação são analisadas.
+Na primeira vez, o Bardo baixa das próprias versões dele no GitHub o modelo que faz o recorte, de uns 90 MB, confere e guarda junto dos dados dele; depois disso não precisa de internet. Recortar costuma levar menos de meio minuto e aparece em [Tarefas](jobs.md), onde dá para cancelar. Precisa de cerca de 1,3 GB de memória livre: com menos, não começa, e avisa. Espera enquanto as tomadas de uma atuação são analisadas.
 
 Nada muda nos seus anúncios até você escolher. O **Recorte** e o **Cartão** aparecem lado a lado, cada um sobre um fundo. Olhe as bordas e as partes finas, como alças e fios:
 

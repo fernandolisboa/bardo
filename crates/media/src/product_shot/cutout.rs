@@ -14,6 +14,8 @@ use super::{SCALING, read};
 /// An alpha under this (of 255) is nothing: a haze the model leaves over
 /// a plain background, which would only show as a faint box.
 const LEAST_ALPHA: u8 = 8;
+/// The same, of a mask's own 0 to 1.
+const SHOWS: f32 = LEAST_ALPHA as f32 / 255.0;
 
 /// The photo in `image`, upright and stretched to `size`: the model takes
 /// it out of its own shape, as it was trained.
@@ -79,12 +81,64 @@ fn moved_in(alpha: &[f32], width: usize, height: usize, by: usize) -> Vec<f32> {
     // Grown back a pixel further, it covers all there was but what went
     // whole.
     let back = around(&moved, width, height, by + 1, f32::max);
+    let mut thin: Vec<bool> = alpha
+        .iter()
+        .zip(&back)
+        .map(|(&was, &back)| was > SHOWS && back < was * 0.5)
+        .collect();
+    drop(back);
+    // A corner loses its tip too: left alone it would float beside the
+    // product, so only what is long enough to be a part of it stays.
+    drop_specks(&mut thin, width, 3 * by);
+    // A thin part starts where the grown body ends, short of the body's
+    // new edge: what lies between them stays too, so they hold together.
+    let thin: Vec<f32> = thin.into_iter().map(f32::from).collect();
+    let joined = around(&thin, width, height, by + 1, f32::max);
     alpha
         .iter()
         .zip(&moved)
-        .zip(&back)
-        .map(|((&was, &moved), &back)| if back < was * 0.5 { was } else { moved })
+        .zip(&joined)
+        .map(|((&was, &moved), &joined)| if joined > 0.0 { was } else { moved })
         .collect()
+}
+
+/// Takes out of `marked` each patch, joined at a side or a corner, that
+/// is no more than `least` pixels across both ways.
+fn drop_specks(marked: &mut [bool], width: usize, least: usize) {
+    let height = marked.len() / width;
+    let mut seen = vec![false; marked.len()];
+    let mut patch = Vec::new();
+    for start in 0..marked.len() {
+        if !marked[start] || seen[start] {
+            continue;
+        }
+        seen[start] = true;
+        patch.clear();
+        patch.push(start);
+        let (mut left, mut right) = (start % width, start % width);
+        let (mut top, mut bottom) = (start / width, start / width);
+        let mut next = 0;
+        while let Some(&at) = patch.get(next) {
+            next += 1;
+            let (x, y) = (at % width, at / width);
+            (left, right) = (left.min(x), right.max(x));
+            (top, bottom) = (top.min(y), bottom.max(y));
+            for near_y in y.saturating_sub(1)..(y + 2).min(height) {
+                for near_x in x.saturating_sub(1)..(x + 2).min(width) {
+                    let near = near_y * width + near_x;
+                    if marked[near] && !seen[near] {
+                        seen[near] = true;
+                        patch.push(near);
+                    }
+                }
+            }
+        }
+        if (right - left).max(bottom - top) < least {
+            for &at in &patch {
+                marked[at] = false;
+            }
+        }
+    }
 }
 
 /// Each value replaced by what `pick` leaves of those within `by` pixels
@@ -277,9 +331,43 @@ mod tests {
         assert_eq!((at(20, 32), at(20, 33)), (1.0, 0.0));
         assert_eq!((at(37, 10), at(38, 10)), (1.0, 0.0));
         for y in 19..22 {
-            assert_eq!(at(60, y), 1.0, "the cable at {y}");
+            for x in 0..width {
+                assert_eq!(at(x, y), 1.0, "the cable at {x}, {y}");
+            }
         }
         assert_eq!((at(60, 18), at(60, 22)), (0.0, 0.0));
+    }
+
+    #[test]
+    fn a_pointed_corner_leaves_no_speck_beside_the_product() {
+        // A square standing on its corner.
+        let side = 120_usize;
+        let alpha: Vec<f32> = (0..side * side)
+            .map(|at| {
+                let (x, y) = (at % side, at / side);
+                f32::from(x.abs_diff(60) + y.abs_diff(60) <= 45)
+            })
+            .collect();
+        for by in 1..=3 {
+            let moved = moved_in(&alpha, side, side, by);
+            let row = |y: usize| {
+                moved[y * side..][..side]
+                    .iter()
+                    .filter(|a| **a > 0.0)
+                    .count()
+            };
+            let shown: Vec<bool> = (0..side).map(|y| row(y) > 0).collect();
+            let first = shown.iter().position(|shows| *shows).unwrap();
+            let last = shown.iter().rposition(|shows| *shows).unwrap();
+            assert!(
+                shown[first..=last].iter().all(|shows| *shows),
+                "in one piece"
+            );
+            assert!(
+                first > 15 && last < 105,
+                "the tips moved in: {first} to {last}"
+            );
+        }
     }
 
     #[test]

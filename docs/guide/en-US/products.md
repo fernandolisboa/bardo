@@ -59,7 +59,7 @@ Photos it works on:
 
 Photos it does not work on: a product held in a hand, worn, or among other things. Bardo cannot tell what belongs to the product there. Take another photo, or use a transparent PNG made elsewhere.
 
-The first time, Bardo downloads the model that does the cut from its own releases on GitHub, about 90 MB, checks it and keeps it with its data; after that it needs no internet. Cutting takes a few seconds and shows in [Jobs](jobs.md), where you can cancel it. It needs about 1.3 GB of free memory: with less, it does not start and says so. It waits while a performance's takes are being analyzed.
+The first time, Bardo downloads the model that does the cut from its own releases on GitHub, about 90 MB, checks it and keeps it with its data; after that it needs no internet. Cutting usually takes less than half a minute and shows in [Jobs](jobs.md), where you can cancel it. It needs about 1.3 GB of free memory: with less, it does not start and says so. It waits while a performance's takes are being analyzed.
 
 Nothing changes in your ads until you choose. The **Cutout** and the **Card** show side by side, each on a backdrop. Look at the edges and at thin parts such as straps, cables and handles:
 

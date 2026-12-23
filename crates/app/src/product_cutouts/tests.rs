@@ -319,7 +319,8 @@ fn a_download_that_fails_or_is_cancelled_leaves_the_card_and_no_file() {
     let (product, image) = with_photo(&app);
     s.withdraw();
     let job = wait_done(&app, app.cut_out_product_photo(product, image.id).unwrap());
-    assert_eq!(job.state(), JobState::Failed);
+    // Told at once, not after retries the user would wait through.
+    assert_eq!(job.failure().unwrap().kind, JobFailureKind::ModelDownload);
     assert_eq!(s.models.names(), Vec::<String>::new());
 
     s.publish(MODEL);
@@ -503,4 +504,36 @@ fn a_cut_and_an_analysis_never_run_together() {
     assert!(models.clone().analyze().is_none() && models.cut().is_none());
     drop(cut);
     assert!(models.analyze().is_some());
+}
+
+#[test]
+fn a_cut_asked_for_during_an_analysis_waits_whatever_memory_that_takes() {
+    let s = Setup::new();
+    let app = s.h.start();
+    let (product, image) = with_photo(&app);
+    let analysis = app.local_models.analyze().unwrap();
+    s.cutter().free.store(NEEDED / 4, Ordering::SeqCst);
+    let id = app.cut_out_product_photo(product, image.id).unwrap();
+    std::thread::sleep(Duration::from_millis(150));
+    assert_eq!(view(&app, product).step(), Some(CutoutStep::Waiting));
+    assert_eq!(s.downloads(), 0, "nothing is read or fetched meanwhile");
+
+    drop(analysis);
+    s.cutter().free.store(NEEDED, Ordering::SeqCst);
+    done(&app, id);
+    assert!(view(&app, product).pending.is_some());
+}
+
+#[test]
+fn a_partial_model_goes_when_bardo_starts_and_never_during_a_download() {
+    let s = Setup::new();
+    let app = s.h.start();
+    let (product, image) = with_photo(&app);
+    // Another window is writing one.
+    s.models.put("model.onnx.other.part", b"half");
+    done(&app, app.cut_out_product_photo(product, image.id).unwrap());
+    assert_eq!(s.models.names().len(), 2);
+    drop(app);
+    let _app = s.h.start();
+    assert_eq!(s.models.names(), [MODEL_FILE]);
 }

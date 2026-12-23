@@ -677,13 +677,16 @@ pub enum JobFailureKind {
     /// Too little memory is free for a local model (#300): nothing ran.
     /// The user closes something and tries again.
     LowMemory,
+    /// A local model could not be downloaded from Bardo's own releases
+    /// (#300). The user, who is watching, starts it again.
+    ModelDownload,
     /// The cutout model found no product in the photo (#300): the photo
     /// stays a card, and another run would find the same.
     NothingToCut,
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 36] = [
+    pub const ALL: [JobFailureKind; 37] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -719,6 +722,7 @@ impl JobFailureKind {
         JobFailureKind::GeminiCreditsUsedUp,
         JobFailureKind::FolderAway,
         JobFailureKind::LowMemory,
+        JobFailureKind::ModelDownload,
         JobFailureKind::NothingToCut,
     ];
 
@@ -746,6 +750,7 @@ impl JobFailureKind {
             JobFailureKind::OffScript => "off_script",
             JobFailureKind::VisionModels => "vision_models",
             JobFailureKind::LowMemory => "low_memory",
+            JobFailureKind::ModelDownload => "model_download",
             JobFailureKind::NothingToCut => "nothing_to_cut",
             JobFailureKind::OutOfDate => "out_of_date",
             JobFailureKind::PortraitMissing => "portrait_missing",
@@ -790,6 +795,7 @@ impl JobFailureKind {
             | JobFailureKind::OffScript
             | JobFailureKind::VisionModels
             | JobFailureKind::LowMemory
+            | JobFailureKind::ModelDownload
             | JobFailureKind::NothingToCut
             | JobFailureKind::OutOfDate => false,
             JobFailureKind::PortraitMissing

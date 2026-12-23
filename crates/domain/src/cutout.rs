@@ -265,11 +265,32 @@ pub struct PendingCutout {
     pub made_at: SystemTime,
 }
 
-impl PendingCutout {
+/// A [`PendingCutout`] without its picture.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WaitingCutout {
+    pub doubts: Vec<CutoutDoubt>,
+    pub job: Option<JobId>,
+    pub made_at: SystemTime,
+}
+
+impl WaitingCutout {
     /// Whether the cutout is what is chosen before the user says anything.
     pub fn suggested(&self) -> bool {
         self.doubts.is_empty()
     }
+}
+
+/// How one of a product's images stands as a cutout goes, read without
+/// any picture: a screen may ask for it as often as it likes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CutoutState {
+    pub image: ProductImageId,
+    /// The user's own photo, with nothing see-through and no cutout kept
+    /// ([`crate::ProductImage::may_be_cut`]).
+    pub may_be_cut: bool,
+    /// A photo whose cutout is kept.
+    pub kept: bool,
+    pub waiting: Option<WaitingCutout>,
 }
 
 /// A photo as the model takes it: 8-bit red, green and blue, row by row.

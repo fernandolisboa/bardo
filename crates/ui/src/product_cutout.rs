@@ -83,6 +83,7 @@ impl CutoutPanel {
             }
         });
         let revision = bardo.read(cx).jobs_revision();
+        cx.on_release(|panel, cx| panel.free_preview(cx)).detach();
         let mut panel = Self {
             bardo,
             product,
@@ -130,7 +131,12 @@ impl CutoutPanel {
     /// Reads the photo again when it became cut out, or stopped being,
     /// somewhere else (`cut_out` is how the screen shows it now).
     pub fn follow(&mut self, cut_out: bool, cx: &mut Context<Self>) {
-        if self.shown_cut_out.replace(cut_out) != Some(cut_out) {
+        // The first time it is as this panel has just read it.
+        if self
+            .shown_cut_out
+            .replace(cut_out)
+            .is_some_and(|before| before != cut_out)
+        {
             self.load(cx);
             cx.notify();
         }
@@ -164,7 +170,7 @@ impl CutoutPanel {
         }
     }
 
-    fn free_preview(&mut self, cx: &mut Context<Self>) {
+    fn free_preview(&mut self, cx: &mut App) {
         if let Some(Preview::Ready { cutout, card }) = self.preview.take() {
             cutout.remove_asset(cx);
             card.remove_asset(cx);

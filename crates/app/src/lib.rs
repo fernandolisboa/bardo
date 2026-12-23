@@ -1104,6 +1104,8 @@ pub struct Bardo {
     /// kept.
     cutter: Arc<dyn bardo_domain::ProductCutter>,
     models: Arc<dyn InstallerStore>,
+    /// Whether an analysis or a cut has a local model loaded.
+    local_models: product_cutouts::LocalModels,
     ads: Arc<dyn AdRepository>,
     end_cards: Arc<dyn bardo_domain::EndCardRepository>,
     ad_exports: Arc<dyn bardo_domain::AdExportRepository>,
@@ -1850,7 +1852,7 @@ impl Bardo {
             cutter: Arc::clone(&providers.cutter),
             models: Arc::clone(&models),
             feed: Arc::clone(&providers.releases),
-            local_models,
+            local_models: local_models.clone(),
             slot: std::sync::Mutex::default(),
         };
         let concept_handler = crate::product_concepts::ProductConceptHandler {
@@ -2106,6 +2108,7 @@ impl Bardo {
             composer,
             cutter: providers.cutter,
             models,
+            local_models,
             ads,
             end_cards,
             ad_exports,
@@ -2198,6 +2201,7 @@ impl Bardo {
             }
             bardo.mark_restored_connections();
             bardo.prune_installers();
+            bardo.prune_models();
             if bardo.role == RunnerRole::App {
                 crate::style_learning::remove_left_copies(std::time::SystemTime::now());
                 bardo.queue_staging_cleanup();

@@ -58,6 +58,13 @@ jobs:
           test -n "$tag"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            # What is published never changes: a new file needs a new release.
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --output published
+            pinned=$(sed -n '/^\[\[model\]\]/,$s|^sha256 = "\(.*\)"$|\1|p' crates/vision/cutout.toml)
+            if ! grep -q "^$pinned  " published; then
+              echo "::error::$tag holds another file than cutout.toml pins: name a new release in mirror"
+              exit 1
+            fi
             echo "$tag is already mirrored"
             echo "exists=true" >> "$GITHUB_OUTPUT"
           fi
@@ -76,6 +83,8 @@ jobs:
           test -n "$pinned"
           echo "$pinned  $(ls mirror/*.onnx)" | sha256sum --check
       - uses: dtolnay/rust-toolchain@stable
+      - name: Install what the build links to
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
       - name: Cut real photos with it
         run: |
           BARDO_CUTOUT_MODEL="$(ls "$PWD"/mirror/*.onnx)" \

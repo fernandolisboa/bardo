@@ -9,9 +9,9 @@ use std::time::SystemTime;
 
 use crate::persona::numbered_copy;
 use crate::{
-    CUTOUT_MAX_BYTES, CUTOUT_MAX_SIDE, ImageFormat, JobId, PendingCutout, ProductLayout,
-    ProductSheet, ProfileId, ProjectId, RepositoryError, TemplateUsed, image_declares_transparency,
-    image_dimensions,
+    CUTOUT_MAX_BYTES, CUTOUT_MAX_SIDE, CutoutState, ImageFormat, JobId, PendingCutout,
+    ProductLayout, ProductSheet, ProfileId, ProjectId, RepositoryError, TemplateUsed,
+    WaitingCutout, image_declares_transparency, image_dimensions,
 };
 
 uuid_id!(
@@ -1032,6 +1032,30 @@ pub trait ProductRepository: Send + Sync {
     /// The product's cutouts waiting for the user's choice (#300).
     fn pending_cutouts(&self, product: ProductId) -> Result<Vec<PendingCutout>, RepositoryError>;
 
+    /// How each of the product's images stands as its cutout goes, in
+    /// their order, without reading the pictures where storage can.
+    fn cutout_states(&self, product: ProductId) -> Result<Vec<CutoutState>, RepositoryError> {
+        let mut pending = self.pending_cutouts(product)?;
+        Ok(self
+            .images(product)?
+            .iter()
+            .map(|image| CutoutState {
+                image: image.id,
+                may_be_cut: image.may_be_cut(),
+                kept: image.kind.is_photo() && image.cutout.is_some(),
+                waiting: pending
+                    .iter()
+                    .position(|cutout| cutout.image == image.id)
+                    .map(|at| pending.swap_remove(at))
+                    .map(|cutout| WaitingCutout {
+                        doubts: cutout.doubts,
+                        job: cutout.job,
+                        made_at: cutout.made_at,
+                    }),
+            })
+            .collect())
+    }
+
     /// Keeps a new cutout for the user to look at, in place of another of
     /// the same photo. `false` when the photo is gone.
     fn save_pending_cutout(&self, cutout: &PendingCutout) -> Result<bool, RepositoryError>;
@@ -1159,6 +1183,10 @@ impl<T: ProductRepository + ?Sized> ProductRepository for Arc<T> {
 
     fn pending_cutouts(&self, product: ProductId) -> Result<Vec<PendingCutout>, RepositoryError> {
         (**self).pending_cutouts(product)
+    }
+
+    fn cutout_states(&self, product: ProductId) -> Result<Vec<CutoutState>, RepositoryError> {
+        (**self).cutout_states(product)
     }
 
     fn save_pending_cutout(&self, cutout: &PendingCutout) -> Result<bool, RepositoryError> {

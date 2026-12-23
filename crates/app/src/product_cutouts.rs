@@ -18,11 +18,11 @@ use std::sync::{Arc, Mutex, RwLock, RwLockReadGuard, RwLockWriteGuard, TryLockEr
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    BackdropPaint, CardLayout, CardRecipe, CardTextAlign, CutoutModel, FrameShape, InstallerStore,
-    Job, JobFailure, JobFailureKind, JobId, JobKind, JobState, PendingCutout, ProductCutter,
-    ProductId, ProductImage, ProductImageId, ProductLayout, ProductPicture, ProductRepository,
-    ProfileId, Progress, ReleaseFeed, RepositoryError, ShotArea, ShotComposer, ShotError,
-    VideoProjectId,
+    BackdropPaint, CardLayout, CardRecipe, CardTextAlign, CutoutModel, CutoutState, FrameShape,
+    InstallerStore, Job, JobFailure, JobFailureKind, JobId, JobKind, JobState, PendingCutout,
+    ProductCutter, ProductId, ProductImage, ProductImageId, ProductLayout, ProductPicture,
+    ProductRepository, ProfileId, Progress, ReleaseFeed, RepositoryError, RunnerRole, ShotArea,
+    ShotComposer, ShotError, VideoProjectId, WaitingCutout,
 };
 use serde::{Deserialize, Serialize};
 
@@ -129,7 +129,7 @@ pub struct CutoutView {
     /// Whether the kept one may be removed (not on a linked copy).
     pub removable: bool,
     /// The cutout waiting for the user's choice.
-    pub pending: Option<PendingCutout>,
+    pub pending: Option<WaitingCutout>,
     /// The photo's latest cut.
     pub job: Option<Job>,
 }
@@ -153,12 +153,13 @@ const PREVIEW: u32 = 1080;
 const PREVIEW_MARGIN: u32 = 48;
 
 /// The cutout and the card of one photo, each on the backdrop an ad gives
-/// it. Run it off the UI thread: it composes both pictures.
+/// it. Run it off the UI thread: it reads and composes both pictures.
 #[must_use = "nothing is composed until it runs"]
 pub struct CutoutPreview {
     composer: Arc<dyn ShotComposer>,
-    photo: ProductPicture,
-    cutout: ProductPicture,
+    products: Arc<dyn ProductRepository>,
+    product: ProductId,
+    image: ProductImageId,
 }
 
 /// The two pictures of a [`CutoutPreview`], as PNG files' bytes.
@@ -169,6 +170,17 @@ pub struct CutoutPictures {
 
 impl CutoutPreview {
     pub fn run(self) -> Result<CutoutPictures, ShotError> {
+        let failed = |error: RepositoryError| ShotError::Failed(error.to_string());
+        let gone = || ShotError::Failed("the cutout is gone".into());
+        let photo = self.products.images(self.product).map_err(failed)?;
+        let photo = photo.into_iter().find(|found| found.id == self.image);
+        let photo = photo.ok_or_else(gone)?.picture;
+        let cutout = self
+            .products
+            .pending_cutouts(self.product)
+            .map_err(failed)?;
+        let cutout = cutout.into_iter().find(|found| found.image == self.image);
+        let cutout = cutout.ok_or_else(gone)?.picture;
         let room = ShotArea {
             x: PREVIEW_MARGIN,
             y: PREVIEW_MARGIN,
@@ -196,8 +208,8 @@ impl CutoutPreview {
                 .map(|composed| composed.png)
         };
         Ok(CutoutPictures {
-            cutout: compose(&self.cutout, ProductLayout::Cutout)?,
-            card: compose(&self.photo, ProductLayout::Card)?,
+            cutout: compose(&cutout, ProductLayout::Cutout)?,
+            card: compose(&photo, ProductLayout::Card)?,
         })
     }
 }
@@ -236,6 +248,12 @@ impl JobHandler for ProductCutoutHandler {
                 return Ok(());
             }
         };
+        // Before anything is read: while an analysis runs, the memory it
+        // uses is not this photo's to judge, and the wait may be long.
+        if self.local_models.cut().is_none() {
+            cx.defer(SystemTime::now() + CUT_WAIT);
+            return Ok(());
+        }
         let Some(photo) = self.photo_to_cut(product, image)? else {
             return Ok(());
         };
@@ -243,10 +261,12 @@ impl JobHandler for ProductCutoutHandler {
         // the queue recorded the job as done.
         let waiting = self
             .products
-            .pending_cutouts(product)
+            .cutout_states(product)
             .map_err(unexpected)?
             .into_iter()
-            .any(|cutout| cutout.image == image && cutout.job == Some(cx.id()));
+            .filter(|state| state.image == image)
+            .filter_map(|state| state.waiting)
+            .any(|cutout| cutout.job == Some(cx.id()));
         if waiting {
             return Ok(());
         }
@@ -366,8 +386,9 @@ impl ProductCutoutHandler {
     fn download(&self, model: &CutoutModel, cx: &mut JobContext) -> Result<Fetched, JobFailure> {
         cx.save_checkpoint(DOWNLOADING, Progress::ZERO)
             .map_err(unexpected)?;
-        // What an earlier version used, or a crash left.
-        if let Err(error) = self.models.prune(&|_| false, false) {
+        // What an earlier version used. A partial file may be another
+        // window's: those go when Bardo starts ([`Bardo::prune_models`]).
+        if let Err(error) = self.models.prune(&|_| false, true) {
             tracing::warn!("could not delete an old cutout model: {error}");
         }
         let wanted = Wanted {
@@ -379,6 +400,14 @@ impl ProductCutoutHandler {
         let size = model.size.max(1);
         let fetched = fetch(&*self.feed, &*self.models, &wanted, cx, &|done| {
             Progress::of(done.min(size) * CUTOUT_DOWNLOAD_PERMILLE, size * 1000)
+        })
+        .map_err(|failure| match failure.kind {
+            // Not tried again by itself: the user is waiting for it, and
+            // is told at once.
+            JobFailureKind::ProviderUnavailable | JobFailureKind::UnexpectedAnswer => {
+                JobFailure::new(JobFailureKind::ModelDownload, failure.detail)
+            }
+            _ => failure,
         })?;
         if fetched == Fetched::Kept {
             tracing::info!("downloaded and checked the cutout model");
@@ -397,12 +426,27 @@ fn photo_of(job: &Job) -> Option<ProductImageId> {
 }
 
 impl Bardo {
-    fn cutout_images(&self, product: ProductId) -> Result<Vec<ProductImage>, CutoutError> {
+    fn product_is_mine(&self, product: ProductId) -> Result<(), CutoutError> {
         self.products
             .get(product)?
             .filter(|found| found.owner == self.profile.id)
-            .ok_or(CutoutError::NotFound)?;
-        Ok(self.products.images(product)?)
+            .map(drop)
+            .ok_or(CutoutError::NotFound)
+    }
+
+    /// Deletes the partial models a crash left, when Bardo starts: never
+    /// while another window or a job of this one may be writing one.
+    pub(crate) fn prune_models(&self) {
+        let downloading = self
+            .jobs()
+            .iter()
+            .any(|job| job.kind() == JobKind::ProductCutout && job.state().is_active());
+        if self.role != RunnerRole::App || crate::backup::another_window() || downloading {
+            return;
+        }
+        if let Err(error) = self.models.prune(&|_| true, false) {
+            tracing::warn!("could not delete a partial cutout model: {error}");
+        }
     }
 
     /// The photo, refused on a linked copy: what changes its cutout.
@@ -410,11 +454,13 @@ impl Bardo {
         &self,
         product: ProductId,
         image: ProductImageId,
-    ) -> Result<ProductImage, CutoutError> {
+    ) -> Result<CutoutState, CutoutError> {
+        self.product_is_mine(product)?;
         let found = self
-            .cutout_images(product)?
+            .products
+            .cutout_states(product)?
             .into_iter()
-            .find(|found| found.id == image)
+            .find(|found| found.image == image)
             .ok_or(CutoutError::NotFound)?;
         if self.is_linked_copy(bardo_domain::LibraryItem::Product(product)) {
             return Err(CutoutError::Linked);
@@ -424,21 +470,19 @@ impl Bardo {
 
     /// How the cutouts of the product's images stand, in their order.
     pub fn product_cutouts(&self, product: ProductId) -> Result<Vec<CutoutView>, CutoutError> {
-        let images = self.cutout_images(product)?;
+        self.product_is_mine(product)?;
         let linked = self.is_linked_copy(bardo_domain::LibraryItem::Product(product));
-        let mut pending = self.products.pending_cutouts(product)?;
-        Ok(images
-            .iter()
-            .map(|image| CutoutView {
-                image: image.id,
-                offered: !linked && image.may_be_cut(),
-                kept: image.kind.is_photo() && image.cutout.is_some(),
+        Ok(self
+            .products
+            .cutout_states(product)?
+            .into_iter()
+            .map(|state| CutoutView {
+                image: state.image,
+                offered: !linked && state.may_be_cut,
+                kept: state.kept,
                 removable: !linked,
-                pending: pending
-                    .iter()
-                    .position(|cutout| cutout.image == image.id && image.may_be_cut())
-                    .map(|at| pending.swap_remove(at)),
-                job: self.cutout_job(image.id),
+                pending: state.waiting.filter(|_| state.may_be_cut),
+                job: self.cutout_job(state.image),
             })
             .collect())
     }
@@ -488,14 +532,17 @@ impl Bardo {
         product: ProductId,
         image: ProductImageId,
     ) -> Result<JobId, CutoutError> {
-        if !self.cutout_to_change(product, image)?.may_be_cut() {
+        if !self.cutout_to_change(product, image)?.may_be_cut {
             return Err(CutoutError::NotOffered);
         }
         if self.work_busy(&Work::Cutout(image.to_string())) {
             return Err(CutoutError::Busy);
         }
+        // While another local model runs, the cut waits for it, and what is
+        // free is looked at once it is done.
+        let alone = self.local_models.cut().is_some();
         let (free, needed) = (self.cutter.free_memory(), self.cutter.model().memory);
-        if free < needed {
+        if alone && free < needed {
             tracing::info!(
                 free,
                 needed,
@@ -518,21 +565,12 @@ impl Bardo {
         product: ProductId,
         image: ProductImageId,
     ) -> Result<CutoutPreview, CutoutError> {
-        let photo = self
-            .cutout_images(product)?
-            .into_iter()
-            .find(|found| found.id == image)
-            .ok_or(CutoutError::NotFound)?;
-        let cutout = self
-            .products
-            .pending_cutouts(product)?
-            .into_iter()
-            .find(|cutout| cutout.image == image)
-            .ok_or(CutoutError::NothingWaiting)?;
+        self.product_is_mine(product)?;
         Ok(CutoutPreview {
             composer: Arc::clone(&self.composer),
-            photo: photo.picture,
-            cutout: cutout.picture,
+            products: Arc::clone(&self.products),
+            product,
+            image,
         })
     }
 
