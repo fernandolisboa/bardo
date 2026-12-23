@@ -50,14 +50,15 @@ use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
 use bardo_domain::{
-    AspectRatio, AudioLane, CaptionHighlight, CaptionSpan, CaptionStyle, CutBasis, DuckEnvelope,
-    Ducking, Edge, Edit, EditError, FPS, Finish, Framing, Generation, HighlightPiece, History,
-    ItemRef, Job, JobKind, JobState, LaneMix, MediaAsset, MediaAssetId, MediaKind, Motion,
-    MotionDefault, MotionKind, MotionPattern, MotionStrength, MotionView, Narration,
-    NarrationRepository, PerformedClip, PerformedPlace, PerformedSync, Picture, PlayedTransition,
-    ProjectFiles, RepositoryError, Scene, ScenePlanRepository, Shift, ThemeRepository, Timeline,
-    TimelineRepository, Track, Transition, VideoFormat, VideoItem, VideoProject, VideoProjectId,
-    VideoSource, frame_at, frame_time, min_length, nearest_frame, snap,
+    AspectRatio, AudioLane, CaptionHighlight, CaptionSpan, CaptionStyle, ContentLanguage, CutBasis,
+    DuckEnvelope, Ducking, Edge, Edit, EditError, FPS, Finish, Framing, Generation, HighlightPiece,
+    HighlightVideo, History, ItemRef, Job, JobKind, JobState, LaneMix, MediaAsset, MediaAssetId,
+    MediaKind, Motion, MotionDefault, MotionKind, MotionPattern, MotionStrength, MotionView,
+    Narration, NarrationRepository, PerformedClip, PerformedPlace, PerformedSync, Picture,
+    PlayedTransition, ProjectFiles, RepositoryError, Scene, ScenePlanRepository, Shift,
+    ThemeRepository, Timeline, TimelineRepository, Track, Transition, VideoFormat, VideoItem,
+    VideoProject, VideoProjectId, VideoSource, frame_at, frame_time, min_length, nearest_frame,
+    snap,
 };
 use bardo_media::ffmpeg::{
     self, AudioClip, AudioTrack, CaptionLine, CaptionTrack, ClipSource, Dip, Duck, FramePoll,
@@ -66,6 +67,7 @@ use bardo_media::ffmpeg::{
 use bardo_media::{AudioOutput, MediaEngine, StreamPlayback};
 use serde::Deserialize;
 
+use crate::attribution::source_over;
 use crate::cut_suggestions::SuggestionsView;
 use crate::proxies::{Peaks, ProxiesCheckpoint, ProxiesPayload, ProxyKind, ProxyOrder, proxy_name};
 use crate::scenes::to_json;
@@ -365,6 +367,9 @@ pub struct EditorView {
     /// How much of the cut shows someone else's material (#444); `None`
     /// when nothing of it does.
     pub reuse: Option<crate::ReuseNotice>,
+    /// The highlight the video is, whose source the preview credits over
+    /// the picture as the render does (#709), and in which language.
+    pub highlight: Option<(HighlightVideo, ContentLanguage)>,
 }
 
 impl EditorView {
@@ -1077,7 +1082,7 @@ impl Editor {
     /// where there is no proxy, the narration as recorded.
     pub fn preview_plan(&self) -> Option<RenderPlan> {
         let aspect = self.view.timeline.as_ref()?.aspect();
-        match self.trial_timeline() {
+        let mut plan = match self.trial_timeline() {
             Some(timeline) => {
                 let view = EditorView {
                     timeline: Some(timeline),
@@ -1086,7 +1091,12 @@ impl Editor {
                 timeline_plan(&view, &*self.files, aspect, PlanMedia::Proxies)
             }
             None => timeline_plan(&self.view, &*self.files, aspect, PlanMedia::Proxies),
+        }?;
+        if let Some((video, language)) = &self.view.highlight {
+            plan.credits
+                .extend(source_over(video, *language, plan.duration()));
         }
+        Some(plan)
     }
 
     /// The made bridge the preview plays on its cut, if any.
@@ -2166,8 +2176,17 @@ impl Bardo {
             Some(timeline) if !project.is_highlight() => self.reuse_of(project.id, timeline)?,
             _ => None,
         };
+        let highlight = match project.is_highlight() {
+            true => self.highlight_videos.highlight_video(project.id)?,
+            false => None,
+        }
+        .map(|video| {
+            let language = channel.as_ref().map(|details| details.language());
+            (video, language.unwrap_or_default())
+        });
         Ok(EditorView {
             reuse,
+            highlight,
             bridges,
             suggestions,
             has_performed: !performed.places.is_empty(),

@@ -21,7 +21,9 @@ The first card names the source, the part of it this video is, and what is said 
 
 Once cut, the video needs neither the source nor its file. Remove the source, move the file or delete it, and the video goes on working.
 
-**Open in the editor** is the next step. The [editor](editor.md) opens on a vertical cut that already has the voice in it, with captions in the channel's style when what is said was read. There you trim, frame, title and add music as in any video.
+If the source is removed before the cut ends, there is nothing left to cut from: delete the video, or add the source again and make a new one.
+
+**Open in the editor** is the next step, and **Go to render** takes the cut as it is. The [editor](editor.md) opens on a vertical cut that already has the voice in it, with captions in the channel's style when what is said was read. There you trim, frame, title and add music as in any video.
 
 <a id="credit"></a>
 ## The credit
@@ -40,7 +42,7 @@ With no credit the video works as any other: nothing is shown and nothing waits 
 Every place has its own switch, and all of them can be off.
 
 - **In the post's text**: the credit goes at the end of the text, with the title and the address. TikTok and Kick have no room for it there, and neither does a long post on X.
-- **Over the picture**: the author's name near the top, for the **First 5 seconds** or the **Whole video**, or **Off**.
+- **Over the picture**: the author's name near the top, for the **First 5 seconds** or the **Whole video**, or **Off**. The editor's preview shows it as the file will.
 - **On a closing card**: a card at the end of the video. It is off to start with. TikTok and Kick get none while the credit is over the picture.
 
 Media you add to the video from a [media bank](media-banks.md) keeps its own rules for credits: these switches are only about the source.

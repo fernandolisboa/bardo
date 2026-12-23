@@ -615,8 +615,11 @@ pub struct PostCredits {
     pub card: String,
     /// The user asked for the card: every network's file ends on it.
     pub card_asked: bool,
-    /// The source is credited over the picture.
-    pub on_screen: bool,
+    /// What the source's credit over the picture says; `None` for none.
+    pub on_screen: Option<String>,
+    /// Nothing but the source is credited: there is no licence's page to
+    /// look at again.
+    pub source_alone: bool,
 }
 
 impl PostCredits {
@@ -642,7 +645,7 @@ impl PostCredits {
 
     /// Nothing is credited anywhere.
     pub fn is_empty(&self) -> bool {
-        self.shown().is_empty() && !self.on_screen
+        self.shown().is_empty() && self.on_screen.is_none()
     }
 
     /// The most of them that the text of a post for `network` has room for.
@@ -719,7 +722,7 @@ pub fn placement(
         Placement::Text
     } else if !credits.required.is_empty() {
         Placement::Missing
-    } else if credits.on_screen {
+    } else if credits.on_screen.is_some() {
         Placement::OnScreen
     } else {
         Placement::None

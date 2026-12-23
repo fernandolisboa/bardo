@@ -212,6 +212,11 @@ pub struct HighlightStage {
     pub making: MakingState,
     /// The source, while it is still among the open project's.
     pub source: Option<SourceVideoId>,
+    /// The source is in Bardo, in whichever project.
+    pub source_there: bool,
+    /// The source is there and its file is not: nothing can be cut of it
+    /// until it is found.
+    pub file_away: bool,
     /// What is said in the highlight; empty when nothing was read there.
     pub words: String,
     /// The language its posts are written in, its credit's words too.
@@ -312,12 +317,7 @@ impl Bardo {
         consent: BudgetConsent,
     ) -> Result<VideoProjectId, HighlightError> {
         let (highlight, source) = self.makeable(id)?;
-        if !source
-            .file
-            .path
-            .as_deref()
-            .is_some_and(std::path::Path::is_file)
-        {
+        if !has_file(&source) {
             return Err(HighlightError::FileMissing);
         }
         let channel = self.highlight_channel(&source)?;
@@ -500,6 +500,8 @@ impl Bardo {
         };
         Ok(Some(HighlightStage {
             making: self.making_state(id)?,
+            source_there: source.is_some(),
+            file_away: source.as_ref().is_some_and(|source| !has_file(source)),
             source: source
                 .filter(|source| source.owner_project == open)
                 .map(|source| source.id),
@@ -590,6 +592,10 @@ impl Bardo {
             .filter_map(|video| Some((video.highlight?, video.project)))
             .collect())
     }
+}
+
+fn has_file(source: &SourceVideo) -> bool {
+    (source.file.path.as_deref()).is_some_and(std::path::Path::is_file)
 }
 
 /// What is said in the highlight a piece holds, the spare seconds left out.

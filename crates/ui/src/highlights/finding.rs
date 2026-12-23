@@ -119,6 +119,10 @@ pub(super) struct Finding {
     discarded: bool,
     /// The highlight just opened from elsewhere scrolls into view.
     reveal: Rc<Cell<bool>>,
+    /// The open card's way to a video shows whole at its next frame.
+    reveal_make: Rc<Cell<bool>>,
+    /// Why this highlight was not made a video.
+    not_made: Option<(HighlightId, Text)>,
     pictures: MiniatureLoader,
     /// The pictures listed last.
     pictured: Vec<(PathBuf, Duration)>,
@@ -231,6 +235,8 @@ impl Finding {
             opened: None,
             discarded: false,
             reveal: Rc::default(),
+            reveal_make: Rc::default(),
+            not_made: None,
             pictures: MiniatureLoader::default(),
             pictured: Vec::new(),
             _changes: changes,
@@ -346,6 +352,7 @@ impl HighlightsScreen {
             tab.asking = false;
             tab.ask = None;
             tab.problem = None;
+            tab.not_made = None;
             tab.opened = None;
             tab.discarded = false;
             tab.looking
@@ -441,7 +448,7 @@ impl HighlightsScreen {
                 if self.finding.opened_id() != Some(id) {
                     self.open_highlight(Some(id), window, cx);
                 }
-                self.finding.reveal.set(true);
+                self.finding.reveal_make.set(true);
             }
             Err(error) => self.finding.problem = Some(error.message()),
         }
@@ -458,6 +465,7 @@ impl HighlightsScreen {
     ) {
         self.keep_words(cx);
         self.finding.problem = None;
+        self.finding.not_made = None;
         self.finding.ask = None;
         match self.bardo.read(cx).make_highlight(id, hear, consent) {
             Ok(video) => {
@@ -469,15 +477,28 @@ impl HighlightsScreen {
                     estimate,
                     what: AskedFor::Video(id),
                 });
-                self.form_scroll.set_offset(Default::default());
+                self.finding.reveal_make.set(true);
             }
             Err(error) => {
                 tracing::info!("a highlight was not made a video: {error}");
-                self.finding.problem = Some(error.message());
-                self.form_scroll.set_offset(Default::default());
+                if self.makes_in_card(id) {
+                    self.finding.not_made = Some((id, error.message()));
+                    self.finding.reveal_make.set(true);
+                } else {
+                    self.finding.problem = Some(error.message());
+                    self.form_scroll.set_offset(Default::default());
+                }
             }
         }
         cx.notify();
+    }
+
+    /// Whether `id` is open with its way to a video: what making it asks
+    /// or fails with is said there.
+    fn makes_in_card(&self, id: HighlightId) -> bool {
+        self.finding.opened_id() == Some(id)
+            && self.finding.making.is_some()
+            && self.video_of(id).is_none()
     }
 
     fn open_video(&self, video: VideoProjectId, cx: &mut Context<Self>) {
@@ -596,6 +617,11 @@ impl HighlightsScreen {
         self.keep_words(cx);
         self.finding.opened = None;
         self.finding.making = None;
+        // A question about another highlight's video goes with its card.
+        let asks = self.finding.ask.as_ref().map(|asked| asked.what);
+        if matches!(asks, Some(AskedFor::Video(of)) if Some(of) != id) {
+            self.finding.ask = None;
+        }
         cx.notify();
         let Some(id) = id else {
             return;
@@ -775,7 +801,13 @@ impl HighlightsScreen {
         let problem = self.finding.problem.map(|text| {
             kit::notice(Tone::Danger, tr(self.bardo.read(cx), text), cx).into_any_element()
         });
-        let ask = self.budget_ask(cx);
+        // What a highlight's video would pass is asked in its card.
+        let ask = self.budget_ask(cx).filter(|_| {
+            !matches!(
+                self.finding.ask.as_ref().map(|asked| asked.what),
+                Some(AskedFor::Video(id)) if self.makes_in_card(id)
+            )
+        });
         let search = self.search_block(window, cx);
         let first = problem.into_iter().chain(ask).chain(search.said);
         // The form comes before the body: what was said goes over it.
@@ -1337,15 +1369,19 @@ impl HighlightsScreen {
         }));
         // A button that has nothing to do leaves its place empty: the
         // others stay in their columns from one group to the next.
+        let video = self.video_of(id);
+        // The buttons keep their columns from one row to the next, except
+        // where a narrow row puts a video's two on a line of their own.
         let blank = || {
             div()
                 .flex_none()
-                .w(crate::appearance::tokens().control)
+                .when(!(narrow && video.is_some()), |blank| {
+                    blank.w(crate::appearance::tokens().control)
+                })
                 .into_any_element()
         };
         let kept = highlight.state == HighlightState::Kept;
         // One marked by hand was never a suggestion to go back to.
-        let video = self.video_of(id);
         // Nor is there anything to decide about one that is a video.
         let keep = if video.is_some() || (kept && highlight.origin == HighlightOrigin::Marked) {
             blank()
@@ -1515,6 +1551,10 @@ impl HighlightsScreen {
     /// What making the open highlight a video gives and takes, and the way
     /// to it.
     fn make_block(&self, id: HighlightId, plan: &MakingPlan, cx: &mut Context<Self>) -> AnyElement {
+        // The question takes the buttons' place: it has its own.
+        let ask = (self.finding.ask.as_ref())
+            .filter(|asked| matches!(asked.what, AskedFor::Video(of) if of == id))
+            .and_then(|_| self.budget_ask(cx));
         let bardo = self.bardo.read(cx);
         let unread = !plan.unread.is_zero();
         let away = self.is_missing();
@@ -1552,9 +1592,38 @@ impl HighlightsScreen {
         let cost = unread
             .then(|| estimate_note(bardo, &plan.estimate, Text::EstimateCost, cx))
             .flatten();
+        let failed = (self.finding.not_made)
+            .filter(|(of, _)| *of == id)
+            .map(|(_, text)| kit::notice(Tone::Danger, tr(bardo, text), cx));
+        let buttons = ask.is_none().then(|| {
+            h_flex()
+                .flex_wrap()
+                .gap_2()
+                .items_center()
+                .child(make(
+                    "make-video",
+                    Text::HighlightMake,
+                    kit::Rank::Secondary,
+                    unread,
+                ))
+                .children(unread.then(|| {
+                    make(
+                        "make-video-uncaptioned",
+                        Text::HighlightMakeWithout,
+                        kit::Rank::Quiet,
+                        false,
+                    )
+                }))
+                .children(keys)
+        });
+        let cost = cost
+            .filter(|_| ask.is_none())
+            .map(|cost| div().w_full().min_w_0().child(cost));
         kit::well(cx)
+            .v_flex()
+            .relative()
             .p_3()
-            .gap_2()
+            .gap_3()
             .child(
                 h_flex()
                     .gap_1()
@@ -1574,28 +1643,14 @@ impl HighlightsScreen {
             )
             .child(kit::field_note(takes, cx))
             .children(held)
-            .child(
-                h_flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .items_center()
-                    .child(make(
-                        "make-video",
-                        Text::HighlightMake,
-                        kit::Rank::Secondary,
-                        unread,
-                    ))
-                    .children(unread.then(|| {
-                        make(
-                            "make-video-uncaptioned",
-                            Text::HighlightMakeWithout,
-                            kit::Rank::Quiet,
-                            false,
-                        )
-                    }))
-                    .children(keys)
-                    .children(cost),
-            )
+            .children(failed)
+            .children(ask)
+            .children(buttons)
+            .children(cost)
+            .child(kit::reveal_once(
+                Rc::clone(&self.finding.reveal_make),
+                Some(&self.form_scroll),
+            ))
             .into_any_element()
     }
 

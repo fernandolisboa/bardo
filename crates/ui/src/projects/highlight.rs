@@ -4,12 +4,12 @@
 //! `bardo_app`; this file maps them to the screen.
 
 use bardo_app::bardo_domain::{
-    CreditPlaces, JobFailureKind, JobState, OnScreenCredit, VideoCredit, VideoProjectId,
-    source_on_screen,
+    CreditPlaces, JobFailureKind, JobState, OnScreenCredit, VideoCredit, VideoFormat,
+    VideoProjectId, source_on_screen,
 };
 use bardo_app::{
-    BudgetConsent, Control, HighlightStage, JobActionError, MakingState, SpendEstimate, Stage,
-    Text, TourAnchor, making_failure,
+    BudgetConsent, Control, HighlightStage, JobActionError, MakingState, Pictured, SpendEstimate,
+    Stage, Text, TourAnchor, making_failure,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
@@ -23,6 +23,7 @@ use super::{OpenSource, ProjectsScreen, muted};
 use crate::highlights::{how_it_goes, open_keys};
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::miniatures::MiniatureLoader;
 use crate::shell::tr;
 use crate::spend::budget_question;
 
@@ -30,6 +31,8 @@ use crate::spend::budget_question;
 /// past this many letters.
 const WORDS_LINES: usize = 6;
 const WORDS_FOLD: usize = 420;
+/// How tall the highlight's picture is.
+const PICTURE: f32 = 64.;
 
 /// The credit's fields and what the stage holds between two frames.
 pub(super) struct CreditForm {
@@ -40,6 +43,9 @@ pub(super) struct CreditForm {
     filled: Option<(VideoProjectId, VideoCredit)>,
     /// All that is said shows, however long.
     all_words: bool,
+    /// The moment that stands for the highlight, and its miniature.
+    picture: Option<Pictured>,
+    pictures: MiniatureLoader,
     problem: Option<Text>,
     /// Going on would pass a budget: what it costs, for the user to answer.
     ask: Option<SpendEstimate>,
@@ -63,6 +69,8 @@ impl CreditForm {
             address,
             filled: None,
             all_words: false,
+            picture: None,
+            pictures: MiniatureLoader::default(),
             problem: None,
             ask: None,
             _typed: typed,
@@ -95,6 +103,7 @@ impl ProjectsScreen {
                 None
             }
         };
+        self.want_highlight_picture(id, cx);
         // Refilled only when the stored credit changes, so typing stays.
         if let Some(stage) = &self.highlight {
             let stored = (id, stage.video.credit.clone());
@@ -110,6 +119,21 @@ impl ProjectsScreen {
                 self.highlight_form.filled = Some(stored);
             }
         }
+    }
+
+    /// The picture of the highlight, once its piece is there.
+    fn want_highlight_picture(&mut self, id: VideoProjectId, cx: &mut Context<Self>) {
+        let picture = (self.highlight.is_some())
+            .then(|| self.bardo.read(cx).video_picture(id))
+            .flatten();
+        self.highlight_form.picture.clone_from(&picture);
+        let bardo = self.bardo.clone();
+        self.highlight_form.pictures.want(
+            picture,
+            &bardo,
+            |this: &mut Self| &mut this.highlight_form.pictures,
+            cx,
+        );
     }
 
     /// Another video opens: what was typed is kept, and nothing said of
@@ -251,7 +275,17 @@ impl ProjectsScreen {
                 bardo,
                 Text::StageName(Stage::Highlight),
             )))
-            .child(muted(cx, tr(bardo, Text::HighlightVideoHint)))
+            .child(muted(
+                cx,
+                tr(
+                    bardo,
+                    if stage.making == MakingState::Ready {
+                        Text::HighlightVideoHint
+                    } else {
+                        Text::HighlightVideoHintUncut
+                    },
+                ),
+            ))
             .into_any_element();
         [title]
             .into_iter()
@@ -305,21 +339,26 @@ impl ProjectsScreen {
                     .child(SharedString::from(name.clone())),
             )
             .child(kit::field_note(stretch, cx));
+        // With its file away, the way on goes through the source.
+        let find_file = leads_to_source(stage);
         let source = match stage.source {
             Some(id) => h_flex().child(
                 kit::button(
                     "open-highlight-source",
                     tr(bardo, Text::HighlightVideoOpenSource),
-                    kit::Rank::Secondary,
+                    kit::lead_if(find_file, kit::Lead::NextStep),
                 )
                 .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| cx.emit(OpenSource(id)))),
             ),
             None => h_flex(),
         };
-        let gone = stage
-            .source
-            .is_none()
+        let gone = (!stage.source_there && stage.making == MakingState::Ready)
             .then(|| kit::field_note(tr(bardo, Text::HighlightVideoSourceGone), cx));
+        let picture = self
+            .highlight_form
+            .pictures
+            .miniature(self.highlight_form.picture.as_ref(), VideoFormat::Short)
+            .titled(&stage.title);
         let long = stage.words.chars().count() > WORDS_FOLD;
         let folded = long && !self.highlight_form.all_words;
         let words = if stage.words.is_empty() {
@@ -367,12 +406,13 @@ impl ProjectsScreen {
                     .flex_wrap()
                     .gap_3()
                     .items_start()
+                    .child(kit::miniature(&picture, PICTURE, cx))
                     .child(named)
                     .child(source),
             )
             .children(gone)
-            .child(making)
             .children(words)
+            .child(making)
             .into_any_element()
     }
 
@@ -380,18 +420,34 @@ impl ProjectsScreen {
     fn making(&self, stage: &HighlightStage, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         match &stage.making {
-            MakingState::Ready => h_flex()
-                .child(
-                    kit::button(
-                        "edit-highlight-video",
-                        tr(bardo, Text::HighlightVideoEdit),
-                        kit::Lead::NextStep,
+            MakingState::Ready => {
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        kit::button(
+                            "edit-highlight-video",
+                            tr(bardo, Text::HighlightVideoEdit),
+                            kit::Lead::NextStep,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| this.pick_stage(Stage::Edit, cx),
+                        )),
                     )
-                    .on_click(
-                        cx.listener(|this, _: &ClickEvent, _, cx| this.pick_stage(Stage::Edit, cx)),
-                    ),
-                )
-                .into_any_element(),
+                    // The cut is ready to render as it is.
+                    .child(
+                        kit::button(
+                            "render-highlight-video",
+                            tr(bardo, Text::HighlightVideoRender),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| this.pick_stage(Stage::Render, cx),
+                        )),
+                    )
+                    .into_any_element()
+            }
             MakingState::Stopping => h_flex()
                 .gap_2()
                 .items_center()
@@ -437,6 +493,11 @@ impl ProjectsScreen {
                     )
                     .into_any_element()
             }
+            // Nothing can be cut any more, so there is no button to try.
+            MakingState::Unfinished(_) if !stage.source_there => {
+                kit::notice(Tone::Danger, tr(bardo, Text::HighlightVideoLost), cx)
+                    .into_any_element()
+            }
             MakingState::Unfinished(job) => {
                 let failure = job
                     .as_ref()
@@ -479,7 +540,10 @@ impl ProjectsScreen {
                                 kit::button(
                                     "cut-highlight-again",
                                     tr(bardo, Text::HighlightVideoAgain),
-                                    kit::lead_if(!asked, kit::Lead::NextStep),
+                                    kit::lead_if(
+                                        !asked && !leads_to_source(stage),
+                                        kit::Lead::NextStep,
+                                    ),
                                 )
                                 .disabled(asked)
                                 .on_click(cx.listener(
@@ -525,7 +589,14 @@ impl ProjectsScreen {
                         ),
                 )
                 .into_any_element(),
-            None => kit::field_note(tr(bardo, Text::HighlightVideoNobody), cx).into_any_element(),
+            None => {
+                let says = if own {
+                    Text::HighlightVideoOwnEmpty
+                } else {
+                    Text::HighlightVideoNobody
+                };
+                kit::field_note(tr(bardo, says), cx).into_any_element()
+            }
         };
         let fields = own.then(|| {
             v_flex().gap_3().children(
@@ -550,7 +621,14 @@ impl ProjectsScreen {
             .child(kit::section_heading(tr(bardo, Text::HighlightVideoCredit)))
             .child(reads)
             .child(v_flex().gap_1().child(follows).child(kit::field_note(
-                tr(bardo, Text::HighlightVideoFollowsHint),
+                tr(
+                    bardo,
+                    if own {
+                        Text::HighlightVideoOwnHint
+                    } else {
+                        Text::HighlightVideoFollowsHint
+                    },
+                ),
                 cx,
             )))
             .children(fields)
@@ -611,6 +689,18 @@ impl ProjectsScreen {
             )
             .into_any_element()
     }
+}
+
+/// Whether what comes next is finding the source's file: until then
+/// cutting again fails the same way.
+fn leads_to_source(stage: &HighlightStage) -> bool {
+    let MakingState::Unfinished(job) = &stage.making else {
+        return false;
+    };
+    let another = (job.as_ref())
+        .and_then(|job| job.failure())
+        .is_some_and(|failure| making_failure(failure) == Text::HighlightOtherFile);
+    stage.source.is_some() && (stage.file_away || another)
 }
 
 fn on_screen_name(choice: OnScreenCredit) -> Text {

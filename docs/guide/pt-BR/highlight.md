@@ -21,7 +21,9 @@ O primeiro cartão traz o vídeo de origem, o trecho dele que este vídeo é e o
 
 Depois de cortado, o vídeo não precisa do vídeo de origem nem do arquivo dele. Remova o vídeo de origem, mude o arquivo de lugar ou apague: o vídeo continua funcionando.
 
-**Abrir no editor** é o próximo passo. O [editor](editor.md) abre em uma montagem vertical que já traz a voz, com legendas no estilo do canal quando o que é dito foi lido. Ali você apara, enquadra, coloca títulos e música como em qualquer vídeo.
+Se o vídeo de origem for removido antes de o corte terminar, não sobra de onde cortar: exclua o vídeo, ou adicione a origem de novo e crie outro.
+
+**Abrir no editor** é o próximo passo, e **Ir para o render** usa o corte como está. O [editor](editor.md) abre em uma montagem vertical que já traz a voz, com legendas no estilo do canal quando o que é dito foi lido. Ali você apara, enquadra, coloca títulos e música como em qualquer vídeo.
 
 <a id="credit"></a>
 ## O crédito
@@ -40,7 +42,7 @@ Sem crédito, o vídeo funciona como qualquer outro: nada aparece e nada espera 
 Cada lugar tem a própria chave, e todas podem ficar desligadas.
 
 - **No texto do post**: o crédito vai no fim do texto, com o título e o endereço. No TikTok e no Kick não há espaço para ele ali, nem em um post longo no X.
-- **Sobre a imagem**: o nome do autor perto do topo, nos **5 primeiros segundos** ou no **Vídeo todo**, ou **Não**.
+- **Sobre a imagem**: o nome do autor perto do topo, nos **5 primeiros segundos** ou no **Vídeo todo**, ou **Não**. A prévia do editor mostra como o arquivo vai ficar.
 - **Em um cartão no fim**: um cartão no fim do vídeo. Começa desligado. TikTok e Kick ficam sem ele enquanto o crédito está sobre a imagem.
 
 As mídias que você coloca no vídeo a partir de um [banco de mídia](media-banks.md) mantêm as próprias regras de crédito: estas chaves são só para o vídeo de origem.

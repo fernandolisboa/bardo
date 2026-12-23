@@ -567,7 +567,7 @@ fn a_source_credited_on_screen_needs_no_card_and_is_refused_nowhere() {
     let block = "Credits:\n- Ana Reis".to_owned();
     let credits = PostCredits {
         text: block.clone(),
-        on_screen: true,
+        on_screen: Some("Video: Ana".into()),
         ..PostCredits::default()
     };
     for network in Network::ALL {
@@ -642,7 +642,8 @@ fn found_media_in_a_highlight_keep_their_card_beside_a_source_on_screen() {
         text: "Credits:\n- Ana Reis\n- A photo".into(),
         card: "Credits:\n- A photo".into(),
         card_asked: false,
-        on_screen: true,
+        on_screen: Some("Video: Ana".into()),
+        source_alone: false,
     };
     let tiktok = both(Network::TikTok, &credits);
     assert_eq!(tiktok, [Placement::Card, Placement::Card]);

@@ -18,10 +18,14 @@ const CORNER_TEXT: f64 = 0.026;
 /// Space kept around a clip's credit, as a share of the short side.
 const CORNER_MARGIN: f64 = 0.035;
 /// A source's letters, as a share of the short side.
-const SOURCE_TEXT: f64 = 0.034;
-/// Space left of a source's line, as a share of the short side.
-const SOURCE_SIDE: f64 = 0.05;
-/// How far down a source's line starts, as a share of the height.
+const SOURCE_TEXT: f64 = 0.045;
+/// Space beside a source's line, as a share of the short side: the sides
+/// the networks ask to keep clear on a vertical video.
+const SOURCE_SIDE: f64 = 0.06;
+/// How far down a source's line starts, as a share of the height: under
+/// what the networks draw over a vertical video, and near the top of any
+/// other.
+const SOURCE_TOP_UPRIGHT: f64 = 0.145;
 const SOURCE_TOP: f64 = 0.1;
 
 /// Where a credit is drawn.
@@ -99,7 +103,12 @@ pub(super) fn script(credits: &[CreditText], size: FrameSize) -> String {
         small = px(CORNER_TEXT),
         source = px(SOURCE_TEXT),
         source_side = px(SOURCE_SIDE),
-        source_top = (SOURCE_TOP * height).round(),
+        source_top = if height > width {
+            SOURCE_TOP_UPRIGHT * height
+        } else {
+            SOURCE_TOP * height
+        }
+        .round(),
         none = ass_colour(0, 0.0),
         band = ass_colour(0, 0.6),
         pad = px(0.008),
@@ -167,9 +176,8 @@ mod tests {
             &[credit(CreditPlace::Source, 0, 5)],
             FrameSize::new(1080, 1920),
         );
-        // A tenth of the height down, larger than a clip's credit.
-        assert!(script.contains("Style: Source,Poppins,37,"));
-        assert!(script.contains(",7,54,54,192,1\n"), "{script}");
+        assert!(script.contains("Style: Source,Poppins,49,"));
+        assert!(script.contains(",7,65,65,278,1\n"), "{script}");
         assert!(
             script.contains("Dialogue: 0,0:00:00.00,0:00:05.00,Source,,0,0,0,,Credits\\N"),
             "{script}"

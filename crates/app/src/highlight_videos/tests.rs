@@ -286,6 +286,7 @@ fn a_file_becomes_a_vertical_video_with_captions_a_credit_and_posts_outside_any_
     s.app.remove_source_video(s.source).unwrap();
     let stage = s.stage(video);
     assert_eq!((stage.source, stage.making), (None, MakingState::Ready));
+    assert!(!stage.source_there && !stage.file_away);
     assert_eq!(stage.video.credit.title, "Money, honestly");
     assert!(!stage.words.is_empty());
 
@@ -294,6 +295,9 @@ fn a_file_becomes_a_vertical_video_with_captions_a_credit_and_posts_outside_any_
     assert!(plan.duration() >= secs(29));
     assert!(plan.captions.is_some(), "captions are on by default");
     assert_eq!(over(&plan), [("Video: @ana".to_owned(), secs(5))]);
+    // The editor shows it where the file will have it.
+    let editor = s.app.open_editor(video).unwrap();
+    assert_eq!(over(&editor.preview_plan().unwrap()), over(&plan));
     // On screen it is a place already: TikTok and Kick need no card.
     for network in Network::ALL {
         assert!(!ends_on_a_card(&s.rendered(network)), "{network}");
@@ -466,6 +470,9 @@ fn a_highlight_not_cut_says_why_and_is_cut_later_without_paying_again() {
     let failure = failed.failure().unwrap();
     assert_eq!(making_failure(failure), Text::HighlightFileAway);
     assert!(!failure.detail.contains("raw-export"));
+    // The source is there without its file: that is what to put right.
+    let stage = s.stage(video);
+    assert!(stage.source_there && stage.file_away);
 
     std::fs::write(&s.path, "a talk").unwrap();
     s.app.continue_making(video, BudgetConsent::Ask).unwrap();

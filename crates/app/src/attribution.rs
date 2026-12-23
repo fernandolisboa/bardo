@@ -96,7 +96,10 @@ impl AttributionSource {
         };
         let with_source = others.with_source(&video.credit).block(self.language);
         let places = video.places;
-        let on_screen = places.on_screen != OnScreenCredit::Off;
+        let on_screen = (places.on_screen != OnScreenCredit::Off)
+            .then(|| source_on_screen(&video.credit, self.language))
+            .flatten();
+        let source_alone = block.is_empty();
         PostCredits {
             text: if places.in_text {
                 with_source.clone()
@@ -110,13 +113,14 @@ impl AttributionSource {
             },
             // Where the text has no room for the source, it is on the card
             // unless it is on screen already.
-            required: if places.in_text && !on_screen {
+            required: if places.in_text && on_screen.is_none() {
                 with_source
             } else {
                 block
             },
             card_asked: places.card,
             on_screen,
+            source_alone,
         }
     }
 
@@ -151,7 +155,11 @@ impl AttributionSource {
     /// the assets whose *Credit on screen while it plays* is on, and a
     /// highlight's source over the picture for as long as the user chose.
     pub(crate) fn with_on_screen(&self, mut plan: RenderPlan) -> RenderPlan {
-        plan.credits.extend(self.source_over(plan.duration()));
+        plan.credits.extend(
+            self.highlight
+                .as_ref()
+                .and_then(|video| source_over(video, self.language, plan.duration())),
+        );
         if self.rights.on_screen.is_empty() {
             return plan;
         }
@@ -197,22 +205,26 @@ impl AttributionSource {
         plan.credits.extend(credits);
         plan
     }
+}
 
-    /// A highlight's source over a cut of `length`.
-    fn source_over(&self, length: Duration) -> Option<CreditText> {
-        let video = self.credited_highlight()?;
-        let duration = match video.places.on_screen {
-            OnScreenCredit::Off => return None,
-            OnScreenCredit::Start => ON_SCREEN_START.min(length),
-            OnScreenCredit::Throughout => length,
-        };
-        Some(CreditText {
-            lines: vec![source_on_screen(&video.credit, self.language)?],
-            at: Duration::ZERO,
-            duration,
-            place: CreditPlace::Source,
-        })
-    }
+/// A highlight's source over a cut of `length`, for as long as the user
+/// chose: renders and the editor's preview draw it the same.
+pub(crate) fn source_over(
+    video: &HighlightVideo,
+    language: ContentLanguage,
+    length: Duration,
+) -> Option<CreditText> {
+    let duration = match video.places.on_screen {
+        OnScreenCredit::Off => return None,
+        OnScreenCredit::Start => ON_SCREEN_START.min(length),
+        OnScreenCredit::Throughout => length,
+    };
+    Some(CreditText {
+        lines: vec![source_on_screen(&video.credit, language)?],
+        at: Duration::ZERO,
+        duration,
+        place: CreditPlace::Source,
+    })
 }
 
 /// The attribution card a render ends on: its pages, and the fingerprint
