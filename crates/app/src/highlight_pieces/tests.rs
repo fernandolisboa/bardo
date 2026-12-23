@@ -220,15 +220,39 @@ fn what_a_cut_that_never_ended_left_goes_with_the_next_one() {
         "piece-gone.flac",
         "proxy-piece-gone.mp4.mkv",
     ];
-    for name in left.into_iter().chain([proxy.as_str(), "narration.mp3"]) {
+    let cleaned = before.voice.replace(".flac", "-clean.flac");
+    let others = [proxy.as_str(), cleaned.as_str(), "narration.mp3"];
+    for name in left.into_iter().chain(others) {
         write(name);
     }
     s.app.piece_cutter().sweep(project).unwrap();
     for name in left {
         assert!(!s.h.files.exists(project, name), "{name}");
     }
-    for name in [&before.picture, &before.voice, &proxy, "narration.mp3"] {
+    for name in others.into_iter().chain([&*before.picture, &*before.voice]) {
         assert!(s.h.files.exists(project, name), "{name}");
+    }
+}
+
+#[test]
+fn of_two_cuts_at_once_the_first_never_keeps_files_that_are_gone() {
+    /// Has the whole of another cut made while one is being kept.
+    struct Overlap(Setup, std::sync::atomic::AtomicBool);
+    impl Monitor for Overlap {
+        fn should_stop(&self) -> bool {
+            if !self.1.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                self.0.cut();
+            }
+            false
+        }
+    }
+    let overlap = Overlap(setup(), Default::default());
+    let s = &overlap.0;
+    let error = s.app.piece_cutter().cut(&s.order, &overlap).unwrap_err();
+    assert!(matches!(error, PieceError::Cancelled), "{error}");
+    let kept = s.kept();
+    for file in [&kept.picture, &kept.voice] {
+        assert!(s.h.files.exists(s.order.project, file));
     }
 }
 

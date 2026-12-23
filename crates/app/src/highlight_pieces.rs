@@ -94,8 +94,9 @@ impl PieceCutter {
     /// Cuts what `order` asks and keeps it as its video's piece, in place
     /// of the one it had, whose files go. A cut made on that one is left
     /// behind: the editor starts over on the new piece. Nothing is left of
-    /// a piece that was stopped, or could not be kept. One video has one
-    /// piece cut at a time.
+    /// a piece that was stopped, or could not be kept. Of two cuts of one
+    /// video at the same time, the one asked for first may be stopped by the
+    /// other, which clears its files.
     pub fn cut(
         &self,
         order: &PieceOrder,
@@ -113,6 +114,10 @@ impl PieceCutter {
         let (picture, voice) = (format!("piece-{id}.mp4"), format!("piece-{id}.flac"));
         let made = self.take(order, &picture, &voice, monitor);
         let made = made.and_then(|cut| {
+            let is_there = |file: &String| self.files.exists(order.project, file);
+            if ![&picture, &voice].into_iter().all(is_there) {
+                return Err(PieceError::Cancelled);
+            }
             if cut.start + cut.length + END_SLACK < order.stretch.end {
                 return Err(PieceError::EndsBefore);
             }
@@ -163,10 +168,13 @@ impl PieceCutter {
                 .iter()
                 .find_map(|made| name.strip_prefix(made))
                 .unwrap_or(&name);
+            // By the name without its ending: other files of the same piece
+            // are its own too.
             let is_kept = kept.as_ref().is_some_and(|kept| {
                 [&kept.picture, &kept.voice]
                     .into_iter()
-                    .any(|file| of.starts_with(file.as_str()))
+                    .filter_map(|file| Path::new(file).file_stem()?.to_str())
+                    .any(|stem| of.starts_with(stem))
             });
             if of.starts_with("piece-") && !is_kept {
                 let _ = self.files.remove(project, &name);

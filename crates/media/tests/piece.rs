@@ -491,7 +491,9 @@ fn two_stretches_that_meet_mid_beep_line_up_and_make_no_click() {
             samples.extend(chunk);
         }
         samples
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|pair| pair[0])
             .collect::<Vec<f32>>()
             .windows(2)
@@ -527,11 +529,23 @@ fn a_file_entered_after_the_moment_asked_is_entered_earlier() {
     }
     std::fs::remove_file(&source).unwrap();
     let source = dir.join("talk.mpg");
-    let options = ["-c:v", "mpeg2video", "-q:v", "4", "-g", "300"];
-    sample(&ffmpeg, &source, "", &options, 0.0, &["-c:a", "mp2"]);
-    let cut = whole(&ffmpeg, &dir, &source, 43.0, 20.0);
-    assert!(!cut.piece.copied);
-    assert_eq!(cut.piece.start, secs(43.0));
+    // With pictures out of order, packets there may have no time.
+    for reordered in ["0", "2"] {
+        let options = [
+            "-c:v",
+            "mpeg2video",
+            "-q:v",
+            "4",
+            "-g",
+            "300",
+            "-bf",
+            reordered,
+        ];
+        sample(&ffmpeg, &source, "", &options, 0.0, &["-c:a", "mp2"]);
+        let cut = whole(&ffmpeg, &dir, &source, 43.0, 20.0);
+        assert!(!cut.piece.copied);
+        assert_eq!(cut.piece.start, secs(43.0));
+    }
 }
 
 #[test]
@@ -574,4 +588,39 @@ fn a_picture_that_ends_before_the_sound_is_held_to_the_end() {
         std::fs::remove_file(&cut.picture).unwrap();
         std::fs::remove_file(&cut.sound).unwrap();
     }
+}
+
+#[test]
+fn a_file_cut_off_on_its_way_gives_only_what_it_holds() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("cut-off");
+    let source = dir.join("talk.mkv");
+    sample(
+        &ffmpeg,
+        &source,
+        "",
+        &H264,
+        0.0,
+        &["-g", "150", "-c:a", "aac"],
+    );
+    let whole = std::fs::read(&source).unwrap();
+    std::fs::write(&source, &whole[..whole.len() * 55 / 100]).unwrap();
+    // It still says it is as long as it was.
+    let says = ffmpeg.probe(&source).unwrap().duration.as_secs_f64();
+    assert!(says > 80.0, "{says}");
+
+    let cut = cut(&ffmpeg, &dir, &source, 30.0, 50.0);
+    let end = (cut.piece.start + cut.piece.length).as_secs_f64();
+    assert!(end > 40.0 && end < 60.0, "{end}");
+    // Past what it holds there is nothing to cut.
+    let (picture, sound) = (dir.join("none.mp4"), dir.join("none.flac"));
+    let cut = ffmpeg.cut_piece(
+        &source,
+        (secs(70.0), secs(10.0)),
+        VideoEncoder::OpenH264,
+        &picture,
+        &sound,
+        &(),
+    );
+    assert!(cut.is_err() && !picture.exists() && !sound.exists());
 }

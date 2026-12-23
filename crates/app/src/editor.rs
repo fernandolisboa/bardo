@@ -2923,11 +2923,14 @@ pub(crate) mod testing {
             _encoder: VideoEncoder,
             picture: &Path,
             sound: &Path,
-            _monitor: &dyn Monitor,
+            monitor: &dyn Monitor,
         ) -> Result<PieceCut, MediaError> {
             self.check(source)?;
             self.write(picture);
             self.write(sound);
+            if monitor.should_stop() {
+                return Err(MediaError::Cancelled);
+            }
             // A copy starts at the keyframe before the moment asked for.
             let early = (*self.keyframe_before.lock().unwrap()).min(start);
             let end = (*self.source_ends.lock().unwrap())

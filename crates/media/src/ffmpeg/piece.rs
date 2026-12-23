@@ -47,6 +47,12 @@ const SHORT: f64 = 0.25;
 const LARGEST_SIDE: u32 = 3840;
 const FASTEST: f64 = 60.0;
 
+/// Below this many pictures a second, as a slide show or a file of a
+/// variable rate may have on average, one is encoded at `USUAL`: each
+/// picture then comes within a frame of its time.
+const SLOWEST: f64 = 24.0;
+const USUAL: f64 = 30.0;
+
 /// Bits spent on each pixel of each frame of a piece encoded anew, and the
 /// bitrates it stays between: enough that the cut's own encoding is what
 /// is seen.
@@ -71,12 +77,22 @@ pub struct PieceCut {
     pub copied: bool,
 }
 
+/// How much of a source to list the packets of.
+#[derive(Debug, Clone, Copy)]
+enum Limit {
+    One,
+    Length(Duration),
+}
+
 /// A packet's place in a file, in seconds.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Packet {
     pts: f64,
     duration: f64,
 }
+
+/// Below any time of a file: how ffmpeg writes that there is none.
+const NO_TIME: f64 = -9e18;
 
 /// The packets `-f framecrc` listed: `stream, dts, pts, duration, size,
 /// checksum`, in the time base a `#tb` line gives.
@@ -94,7 +110,10 @@ fn packets(listed: &str) -> Vec<Packet> {
         } else if !line.starts_with('#') {
             let fields: Vec<&str> = line.split(',').map(str::trim).collect();
             let number = |at: usize| fields.get(at)?.parse::<f64>().ok();
-            if let (Some(pts), Some(duration)) = (number(2), number(3)) {
+            // A program stream may give a packet no time to be shown at;
+            // when it is decoded is then the closest there is.
+            let shown = number(2).filter(|pts| *pts > NO_TIME).or(number(1));
+            if let (Some(pts), Some(duration)) = (shown, number(3)) {
                 packets.push(Packet {
                     pts: pts * base,
                     duration: duration * base,
@@ -133,10 +152,10 @@ fn since(seconds: f64) -> Duration {
 
 /// The size and rate a stretch is encoded anew at, and its bitrate.
 fn encoded_as(width: u32, height: u32, fps: f64) -> (String, String, u32) {
-    let fps = if fps.is_finite() && fps > 0.0 {
+    let fps = if fps.is_finite() && fps >= SLOWEST - 0.1 {
         fps.min(FASTEST)
     } else {
-        30.0
+        USUAL
     };
     let shrink = (f64::from(LARGEST_SIDE) / f64::from(width.max(height).max(1))).min(1.0);
     let pixels = f64::from(width) * f64::from(height) * shrink * shrink;
@@ -184,6 +203,15 @@ impl Ffmpeg {
                 std::fs::create_dir_all(folder)?;
             }
             let seek = self.seek_before(source, start)?;
+            // Nor further than what is really in it, whatever it says.
+            let holds = self.holds_until(source, info.audio.is_some(), seek, start + length)?;
+            let length = match holds {
+                Some(end) if end <= start => {
+                    return Err(MediaError::Parse("the file ends before the stretch".into()));
+                }
+                Some(end) if end + since(SHORT) < start + length => end - start,
+                _ => length,
+            };
             let copied = if COPIED.contains(&video.codec.as_str()) {
                 self.copy_picture(source, seek, (start, length), &part, monitor)?
             } else {
@@ -244,23 +272,60 @@ impl Ffmpeg {
     /// When the first picture read of `source` from `seek` is, on the
     /// file's own clock; `None` past the last one.
     fn first_packet(&self, source: &Path, seek: Duration) -> Result<Option<f64>, MediaError> {
-        let mut command = self.ffmpeg();
-        command
-            .args(["-copyts", "-ss", &seconds(seek), "-i"])
-            .arg(path_arg(source))
-            .args(["-map", "0:V:0", "-c", "copy", "-frames:v", "1"])
-            .args(["-f", "framecrc", "pipe:1"]);
-        let listed = match process::output(command) {
-            Err(MediaError::Failed { .. }) => return Ok(None),
-            listed => listed?,
-        };
-        Ok(packets(&String::from_utf8_lossy(&listed))
-            .first()
-            .map(|first| first.pts))
+        let listed = self.source_packets(source, seek, "0:V:0", Limit::One)?;
+        Ok(listed.first().map(|first| first.pts))
     }
 
-    /// Copies the picture into `part`, reading from `seek`; `None` when the copy cannot be
-    /// trusted to be where it is measured to be.
+    /// Where what `source` holds between `from` and `until` ends, pictures
+    /// and sound: a file cut off on its way says it is longer than it is.
+    /// `None` when that cannot be told.
+    fn holds_until(
+        &self,
+        source: &Path,
+        heard: bool,
+        from: Duration,
+        until: Duration,
+    ) -> Result<Option<Duration>, MediaError> {
+        let zero = self.clock_start(source)?;
+        let mut end = None;
+        for stream in ["0:V:0", "0:a:0"].into_iter().take(1 + usize::from(heard)) {
+            let listed = self.source_packets(source, from, stream, Limit::Length(until - from))?;
+            let last = bounds(&listed).map(|(_, end)| end - zero);
+            end = [end, last].into_iter().flatten().reduce(f64::max);
+        }
+        Ok(end.map(since))
+    }
+
+    /// The packets of a stream of `source` read from `seek`, on the file's
+    /// own clock; none where nothing can be read.
+    fn source_packets(
+        &self,
+        source: &Path,
+        seek: Duration,
+        stream: &str,
+        limit: Limit,
+    ) -> Result<Vec<Packet>, MediaError> {
+        let mut command = self.ffmpeg();
+        command.args(["-copyts", "-ss", &seconds(seek)]);
+        if let Limit::Length(length) = limit {
+            command.args(["-t", &seconds(length)]);
+        }
+        command
+            .arg("-i")
+            .arg(path_arg(source))
+            .args(["-map", stream, "-c", "copy"]);
+        if let Limit::One = limit {
+            command.args(["-frames", "1"]);
+        }
+        command.args(["-f", "framecrc", "pipe:1"]);
+        match process::output(command) {
+            Err(MediaError::Failed { .. }) => Ok(Vec::new()),
+            listed => Ok(packets(&String::from_utf8_lossy(&listed?))),
+        }
+    }
+
+    /// Copies the picture into `part`, reading from `seek`; `None`
+    /// when the copy cannot be trusted to be where it is measured to be.
     fn copy_picture(
         &self,
         source: &Path,
@@ -496,6 +561,13 @@ mod tests {
     }
 
     #[test]
+    fn a_packet_with_no_time_of_its_own_is_where_it_is_decoded() {
+        let listed = "#tb 0: 1/1000\n\
+                      0,      50500, -9223372036854775808,       33,     7390, 0xc282687a\n";
+        assert_eq!(bounds(&packets(listed)).map(|(first, _)| first), Some(50.5));
+    }
+
+    #[test]
     fn a_copy_is_where_all_its_packets_are() {
         let source = at(&[20.0, 20.08, 20.04, 20.12]);
         assert_eq!(
@@ -519,6 +591,9 @@ mod tests {
         assert_eq!(encoded_as(640, 360, 25.0).2, 8_000_000);
         let (_, fps, bitrate) = encoded_as(7680, 4320, 120.0);
         assert_eq!((fps.as_str(), bitrate), ("60.000000", 60_000_000));
-        assert_eq!(encoded_as(1280, 720, 0.0).1, "30.000000");
+        for slow in [0.0, 0.78, 15.0, f64::NAN] {
+            assert_eq!(encoded_as(1280, 720, slow).1, "30.000000");
+        }
+        assert_eq!(encoded_as(1280, 720, 23.976).1, "23.976000");
     }
 }
