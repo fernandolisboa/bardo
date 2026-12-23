@@ -633,7 +633,7 @@ impl Bardo {
         let narration = match self.parts_due(project)? {
             PartsDue::None => StepStanding::Done,
             PartsDue::Reading => StepStanding::ToRead,
-            PartsDue::Step(.., job) => match of_job(job.as_ref()) {
+            PartsDue::Step(.., job) => match of_job(job.as_deref()) {
                 // What it made is not there: it is not made again unasked.
                 StepStanding::Done => StepStanding::Failed,
                 standing => standing,
@@ -1292,7 +1292,7 @@ impl Bardo {
             MakingStep::Cut => self.making_job(project),
             MakingStep::Voice => self.highlight_voice_job(project),
             MakingStep::Narration => match self.parts_due(project) {
-                Ok(PartsDue::Step(.., job)) => job,
+                Ok(PartsDue::Step(.., job)) => job.map(|job| *job),
                 _ => None,
             },
             MakingStep::Render => self.latest_render_job(project),

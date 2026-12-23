@@ -13,7 +13,7 @@ use bardo_app::{
 use gpui_kit::component::input::{InputEvent, TextareaState};
 use gpui_kit::component::searchable_list::SearchableVec;
 use gpui_kit::component::select::SelectEvent;
-use gpui_kit::component::{Disableable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Window, div,
@@ -565,7 +565,13 @@ impl PartFields {
             }),
             cx,
         );
-        h_flex().child(kinds).into_any_element()
+        kit::field(
+            tr(bardo, Text::PartKindLabel),
+            None,
+            h_flex().child(kinds).into_any_element(),
+            None,
+        )
+        .into_any_element()
     }
 
     /// Whether a step that passes a budget is done anyway.
@@ -967,8 +973,25 @@ impl Render for PartFields {
                 None => body.extend([self.text_field(cx), self.keeping(cx)]),
                 Some(part) => {
                     body.push(self.text_field(cx));
-                    if self.is_changed(cx) {
+                    let changed = self.is_changed(cx);
+                    if changed {
                         body.push(self.keeping(cx));
+                    }
+                    body.push(self.narrator_field(cx));
+                    let this = cx.entity();
+                    body.push(backdrop_field(
+                        "part-over",
+                        part.backdrop,
+                        self.bardo.read(cx),
+                        move |backdrop, _, cx| {
+                            this.update(cx, |this, cx| {
+                                this.change(PartChange::Backdrop(backdrop), cx)
+                            })
+                        },
+                        cx,
+                    ));
+                    if changed {
+                        // What it says is kept first.
                     } else if self.rewriting {
                         let cancel = kit::button(
                             "keep-part",
@@ -987,19 +1010,6 @@ impl Render for PartFields {
                         body.push(self.reading(part, cx));
                     }
                     body.extend(self.out_of_cut(cx));
-                    body.push(self.narrator_field(cx));
-                    let this = cx.entity();
-                    body.push(backdrop_field(
-                        "part-over",
-                        part.backdrop,
-                        self.bardo.read(cx),
-                        move |backdrop, _, cx| {
-                            this.update(cx, |this, cx| {
-                                this.change(PartChange::Backdrop(backdrop), cx)
-                            })
-                        },
-                        cx,
-                    ));
                 }
             }
         } else if let Some(part) = self.written() {
@@ -1014,6 +1024,9 @@ impl Render for PartFields {
         v_flex()
             .id(self.place.code())
             .gap_3()
+            .when(self.place == PartPlace::Closing, |closing| {
+                closing.pt_4().border_t_1().border_color(cx.theme().border)
+            })
             .child(
                 div()
                     .text_body()

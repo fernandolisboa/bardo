@@ -8916,6 +8916,7 @@ narrator_channel = "O narrador do canal"
 narrator_pick = "Escolha um narrador"
 waits_below = "O que o narrador diz está escrito e espera por você. Leia abaixo e mande ler em voz alta, ou remova: o vídeo então continua."
 cancel = "Cancelar"
+kind_label = "Tipo de texto"
 
 [highlight.part.kind]
 context = "Contexto"

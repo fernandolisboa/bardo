@@ -632,7 +632,7 @@ pub(crate) enum PartsDue {
     /// Nothing is left to do.
     None,
     /// A step is due, with its latest job if it had one.
-    Step(PartPlace, PartStep, Option<Job>),
+    Step(PartPlace, PartStep, Option<Box<Job>>),
     /// A text waits for the user to read it.
     Reading,
 }
@@ -1242,7 +1242,11 @@ impl Bardo {
         for part in &parts {
             if part.standing() == PartStanding::ToWrite {
                 let job = job_of(part.place, PartStep::Write, "");
-                return Ok(PartsDue::Step(part.place, PartStep::Write, job));
+                return Ok(PartsDue::Step(
+                    part.place,
+                    PartStep::Write,
+                    job.map(Box::new),
+                ));
             }
         }
         for part in &parts {
@@ -1250,7 +1254,11 @@ impl Bardo {
                 let job = job_of(part.place, PartStep::Read, &part.text);
                 // One the user had read is under way, or failed at it.
                 if !part.waits() || job.is_some() {
-                    return Ok(PartsDue::Step(part.place, PartStep::Read, job));
+                    return Ok(PartsDue::Step(
+                        part.place,
+                        PartStep::Read,
+                        job.map(Box::new),
+                    ));
                 }
             }
         }
