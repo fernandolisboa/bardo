@@ -913,7 +913,8 @@ pub fn reveal_once(
                 && let Some(scroll) = &scroll
                 && crate::tour::scroll_into_view(bounds, scroll)
             {
-                window.refresh();
+                // A refresh asked for while a frame is drawn is dropped.
+                window.on_next_frame(|window, _| window.refresh());
             }
         },
         |_, _, _, _| {},
