@@ -151,6 +151,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   depois, e o resto do corte fica. O arquivo do TikTok vai sem a marca e
   sem o cartão final, que o TikTok não aceita de apps. As listas de
   palavras vão no arquivo de configurações.
+- **Voz e trilha de um corte** (#714): o formulário que cria todos e um
+  novo cartão Som, na etapa do próprio corte, limpam a voz de ruído,
+  música e eco, ou a dizem na voz de um narrador, para todos ou para uma
+  das pessoas ouvidas. O preço aparece antes, e nenhum corte nem legenda
+  sai do lugar. Cada voz feita fica guardada, e voltar a qualquer uma, ou
+  à que foi gravada, é grátis. Uma voz trocada marca o aviso de conteúdo
+  sintético na revisão do envio, onde você pode desmarcar. Uma trilha, importada ou composta uma vez a partir de uma linha sua, vai por
+  baixo de quantos cortes você quiser e abaixa enquanto alguém fala. A
+  política de privacidade (versão 29) diz o que vai para a ElevenLabs ou o
+  Google para isso.
 
 ### Legendas
 

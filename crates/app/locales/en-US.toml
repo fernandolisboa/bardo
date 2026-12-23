@@ -542,6 +542,8 @@ help_question = "Ask Bardo answer"
 dossier_research = "Dossier research or story bible"
 dossier_check = "Dossier check"
 highlight_making = "Making a highlight"
+highlight_voice = "A new voice for a highlight"
+soundtrack = "Composing a soundtrack"
 
 [job.state]
 queued = "Queued"
@@ -680,7 +682,7 @@ placeholder = "sk-proj-…"
 
 [provider.elevenlabs]
 name = "ElevenLabs"
-purpose = "Narration, your voices and the video's music. The key needs Text to Speech, Voices (read), Forced Alignment and Music, and Speech to Text, Speech to Speech and Audio Isolation to record yourself; music needs a paid plan."
+purpose = "Narration, your voices and the video's music. The key needs Text to Speech, Voices (read), Forced Alignment and Music, and Speech to Text, Speech to Speech and Audio Isolation to record yourself or to clean or change a highlight's voice; music needs a paid plan."
 placeholder = "Your ElevenLabs API key"
 
 [provider.gemini]
@@ -2463,7 +2465,7 @@ track_not_found = "That track is no longer there."
 track_audio_missing = "The track's file is missing from the project folder."
 track_cannot_play = "Could not play the track."
 track_not_saved = "Could not change the track. Try again."
-track_no_room = "Music you placed fills the start of the music track. Move or delete it in the editor, then try again."
+track_no_room = "Music you placed takes up the music track. Move or delete it in Edit, then try again."
 track_missing_gemini_key = "Save a Gemini key under Settings to compose with Lyria."
 lyria_too_long = "Lyria is asked for songs of up to 4:45, and this narration is longer: compose with ElevenLabs Music."
 play_first = "Play this track before using it: Lyria's notes say it may sing."
@@ -3998,7 +4000,7 @@ name = "Highlight tour"
 
 [tour.highlight.cut]
 title = "Where it was cut from"
-body = "The part of the longer video this one is. Bardo cuts it into a file of its own, so the source and its file may go, and frames it on whoever speaks. Then open it in the editor: the voice and the captions are already there, and its Text and rhythm tab adds an opening line, shortens pauses and more."
+body = "The part of the longer video this one is. Bardo cuts it into a file of its own, so the source and its file may go, and frames it on whoever speaks. Then open it in the editor: the voice and the captions are already there, and its Text and rhythm tab adds an opening line, shortens pauses and more. Under it, Sound cleans or changes the voice and lays a soundtrack."
 
 [tour.highlight.credit]
 title = "The credit"
@@ -8006,6 +8008,7 @@ reasons_title = "The synthetic-content disclosure starts on because this real-fa
 reconstruction = "a reconstruction: a drawn scene of a real event or person"
 photographic = "drawn scenes in a look that reads as a photograph"
 derived = "a clip a video model made from found media"
+changed_voice = "The synthetic-content disclosure starts on because the voice was changed into a narrator's."
 
 [finish.name]
 none = "None"
@@ -8575,12 +8578,14 @@ credit = "Credit"
 goal_label = "How far to go"
 hear = "Read what is missing first"
 hear_hint = "{length} is not read yet. For the captions, that sound goes to {provider}. Without it, those parts have no captions."
+voices_send = "For the voices, {length} of sound goes to {provider}: about {cost}."
 posts_send = "To write the posts, what is said goes as text to {text_provider}."
 free = "Nothing here is paid."
 disk = "Takes about {size} on disk; {free} are free."
 disk_alone = "Takes about {size} on disk."
 disk_short = "It takes about {size} and only {free} are free. The highlights that do not fit stop there, and go on once there is room."
 no_key_to_hear = "Reading what is missing needs a key for {provider}. Save it in Settings › API keys, or untick Read what is missing first."
+no_key_for_voice = "Cleaning or changing the voice needs a key for {provider}. Save it in Settings › API keys, or keep the voice as filmed."
 no_key_for_posts = "Writing the posts needs a key for {provider}. Save it in Settings › API keys, or choose to go only as far as Rendered."
 start_one = "Make {count} video"
 start_many = "Make {count} videos"
@@ -8617,6 +8622,78 @@ not_started = "The next step did not start. Try again."
 error_name = "Give these options a name of up to 60 letters."
 error_nothing = "Every highlight you kept is a video already."
 error_options = "The saved options could not be read."
+
+[highlight.sound]
+title = "Sound"
+hint = "No cut or caption moves when the voice changes, and going back to it as filmed is free."
+voice = "Voice"
+narrator = "Into the voice of"
+narrator_pick = "Choose…"
+narrators_none = "No narrator here has an ElevenLabs voice. Add one in Narrators."
+whose_clean = "Clean the voice of"
+whose_change = "Change the voice of"
+everyone = "Everyone"
+whose_hint = "The others stay as filmed. Where two people talk at once, it stays as filmed too."
+sends = "Goes to {provider}: {length} of sound."
+made_before = "This voice is already made, so using it is free."
+apply_clean = "Clean the voice"
+apply_change = "Change the voice"
+apply_made = "Use this voice"
+versions = "Voices made"
+version_filmed = "As filmed"
+version_clean = "Cleaned"
+version_changed = "In the voice of {narrator}"
+version_only = "{voice}, only {person}"
+use = "Use"
+in_use = "In use"
+missing = "The cut grew after this voice was made. The new part plays as filmed."
+rest = "Do the rest"
+working = "Making: {voice}"
+failed = "Not made: {voice}."
+stopped = "Stopped before it was made: {voice}. What was paid for is kept."
+no_narrator = "Choose the narrator whose voice they get."
+not_heard = "Nobody chosen speaks in this highlight."
+busy = "This highlight's voice is already being made."
+no_key = "Save an ElevenLabs key in Settings › API keys to clean or change the voice."
+voice_gone = "That voice's file is missing from the video's folder."
+track = "Soundtrack"
+track_none = "None"
+track_hint = "It plays under the voice and goes down while someone speaks."
+track_import = "Import a file…"
+track_compose = "Compose one…"
+track_prompt = "What it sounds like"
+track_prompt_placeholder = "Calm piano, slow and hopeful"
+track_compose_hint = "Instrumental, {length} long. Paid once, for as many highlights as you like. This line goes to {provider}."
+track_compose_start = "Compose"
+track_composing = "Composing the soundtrack"
+track_failed = "The soundtrack was not composed."
+track_stopped = "Stopped before the soundtrack was composed."
+track_delete = "Delete this soundtrack"
+track_delete_ask = "It leaves your soundtracks for good. Videos that have it keep their copy."
+track_not_found = "That soundtrack is no longer there."
+track_unsupported = "Bardo cannot play that file. Choose a sound file, such as MP3, WAV or M4A."
+track_too_large = "Choose a sound file of up to 40 MB."
+track_no_prompt = "Write what the soundtrack sounds like."
+track_busy = "A soundtrack is already being composed."
+track_awaited = "A video still to be made uses this soundtrack. Delete it once that video is cut."
+track_not_saved = "The soundtrack could not be saved. Try again."
+track_play_first = "Play this soundtrack before using it: it may have vocals."
+track_unheard = "Play the soundtrack you chose, or pick another, before making the videos."
+track_unfinished = "The soundtrack is still being composed. Wait for it, or stop it to go on without one."
+track_no_room = "Music you placed takes up the music track. Move or delete it in Edit, then try again."
+track_removed = "One you deleted, still in this video"
+track_short = "Shorter than asked: it plays again to fill"
+track_too_long = "{provider} composes up to {length}, and that is not enough here."
+
+[highlight.sound.treatment]
+as_filmed = "As filmed"
+clean = "Clean it"
+change = "Change it"
+
+[highlight.sound.treatment_hint]
+as_filmed = "The sound of the source, as it is."
+clean = "Takes out the noise, music and echo around the voice. That sound goes to ElevenLabs."
+change = "The same words at the same times, in a narrator's voice. That sound goes to ElevenLabs, and the synthetic-content disclosure starts on in the upload review."
 
 [highlight.touches]
 text = "Text"
@@ -8679,36 +8756,43 @@ posts = "Each is rendered, and its titles and descriptions are written. You read
 
 [highlight.batch.working]
 cut = "Cutting"
+voice = "Making the voice"
 render = "Rendering"
 posts = "Writing the posts"
 
 [highlight.batch.waiting]
 cut = "Waiting to be cut"
+voice = "Waiting for its voice"
 render = "Waiting to be rendered"
 posts = "Waiting for its posts"
 
 [highlight.batch.failed]
 cut = "It was not cut."
+voice = "Its voice was not made."
 render = "It was not rendered."
 posts = "Its posts were not written."
 
 [highlight.batch.stopped]
 cut = "Stopped before it was cut."
+voice = "Stopped before its voice was made."
 render = "Stopped before it was rendered."
 posts = "Stopped before its posts were written."
 
 [highlight.batch.over_budget]
 cut = "Reading what is missing would pass a budget or the video's cap, so it was not cut."
+voice = "Making its voice would pass a budget or the video's cap."
 render = "Rendering it would pass a budget."
 posts = "Writing its posts would pass a budget or the video's cap."
 
 [highlight.batch.disk_full]
 cut = "There is no room on disk to cut it: it takes about {size}."
+voice = "There is no room on disk for its voice: it takes about {size}."
 render = "There is no room on disk to render it: it takes about {size}."
 posts = "There is no room on disk."
 
 [highlight.batch.missing_key]
 cut = "Reading what is missing needs a key for {provider}. Save it in Settings › API keys."
+voice = "Making its voice needs a key for {provider}. Save it in Settings › API keys."
 render = "It needs a key for {provider}."
 posts = "Writing its posts needs a key for {provider}. Save it in Settings › API keys."
 
@@ -8834,7 +8918,7 @@ body = "Once the video is read, Bardo suggests its best moments here. Say how ma
 
 [tour.highlights.batch]
 title = "Make them all at once"
-body = "Once you have kept some, Make highlights asks once for all of them: their options, with the text on screen and the rhythm of the cut, how far each goes, what it costs and the disk it takes. Each becomes a video of its own, and one that fails leaves the others going. Watch the results here, one after the other."
+body = "Once you have kept some, Make highlights asks once for all of them: their options, with the text on screen, the rhythm of the cut, the voice and a soundtrack, how far each goes, what it costs and the disk it takes. Each becomes a video of its own, and one that fails leaves the others going. Watch the results here, one after the other."
 
 [tour.highlights.posting]
 title = "Schedule the posts"

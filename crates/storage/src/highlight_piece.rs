@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use bardo_domain::{
     FacePoint, FollowedFace, FollowedShot, HighlightPiece, HighlightPieceId,
-    HighlightPieceRepository, PictureSize, PieceFaces, ProfileId, ReadWord, Region,
-    RepositoryError, SourceRange, VideoProjectId,
+    HighlightPieceRepository, PictureSize, PieceFaces, PieceVoice, PieceVoiceId, ProfileId,
+    ReadWord, Region, RepositoryError, SourceRange, VideoProjectId, VoiceOrder,
 };
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
@@ -119,13 +119,18 @@ impl HighlightPieceRepository for Database {
             .collect::<Result<Vec<_>, RepositoryError>>()?;
         let mut conn = self.conn();
         let tx = conn.transaction().map_err(boxed)?;
-        // What was seen in the piece it takes the place of is not in it.
-        tx.execute(
-            "DELETE FROM piece_faces WHERE piece_id IN
-                 (SELECT id FROM highlight_piece WHERE project_id = ?1 AND id <> ?2)",
-            params![piece.project.to_string(), piece.id.to_string()],
-        )
-        .map_err(boxed)?;
+        // What was seen in the piece it takes the place of is not in it,
+        // and the voices made for that one say something else.
+        for of_piece in ["piece_faces", "piece_voice"] {
+            tx.execute(
+                &format!(
+                    "DELETE FROM {of_piece} WHERE piece_id IN
+                         (SELECT id FROM highlight_piece WHERE project_id = ?1 AND id <> ?2)"
+                ),
+                params![piece.project.to_string(), piece.id.to_string()],
+            )
+            .map_err(boxed)?;
+        }
         tx.execute(
             "INSERT INTO highlight_piece
                      (id, project_id, profile_id, picture, voice, from_ns, length_ns, start_ns,
@@ -255,6 +260,116 @@ impl HighlightPieceRepository for Database {
             .map(|_| ())
             .map_err(boxed)
     }
+
+    fn piece_voices(&self, piece: HighlightPieceId) -> Result<Vec<PieceVoice>, RepositoryError> {
+        let rows = self
+            .conn()
+            .prepare_cached(
+                "SELECT voice.id, piece.project_id, voice.asked, voice.file, voice.model,
+                        voice.covered, voice.made_at
+                 FROM piece_voice AS voice
+                 JOIN highlight_piece AS piece ON piece.id = voice.piece_id
+                 WHERE voice.piece_id = ?1 ORDER BY voice.made_at, voice.rowid",
+            )
+            .and_then(|mut statement| {
+                statement
+                    .query_map([piece.to_string()], |row| {
+                        Ok((
+                            row.get::<_, String>(0)?,
+                            row.get::<_, String>(1)?,
+                            row.get::<_, String>(2)?,
+                            (row.get(3)?, row.get(4)?),
+                            row.get::<_, String>(5)?,
+                            row.get(6)?,
+                        ))
+                    })?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .map_err(boxed)?;
+        let mut voices = Vec::with_capacity(rows.len());
+        for (id, project, asked, (file, model), covered, made_at) in rows {
+            // One a newer Bardo asked for in words of its own is left aside.
+            let Some(order) = VoiceOrder::from_json(&asked) else {
+                continue;
+            };
+            voices.push(PieceVoice {
+                id: Uuid::parse_str(&id).map_err(boxed)?.into(),
+                piece,
+                project: Uuid::parse_str(&project).map_err(boxed)?.into(),
+                order,
+                file,
+                model,
+                covered: serde_json::from_str::<Vec<(i64, i64)>>(&covered)
+                    .map_err(boxed)?
+                    .into_iter()
+                    .map(|(start, end)| {
+                        Ok(SourceRange {
+                            start: duration(start)?,
+                            end: duration(end)?,
+                        })
+                    })
+                    .collect::<Result<_, RepositoryError>>()?,
+                made_at: from_unix_millis(made_at),
+            });
+        }
+        Ok(voices)
+    }
+
+    fn add_piece_voice(
+        &self,
+        voice: &PieceVoice,
+        replaced: Option<PieceVoiceId>,
+    ) -> Result<bool, RepositoryError> {
+        let covered = voice
+            .covered
+            .iter()
+            .map(|range| Ok((nanos(range.start)?, nanos(range.end)?)))
+            .collect::<Result<Vec<_>, RepositoryError>>()?;
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        let plays = tx
+            .execute(
+                "UPDATE highlight_piece SET voice = ?2 WHERE id = ?1",
+                params![voice.piece.to_string(), voice.file],
+            )
+            .map_err(boxed)?;
+        if plays == 0 {
+            return Ok(false);
+        }
+        if let Some(replaced) = replaced {
+            tx.execute(
+                "DELETE FROM piece_voice WHERE id = ?1",
+                [replaced.to_string()],
+            )
+            .map_err(boxed)?;
+        }
+        tx.execute(
+            "INSERT INTO piece_voice (id, piece_id, asked, file, model, covered, made_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![
+                voice.id.to_string(),
+                voice.piece.to_string(),
+                voice.order.to_json(),
+                voice.file,
+                voice.model,
+                serde_json::to_string(&covered).map_err(boxed)?,
+                to_unix_millis(voice.made_at),
+            ],
+        )
+        .map_err(boxed)?;
+        tx.commit().map_err(boxed)?;
+        Ok(true)
+    }
+
+    fn use_piece_voice(&self, piece: HighlightPieceId, file: &str) -> Result<(), RepositoryError> {
+        self.conn()
+            .execute(
+                "UPDATE highlight_piece SET voice = ?2 WHERE id = ?1",
+                params![piece.to_string(), file],
+            )
+            .map(drop)
+            .map_err(boxed)
+    }
 }
 
 /// A place of a face as stored: when, and its middle and size in
@@ -307,6 +422,85 @@ mod tests {
                 shot(ns(4_033_333_333), ns(71_712_666_667), None, &[]),
             ],
         }
+    }
+
+    #[test]
+    fn a_piece_plays_the_voice_made_last_and_goes_back_to_the_first() {
+        use bardo_domain::{GenerationPresets, NewVoice, Provider, VoiceRef};
+
+        let db = Database::open_in_memory().unwrap();
+        let video = project(&db);
+        let ms = Duration::from_millis;
+        let mut piece = HighlightPiece {
+            id: HighlightPieceId::new(),
+            project: video.id,
+            owner: video.owner,
+            picture: "piece-1.mp4".into(),
+            voice: "piece-1.flac".into(),
+            from: ms(0),
+            length: ms(70_000),
+            stretch: SourceRange {
+                start: ms(20_000),
+                end: ms(50_000),
+            },
+            words: Vec::new(),
+            strongest: None,
+            sounds: Vec::new(),
+            made_at: SystemTime::UNIX_EPOCH,
+        };
+        db.save_highlight_piece(&piece).unwrap();
+        let voice = |change: Option<NewVoice>, end: u64, at: u64| {
+            let id = PieceVoiceId::new();
+            PieceVoice {
+                id,
+                piece: piece.id,
+                project: video.id,
+                order: VoiceOrder {
+                    speaker: change.as_ref().map(|_| 1),
+                    change,
+                },
+                file: piece.voice_file(id),
+                model: "model".into(),
+                covered: vec![SourceRange {
+                    start: ms(19_500),
+                    end: ms(end),
+                }],
+                made_at: SystemTime::UNIX_EPOCH + ms(at),
+            }
+        };
+        let clean = voice(None, 50_500, 1);
+        let changed = voice(
+            Some(NewVoice {
+                narrator: "Ana".into(),
+                voice: VoiceRef::new(Provider::ElevenLabs, "abc", "Rachel").unwrap(),
+                presets: GenerationPresets::default(),
+            }),
+            50_500,
+            2,
+        );
+        let plays = || db.highlight_piece(video.id).unwrap().unwrap().voice;
+        assert!(db.add_piece_voice(&clean, None).unwrap());
+        assert!(db.add_piece_voice(&changed, None).unwrap());
+        assert_eq!(plays(), changed.file);
+        assert_eq!(
+            db.piece_voices(piece.id).unwrap(),
+            [clean.clone(), changed.clone()]
+        );
+        db.use_piece_voice(piece.id, &piece.voice).unwrap();
+        assert_eq!(plays(), "piece-1.flac");
+
+        // One carried further takes the place of what it carries.
+        let further = voice(None, 60_000, 3);
+        assert!(db.add_piece_voice(&further, Some(clean.id)).unwrap());
+        assert_eq!(db.piece_voices(piece.id).unwrap(), [changed, further]);
+
+        // Cut anew, it has none, and a voice made meanwhile is not kept.
+        let before = piece.id;
+        piece.id = HighlightPieceId::new();
+        db.save_highlight_piece(&piece).unwrap();
+        assert!(db.piece_voices(before).unwrap().is_empty());
+        assert!(!db.add_piece_voice(&clean, None).unwrap());
+        assert_eq!(plays(), "piece-1.flac");
     }
 
     #[test]

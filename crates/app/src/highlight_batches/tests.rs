@@ -830,6 +830,8 @@ fn a_video_on_its_way_out_waits_and_the_others_render() {
     // Another copy of Bardo is at it.
     let now = SystemTime::now();
     assert!(jobs.lease(export.id(), now, now + secs(600)).unwrap());
+    // This copy sees it once it looks again, however soon the cuts are done.
+    arriving::wait_until("the export is seen", || s.app.export_job(first).is_some());
     arriving::wait_until("the other ends", || {
         s.step();
         s.going() == 1 && s.quiet_but(export.id())

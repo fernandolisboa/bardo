@@ -4301,6 +4301,9 @@ pub(crate) mod tests {
         pub(crate) music: Arc<crate::testing::FakeMusic>,
         /// Lyria's stand-in (#574).
         pub(crate) lyria: Arc<crate::testing::FakeMusic>,
+        /// Another voice for a highlight, and its own cleaned (#714).
+        pub(crate) voice_changer: Arc<crate::captures::testing::FakeVoiceChanger>,
+        pub(crate) voice_isolator: Arc<crate::captures::testing::FakeVoiceIsolator>,
         pub(crate) clips: Arc<FakeClips>,
         pub(crate) vision: Arc<crate::take_analysis::testing::FakeVision>,
         /// Video providers after the fake one.
@@ -4378,6 +4381,8 @@ pub(crate) mod tests {
                 openai_analyst: Arc::new(crate::style_learning::testing::FakeAnalyst::openai()),
                 images: Arc::default(),
                 music: Arc::default(),
+                voice_changer: Arc::default(),
+                voice_isolator: Arc::default(),
                 lyria: Arc::new(crate::testing::FakeMusic::google()),
                 clips: Arc::default(),
                 vision: Arc::default(),
@@ -4569,8 +4574,8 @@ pub(crate) mod tests {
                     .transcribers
                     .clone()
                     .unwrap_or_else(crate::captures::testing::FakeTranscriber::both),
-                voice_changer: Arc::new(crate::captures::testing::FakeVoiceChanger::default()),
-                voice_isolator: Arc::new(crate::captures::testing::FakeVoiceIsolator::default()),
+                voice_changer: Arc::clone(&self.voice_changer) as _,
+                voice_isolator: Arc::clone(&self.voice_isolator) as _,
                 vision: Arc::clone(&self.vision) as _,
                 cutter: Arc::clone(&self.cutter) as _,
                 images: Arc::clone(&self.images) as _,

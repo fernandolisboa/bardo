@@ -640,6 +640,64 @@ impl Timeline {
         Ok(timeline)
     }
 
+    /// The cut with the soundtrack `asset` under all of it (#714): what
+    /// plays `previous`, the soundtrack it takes over from, comes out, and
+    /// one shorter than the cut plays again until the cut ends. Music the
+    /// user placed stays, and the soundtrack then plays once, where there
+    /// is room; with none, it is refused. `None` only takes `previous` out.
+    pub fn lay_soundtrack(
+        &self,
+        previous: Option<&str>,
+        asset: Option<&MediaAsset>,
+    ) -> Result<Timeline, EditError> {
+        let mut timeline = self.clone();
+        let new = asset.map(|asset| asset.file.as_str());
+        if let Some(previous) = previous.filter(|previous| Some(*previous) != new) {
+            timeline.music.retain(|item| item.file != previous);
+        }
+        let Some(asset) = asset else {
+            timeline.relayout();
+            return Ok(timeline);
+        };
+        let alone = timeline.music.is_empty();
+        let end = timeline.duration();
+        let mut laid = timeline.use_music(None, asset)?;
+        if !alone {
+            // Music of the user's to the end of the cut leaves no room: the
+            // soundtrack does not play on after the picture.
+            let after = laid
+                .music
+                .iter()
+                .any(|item| item.file == asset.file && item.at >= end);
+            return if after {
+                Err(EditError::Overlaps)
+            } else {
+                Ok(laid)
+            };
+        }
+        loop {
+            let at = laid.music.last().map_or(end, AudioItem::end);
+            if at + min_length() > end {
+                break;
+            }
+            let (edit, placed) = laid.place(asset, Track::Music, at)?;
+            laid.apply(&edit)?;
+            if let Some(item) = laid.music.get_mut(placed.index)
+                && item.end() > end
+            {
+                item.duration = end - item.at;
+            }
+        }
+        // Played again, it still goes out softly at the end.
+        if laid.music.len() > 1
+            && let Some(last) = laid.music.last_mut()
+        {
+            last.fade_out = crate::MUSIC_FIT_FADE.min(last.duration / 2);
+        }
+        laid.relayout();
+        Ok(laid)
+    }
+
     /// Makes `edit` and returns the edit that undoes it. On error the
     /// timeline is unchanged.
     pub fn apply(&mut self, edit: &Edit) -> Result<Edit, EditError> {

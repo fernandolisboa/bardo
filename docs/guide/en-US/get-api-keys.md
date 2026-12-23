@@ -80,7 +80,7 @@ Seedance 2.5 refuses real faces in what it is sent, so a photo of you goes throu
    - **Voices**: Read (your voices, clones included);
    - **Forced Alignment**: Access (word timings for the captions);
    - **Music**: Access (the video's music, if you generate it in Bardo);
-   - **Speech to Text**, **Speech to Speech** (the Voice Changer) and **Audio Isolation** (the Voice Isolator): Access, if you will record yourself for a performance video.
+   - **Speech to Text**, **Speech to Speech** (the Voice Changer) and **Audio Isolation** (the Voice Isolator): Access, if you will record yourself for a performance video or clean or change the voice of a highlight.
 4. Select **Create key** and copy the key. It shows only this once.
 5. Paste it into the **ElevenLabs** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**. A key missing one of those features fails with a message naming it.
 

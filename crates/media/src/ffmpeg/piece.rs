@@ -20,6 +20,8 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
+use crate::voice::VOICE_RATE;
+
 use super::process::{self, Span};
 use super::{
     Ffmpeg, MediaError, Monitor, VideoEncoder, partial_path, path_arg, remove_partial, seconds,
@@ -58,9 +60,6 @@ const USUAL: f64 = 30.0;
 /// is seen.
 const BITS_PER_PIXEL: f64 = 0.16;
 const BITRATES: (f64, f64) = (8_000_000.0, 60_000_000.0);
-
-/// The rate of a piece's sound, the one the cut is mixed at.
-const VOICE_RATE: u32 = 48_000;
 
 /// A gap or an overlap of the sound this long is put right, so it never
 /// drifts a frame from the picture; shorter ones are how files round.

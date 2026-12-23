@@ -142,6 +142,26 @@ pub enum HighlightError {
     /// No kept highlight of the source is left to make.
     #[error("no kept highlight without a video")]
     NothingKept,
+    /// A changed voice is a narrator's, and none is chosen that can be.
+    #[error("no narrator to change the voice into")]
+    NoNarrator,
+    /// Whom the voice is for says nothing in what plays.
+    #[error("nobody it is for is heard there")]
+    NotHeardThere,
+    #[error("the voice is being made")]
+    VoiceBusy,
+    #[error("no ElevenLabs key saved")]
+    NoVoiceKey,
+    /// The file of a voice made before is not in the video's folder.
+    #[error("the voice's file is gone")]
+    VoiceGone,
+    #[error("the soundtrack is gone")]
+    SoundtrackGone,
+    /// It may sing, and only an ear can tell (ADR-0061).
+    #[error("the soundtrack was not played yet")]
+    SoundtrackNotHeard,
+    #[error("the soundtrack does not fit the cut")]
+    NoRoomForSoundtrack,
     /// The search would reach a provider's budget: the screen asks before
     /// starting it with `BudgetConsent::Confirmed`.
     #[error("over budget")]
@@ -174,6 +194,14 @@ impl HighlightError {
             Self::ReadingBusy => Text::ReadingBusy,
             Self::OptionsName => Text::BatchOptionsName,
             Self::NothingKept => Text::BatchNothingKept,
+            Self::NoNarrator => Text::SoundNoNarrator,
+            Self::NotHeardThere => Text::SoundNotHeardThere,
+            Self::VoiceBusy => Text::SoundVoiceBusy,
+            Self::NoVoiceKey => Text::SoundNoKey,
+            Self::VoiceGone => Text::SoundVoiceGone,
+            Self::SoundtrackGone => Text::SoundtrackNotFound,
+            Self::SoundtrackNotHeard => Text::SoundtrackPlayFirst,
+            Self::NoRoomForSoundtrack => Text::SoundtrackNoRoom,
             // The ask stands in its place.
             Self::OverBudget(_) | Self::NotStarted(_) => Text::HighlightsNotStarted,
             Self::Template(error) => error.message(),
@@ -1387,7 +1415,7 @@ impl Bardo {
     }
 
     /// All that is read of a file; empty when nothing is.
-    fn reading_of(&self, fingerprint: &str) -> Result<Reading, RepositoryError> {
+    pub(crate) fn reading_of(&self, fingerprint: &str) -> Result<Reading, RepositoryError> {
         Ok(self
             .readings
             .reading(self.profile.id, fingerprint)?

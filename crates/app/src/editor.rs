@@ -2039,7 +2039,9 @@ fn highlight_cut(
             .with_captions_shown(video.captions);
         cut = cut.with_touches(video.touches.clone());
     }
-    (new.start(cut, music), false)
+    let cut = new.start(cut, None);
+    let laid = music.and_then(|music| cut.lay_soundtrack(None, Some(music)).ok());
+    (laid.unwrap_or(cut), false)
 }
 
 /// What a cut knows of a project's performed clips (#193).
@@ -2203,6 +2205,14 @@ impl Bardo {
         let made_as = match &piece {
             Some(_) => self.highlight_videos.highlight_video(project.id)?,
             None => None,
+        };
+        // A highlight's music is the soundtrack it was given (#714).
+        let music = match &made_as {
+            Some(video) => assets
+                .iter()
+                .find(|asset| Some(&asset.file) == video.soundtrack_file.as_ref())
+                .cloned(),
+            None => music,
         };
         let (timeline, basis, cut_outdated) = match (&piece, &plan, &narration) {
             (Some(piece), ..) => {
@@ -2965,6 +2975,7 @@ pub(crate) mod testing {
         MemoryFrames, Monitor, Output, PieceCut, RenderPlan, ThumbnailSpec, VideoEncoder,
         VideoFrame, VideoPart, VideoStream, VoiceCut, Waveform,
     };
+    use bardo_media::voice::VoiceSound;
     use bardo_media::{MediaEngine, PcmStream};
     use bardo_storage::MemoryProjectFiles;
 
@@ -3091,6 +3102,35 @@ pub(crate) mod testing {
         pub(crate) keyframe_before: Mutex<Duration>,
         /// Where the source of a piece really ends, when before it says.
         pub(crate) source_ends: Mutex<Option<Duration>>,
+        /// How long the sound of each piece is, by where it was written.
+        pub(crate) piece_sounds: Mutex<HashMap<PathBuf, Duration>>,
+        /// A highlight's voice is not written while set.
+        pub(crate) voices_failing: AtomicBool,
+    }
+
+    /// The voice the fake finds in a piece: the first 0.8 s of each second,
+    /// so that where a word is can be told from its samples.
+    pub(crate) fn filmed_voice(length: Duration) -> VoiceSound {
+        let rate = bardo_media::voice::VOICE_RATE as usize;
+        VoiceSound {
+            channels: 1,
+            samples: (0..bardo_media::voice::sample_at(length) as usize)
+                .map(|at| if at % rate < rate * 4 / 5 { 1_000 } else { 0 })
+                .collect(),
+        }
+    }
+
+    /// The sound of a WAV file of Bardo's.
+    pub(crate) fn sound_of(wav: &[u8]) -> VoiceSound {
+        VoiceSound {
+            channels: usize::from(wav[22]),
+            samples: wav[44..]
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|sample| i16::from_le_bytes(*sample))
+                .collect(),
+        }
     }
 
     /// A composed clip made: where, at what size, with what encoder, how
@@ -3249,6 +3289,10 @@ pub(crate) mod testing {
         }
 
         fn write(&self, destination: &Path) {
+            self.write_bytes(destination, b"proxy");
+        }
+
+        fn write_bytes(&self, destination: &Path, bytes: &[u8]) {
             self.built.lock().unwrap().push(destination.to_owned());
             let Some(files) = &self.files else { return };
             let mut parts = destination.iter().rev();
@@ -3257,7 +3301,7 @@ pub(crate) mod testing {
                 uuid::Uuid::parse_str(&parts.next().unwrap().to_string_lossy())
                     .unwrap()
                     .into();
-            files.write(project, &name, b"proxy").unwrap();
+            files.write(project, &name, bytes).unwrap();
         }
     }
 
@@ -3292,11 +3336,41 @@ pub(crate) mod testing {
             if end <= start {
                 return Err(MediaError::PastEnd);
             }
+            let length = end.saturating_sub(start - early);
+            let sounds = &mut self.piece_sounds.lock().unwrap();
+            sounds.insert(sound.to_owned(), length);
             Ok(PieceCut {
                 start: start - early,
-                length: end.saturating_sub(start - early),
+                length,
                 copied: true,
             })
+        }
+
+        fn read_voice(&self, path: &Path) -> Result<VoiceSound, MediaError> {
+            self.check(path)?;
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            let project = path.parent().and_then(Path::file_name).unwrap();
+            let project = uuid::Uuid::parse_str(&project.to_string_lossy()).unwrap();
+            let files = self.files.as_ref().expect("the files of the videos");
+            let contents = files
+                .read(VideoProjectId::from(project), &name)
+                .map_err(|error| MediaError::Io(std::io::Error::other(error.to_string())))?;
+            Ok(if contents.starts_with(b"RIFF") {
+                sound_of(&contents)
+            } else if let Some(length) = self.piece_sounds.lock().unwrap().get(path) {
+                filmed_voice(*length)
+            } else {
+                let frames = bardo_media::mp3::frames(&contents).expect("an MP3 or a WAV");
+                filmed_voice(frames.duration())
+            })
+        }
+
+        fn write_voice(&self, sound: &VoiceSound, destination: &Path) -> Result<(), MediaError> {
+            if self.voices_failing.load(Ordering::SeqCst) {
+                return Err(MediaError::Io(std::io::Error::other("the disk is full")));
+            }
+            self.write_bytes(destination, &sound.wav());
+            Ok(())
         }
 
         fn probe_tagged(&self, path: &Path) -> Result<(MediaInfo, FileTags), MediaError> {

@@ -6,6 +6,7 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 use crate::PcmStream;
+use crate::voice::VoiceSound;
 use bardo_domain::RgbFrame;
 
 use crate::ffmpeg::{
@@ -305,6 +306,13 @@ pub trait MediaEngine: Send + Sync {
         sound: &Path,
         monitor: &dyn Monitor,
     ) -> Result<PieceCut, MediaError>;
+
+    /// The sound of the file at `path`, whole, at the rate voices are kept
+    /// at and in one or two channels (#714).
+    fn read_voice(&self, path: &Path) -> Result<VoiceSound, MediaError>;
+
+    /// Keeps `sound` at `destination` as a highlight's voice file.
+    fn write_voice(&self, sound: &VoiceSound, destination: &Path) -> Result<(), MediaError>;
 
     /// When the picture of `length` of `source` from `start` changes shot,
     /// counted from the start of the file (#706). `notes` is a file to
@@ -655,6 +663,14 @@ impl MediaEngine for BundledFfmpeg {
     ) -> Result<PieceCut, MediaError> {
         self.ffmpeg()?
             .cut_piece(source, stretch, encoder, picture, sound, monitor)
+    }
+
+    fn read_voice(&self, path: &Path) -> Result<VoiceSound, MediaError> {
+        self.ffmpeg()?.read_voice(path)
+    }
+
+    fn write_voice(&self, sound: &VoiceSound, destination: &Path) -> Result<(), MediaError> {
+        self.ffmpeg()?.write_voice(sound, destination)
     }
 
     fn shot_changes(

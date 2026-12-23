@@ -15,8 +15,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     AspectRatio, ChannelId, CreditPlaces, Framing, Gate, GateLevel, JobId, MaxDuration, Network,
-    OnScreenCredit, OpeningLine, ProfileId, Provider, RepositoryError, SourceVideoId, TouchChoice,
-    TranscriptionProvider, VideoCodec, VideoFormat, VideoProjectId,
+    OnScreenCredit, OpeningLine, PersonaId, ProfileId, Provider, RepositoryError, SoundtrackId,
+    SourceVideoId, TouchChoice, TranscriptionProvider, VideoCodec, VideoFormat, VideoProjectId,
+    VoiceChoice, VoiceTreatment,
 };
 
 /// How a highlight's picture fills a vertical frame.
@@ -74,6 +75,15 @@ pub struct HighlightOptions {
     pub places: CreditPlaces,
     /// Its text and rhythm (#713).
     pub touches: TouchChoice,
+    /// Its voice and its music (#714).
+    pub sound: SoundOptions,
+}
+
+/// What is done to the sound of a highlight: nothing, until it is asked.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SoundOptions {
+    pub voice: VoiceChoice,
+    pub soundtrack: Option<SoundtrackId>,
 }
 
 impl Default for HighlightOptions {
@@ -84,6 +94,7 @@ impl Default for HighlightOptions {
             captions: true,
             places: CreditPlaces::default(),
             touches: TouchChoice::default(),
+            sound: SoundOptions::default(),
         }
     }
 }
@@ -162,6 +173,15 @@ struct StoredOptions {
     pauses: Option<bool>,
     fillers: Option<bool>,
     strongest: Option<bool>,
+    /// What is done to the voice, for everyone: who of a source it is done
+    /// to is chosen with the source, and never kept.
+    voice: Option<String>,
+    narrator: Option<String>,
+    soundtrack: Option<String>,
+}
+
+fn identified<T: From<uuid::Uuid>>(id: &Option<String>) -> Option<T> {
+    uuid::Uuid::parse_str(id.as_deref()?).ok().map(T::from)
 }
 
 impl StoredOptions {
@@ -183,6 +203,9 @@ impl StoredOptions {
             pauses: Some(touches.pauses),
             fillers: Some(touches.fillers),
             strongest: Some(touches.strongest),
+            voice: Some(options.sound.voice.treatment.code().to_owned()),
+            narrator: options.sound.voice.narrator.map(|id| id.to_string()),
+            soundtrack: options.sound.soundtrack.map(|id| id.to_string()),
         }
     }
 
@@ -222,6 +245,18 @@ impl StoredOptions {
                 pauses: self.pauses.unwrap_or_default(),
                 fillers: self.fillers.unwrap_or_default(),
                 strongest: self.strongest.unwrap_or_default(),
+            },
+            sound: SoundOptions {
+                voice: VoiceChoice {
+                    treatment: self
+                        .voice
+                        .as_deref()
+                        .map(VoiceTreatment::from_code_or_default)
+                        .unwrap_or_default(),
+                    narrator: identified::<PersonaId>(&self.narrator),
+                    speaker: None,
+                },
+                soundtrack: identified(&self.soundtrack),
             },
         }
     }
@@ -277,16 +312,24 @@ pub fn option_set_name(name: &str) -> Option<String> {
 #[serde(rename_all = "snake_case")]
 pub enum MakingStep {
     Cut,
+    /// Its voice is cleaned or changed (#714).
+    Voice,
     Render,
     Posts,
 }
 
 impl MakingStep {
-    pub const ALL: [MakingStep; 3] = [MakingStep::Cut, MakingStep::Render, MakingStep::Posts];
+    pub const ALL: [MakingStep; 4] = [
+        MakingStep::Cut,
+        MakingStep::Voice,
+        MakingStep::Render,
+        MakingStep::Posts,
+    ];
 
     pub fn code(self) -> &'static str {
         match self {
             MakingStep::Cut => "cut",
+            MakingStep::Voice => "voice",
             MakingStep::Render => "render",
             MakingStep::Posts => "posts",
         }
@@ -309,6 +352,8 @@ pub enum StepStanding {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct StepStandings {
     pub cut: StepStanding,
+    /// Done where nothing is asked of the voice.
+    pub voice: StepStanding,
     pub render: StepStanding,
     pub posts: StepStanding,
 }
@@ -317,6 +362,7 @@ impl StepStandings {
     pub fn of(&self, step: MakingStep) -> StepStanding {
         match step {
             MakingStep::Cut => self.cut,
+            MakingStep::Voice => self.voice,
             MakingStep::Render => self.render,
             MakingStep::Posts => self.posts,
         }
@@ -339,6 +385,7 @@ pub enum NextMove {
 pub fn next_move(goal: MakingGoal, standings: &StepStandings) -> NextMove {
     let steps = [
         (MakingStep::Cut, standings.cut, true),
+        (MakingStep::Voice, standings.voice, true),
         (MakingStep::Render, standings.render, goal.renders()),
         (MakingStep::Posts, standings.posts, goal.writes_posts()),
     ];
@@ -664,7 +711,39 @@ mod tests {
     use super::*;
 
     fn standing(cut: StepStanding, render: StepStanding, posts: StepStanding) -> StepStandings {
-        StepStandings { cut, render, posts }
+        StepStandings {
+            cut,
+            voice: StepStanding::Done,
+            render,
+            posts,
+        }
+    }
+
+    #[test]
+    fn the_voice_is_made_once_the_piece_is_cut_and_before_anything_is_rendered() {
+        use StepStanding::{Done, NotStarted, Working};
+        let next = |goal, cut, voice| {
+            next_move(
+                goal,
+                &StepStandings {
+                    cut,
+                    voice,
+                    ..StepStandings::default()
+                },
+            )
+        };
+        for goal in MakingGoal::ALL {
+            assert_eq!(
+                next(goal, NotStarted, NotStarted),
+                NextMove::Start(MakingStep::Cut)
+            );
+            assert_eq!(
+                next(goal, Done, NotStarted),
+                NextMove::Start(MakingStep::Voice)
+            );
+            assert_eq!(next(goal, Done, Working), NextMove::Wait(MakingStep::Voice));
+        }
+        assert_eq!(next(MakingGoal::Edit, Done, Done), NextMove::Reached);
     }
 
     #[test]
@@ -738,10 +817,22 @@ mod tests {
                     fillers: true,
                     strongest: true,
                 },
+                sound: SoundOptions {
+                    voice: VoiceChoice {
+                        treatment: VoiceTreatment::Change,
+                        narrator: Some(PersonaId::new()),
+                        speaker: None,
+                    },
+                    soundtrack: Some(SoundtrackId::new()),
+                },
             },
             goal: MakingGoal::Edit,
         };
         assert_eq!(BatchOptions::from_json(&chosen.to_json()), chosen);
+        // Who it is done to is someone of one source.
+        let mut one = chosen;
+        one.options.sound.voice.speaker = Some(3);
+        assert_eq!(BatchOptions::from_json(&one.to_json()), chosen);
         // Options kept before there were any (#713) have none of them on.
         let older = BatchOptions::from_json(r#"{"frame":"blur"}"#).options;
         assert_eq!(older.frame, HighlightFrame::Blur);

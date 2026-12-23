@@ -12,7 +12,8 @@ mod finding;
 mod posting;
 mod transcript;
 
-pub(crate) use transcript::{how_it_goes, open_keys};
+pub(crate) use finding::{Choice, Picker};
+pub(crate) use transcript::{called, how_it_goes, open_keys};
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -238,7 +239,7 @@ impl HighlightsScreen {
         }
         let transcript = Transcript::new(window, cx);
         let finding = Finding::new(window, cx);
-        let batch = Batch::new(window, cx);
+        let batch = Batch::new(bardo.clone(), window, cx);
         let posting = Posting::new(window, cx);
         let poll = cx.spawn(async move |this, cx| {
             loop {

@@ -160,6 +160,7 @@ Depois que você mantém alguns, **Criar N cortes…**, no topo da aba **Cortes*
 - **Quadro vertical**, no formato vertical: seguir quem fala, mostrar a imagem inteira sobre um desfoque dela, ou ficar no centro.
 - **Sobre a imagem**, **Crédito** e **Mostrar legendas**: onde o crédito aparece, e se há legendas. **Criar vídeo** em um corte só usa as escolhas de sempre: vertical, seguindo quem fala, com legendas.
 - **Texto** e **Ritmo**: o que vai sobre a imagem e o que fica fora do corte, tudo desligado no começo. Veja [Texto e ritmo](#touches).
+- **Som**: a voz limpa ou trocada, e uma trilha por baixo. Veja [Voz e trilha](#sound).
 
 O Bardo lembra as últimas opções de cada canal. Para guardar várias, clique em **Salvar estas opções…** e dê um nome; depois escolha em **Opções salvas**. Os nomes e as últimas opções de cada canal também vão no [arquivo de configurações](backup.md).
 
@@ -191,6 +192,28 @@ Pausas, vícios de fala e palavras cobertas são encontrados a partir do que foi
 A lista de palavras a cobrir é uma para tudo, e há uma lista de vícios de fala para cada idioma em que o Bardo faz vídeos. Separe as palavras por vírgulas. Uma lista que você muda vale para todo corte criado dali em diante, e para o que você está editando; os outros ficam com as palavras com que foram criados. **Voltar à lista original** desfaz as suas mudanças nos vícios de fala. As listas vão no [arquivo de configurações](backup.md).
 
 **No TikTok**, a marca e o cartão final ficam de fora: o TikTok não deixa um app postar arquivos com nome, logo ou convite colocados por cima. O arquivo dele é feito sem os dois, e os das outras redes levam ambos. Um vídeo sem canal não tem nenhum dos dois, já que eles são do canal.
+
+<a id="sound"></a>
+## Voz e trilha
+
+Em **Som**, um corte pode ter a voz limpa ou trocada, e música por baixo. Escolha para todos ao [criar de uma vez](#batch), ou em um vídeo só, no [cartão **Som**](highlight.md#sound) da etapa Corte dele. Tudo começa desligado, com a voz como foi gravada.
+
+**Voz**
+
+- **Limpar** tira o ruído, a música e o eco em volta da voz.
+- **Trocar** diz as mesmas palavras, nos mesmos tempos, na voz de um dos seus [narradores](personas.md). Em **Pela voz de**, escolha um que tenha uma voz da ElevenLabs.
+- **Trocar a voz de** (ou **Limpar a voz de**): **Todos**, ou uma das pessoas ouvidas no vídeo de origem. Os outros ficam como foram gravados. Onde duas pessoas falam ao mesmo tempo, também fica como foi gravado.
+
+Quem faz os dois é a ElevenLabs, com a sua chave, pago por minuto. Só vai o que o corte toca, em partes quando é longo, e o preço aparece antes de você confirmar. A montagem e as legendas ficam no lugar, porque cada palavra mantém o seu tempo. O Bardo não oferece mudar o tom nem a velocidade.
+
+Uma voz trocada é fala sintética, então o [aviso de conteúdo sintético](uploading.md#disclosure) começa marcado na revisão do envio, com o motivo. Você pode desmarcar ali. Uma voz limpa continua sendo a da pessoa e não muda nada na revisão.
+
+**Trilha**
+
+- **Importar um arquivo…** adiciona um arquivo de som seu, de até 40 MB.
+- **Compor uma…** manda a ElevenLabs ou o Lyria, do Google, compor uma instrumental a partir de uma linha que você escreve. É paga uma vez, e você pode usar em quantos cortes quiser. Ouça antes de usar: quando o que voltou sugere que ela canta, o Bardo pede para você tocar primeiro. Até lá, ou enquanto uma ainda está sendo composta, os vídeos esperam: o botão que os cria fica desligado.
+
+Ela toca por baixo da voz, abaixa enquanto alguém fala e termina com o vídeo. Uma mais curta que o corte toca de novo até o fim. Cada vídeo guarda uma cópia, então excluir uma trilha aqui não muda nenhum vídeo.
 
 <a id="results"></a>
 ## Os vídeos criados
