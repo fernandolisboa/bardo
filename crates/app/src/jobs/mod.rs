@@ -14,7 +14,7 @@ use bardo_domain::{Job, JobId, JobKind, JobState, RepositoryError};
 pub use countdown::TestJob;
 pub(crate) use kept::{Keeps, Kept};
 pub use queue::{JobActionError, JobContext, JobHandler, JobSettings};
-pub(crate) use queue::{JobGate, JobQueue, PaidCallLog, Runner};
+pub(crate) use queue::{JobGate, JobQueue, PaidCallLog, Runner, running_ahead};
 pub(crate) use work::Work;
 
 use crate::backup::{BackupHandler, RestoreHandler};
@@ -3238,6 +3238,7 @@ mod tests {
             highlights: Arc::clone(db) as _,
             highlight_videos: Arc::clone(db) as _,
             highlight_makings: Arc::clone(db) as _,
+            runs_ahead: Arc::clone(db) as _,
             word_lists: Arc::clone(db) as _,
             channel_marks: Arc::clone(db) as _,
             highlight_pieces: Arc::clone(db) as _,

@@ -484,6 +484,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
     let ScreenParts {
         mut header,
         stages,
+        banner,
         toolbar,
         mut tools,
         notices,
@@ -518,6 +519,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         header.help.explain(hint.text, Some(hint.section));
     }
     let top = top(header, stages, &mut tools, fit, cx);
+    let banner = banner.map(|banner| banner_bar(banner, fit.frame, cx));
     // The figures as cards, the toolbar, then the sections as tabs over
     // the one shown.
     let mut lead: Vec<AnyElement> = Vec::new();
@@ -712,6 +714,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         .bg(t.app)
         .text_color(t.text)
         .children(top)
+        .children(banner)
         .child(body)
         .into_any_element()
 }
@@ -857,6 +860,22 @@ fn toolbar_bar(toolbar: AnyElement, line: bool, frame: Frame, cx: &App) -> AnyEl
         })
         .tour_anchor(TourAnchor::Toolbar, Side::Below, None);
     bar_end(bar)
+}
+
+/// The line across a video's stages: as high as what it says, with the
+/// toolbar's hairline between docked panels.
+fn banner_bar(banner: AnyElement, frame: Frame, cx: &App) -> AnyElement {
+    let t = &look(cx).tokens;
+    div()
+        .flex_none()
+        .w_full()
+        .px_4()
+        .py_2()
+        .when(frame == Frame::Docked, |bar| {
+            bar.border_b(t.border_width).border_color(t.border)
+        })
+        .child(banner)
+        .into_any_element()
 }
 
 /// A bar that holds the screen's toolbar (it is `relative`), for the look

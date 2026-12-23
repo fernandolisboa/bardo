@@ -1,0 +1,774 @@
+//! Running a video ahead (ADR-0058, `docs/spec/run-ahead.md`): Bardo takes
+//! the video's next steps by itself, up to a last stage the user chose, on
+//! risks the user accepted.
+//!
+//! What comes next is decided here, from the video's next step and from how
+//! the steps the run ahead took ended ([`RunAheadChoices::decide`]). It is
+//! read from the video and its jobs each time, never from what the run
+//! ahead remembers having wanted, so closing Bardo between two steps takes
+//! nothing twice (ADR-0030).
+
+use std::sync::Arc;
+use std::time::SystemTime;
+
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::{
+    ChannelId, DossierEntryId, JobId, KeyOf, Marks, ProfileId, ProjectId, RepositoryError,
+    ResearchDepth, Stage, StepKind, VideoProjectId,
+};
+
+uuid_id!(
+    /// Identifies one run ahead of a video.
+    RunAheadId
+);
+
+/// The version of the risk statement the run form shows. A tick is kept
+/// with it: a statement that says something else takes a new number, and
+/// asks again.
+pub const RISK_STATEMENT: u32 = 1;
+
+/// The stages a run ahead may be asked to go through, in order.
+pub const LAST_STAGES: [Stage; 2] = [Stage::Dossier, Stage::Script];
+
+/// Whether `stage` comes after `other` in a video.
+fn after(stage: Stage, other: Stage) -> bool {
+    let place = |wanted: Stage| Stage::ALL.iter().position(|stage| *stage == wanted);
+    place(stage) > place(other)
+}
+
+/// The last stages offered to a video whose next step is at `next`: the
+/// stage it is at and the ones after it. With `dossier`, what comes before
+/// the script may still be asked for, so a video about to write its script
+/// can stop at its dossier.
+pub fn last_stages_from(next: Stage, dossier: bool) -> Vec<Stage> {
+    LAST_STAGES
+        .into_iter()
+        .filter(|stage| match stage {
+            Stage::Dossier => dossier && !after(next, Stage::Script),
+            stage => !after(next, *stage),
+        })
+        .collect()
+}
+
+/// What the user chose in the run form.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RunAheadChoices {
+    /// The stage it goes through, included.
+    pub last: Stage,
+    /// *Research the topic first*.
+    pub research: bool,
+    pub depth: ResearchDepth,
+    /// *Write the story bible*: only while the video uses *Fiction*.
+    pub bible: bool,
+    /// The marks a dossier it starts has.
+    pub marks: Marks,
+    /// *Halt when the script has flagged statements*.
+    pub halt_on_flags: bool,
+}
+
+impl Default for RunAheadChoices {
+    fn default() -> Self {
+        Self {
+            last: Stage::Script,
+            research: false,
+            depth: ResearchDepth::default(),
+            bible: false,
+            marks: Marks::default(),
+            halt_on_flags: true,
+        }
+    }
+}
+
+/// The choices as stored and as a settings file carries them. What is
+/// missing, or a newer Bardo wrote, reads as what a first run ahead starts
+/// with, so a later choice needs no migration.
+#[derive(Serialize, Deserialize, Default)]
+#[serde(default)]
+struct StoredChoices {
+    last: Option<String>,
+    research: Option<bool>,
+    depth: Option<String>,
+    bible: Option<bool>,
+    marks: Option<String>,
+    halt_on_flags: Option<bool>,
+}
+
+impl RunAheadChoices {
+    /// Whether there is something to research: a dossier of nothing but
+    /// fiction has nothing.
+    pub fn can_research(&self) -> bool {
+        self.marks.fact || self.marks.myth
+    }
+
+    /// Whether there is a story to write a bible of.
+    pub fn can_write_bible(&self) -> bool {
+        self.marks.fiction
+    }
+
+    pub fn to_json(&self) -> String {
+        serde_json::to_string(&StoredChoices {
+            last: Some(self.last.code().to_owned()),
+            research: Some(self.research),
+            depth: Some(self.depth.code().to_owned()),
+            bible: Some(self.bible),
+            marks: Some(self.marks.codes()),
+            halt_on_flags: Some(self.halt_on_flags),
+        })
+        .expect("choices become JSON")
+    }
+
+    pub fn from_json(json: &str) -> Self {
+        let stored: StoredChoices = serde_json::from_str(json).unwrap_or_default();
+        let first = Self::default();
+        Self {
+            last: stored
+                .last
+                .as_deref()
+                .and_then(Stage::from_code)
+                .filter(|stage| LAST_STAGES.contains(stage))
+                .unwrap_or(first.last),
+            research: stored.research.unwrap_or(first.research),
+            depth: stored
+                .depth
+                .as_deref()
+                .map(ResearchDepth::from_code_or_default)
+                .unwrap_or(first.depth),
+            bible: stored.bible.unwrap_or(first.bible),
+            marks: stored
+                .marks
+                .as_deref()
+                .map(Marks::from_codes)
+                .unwrap_or(first.marks),
+            halt_on_flags: stored.halt_on_flags.unwrap_or(first.halt_on_flags),
+        }
+    }
+}
+
+/// The tick under the risk statement: when, and under which version of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AcceptedRisks {
+    pub at: SystemTime,
+    pub statement: u32,
+}
+
+/// A step a run ahead takes, without the things it is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RunStepKind {
+    /// Research the topic, at the chosen depth.
+    Research,
+    /// Write the story bible.
+    StoryBible,
+    /// Confirm the entries its own jobs wrote.
+    ConfirmEntries,
+    WriteScript,
+}
+
+impl RunStepKind {
+    pub const ALL: [RunStepKind; 4] = [
+        RunStepKind::Research,
+        RunStepKind::StoryBible,
+        RunStepKind::ConfirmEntries,
+        RunStepKind::WriteScript,
+    ];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            RunStepKind::Research => "research",
+            RunStepKind::StoryBible => "story_bible",
+            RunStepKind::ConfirmEntries => "confirm_entries",
+            RunStepKind::WriteScript => "write_script",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|step| step.code() == code)
+    }
+
+    /// The stage it is taken in.
+    pub fn stage(self) -> Stage {
+        match self {
+            RunStepKind::Research | RunStepKind::StoryBible | RunStepKind::ConfirmEntries => {
+                Stage::Dossier
+            }
+            RunStepKind::WriteScript => Stage::Script,
+        }
+    }
+}
+
+/// A step with the things it is for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RunStep {
+    Research,
+    StoryBible,
+    ConfirmEntries(Vec<DossierEntryId>),
+    WriteScript,
+}
+
+impl RunStep {
+    pub fn kind(&self) -> RunStepKind {
+        match self {
+            RunStep::Research => RunStepKind::Research,
+            RunStep::StoryBible => RunStepKind::StoryBible,
+            RunStep::ConfirmEntries(_) => RunStepKind::ConfirmEntries,
+            RunStep::WriteScript => RunStepKind::WriteScript,
+        }
+    }
+
+    /// What it is for, as one text: the same step for the same things has
+    /// the same one. Empty when the step is for the whole video.
+    pub fn things(&self) -> String {
+        match self {
+            RunStep::ConfirmEntries(entries) => {
+                let mut ids: Vec<String> = entries.iter().map(ToString::to_string).collect();
+                ids.sort();
+                ids.join(",")
+            }
+            RunStep::Research | RunStep::StoryBible | RunStep::WriteScript => String::new(),
+        }
+    }
+}
+
+/// A step a run ahead took, as it is kept.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunAheadStep {
+    pub kind: RunStepKind,
+    /// [`RunStep::things`].
+    pub things: String,
+    /// The job it started; `None` for a step that is a call.
+    pub job: Option<JobId>,
+    pub at: SystemTime,
+    /// How it ended was answered by the user's *Continue*: it no longer
+    /// halts anything.
+    pub settled: bool,
+}
+
+/// How a step it took ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StepOutcome {
+    /// Its job is queued or running.
+    Working,
+    Done,
+    Failed,
+    /// Its job was cancelled in Jobs.
+    Cancelled,
+}
+
+/// The video's next step, as a run ahead reads it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunNext {
+    /// The step the Overview shows.
+    Do { stage: Stage, step: StepKind },
+    /// A stage is at work.
+    Working,
+    /// It is posted, or waits to go out.
+    Posted,
+}
+
+/// What a run ahead decides from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunFacts {
+    /// The video was archived, left its channel, or its channel moved to
+    /// another project.
+    pub gone: bool,
+    /// A job of the video is queued or running, or still stopping.
+    pub busy: bool,
+    pub next: RunNext,
+    /// The waiting entries this run ahead's own jobs wrote.
+    pub own_waiting: Vec<DossierEntryId>,
+    /// The waiting entries it did not write.
+    pub others_waiting: usize,
+    /// Open flags of the check of the script, when this run ahead wrote it.
+    pub flags: usize,
+    /// The steps it took, the first one first, and how each ended.
+    pub taken: Vec<(RunAheadStep, StepOutcome)>,
+}
+
+/// What a run ahead does next.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RunMove {
+    Take(RunStep),
+    Wait,
+    Halt(RunHalt),
+    /// It went through its last stage.
+    Reached,
+}
+
+/// Why a run ahead halted.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "why", rename_all = "snake_case")]
+pub enum HaltReason {
+    /// The step would take the video past its spend cap.
+    SpendCap,
+    /// The step would reach the provider's monthly budget.
+    Budget { provider: KeyOf },
+    /// The step calls a model no rate covers.
+    NoPrice { provider: KeyOf, model: String },
+    /// The provider the step calls has no key.
+    MissingKey { provider: KeyOf },
+    /// The script it wrote has this many flagged statements.
+    Flags { open: usize },
+    /// The step's job failed, and says why.
+    JobFailed,
+    /// The user pressed *Stop*, or cancelled its job.
+    Stopped,
+    /// The step came back for the same things.
+    NoStepTwice,
+    /// The step is the user's to take.
+    Yours { step: StepKind },
+    /// The step's own stage refused to start it.
+    NotStarted,
+    /// There is nothing left to run ahead.
+    Gone,
+}
+
+/// Why a run ahead ended before its last stage, and at which step.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RunHalt {
+    #[serde(flatten)]
+    pub reason: HaltReason,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<RunStepKind>,
+}
+
+impl RunHalt {
+    pub fn new(reason: HaltReason) -> Self {
+        Self { reason, at: None }
+    }
+
+    pub fn at(reason: HaltReason, step: RunStepKind) -> Self {
+        Self {
+            reason,
+            at: Some(step),
+        }
+    }
+
+    /// Whether *Continue* can take it on.
+    pub fn can_continue(&self) -> bool {
+        self.reason != HaltReason::Gone
+    }
+}
+
+/// How far a run ahead is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RunState {
+    Going,
+    Halted(RunHalt),
+    Reached,
+}
+
+impl RunState {
+    /// The code and the halt it is stored under.
+    pub fn stored(&self) -> (&'static str, Option<String>) {
+        match self {
+            RunState::Going => ("going", None),
+            RunState::Halted(halt) => (
+                "halted",
+                Some(serde_json::to_string(halt).expect("a halt becomes JSON")),
+            ),
+            RunState::Reached => ("reached", None),
+        }
+    }
+
+    /// A halt this Bardo does not know reads as stopped: it goes on only
+    /// when asked.
+    pub fn restore(state: &str, halt: Option<&str>) -> Self {
+        match state {
+            "going" => RunState::Going,
+            "reached" => RunState::Reached,
+            _ => RunState::Halted(
+                halt.and_then(|halt| serde_json::from_str(halt).ok())
+                    .unwrap_or(RunHalt::new(HaltReason::Stopped)),
+            ),
+        }
+    }
+}
+
+/// One run ahead of a video.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunAhead {
+    pub id: RunAheadId,
+    pub project: VideoProjectId,
+    pub owner: ProfileId,
+    /// The channel and the project the video was in when it started: moved
+    /// out of either, there is nothing left to run ahead.
+    pub channel: Option<ChannelId>,
+    pub owner_project: Option<ProjectId>,
+    pub choices: RunAheadChoices,
+    pub accepted: AcceptedRisks,
+    pub state: RunState,
+    pub started_at: SystemTime,
+    pub continued_at: Option<SystemTime>,
+    pub ended_at: Option<SystemTime>,
+    /// The user closed what the video shows of it.
+    pub closed: bool,
+}
+
+impl RunAhead {
+    pub fn is_going(&self) -> bool {
+        self.state == RunState::Going
+    }
+
+    pub fn can_continue(&self) -> bool {
+        matches!(&self.state, RunState::Halted(halt) if halt.can_continue())
+    }
+
+    /// Whether *Continue* settles a step it took that ended in `outcome`:
+    /// the user saw how it ended. A job still at work has yet to end, and
+    /// the flags of a script count until the run ahead halted for them.
+    pub fn settles(&self, step: &RunAheadStep, outcome: StepOutcome) -> bool {
+        match (outcome, step.kind) {
+            (StepOutcome::Working, _) => false,
+            (StepOutcome::Done, RunStepKind::WriteScript) => matches!(
+                &self.state,
+                RunState::Halted(RunHalt {
+                    reason: HaltReason::Flags { .. } | HaltReason::NoStepTwice,
+                    ..
+                })
+            ),
+            _ => true,
+        }
+    }
+}
+
+impl RunAheadChoices {
+    /// What the run ahead does next: the table of the spec, *How a run
+    /// ahead goes*.
+    pub fn decide(&self, facts: &RunFacts) -> RunMove {
+        if facts.gone || facts.next == RunNext::Posted {
+            return RunMove::Halt(RunHalt::new(HaltReason::Gone));
+        }
+        // How its own steps ended comes first: a failed or cancelled one
+        // halts it even while another job of the video goes on.
+        for (step, outcome) in facts.taken.iter().filter(|(step, _)| !step.settled) {
+            let reason = match outcome {
+                StepOutcome::Failed => HaltReason::JobFailed,
+                StepOutcome::Cancelled => HaltReason::Stopped,
+                StepOutcome::Working | StepOutcome::Done => continue,
+            };
+            return RunMove::Halt(RunHalt::at(reason, step.kind));
+        }
+        if facts.busy {
+            return RunMove::Wait;
+        }
+        let wrote_script = facts
+            .taken
+            .iter()
+            .any(|(step, _)| step.kind == RunStepKind::WriteScript && !step.settled);
+        if self.halt_on_flags && facts.flags > 0 && wrote_script {
+            return RunMove::Halt(RunHalt::at(
+                HaltReason::Flags { open: facts.flags },
+                RunStepKind::WriteScript,
+            ));
+        }
+        let (stage, step) = match facts.next {
+            RunNext::Do { stage, step } => (stage, step),
+            RunNext::Working => return RunMove::Wait,
+            RunNext::Posted => return RunMove::Halt(RunHalt::new(HaltReason::Gone)),
+        };
+        let taken = |kind| facts.taken.iter().any(|(step, _)| step.kind == kind);
+        // What comes before the script when the user asked for it, each once
+        // in a run ahead: one that failed is retried from Jobs, never paid
+        // for again from here.
+        if step == StepKind::WriteScript {
+            if self.research && !taken(RunStepKind::Research) {
+                return RunMove::Take(RunStep::Research);
+            }
+            if self.bible && !taken(RunStepKind::StoryBible) {
+                return RunMove::Take(RunStep::StoryBible);
+            }
+        }
+        if after(stage, self.last) {
+            return RunMove::Reached;
+        }
+        let yours = RunMove::Halt(RunHalt::new(HaltReason::Yours { step }));
+        let step = match step {
+            StepKind::ReviewDossier(_) => {
+                if facts.others_waiting > 0 || facts.own_waiting.is_empty() {
+                    return yours;
+                }
+                RunStep::ConfirmEntries(facts.own_waiting.clone())
+            }
+            StepKind::WriteScript => RunStep::WriteScript,
+            // A step that would replace work, or that is the user's by
+            // another decision, and every step no slice gave a row yet.
+            StepKind::CutHighlight
+            | StepKind::ConfirmBrief
+            | StepKind::DecideClaims(_)
+            | StepKind::CompleteBrief
+            | StepKind::ReviewScript
+            | StepKind::RewriteScript
+            | StepKind::RecordNarration
+            | StepKind::RecordAgain
+            | StepKind::FixTakes(_)
+            | StepKind::PlanScenes
+            | StepKind::PlaceScenes
+            | StepKind::PlanAgain
+            | StepKind::ReviewImages(_)
+            | StepKind::DrawImages(_)
+            | StepKind::ReviewClips(_)
+            | StepKind::AnimateClips(_)
+            | StepKind::BuildCut
+            | StepKind::Render
+            | StepKind::RenderAgain
+            | StepKind::ResumeRender
+            | StepKind::Export
+            | StepKind::ExportAgain
+            | StepKind::ExportRest
+            | StepKind::ResumeExport
+            | StepKind::Post => return yours,
+        };
+        let again = facts.taken.last().is_some_and(|(last, _)| {
+            !last.settled && last.kind == step.kind() && last.things == step.things()
+        });
+        if again {
+            return RunMove::Halt(RunHalt::at(HaltReason::NoStepTwice, step.kind()));
+        }
+        RunMove::Take(step)
+    }
+}
+
+/// What kind of thing is unseen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum UnseenKind {
+    /// A dossier entry it confirmed.
+    DossierEntry,
+    /// A script it wrote, by the generation it came from.
+    Script,
+}
+
+impl UnseenKind {
+    pub const ALL: [UnseenKind; 2] = [UnseenKind::DossierEntry, UnseenKind::Script];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            UnseenKind::DossierEntry => "dossier_entry",
+            UnseenKind::Script => "script",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|kind| kind.code() == code)
+    }
+
+    /// The stage it is shown in.
+    pub fn stage(self) -> Stage {
+        match self {
+            UnseenKind::DossierEntry => Stage::Dossier,
+            UnseenKind::Script => Stage::Script,
+        }
+    }
+}
+
+/// A thing a run ahead made or confirmed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct UnseenThing {
+    pub kind: UnseenKind,
+    pub id: Uuid,
+}
+
+impl UnseenThing {
+    pub fn entry(id: DossierEntryId) -> Self {
+        Self {
+            kind: UnseenKind::DossierEntry,
+            id: id.as_uuid(),
+        }
+    }
+
+    pub fn script(id: crate::GenerationId) -> Self {
+        Self {
+            kind: UnseenKind::Script,
+            id: id.as_uuid(),
+        }
+    }
+}
+
+/// How something unseen was seen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SeenHow {
+    /// *Mark seen*.
+    Marked,
+    /// The user edited it, or took it themselves.
+    Edited,
+    /// The user put something else in its place.
+    Replaced,
+}
+
+impl SeenHow {
+    pub fn code(self) -> &'static str {
+        match self {
+            SeenHow::Marked => "marked",
+            SeenHow::Edited => "edited",
+            SeenHow::Replaced => "replaced",
+        }
+    }
+
+    pub fn from_code_or_default(code: &str) -> Self {
+        match code {
+            "edited" => SeenHow::Edited,
+            "replaced" => SeenHow::Replaced,
+            _ => SeenHow::Marked,
+        }
+    }
+}
+
+/// The unseen state of a thing. It belongs to the thing: once seen it stays
+/// seen, whatever run ahead looks at it again.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Unseen {
+    pub project: VideoProjectId,
+    pub thing: UnseenThing,
+    /// The run ahead that made or confirmed it; `None` where the video came
+    /// without it (a version, a package).
+    pub run: Option<RunAheadId>,
+    pub made_at: SystemTime,
+    pub seen: Option<(SystemTime, SeenHow)>,
+}
+
+/// Persistence port for runs ahead, their steps and what is unseen.
+pub trait RunAheadRepository: Send + Sync {
+    /// Saves a new run ahead, unless the video has one going: `false` then,
+    /// with nothing saved. The earlier ones of the video are closed.
+    fn start_run(&self, run: &RunAhead) -> Result<bool, RepositoryError>;
+
+    /// Saves the state, times and closing of a run ahead that is there.
+    fn save_run(&self, run: &RunAhead) -> Result<(), RepositoryError>;
+
+    fn run(&self, id: RunAheadId) -> Result<Option<RunAhead>, RepositoryError>;
+
+    /// The video's latest run ahead.
+    fn latest_run(&self, project: VideoProjectId) -> Result<Option<RunAhead>, RepositoryError>;
+
+    /// The profile's runs ahead that are going, the first started first.
+    fn runs_going(&self, owner: ProfileId) -> Result<Vec<RunAhead>, RepositoryError>;
+
+    /// The latest run ahead of each video of the profile that has one the
+    /// user did not close.
+    fn runs_open(&self, owner: ProfileId) -> Result<Vec<RunAhead>, RepositoryError>;
+
+    /// The steps of a run ahead, in the order it took them.
+    fn run_steps(&self, run: RunAheadId) -> Result<Vec<RunAheadStep>, RepositoryError>;
+
+    fn add_run_step(&self, run: RunAheadId, step: &RunAheadStep) -> Result<(), RepositoryError>;
+
+    /// Saves which steps are settled, in their order.
+    fn settle_run_steps(
+        &self,
+        run: RunAheadId,
+        steps: &[RunAheadStep],
+    ) -> Result<(), RepositoryError>;
+
+    /// Every thing of the video with an unseen state, seen or not.
+    fn unseen(&self, project: VideoProjectId) -> Result<Vec<Unseen>, RepositoryError>;
+
+    /// Notes what is unseen; a thing that has a state keeps it.
+    fn note_unseen(&self, unseen: &[Unseen]) -> Result<(), RepositoryError>;
+
+    /// Marks things of the video seen; one with no state, or already seen,
+    /// is left alone.
+    fn mark_seen(
+        &self,
+        project: VideoProjectId,
+        things: &[UnseenThing],
+        at: SystemTime,
+        how: SeenHow,
+    ) -> Result<(), RepositoryError>;
+
+    /// The choices the last run ahead of the channel's videos had, or of
+    /// the loose videos'.
+    fn last_run_choices(
+        &self,
+        owner: ProfileId,
+        channel: Option<ChannelId>,
+    ) -> Result<Option<RunAheadChoices>, RepositoryError>;
+
+    fn save_last_run_choices(
+        &self,
+        owner: ProfileId,
+        channel: Option<ChannelId>,
+        choices: &RunAheadChoices,
+    ) -> Result<(), RepositoryError>;
+}
+
+impl<T: RunAheadRepository + ?Sized> RunAheadRepository for Arc<T> {
+    fn start_run(&self, run: &RunAhead) -> Result<bool, RepositoryError> {
+        (**self).start_run(run)
+    }
+
+    fn save_run(&self, run: &RunAhead) -> Result<(), RepositoryError> {
+        (**self).save_run(run)
+    }
+
+    fn run(&self, id: RunAheadId) -> Result<Option<RunAhead>, RepositoryError> {
+        (**self).run(id)
+    }
+
+    fn latest_run(&self, project: VideoProjectId) -> Result<Option<RunAhead>, RepositoryError> {
+        (**self).latest_run(project)
+    }
+
+    fn runs_going(&self, owner: ProfileId) -> Result<Vec<RunAhead>, RepositoryError> {
+        (**self).runs_going(owner)
+    }
+
+    fn runs_open(&self, owner: ProfileId) -> Result<Vec<RunAhead>, RepositoryError> {
+        (**self).runs_open(owner)
+    }
+
+    fn run_steps(&self, run: RunAheadId) -> Result<Vec<RunAheadStep>, RepositoryError> {
+        (**self).run_steps(run)
+    }
+
+    fn add_run_step(&self, run: RunAheadId, step: &RunAheadStep) -> Result<(), RepositoryError> {
+        (**self).add_run_step(run, step)
+    }
+
+    fn settle_run_steps(
+        &self,
+        run: RunAheadId,
+        steps: &[RunAheadStep],
+    ) -> Result<(), RepositoryError> {
+        (**self).settle_run_steps(run, steps)
+    }
+
+    fn unseen(&self, project: VideoProjectId) -> Result<Vec<Unseen>, RepositoryError> {
+        (**self).unseen(project)
+    }
+
+    fn note_unseen(&self, unseen: &[Unseen]) -> Result<(), RepositoryError> {
+        (**self).note_unseen(unseen)
+    }
+
+    fn mark_seen(
+        &self,
+        project: VideoProjectId,
+        things: &[UnseenThing],
+        at: SystemTime,
+        how: SeenHow,
+    ) -> Result<(), RepositoryError> {
+        (**self).mark_seen(project, things, at, how)
+    }
+
+    fn last_run_choices(
+        &self,
+        owner: ProfileId,
+        channel: Option<ChannelId>,
+    ) -> Result<Option<RunAheadChoices>, RepositoryError> {
+        (**self).last_run_choices(owner, channel)
+    }
+
+    fn save_last_run_choices(
+        &self,
+        owner: ProfileId,
+        channel: Option<ChannelId>,
+        choices: &RunAheadChoices,
+    ) -> Result<(), RepositoryError> {
+        (**self).save_last_run_choices(owner, channel, choices)
+    }
+}
+
+#[cfg(test)]
+#[path = "run_ahead_tests.rs"]
+mod tests;

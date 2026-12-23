@@ -796,7 +796,10 @@ impl Bardo {
     }
 
     /// The project whose keys pay for the video.
-    fn payer_of(&self, video: VideoProjectId) -> Result<Option<ProjectId>, RepositoryError> {
+    pub(crate) fn payer_of(
+        &self,
+        video: VideoProjectId,
+    ) -> Result<Option<ProjectId>, RepositoryError> {
         Ok(self
             .themes
             .project(video)?

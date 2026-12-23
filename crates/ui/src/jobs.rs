@@ -293,10 +293,25 @@ impl JobsPanel {
             .gap_2()
             .justify_between()
             .child(
-                div()
-                    .text_body()
-                    .font_semibold()
-                    .child(tr(bardo, Text::JobKindName(job.kind()))),
+                h_flex()
+                    .min_w_0()
+                    .flex_wrap()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        div()
+                            .text_body()
+                            .font_semibold()
+                            .child(tr(bardo, Text::JobKindName(job.kind()))),
+                    )
+                    .when(job.run_ahead().is_some(), |row| {
+                        row.child(kit::chip_with(
+                            Tone::Neutral,
+                            IconName::ArrowRight,
+                            tr(bardo, Text::RunAheadTag),
+                            cx,
+                        ))
+                    }),
             )
             .child({
                 let (tone, icon) = match state {

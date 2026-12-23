@@ -1509,6 +1509,7 @@ mod tests {
                 highlight_pieces: Arc::clone(&self.db) as _,
                 highlight_videos: Arc::clone(&self.db) as _,
                 highlight_makings: Arc::clone(&self.db) as _,
+                runs_ahead: Arc::clone(&self.db) as _,
                 word_lists: Arc::clone(&self.db) as _,
                 channel_marks: Arc::clone(&self.db) as _,
                 dossiers: Arc::clone(&self.db) as _,

@@ -115,6 +115,11 @@ Uma fileira de filtros fica acima da lista: a marca, quando o vídeo usa mais de
 
 As entradas que um modelo escreve chegam **Aguardando** e não vão a nenhum prompt até você confirmá-las. **Confirmar todas as que aguardam** pergunta antes e confirma todas, menos os fatos e mitos que têm um número: esses mostram **Confira os números com a fonte** e aguardam você confirmá-los um por um. Enquanto houver entradas aguardando, a etapa pede sua atenção e a visão geral a mostra como próximo passo.
 
+<a id="run-ahead"></a>
+## Deixar com o Bardo
+
+**Adiantar…**, no cabeçalho, pode pesquisar o assunto, escrever a bíblia da história, confirmar o que encontrar e seguir para o roteiro sozinho ([Adiantar](run-ahead.md)). Ele confirma só as entradas dele, inclusive as que têm números, e cada uma fica marcada como **Não visto** até você editar ou [marcar como vista](run-ahead.md#unseen).
+
 <a id="media"></a>
 ## Mídia
 

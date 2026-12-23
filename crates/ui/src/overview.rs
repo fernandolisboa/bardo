@@ -4,8 +4,10 @@
 //! project's channels, this month's spending and its narrators. What it
 //! shows comes from `Bardo::overview`; this screen only lays it out.
 
-use bardo_app::bardo_domain::VideoProjectId;
+use std::collections::HashMap;
 use std::rc::Rc;
+
+use bardo_app::bardo_domain::{RunAhead, RunState, VideoProjectId};
 
 use bardo_app::{
     Bardo, Control, Destination, NextStep, OverviewView, Stage, StepRank, Text, TourAnchor,
@@ -27,6 +29,7 @@ use crate::parts::{
     Action, Fact, FeaturedVideo, Header, Miniature, OnClick, ScreenParts, StageLine, VideoTable,
     VideoTile,
 };
+use crate::runs_ahead::RunsMoved;
 use crate::shell::tr;
 use crate::variety;
 
@@ -58,7 +61,13 @@ pub struct OverviewScreen {
     locating: Option<Task<()>>,
     /// The listed videos' miniatures, made in the background (#400).
     miniatures: MiniatureLoader,
+    /// The videos that run ahead or halted, by video (#506).
+    runs: HashMap<VideoProjectId, RunAhead>,
+    /// Why the last *Continue* of a run ahead did not work.
+    run_error: Option<Text>,
 }
+
+impl EventEmitter<RunsMoved> for OverviewScreen {}
 
 impl EventEmitter<OpenVideo> for OverviewScreen {}
 impl EventEmitter<OpenVarietyPlace> for OverviewScreen {}
@@ -72,6 +81,8 @@ impl OverviewScreen {
             view: None,
             load_failed: false,
             locate_error: None,
+            runs: HashMap::new(),
+            run_error: None,
             locating: None,
             miniatures: MiniatureLoader::default(),
         };
@@ -241,6 +252,7 @@ impl OverviewScreen {
 
     /// Re-reads the open project: its videos moved on elsewhere.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
+        self.runs = self.bardo.read(cx).runs_ahead_shown();
         match self.bardo.read(cx).overview() {
             Ok(view) => {
                 // The featured video's first: it is the largest on screen.
@@ -277,6 +289,34 @@ impl OverviewScreen {
         Rc::new(move |_, _, cx| {
             let _ = screen.update(cx, |_, cx| cx.emit(OpenVideo { video, stage }));
         })
+    }
+
+    /// What takes a halted run ahead of `video` on.
+    fn run_on(video: VideoProjectId, cx: &mut Context<Self>) -> OnClick {
+        let screen = cx.entity().downgrade();
+        Rc::new(move |_, _, cx| {
+            let _ = screen.update(cx, |this, cx| {
+                this.run_error = this
+                    .bardo
+                    .read(cx)
+                    .continue_run_ahead(video)
+                    .err()
+                    .map(|error| error.message());
+                cx.emit(RunsMoved);
+                this.reload(cx);
+            });
+        })
+    }
+
+    /// What to do about a halted run ahead, in the place of the stage's
+    /// own state.
+    fn run_advice(&self, run: &RunAhead, cx: &App) -> Option<SharedString> {
+        match &run.state {
+            RunState::Halted(halt) => Some(SharedString::from(
+                self.bardo.read(cx).run_halt_advice(halt),
+            )),
+            _ => None,
+        }
     }
 
     /// A video's facts: its channel, and its format where it says something.
@@ -345,10 +385,23 @@ impl OverviewScreen {
     ) -> AnyElement {
         let step = Self::open(video.id, video.next.stage(), cx);
         let open = Self::open(video.id, None, cx);
+        let run_on = Self::run_on(video.id, cx);
+        let run = self.runs.get(&video.id);
         let bardo = self.bardo.read(cx);
         let to_do = matches!(video.next, NextStep::Do(_));
         let mut actions = Vec::new();
-        if let StepRank::Leads(lead) = view.step_rank(video.id) {
+        // While one runs ahead its next step is not the user's, and once it
+        // halted the way on is to look at why, then to continue.
+        if let Some(run) = run {
+            if run.can_continue() {
+                actions.push(Action::new(
+                    "overview-run-on",
+                    tr(bardo, Text::RunAheadContinue),
+                    kit::Rank::Secondary,
+                    run_on,
+                ));
+            }
+        } else if let StepRank::Leads(lead) = view.step_rank(video.id) {
             actions.push(
                 Action::new(
                     "overview-continue",
@@ -381,9 +434,14 @@ impl OverviewScreen {
                 facts: self.facts(video, cx),
                 chips: self.chips(video, cx),
                 stages: StageLine::new(bardo, &video.stages, video.next.stage()),
-                state: self.stage_line(video, cx),
-                next: SharedString::from(bardo.next_step_label(&video.next)),
-                to_do,
+                state: run
+                    .and_then(|run| self.run_advice(run, cx))
+                    .or_else(|| self.stage_line(video, cx)),
+                next: SharedString::from(match run {
+                    Some(run) => bardo.run_line(run),
+                    None => bardo.next_step_label(&video.next),
+                }),
+                to_do: to_do && run.is_none(),
                 actions,
                 // The featured video's step is what the tour lights.
                 next_anchor: Some(TourAnchor::Control(Control::OverviewNextStep)),
@@ -398,26 +456,38 @@ impl OverviewScreen {
     fn other(&self, ix: usize, video: &VideoInProgress, cx: &mut Context<Self>) -> VideoTile {
         let step = Self::open(video.id, video.next.stage(), cx);
         let open = Self::open(video.id, None, cx);
+        let run = self.runs.get(&video.id);
         let bardo = self.bardo.read(cx);
         let to_do = matches!(video.next, NextStep::Do(_));
-        let action = Action::new(
-            ("overview-other", ix),
-            tr(
-                bardo,
-                if to_do {
-                    Text::OverviewContinue
-                } else {
-                    Text::OverviewOpen
-                },
+        let action = match run {
+            // Going or halted, the video says the rest: what to do about a
+            // halt, and *Continue*, need more room than a row has.
+            Some(_) => Action::new(
+                ("overview-other", ix),
+                tr(bardo, Text::OverviewOpen),
+                kit::Rank::Quiet,
+                Rc::clone(&open),
             ),
-            kit::Rank::Quiet,
-            step,
-        )
-        .estimate(
-            bardo
-                .next_step_estimate(&video.next)
-                .map(SharedString::from),
-        );
+            None => Action::new(
+                ("overview-other", ix),
+                tr(
+                    bardo,
+                    if to_do {
+                        Text::OverviewContinue
+                    } else {
+                        Text::OverviewOpen
+                    },
+                ),
+                kit::Rank::Quiet,
+                step,
+            )
+            .estimate(
+                bardo
+                    .next_step_estimate(&video.next)
+                    .map(SharedString::from),
+            ),
+        };
+        let line = run.map(|run| SharedString::from(bardo.run_line(run)));
         VideoTile {
             id: ("overview-video", ix).into(),
             miniature: self.miniature(video),
@@ -428,8 +498,13 @@ impl OverviewScreen {
             stages: Some(StageLine::new(bardo, &video.stages, video.next.stage())),
             state: self.stage_line(video, cx),
             since: None,
-            waiting: Some(SharedString::from(bardo.next_step_label(&video.next))),
-            step: Some(SharedString::from(bardo.next_step_heading(&video.next))),
+            waiting: Some(
+                line.clone()
+                    .unwrap_or_else(|| SharedString::from(bardo.next_step_label(&video.next))),
+            ),
+            step: Some(
+                line.unwrap_or_else(|| SharedString::from(bardo.next_step_heading(&video.next))),
+            ),
             next: Some(action),
             on_click: open,
         }
@@ -739,6 +814,9 @@ impl Render for OverviewScreen {
         };
         let folder_notice = self.folder_notice(cx);
         let bardo = self.bardo.read(cx);
+        let run_error = self
+            .run_error
+            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
         let mut header = Header::place(bardo, Destination::Overview, cx);
         header.help.explain(tr(bardo, Text::OverviewHint), None);
         // What waits, beside the title: as many as the navigation counts.
@@ -758,6 +836,7 @@ impl Render for OverviewScreen {
         }
         let mut parts = ScreenParts::new(header);
         parts.notices.extend(folder_notice);
+        parts.notices.extend(run_error);
         parts.content = content;
         parts.aside = aside;
         layout::screen(parts, cx)

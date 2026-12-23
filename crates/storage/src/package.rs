@@ -60,7 +60,7 @@ const CHUNK: usize = 1024 * 1024;
 /// Tables that never travel: the profile's own, secrets' companions,
 /// caches and the queue's bookkeeping. `job` travels apart (done ones
 /// only), `user_profile` as the one row the records hang from.
-const LEFT_OUT: [&str; 22] = [
+const LEFT_OUT: [&str; 25] = [
     "user_profile",
     "job",
     "network_connection",
@@ -89,6 +89,11 @@ const LEFT_OUT: [&str; 22] = [
     // A batch is taken on where it was asked for: opened elsewhere, its
     // videos are as far as they got (#711).
     "highlight_making",
+    // A run ahead would go on by itself, and pay, on the other computer
+    // (#506). What it left unseen travels with the video.
+    "run_ahead",
+    "run_ahead_step",
+    "run_ahead_last_choices",
     // Options saved under a name are the profile's, and go in the settings
     // file.
     "highlight_option_set",

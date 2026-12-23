@@ -111,6 +111,7 @@ mod removal;
 mod render;
 mod research;
 mod retention;
+mod run_ahead;
 mod scene_chat;
 mod scene_guides;
 mod scenes;
@@ -407,6 +408,10 @@ pub use render::{
 };
 pub use research::{NicheResearchView, NicheResult, NicheRow, ResearchError};
 pub use retention::{CutRetention, DropView, PostedRetention};
+pub use run_ahead::{
+    RunAheadError, RunEstimate, RunForm, RunNow, RunOrder, RunRefusal, RunView, UnseenItem,
+    UnseenList, can_run_ahead,
+};
 pub use scene_chat::{AppliedState, ChatAvailability, ChatLine, SceneChatError, SceneChatView};
 pub use scene_guides::{
     GuideOffer, GuideUnavailable, SceneGuideError, SceneGuideView, ShotFixView,
@@ -636,6 +641,8 @@ pub struct Repositories {
     pub highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
     /// Batches of highlights and their options (#711).
     pub highlight_makings: Arc<dyn bardo_domain::HighlightMakingRepository>,
+    /// Runs ahead, their steps and what they left unseen (#506).
+    pub runs_ahead: Arc<dyn bardo_domain::RunAheadRepository>,
     /// The words highlights leave out and cover, and each channel's mark
     /// (#713).
     pub word_lists: Arc<dyn bardo_domain::WordListRepository>,
@@ -807,6 +814,7 @@ impl Repositories {
             highlight_pieces: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,
             highlight_makings: Arc::clone(&db) as _,
+            runs_ahead: Arc::clone(&db) as _,
             word_lists: Arc::clone(&db) as _,
             channel_marks: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,
@@ -1111,6 +1119,7 @@ pub struct Bardo {
     highlight_pieces: Arc<dyn bardo_domain::HighlightPieceRepository>,
     highlight_videos: Arc<dyn bardo_domain::HighlightVideoRepository>,
     highlight_makings: Arc<dyn bardo_domain::HighlightMakingRepository>,
+    runs_ahead: Arc<dyn bardo_domain::RunAheadRepository>,
     word_lists: Arc<dyn bardo_domain::WordListRepository>,
     channel_marks: Arc<dyn bardo_domain::ChannelMarkRepository>,
     transcribers: Vec<Arc<dyn SpeechTranscriber>>,
@@ -1296,6 +1305,7 @@ impl Bardo {
             highlight_pieces,
             highlight_videos,
             highlight_makings,
+            runs_ahead,
             word_lists,
             channel_marks,
             dossiers,
@@ -1524,6 +1534,7 @@ impl Bardo {
             localizations: Arc::clone(&localizations),
             styles: Arc::clone(&styles),
             dossiers: Arc::clone(&dossiers),
+            runs_ahead: Arc::clone(&runs_ahead),
             files: Arc::clone(&files),
             text: Arc::clone(&providers.text),
             secrets: Arc::clone(&secrets),
@@ -2134,6 +2145,7 @@ impl Bardo {
             highlight_pieces,
             highlight_videos,
             highlight_makings,
+            runs_ahead,
             word_lists,
             channel_marks,
             dossiers,
@@ -5580,6 +5592,7 @@ mod tests {
             highlight_pieces: Arc::clone(&db) as _,
             highlight_videos: Arc::clone(&db) as _,
             highlight_makings: Arc::clone(&db) as _,
+            runs_ahead: Arc::clone(&db) as _,
             word_lists: Arc::clone(&db) as _,
             channel_marks: Arc::clone(&db) as _,
             dossiers: Arc::clone(&db) as _,

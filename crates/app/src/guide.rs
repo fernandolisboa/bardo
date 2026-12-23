@@ -144,6 +144,7 @@ pub(crate) const GUIDE_PAGES: &[PageSource] = &[
     page!("products"),
     page!("performance-metrics"),
     page!("projects"),
+    page!("run-ahead"),
     page!("dossier"),
     page!("brief"),
     page!("script"),
@@ -1519,7 +1520,11 @@ Text of the **first** part.
             "a heading match comes first: {hits:?}"
         );
         assert!(
-            hits.iter().any(|hit| hit.page == "glossary"),
+            hits.iter()
+                .any(|hit| ![Some(&hit.page_title), hit.section_title.as_ref()]
+                    .into_iter()
+                    .flatten()
+                    .any(|title| title.contains("udget"))),
             "text matches too: {hits:?}"
         );
         let with_noise = guide.ranked("budget zzzz", None);

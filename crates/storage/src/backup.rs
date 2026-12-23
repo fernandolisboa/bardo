@@ -14,8 +14,9 @@ use std::time::{Duration, Instant, SystemTime};
 
 use bardo_domain::{
     BackupError, BackupInfo, BackupOptions, BackupStore, DUE_GRACE, FolderPlaces, GLOBAL_DIR,
-    JobFailureKind, MakingHalt, MakingProgress, MakingStep, MediaSize, Network, PROJECT_MANIFEST,
-    Progress, ProgressReport, ProjectManifest, Provider, RestoreOutcome, SavedBackup,
+    HaltReason, JobFailureKind, MakingHalt, MakingProgress, MakingStep, MediaSize, Network,
+    PROJECT_MANIFEST, Progress, ProgressReport, ProjectManifest, Provider, RestoreOutcome, RunHalt,
+    RunState, SavedBackup,
 };
 use rusqlite::Connection;
 use rusqlite::backup::{Backup, StepResult};
@@ -940,6 +941,18 @@ pub(crate) fn clean(conn: &Connection, restored_at: Option<SystemTime>) -> Resul
             })
             .stored()
             .1],
+        )
+        .map_err(database_error)?;
+        // So may the steps of a run ahead (#506).
+        conn.execute(
+            "UPDATE run_ahead SET state = 'halted', halt = ?1, ended_at = ?2
+             WHERE state = 'going'",
+            rusqlite::params![
+                RunState::Halted(RunHalt::new(HaltReason::Stopped))
+                    .stored()
+                    .1,
+                to_unix_millis(at)
+            ],
         )
         .map_err(database_error)?;
         // An upload Bardo does not schedule itself, waiting or sending in the

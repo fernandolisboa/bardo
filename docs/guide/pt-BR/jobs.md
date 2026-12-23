@@ -15,6 +15,8 @@ Trabalho longo roda como **tarefa**: pesquisa, roteiro, narração, imagens, cli
 
 **Tarefas** na navegação abre um painel ao lado da tela em que você está (por cima do lado direito dela, numa janela estreita), e fecha de novo; o número ao lado conta as tarefas rodando ou esperando. A linha de tarefas, à direita da barra de título, diz o mesmo em palavras e também abre o painel; numa janela com menos de 960 px de largura ela fica na dica do ícone **Tarefas**. O painel agrupa as tarefas em **Em execução**, **Na fila**, **Com falha** e **Encerradas**, cada linha com o que a tarefa faz e onde ela está. Uma tarefa que espera a hora dela, como um post agendado, diz quando sai. Uma tarefa de um projeto cuja pasta não é encontrada espera, e avisa, até você localizá-la ([Pasta não encontrada](storage.md#not-found)).
 
+Uma tarefa que o Bardo começou sozinho, ao [adiantar](run-ahead.md) um vídeo, tem a marca **Adiantado** ao lado do nome. Cancelar essa tarefa também para o que ele estava adiantando.
+
 <a id="filter"></a>
 ## Tarefas por projeto
 

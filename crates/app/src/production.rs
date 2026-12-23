@@ -123,6 +123,18 @@ struct VideoWork {
     own_clip: OwnClip,
 }
 
+/// The cap the user typed; `None` when nothing was.
+pub(crate) fn typed_cap(typed: &str) -> Result<Option<Money>, ScriptError> {
+    match typed.trim() {
+        "" => Ok(None),
+        typed => Money::parse(typed)
+            .ok()
+            .filter(|cap| !cap.is_zero())
+            .map(Some)
+            .ok_or(ScriptError::CapInvalid),
+    }
+}
+
 impl Bardo {
     /// How `project` is produced: its own mode, else its channel's (the
     /// default mode when the channel is gone).
@@ -156,13 +168,7 @@ impl Bardo {
         project: VideoProjectId,
         typed: &str,
     ) -> Result<VideoProject, ScriptError> {
-        let cap = match typed.trim() {
-            "" => SpendCap::Off,
-            typed => SpendCap::Own(Money::parse(typed).map_err(|_| ScriptError::CapInvalid)?),
-        };
-        if cap.own().is_some_and(Money::is_zero) {
-            return Err(ScriptError::CapInvalid);
-        }
+        let cap = typed_cap(typed)?.map_or(SpendCap::Off, SpendCap::Own);
         // Saving the default as the field shows it leaves the video on the
         // default.
         let saved = self.production_project(project)?;

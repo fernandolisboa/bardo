@@ -200,6 +200,9 @@ pub struct ScreenParts {
     pub header: Header,
     /// The project stages, on the projects screen.
     pub stages: Option<Stages>,
+    /// A line across the stages, under them and out of the scroll: what a
+    /// run ahead of the video does (#506).
+    pub banner: Option<AnyElement>,
     /// Actions over the collection or the page: filters, the primary action.
     pub toolbar: Option<AnyElement>,
     /// The toolbar as data (#401), in place of `toolbar`: a style shapes
@@ -239,6 +242,7 @@ impl ScreenParts {
         Self {
             header,
             stages: None,
+            banner: None,
             toolbar: None,
             tools: None,
             notices: Vec::new(),
@@ -621,6 +625,20 @@ impl Stages {
             current,
             on_pick: Rc::new(on_pick),
         }
+    }
+
+    /// Adds what `more` says of a stage after its state.
+    pub fn noted(mut self, more: impl Fn(Stage) -> Option<String>) -> Self {
+        for item in &mut self.items {
+            if let Some(more) = more(item.status.stage) {
+                item.note = SharedString::from(if item.note.is_empty() {
+                    more
+                } else {
+                    format!("{} · {more}", item.note)
+                });
+            }
+        }
+        self
     }
 }
 

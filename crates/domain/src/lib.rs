@@ -148,6 +148,7 @@ mod render;
 mod repository;
 mod research;
 mod reuse;
+mod run_ahead;
 mod runner;
 mod scene;
 mod scene_chat;
@@ -161,6 +162,7 @@ mod shot_look;
 mod source_link;
 mod source_video;
 mod speech;
+mod stage;
 mod staging;
 mod style_use;
 mod style_writing;
@@ -638,6 +640,11 @@ pub use research::{
     NicheSeedError, NicheSeeds, NicheStatistics, Score, UploadSample, rank,
 };
 pub use reuse::{ReuseShare, ReuseThreshold, SyntheticReason, reused_files, synthetic_reasons};
+pub use run_ahead::{
+    AcceptedRisks, HaltReason, LAST_STAGES, RISK_STATEMENT, RunAhead, RunAheadChoices, RunAheadId,
+    RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove, RunNext, RunState, RunStep,
+    RunStepKind, SeenHow, StepOutcome, Unseen, UnseenKind, UnseenThing, last_stages_from,
+};
 pub use runner::{
     Holder, JOB_LEASE, JobHeldElsewhere, RUNNER_ALIVE, RUNNER_TICK, RunnerRole, RunnerSeen,
     UnknownRunnerRole, running_since,
@@ -696,6 +703,7 @@ pub use speech::{
     TranscriptionExtras, TranscriptionOffer, TranscriptionRequest, VoiceChangeRequest,
     VoiceChanger, VoiceIsolator, VoiceReader, align_heard, split_for_speech,
 };
+pub use stage::{Stage, StepKind};
 pub use staging::{StagedUpload, StagingRepository};
 pub use style_use::{StyleInUse, StyleSwitches, VideoStyle, can_act};
 pub use style_writing::{

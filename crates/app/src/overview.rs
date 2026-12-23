@@ -8,6 +8,7 @@
 use std::collections::HashSet;
 use std::time::SystemTime;
 
+pub use bardo_domain::StepKind;
 use bardo_domain::{
     Channel, ChannelId, Money, Publication, ThemeStatus, UploadStatus, VideoFormat, VideoProjectId,
 };
@@ -60,44 +61,6 @@ pub struct NextAction {
     /// What the finals of the drafts it makes would spend after it (#617),
     /// when the step animates clips as drafts first.
     pub finals: Option<SpendEstimate>,
-}
-
-/// What the user does next.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StepKind {
-    /// Review the dossier's waiting entries (#435).
-    ReviewDossier(usize),
-    /// Cut the highlight, whose making failed or was stopped (#709).
-    CutHighlight,
-    ConfirmBrief,
-    /// Keep or drop the claims that changed in the product.
-    DecideClaims(usize),
-    CompleteBrief,
-    WriteScript,
-    ReviewScript,
-    /// The brief changed after the script was written.
-    RewriteScript,
-    RecordNarration,
-    RecordAgain,
-    FixTakes(usize),
-    PlanScenes,
-    PlaceScenes,
-    PlanAgain,
-    ReviewImages(usize),
-    DrawImages(usize),
-    ReviewClips(usize),
-    AnimateClips(usize),
-    /// Open the editor: the render waits for a cut.
-    BuildCut,
-    Render,
-    RenderAgain,
-    ResumeRender,
-    Export,
-    ExportAgain,
-    ExportRest,
-    ResumeExport,
-    /// Exported and nothing posted yet: upload it, or link the post.
-    Post,
 }
 
 /// What generating the next step would cost, from the stages' own views;
@@ -872,7 +835,7 @@ impl Bardo {
         }
     }
 
-    fn step_text(&self, step: StepKind) -> String {
+    pub(crate) fn step_text(&self, step: StepKind) -> String {
         let n = |text: Text, n: usize| self.text_with(text, &[("n", &n.to_string())]);
         let plain = |text: Text| self.text(text).into_owned();
         match step {

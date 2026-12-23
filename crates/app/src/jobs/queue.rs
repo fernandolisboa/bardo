@@ -10,6 +10,7 @@
 //! it, renews its leases, says it is up and reads what the other runner
 //! changed every tick, and leaves a job another runner holds alone.
 
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -20,8 +21,28 @@ use std::time::{Duration, Instant, SystemTime};
 use bardo_domain::{
     Holder, InvalidJobTransition, JOB_LEASE, Job, JobFailure, JobId, JobKind, JobRepository,
     JobState, ProfileId, Progress, RUNNER_ALIVE, RUNNER_TICK, Redactor, RepositoryError,
-    RetryPolicy, RunnerRole, RunnerSeen, Stop,
+    RetryPolicy, RunAheadId, RunnerRole, RunnerSeen, Stop,
 };
+
+thread_local! {
+    /// The run ahead this thread takes a step of (#506).
+    static RUNNING_AHEAD: Cell<Option<RunAheadId>> = const { Cell::new(None) };
+}
+
+/// Has every job this thread queues belong to `run` while `step` runs: a
+/// run ahead takes its steps through the stages' own calls, which know
+/// nothing of it, and its job must be known for its own from the moment it
+/// is saved.
+pub(crate) fn running_ahead<T>(run: RunAheadId, step: impl FnOnce() -> T) -> T {
+    struct Reset(Option<RunAheadId>);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            RUNNING_AHEAD.set(self.0);
+        }
+    }
+    let _reset = Reset(RUNNING_AHEAD.replace(Some(run)));
+    step()
+}
 
 /// Runs one kind of job. Handlers run on a worker thread, read their payload
 /// and resume point from the context, and should return soon after
@@ -1102,6 +1123,10 @@ impl JobQueue {
     }
 
     pub(crate) fn enqueue(&self, job: Job) -> Result<JobId, RepositoryError> {
+        let job = match RUNNING_AHEAD.get() {
+            Some(run) => job.of_run_ahead(Some(run)),
+            None => job,
+        };
         let mut state = self.shared.state();
         self.shared.repository.save(&job)?;
         let id = job.id();
