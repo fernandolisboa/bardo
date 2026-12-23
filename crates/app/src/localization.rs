@@ -515,6 +515,7 @@ pub(crate) fn copy_plan(
                 source_text: other_language,
                 cues_moved: false,
             })
+            .with_composition_proposed(scene.is_composition_proposed())
         })
         .collect();
     ScenePlan::restore(ScenePlanRecord {

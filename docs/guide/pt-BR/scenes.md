@@ -69,7 +69,7 @@ Uma cena encontrada não tem [chat](#chat) nem clipe na etapa [Clipes](clips.md)
 <a id="composed"></a>
 ## Cenas compostas
 
-Uma **cena composta** é uma cena que o próprio Bardo desenha, no seu computador, a partir do que você digita no formulário dela: um título, um número em destaque, uma comparação em barras, uma lista em ordem, uma linha do tempo ou uma citação, no grafismo do canal. Compor não custa nada, não exige chave e os textos nunca vão para um modelo. Essa cena nunca é desenhada pelo modelo de imagem, nunca é [animada](clips.md#animate) ("Feita pelo Bardo, nunca animada"), não tem [chat](#chat), e a [estimativa](projects.md#mode) a conta como gratuita.
+Uma **cena composta** é uma cena que o próprio Bardo desenha, no seu computador, a partir do que o formulário dela guarda: um título, um número em destaque, uma comparação em barras, uma lista em ordem, uma linha do tempo ou uma citação, no grafismo do canal. Compor não custa nada, não exige chave e o que você digita nunca vai para um modelo. O plano de cenas também pode [propor algumas](#composed-proposed). Essa cena nunca é desenhada pelo modelo de imagem, nunca é [animada](clips.md#animate) ("Feita pelo Bardo, nunca animada"), não tem [chat](#chat), e a [estimativa](projects.md#mode) a conta como gratuita.
 
 **O que mostra** oferece **Composta** ao lado de **Desenhada** e **Mídia encontrada** ([mostrar](bardo:show/videos/scenes#scene-composed)); num anúncio, **Composta** fica entre os [tipos](#ad) da cena, e a cena avisa "A checagem de alegações não lê esta cena": um número na tela de um anúncio pode ser uma alegação, então confira você mesmo. Tornar uma cena composta e voltar atrás é grátis e não perde nada: o desenho que ela tinha e a composição que ela tinha voltam os dois.
 
@@ -93,6 +93,17 @@ Uma nota de rodapé (uma data, uma fonte, uma estimativa) cabe em todos os desig
 A prévia mostra o último quadro da cena, com todos os elementos no lugar, conforme o formulário muda; **Reproduzir** abre o clipe da cena depois que o Bardo o fez. O Bardo faz esse clipe sozinho, de graça, sempre que a cena muda; a etapa conta as cenas **A compor**, e **Compor agora** faz as que esperam ou foram interrompidas ([mostrar](bardo:show/videos/scenes#compose-now)).
 
 Uma [versão](#place) em outro idioma copia as cenas compostas com os textos como foram escritos, marcadas **Texto no idioma de origem** até você escrevê-los no idioma da versão e salvar o formulário; a narração da versão leva cada deixa para a palavra no mesmo lugar, marcada **Confira as deixas** até o formulário ser salvo. Uma composição feita por um Bardo mais novo toca como foi feita e não oferece nada para editar.
+
+<a id="composed-proposed"></a>
+## Cenas compostas que o plano propõe
+
+Com **Propor cenas compostas** ligado no [grafismo do canal](channels.md#graphics), ou nas configurações de um [vídeo avulso](projects.md#graphics), **Planejar cenas** pode voltar com algumas cenas já compostas: onde a narração traz um número, uma data, uma lista em ordem ou uma citação, ou abre um capítulo. O pedido é de no máximo uma em cada três, e nunca duas seguidas. O plano de um anúncio nunca as propõe.
+
+O Bardo confere cada uma antes de ficar com ela. Um número precisa estar em algarismos na narração da cena ou na entrada confirmada do [dossiê](dossier.md) que ela cita, e uma citação precisa estar lá palavra por palavra. Um número dito por extenso, um que não está em nenhum dos dois, um texto longo demais para o design: essa cena volta como **Desenhada**, com o prompt de imagem dela, e você ainda pode torná-la composta à mão. O Bardo nunca arredonda, encurta ou reescreve o que o plano escreveu.
+
+Ele não sabe se um número foi usado para a coisa certa, nem se uma citação foi dada à pessoa certa, então leia cada uma. As cenas são compostas de graça assim que o plano é salvo, abrem no mesmo formulário das que você faz e voltam a **Desenhada** com um clique: cada uma guarda o prompt de imagem que o plano escreveu para ela.
+
+Com um dossiê, até 60 das entradas confirmadas vão com o pedido, numeradas, para um valor poder citar a sua; o plano já as lia. O plano custa um pouco mais, e a estimativa conta isso. Uma narração longa é planejada sem cenas compostas, para a resposta ainda caber: acima de cerca de 165 cenas (uns 11 minutos de frases curtas) com o Claude ou a OpenAI, e de cerca de 80 cenas (mais de 5 minutos) com o Google, cujas respostas são menores.
 
 <a id="ad"></a>
 ## As cenas de um anúncio
@@ -252,7 +263,7 @@ As duas coisas esperam uma pela outra: enquanto uma narração está sendo feita
 <a id="replan"></a>
 ## Planejar de novo
 
-Quando o roteiro também mudou, a nova narração lê outro texto e as cenas não podem ser ajustadas a ela: **Planejar de novo** troca as cenas por novas. Se elas já têm imagens ou clipes, o Bardo pergunta antes, porque planejar de novo descarta esses arquivos. **Planejar de novo** também fica ali sempre que você quiser um novo storyboard para a mesma narração.
+Quando o roteiro também mudou, a nova narração lê outro texto e as cenas não podem ser ajustadas a ela: **Planejar de novo** troca as cenas por novas. Se elas já têm imagens ou clipes, o Bardo pergunta antes, porque planejar de novo descarta esses arquivos; ele também pergunta, e diz quantas são, quando há cenas compostas que você fez ou editou à mão. **Planejar de novo** também fica ali sempre que você quiser um novo storyboard para a mesma narração.
 
 <a id="place"></a>
 ## Posicionar as cenas numa versão

@@ -147,12 +147,56 @@ impl NumberMarks {
 /// number in that language (two decimal marks) states none. A number said
 /// in words is not a number here.
 pub fn number_tokens(text: &str, language: ContentLanguage) -> Vec<NumberValue> {
+    digit_runs(text, language)
+        .into_iter()
+        .filter_map(|run| run.loose)
+        .collect()
+}
+
+/// The fractions in the drawable set, and its powers.
+const FRACTIONS: &str = "½¼¾";
+const POWERS: &str = "¹²³";
+const CURRENCY: &str = "$€£¥";
+
+/// A run of digits of a text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DigitRun {
+    /// As the text writes it, marks included.
+    written: String,
+    /// The digits as [`number_tokens`] reads them, marks wherever they
+    /// stand; `None` for part of a name.
+    loose: Option<NumberValue>,
+    reads: Reading,
+}
+
+/// What a run of digits is, for a text that must state it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Reading {
+    /// A number; `signed` when a minus stands before it.
+    Number { value: NumberValue, signed: bool },
+    /// No plain number: part of a name (*A320*), marks that read as no one
+    /// number (*10.5.2*, *1,2,3*), a fraction or a power (*½*, *3/4*,
+    /// *10²*). The whole word it stands in, folded to lower case.
+    Name(String),
+}
+
+fn digit_runs(text: &str, language: ContentLanguage) -> Vec<DigitRun> {
     let marks = NumberMarks::of(language);
     let chars: Vec<char> = text.chars().collect();
-    let mut tokens = Vec::new();
+    let is_digit = |at: usize| chars.get(at).is_some_and(char::is_ascii_digit);
+    let mut runs = Vec::new();
     let mut at = 0;
     while at < chars.len() {
-        if !chars[at].is_ascii_digit() {
+        if !is_digit(at) {
+            // A power after a letter is a unit's (*km²*), not a number.
+            let power = POWERS.contains(chars[at]) && (at == 0 || !chars[at - 1].is_alphabetic());
+            if FRACTIONS.contains(chars[at]) || power {
+                runs.push(DigitRun {
+                    written: chars[at].to_string(),
+                    loose: None,
+                    reads: Reading::Name(word_at(&chars, at)),
+                });
+            }
             at += 1;
             continue;
         }
@@ -161,23 +205,184 @@ pub fn number_tokens(text: &str, language: ContentLanguage) -> Vec<NumberValue> 
         let glued = at > 0 && chars[at - 1].is_alphanumeric();
         let start = at;
         while at < chars.len()
-            && (chars[at].is_ascii_digit()
-                || (is_mark(chars[at], marks)
-                    && chars.get(at + 1).is_some_and(char::is_ascii_digit)
-                    && chars[at - 1].is_ascii_digit()))
+            && (is_digit(at)
+                || (is_digit(at + 1)
+                    && is_digit(at - 1)
+                    && match chars[at].is_whitespace() {
+                        true => groups_next(&chars, start, at, marks),
+                        false => is_mark(chars[at], marks),
+                    }))
         {
             at += 1;
         }
-        // A unit glued after it (*24.9km*, *1970s*) leaves it a number.
-        if glued {
-            continue;
-        }
-        let run: String = chars[start..at].iter().collect();
-        if let Some(value) = read_run(&run, marks) {
-            tokens.push(value);
+        let written: String = chars[start..at].iter().collect();
+        let loose = read_run(&written, marks).filter(|_| !glued);
+        // A unit glued after it (*24.9km*, *1970s*) leaves it a number; a
+        // fraction or a power (*5½*, *10²*, *3/4*) makes it another one.
+        let part = chars
+            .get(at)
+            .is_some_and(|c| FRACTIONS.contains(*c) || POWERS.contains(*c))
+            || is_ratio(&chars, start, at);
+        // *.5* is half, not five.
+        let bare_decimal = start > 0
+            && chars[start - 1] == marks.decimal
+            && (start == 1 || !(chars[start - 2].is_alphanumeric() || chars[start - 2] == '.'));
+        let value = match bare_decimal {
+            true if written.chars().all(|c| c.is_ascii_digit()) => {
+                Some(NumberValue::of("", &written))
+            }
+            true => None,
+            false => loose.clone().filter(|_| is_grouped(&written, marks)),
+        };
+        let reads = match value {
+            Some(value) if !glued && !part => Reading::Number {
+                value,
+                signed: is_signed(&chars, start),
+            },
+            _ => Reading::Name(word_at(&chars, start)),
+        };
+        runs.push(DigitRun {
+            written,
+            loose,
+            reads,
+        });
+    }
+    runs
+}
+
+/// Whether the space at `at` groups the thousands of the number started at
+/// `start`, in a language that groups with one: exactly three digits
+/// follow, and at most three stand before the first. *En 1977 24 sondes*
+/// holds two numbers.
+fn groups_next(chars: &[char], start: usize, at: usize, marks: NumberMarks) -> bool {
+    let digits = |part: &[char]| part.iter().take_while(|c| c.is_ascii_digit()).count();
+    is_mark(chars[at], marks) && digits(&chars[start..]) <= 3 && digits(&chars[at + 1..]) == 3
+}
+
+/// Whether the thousands of a run are grouped as numbers are: one to three
+/// digits, then threes. *1,2,3* and *1969,1972* are lists.
+fn is_grouped(run: &str, marks: NumberMarks) -> bool {
+    let whole = run.split(marks.decimal).next().unwrap_or("");
+    let mut groups = whole.split(|c: char| !c.is_ascii_digit());
+    let first = groups.next().unwrap_or("");
+    let rest: Vec<&str> = groups.collect();
+    rest.is_empty()
+        || (first.len() <= 3 && !first.starts_with('0') && rest.iter().all(|g| g.len() == 3))
+}
+
+/// Whether the run is one side of a fraction (*3/4*). A date has three
+/// parts, and its numbers stay numbers.
+fn is_ratio(chars: &[char], start: usize, end: usize) -> bool {
+    let part = |c: &char| c.is_ascii_digit() || *c == '/';
+    let from = chars[..start]
+        .iter()
+        .rposition(|c| !part(c))
+        .map_or(0, |at| at + 1);
+    let to = chars[end..]
+        .iter()
+        .position(|c| !part(c))
+        .map_or(chars.len(), |at| end + at);
+    let chain: String = chars[from..to].iter().collect();
+    chain.split('/').filter(|part| !part.is_empty()).count() == 2
+}
+
+/// Whether a minus stands before the number at `start`, or before its
+/// currency (*-$5*, *-R$ 5*). A range or a hyphen (*1977-1979*) is none.
+fn is_signed(chars: &[char], start: usize) -> bool {
+    let before = |at: usize| at.checked_sub(1).map(|at| chars[at]);
+    let currency = |at: usize| before(at).is_some_and(|c| CURRENCY.contains(c));
+    let mut at = start;
+    if before(at).is_some_and(char::is_whitespace) && currency(at - 1) {
+        at -= 1;
+    }
+    if currency(at) {
+        at -= 1;
+        while before(at).is_some_and(|c| c.is_ascii_uppercase()) {
+            at -= 1;
         }
     }
-    tokens
+    before(at).is_some_and(|c| matches!(c, '-' | '−' | '–'))
+        && !before(at - 1).is_some_and(char::is_alphanumeric)
+}
+
+/// The word of `chars` around `at`, in lower case and without the
+/// punctuation around it or a possessive: *the A320's* and *A320/A321*
+/// name the *A320*. A slash between digits stays (*3/4*).
+fn word_at(chars: &[char], at: usize) -> String {
+    let ends = |i: usize| {
+        let digit = |i: Option<usize>| {
+            i.and_then(|i| chars.get(i))
+                .is_some_and(char::is_ascii_digit)
+        };
+        match chars[i] {
+            '/' => !(digit(i.checked_sub(1)) && digit(Some(i + 1))),
+            c => c.is_whitespace() || c == '—',
+        }
+    };
+    let start = (0..at).rev().find(|i| ends(*i)).map_or(0, |i| i + 1);
+    let end = (at..chars.len()).find(|i| ends(*i)).unwrap_or(chars.len());
+    let word: String = chars[start..end].iter().collect();
+    let word = word
+        .trim_matches(|c: char| !c.is_alphanumeric())
+        .to_lowercase();
+    ["'s", "’s"]
+        .iter()
+        .find_map(|own| word.strip_suffix(own))
+        .unwrap_or(&word)
+        .to_owned()
+}
+
+/// The numbers a planned text may hold: those of the texts it was taken
+/// from (docs/spec/composed-scenes.md § *Proposed by the planner*).
+#[derive(Debug, Clone)]
+pub(super) struct StatedNumbers {
+    runs: Vec<DigitRun>,
+    language: ContentLanguage,
+}
+
+impl StatedNumbers {
+    pub(super) fn of<'a>(
+        texts: impl IntoIterator<Item = &'a str>,
+        language: ContentLanguage,
+    ) -> Self {
+        Self {
+            runs: texts
+                .into_iter()
+                .flat_map(|text| digit_runs(text, language))
+                .collect(),
+            language,
+        }
+    }
+
+    /// Whether one of them is `number`. A composition's number has no
+    /// sign, so a number stated below zero is not it.
+    pub(super) fn state(&self, number: &Decimal) -> bool {
+        let decimal = NumberMarks::of(self.language).decimal;
+        // *2.000* from a planner that writes in a language where that is
+        // two thousand reads as a plain two: it stands only for a number
+        // the source writes with those three decimals.
+        let thousands = decimal != '.'
+            && number
+                .as_str()
+                .split_once('.')
+                .is_some_and(|(whole, fraction)| whole.len() <= 3 && fraction.len() == 3);
+        let written = number.as_str().replace('.', &decimal.to_string());
+        let stated = Reading::Number {
+            value: number.value(),
+            signed: false,
+        };
+        self.runs
+            .iter()
+            .any(|run| run.reads == stated && (!thousands || run.written == written))
+    }
+
+    /// Whether every digit of `text` belongs to a number, or a name with
+    /// digits, that is one of them.
+    pub(super) fn hold(&self, text: &str) -> bool {
+        digit_runs(text, self.language)
+            .iter()
+            .all(|run| self.runs.iter().any(|stated| stated.reads == run.reads))
+    }
 }
 
 fn is_mark(c: char, marks: NumberMarks) -> bool {

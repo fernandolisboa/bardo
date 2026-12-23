@@ -37,7 +37,7 @@ The study proposed composed scenes for every video; the spike (#469) settled how
 - A composition holds text in one language: a version copies it untranslated and marks it, and its cues are mapped proportionally and marked to check. Translating compositions is left out.
 - Planning again replaces the plan's composed scenes, including those made or edited by hand; the existing confirmation says how many.
 - The planner's *one in three* and *never two in a row* are instructions, not limits: a plan can still lean on composed scenes, and the user turns them back. A value whose digits appear in its entry in another form (*24.9 billion* against *24,900,000,000*) is flagged *not in its entry*; the flag is a warning.
-- The planner's size grows by up to 350 tokens a scene (60 usually) while proposals are on, and the plan's estimate with it.
+- The planner's size grows by up to 350 tokens for one scene in three (60 a scene usually) while proposals are on, and the plan's estimate with it.
 - The bridge panel gains a refusal for cuts touching a composed scene; the first slice makes product shots and end cards refused the same way, closing a path ADR-0040 point 9 already ruled out.
 - A render in the other shape shows a composed scene whole with bars, as for product shots; the export for ads draws it again per shape.
 - The pacing check (#475) counts cue times as changes of picture, and the variety notice (#476) counts composed scenes in its share of kinds.

@@ -215,6 +215,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   in place of *Generate anyway?*, since what waits may be a reading, a
   check or a post.
 
+### Composed scenes
+
+- **The scene plan can propose composed scenes** (#474): with **Propose
+  composed scenes** on in a channel's graphics (new channels) or in a loose
+  video's settings, **Plan scenes** may bring back a title, a key number, a
+  comparison, a list, a timeline or a quotation where the narration states
+  one, already composed, for free. Bardo keeps a number or a quotation only
+  when the narration or a confirmed dossier entry writes it; any other scene
+  comes back drawn. Planning again also asks about the composed scenes you
+  made or edited by hand. With the setting off, and in ads, the plan is asked
+  for as before.
+
 ## 0.9.0
 
 ### Clips

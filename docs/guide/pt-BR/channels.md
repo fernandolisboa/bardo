@@ -125,7 +125,7 @@ Cada vídeo ainda pode escolher outro estilo, outras seções ou nenhum ([Estilo
 - **Fundo**, **Texto**, **Destaque** e **Texto secundário** são cores escritas com `#` e seis dígitos, como `#f2b134`. Com **Fundo, embaixo** preenchido, o fundo passa para essa cor em direção à base; vazio, é uma cor só.
 - Embaixo de uma cor difícil de ler no fundo, o Bardo avisa: texto com contraste abaixo de 4,5 para 1, destaque ou texto secundário abaixo de 3 para 1. É um aviso: você pode salvar mesmo assim.
 - **Fontes** é um par de fontes, uma para títulos e números grandes e outra para o resto: **Cartaz**, **Limpa**, **Editorial** ou **Técnica**. **Cantos** e **Espessura das linhas** dão forma às barras, caixas e linhas.
-- **Propor cenas compostas** deixa o planejador de cenas sugerir cenas compostas onde a narração traz um número ou uma lista. Vem ligado em canais novos e desligado nos que você já tinha. A escolha já fica salva; o planejador passa a usá-la numa próxima versão.
+- **Propor cenas compostas** deixa o planejador de cenas sugerir cenas compostas onde a narração traz um número, uma data, uma lista ou uma citação ([como](scenes.md#composed-proposed)). Vem ligado em canais novos e desligado nos que você já tinha, e o plano de cenas custa um pouco mais com ele.
 
 Os vídeos do canal seguem o grafismo dele. Antes de você salvar uma mudança, o formulário diz quantas cenas são compostas de novo; ao salvar, o Bardo as compõe em segundo plano, de graça.
 

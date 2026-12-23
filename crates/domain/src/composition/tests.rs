@@ -411,6 +411,11 @@ fn number_tokens_are_whole_numbers_never_parts_of_one() {
         "two decimal marks read as none"
     );
     assert_eq!(value("24.90"), value("24.9"));
+    // The value check still reads a fraction's digits: *5½* is not *3*.
+    assert_eq!(
+        number_tokens("5½ hours, 10² km", English),
+        [value("5"), value("10")]
+    );
     assert_eq!(
         number_tokens("007", English),
         [value("7")],
