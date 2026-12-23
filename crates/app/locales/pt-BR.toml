@@ -604,7 +604,7 @@ narration_busy = "Há uma narração sendo feita para este projeto, e o que esta
 scenes_busy = "Há cenas, imagens ou clipes sendo feitos para este projeto, ou uma tarefa cancelada ainda está parando. Execute de novo quando terminarem, ou cancele antes."
 same_work = "Outra tarefa está trabalhando na mesma coisa agora, ou esta foi cancelada e ainda está parando. Execute de novo quando isso terminar, para nada ser pago duas vezes."
 over_budget = "O que falta desta tarefa precisa da sua confirmação de gasto. Tente de novo pelo painel de Tarefas, que pergunta."
-asks_first = "As cenas deste vídeo têm imagens ou clipes que executar isto de novo deixaria desatualizados ou descartaria. Comece pela etapa correspondente no projeto, que mostra o que está em jogo e pergunta antes."
+asks_first = "As cenas deste vídeo têm imagens, clipes ou cenas compostas feitas à mão que executar isto de novo deixaria desatualizados ou descartaria. Comece pela etapa correspondente no projeto, que mostra o que está em jogo e pergunta antes."
 
 [setup]
 step_by_step = "Passo a passo"

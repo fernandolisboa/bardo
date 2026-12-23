@@ -103,7 +103,7 @@ O Bardo confere cada uma antes de ficar com ela. Um número precisa estar em alg
 
 Ele não sabe se um número foi usado para a coisa certa, nem se uma citação foi dada à pessoa certa, então leia cada uma. As cenas são compostas de graça assim que o plano é salvo, abrem no mesmo formulário das que você faz e voltam a **Desenhada** com um clique: cada uma guarda o prompt de imagem que o plano escreveu para ela.
 
-Com um dossiê, até 60 das entradas confirmadas vão com o pedido, numeradas, para um valor poder citar a sua; o plano já as lia. O plano custa um pouco mais, e a estimativa conta isso. Uma narração que pode render mais de cerca de 165 cenas (uns 11 minutos de frases curtas) é planejada sem cenas compostas, para a resposta ainda caber.
+Com um dossiê, até 60 das entradas confirmadas vão com o pedido, numeradas, para um valor poder citar a sua; o plano já as lia. O plano custa um pouco mais, e a estimativa conta isso. Uma narração longa é planejada sem cenas compostas, para a resposta ainda caber: acima de cerca de 165 cenas (uns 11 minutos de frases curtas) com o Claude ou a OpenAI, e de cerca de 80 cenas (mais de 5 minutos) com o Google, cujas respostas são menores.
 
 <a id="ad"></a>
 ## As cenas de um anúncio

@@ -103,7 +103,7 @@ Bardo checks each one before it keeps it. A number has to be one the scene's nar
 
 It cannot tell whether a number is used for the right thing, or a quotation given to the right person, so read each one. The scenes are composed for free as soon as the plan is saved, open in the same form as the ones you make, and turn back to **Drawn** in one click: each keeps the image prompt the plan wrote for it.
 
-With a dossier, up to 60 of its confirmed entries go with the request, numbered, so a value can name its own; the plan already read them. The plan costs a little more, and its estimate counts it. A narration that could take more than about 165 scenes (some 11 minutes of short sentences) is planned without composed scenes, so that the answer still fits.
+With a dossier, up to 60 of its confirmed entries go with the request, numbered, so a value can name its own; the plan already read them. The plan costs a little more, and its estimate counts it. A long narration is planned without composed scenes, so that the answer still fits: past about 165 scenes (some 11 minutes of short sentences) with Claude or OpenAI, and about 80 scenes (over 5 minutes) with Google, whose answers are shorter.
 
 <a id="ad"></a>
 ## The scenes of an ad

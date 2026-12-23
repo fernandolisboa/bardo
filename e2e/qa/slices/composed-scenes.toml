@@ -133,7 +133,25 @@ route = "capture"
 ticket = 540
 evidence = ["file", "state"]
 
+[[check]]
+id = "Q474.08"
+text = "Capture run, OpenAI and Google: the English scene plan of Q474.06 on each. Both accept the schema with a scene's `composed` (one shape per design, or null), and at least one composition of each is kept."
+place = "Scenes"
+route = "capture"
+ticket = 540
+evidence = ["file", "state"]
+
 [[capture]]
 account = "anthropic"
 what = "Four one-minute scene plans that may propose composed scenes, on Opus 5.6"
 estimate_usd = [0.8, 1.8]
+
+[[capture]]
+account = "openai"
+what = "One one-minute scene plan that may propose composed scenes"
+estimate_usd = [0.1, 0.4]
+
+[[capture]]
+account = "google"
+what = "One one-minute scene plan that may propose composed scenes"
+estimate_usd = [0.1, 0.3]

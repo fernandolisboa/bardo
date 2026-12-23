@@ -273,6 +273,10 @@ mod tests {
         assert!(ten.proposing_within(true, 57_500).proposes());
         let long = minutes(10, 150);
         assert_eq!(long.proposing_within(true, 57_499), long);
+        // Google's longest answer is half the others': 81 scenes.
+        let scenes = |count| ScenePlanSize::new(count, Duration::from_secs(3_600));
+        assert!(scenes(81).proposing_within(true, 32_768).proposes());
+        assert!(!scenes(82).proposing_within(true, 32_768).proposes());
         // An ad's plan is never told about them.
         let ad = ScenePlanSize::about_ad(Duration::from_secs(30));
         assert_eq!(ad.proposing(true), ad);

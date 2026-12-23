@@ -604,7 +604,7 @@ narration_busy = "A narration is being made for this project, and what this job 
 scenes_busy = "Scenes, images or clips are being made for this project, or a cancelled job is still stopping. Run this again when they are done, or cancel them first."
 same_work = "Another job is working on the same thing now, or this one was cancelled and is still stopping. Run it again when that ends, so nothing is paid for twice."
 over_budget = "What is left of this job needs your go-ahead on its cost. Retry it from the Jobs panel, which asks."
-asks_first = "This video's scenes hold images or clips that running this again would put out of date or discard. Start it from its stage in the project instead, which shows what is at stake and asks first."
+asks_first = "This video's scenes hold images, clips or composed scenes made by hand that running this again would put out of date or discard. Start it from its stage in the project instead, which shows what is at stake and asks first."
 
 [setup]
 step_by_step = "Step by step"

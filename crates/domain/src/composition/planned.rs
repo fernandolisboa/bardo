@@ -216,7 +216,7 @@ fn hold_to_source(
     };
     let texts = |numbers: &StatedNumbers, texts: &[(&str, Option<&str>)]| {
         for (field, text) in texts {
-            if text.is_some_and(|text| !numbers.hold(text, language)) {
+            if text.is_some_and(|text| !numbers.hold(text)) {
                 return Err(PlannedRefusal::Number((*field).to_owned()));
             }
         }
@@ -280,7 +280,7 @@ fn hold_to_source(
                 .chain(entry_of(quote.entry).map(|entry| entry.text.as_str()))
                 .any(|text| {
                     quotation_in(&quote.text, text)
-                        && StatedNumbers::of([text], language).hold(&quote.text, language)
+                        && StatedNumbers::of([text], language).hold(&quote.text)
                 });
             if !quoted {
                 return Err(PlannedRefusal::Quotation);
@@ -510,13 +510,6 @@ mod tests {
 
     #[test]
     fn digits_that_are_no_plain_number_must_stand_in_the_source_as_they_are() {
-        let line = |text: &str| {
-            json!({
-                "design": "ranked_list", "title": "", "title_cue_words": "", "footnote": "",
-                "numbered": true, "descending": false,
-                "items": [{ "text": text, "cue_words": "", "entry": 0 }]
-            })
-        };
         let said = "The A320 flew 5½ hours at -5 degrees on version 10.5.2, area 10².";
         for text in [
             "An a320!",
@@ -541,6 +534,80 @@ mod tests {
         assert!(take(EN, "At -5 degrees.", &[], key_number("5", 0)).is_err());
         // A range or a hyphen is no minus.
         take(EN, "From 1977-1979.", &[], key_number("1979", 0)).unwrap();
+    }
+
+    fn line(text: &str) -> Value {
+        json!({
+            "design": "ranked_list", "title": "", "title_cue_words": "", "footnote": "",
+            "numbered": true, "descending": false,
+            "items": [{ "text": text, "cue_words": "", "entry": 0 }]
+        })
+    }
+
+    #[test]
+    fn a_value_with_the_languages_thousands_mark_is_not_read_as_a_decimal() {
+        let kept = |said: &str, value: &str| take(PT, said, &[], key_number(value, 0)).is_ok();
+        // Two and two thousand in one sentence: *2.000* would show as two.
+        assert!(!kept("Subiu de 2 para 2.000 pessoas.", "2.000"));
+        assert!(kept("Subiu de 2 para 2.000 pessoas.", "2000"));
+        assert!(kept("Subiu de 2 para 2.000 pessoas.", "2"));
+        assert!(!kept("É 1 em cada 1.000.", "1.000"));
+        // Three decimals the narration does write.
+        assert!(kept("Mede 2,125 metros.", "2.125"));
+        assert!(take(EN, "It is 2.125 m.", &[], key_number("2.125", 0)).is_ok());
+    }
+
+    #[test]
+    fn digits_with_marks_between_them_are_one_number_only_when_grouped_as_one() {
+        const FR: ContentLanguage = ContentLanguage::French;
+        for (language, said, values) in [
+            (EN, "Steps 1,2,3 are done.", ["123", "12"]),
+            (EN, "In 1969,1972 they flew.", ["19691972", "19"]),
+            (PT, "O iOS 17.4 chegou.", ["174", "17"]),
+            (PT, "A versão 10.5.2 saiu.", ["1052", "10"]),
+            (PT, "No dia 20.07.1969.", ["20071969", "20"]),
+            (FR, "En 1977 24 sondes.", ["197724", "77"]),
+            (EN, "It fell .5 percent.", ["5", "50"]),
+            (EN, "It lost -$5 billion.", ["5", "50"]),
+            (PT, "Perdeu -R$ 5 bilhões.", ["5", "50"]),
+            (EN, "About 3/4 of them.", ["3", "4"]),
+        ] {
+            for value in values {
+                assert!(
+                    take(language, said, &[], key_number(value, 0)).is_err(),
+                    "{value} in {said}"
+                );
+            }
+        }
+        for (language, said, value) in [
+            (FR, "En 1977 24 sondes.", "1977"),
+            (FR, "En 1977 24 sondes.", "24"),
+            (FR, "Soit 12 345 678 km.", "12345678"),
+            (EN, "It fell .5 percent.", "0.5"),
+            (EN, "From $3 to US$5.", "5"),
+            (EN, "On 20/07/1969.", "1969"),
+            (EN, "It cost 1,234,567.5 dollars.", "1234567.5"),
+        ] {
+            take(language, said, &[], key_number(value, 0))
+                .unwrap_or_else(|e| panic!("{value} in {said}: {e}"));
+        }
+        take(EN, "About 3/4 of them.", &[], line("3/4 of them")).unwrap();
+        assert!(take(EN, "About 3/4 of them.", &[], line("3 of them")).is_err());
+        assert!(take(EN, "A quiet place.", &[], line("Over ¹²³ people")).is_err());
+    }
+
+    #[test]
+    fn a_name_with_digits_is_found_whatever_is_written_around_it() {
+        for said in [
+            "The A320's engine failed.",
+            "The A320’s engine failed.",
+            "They chose the A320—the best one.",
+            "An A320/A321 pair.",
+            "The (A320).",
+        ] {
+            take(EN, said, &[], line("The A320")).unwrap_or_else(|e| panic!("{said}: {e}"));
+        }
+        assert!(take(EN, "The A320-200.", &[], line("The A320")).is_err());
     }
 
     #[test]

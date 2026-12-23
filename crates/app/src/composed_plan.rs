@@ -82,14 +82,14 @@ The designs, with the most characters each text holds:
 - `title`: a chapter opening or a turn in the story. `title` (60), `subtitle` (80).
 - `key_number`: one number, counting up. `value`, `prefix` (6, as "US$"), `unit` (24), `caption` (80), `title` (60). Set `count` to false for a year.
 - `comparison`: 2 to 6 bars of the same unit. Each item has a `label` (24) and a `value`; `unit` (16) is for all of them. Numbers of different units are not compared.
-- `ranked_list`: 1 to 7 lines. Each item has a `text` (48). `numbered` shows their places; `descending` counts down to 1.
+- `ranked_list`: 1 to 7 lines. Each item has a `text` (48). `numbered` shows their places, so do not write a place in `text`; `descending` counts down to 1.
 - `timeline`: 2 to 8 events, in order. Each item has a `when` (16, as "Sep 1977") and a `text` (40).
 - `quote`: a quotation. `text` (220), `by` (60, who said it), `role` (60, who they were).
-Every design but `quote` may have a `title`, and every one a `footnote` (80). Leave an optional text "".
+Every design but `quote` may have a `title`, and every one a `footnote` (80). `value`, `label`, `when`, a line's, an event's or a quotation's `text`, the `title` of a `title` and the `by` of a `quote` are always given: a quotation nobody is named for is not a `quote`. Leave any other text you do not need "".
 
 What is on screen is checked against its source, and a scene that fails is drawn instead:
 - Take every number and every quotation from this scene's own sentences or from one confirmed entry listed below, never from memory and never from another scene. When neither writes it in digits, do not use it: a number the narration says in words does not count.
-- `value` is a plain number in digits: no unit, no thousands separator, `.` for decimals ("24.9", "2490"). It is the very number the source writes, never rounded, converted or added up: for "24.9 billion km" the value is "24.9" and the unit "billion km".
+- `value` is a plain number in digits: no unit, no thousands separator, `.` for decimals whatever the language ("24.9"; two thousand is "2000", never "2.000" or "2,000"). It is the very number the source writes, never rounded, converted or added up: for "24.9 billion km" the value is "24.9" and the unit "billion km".
 - A title, a subtitle, a caption, a label or a footnote holds no number this scene's sentences do not say.
 - A quotation is copied word for word.
 - Set `grouping` to false for a year or a code.
