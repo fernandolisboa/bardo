@@ -95,6 +95,8 @@ pub enum Control {
     ProjectMode,
     /// Projects: the button that opens the video's settings popup (#366).
     ProjectSettingsEdit,
+    /// Projects: *Run ahead…*, which takes the next steps by itself (#506).
+    RunAhead,
     /// Dossier: starting it, with the marks the video uses.
     DossierStart,
     /// Dossier: the Topic and Entries tabs.
@@ -1020,14 +1022,14 @@ pub const PROJECTS: Tour = {
 };
 
 /// Dossier: starting it, the tabs, the marks, adding an entry, the
-/// entries and confirming the waiting ones.
+/// entries, confirming the waiting ones and running the video ahead.
 pub const DOSSIER: Tour = {
     const AT: Stage = Stage::Dossier;
     const PAGE: &str = "dossier";
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Dossier,
-        version: 3,
+        version: 4,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "start", control(Control::DossierStart))
@@ -1048,6 +1050,10 @@ pub const DOSSIER: Tour = {
             at_stage(AT, "confirm-all", control(Control::DossierConfirmAll))
                 .missing(PAGE_PART)
                 .learn(PAGE, "review"),
+            // A video past Script, or running ahead already, offers none.
+            at_stage(AT, "run-ahead", control(Control::RunAhead))
+                .missing(WhenMissing::LightPart(TourAnchor::Header))
+                .learn(PAGE, "run-ahead"),
         ],
     }
 };

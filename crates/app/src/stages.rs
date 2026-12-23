@@ -9,90 +9,12 @@ use std::time::Duration;
 use bardo_domain::Scene;
 
 use bardo_domain::JobState;
+pub use bardo_domain::Stage;
 
 use crate::{
     Bardo, DossierStanding, ExportSummary, HighlightStanding, NarrationView, RenderSummary,
     ScenesView, ScriptView, Text,
 };
-
-/// A step of making a video, in order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Stage {
-    /// What is known about the video's topic (#435): the first stage of
-    /// every video but an ad, optional.
-    Dossier,
-    /// The stretch of a source video this one is, and whom it credits
-    /// (#709): the first stage of a highlight, and of no other.
-    Highlight,
-    /// What an ad says about its product: the first stage of an ad
-    /// project, and of no other.
-    Brief,
-    Script,
-    Narration,
-    /// The takes of a capture (#189): shown only while the narration is a
-    /// capture's.
-    Capture,
-    Scenes,
-    Clips,
-    Edit,
-    Render,
-    Publish,
-}
-
-impl Stage {
-    pub const ALL: [Stage; 11] = [
-        Stage::Dossier,
-        Stage::Highlight,
-        Stage::Brief,
-        Stage::Script,
-        Stage::Narration,
-        Stage::Capture,
-        Stage::Scenes,
-        Stage::Clips,
-        Stage::Edit,
-        Stage::Render,
-        Stage::Publish,
-    ];
-
-    /// Whether the stage is worked on in the projects screen; Edit opens
-    /// the editor instead.
-    pub fn is_page(self) -> bool {
-        matches!(
-            self,
-            Stage::Dossier
-                | Stage::Highlight
-                | Stage::Brief
-                | Stage::Script
-                | Stage::Narration
-                | Stage::Capture
-                | Stage::Scenes
-                | Stage::Clips
-                | Stage::Render
-                | Stage::Publish
-        )
-    }
-
-    /// The stage's name in links (`bardo:go/videos/script`).
-    pub fn code(self) -> &'static str {
-        match self {
-            Stage::Dossier => "dossier",
-            Stage::Highlight => "highlight",
-            Stage::Brief => "brief",
-            Stage::Script => "script",
-            Stage::Narration => "narration",
-            Stage::Capture => "capture",
-            Stage::Scenes => "scenes",
-            Stage::Clips => "clips",
-            Stage::Edit => "edit",
-            Stage::Render => "render",
-            Stage::Publish => "publish",
-        }
-    }
-
-    pub fn from_code(code: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|stage| stage.code() == code)
-    }
-}
 
 /// Where a stage stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

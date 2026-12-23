@@ -1801,7 +1801,7 @@ impl HighlightsScreen {
             }
             MadeState::Working(step, _) => (Tone::Info, Text::BatchWorking(*step)),
             MadeState::Waiting(step) => (Tone::Neutral, Text::BatchWaiting(*step)),
-            MadeState::Halted(MakingHalt::TextToRead) => (Tone::Info, Text::BatchWaitsForYou),
+            MadeState::Halted(MakingHalt::TextToRead) => (Tone::Warning, Text::BatchWaitsForYou),
             MadeState::Halted(_) => (Tone::Warning, Text::BatchHalted),
             MadeState::Made(goal) => (
                 Tone::Success,

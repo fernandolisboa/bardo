@@ -67,11 +67,13 @@ pub(in crate::layout) fn featured_video(video: FeaturedVideo, cx: &App) -> AnyEl
                         .flex_wrap()
                         .children(video.actions.iter().map(|action| kit::action(action, cx))),
                 )
-                .children(
-                    video
-                        .state
-                        .map(|state| div().text_caption().text_color(t.text2).child(state)),
-                ),
+                .children(video.state.map(|state| {
+                    div()
+                        .max_w_full()
+                        .text_caption()
+                        .text_color(t.text2)
+                        .child(state)
+                })),
         );
     kit::panel(cx)
         .child(

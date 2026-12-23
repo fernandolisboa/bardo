@@ -242,6 +242,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Projetos
 
+- **O Bardo pode dar sozinho os próximos passos de um vídeo** (#506):
+  **Adiantar…**, no cabeçalho do vídeo, passa pelo dossiê e pelo roteiro
+  enquanto você faz outra coisa. Você escolhe a última etapa, se ele
+  pesquisa o assunto e escreve a bíblia da história antes, e se
+  afirmações sinalizadas o fazem parar; o formulário mostra quanto
+  custaria, onde ele pararia e o que pode dar errado, e só começa depois
+  que você aceita. Ele para onde teria de perguntar a você: no teto do
+  vídeo, em um orçamento, em um modelo sem preço, em uma tarefa que
+  falhou ou foi cancelada, em um passo que substituiria trabalho seu.
+  Nunca reenvia uma resposta perdida e segue depois que o Bardo é
+  fechado e aberto. Tudo o que ele escreveu ou confirmou fica marcado
+  como **Não visto** e em uma lista até você olhar.
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
   um projeto, e trazer um pacote para dentro, não força mais a gravação no
   disco algumas centenas de vezes no caminho, então os dois terminam antes,

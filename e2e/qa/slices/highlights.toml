@@ -884,7 +884,7 @@ evidence = ["video", "file"]
 
 [[check]]
 id = "Q715.04"
-text = "The text is changed after it was read: the cut plays the old one until *Have it read again*, whose price shows first. *Remove* leaves the video as it was, edits included, with none of its files left in the video's folder."
+text = "The text is changed after it was read: the cut plays the old one until *Have it read again*, whose price shows first. Another narrator says who still plays. *Remove* asks first, as a reading was paid, and then leaves the video as it was, edits included, with none of its files left in the video's folder."
 place = "Highlight"
 route = "journey"
 ticket = 536

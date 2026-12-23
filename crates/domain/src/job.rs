@@ -12,7 +12,8 @@ use std::time::{Duration, SystemTime};
 use uuid::Uuid;
 
 use crate::{
-    Holder, ProfileId, ProviderFailureKind, RepositoryError, RunnerRole, RunnerSeen, WorkOrigin,
+    Holder, ProfileId, ProviderFailureKind, RepositoryError, RunAheadId, RunnerRole, RunnerSeen,
+    WorkOrigin,
 };
 
 /// Identifies a job.
@@ -1093,6 +1094,8 @@ pub struct JobRecord {
     pub run_at: Option<SystemTime>,
     /// The project, channel and video it is for, as the store found them.
     pub origin: WorkOrigin,
+    /// The run ahead that queued it.
+    pub run_ahead: Option<RunAheadId>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -1123,6 +1126,9 @@ pub struct Job {
     /// was queued: the store reads them from the payload's `project` (a
     /// video) or `channel` when it first saves the job.
     origin: WorkOrigin,
+    /// The run ahead that queued it (#506), so what the run ahead did is
+    /// known even when Bardo closed right after queuing the job.
+    run_ahead: Option<RunAheadId>,
 }
 
 impl Job {
@@ -1144,6 +1150,7 @@ impl Job {
             retry_at: None,
             run_at: None,
             origin: WorkOrigin::default(),
+            run_ahead: None,
         }
     }
 
@@ -1165,6 +1172,14 @@ impl Job {
     pub fn going_on_from(self, external_handle: impl Into<String>) -> Self {
         Self {
             external_handle: Some(external_handle.into()),
+            ..self
+        }
+    }
+
+    /// The job, queued by a run ahead.
+    pub fn of_run_ahead(self, run: Option<RunAheadId>) -> Self {
+        Self {
+            run_ahead: run,
             ..self
         }
     }
@@ -1199,6 +1214,7 @@ impl Job {
             retry_at: record.retry_at,
             run_at: record.run_at,
             origin: record.origin,
+            run_ahead: record.run_ahead,
         })
     }
 
@@ -1206,6 +1222,11 @@ impl Job {
     /// when the job was queued.
     pub fn origin(&self) -> &WorkOrigin {
         &self.origin
+    }
+
+    /// The run ahead that queued it.
+    pub fn run_ahead(&self) -> Option<RunAheadId> {
+        self.run_ahead
     }
 
     pub fn id(&self) -> JobId {
@@ -1230,6 +1251,11 @@ impl Job {
 
     pub fn progress(&self) -> Progress {
         self.progress
+    }
+
+    /// Whether no run ever took it up: nothing of it was sent or paid for.
+    pub fn never_ran(&self) -> bool {
+        self.attempts() == 0 && self.checkpoint().is_none() && self.failure().is_none()
     }
 
     /// Attempts started since the job was queued or last retried by hand.
@@ -1516,6 +1542,7 @@ impl From<&Job> for JobRecord {
             retry_at: job.retry_at,
             run_at: job.run_at,
             origin: job.origin.clone(),
+            run_ahead: job.run_ahead,
         }
     }
 }

@@ -39,12 +39,12 @@ Com o trecho cortado, o Bardo procura os rostos nele e quem está falando, para 
 
 O cartão **Abertura e fechamento narrados** faz o seu narrador dizer uma ou duas frases **Antes do corte** e **Depois do corte**. [O que o seu canal acrescenta](highlights.md#narrated) diz o que cada escolha faz e o que as redes pedem de vídeos reaproveitados.
 
-- Escolha **Contexto**, **Uma pergunta** ou **A opinião do canal** e clique em **Escrever**, ou clique em **Digitar eu mesmo**. Um texto tem até 320 caracteres.
+- Clique em **Escrever…**, escolha **Contexto**, **Uma pergunta** ou **A opinião do canal** e clique em **Escrever**; ou clique em **Digitar eu mesmo**. Um texto tem até 320 caracteres.
 - O que foi escrito espera em **O que o narrador diz**. A linha embaixo diz em que ele se apoia: a frase do corte, ou que é a opinião do canal. Quando ele cita algo que o corte não diz, o Bardo avisa. Confira, ou mude o texto e clique em **Salvar o texto**.
 - **Ler em voz alta** manda o narrador ler, depois de mostrar quem lê e quanto custa. A montagem passa a começar ou a terminar com isso, com as legendas.
 - Mude o texto e o vídeo continua tocando o antigo até você clicar em **Ler de novo**. **Escrever de novo** pede outro texto, que também espera por você.
-- **Imagem por trás** muda de graça. Outro **Narrador** precisa de uma nova leitura.
-- **Remover** tira o texto e o som dele, e o vídeo fica como era sem os dois. No [editor](editor.md) ele é um clipe só, que se move inteiro. Quando você o tira de lá, o cartão oferece **Pôr de volta**.
+- **Imagem por trás** muda de graça. Outro **Narrador** precisa de uma nova leitura, e até lá o cartão diz quem o vídeo ainda toca.
+- **Remover** tira o texto e o som dele, e o vídeo fica como era sem os dois. Ele pergunta antes quando o texto já foi lido, porque ler de novo é pago outra vez. No [editor](editor.md) ele é um clipe só, que se move inteiro. Quando você o tira de lá, o cartão oferece **Pôr de volta**.
 
 A trilha toca por baixo do narrador também, e abaixa como em qualquer voz. O vídeo muda, então um arquivo já renderizado fica desatualizado até você renderizar de novo.
 

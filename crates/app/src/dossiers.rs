@@ -8,8 +8,9 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     ConfirmedAll, Dossier, DossierEntryId, DossierRepository, DossierUse, EntryDraft,
-    EntryFieldError, EntryState, Marks, RealPeople, RepositoryError, TemplateBody, TemplateValues,
-    TemplateVariable, VideoProject, VideoProjectId,
+    EntryFieldError, EntryState, Marks, RealPeople, RepositoryError, RunAheadRepository,
+    TemplateBody, TemplateValues, TemplateVariable, Unseen, UnseenKind, UnseenThing, VideoProject,
+    VideoProjectId,
 };
 
 use crate::{Bardo, Text};
@@ -341,7 +342,7 @@ impl Bardo {
     }
 
     /// Changes `project`'s dossier with `change` and saves it.
-    fn change_dossier<T>(
+    pub(crate) fn change_dossier<T>(
         &self,
         project: VideoProjectId,
         change: impl FnOnce(&mut Dossier, SystemTime) -> Result<T, bardo_domain::DossierError>,
@@ -389,9 +390,10 @@ impl Bardo {
         draft: &EntryDraft,
     ) -> Result<Dossier, DossierError> {
         let fields = draft.check().map_err(bardo_domain::DossierError::Fields)?;
-        Ok(self
-            .change_dossier(project, |dossier, now| dossier.edit(entry, fields, now))?
-            .0)
+        let changed =
+            self.change_dossier(project, |dossier, now| dossier.edit(entry, fields, now))?;
+        self.saw_entries(project, &[entry])?;
+        Ok(changed.0)
     }
 
     /// Confirms an entry, or rejects it (kept, so a later run does not
@@ -402,9 +404,10 @@ impl Bardo {
         entry: DossierEntryId,
         state: EntryState,
     ) -> Result<Dossier, DossierError> {
-        Ok(self
-            .change_dossier(project, |dossier, now| dossier.set_state(entry, state, now))?
-            .0)
+        let changed =
+            self.change_dossier(project, |dossier, now| dossier.set_state(entry, state, now))?;
+        self.saw_entries(project, &[entry])?;
+        Ok(changed.0)
     }
 
     /// Deletes an entry for good.
@@ -596,6 +599,7 @@ pub(crate) fn version_entry_id(version: VideoProjectId, entry: DossierEntryId) -
 
 pub(crate) fn carry_dossier_to_version(
     dossiers: &dyn DossierRepository,
+    runs: &dyn RunAheadRepository,
     source: VideoProjectId,
     version: VideoProjectId,
 ) -> Result<(), RepositoryError> {
@@ -617,7 +621,24 @@ pub(crate) fn carry_dossier_to_version(
     dossiers.save_dossier(
         &Dossier::restore(version, dossier.marks(), entries, dossier.created_at)
             .with_research(dossier.questions().to_vec(), dossier.media_terms().to_vec()),
-    )
+    )?;
+    // What nobody looked at in the source nobody looked at in its version
+    // (#506): each has its own state from here on.
+    let unseen: Vec<Unseen> = runs
+        .unseen(source)?
+        .into_iter()
+        .filter(|unseen| unseen.thing.kind == UnseenKind::DossierEntry)
+        .map(|unseen| Unseen {
+            project: version,
+            thing: UnseenThing::entry(version_entry_id(version, unseen.thing.id.into())),
+            run: None,
+            ..unseen
+        })
+        .collect();
+    if unseen.is_empty() {
+        return Ok(());
+    }
+    runs.note_unseen(&unseen)
 }
 
 /// Refuses a prompt for a model that draws or animates while it names a
@@ -1239,7 +1260,7 @@ mod tests {
         let source = project(&app);
         let version = project(&app);
         // No dossier: none to copy.
-        carry_dossier_to_version(&*app.dossiers, source.id, version.id).unwrap();
+        carry_dossier_to_version(&*app.dossiers, &*app.runs_ahead, source.id, version.id).unwrap();
         assert_eq!(app.dossiers.dossier(version.id).unwrap(), None);
 
         app.start_dossier(source.id, facts()).unwrap();
@@ -1248,7 +1269,7 @@ mod tests {
             &typed(Mark::Fact, EntryKind::Person, "Ada Baker", "Baked bread."),
         )
         .unwrap();
-        carry_dossier_to_version(&*app.dossiers, source.id, version.id).unwrap();
+        carry_dossier_to_version(&*app.dossiers, &*app.runs_ahead, source.id, version.id).unwrap();
         let from = app.dossiers.dossier(source.id).unwrap().unwrap();
         let copy = app.dossiers.dossier(version.id).unwrap().unwrap();
         assert_eq!(copy.marks(), from.marks());
@@ -1261,7 +1282,7 @@ mod tests {
             copy.entries()[0].id,
             version_entry_id(version.id, from.entries()[0].id)
         );
-        carry_dossier_to_version(&*app.dossiers, source.id, version.id).unwrap();
+        carry_dossier_to_version(&*app.dossiers, &*app.runs_ahead, source.id, version.id).unwrap();
         let again = app.dossiers.dossier(version.id).unwrap().unwrap();
         assert_eq!(again.entries()[0].id, copy.entries()[0].id);
         // Each changes on its own afterwards.

@@ -56,6 +56,8 @@ Some videos wait for nothing you can do:
 
 The screen then has no button in the accent color: nothing waits on you there.
 
+While a video [runs ahead](run-ahead.md), its next step reads **Running ahead** with what Bardo is doing. When it halts, the reason is there instead. The video under **Resume** also shows what to do about it, with **Continue**; the others open with it on screen. **Unseen**, with a number, counts what it made and you have not looked at.
+
 <a id="variety"></a>
 ## Much like the last videos
 

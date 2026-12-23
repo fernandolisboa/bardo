@@ -53,6 +53,8 @@ mod project_switcher;
 mod projects;
 mod removal;
 mod research;
+mod run_ahead;
+mod runs_ahead;
 mod settings;
 mod settings_transfer;
 mod sharing;

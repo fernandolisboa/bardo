@@ -753,7 +753,8 @@ impl ProjectsScreen {
                         kit::button(
                             "edit-highlight-video",
                             tr(bardo, Text::HighlightVideoEdit),
-                            kit::Lead::NextStep,
+                            // What its narrator says comes first.
+                            kit::lead_if(!stage.waits_for_text, kit::Lead::NextStep),
                         )
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, _, cx| this.pick_stage(Stage::Edit, cx),

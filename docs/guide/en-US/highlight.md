@@ -39,12 +39,12 @@ Once the part is cut, Bardo looks for the faces in it and for who is speaking, s
 
 The **Narrated opening and closing** card has your narrator say one or two sentences **Before the highlight** and **After the highlight**. [What your channel adds](highlights.md#narrated) says what each choice does and what the networks ask of reused videos.
 
-- Pick **Context**, **A question** or **The channel's view** and press **Write it**, or press **Type it myself**. A text has up to 320 characters.
+- Press **Write it…**, pick **Context**, **A question** or **The channel's view** and press **Write it**; or press **Type it myself**. A text has up to 320 characters.
 - What was written waits under **What the narrator says**. The line under it says what it rests on: the sentence of the highlight, or that it is the channel's view. When it names something the highlight does not say, Bardo says so. Check it, or change the text and press **Save the text**.
 - **Have it read** has the narrator read it, after showing who reads and what it costs. The cut then starts or ends with it, with its captions.
 - Change the text and the video goes on playing the old one until you press **Have it read again**. **Write it again** has another text written, which waits for you too.
-- **Picture behind it** changes for free. Another **Narrator** needs a new reading.
-- **Remove** takes the text and its sound away, and the video is as it was without them. In the [editor](editor.md) it is one clip, which moves whole. When you take it out there, the card offers to **Put it back**.
+- **Picture behind it** changes for free. Another **Narrator** needs a new reading, and the card says who the video still plays until then.
+- **Remove** takes the text and its sound away, and the video is as it was without them. It asks first when the text was read, since another reading is paid again. In the [editor](editor.md) it is one clip, which moves whole. When you take it out there, the card offers to **Put it back**.
 
 A soundtrack plays under the narrator too, and lowers as it does for any voice. The video changes, so a file already rendered is out of date until you render it again.
 

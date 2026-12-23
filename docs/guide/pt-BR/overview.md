@@ -56,6 +56,8 @@ Alguns vídeos não esperam nada que você possa fazer:
 
 A tela fica então sem botão na cor de destaque: nada ali espera por você.
 
+Enquanto o Bardo [adianta](run-ahead.md) um vídeo, o próximo passo dele diz **Adiantando** e o que o Bardo está fazendo. Quando ele para, o motivo aparece ali. O vídeo em **Retomar** também mostra o que fazer, com **Continuar**; os outros abrem com isso na tela. **Não vistos**, com um número, conta o que ele fez e você ainda não olhou.
+
 <a id="variety"></a>
 ## Parecido com os últimos vídeos
 

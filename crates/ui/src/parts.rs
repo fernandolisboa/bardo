@@ -18,7 +18,7 @@ use bardo_app::{
     Bardo, Control, Destination, GuidePlace, GuideRef, LibraryTab, NavEntry, NavSection, Stage,
     StageStatus, Step, Text, TourAnchor,
 };
-use gpui_kit::component::IconName;
+use gpui_kit::component::{Icon, IconName};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Div, ElementId, FocusHandle, KeyDownEvent, ScrollHandle,
@@ -46,7 +46,7 @@ pub type OnKey = Rc<dyn Fn(&mut Window, &mut App)>;
 pub struct Action {
     pub id: ElementId,
     pub label: SharedString,
-    pub icon: Option<IconName>,
+    pub icon: Option<Icon>,
     /// Its rank, or the lead it claims: a screen has one primary action,
     /// so an action never names the primary rank itself.
     pub asked: Asked,
@@ -103,8 +103,8 @@ impl Action {
         self
     }
 
-    pub fn icon(mut self, icon: IconName) -> Self {
-        self.icon = Some(icon);
+    pub fn icon(mut self, icon: impl Into<Icon>) -> Self {
+        self.icon = Some(icon.into());
         self
     }
 
@@ -200,6 +200,9 @@ pub struct ScreenParts {
     pub header: Header,
     /// The project stages, on the projects screen.
     pub stages: Option<Stages>,
+    /// A line across the stages, under them and out of the scroll: what a
+    /// run ahead of the video does (#506).
+    pub banner: Option<AnyElement>,
     /// Actions over the collection or the page: filters, the primary action.
     pub toolbar: Option<AnyElement>,
     /// The toolbar as data (#401), in place of `toolbar`: a style shapes
@@ -239,6 +242,7 @@ impl ScreenParts {
         Self {
             header,
             stages: None,
+            banner: None,
             toolbar: None,
             tools: None,
             notices: Vec::new(),
@@ -600,6 +604,8 @@ pub struct StageItem {
     pub status: StageStatus,
     pub name: SharedString,
     pub note: SharedString,
+    /// Something of it waits to be looked at.
+    pub unseen: bool,
 }
 
 impl Stages {
@@ -616,11 +622,27 @@ impl Stages {
                     status: *status,
                     name: tr(bardo, Text::StageName(status.stage)),
                     note: SharedString::from(bardo.stage_note(status.note)),
+                    unseen: false,
                 })
                 .collect(),
             current,
             on_pick: Rc::new(on_pick),
         }
+    }
+
+    /// Adds what `more` says is unseen of a stage after its state.
+    pub fn unseen(mut self, more: impl Fn(Stage) -> Option<String>) -> Self {
+        for item in &mut self.items {
+            if let Some(more) = more(item.status.stage) {
+                item.unseen = true;
+                item.note = SharedString::from(if item.note.is_empty() {
+                    more
+                } else {
+                    format!("{} · {more}", item.note)
+                });
+            }
+        }
+        self
     }
 }
 

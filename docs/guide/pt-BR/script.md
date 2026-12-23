@@ -21,6 +21,8 @@ Um [anúncio](brief.md) é escrito a partir do **modelo de roteiro de anúncio**
 
 Depois que o roteiro chega aqui, ele é seu: digite direto nele e use **Salvar** ([Salvar as suas edições](#save)). Cabem até 60.000 caracteres, e a contagem de palavras ao lado do título dá uma ideia da duração do vídeo.
 
+Um roteiro escrito enquanto o Bardo [adiantava](run-ahead.md#unseen) o vídeo fica marcado como **Não visto** ao lado do título, com **Marcar como visto**. Editar também marca como visto.
+
 <a id="review"></a>
 ## Uma nova versão para revisar
 

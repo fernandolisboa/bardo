@@ -287,6 +287,8 @@ pub(crate) struct PartFields {
     typing: bool,
     /// What another text would be shows under the one there is.
     rewriting: bool,
+    /// Whether the part goes, with what was read, is being asked.
+    removing: bool,
     draft: PartDraft,
     narrator: Picker<Option<PersonaId>>,
     shown_in: Option<UiLanguage>,
@@ -338,6 +340,7 @@ impl PartFields {
             filled: String::new(),
             typing: false,
             rewriting: false,
+            removing: false,
             draft: PartDraft::default(),
             narrator,
             shown_in: None,
@@ -404,6 +407,7 @@ impl PartFields {
         self.view = None;
         self.typing = false;
         self.rewriting = false;
+        self.removing = false;
         self.ask = None;
         self.problem = None;
     }
@@ -627,7 +631,13 @@ impl PartFields {
         };
         let missing = plan.missing_key.is_some();
         let (says, rank) = button;
-        let act = kit::button(id, tr(bardo, says), rank)
+        // What is to be done first leads: the key, while there is none.
+        let act_rank = if missing {
+            kit::Rank::Secondary.into()
+        } else {
+            rank
+        };
+        let act = kit::button(id, tr(bardo, says), act_rank)
             .disabled(missing || self.ask.is_some())
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.step(step, BudgetConsent::Ask, cx)
@@ -642,7 +652,7 @@ impl PartFields {
             )
             .children(missing.then(|| kit::notice(Tone::Warning, tr(bardo, no_key), cx)))
             .child(
-                row.children(missing.then(|| open_keys(keys, kit::Rank::Secondary, bardo)))
+                row.children(missing.then(|| open_keys(keys, rank, bardo)))
                     .child(act)
                     .children(beside),
             )
@@ -813,10 +823,48 @@ impl PartFields {
             kit::Rank::Quiet,
         )
         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-            this.rewriting = false;
-            this.does(Bardo::remove_part, cx);
+            // A reading was paid for: it does not go at one click.
+            if this.part().is_some_and(|part| part.read.is_some()) {
+                this.removing = true;
+                this.ask = None;
+                cx.notify();
+            } else {
+                this.does(Bardo::remove_part, cx);
+            }
         }))
         .into_any_element()
+    }
+
+    /// Whether the text goes with what was read of it.
+    fn remove_question(&self, cx: &Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let remove = kit::button(
+            "confirm-remove-part",
+            tr(bardo, Text::PartRemove),
+            kit::Rank::Danger,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.removing = false;
+            this.does(Bardo::remove_part, cx);
+        }));
+        let keep = kit::button(
+            "keep-read-part",
+            tr(bardo, Text::PartCancel),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.removing = false;
+            cx.notify();
+        }));
+        v_flex()
+            .gap_2()
+            .child(kit::notice(
+                Tone::Warning,
+                tr(bardo, Text::PartRemoveAsk),
+                cx,
+            ))
+            .child(h_flex().flex_wrap().gap_2().child(remove).child(keep))
+            .into_any_element()
     }
 
     /// Who read it and how long it takes, and having it read when it was
@@ -825,19 +873,26 @@ impl PartFields {
         let bardo = self.bardo.read(cx);
         let (standing, narrator) = (part.standing(), self.view.as_ref());
         let narrator = narrator.and_then(|view| view.narrator.as_ref());
-        let read = part.read.as_ref().map(|read| {
-            let length = bardo.clock(read.length.as_millis().div_ceil(1000) as u64);
-            let by = [("narrator", read.narrator.as_str()), ("length", &length)];
-            kit::field_note(bardo.text_with(Text::PartReadBy, &by), cx)
-        });
-        let rest = v_flex().gap_2();
-        let mut beside = vec![self.rewrite_button(cx)];
-        beside.push(self.remove_button(cx));
         // Read as it is written, by whom it asks for: nothing is due.
         let same_voice = part.read.as_ref().is_some_and(|read| {
             narrator.is_none_or(|narrator| narrator.details.voice() == &read.voice)
         });
-        if standing == PartStanding::Read && same_voice {
+        let as_read = standing == PartStanding::Read && same_voice;
+        let in_cut = self.view.as_ref().is_some_and(|view| view.in_cut);
+        let read = part.read.as_ref().map(|read| {
+            let says = if in_cut && !as_read {
+                Text::PartStillOld
+            } else {
+                Text::PartReadBy
+            };
+            let length = bardo.clock(read.length.as_millis().div_ceil(1000) as u64);
+            let by = [("narrator", read.narrator.as_str()), ("length", &length)];
+            kit::field_note(bardo.text_with(says, &by), cx)
+        });
+        let rest = v_flex().gap_2();
+        let mut beside = vec![self.rewrite_button(cx)];
+        beside.push(self.remove_button(cx));
+        if as_read {
             return rest
                 .children(read)
                 .child(h_flex().flex_wrap().gap_2().children(beside))
@@ -862,10 +917,7 @@ impl PartFields {
         } else {
             kit::Rank::Secondary.into()
         };
-        let old = (part.read.is_some() && standing == PartStanding::ToRead)
-            .then(|| kit::field_note(tr(bardo, Text::PartStillOld), cx));
         rest.children(read)
-            .children(old)
             .child(self.paid(PartStep::Read, sends.into(), (says, rank), beside, cx))
             .into_any_element()
     }
@@ -883,9 +935,36 @@ impl PartFields {
         .into_any_element()
     }
 
+    /// Leaves the text as it is.
+    fn keep_button(&self, cx: &Context<Self>) -> AnyElement {
+        kit::button(
+            "keep-part",
+            tr(self.bardo.read(cx), Text::PartCancel),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.rewriting = false;
+            this.ask = None;
+            cx.notify();
+        }))
+        .into_any_element()
+    }
+
     /// Nothing is said here yet: having it written, or typing it.
     fn empty(&self, cx: &Context<Self>) -> AnyElement {
+        if self.rewriting {
+            return self.writing(false, vec![self.keep_button(cx)], cx);
+        }
         let bardo = self.bardo.read(cx);
+        let write = kit::button(
+            "open-write-part",
+            tr(bardo, Text::PartWriteOpen),
+            kit::Rank::Secondary,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.rewriting = true;
+            cx.notify();
+        }));
         let type_it = kit::button("type-part", tr(bardo, Text::PartTypeIt), kit::Rank::Quiet)
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.typing = true;
@@ -893,7 +972,12 @@ impl PartFields {
                 this.text.update(cx, |input, cx| input.focus(window, cx));
                 cx.notify();
             }));
-        self.writing(false, vec![type_it.into_any_element()], cx)
+        h_flex()
+            .flex_wrap()
+            .gap_2()
+            .child(write)
+            .child(type_it)
+            .into_any_element()
     }
 
     /// The text is being typed or changed: it is kept before anything else.
@@ -992,20 +1076,10 @@ impl Render for PartFields {
                     ));
                     if changed {
                         // What it says is kept first.
+                    } else if self.removing {
+                        body.push(self.remove_question(cx));
                     } else if self.rewriting {
-                        let cancel = kit::button(
-                            "keep-part",
-                            tr(self.bardo.read(cx), Text::PartCancel),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.rewriting = false;
-                                this.ask = None;
-                                cx.notify();
-                            },
-                        ));
-                        body.push(self.writing(true, vec![cancel.into_any_element()], cx));
+                        body.push(self.writing(true, vec![self.keep_button(cx)], cx));
                     } else {
                         body.push(self.reading(part, cx));
                     }

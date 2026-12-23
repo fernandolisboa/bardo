@@ -236,6 +236,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Projects
 
+- **Bardo can take a video's next steps by itself** (#506): **Run
+  ahead…**, in a video's header, goes through the dossier and the script
+  while you do something else. You choose the last stage, whether to
+  research the topic and write the story bible first, and whether
+  flagged statements stop it; the form shows what it would cost, where
+  it would halt and what may go wrong, and starts only once you accept
+  that. It stops wherever it would have to ask you: at the video's cap,
+  a budget, a model with no price, a failed or cancelled job, a step
+  that would replace your work. It never sends a lost answer again and
+  goes on after Bardo is closed and opened. Everything it wrote or
+  confirmed is marked **Unseen** and listed until you look.
 - **Faster project export and import** (#702): writing a project's
   package, and reading one in, no longer flushes the disk a few hundred
   times along the way, so both finish sooner, most of all on a slow or

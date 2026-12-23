@@ -1538,6 +1538,77 @@ fn a_batch_stays_here_and_the_channels_last_options_travel() {
 }
 
 #[test]
+fn what_a_run_ahead_left_unseen_travels_and_the_run_ahead_does_not() {
+    let source = source();
+    let owner = source.owner.to_string();
+    let video = source.seeded.video.to_string();
+    let run = "22222222-2222-4222-8222-222222222222";
+    let entry = "33333333-3333-4333-8333-333333333333";
+    let conn = |statement: &str, values: &[&dyn rusqlite::ToSql]| {
+        sql(&source.db, statement, values);
+    };
+    conn(
+        "INSERT INTO run_ahead (id, project_id, profile_id, choices, accepted_at, statement,
+             state, started_at)
+         VALUES (?1, ?2, ?3, '{}', 7, 1, 'going', 7)",
+        &[&run, &video, &owner],
+    );
+    conn(
+        "INSERT INTO run_ahead_step (run_id, position, kind, things, taken_at, settled)
+         VALUES (?1, 0, 'write_script', '', 7, 0)",
+        &[&run],
+    );
+    conn(
+        "INSERT INTO run_ahead_last_choices (profile_id, channel_id, choices)
+         VALUES (?1, ?2, '{}')",
+        &[&owner, &source.seeded.channel.id.to_string()],
+    );
+    conn("UPDATE job SET run_ahead_id = ?1", &[&run]);
+    conn(
+        "INSERT INTO dossier (video_project_id, marks, created_at)
+         VALUES (?1, 'fact', 7)",
+        &[&video],
+    );
+    conn(
+        "INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, text, arrived,
+             origin, state, added_at, changed_at)
+         VALUES (?1, ?2, 0, 'fact', 'point', 'Bread rises', 'Bread rises', 'model', 'confirmed',
+             7, 7)",
+        &[&entry, &video],
+    );
+    conn(
+        "INSERT INTO unseen (project_id, kind, thing_id, run_id, made_at)
+         VALUES (?1, 'dossier_entry', ?2, ?3, 7)",
+        &[&video, &entry, &run],
+    );
+    let (package, _) = source.export();
+    let (db, imported) = import_into_clean(&source, package);
+    imported.unwrap();
+    // It would go on by itself, and pay, on the other computer.
+    for table in ["run_ahead", "run_ahead_step", "run_ahead_last_choices"] {
+        assert_eq!(
+            count(&db, &format!("SELECT COUNT(*) FROM {table}")),
+            0,
+            "{table}"
+        );
+    }
+    assert_eq!(
+        count(&db, "SELECT COUNT(*) FROM job WHERE run_ahead_id IS NULL"),
+        1
+    );
+    // The entry has a new id there, and is unseen under it.
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM unseen u
+             JOIN dossier_entry e ON e.id = u.thing_id AND e.video_project_id = u.project_id
+             WHERE u.kind = 'dossier_entry' AND u.run_id IS NULL AND u.seen_at IS NULL"
+        ),
+        1
+    );
+}
+
+#[test]
 fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
     use bardo_domain::*;
     let source = source();

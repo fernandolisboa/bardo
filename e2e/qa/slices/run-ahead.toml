@@ -1,0 +1,72 @@
+# A video running ahead by itself. Guarded by `qa_plan` in crates/e2e.
+
+[[line]]
+id = "Q506"
+title = "Run ahead through the script"
+built = true
+issues = [506]
+why = "A run ahead starts the jobs the stages start, on the same requests: recordings cover them, and nothing here needs a key or a person."
+
+[[check]]
+id = "Q506.01"
+text = "A new video from a theme, **Run ahead…** with **Script** as last stage, the research and the story bible ticked, Real facts and Fiction marked: **Start** stays off until the risks are accepted. It then researches, confirms what it found, writes the story bible, confirms it and writes the script, one job at a time, each marked **Run ahead** in Jobs, while the line under the stages, the Overview and Costs follow it. It ends as reached, and the request count at the provider is one per call the steps make."
+place = "Videos, Jobs, Overview, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q506.02"
+text = "After Q506.01 every entry it confirmed and the script are **Unseen**: the counts after the stages' states, the mark on each entry and beside the script's title, and the list agree, entries with numbers first. **Open** goes to the stage, **Mark seen** takes one off, an edited entry and an edited script leave by themselves, and **Mark all seen** asks first. An entry the user typed and confirmed during the run was never on it."
+place = "Dossier, Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q506.03"
+text = "Refusals: with a cap below the script's estimate the form says where it would halt and still starts, and the run halts before any request leaves; the same with a budget already spent, with a model without a price and with no key saved. Each halt names its cause and what to do, on the video and on the Overview. With the cause fixed, **Continue** goes on without asking for the risks again."
+place = "Videos, Overview, Costs, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q506.04"
+text = "**Run ahead…** is refused, with the reason, on an archived video, on one narrated by a recorded performance and on one whose project folder was renamed outside Bardo; a posted video and a highlight do not offer it, and neither does one already past Script."
+place = "Videos"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q506.05"
+text = "Bardo is closed while the research runs, and again, by ending its process, between the research and the script: on opening, the run goes on from there, no finished step is taken or charged again, and a script request whose answer was lost halts the run instead of being sent again."
+place = "Videos, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q506.06"
+text = "**Stop** while the script is written: nothing new starts, the script lands and is unseen, and the run says it was stopped. Cancelling its job in Jobs halts it the same way. A script the provider refuses halts it, **Retry** in Jobs and then **Continue** reach the last stage, and the script was paid for once."
+place = "Videos, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q506.07"
+text = "A script with flagged statements halts the run while **Halt when the script has flagged statements** is ticked, and **Continue** goes on with them; unticked, the run reaches Script and the list counts them."
+place = "Videos, Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q506.08"
+text = "The form with every part, the line under the stages going, halted and reached, the list with twenty entries, the Overview's two lines and the mark in Jobs, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut, the form and the list scroll with **Start** and **Mark all seen** in view, and the keyboard reaches each control and closes with Esc."
+place = "Videos, Overview, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

@@ -1,0 +1,65 @@
+---
+id: run-ahead
+title: Adiantar
+group: production
+---
+
+# Adiantar
+
+**Adiantar** deixa o Bardo dar sozinho os próximos passos de um vídeo, até uma etapa que você escolhe. Ele dá os mesmos passos, na mesma ordem e pelos mesmos preços de quando você aperta os botões, e para onde teria que perguntar algo a você. Você começa um vídeo por vez e aceita o que pode dar errado antes de começar. Hoje ele passa por [Dossiê](dossier.md) e [Roteiro](script.md); as etapas seguintes ainda são suas.
+
+<a id="start"></a>
+## Começar
+
+**Adiantar…**, no cabeçalho de um vídeo aberto, abre o formulário. O botão aparece enquanto o próximo passo do vídeo é um que o Bardo pode dar. O formulário pergunta:
+
+- **Última etapa**: o Bardo faz esta etapa e para antes da seguinte.
+- **Antes do roteiro**: em um vídeo cujo dossiê ainda não tem entradas, se deve pesquisar o assunto antes, com que profundidade, e se deve escrever a bíblia da história. Um vídeo sem dossiê também pergunta o que ele usa: fatos reais, mitos e lendas, ficção. Cada um roda no máximo uma vez.
+- **Parar quando o roteiro tiver afirmações sinalizadas**: ligado, a menos que você desligue. Quando a [checagem do dossiê](script.md#dossier-check), ou a [checagem de alegações](script.md#claims) de um anúncio, sinaliza algo no roteiro que o Bardo escreveu, ele para e você decide. Desligado, ele segue, e as sinalizações ficam na lista do que não foi visto.
+- **Dinheiro**: o **Teto do vídeo**, que vale para o vídeo inteiro e não só para esta vez, e que você pode mudar aqui, o que o vídeo já gastou e quanto custam os passos até a última etapa. Pesquisa e bíblia da história entram pelo máximo que podem custar. Quando já dá para saber onde o Bardo pararia, o formulário diz; você pode começar mesmo assim.
+
+Abaixo fica o que pode acontecer quando ninguém está olhando, e **Aceito estes riscos**. **Começar** só funciona com essa caixa marcada. O Bardo lembra as suas escolhas para o próximo vídeo do canal, nunca a caixa.
+
+Um vídeo arquivado não pode ser adiantado, nem um narrado por uma [performance gravada](capture.md), nem um cuja pasta do projeto sumiu: o formulário diz qual é o caso. Um vídeo postado, ou que já passou dessas etapas, não oferece o botão.
+
+<a id="strip"></a>
+## Enquanto adianta
+
+Uma linha sob as etapas do vídeo diz até onde ele vai, o passo em andamento, quanto o vídeo gastou do teto e quanto disso foi agora. A [Visão geral](overview.md#next-steps) mostra **Adiantando** no lugar do próximo passo do vídeo, e [Tarefas](jobs.md) marca com **Adiantado** as tarefas que ele começou.
+
+Você pode continuar trabalhando. Enquanto uma tarefa sua roda no vídeo, ele espera; depois segue do vídeo como você deixou. O que você escreve, confirma ou aceita continua seu. Ele nunca substitui um roteiro ou uma entrada sua: quando um passo faria isso, ele para.
+
+**Parar** não começa nada novo, e um passo que ainda esperava a vez em Tarefas é cancelado. Um passo já enviado a um provedor termina sozinho, porque já foi pago, e o que ele salva fica como não visto. Para cancelar esse também, use [Tarefas](jobs.md#cancel).
+
+Ele só segue com o Bardo aberto. Feche o Bardo e ele retoma quando você abrir de novo, sem dar nem pagar uma segunda vez um passo já terminado.
+
+<a id="halts"></a>
+## Quando ele para
+
+Ele para com o motivo e o que fazer, no vídeo e na Visão geral:
+
+| Motivo | O que fazer |
+| --- | --- |
+| Passaria do teto de gasto do vídeo | Aumente o teto ou dê o passo você |
+| O [orçamento](costs.md) de um provedor acabou | Aumente o orçamento ou espere o mês que vem |
+| Um modelo não tem preço | Defina o preço em Custos |
+| Não há chave de um provedor | Salve em [Configurações › Chaves de API](api-keys.md) |
+| O roteiro tem afirmações sinalizadas | Veja na etapa Roteiro; continuar segue com elas como estão |
+| Um passo falhou, ou a resposta se perdeu | Leia o motivo em Tarefas e tente de novo por lá, ou continue |
+| Você parou, ou cancelou a tarefa dele | Continue quando quiser |
+| O último passo não mudou nada | Veja o que ele deixou; continuar dá o passo mais uma vez |
+| O próximo passo é seu | Dê o passo: confirmar entradas suas, escolher entre dois roteiros, confirmar um briefing |
+| O vídeo foi arquivado, movido ou postado | Nada: esta vez termina aqui |
+
+**Continuar** segue dali, com as mesmas escolhas. Depois de um passo que falhou, ele dá o passo de novo, e paga de novo, a menos que você tenha tentado de novo em Tarefas antes; uma pesquisa ou bíblia da história que falhou não é refeita pelo Bardo, e ele segue sem ela. Uma resposta perdida pode ter sido cobrada, por isso o Bardo nunca a envia outra vez sozinho.
+
+O preço de um provedor só é conhecido depois da chamada, então o vídeo pode terminar um pouco acima do teto.
+
+<a id="unseen"></a>
+## O que você não viu
+
+Tudo o que o Bardo escreveu ou confirmou por você fica **Não visto** até você olhar: cada entrada que ele confirmou no dossiê, e o roteiro. As etapas mostram quantos são, a entrada ou o roteiro diz isso, e **Não vistos** na linha sob as etapas abre a lista, por etapa, com quando cada um foi feito e, no roteiro, quanto custou. Depois que você fecha essa linha, a lista continua no menu ⋯ do cabeçalho. As entradas com número vêm primeiro, porque um número errado é o erro mais fácil de deixar passar. As afirmações que a checagem sinalizou também são contadas ali.
+
+**Abrir** leva à etapa. **Marcar como visto** tira um da lista, e **Marcar tudo como visto** pergunta antes. Editar uma entrada ou o roteiro, ou aceitar outro roteiro, também marca como visto. Marcar não muda mais nada, e nada fica travado enquanto algo não foi visto.
+
+As marcas ficam com o vídeo: uma cópia em outro idioma, um [backup](backup.md) e um vídeo compartilhado as mantêm. Um backup traz de volta parado o que estava adiantando, nunca em andamento.
