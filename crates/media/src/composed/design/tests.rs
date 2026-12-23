@@ -1,9 +1,9 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    Composition, ContentLanguage, Decimal, Design, Entrance, FrameShape, Graphics,
-    STARTING_GRAPHICS, SceneWord, SceneWords, composition_limits as limits, drawable_set,
-    entrances,
+    Composition, ContentLanguage, Corners, Decimal, Design, Entrance, FrameShape, Graphics,
+    LineWeight, Rgb, STARTING_GRAPHICS, SceneWord, SceneWords, TypePair,
+    composition_limits as limits, drawable_set, entrances,
 };
 use serde_json::json;
 
@@ -308,6 +308,64 @@ fn a_ranked_list_counts_down_when_descending_and_shows_dots_when_unnumbered() {
     assert_eq!(dots, 2);
 }
 
+/// The forms' sample answers every field: another colour, type pair,
+/// corner or weight changes what it draws, and it fits in every pair.
+#[test]
+fn a_sample_shows_every_field_of_the_graphics() {
+    let value = json!({
+        "format": 1,
+        "design": "comparison",
+        "items": [
+            {"label": "Emperor penguin", "value": "562.5"},
+            {"label": "Sea lion", "value": "274.5"},
+        ],
+    });
+    let bars = Composition::from_value(&value).unwrap();
+    for shape in [FrameShape::Vertical, FrameShape::Landscape] {
+        let ops = |graphics: &Graphics| {
+            let mut shaper = Shaper::new(graphics.type_pair).unwrap();
+            let layout = Layout::sample(
+                &ComposedScene {
+                    composition: &bars,
+                    graphics,
+                    language: ContentLanguage::English,
+                    shape,
+                    entrances: &[],
+                },
+                "How deep they go",
+                "Sample figures, in metres",
+                &mut shaper,
+            );
+            assert!(layout.fits(), "{:?}", layout.misfits());
+            layout.frame(Duration::ZERO)
+        };
+        let start = graphics();
+        let base = ops(&start);
+        let other = Rgb(0x12, 0x34, 0x56);
+        let mut changed: Vec<Graphics> = Vec::new();
+        for field in 0..5 {
+            let mut one = start;
+            match field {
+                0 => one.colours.ground = other,
+                1 => one.colours.ground_end = Some(other),
+                2 => one.colours.ink = other,
+                3 => one.colours.accent = other,
+                _ => one.colours.muted = other,
+            }
+            changed.push(one);
+        }
+        let pairs = TypePair::ALL.into_iter().filter(|p| *p != start.type_pair);
+        changed.extend(pairs.map(|type_pair| Graphics { type_pair, ..start }));
+        let corners = Corners::ALL.into_iter().filter(|c| *c != start.corners);
+        changed.extend(corners.map(|corners| Graphics { corners, ..start }));
+        let weights = LineWeight::ALL.into_iter().filter(|w| *w != start.weight);
+        changed.extend(weights.map(|weight| Graphics { weight, ..start }));
+        for one in changed {
+            assert_ne!(ops(&one), base, "{shape:?} {one:?}");
+        }
+    }
+}
+
 #[test]
 fn a_timeline_line_reaches_each_event_as_it_enters() {
     let layout = layout(
@@ -462,15 +520,23 @@ fn outside(frame: &[u8], (width, _): (u32, u32), room: Area) -> Vec<u8> {
 
 #[test]
 fn nothing_is_drawn_outside_the_room() {
-    for design in Design::ALL {
-        let mut shaper = Shaper::new(bardo_domain::TypePair::Poster).unwrap();
+    let pairs = bardo_domain::TypePair::ALL;
+    for (pair, design) in pairs
+        .into_iter()
+        .flat_map(|pair| Design::ALL.map(|design| (pair, design)))
+    {
+        let graphics = Graphics {
+            type_pair: pair,
+            ..graphics()
+        };
+        let mut shaper = Shaper::new(pair).unwrap();
         let wide = widest(&mut shaper, Face::Text);
         for composition in [
             sample(design, ContentLanguage::English),
             longest(design, wide),
         ] {
             for shape in FrameShape::ALL {
-                let layout = layout_in(&composition, &graphics(), ContentLanguage::English, shape);
+                let layout = layout_in(&composition, &graphics, ContentLanguage::English, shape);
                 let mut renderer =
                     Renderer::new(layout.size(), layout.room(), layout.type_pair()).unwrap();
                 let ground = renderer.draw(&layout.frame(Duration::ZERO)[..1]).to_vec();
@@ -478,7 +544,7 @@ fn nothing_is_drawn_outside_the_room() {
                 assert!(
                     outside(&ground, layout.size(), layout.room())
                         == outside(&drawn, layout.size(), layout.room()),
-                    "{design:?} {shape:?}"
+                    "{pair:?} {design:?} {shape:?}"
                 );
             }
         }
@@ -504,31 +570,46 @@ const GOLDEN: &str = include_str!("golden.txt");
 fn golden_frames_match_byte_for_byte() {
     let pictures = std::env::var_os("BARDO_GOLDEN_PNG").map(std::path::PathBuf::from);
     let mut lines = Vec::new();
+    let mut draw = |name: String, layout: &Layout, at: Duration| {
+        let mut renderer = Renderer::new(layout.size(), layout.room(), layout.type_pair()).unwrap();
+        let frame = renderer.draw(&layout.frame(at)).to_vec();
+        if let Some(folder) = &pictures {
+            std::fs::create_dir_all(folder).unwrap();
+            let (width, height) = layout.size();
+            image::RgbaImage::from_raw(width, height, frame.clone())
+                .unwrap()
+                .save(folder.join(format!("{name}.png")))
+                .unwrap();
+        }
+        lines.push(format!("{name} {}", fingerprint(&frame)));
+    };
+    let named = |design: Design, shape: FrameShape, language: ContentLanguage| {
+        format!(
+            "{}-{}-{}",
+            design.code(),
+            shape.code().replace(':', "x"),
+            language.code()
+        )
+    };
     for design in Design::ALL {
         for shape in SHAPES {
             for language in LANGUAGES {
                 let layout = layout(design, language, shape);
-                let mut renderer =
-                    Renderer::new(layout.size(), layout.room(), layout.type_pair()).unwrap();
                 for (moment, at) in [("entering", ms(1_850)), ("settled", ms(3_900))] {
-                    let frame = renderer.draw(&layout.frame(at)).to_vec();
-                    let name = format!(
-                        "{}-{}-{}-{moment}",
-                        design.code(),
-                        shape.code().replace(':', "x"),
-                        language.code()
-                    );
-                    if let Some(folder) = &pictures {
-                        std::fs::create_dir_all(folder).unwrap();
-                        let (width, height) = layout.size();
-                        image::RgbaImage::from_raw(width, height, frame.clone())
-                            .unwrap()
-                            .save(folder.join(format!("{name}.png")))
-                            .unwrap();
-                    }
-                    lines.push(format!("{name} {}", fingerprint(&frame)));
+                    let name = format!("{}-{moment}", named(design, shape, language));
+                    draw(name, &layout, at);
                 }
             }
+        }
+    }
+    // Every other starting graphics once, settled: its type pair, corners
+    // and weight with it (#504).
+    for start in &STARTING_GRAPHICS[1..] {
+        for design in Design::ALL {
+            let (language, shape) = (ContentLanguage::Portuguese, FrameShape::Vertical);
+            let layout = layout_in(&sample(design, language), &start.graphics, language, shape);
+            let name = format!("{}-{}", named(design, shape, language), start.code);
+            draw(name, &layout, ms(3_900));
         }
     }
     let made = lines.join("\n") + "\n";
@@ -579,24 +660,31 @@ fn text_boxes(
 
 #[test]
 fn no_two_texts_of_a_settled_frame_overlap() {
-    let pair = graphics().type_pair;
-    let mut shaper = Shaper::new(pair).unwrap();
-    let letter = widest(&mut shaper, Face::Text);
     let mut failures = Vec::new();
-    for design in Design::ALL {
+    let pairs = bardo_domain::TypePair::ALL;
+    for (pair, design) in pairs
+        .into_iter()
+        .flat_map(|pair| Design::ALL.map(|design| (pair, design)))
+    {
+        let graphics = Graphics {
+            type_pair: pair,
+            ..graphics()
+        };
+        let mut shaper = Shaper::new(pair).unwrap();
+        let letter = widest(&mut shaper, Face::Text);
         for composition in [
             sample(design, ContentLanguage::English),
             longest(design, letter),
         ] {
             for shape in FrameShape::ALL {
-                let layout = layout_in(&composition, &graphics(), ContentLanguage::English, shape);
+                let layout = layout_in(&composition, &graphics, ContentLanguage::English, shape);
                 let boxes = text_boxes(&layout.frame(LENGTH), &mut shaper, pair);
                 for (index, a) in boxes.iter().enumerate() {
                     for b in &boxes[index + 1..] {
                         let across = a.0 < b.1 - 0.5 && b.0 < a.1 - 0.5;
                         let down = a.2 < b.3 - 0.5 && b.2 < a.3 - 0.5;
                         if across && down && a.4 != "\u{201c}" && b.4 != "\u{201c}" {
-                            failures.push(format!("{design:?} {shape:?}: {a:?} / {b:?}"));
+                            failures.push(format!("{pair:?} {design:?} {shape:?}: {a:?} / {b:?}"));
                         }
                     }
                 }

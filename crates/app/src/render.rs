@@ -477,6 +477,10 @@ pub(crate) struct RenderPayload {
     /// The files the cut shows that its posts credit (#442).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     credited: Vec<String>,
+    /// The graphics its composed scenes are in (#504, as stored); None
+    /// with no composed scene.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    graphics: Option<String>,
 }
 
 /// The targets a render job has finished, by account.
@@ -889,6 +893,9 @@ impl Bardo {
                 .collect(),
             plans: reviewed,
             credited,
+            graphics: self
+                .composed_graphics(&view.project)?
+                .map(|graphics| graphics.to_json()),
         };
         let job = Job::new(self.profile.id, JobKind::Render, to_json(&payload));
         Ok(self.jobs.enqueue(job)?)
@@ -1186,6 +1193,10 @@ impl JobHandler for RenderHandler {
                         .as_ref()
                         .map_or(Duration::ZERO, CardOrder::length),
                 },
+                graphics: payload
+                    .graphics
+                    .as_deref()
+                    .and_then(bardo_domain::Graphics::from_json),
                 rendered_at: SystemTime::now(),
             };
             self.renders
@@ -1912,6 +1923,7 @@ pub(crate) mod tests {
             outputs: vec![order],
             plans: Vec::new(),
             credited: vec!["media-launch.mp4".into()],
+            graphics: None,
         };
         let back: RenderPayload = parse(&to_json(&payload)).unwrap();
         assert_eq!(back, payload);

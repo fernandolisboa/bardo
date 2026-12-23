@@ -229,6 +229,9 @@ pub struct Render {
     /// What the file shows that its posts credit, and the attribution card
     /// it ends on (#442).
     pub credits: RenderedCredits,
+    /// The graphics its composed scenes were made in (#504): what the video
+    /// keeps once this file is out. `None` with no composed scene.
+    pub graphics: Option<crate::Graphics>,
     pub rendered_at: SystemTime,
 }
 

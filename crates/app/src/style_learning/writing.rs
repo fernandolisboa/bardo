@@ -56,7 +56,9 @@ terms.
 - `suggested_settings`: Bardo's own choices that fit the videos: `format` (`short` for vertical \
 videos under about a minute, `long` for landscape videos of several minutes), the caption style \
 and highlight (chosen from the text the videos show on screen), the transition between scenes, \
-the motion on still pictures and its strength. `unsure` where the analyses do not tell. Under \
+the motion on still pictures and its strength; and the graphics seen in the text the videos show \
+on screen: `graphics_ground` (what it sits on), `graphics_ink` (its letters) and `graphics_accent` \
+(what stands out), each as `#rrggbb`, and `graphics_type`, its kind of letters. `unsure` where the analyses do not tell. Under \
 `why`, for each setting, one line of at most 200 characters, in the language you are told, of \
 what the analyses saw that points to it; empty where it is `unsure`.";
 

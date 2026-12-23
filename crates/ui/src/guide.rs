@@ -394,13 +394,14 @@ pub mod refs {
     pub const DOSSIER_SETTINGS_REUSE: GuideRef = at("dossier-settings", "reuse-threshold");
     pub const EDITOR_REUSE: GuideRef = at("editor", "reuse");
     pub const CHANNELS_FINISH: GuideRef = at("channels", "finish");
+    pub const CHANNELS_GRAPHICS: GuideRef = at("channels", "graphics");
     pub const DOSSIER_FINISH: GuideRef = at("dossier", "finish");
     pub const PROJECT_KEYS: GuideRef = at("project-keys", "own-keys");
     pub const PROJECT_BUDGETS: GuideRef = at("project-keys", "budgets");
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 217] = [
+    pub const ALL: [GuideRef; 218] = [
         HIGHLIGHTS_SOURCES,
         HIGHLIGHTS_FILE,
         HIGHLIGHTS_RANGE,
@@ -501,6 +502,7 @@ pub mod refs {
         DOSSIER_SETTINGS_REUSE,
         EDITOR_REUSE,
         CHANNELS_FINISH,
+        CHANNELS_GRAPHICS,
         DOSSIER_FINISH,
         SCENES_SHOT_LOOK,
         SCENES_END_CARD,

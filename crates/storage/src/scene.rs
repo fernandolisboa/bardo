@@ -2569,4 +2569,63 @@ mod tests {
         s.db.unpin_graphics(video).unwrap();
         assert_eq!(s.db.pinned_graphics(video).unwrap(), None);
     }
+
+    #[test]
+    fn the_migration_pins_the_videos_already_out_with_a_composed_scene() {
+        use bardo_domain::{ChannelRepository, PinnedGraphicsRepository};
+        let migration = include_str!("../migrations/0149_channel_graphics.sql");
+        let from = migration.find("INSERT INTO pinned_graphics").unwrap();
+        let to = migration.find("ALTER TABLE render").unwrap();
+        let pin = &migration[from..to];
+        let s = setup();
+        let plan = plan(&s);
+        s.db.save_scene_plan(&plan).unwrap();
+        let video = s.project.id;
+        let run = |sql: &str| s.db.conn().execute_batch(sql).unwrap();
+        run(pin);
+        assert_eq!(s.db.pinned_graphics(video).unwrap(), None, "not out");
+        run(&format!(
+            "INSERT INTO export (project_id, network, profile_id, account_id, package,
+                                 video_file, render_id, post, exported_at)
+             VALUES ('{video}', 'youtube', '{}', 'a', 'p', 'v.mp4', 'r', '', 1);",
+            s.project.owner
+        ));
+        run(pin);
+        assert_eq!(
+            s.db.pinned_graphics(video).unwrap(),
+            None,
+            "no composed scene"
+        );
+        run("UPDATE scene SET kind = 'composed', composed_file = 'c.mp4' WHERE position = 0;");
+        run(pin);
+        let channel = s.db.get(s.project.channel.unwrap()).unwrap().unwrap();
+        assert_eq!(
+            s.db.pinned_graphics(video).unwrap(),
+            Some(channel.details.graphics())
+        );
+        // A file already rendered was made in those of today.
+        let backfill = &migration[migration.find("UPDATE render").unwrap()..];
+        run(&format!(
+            "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect,
+                                 resolution, codec, bitrate_kbps, max_duration_secs,
+                                 loudness_tenths, file, encoder, duration_ns, size_bytes,
+                                 cut, rendered_at)
+             VALUES ('r', '{video}', '{}', 'a', 'youtube', '9:16', 1080, 'h264', 8000, 60,
+                     -140, 'v.mp4', 'e', 1, 1, 'c', 1);",
+            s.project.owner
+        ));
+        run(backfill);
+        let made: Option<String> =
+            s.db.conn()
+                .query_row("SELECT graphics FROM render", [], |row| row.get(0))
+                .unwrap();
+        assert_eq!(made, Some(channel.details.graphics().to_json()));
+        // Once: a copy already kept stays.
+        run("UPDATE channel SET graphics = '';");
+        run(pin);
+        assert_eq!(
+            s.db.pinned_graphics(video).unwrap(),
+            Some(channel.details.graphics())
+        );
+    }
 }

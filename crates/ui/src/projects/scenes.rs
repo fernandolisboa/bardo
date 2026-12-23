@@ -1624,13 +1624,14 @@ impl ProjectsScreen {
 
     /// The frame a scene's picture is shown in, in the video's shape.
     pub(super) fn frame(&self, paired: bool, cx: &App) -> Frame {
+        let upright = self
+            .scenes
+            .as_ref()
+            .and_then(|view| self.bardo.read(cx).video_format(&view.project).ok())
+            .is_some_and(|format| format.aspect() == AspectRatio::Vertical);
         Frame {
-            upright: self
-                .scenes
-                .as_ref()
-                .and_then(|view| self.bardo.read(cx).video_format(&view.project).ok())
-                .is_some_and(|format| format.aspect() == AspectRatio::Vertical),
             paired,
+            ..Frame::alone(upright)
         }
     }
 
@@ -4751,15 +4752,41 @@ impl ProjectsScreen {
 /// How the inspector frames a scene's picture: in the video's shape,
 /// alone or as one of the two of a review.
 #[derive(Clone, Copy)]
-pub(super) struct Frame {
+pub(crate) struct Frame {
     upright: bool,
     /// One of two side by side: it takes its column's width.
     paired: bool,
+    /// How high an upright picture alone stands.
+    height: f32,
+}
+
+impl Frame {
+    /// A picture on its own.
+    pub(crate) fn alone(upright: bool) -> Self {
+        Self {
+            upright,
+            paired: false,
+            height: UPRIGHT_PICTURE,
+        }
+    }
+
+    /// A form's sample of a channel's graphics (#504): larger, as its small
+    /// texts are there to be read.
+    pub(crate) fn sample(upright: bool) -> Self {
+        Self {
+            height: UPRIGHT_SAMPLE,
+            ..Self::alone(upright)
+        }
+    }
 }
 
 /// How high an upright picture stands alone in the inspector: a picture
 /// shown for review, which keeps its px.
 const UPRIGHT_PICTURE: f32 = 246.;
+
+/// How high the upright sample of a channel's graphics stands: beside the
+/// four choices it is drawn from.
+const UPRIGHT_SAMPLE: f32 = 392.;
 
 /// A scene's image filling a frame in the video's shape, or the frame
 /// saying there is none.
@@ -4831,7 +4858,7 @@ fn picture_frame(
 
 /// `picture` in the inspector's frame, or the frame saying `none` while
 /// there is no picture: see [`picture_frame`].
-pub(super) fn framed_picture(
+pub(crate) fn framed_picture(
     picture: Option<AnyElement>,
     none: SharedString,
     frame: Frame,
@@ -4848,7 +4875,7 @@ pub(super) fn framed_picture(
         .bg(t.sunken)
         .map(|framed| {
             if frame.upright && !frame.paired {
-                framed.h(kit::fixed(UPRIGHT_PICTURE))
+                framed.h(kit::fixed(frame.height))
             } else {
                 framed.w_full()
             }

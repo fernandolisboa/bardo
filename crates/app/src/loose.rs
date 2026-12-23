@@ -194,17 +194,7 @@ impl Bardo {
                 .is_some_and(|found| found.owner_project.is_none())
         });
         if source.is_none() {
-            // Like a new channel's: the first starting graphics no channel
-            // of the profile uses (#472).
-            let taken: Vec<bardo_domain::Graphics> = self
-                .channels
-                .list(self.profile.id)?
-                .iter()
-                .map(|channel| channel.details.graphics())
-                .collect();
-            settings.details = settings
-                .details
-                .with_graphics(bardo_domain::starting_graphics(&taken));
+            settings.details = settings.details.with_graphics(self.starting_graphics()?);
         }
         Ok(settings)
     }

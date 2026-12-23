@@ -963,8 +963,11 @@ impl Bardo {
                 return Err(PublicationError::ReplacesUpload);
             }
         }
+        let known = current
+            .as_ref()
+            .is_some_and(|current| current.post_id() == Some(link.post_id()));
         let publication = match current {
-            Some(current) if current.post_id() == Some(link.post_id()) => Publication {
+            Some(current) if known => Publication {
                 link: Some(link),
                 // A Reel Bardo published keeps its media id for insights.
                 insights_id: current
@@ -992,6 +995,10 @@ impl Bardo {
             },
         };
         self.publications.save_publication(&publication)?;
+        // Published: it keeps the graphics it went out in (#504).
+        if !known {
+            self.keep_linked_graphics(&project, publication.render);
+        }
         let readable = if publication.reads_insights() {
             self.account_access(publication.account) == OwnerAccess::Connected
         } else {

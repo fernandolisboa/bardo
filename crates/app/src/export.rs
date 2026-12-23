@@ -1621,8 +1621,13 @@ impl Bardo {
             queued_at: unix_millis(SystemTime::now()),
             orders,
         };
+        let out = targets
+            .iter()
+            .find_map(|target| target.render.as_ref()?.graphics);
         let job = Job::new(self.profile.id, JobKind::Export, to_json(&payload));
-        Ok(self.jobs.enqueue(job)?)
+        let id = self.jobs.enqueue(job)?;
+        self.keep_graphics(project.id, out);
+        Ok(id)
     }
 
     /// The project's latest export job.

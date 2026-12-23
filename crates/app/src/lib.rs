@@ -46,6 +46,7 @@ mod formats;
 mod found_scenes;
 mod google_plan;
 mod google_route;
+mod graphics;
 mod guide;
 mod guide_settings;
 mod guide_site;
@@ -276,6 +277,7 @@ pub use google_plan::{
     GOOGLE_MODELS, GooglePlanCheck, GooglePlanChecked, GooglePlanNotSaved, GooglePlanOutcome,
     GooglePlanStatus, GoogleRouteError, GoogleRouteView,
 };
+pub use graphics::{GraphicsError, OwnGraphics, VideoGraphicsView, graphics_sample};
 pub use guide::{
     Guide, GuideExcerpt, GuideGroup, GuideHit, GuideLink, GuidePage, GuidePageError, GuidePlace,
     GuideSection, SetupSteps, SetupTarget, with_pictures,
@@ -429,7 +431,7 @@ pub use style_screen::{
     StylesView, learned_part_holds, waiting_fields,
 };
 pub use style_settings::{
-    SuggestionRow, Suggestions, motion_pattern_name, setting_label, suggested_value,
+    SettingValue, SuggestionRow, Suggestions, motion_pattern_name, setting_label, suggested_value,
 };
 pub use take_analysis::{AnalysisStatus, TakeAnalysisView};
 pub use templates::{TemplateError, TemplateInUse, default_template};
@@ -1661,6 +1663,8 @@ impl Bardo {
         let composer: Arc<dyn bardo_domain::ShotComposer> = Arc::new(bardo_media::ProductShots);
         let scene_handler = SceneHandler {
             owner: profile.id,
+            themes: Arc::clone(&themes),
+            channels: Arc::clone(&channels),
             media_pool: Arc::clone(&media_pool),
             media_assets: Arc::clone(&media_assets),
             dossiers: Arc::clone(&dossiers),

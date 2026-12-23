@@ -127,6 +127,24 @@ as versões anteriores estão só no `CHANGELOG.md`.
   sem rede, sem nenhum dado da sua navegação e sem deixar nada para trás
   quando termina.
 
+### Canais
+
+- **O grafismo do canal é você quem define** (#504): **Grafismo**, no
+  formulário do canal, guarda as cores, as fontes, os cantos e a
+  espessura das linhas com que as cenas compostas são desenhadas, com uma
+  cena de exemplo que muda junto e um aviso onde uma cor fica difícil de
+  ler. Três novos tipos de fonte se juntam a Cartaz: Limpa, Editorial e
+  Técnica. Salvar compõe de novo, de graça, as cenas dos vídeos que
+  seguem o canal, depois de dizer quantas são.
+- **Um vídeo publicado mantém o grafismo dele** (#504): exportado, enviado
+  ou ligado à publicação, o vídeo mantém o grafismo com que saiu, mude o
+  canal o que mudar depois. **Voltar a seguir o canal**, nas
+  configurações do vídeo, o descarta. Um vídeo avulso tem ali o seu
+  próprio grafismo.
+- **Um estilo aprendido sugere grafismo** (#504): as cores e o tipo de
+  letra vistos no texto na tela dos vídeos de referência entram nos
+  ajustes sugeridos, para um canal ou um vídeo avulso.
+
 ### Backup
 
 - **A restauração não espera mais por uma tarefa parada** (#294): depois

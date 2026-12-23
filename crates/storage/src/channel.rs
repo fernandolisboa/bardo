@@ -14,7 +14,7 @@ const SELECT_CHANNEL: &str = "SELECT id, profile_id, name, niche, aesthetic_note
      transition_frames, video_format, motion, motion_strength, caption_highlight, thumbnail_look, \
      take_provider, take_model, production_mode, visual_style, clip_fit, \
      clip_stretch_percent, owner_project_id, research_depth, finish, graphics, \
-     picture_provider, picture_model, clip_drafts \
+     picture_provider, picture_model, clip_drafts, propose_composed \
      FROM channel";
 
 /// A channel row before its themes are attached.
@@ -37,6 +37,7 @@ struct ChannelRow {
     clip_fit: String,
     stretch_limit: u32,
     clip_drafts: bool,
+    propose_composed: bool,
     research_depth: Option<String>,
     finish: String,
     graphics: String,
@@ -65,6 +66,7 @@ impl ChannelRow {
                 clip_fit: row.get(22)?,
                 stretch_limit: row.get(23)?,
                 clip_drafts: row.get(30)?,
+                propose_composed: row.get(31)?,
                 research_depth: row.get(25)?,
                 finish: row.get(26)?,
                 graphics: row.get(27)?,
@@ -135,6 +137,7 @@ impl ChannelRow {
         draft.clip_fit = ClipFit::from_code(&self.clip_fit);
         draft.stretch_limit = StretchLimit::new(self.stretch_limit);
         draft.clip_drafts = self.clip_drafts;
+        draft.propose_composed = Some(self.propose_composed);
         // A depth of a newer Bardo follows the profile's.
         draft.research_depth = self
             .research_depth
@@ -162,7 +165,7 @@ const SELECT_SETTINGS: &str = "SELECT project_id, project_id, name, niche, aesth
      transition, transition_frames, video_format, motion, motion_strength, caption_highlight, \
      thumbnail_look, take_provider, take_model, production_mode, visual_style, clip_fit, \
      clip_stretch_percent, project_id, NULL, finish, graphics, picture_provider, picture_model, \
-     clip_drafts, angle \
+     clip_drafts, propose_composed, angle \
      FROM video_settings WHERE project_id = ?1";
 
 /// The settings `video` holds itself, if any.
@@ -172,7 +175,7 @@ pub(crate) fn video_settings(
 ) -> Result<Option<VideoSettings>, RepositoryError> {
     let row = conn
         .query_row(SELECT_SETTINGS, [video], |row| {
-            Ok((ChannelRow::read(row)?, row.get::<_, String>(31)?))
+            Ok((ChannelRow::read(row)?, row.get::<_, String>(32)?))
         })
         .optional()
         .map_err(boxed)?;
@@ -198,9 +201,9 @@ pub(crate) fn save_video_settings(
              transition, transition_frames, video_format, motion, motion_strength,
              caption_highlight, thumbnail_look, take_provider, take_model, production_mode,
              visual_style, clip_fit, clip_stretch_percent, finish, graphics, picture_provider,
-             picture_model, clip_drafts)
+             picture_model, clip_drafts, propose_composed)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
-                 ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29)",
+                 ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30)",
         params![
             video,
             settings.angle,
@@ -231,6 +234,7 @@ pub(crate) fn save_video_settings(
             details.picture_model().map(|model| model.provider().code()),
             details.picture_model().map(ImageModelRef::model),
             details.clip_drafts(),
+            details.propose_composed(),
         ],
     )
     .map_err(boxed)?;
@@ -326,9 +330,9 @@ impl ChannelRepository for Database {
                                   take_provider, take_model, production_mode, visual_style,
                                   clip_fit, clip_stretch_percent, owner_project_id,
                                   research_depth, finish, graphics, picture_provider,
-                                  picture_model, clip_drafts)
+                                  picture_model, clip_drafts, propose_composed)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                     ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31)
+                     ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32)
              ON CONFLICT (id) DO UPDATE SET
                  owner_project_id = excluded.owner_project_id,
                  name = excluded.name,
@@ -359,6 +363,7 @@ impl ChannelRepository for Database {
                  picture_provider = excluded.picture_provider,
                  picture_model = excluded.picture_model,
                  clip_drafts = excluded.clip_drafts,
+                 propose_composed = excluded.propose_composed,
                  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
             params![
                 id,
@@ -392,6 +397,7 @@ impl ChannelRepository for Database {
                 details.picture_model().map(|model| model.provider().code()),
                 details.picture_model().map(ImageModelRef::model),
                 details.clip_drafts(),
+                details.propose_composed(),
             ],
         )
         .map_err(boxed)?;
@@ -460,6 +466,7 @@ mod tests {
             research_depth: Some(ResearchDepth::Exhaustive),
             finish: Finish::Documentary,
             graphics: Some(bardo_domain::STARTING_GRAPHICS[5].graphics),
+            propose_composed: Some(true),
         })
         .unwrap();
         Channel::new(owner, crate::project::test_project(db, owner), details)
@@ -513,6 +520,8 @@ mod tests {
             db.get(old).unwrap().unwrap().details.format(),
             bardo_domain::VideoFormat::Long
         );
+        // Composed scenes are proposed to no channel from before them.
+        assert!(!db.get(old).unwrap().unwrap().details.propose_composed());
         // And with still stills, as its cuts had.
         assert_eq!(
             db.get(old).unwrap().unwrap().details.motion(),
@@ -738,7 +747,7 @@ mod tests {
         assert_eq!(read, saved);
         db.conn()
             .execute(
-                "UPDATE channel SET graphics = replace(graphics, 'poster', 'inter')",
+                "UPDATE channel SET graphics = replace(graphics, 'clean', 'gothic')",
                 [],
             )
             .unwrap();
@@ -770,7 +779,13 @@ mod tests {
             .execute_batch(&format!("UPDATE channel SET graphics = ''; {assign}"))
             .unwrap();
         let graphics = |id| db.get(id).unwrap().unwrap().details.graphics();
-        let starting = |index: usize| bardo_domain::STARTING_GRAPHICS[index].graphics;
+        // Every entry was in Poster when the migration ran; the catalog
+        // moved some onto other type pairs since (#504).
+        let as_then = |graphics: Graphics| Graphics {
+            type_pair: bardo_domain::TypePair::Poster,
+            ..graphics
+        };
+        let starting = |index: usize| as_then(bardo_domain::STARTING_GRAPHICS[index].graphics);
         for (index, id) in made.iter().enumerate() {
             let expected = if index < 8 {
                 starting(index)
@@ -793,7 +808,7 @@ mod tests {
             assert!(
                 bardo_domain::STARTING_GRAPHICS
                     .iter()
-                    .any(|start| start.graphics.to_json() == text),
+                    .any(|start| as_then(start.graphics).to_json() == text),
                 "{text}"
             );
         }

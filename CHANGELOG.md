@@ -121,6 +121,24 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   Brave or Helium already on the computer: no window, no network, none of
   your browsing data, and nothing left behind when it ends.
 
+### Channels
+
+- **A channel's graphics are yours to set** (#504): **Graphics**, on a
+  channel's form, holds the colours, the type, the corners and the line
+  weight its composed scenes are drawn in, with a sample scene drawn as
+  you change them and a warning where a colour reads poorly. Three new
+  kinds of type join Poster: Clean, Editorial and Technical. Saving
+  composes the scenes of the videos that follow the channel again, for
+  free, after saying how many.
+- **A published video keeps its graphics** (#504): exported, uploaded or
+  linked to its post, a video keeps the graphics it went out with,
+  whatever the channel changes later. **Follow the channel's again**, in
+  the video's settings, drops them. A loose video holds graphics of its
+  own there.
+- **A learned style suggests graphics** (#504): the colours and the kind
+  of type seen in the reference videos' on-screen text join the
+  suggested settings, for a channel or a loose video.
+
 ### Backup
 
 - **A restore no longer waits for a job nobody runs** (#294): after Bardo

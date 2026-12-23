@@ -107,7 +107,7 @@ Um canal em edição mostra **Estilo padrão** abaixo do formulário: o [estilo 
 
 Antes de salvar, o Bardo lista os vídeos em andamento do canal que seguem o padrão: eles passam a usar a mudança na próxima etapa. Vídeos publicados e arquivados não entram na lista, e nada do que já foi feito muda. O **Salvar** daqui salva só o estilo padrão, separado do Salvar do formulário.
 
-Com um estilo em uso, os [ajustes sugeridos](styles.md#apply) dele aparecem abaixo das seções, cada um como o canal tem agora e como é sugerido. **Aplicar a este canal** os salva no canal, e o formato, as legendas, a transição e o movimento do formulário mostram o que foi salvo; os outros campos ficam como você deixou. Nada é aplicado até você clicar.
+Com um estilo em uso, os [ajustes sugeridos](styles.md#apply) dele aparecem abaixo das seções, cada um como o canal tem agora e como é sugerido. **Aplicar a este canal** os salva no canal, e o formato, as legendas, a transição, o movimento e o [grafismo](#graphics) do formulário mostram o que foi salvo; os outros campos ficam como você deixou. Nada é aplicado até você clicar.
 
 Cada vídeo ainda pode escolher outro estilo, outras seções ou nenhum ([Estilo deste vídeo](projects.md#learned-style)). Um canal em criação ganha estilo padrão depois de existir.
 
@@ -115,6 +115,24 @@ Cada vídeo ainda pode escolher outro estilo, outras seções ou nenhum ([Estilo
 ## Acabamento
 
 **Acabamento** é como as imagens dos cortes novos do canal são tratadas, desenhadas ou encontradas: **Nenhum** (o padrão, cada imagem como é), **Neutro**, **Documental**, **Envelhecido**, **Cinematográfico** ou **Vívido** ([Acabamento](editor.md#finish) mostra cada um num cartão de teste). Um corte já feito mantém o seu, e cada vídeo pode escolher outro no editor. Um arquivo de configurações leva o acabamento junto com o canal.
+
+<a id="graphics"></a>
+## Grafismo
+
+**Grafismo** ([mostrar](bardo:show/channels#channel-graphics)) é como o Bardo desenha as [cenas compostas](scenes.md#composed) dos vídeos do canal: números, comparações, listas, linhas do tempo e citações. Mudar não custa nada. Uma cena de exemplo, no idioma e no formato do canal, é desenhada de novo no seu computador a cada campo que você muda.
+
+- **Começar de** preenche todos os campos com uma de oito combinações prontas, de **Noite: ciência, história** a **Ardósia: negócios, ensino**. Mude qualquer coisa depois e ele mostra **Sua combinação**. Um canal novo começa com a primeira combinação que nenhum outro canal seu usa.
+- **Fundo**, **Texto**, **Destaque** e **Texto secundário** são cores escritas com `#` e seis dígitos, como `#f2b134`. Com **Fundo, embaixo** preenchido, o fundo passa para essa cor em direção à base; vazio, é uma cor só.
+- Embaixo de uma cor difícil de ler no fundo, o Bardo avisa: texto com contraste abaixo de 4,5 para 1, destaque ou texto secundário abaixo de 3 para 1. É um aviso: você pode salvar mesmo assim.
+- **Fontes** é um par de fontes, uma para títulos e números grandes e outra para o resto: **Cartaz**, **Limpa**, **Editorial** ou **Técnica**. **Cantos** e **Espessura das linhas** dão forma às barras, caixas e linhas.
+- **Propor cenas compostas** deixa o planejador de cenas sugerir cenas compostas onde a narração traz um número ou uma lista. Vem ligado em canais novos e desligado nos que você já tinha. A escolha já fica salva; o planejador passa a usá-la numa próxima versão.
+
+Os vídeos do canal seguem o grafismo dele. Antes de você salvar uma mudança, o formulário diz quantas cenas são compostas de novo; ao salvar, o Bardo as compõe em segundo plano, de graça.
+
+<a id="graphics-kept"></a>
+## Vídeos publicados mantêm o grafismo
+
+Um vídeo com cenas compostas mantém o grafismo que tinha quando é exportado, enviado ou ligado à publicação dele. Uma mudança posterior no canal não mexe nele, então ele é renderizado de novo como saiu. As [configurações](projects.md#graphics) dele mostram **Grafismo mantido de quando o vídeo saiu**, e **Voltar a seguir o canal** descarta essa cópia, depois de dizer quantas cenas são compostas de novo.
 
 <a id="project"></a>
 ## O projeto dele

@@ -359,6 +359,7 @@ fn a_videos_files_with_no_account_and_its_render_settings_come_along() {
             cut: "0123".into(),
             timing: None,
             credits: Default::default(),
+            graphics: None,
             rendered_at: SystemTime::now(),
         })
         .unwrap();

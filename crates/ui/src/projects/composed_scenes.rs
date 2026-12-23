@@ -107,7 +107,7 @@ fn readable(scene: &Scene) -> Option<&Composition> {
 }
 
 /// `frame` as the window draws it: the window's images hold BGRA.
-fn render_image(frame: PreviewFrame) -> Option<Arc<RenderImage>> {
+pub(crate) fn render_image(frame: PreviewFrame) -> Option<Arc<RenderImage>> {
     let mut bgra = frame.rgba;
     for pixel in bgra.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);

@@ -744,8 +744,12 @@ impl Bardo {
             acknowledged: now.publishing.keys(),
             compose_look: Some(self.compose_look(&project)?),
         };
+        // Its composed clips are made by the job, in the look it holds.
+        let out = self.composed_graphics(&project)?;
         let job = Job::new(self.profile.id, JobKind::PlacementExport, to_json(&payload));
-        Ok(self.jobs.enqueue(job)?)
+        let id = self.jobs.enqueue(job)?;
+        self.keep_graphics(project.id, out);
+        Ok(id)
     }
 
     /// The `ad.txt` of one shape, in the interface language: the video,
@@ -1713,6 +1717,11 @@ mod tests {
 
         let drawn = h.media.composed.lock().unwrap()[made..].to_vec();
         assert_eq!(drawn.len(), all.len(), "one clip per shape");
+        assert_eq!(
+            app.themes.pinned_graphics(project.id).unwrap(),
+            Some(app.video_graphics(&project).unwrap()),
+            "it keeps the graphics it went out with"
+        );
         let calls = h.media.renders();
         for ((call, shape), clip_drawn) in calls.iter().zip(all).zip(&drawn) {
             assert_eq!(clip_drawn.size, shape.size(), "{shape}");

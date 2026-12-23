@@ -9,8 +9,8 @@
 //! it was built with.
 
 use crate::{
-    CaptionHighlight, CaptionStyle, ChannelDetails, ChannelDraft, MotionDefault, SuggestedSettings,
-    Transition,
+    CaptionHighlight, CaptionStyle, ChannelDetails, ChannelDraft, Graphics, MotionDefault,
+    SuggestedSettings, Transition,
 };
 
 /// The captions, highlight, transition and motion a video holds itself
@@ -56,16 +56,48 @@ impl OwnCut {
 impl SuggestedSettings {
     /// `details` with every setting the style suggests written in: the
     /// format, the caption style and highlight, the transition (keeping
-    /// its length) and the motion and its strength. What it says nothing
-    /// about stays as it is. What *Apply to this channel* saves.
+    /// its length), the motion and its strength, and the graphics
+    /// ([`Self::graphics_over`]). What it says nothing about stays as it
+    /// is. What *Apply to this channel* saves.
     pub fn applied_to(&self, details: &ChannelDetails) -> ChannelDetails {
         let mut draft = ChannelDraft::from(details);
         if let Some(format) = self.format {
             draft.format = format;
         }
+        draft.graphics = Some(self.graphics_over(details.graphics()));
         let own = self.own_cut(details, OwnCut::default());
         let applied = ChannelDetails::validate(draft).unwrap_or_else(|_| details.clone());
         own.over(&applied)
+    }
+
+    /// `graphics` with the suggested ground, ink, accent and kind of type
+    /// written in (#504). A new ground replaces both grounds of a
+    /// gradient. No style suggests the muted colour: it stays while it
+    /// reads on the ground, else it is mixed from the ink and the ground.
+    pub fn graphics_over(&self, graphics: Graphics) -> Graphics {
+        let mut then = graphics;
+        let colours = &mut then.colours;
+        if let Some(ground) = self.ground {
+            colours.ground = ground;
+            // The gradient a channel already has on that ground stays.
+            if ground != graphics.colours.ground {
+                colours.ground_end = None;
+            }
+        }
+        colours.ink = self.ink.unwrap_or(colours.ink);
+        colours.accent = self.accent.unwrap_or(colours.accent);
+        if colours.ground != graphics.colours.ground && colours.reads_poorly(colours.muted, 3.0) {
+            // As far from the ink as still reads, a little inside 3:1.
+            colours.muted = [0.45, 0.35, 0.25, 0.1]
+                .into_iter()
+                .map(|share| colours.ink.towards(colours.ground, share))
+                .find(|muted| !colours.reads_poorly(*muted, 3.2))
+                .unwrap_or(colours.ink);
+        }
+        if let Some(kind) = self.type_kind {
+            then.type_pair = kind.pair();
+        }
+        then
     }
 
     /// The video's own cut settings once the suggestions are applied:
@@ -114,7 +146,10 @@ impl SuggestedSettings {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{MotionKind, MotionPattern, MotionStrength, TransitionKind, VideoFormat};
+    use crate::{
+        MotionKind, MotionPattern, MotionStrength, Rgb, TransitionKind, TypeKind, TypePair,
+        VideoFormat,
+    };
 
     fn channel() -> ChannelDetails {
         ChannelDetails::validate(ChannelDraft {
@@ -137,8 +172,54 @@ mod tests {
             transition: Some(TransitionKind::Crossfade),
             motion: Some(MotionPattern::Varied),
             motion_strength: None,
-            reasons: Default::default(),
+            ..SuggestedSettings::default()
         }
+    }
+
+    #[test]
+    fn suggested_graphics_are_written_over_a_channel_s() {
+        let channel = channel();
+        let before = channel.graphics();
+        assert!(before.colours.ground_end.is_some());
+        let suggested = SuggestedSettings {
+            ground: Some(Rgb(0xff, 0xff, 0xff)),
+            ink: Some(Rgb(0x11, 0x11, 0x11)),
+            type_kind: Some(TypeKind::Serif),
+            ..SuggestedSettings::default()
+        };
+        let applied = suggested.applied_to(&channel);
+        let after = applied.graphics();
+        assert_eq!(after.colours.ground, Rgb(0xff, 0xff, 0xff));
+        assert_eq!(after.colours.ground_end, None, "no gradient into the old");
+        assert_eq!(after.colours.ink, Rgb(0x11, 0x11, 0x11));
+        // Unsure: the channel's own stays.
+        assert_eq!(after.colours.accent, before.colours.accent);
+        assert_eq!(after.type_pair, TypePair::Editorial);
+        assert_eq!(
+            (after.corners, after.weight),
+            (before.corners, before.weight)
+        );
+        // The night muted is too pale on white: it is mixed again.
+        assert_ne!(after.colours.muted, before.colours.muted);
+        assert!(
+            !after
+                .contrast_warnings()
+                .contains(&crate::ContrastWarning::Muted)
+        );
+        assert_eq!(applied.propose_composed(), channel.propose_composed());
+        // Applied again, nothing changes.
+        assert!(suggested.changes_nothing_in(&applied));
+        // The same ground keeps the gradient and the muted it has.
+        let same = SuggestedSettings {
+            ground: Some(before.colours.ground),
+            ..SuggestedSettings::default()
+        };
+        assert!(same.changes_nothing_in(&channel));
+        // None of it is the cut's.
+        assert_eq!(
+            suggested.own_cut(&channel, OwnCut::default()),
+            OwnCut::default()
+        );
     }
 
     #[test]

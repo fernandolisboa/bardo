@@ -87,6 +87,13 @@ Under the sections, the style's [suggested settings](styles.md#apply) show as th
 
 Changing it costs nothing and changes nothing already made: the next script, scene plan and music prompt follow it. A [loose video](#loose-videos) picks among the global styles or none, and keeps its choice when it moves into a project. A [version](script.md#versions) in another language starts with the style its source used as its own; its script is adapted from the source's, so Script and Narration do not act on it. An [ad](brief.md) takes no learned style yet.
 
+<a id="graphics"></a>
+## Graphics
+
+**Graphics**, in the settings, is how the video's [composed scenes](scenes.md#composed) are drawn. A channel's video follows its [channel's graphics](channels.md#graphics), and says so. A [loose video](#loose-videos) holds its own, with the same fields and sample as a channel's: **Save graphics** keeps them and composes its scenes again, for free, after saying how many. A video keeps its own when it moves into a project.
+
+Once a video with composed scenes is exported, uploaded or linked to its post, it keeps the graphics it went out with: **Graphics kept from when this video went out**. **Follow the channel's again** (**Use the video's settings again** when the video holds its own) drops that copy; the line beside it says how many scenes are composed again.
+
 <a id="mode"></a>
 ## How it is produced, and what it will cost
 

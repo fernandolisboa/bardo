@@ -8,10 +8,10 @@ use std::path::Path;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    AspectRatio, ComposedClip, Composition, ContentLanguage, Cue, DossierEntryId, EntryState,
-    FrameShape, Graphics, JobFailure, JobFailureKind, JobId, Mark, Narration, RepositoryError,
-    Scene, ScenePlan, ScenePlanId, SceneWords, ValueFlagged, VideoProject, VideoProjectId,
-    check_values, entrances, holds_digit,
+    AspectRatio, ChannelRepository, ComposedClip, Composition, ContentLanguage, Cue,
+    DossierEntryId, EntryState, FrameShape, Graphics, JobFailure, JobFailureKind, JobId, Mark,
+    Narration, RepositoryError, Scene, ScenePlan, ScenePlanId, SceneWords, ThemeRepository,
+    ValueFlagged, VideoProject, VideoProjectId, check_values, entrances, holds_digit,
 };
 use bardo_media::MediaEngine;
 use bardo_media::composed::{
@@ -114,6 +114,21 @@ mod aspect_code {
     }
 }
 
+/// The graphics `video` reads (see [`Bardo::video_graphics`]), for job
+/// handlers that hold the stores themselves.
+pub(crate) fn graphics_of(
+    themes: &dyn ThemeRepository,
+    channels: &dyn ChannelRepository,
+    video: &VideoProject,
+) -> Result<Graphics, RepositoryError> {
+    if let Some(pinned) = themes.pinned_graphics(video.id)? {
+        return Ok(pinned);
+    }
+    Ok(crate::loose::details_of(themes, channels, video)?
+        .map(|details| details.graphics())
+        .unwrap_or_default())
+}
+
 /// What a composed clip is made of.
 pub(crate) struct ClipOrder {
     pub composition: Composition,
@@ -180,7 +195,108 @@ pub(crate) fn draw_composed(
     draw_clip(&layout, order.length, MAX_THREADS, sink, monitor)
 }
 
+/// How far a scene images job is: its steps done and in all, and what
+/// failed so far.
+pub(crate) struct ComposeRun<'a> {
+    pub done: &'a mut usize,
+    pub total: &'a mut usize,
+    pub failed: &'a mut Vec<JobFailure>,
+    /// The scenes tried, each for what it held: one that failed is not
+    /// tried twice for the same clip.
+    pub tried: &'a mut Vec<(usize, String)>,
+}
+
 impl SceneHandler {
+    /// `look` with the graphics `video` reads now: its channel's may have
+    /// changed since the job was started (#504).
+    fn look_now(
+        &self,
+        video: VideoProjectId,
+        look: &ComposeLook,
+    ) -> Result<ComposeLook, RepositoryError> {
+        let mut look = look.clone();
+        if let Some(video) = self.themes.project(video)? {
+            look.graphics = graphics_of(&*self.themes, &*self.channels, &video)?;
+        }
+        Ok(look)
+    }
+
+    /// Makes the clips that wait by the end of a scene images job that
+    /// failed before its last pass (#504). The job keeps its own failure: a
+    /// clip that fails here says so on its scene.
+    pub(crate) fn compose_after(&self, payload: &str) {
+        let composed = self.compose_look_of(payload).and_then(|order| {
+            let Some((project, plan, look)) = order else {
+                return Ok(Composed::Done);
+            };
+            let run = ComposeRun {
+                done: &mut 0,
+                total: &mut 0,
+                failed: &mut Vec::new(),
+                tried: &mut Vec::new(),
+            };
+            self.compose_waiting_clips(project, plan, &[], &look, &mut None, run)
+        });
+        if let Err(failure) = composed {
+            tracing::warn!("could not compose the scenes left: {}", failure.detail);
+        }
+    }
+
+    /// Makes every composed clip `plan_id` waits for, those of `first`
+    /// before the others: a scene is tried once for what it holds, and one
+    /// changed meanwhile is tried again.
+    pub(crate) fn compose_waiting_clips(
+        &self,
+        project: VideoProjectId,
+        plan_id: ScenePlanId,
+        first: &[usize],
+        look: &ComposeLook,
+        cx: &mut Option<&mut JobContext>,
+        run: ComposeRun<'_>,
+    ) -> Result<Composed, JobFailure> {
+        let unexpected = |error: RepositoryError| JobFailure::unexpected(error.to_string());
+        loop {
+            let Some(plan) = self.saved_plan(project, plan_id)? else {
+                return Ok(Composed::Stopped);
+            };
+            let narration = self.narrations.narration(project).map_err(unexpected)?;
+            let look = self.look_now(project, look).map_err(unexpected)?;
+            let next = first
+                .iter()
+                .copied()
+                .chain(0..plan.scenes().len())
+                .find_map(|index| {
+                    let scene = plan.scenes().get(index)?;
+                    let order = ClipOrder::of(scene, narration.as_ref(), &look)?;
+                    let wanted = (index, order.fingerprint.clone());
+                    (scene.needs_composing(Some(&order.fingerprint))
+                        && !run.tried.contains(&wanted))
+                    .then_some(wanted)
+                });
+            let Some(next) = next else {
+                return Ok(Composed::Done);
+            };
+            let index = next.0;
+            run.tried.push(next);
+            *run.total += 1;
+            if cx.as_ref().is_some_and(|cx| cx.should_stop()) {
+                return Ok(Composed::Stopped);
+            }
+            let steps = (*run.done, *run.total);
+            match self.compose_clip(project, plan_id, index, &look, cx.as_deref(), steps) {
+                Ok(Composed::Done) => {}
+                Ok(Composed::Stopped) => return Ok(Composed::Stopped),
+                Err(failure)
+                    if matches!(failure.kind, JobFailureKind::Files | JobFailureKind::Media) =>
+                {
+                    run.failed.push(failure)
+                }
+                Err(failure) => return Err(failure),
+            }
+            crate::scenes::image_step(cx, run.done, *run.total)?;
+        }
+    }
+
     /// Makes the clip composed scene `index` of `plan_id` waits for, in
     /// `look`. A clip that fails fails the scene with the reason and keeps
     /// the clip it had; one stopped leaves the scene *To compose*.
@@ -366,24 +482,50 @@ pub struct ComposedPreview {
     look: ComposeLook,
     words: SceneWords,
     length: Duration,
+    /// A form's sample: the title and the line under it, over the
+    /// composition's bars.
+    opening: Option<(&'static str, &'static str)>,
 }
 
 impl ComposedPreview {
+    /// A form's sample (#504), for no scene: `opening` over the bars of
+    /// `composition`, in `graphics`.
+    pub(crate) fn sample(
+        opening: (&'static str, &'static str),
+        composition: Composition,
+        graphics: Graphics,
+        language: ContentLanguage,
+        aspect: AspectRatio,
+    ) -> Self {
+        Self {
+            composition,
+            look: ComposeLook {
+                graphics,
+                language,
+                aspect,
+            },
+            words: SceneWords::default(),
+            length: Duration::from_secs(6),
+            opening: Some(opening),
+        }
+    }
+
     /// Its frame once every element has settled, at most `side` pixels on
     /// its longest side.
     pub fn draw(&self, side: u32) -> Result<PreviewFrame, String> {
         let timing = entrances(&self.composition.elements(), &self.words, self.length);
         let mut shaper = Shaper::new(self.look.graphics.type_pair).map_err(|e| format!("{e:?}"))?;
-        let layout = Layout::new(
-            &ComposedScene {
-                composition: &self.composition,
-                graphics: &self.look.graphics,
-                language: self.look.language,
-                shape: self.look.aspect.into(),
-                entrances: &timing,
-            },
-            &mut shaper,
-        );
+        let scene = ComposedScene {
+            composition: &self.composition,
+            graphics: &self.look.graphics,
+            language: self.look.language,
+            shape: self.look.aspect.into(),
+            entrances: &timing,
+        };
+        let layout = match self.opening {
+            Some((title, subtitle)) => Layout::sample(&scene, title, subtitle, &mut shaper),
+            None => Layout::new(&scene, &mut shaper),
+        };
         let (width, height) = layout.size();
         let mut renderer = Renderer::new((width, height), layout.room(), layout.type_pair())
             .map_err(|e| format!("{e:?}"))?;
@@ -582,6 +724,7 @@ impl Bardo {
             look: self.compose_look(&video)?,
             words: scene_words(narration.as_ref(), scene),
             length: scene.duration(),
+            opening: None,
         })
     }
 
@@ -589,13 +732,7 @@ impl Bardo {
     /// keeps once published or exported, else its own settings' (a loose
     /// video, or one that kept them) or its channel's.
     pub fn video_graphics(&self, video: &VideoProject) -> Result<Graphics, RepositoryError> {
-        if let Some(pinned) = self.themes.pinned_graphics(video.id)? {
-            return Ok(pinned);
-        }
-        Ok(self
-            .video_details(video)?
-            .map(|details| details.graphics())
-            .unwrap_or_default())
+        graphics_of(&*self.themes, &*self.channels, video)
     }
 
     /// The composed scenes of `plan` that wait for their clip (*To
@@ -712,4 +849,4 @@ impl Bardo {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

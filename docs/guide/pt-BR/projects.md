@@ -87,6 +87,13 @@ Abaixo das seções, os [ajustes sugeridos](styles.md#apply) do estilo aparecem 
 
 Mudar não custa nada e não altera nada já feito: o próximo roteiro, plano de cenas e prompt de música seguem a escolha. Um [vídeo avulso](#loose-videos) escolhe entre os estilos globais ou nenhum, e mantém a escolha quando entra num projeto. Uma [versão](script.md#versions) em outro idioma começa com o estilo que a origem usava, como estilo próprio; o roteiro dela é adaptado do roteiro da origem, então Roteiro e Narração não atuam nela. Um [anúncio](brief.md) ainda não usa estilo aprendido.
 
+<a id="graphics"></a>
+## Grafismo
+
+**Grafismo**, nas configurações, é como as [cenas compostas](scenes.md#composed) do vídeo são desenhadas. O vídeo de um canal segue o [grafismo do canal](channels.md#graphics), e diz isso. Um [vídeo avulso](#loose-videos) tem o seu, com os mesmos campos e o mesmo exemplo do canal: **Salvar grafismo** o guarda e compõe as cenas de novo, de graça, depois de dizer quantas são. O vídeo mantém o seu quando entra num projeto.
+
+Depois que um vídeo com cenas compostas é exportado, enviado ou ligado à publicação dele, ele mantém o grafismo com que saiu: **Grafismo mantido de quando o vídeo saiu**. **Voltar a seguir o canal** (**Voltar aos ajustes do vídeo**, quando o vídeo tem o seu) descarta essa cópia; a linha ao lado diz quantas cenas são compostas de novo.
+
 <a id="mode"></a>
 ## Como é produzido, e quanto vai custar
 

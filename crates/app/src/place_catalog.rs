@@ -485,7 +485,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 265] = [
+    pub const ALL: [Control; 266] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -652,6 +652,7 @@ impl Control {
         Control::ChannelPersona,
         Control::ChannelFormat,
         Control::ChannelDefaults,
+        Control::ChannelGraphics,
         Control::AccountCard,
         Control::AccountEdit,
         Control::AccountPreset,
@@ -924,6 +925,7 @@ impl Control {
             Control::ChannelPersona => "channel-persona",
             Control::ChannelFormat => "channel-format",
             Control::ChannelDefaults => "channel-defaults",
+            Control::ChannelGraphics => "channel-graphics",
             Control::AccountCard => "account-card",
             Control::AccountEdit => "account-edit",
             Control::AccountPreset => "account-preset",

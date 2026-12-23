@@ -1286,7 +1286,15 @@ impl StylesScreen {
             Some(
                 FormField::new(
                     tr(bardo, setting_label(setting)),
-                    div().text_body().child(tr(bardo, value)),
+                    h_flex()
+                        .gap_2()
+                        .items_center()
+                        .children(crate::style_in_use::value_swatch(value, cx))
+                        .child(
+                            div()
+                                .text_body()
+                                .child(SharedString::from(value.label(bardo))),
+                        ),
                 )
                 .hint(reason),
             )

@@ -93,6 +93,79 @@ room = "Espaço na tela"
 language_help = "Idioma e ajuda"
 item_actions = "Ações do item"
 
+[graphics]
+title = "Grafismo"
+hint = "Como o Bardo desenha as cenas compostas deste canal: números, comparações, listas e citações. Os vídeos seguem este grafismo até serem publicados ou exportados."
+video_hint = "Como o Bardo desenha as cenas compostas deste vídeo. Ele não segue o grafismo de um canal: tem o seu."
+start = "Começar de"
+start_own = "Sua combinação"
+ground = "Fundo"
+ground_end = "Fundo, embaixo"
+ground_end_none = "Nenhum"
+ground_end_hint = "O fundo passa para esta cor em direção à base. Deixe vazio para uma cor só."
+ink = "Texto"
+accent = "Destaque"
+muted = "Texto secundário"
+colour_invalid = "Escreva a cor como # e seis dígitos, como #f2b134."
+type_pair = "Fontes"
+corners = "Cantos"
+weight = "Espessura das linhas"
+sample = "Cena de exemplo, grátis e desenhada neste computador"
+sample_failed = "Não foi possível desenhar o exemplo."
+propose = "Propor cenas compostas"
+propose_hint = "Deixa o planejador de cenas sugerir cenas compostas onde a narração traz um número ou uma lista. A escolha já fica salva; o planejador passa a usá-la numa próxima versão."
+recomposes_one = "Salvar compõe 1 cena de novo, de graça, nos vídeos que seguem este canal."
+recomposes_many = "Salvar compõe {n} cenas de novo, de graça, nos vídeos que seguem este canal."
+recomposes_none = "Nenhuma cena é composta de novo: nenhum vídeo em andamento que segue este canal tem cena composta."
+video_recomposes_one = "Salvar compõe 1 cena deste vídeo de novo, de graça."
+video_recomposes_many = "Salvar compõe {n} cenas deste vídeo de novo, de graça."
+apply_recomposes_one = "Aplicar o grafismo compõe 1 cena de novo, de graça."
+apply_recomposes_many = "Aplicar o grafismo compõe {n} cenas de novo, de graça."
+apply_reads_poorly = "Com estes, uma cor fica difícil de ler sobre o fundo. Dá para corrigir no grafismo depois de aplicar."
+kept = "Grafismo mantido de quando o vídeo saiu"
+kept_hint = "Este vídeo foi publicado ou exportado, então as cenas compostas mantêm o grafismo com que saíram."
+follow_again = "Voltar a seguir o canal"
+follow_again_own = "Voltar aos ajustes do vídeo"
+follow_recomposes_one = "Isso compõe 1 cena de novo, de graça."
+follow_recomposes_many = "Isso compõe {n} cenas de novo, de graça."
+follow_same = "Hoje são iguais: nenhuma cena é composta de novo."
+follows_channel = "Este vídeo segue o grafismo do canal. Mude-o no canal."
+save = "Salvar grafismo"
+saved = "Grafismo salvo."
+video_not_found = "Este vídeo não existe mais."
+not_saved = "O grafismo não foi salvo. Tente de novo."
+
+[graphics.type_pair_name]
+poster = "Cartaz: alta e condensada"
+clean = "Limpa: sem serifa"
+editorial = "Editorial: com serifa"
+technical = "Técnica: monoespaçada"
+
+[graphics.corners_name]
+square = "Retos"
+soft = "Suaves"
+round = "Redondos"
+
+[graphics.weight_name]
+thin = "Fina"
+regular = "Média"
+bold = "Grossa"
+
+[graphics.start_name]
+night = "Noite: ciência, história"
+paper = "Papel: notícias, finanças"
+terminal = "Terminal: tecnologia"
+dusk = "Crepúsculo: histórias, mistério"
+forest = "Floresta: natureza, saúde"
+sand = "Areia: viagem, comida"
+signal = "Sinal: esporte, rankings"
+slate = "Ardósia: negócios, ensino"
+
+[graphics.contrast]
+ink = "O texto é difícil de ler neste fundo: contraste abaixo de 4,5 para 1."
+accent = "O destaque é difícil de ver neste fundo: contraste abaixo de 3 para 1."
+muted = "O texto secundário é difícil de ler neste fundo: contraste abaixo de 3 para 1."
+
 [channels]
 finish = "Acabamento"
 finish_hint = "Como as imagens dos cortes novos deste canal são tratadas, sejam desenhadas ou encontradas. Cada vídeo pode escolher outro no editor."
@@ -4246,12 +4319,8 @@ title = "Nicho, temas e estética"
 body = "O nicho diz do que o canal trata, os temas listam os assuntos a que ele volta, um por linha, e as notas de estética dizem como os vídeos dele devem parecer. A pesquisa e as ideias partem do nicho e dos temas; ideias, roteiros e prompts de cena levam as notas junto. Estilo visual escolhe como as imagens são desenhadas, de fotorrealista a mangá ou massinha: o Bardo o acrescenta a cada imagem, para o vídeo inteiro ter um só visual."
 
 [tour.channels.market]
-title = "Idioma e país"
-body = "O idioma em que roteiros e narração são escritos, e o país cujo público o canal quer alcançar. A pesquisa lê tendências e concorrência desse país."
-
-[tour.channels.persona]
-title = "Persona padrão"
-body = "Quem narra os vídeos do canal, a menos que um projeto escolha outra persona. Os narradores ficam numa tela própria, e um pode narrar vários canais."
+title = "Idioma, país e narrador"
+body = "O idioma em que roteiros e narração são escritos, e o país cujo público o canal quer alcançar. A pesquisa lê tendências e concorrência desse país. Embaixo, quem narra os vídeos do canal, a menos que um projeto escolha outra persona."
 
 [tour.channels.format]
 title = "Shorts ou vídeos longos, e como são produzidos"
@@ -4260,6 +4329,10 @@ body = "Shorts são verticais, têm menos de um minuto e servem para todas as re
 [tour.channels.defaults]
 title = "Padrões de produção e de edição"
 body = "Padrões de produção: o modelo que anima as imagens das cenas do canal em clipes, escolhido por provedor, modelo, versão e variante, e se um clipe um pouco mais curto que a cena fica em câmera lenta para caber, e em quanto, para você pagar menos segundos. Padrões da edição, logo abaixo: o visual das legendas nos projetos novos e a cor em que acende a palavra falada, e a transição que o editor põe num corte. Qualquer cena pode escolher outro modelo, qualquer projeto outras legendas e qualquer corte outra transição. Abaixo do formulário, Estilo padrão dá ao canal um estilo aprendido com que os vídeos dele começam, e Aplicar a este canal grava aqui os ajustes sugeridos do estilo."
+
+[tour.channels.graphics]
+title = "Grafismo"
+body = "Como o Bardo desenha as cenas compostas do canal: as cores, as fontes, os cantos e as linhas, com um exemplo desenhado enquanto você muda e um aviso onde uma cor fica difícil de ler. Salvar uma mudança compõe de novo, de graça, as cenas dos vídeos que seguem o canal, depois de dizer quantas são; um vídeo publicado ou exportado mantém o seu."
 
 [tour.channels.accounts]
 title = "Contas de rede"
@@ -7018,11 +7091,15 @@ highlight = "Palavra falada"
 transition = "Transição"
 motion = "Movimento nas imagens"
 strength = "Intensidade do movimento"
+ground = "Fundo do grafismo"
+ink = "Texto do grafismo"
+accent = "Destaque do grafismo"
+type = "Fontes do grafismo"
 apply_channel = "Aplicar a este canal"
 apply_video = "Aplicar a este vídeo"
-apply_channel_hint = "Grava estes ajustes no canal. Os vídeos com ajustes próprios, e todo corte já montado, ficam como estão."
-apply_video_hint = "Define o formato do vídeo e dá a ele legendas, transição e movimento próprios. O canal não muda."
-cut_built = "O corte deste vídeo já está montado e não muda: ele mantém o que tinha. Um novo corte bruto começa com estes."
+apply_channel_hint = "Grava estes ajustes no canal, com o grafismo. Os vídeos com ajustes próprios ficam como estão, e todo corte já montado mantém as legendas, as transições e o movimento."
+apply_video_hint = "Define o formato do vídeo e dá a ele legendas, transição e movimento próprios. Um vídeo avulso recebe também o grafismo; o de um canal segue o do canal. O canal não muda."
+cut_built = "O corte deste vídeo já está montado: ele mantém as legendas, as transições e o movimento. Um novo corte bruto começa com estes."
 nothing = "Já está assim: nada a aplicar."
 none = "Este estilo não sugere ajustes."
 narration = "As notas de entrega da seção Narração continuam como texto: nada é aplicado a um narrador."

@@ -107,7 +107,7 @@ A channel being edited shows **Default style** under the form: the [learned styl
 
 Before you save, Bardo lists the channel's videos in progress that follow the default: they take the change from their next step on. Posted and archived videos are not listed, and nothing already made changes. **Save** here saves the default style alone, apart from the form's own Save.
 
-With a style in use, its [suggested settings](styles.md#apply) show under the sections, each as the channel has it now and as suggested. **Apply to this channel** saves them to the channel, and the form's format, captions, transition and motion show what was saved; its other fields stay as you left them. Nothing is applied until you click it.
+With a style in use, its [suggested settings](styles.md#apply) show under the sections, each as the channel has it now and as suggested. **Apply to this channel** saves them to the channel, and the form's format, captions, transition, motion and [graphics](#graphics) show what was saved; its other fields stay as you left them. Nothing is applied until you click it.
 
 Every video can still pick another style, other sections or none ([Style for this video](projects.md#learned-style)). A channel being created gets a default style once it exists.
 
@@ -115,6 +115,24 @@ Every video can still pick another style, other sections or none ([Style for thi
 ## Finish
 
 **Finish** is how the pictures of the channel's new cuts are graded, drawn and found alike: **None** (the default, each picture as it is), **Neutral**, **Documentary**, **Aged**, **Cinematic** or **Vivid** ([Finish](editor.md#finish) shows each on a test card). A cut already made keeps its own, and each video can pick another in the editor. A settings file carries it with the channel.
+
+<a id="graphics"></a>
+## Graphics
+
+**Graphics** ([show me](bardo:show/channels#channel-graphics)) is how Bardo draws the [composed scenes](scenes.md#composed) of the channel's videos: figures, comparisons, lists, timelines and quotes. It costs nothing to change. A sample scene, in the channel's language and format, is drawn again on your computer as you change each field.
+
+- **Start from** fills every field with one of eight ready mixes, from **Night: science, history** to **Slate: business, teaching**. Change anything after that and it reads **Your own mix**. A new channel starts with the first mix no other channel of yours uses.
+- **Background**, **Text**, **Accent** and **Secondary text** are colours written as `#` and six digits, like `#f2b134`. With **Background, bottom** filled, the background fades into it towards the bottom; empty, it is a single colour.
+- Under a colour that reads poorly on the background, Bardo says so: text under a contrast of 4.5 to 1, the accent or the secondary text under 3 to 1. It is a warning: you can save it anyway.
+- **Type** is a pair of fonts, one for titles and big numbers and one for the rest: **Poster**, **Clean**, **Editorial** or **Technical**. **Corners** and **Line weight** shape the bars, boxes and lines.
+- **Propose composed scenes** lets the scene planner suggest composed scenes where the narration gives a figure or a list. It is on for new channels and off for the ones you already had. Your choice is kept now; the planner starts to use it in a coming version.
+
+The channel's videos follow its graphics. Before you save a change, the form says how many scenes are composed again; saving composes them in the background, for free.
+
+<a id="graphics-kept"></a>
+## Published videos keep their graphics
+
+A video with composed scenes keeps the graphics it had when it is exported, uploaded or linked to its post. A later change on the channel does not touch it, so it renders again as it went out. Its [settings](projects.md#graphics) say **Graphics kept from when this video went out**, and **Follow the channel's again** drops that copy after saying how many scenes are composed again.
 
 <a id="project"></a>
 ## Its project

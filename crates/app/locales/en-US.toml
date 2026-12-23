@@ -93,6 +93,79 @@ room = "Room on screen"
 language_help = "Language and help"
 item_actions = "Item actions"
 
+[graphics]
+title = "Graphics"
+hint = "How Bardo draws this channel's composed scenes: figures, comparisons, lists and quotes. Its videos follow these until they are published or exported."
+video_hint = "How Bardo draws this video's composed scenes. It follows no channel's graphics: it has its own."
+start = "Start from"
+start_own = "Your own mix"
+ground = "Background"
+ground_end = "Background, bottom"
+ground_end_none = "None"
+ground_end_hint = "The background fades into this colour towards the bottom. Leave it empty for a single colour."
+ink = "Text"
+accent = "Accent"
+muted = "Secondary text"
+colour_invalid = "Write the colour as # and six digits, like #f2b134."
+type_pair = "Type"
+corners = "Corners"
+weight = "Line weight"
+sample = "Sample scene, free and drawn on this computer"
+sample_failed = "The sample could not be drawn."
+propose = "Propose composed scenes"
+propose_hint = "Lets the scene planner suggest composed scenes where the narration gives a figure or a list. Kept now; the planner starts to use it in a coming version."
+recomposes_one = "Saving composes 1 scene again, for free, in the videos that follow this channel."
+recomposes_many = "Saving composes {n} scenes again, for free, in the videos that follow this channel."
+recomposes_none = "No scene is composed again: no video in progress that follows this channel has a composed scene."
+video_recomposes_one = "Saving composes 1 scene of this video again, for free."
+video_recomposes_many = "Saving composes {n} scenes of this video again, for free."
+apply_recomposes_one = "Applying the graphics composes 1 scene again, for free."
+apply_recomposes_many = "Applying the graphics composes {n} scenes again, for free."
+apply_reads_poorly = "With these, a colour reads poorly on the background. You can correct it in the graphics after applying."
+kept = "Graphics kept from when this video went out"
+kept_hint = "This video was published or exported, so its composed scenes keep the graphics they went out with."
+follow_again = "Follow the channel's again"
+follow_again_own = "Use the video's settings again"
+follow_recomposes_one = "This composes 1 scene again, for free."
+follow_recomposes_many = "This composes {n} scenes again, for free."
+follow_same = "They are the same now: no scene is composed again."
+follows_channel = "This video follows its channel's graphics. Change them on the channel."
+save = "Save graphics"
+saved = "Graphics saved."
+video_not_found = "This video no longer exists."
+not_saved = "The graphics were not saved. Try again."
+
+[graphics.type_pair_name]
+poster = "Poster: tall and condensed"
+clean = "Clean: a plain sans"
+editorial = "Editorial: a serif"
+technical = "Technical: monospace"
+
+[graphics.corners_name]
+square = "Square"
+soft = "Soft"
+round = "Round"
+
+[graphics.weight_name]
+thin = "Thin"
+regular = "Regular"
+bold = "Bold"
+
+[graphics.start_name]
+night = "Night: science, history"
+paper = "Paper: news, finance"
+terminal = "Terminal: technology"
+dusk = "Dusk: stories, mystery"
+forest = "Forest: nature, health"
+sand = "Sand: travel, food"
+signal = "Signal: sport, rankings"
+slate = "Slate: business, teaching"
+
+[graphics.contrast]
+ink = "The text is hard to read on this background: contrast under 4.5 to 1."
+accent = "The accent is hard to see on this background: contrast under 3 to 1."
+muted = "The secondary text is hard to read on this background: contrast under 3 to 1."
+
 [channels]
 finish = "Finish"
 finish_hint = "How the pictures of this channel's new cuts are graded, drawn and found alike. Each video can pick another in the editor."
@@ -4247,12 +4320,8 @@ title = "Niche, themes and look"
 body = "The niche says what the channel is about, the themes list the subjects it comes back to, one per line, and the aesthetic notes say how its videos should look and feel. Research and ideas start from the niche and themes; ideas, scripts and scene prompts take the notes along. Visual style picks how the pictures are drawn, from photorealistic to manga or clay: Bardo adds it to every image, so the whole video keeps one look."
 
 [tour.channels.market]
-title = "Language and country"
-body = "The language scripts and narration are written in, and the country whose audience the channel aims at. Research reads trends and competition for that country."
-
-[tour.channels.persona]
-title = "Default persona"
-body = "Who narrates the channel's videos unless a project picks someone else. Narrators live on their own screen, and one can narrate several channels."
+title = "Language, country and narrator"
+body = "The language scripts and narration are written in, and the country whose audience the channel aims at. Research reads trends and competition for that country. Below them, who narrates the channel's videos unless a project picks someone else."
 
 [tour.channels.format]
 title = "Short or long videos, and how they are produced"
@@ -4261,6 +4330,10 @@ body = "Shorts are vertical and under a minute, and fit every network. Long vide
 [tour.channels.defaults]
 title = "Production and editing defaults"
 body = "Production defaults: the model that animates the channel's scene images into clips, picked by provider, model, version and variant, and whether a clip a little shorter than its scene is slowed to fit, and by how much, so you pay for fewer seconds. Editing defaults, just below: the look of the captions in its new projects and the color their spoken word lights up in, and the transition the editor puts on a cut. Any scene can pick another model, any project other captions, and any cut another transition. Under the form, Default style gives the channel a learned style its videos start with, and Apply to this channel writes the style's suggested settings into these."
+
+[tour.channels.graphics]
+title = "Graphics"
+body = "How Bardo draws the channel's composed scenes: the colours, the type, the corners and the lines, with a sample drawn as you change them and a warning where a colour reads poorly. Saving a change composes the scenes of the videos that follow the channel again, for free, after saying how many; a published or exported video keeps its own."
 
 [tour.channels.accounts]
 title = "Network accounts"
@@ -7019,11 +7092,15 @@ highlight = "Spoken word"
 transition = "Transition"
 motion = "Motion on stills"
 strength = "Motion strength"
+ground = "Graphics background"
+ink = "Graphics text"
+accent = "Graphics accent"
+type = "Graphics type"
 apply_channel = "Apply to this channel"
 apply_video = "Apply to this video"
-apply_channel_hint = "Writes these to the channel's settings. Its videos with settings of their own, and every cut already built, stay as they are."
-apply_video_hint = "Sets the video's format and gives it its own captions, transition and motion. Its channel is not touched."
-cut_built = "This video's cut is already built and is not changed: it keeps what it was built with. A new rough cut starts with these."
+apply_channel_hint = "Writes these to the channel's settings, its graphics included. Its videos with settings of their own stay as they are, and every cut already built keeps its captions, transitions and motion."
+apply_video_hint = "Sets the video's format and gives it its own captions, transition and motion. A loose video takes the graphics too; a channel's video follows its channel's. The channel is not touched."
+cut_built = "This video's cut is already built: it keeps its captions, transitions and motion. A new rough cut starts with these."
 nothing = "Already in place: nothing to apply."
 none = "This style suggests no settings."
 narration = "The Narration section's delivery notes stay text: nothing is applied to a narrator."

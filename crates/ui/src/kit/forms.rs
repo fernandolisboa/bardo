@@ -8,7 +8,7 @@ use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, Div, Focusable, ScrollHandle, SharedString, Window, div};
 
-use super::TextRoles as _;
+use super::{TextRoles as _, scaled};
 use crate::appearance::look;
 use crate::parts::{FieldHint, Form, FormField, FormGroup, FormHeading};
 use crate::tour::Anchored as _;
@@ -307,6 +307,10 @@ pub fn holds_focus(field: &impl Focusable, window: &Window, cx: &App) -> bool {
     field.focus_handle(cx).contains_focused(window, cx)
 }
 
+/// The least width a line beside *Save* is read at; with less it goes under
+/// the button, instead of a column of single words.
+const NOTICE_BESIDE: f32 = 220.;
+
 /// The bar that keeps a form's *Save* in sight under the item: what
 /// waits for an answer before the save goes through, then the button,
 /// what the last action did beside it, and under them why the button
@@ -326,8 +330,11 @@ pub fn save_bar(
                 .min_w_0()
                 .gap_3()
                 .items_center()
+                .flex_wrap()
                 .child(div().flex_none().child(save))
-                .children(notice.map(|notice| div().flex_1().min_w_0().child(notice))),
+                .children(
+                    notice.map(|notice| div().flex_1().min_w(scaled(NOTICE_BESIDE)).child(notice)),
+                ),
         )
         .children(blocked)
 }

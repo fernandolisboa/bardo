@@ -28,6 +28,23 @@ impl Face {
                 include_bytes!("../../fonts/Anton-Regular.ttf")
             }
             (TypePair::Poster, Face::Text) => include_bytes!("../../fonts/Poppins-Bold.ttf"),
+            (TypePair::Clean, Face::Display) => {
+                include_bytes!("../../fonts/Inter-ExtraBold.ttf")
+            }
+            (TypePair::Clean, Face::Text) => include_bytes!("../../fonts/Inter-SemiBold.ttf"),
+            (TypePair::Editorial, Face::Display) => {
+                include_bytes!("../../fonts/AbrilFatface-Regular.ttf")
+            }
+            (TypePair::Editorial, Face::Text) => {
+                include_bytes!("../../fonts/Literata-SemiBold.ttf")
+            }
+            // The two files custom scenes and the interface draw in.
+            (TypePair::Technical, Face::Display) => {
+                include_bytes!("../../fonts/JetBrainsMono-Bold.ttf")
+            }
+            (TypePair::Technical, Face::Text) => {
+                include_bytes!("../../fonts/JetBrainsMono-Regular.ttf")
+            }
         }
     }
 
@@ -37,6 +54,10 @@ impl Face {
         match (pair, self) {
             (TypePair::Poster, Face::Display) => 1.0,
             (TypePair::Poster, Face::Text) => 0.95,
+            (TypePair::Clean, Face::Display | Face::Text) => 0.96,
+            (TypePair::Editorial, Face::Display) => 0.92,
+            (TypePair::Editorial, Face::Text) => 0.95,
+            (TypePair::Technical, Face::Display | Face::Text) => 0.97,
         }
     }
 
@@ -45,6 +66,26 @@ impl Face {
         match (pair, self) {
             (TypePair::Poster, Face::Display) => 1.18,
             (TypePair::Poster, Face::Text) => 1.3,
+            (TypePair::Clean, Face::Display) => 1.18,
+            (TypePair::Clean, Face::Text) => 1.3,
+            (TypePair::Editorial, Face::Display) => 1.18,
+            (TypePair::Editorial, Face::Text) => 1.3,
+            (TypePair::Technical, Face::Display) => 1.2,
+            (TypePair::Technical, Face::Text) => 1.3,
+        }
+    }
+
+    /// How far under a rule's floor the face may go. The floors are
+    /// *Poster*'s, whose display is condensed: a wider face needs a lower
+    /// one for the longest text of a field to hold. An ordinary text never
+    /// gets near it.
+    pub fn floor_share(self, pair: TypePair) -> f32 {
+        match (pair, self) {
+            (TypePair::Poster, _) => 1.0,
+            (TypePair::Clean, Face::Display) => 0.66,
+            (TypePair::Editorial, Face::Display) => 0.66,
+            (TypePair::Technical, Face::Display) => 0.8,
+            (TypePair::Clean | TypePair::Editorial | TypePair::Technical, Face::Text) => 0.9,
         }
     }
 }
