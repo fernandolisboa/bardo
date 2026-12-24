@@ -66,6 +66,19 @@ fn codes_name_one_thing_each() {
     for kind in FindingKind::all() {
         assert_eq!(FindingKind::from_code(kind.code()), Some(kind));
     }
+    for kind in FindingKind::VERSION.into_iter().chain(FindingKind::POSTS) {
+        assert!(FindingKind::all().any(|other| other == kind), "{kind:?}");
+    }
+    let parts = Network::ALL.map(PostPart::Network);
+    for part in [PostPart::Whole, PostPart::Thumbnail, PostPart::Chapters]
+        .into_iter()
+        .chain(parts)
+    {
+        assert_eq!(PostPart::from_code(part.code()), Some(part));
+    }
+    for field in PostField::ALL {
+        assert_eq!(PostField::at(field.place()), Some(field));
+    }
     for held in ReviewHeld::ALL {
         assert_eq!(ReviewHeld::from_code(held.code()), Some(held));
     }
@@ -195,6 +208,22 @@ fn a_review_is_of_what_it_read_and_counts_what_is_open() {
     let open: Vec<_> = review.open().map(|(index, _)| index).collect();
     assert_eq!(open, [1]);
     assert_eq!(review.sentence_of(&review.findings[1]), Some("Two."));
+}
+
+#[test]
+fn a_review_of_other_things_than_a_script_names_the_place_its_own_way() {
+    let schema = findings_schema_by("text", &FindingKind::POSTS);
+    assert!(schema.contains("\"text\"") && !schema.contains("sentence"));
+    let answer = answer(serde_json::json!([{
+        "text": 2, "kind": "off_topic", "weight": "minor",
+        "what": "Not about it.", "why": "", "mend": "",
+    }]));
+    let findings = review_findings_by("text", &answer, 2).unwrap();
+    assert_eq!(findings[0].place, Some(1));
+    assert_eq!(findings[0].kind, Some(FindingKind::OffTopic));
+    let mut of_posts = review("One. Two.", findings.clone());
+    of_posts.thing = ReviewedThing::post_part(VideoProjectId::new(), PostPart::Thumbnail);
+    assert_eq!(of_posts.sentence_of(&findings[0]), None);
 }
 
 #[test]

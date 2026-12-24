@@ -13,8 +13,8 @@ use std::fmt;
 use std::time::SystemTime;
 
 use crate::{
-    BridgeId, CheckedScript, DossierEntryId, GenerationId, HeardAt, JobId, RepositoryError,
-    VideoProjectId,
+    BridgeId, CheckedScript, DossierEntryId, GenerationId, HeardAt, JobId, Network,
+    RepositoryError, VideoProjectId,
 };
 
 /// What a review reads.
@@ -42,12 +42,13 @@ impl ReviewKind {
 
     /// The reviews this version does. The switches of the others are kept
     /// as they are saved and shown nowhere.
-    pub const BUILT: [ReviewKind; 5] = [
+    pub const BUILT: [ReviewKind; 6] = [
         ReviewKind::Script,
         ReviewKind::Pictures,
         ReviewKind::Clips,
         ReviewKind::Dossier,
         ReviewKind::Narration,
+        ReviewKind::PostTexts,
     ];
 
     /// The stable code it is stored under.
@@ -238,6 +239,21 @@ pub enum FindingKind {
     Added,
     /// A narration: a long silence inside a sentence.
     Silence,
+    /// A post: the title and the thumbnail say the same thing.
+    SameThing,
+    /// A post: the first line, which the network shows before *more*, says
+    /// nothing.
+    WastedLine,
+    /// A post: a tag that is not about the video.
+    OffTopic,
+    /// A post: a chapter named for something else than what is said there.
+    WrongChapter,
+    /// A post: it does not sound like the network it goes to.
+    NetworkTone,
+    /// A post: a slip in the language.
+    LanguageSlip,
+    /// A post: the thumbnail's text is hard to read small.
+    HardToRead,
 }
 
 impl FindingKind {
@@ -308,6 +324,18 @@ impl FindingKind {
         FindingKind::Contradiction,
     ];
 
+    /// What the review of the post texts looks for (#796).
+    pub const POSTS: [FindingKind; 8] = [
+        FindingKind::BrokenPromise,
+        FindingKind::SameThing,
+        FindingKind::WastedLine,
+        FindingKind::OffTopic,
+        FindingKind::WrongChapter,
+        FindingKind::NetworkTone,
+        FindingKind::LanguageSlip,
+        FindingKind::HardToRead,
+    ];
+
     /// Every kind, of every review.
     pub fn all() -> impl Iterator<Item = FindingKind> {
         // A version is looked at for all a script is.
@@ -322,6 +350,12 @@ impl FindingKind {
             )
             .chain(Self::DOSSIER)
             .chain(Self::NARRATION)
+            // Of the posts', a script can break its promise too.
+            .chain(
+                Self::POSTS
+                    .into_iter()
+                    .filter(|kind| *kind != FindingKind::BrokenPromise),
+            )
     }
 
     /// The stable code it is stored and asked under.
@@ -360,6 +394,13 @@ impl FindingKind {
             FindingKind::SaidOtherwise => "said_otherwise",
             FindingKind::Added => "added",
             FindingKind::Silence => "silence",
+            FindingKind::SameThing => "same_thing",
+            FindingKind::WastedLine => "wasted_line",
+            FindingKind::OffTopic => "off_topic",
+            FindingKind::WrongChapter => "wrong_chapter",
+            FindingKind::NetworkTone => "network_tone",
+            FindingKind::LanguageSlip => "language_slip",
+            FindingKind::HardToRead => "hard_to_read",
         }
     }
 
@@ -395,7 +436,8 @@ impl FindingWeight {
 /// One thing a review found.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
-    /// Where, counted from 0: the sentence of a script, or, for a dossier
+    /// Where, counted from 0: the sentence of a script, the field of a
+    /// network's texts ([`PostField`]), the chapter, or, for a dossier
     /// entry, which of those it was held against. `None` for a finding on
     /// the whole of it, or whose place does not exist.
     pub place: Option<usize>,
@@ -428,8 +470,9 @@ pub struct ReviewedThing {
     pub kind: ReviewKind,
     /// Which of the video's things of that kind: `current` or `pending`
     /// for its scripts, the generation that made it for a picture or a clip,
-    /// the id of a bridge or of a dossier's entry. A review sent in batches
-    /// keeps each thing's answer under a name of its own.
+    /// the id of a bridge or of a dossier's entry, a [`PostPart`] for its
+    /// post texts. A review sent in batches keeps each thing's answer under a
+    /// name of its own.
     pub name: String,
 }
 
@@ -479,6 +522,73 @@ impl ReviewedThing {
             name: entry.to_string(),
         }
     }
+
+    /// One part of the video's post texts.
+    pub fn post_part(project: VideoProjectId, part: PostPart) -> Self {
+        Self {
+            project,
+            kind: ReviewKind::PostTexts,
+            name: part.code().to_owned(),
+        }
+    }
+}
+
+/// One of the parts the review of a video's post texts keeps its findings
+/// by (#796): each is out of date by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PostPart {
+    /// What nothing else places: a finding on all of them.
+    Whole,
+    /// A network's title, description and tags.
+    Network(Network),
+    /// The thumbnail's text, with its picture when one is saved.
+    Thumbnail,
+    Chapters,
+}
+
+impl PostPart {
+    const WHOLE: &str = "all";
+    const THUMBNAIL: &str = "thumbnail";
+    const CHAPTERS: &str = "chapters";
+
+    /// The name its review is kept under.
+    pub fn code(self) -> &'static str {
+        match self {
+            PostPart::Whole => Self::WHOLE,
+            PostPart::Network(network) => network.code(),
+            PostPart::Thumbnail => Self::THUMBNAIL,
+            PostPart::Chapters => Self::CHAPTERS,
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Self> {
+        match code {
+            Self::WHOLE => Some(PostPart::Whole),
+            Self::THUMBNAIL => Some(PostPart::Thumbnail),
+            Self::CHAPTERS => Some(PostPart::Chapters),
+            code => code.parse().ok().map(PostPart::Network),
+        }
+    }
+}
+
+/// A field of a network's texts, as a finding's place counts them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PostField {
+    Title,
+    Description,
+    Tags,
+}
+
+impl PostField {
+    pub const ALL: [PostField; 3] = [PostField::Title, PostField::Description, PostField::Tags];
+
+    pub fn place(self) -> usize {
+        self as usize
+    }
+
+    pub fn at(place: usize) -> Option<Self> {
+        Self::ALL.into_iter().find(|field| field.place() == place)
+    }
 }
 
 /// A review: what one thing read like to the model that does the AI
@@ -522,7 +632,7 @@ impl ContentReview {
     }
 
     /// The sentence of the script it read, or the narration it heard read,
-    /// that `finding` is about.
+    /// that `finding` is about; `None` for a review of anything else.
     pub fn sentence_of(&self, finding: &Finding) -> Option<&str> {
         let text = match self.thing.kind {
             ReviewKind::Script => &self.subject,
@@ -536,7 +646,8 @@ impl ContentReview {
 }
 
 /// The shape a reviewer answers in: each finding with its place (0 for the
-/// whole), its kind out of `kinds`, its weight and its three texts.
+/// whole), its kind out of `kinds`, its weight and its three texts. The
+/// place is a script's `sentence`; see [`findings_schema_by`] for others.
 pub fn findings_schema(kinds: &[FindingKind]) -> String {
     findings_schema_by(SENTENCE, kinds)
 }

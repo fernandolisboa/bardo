@@ -325,8 +325,9 @@ pub use connection::{
 };
 pub use content_review::{
     ContentReview, ContentReviewRepository, DueReview, Finding, FindingKind, FindingWeight,
-    OwnReviewSwitches, ReviewAnswerError, ReviewHeld, ReviewKind, ReviewSwitches, ReviewedThing,
-    findings_schema, findings_schema_by, review_findings, review_findings_by,
+    OwnReviewSwitches, PostField, PostPart, ReviewAnswerError, ReviewHeld, ReviewKind,
+    ReviewSwitches, ReviewedThing, findings_schema, findings_schema_by, review_findings,
+    review_findings_by,
 };
 pub use control_video::{
     ApprovalBlock, CONTROL_AUDIO_BITRATE, CONTROL_BUDGET_BYTES, CONTROL_KEYFRAME_EVERY,

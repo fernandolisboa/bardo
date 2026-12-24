@@ -438,7 +438,8 @@ impl Bardo {
         let heard = heard_of(&*self.files, video.id, &narration.audio_file);
         Ok((
             ReviewPayload {
-                project: video.id.to_string(),
+                project: Some(video.id.to_string()),
+                owner_project: None,
                 review: ReviewKind::Narration.code().to_owned(),
                 subject: narration_subject(narration),
                 version: false,
@@ -446,6 +447,7 @@ impl Bardo {
                 transcription: Some(provider.code().to_owned()),
                 language: Some(language.code().to_owned()),
                 batches: Vec::new(),
+                posts: Vec::new(),
                 pictures: None,
                 clips: None,
                 after: None,

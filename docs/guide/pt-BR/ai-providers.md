@@ -49,6 +49,7 @@ O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você
 - a [revisão das imagens](ai-reviews.md#pictures), que olha as imagens desenhadas das cenas, quando você pede ou onde você liga;
 - a [revisão dos clipes](ai-reviews.md#clips), que olha cinco quadros de cada clipe, do mesmo jeito;
 - a [revisão das entradas de um dossiê](ai-reviews.md#dossier) com as notas da pesquisa, do mesmo jeito;
+- a [revisão dos textos do post](ai-reviews.md#post-texts), que lê títulos, descrições, tags, miniatura e capítulos, do mesmo jeito;
 - a conferência de um [guia de movimento](clips.md#motion-guide) na folha de contato.
 
 Planos de cenas e narração não são conferidos por IA.

@@ -20,7 +20,6 @@ use super::{ReviewHandler, ReviewPayload, ReviewView, unexpected, unreadable};
 use crate::ads::as_data;
 use crate::claims_check::slot_of;
 use crate::costs::{BudgetConsent, PlannedCall, SpendEstimate};
-use crate::jobs::Work;
 use crate::{Bardo, Catalog, ScriptError, Text};
 
 /// What the reviewer is told of any script, whatever the script says.
@@ -245,7 +244,8 @@ impl ReviewHandler {
             return Ok(());
         }
         let request = request(payload.prompt.clone(), payload.version);
-        let generated = self.ask(&request, CostPurpose::ScriptReview, project, job, stop)?;
+        let call = PlannedCall::text(CostPurpose::ScriptReview, &request);
+        let generated = self.ask(&request, &call, project, job, stop)?;
         let mut findings = review_findings(&generated.text, text.sentences().len())
             .map_err(|error| unreadable(generated.provider, &error))?;
         // The script went in with its `<` written as data; a finding quotes
@@ -406,7 +406,8 @@ impl Bardo {
         )?;
         Ok((
             ReviewPayload {
-                project: video.id.to_string(),
+                project: Some(video.id.to_string()),
+                owner_project: None,
                 review: ReviewKind::Script.code().to_owned(),
                 subject: text.as_str().to_owned(),
                 version: version.is_some(),
@@ -414,6 +415,7 @@ impl Bardo {
                 batches: Vec::new(),
                 transcription: None,
                 language: None,
+                posts: Vec::new(),
                 after: None,
                 pictures: None,
                 clips: None,
@@ -563,10 +565,7 @@ impl Bardo {
             .script(video.id)?
             .ok_or(ScriptError::NoScript)?;
         let text = script_named(&script, of).ok_or(ScriptError::NoScript)?;
-        if self.work_busy(&Work::Review {
-            project: video.id.to_string(),
-            kind: ReviewKind::Script.code().to_owned(),
-        }) {
+        if self.review_busy(video.id, ReviewKind::Script) {
             return Err(ScriptError::Busy);
         }
         self.checker_ready(self.payer_of(video.id)?)?;

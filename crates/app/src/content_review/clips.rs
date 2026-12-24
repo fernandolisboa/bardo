@@ -36,7 +36,7 @@ use super::pictures::{PICTURE_SIDE, PRODUCT_NOTE, picture_tokens, read_at};
 use super::{ReviewHandler, ReviewPayload, ReviewView, unexpected, unreadable};
 use crate::ads::as_data;
 use crate::costs::{BudgetConsent, CostBook, PlannedCall};
-use crate::jobs::{JobContext, Work};
+use crate::jobs::JobContext;
 use crate::{Bardo, SceneError};
 
 /// What the reviewer is told, whatever the clips are.
@@ -742,7 +742,7 @@ impl ReviewHandler {
             project,
             "the check of the clips carries frames of them",
         )?;
-        let generated = self.ask_as(&request, &call, project, cx.id(), &cx.stop())?;
+        let generated = self.ask(&request, &call, project, cx.id(), &cx.stop())?;
         let findings = review_findings_by(PLACE, &generated.text, targets.len())
             .map_err(|error| unreadable(generated.provider, &error))?;
         let mut found: HashMap<usize, Vec<bardo_domain::Finding>> = HashMap::new();
@@ -837,12 +837,14 @@ impl Bardo {
         )?;
         Ok(Some((
             ReviewPayload {
-                project: video.id.to_string(),
+                project: Some(video.id.to_string()),
+                owner_project: None,
                 review: ReviewKind::Clips.code().to_owned(),
                 subject: String::new(),
                 version: false,
                 prompt: about,
                 batches: Vec::new(),
+                posts: Vec::new(),
                 after: None,
                 pictures: None,
                 clips: Some(asked),
@@ -1125,10 +1127,7 @@ impl Bardo {
         let video = self.scenes_project(project)?;
         let plan = self.own_plan(project)?;
         let bridges = self.bridges_to_read(video.id)?;
-        if self.work_busy(&Work::Review {
-            project: video.id.to_string(),
-            kind: ReviewKind::Clips.code().to_owned(),
-        }) {
+        if self.review_busy(video.id, ReviewKind::Clips) {
             return Err(SceneError::ClipReviewBusy);
         }
         self.checker_ready(self.payer_of(video.id)?)?;

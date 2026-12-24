@@ -30,7 +30,7 @@ use super::made::{MadeReview, MadeReviews, all_failed, read_small};
 use super::{ReviewHandler, ReviewPayload, ReviewView, unexpected, unreadable};
 use crate::ads::as_data;
 use crate::costs::{BudgetConsent, CostBook, PlannedCall};
-use crate::jobs::{JobContext, Work};
+use crate::jobs::JobContext;
 use crate::{Bardo, SceneError};
 
 /// What the reviewer is told, whatever the scenes say.
@@ -497,7 +497,7 @@ impl ReviewHandler {
             project,
             "the check of the pictures carries them",
         )?;
-        let generated = self.ask_as(&request, &call, project, cx.id(), &cx.stop())?;
+        let generated = self.ask(&request, &call, project, cx.id(), &cx.stop())?;
         let findings = review_findings_by(PLACE, &generated.text, batch.pictures.len())
             .map_err(|error| unreadable(generated.provider, &error))?;
         let mut found: HashMap<usize, Vec<bardo_domain::Finding>> = HashMap::new();
@@ -682,7 +682,8 @@ impl Bardo {
         )?;
         Ok(Some((
             ReviewPayload {
-                project: video.id.to_string(),
+                project: Some(video.id.to_string()),
+                owner_project: None,
                 review: ReviewKind::Pictures.code().to_owned(),
                 subject: String::new(),
                 version: false,
@@ -690,6 +691,7 @@ impl Bardo {
                 transcription: None,
                 language: None,
                 batches: Vec::new(),
+                posts: Vec::new(),
                 after: None,
                 pictures: Some(asked),
                 clips: None,
@@ -938,10 +940,7 @@ impl Bardo {
         let _writing = self.writing_for(project);
         let video = self.scenes_project(project)?;
         let plan = self.own_plan(project)?;
-        if self.work_busy(&Work::Review {
-            project: video.id.to_string(),
-            kind: ReviewKind::Pictures.code().to_owned(),
-        }) {
+        if self.review_busy(video.id, ReviewKind::Pictures) {
             return Err(SceneError::ReviewBusy);
         }
         self.checker_ready(self.payer_of(video.id)?)?;

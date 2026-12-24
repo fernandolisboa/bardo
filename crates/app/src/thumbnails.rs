@@ -656,7 +656,7 @@ impl Bardo {
     }
 
     /// Whether the project makes long videos.
-    fn is_long(&self, project: &VideoProject) -> Result<bool, RepositoryError> {
+    pub(crate) fn is_long(&self, project: &VideoProject) -> Result<bool, RepositoryError> {
         Ok(self.video_format(project)? == VideoFormat::Long)
     }
 

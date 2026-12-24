@@ -81,6 +81,7 @@ mod music;
 mod narration_ask;
 mod narration_check;
 mod placements;
+mod post_review;
 mod render;
 mod scene_chat;
 mod scenes;
@@ -89,6 +90,7 @@ mod script_review;
 pub(crate) use composed_scenes::render_image;
 pub(crate) use found_scenes::synthetic_reasons;
 pub(crate) use highlight::on_screen_name;
+pub(crate) use post_review::open_notes;
 pub(crate) use scenes::{Frame, framed_picture};
 pub(crate) use upload::credits_line;
 mod stage_help;
@@ -354,6 +356,8 @@ pub struct ProjectsScreen {
     script_review: script_review::ReviewPanel,
     made_review: made_review::MadePanel,
     narration_check: narration_check::CheckPanel,
+    /// What is said on the AI review of the post texts (#796).
+    post_review: post_review::PostReviewPanel,
     /// Which reviews run by themselves on the open video.
     review_switches: Vec<bardo_app::ReviewSwitchView>,
     /// Versions in other languages, at the Script stage.
@@ -907,6 +911,7 @@ impl ProjectsScreen {
             script_review: Default::default(),
             made_review: Default::default(),
             narration_check: Default::default(),
+            post_review: Default::default(),
             review_switches: Vec::new(),
             check_refused: None,
             guide_refused: None,
@@ -1249,6 +1254,7 @@ impl ProjectsScreen {
         self.script_review = Default::default();
         self.made_review = Default::default();
         self.narration_check = Default::default();
+        self.post_review = Default::default();
         self.ad_acknowledged.clear();
         self.posts_check_ask = None;
         self.placements.reset();
@@ -1359,6 +1365,7 @@ impl ProjectsScreen {
                 self.script_review = Default::default();
                 self.made_review = Default::default();
                 self.narration_check = Default::default();
+                self.post_review = Default::default();
             }
             let opened = self.stage != stage && stage == Stage::Publish;
             self.stage = stage;
