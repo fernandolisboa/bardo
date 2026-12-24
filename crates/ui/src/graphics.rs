@@ -404,10 +404,13 @@ impl GraphicsForm {
         if let Some(view) = &self.video {
             self.language = view.language;
             self.aspect = view.aspect;
-            self.works_with = self.bardo.read(cx).video_models(video).map_or_else(
-                |_| (None, None),
-                |models| (Some(models.text), Some(models.checker)),
-            );
+            self.works_with = self
+                .bardo
+                .read(cx)
+                .video_models(video)
+                .map_or((None, None), |models| {
+                    (Some(models.text), Some(models.checker))
+                });
             self.saved = view.own.unwrap_or(OwnGraphics {
                 graphics: view.now,
                 propose_composed: false,
