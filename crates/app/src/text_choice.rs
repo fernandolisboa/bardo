@@ -311,6 +311,21 @@ impl AiChoiceHandle {
         })
     }
 
+    /// Whether the checks of the video this thread works for are done by a
+    /// model apart from the one that writes (#788). The writer's own model
+    /// named as the checker is not apart. One that is no longer offered is:
+    /// nothing checks in its place.
+    pub(crate) fn checks_apart(&self) -> bool {
+        let writer = self.now();
+        let _checking = self.checking();
+        if !checking_now() {
+            return false;
+        }
+        let gone = writing_now().is_some_and(|model| offered(&model).is_none());
+        let checker = self.now();
+        gone || (checker.text, checker.main_model()) != (writer.text, writer.main_model())
+    }
+
     pub(crate) fn research(&self) -> ResearchProvider {
         self.0.read().unwrap_or_else(|e| e.into_inner()).research
     }

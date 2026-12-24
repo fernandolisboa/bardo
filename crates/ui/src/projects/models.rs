@@ -60,6 +60,7 @@ impl ProjectsScreen {
         let said = set(self.bardo.read(cx), id).err();
         // A check refused for who was to do it.
         self.check_refused = None;
+        self.guide_refused = None;
         self.load(window, cx);
         self.error = said.map(|error| error.message());
         cx.notify();

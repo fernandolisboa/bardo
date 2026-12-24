@@ -129,7 +129,7 @@ The writing is that of custom scenes, taken whole; *Shared with custom scenes* l
 
 ### What it costs
 
-First guesses, at US$ 4 in and US$ 20 out per million tokens as in the custom scenes spec, to be replaced by the real-key check of #736: writing US$ 0.13, a frame check that accepts 0.06, one that corrects 0.15. **Right at once 0.19, usual about 0.34, at most about 0.49**; a change note adds its three frames, about 0.02. Maps and 3D models cost nothing.
+First guesses, at US$ 4 in and US$ 20 out per million tokens as in the custom scenes spec, to be replaced by the real-key check of #736: writing US$ 0.13, a frame check that accepts 0.06, one that corrects 0.15. **Right at once 0.19, usual about 0.34, at most about 0.49**; a change note adds its three frames, about 0.02. With a checker of its own (*AI checks*), a frame check costs 0.06 whatever it finds and a correction by the writer 0.15: **usual about 0.40, at most about 0.61**, each call priced with its own model. Maps and 3D models cost nothing.
 
 ## Blender on this computer
 
@@ -222,6 +222,7 @@ Whichever of #507 and #735 lands second adds the row to the run ahead's table.
 | --- | --- |
 | The writing | the clip of an accepted script waits for the user; contract as above; *read* measures, and the runner checks imports and names |
 | The frame check | three frames; its first question; `cues` beside the script where a page has `numbers` |
+| Who writes and who checks | nothing: *Scene writing* writes and corrects, *AI checks* judges the three frames when it names another model |
 | The writing record | nothing |
 | The stored scene code | Blender's version, device, samples; no assets |
 | The fingerprint | with a tolerance for word times; waits for the user |
@@ -235,7 +236,7 @@ Whichever of #507 and #735 lands second adds the row to the run ahead's table.
 
 | Step | Paid | Model | Limit |
 | --- | --- | --- | --- |
-| Writing, checking, correcting | yes, purpose *3D scenes* | *Scene writing* | four answered calls a writing |
+| Writing, checking, correcting | yes, purpose *3D scenes* | *Scene writing*; the frame checks, *AI checks* | four answered calls a writing, six with a checker of its own |
 | Fetching ground | no | none | 40 tiles, 8 MB |
 | Building a script | no | none | 120 s |
 | Preview and check frames | no | none | 5 min a frame |
@@ -300,7 +301,7 @@ This decides what is built. On each user's computer it is the test in Settings t
 - Every video with a map carries the credit of each survey its ground came from.
 - Nothing that takes minutes starts without the user, or a run ahead they started.
 - A drawing cancelled or cut short goes on from its last good frame.
-- No path of a writing has more than four answered calls or a third correction.
+- No path of a writing has more than four answered calls (six with a checker of its own) or a third correction.
 - Every clip plays on a computer with no Blender, and nothing there holds the render that the user cannot clear.
 - Guide pages and tours in the same PR as each screen change; every interface style, all ten themes and the narrow shell (640 × 600); pt-BR and en-US; new terms in `docs/CONTEXT.md`; both changelogs.
 

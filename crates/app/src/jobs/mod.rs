@@ -840,7 +840,8 @@ impl Bardo {
             .or_else(|| self.backdrop_left(job))
             .or_else(|| self.script_calls_left(job))
             .or_else(|| self.dossier_calls_left(job))
-            .or_else(|| self.media_review_calls_left(job))?;
+            .or_else(|| self.media_review_calls_left(job))
+            .or_else(|| self.guide_calls_left(job))?;
         Some((PaidAgainst::Video(project), calls))
     }
 }

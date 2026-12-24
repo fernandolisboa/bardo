@@ -24,4 +24,4 @@ A video model given only a picture and a prompt guesses the camera, the lens and
 - Guides are reproducible: the same JSON draws the same frames on either renderer; tests hold the sampler to the spike's bytes.
 - The installer grows by the C++ engine's files and the C++ runtime it needs; the Windows CI gains an MSVC step.
 - The format is small on purpose: boxes, balls, tubes, keys, cycles. What it cannot say is left to the video model's prompt and the scene's references.
-- A text model writes valid guides more easily than good ones; the contact sheet, the user's approval and a self-check by the model on the sheet catch the rest.
+- A text model writes valid guides more easily than good ones; the contact sheet, the user's approval and a check on the sheet catch the rest: by the writer itself, or by the model *AI checks* names, which judges while the writer corrects (#788).
