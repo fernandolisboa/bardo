@@ -197,6 +197,9 @@ fn halt_words(reason: &HaltReason) -> &'static str {
             ExportHold::Texts { .. } => "a network's post text breaks its rules",
             ExportHold::Credits { .. } => "the credits of a network's post fit nowhere",
         },
+        HaltReason::PostHeld { .. } => {
+            "something keeps the video from every account the user chose to post to"
+        }
         HaltReason::NotStarted => "the next step did not start",
         HaltReason::Gone => "there is nothing left to run ahead",
     }
@@ -574,6 +577,9 @@ impl Bardo {
                 (RunState::Going, Some(RunNow::Step(step, _))) => RunFactState::Going(Some(*step)),
                 (RunState::Going, Some(RunNow::Checking)) => {
                     RunFactState::Going(Some(RunStepKind::Render))
+                }
+                (RunState::Going, Some(RunNow::CheckingPosts)) => {
+                    RunFactState::Going(Some(RunStepKind::Post))
                 }
                 (RunState::Going, _) => RunFactState::Going(None),
             },

@@ -6,7 +6,8 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use crate::{
-    AdAnglesMissing, Destination, GuideGroup, NavEntry, NavSection, PostBlock, Stage, UploadBlock,
+    AdAnglesMissing, Destination, GuideGroup, NavEntry, NavSection, PostBlock, PostWhy, Stage,
+    UploadBlock,
 };
 
 use bardo_domain::ModelLevel;
@@ -1321,6 +1322,53 @@ pub enum Text {
     RunRiskPictures,
     RunRiskUnseen,
     RunRiskStop,
+    RunAheadLastPublishPostsHint,
+    RunAheadCheckingPosts,
+    RunAheadNoAccount,
+    RunAheadPostingNotAccepted,
+    RunAheadPostingAccount,
+    RunHaltPost,
+    RunAdvicePost,
+    RunAdviceFailedPost,
+    RunPostPart,
+    RunPostHint,
+    /// Args: `{network}`, `{account}`.
+    RunPostAccount,
+    RunPostDraftNote,
+    RunPostThumbnail,
+    RunPostThumbnailHint,
+    RunPostCoverHint,
+    RunPostXByHand,
+    RunPostKickByHand,
+    RunPostingTitle,
+    RunPostingUnwatched,
+    /// Args: `{network}`, `{channel}`, `{visibility}`.
+    RunPostingVisible,
+    /// Args: `{network}`, `{channel}`.
+    RunPostingNow,
+    /// Args: `{network}`, `{channel}`, `{when}`.
+    RunPostingAt,
+    /// Args: `{network}`, `{channel}`.
+    RunPostingDraft,
+    RunPostingTexts,
+    RunPostingRules,
+    RunPostingAccept,
+    /// Args: `{network}`, `{reason}`.
+    RunPostLeftOut,
+    /// Args: `{networks}`.
+    RunPostedOn,
+    /// Args: `{networks}`.
+    RunPostedLater,
+    /// Args: `{networks}`.
+    RunPostedGoing,
+    /// Args: `{networks}`.
+    RunPostedDraft,
+    /// Args: `{networks}`.
+    RunPostedLook,
+    /// Args: `{networks}`.
+    RunPostedByHand,
+    /// Args: `{network}`, `{state}`.
+    UnseenPost,
     UnseenLabel,
     /// Placeholder: `{n}`.
     UnseenCount,
@@ -1365,6 +1413,8 @@ pub enum Text {
     /// What a run ahead does.
     RunAheadStep(RunStepKind),
     RunHaltFailed(RunStepKind),
+    /// Why a run ahead left out an account the user ticked (#510).
+    RunPostWhy(PostWhy),
     BatchHalted,
     BatchBlocked,
     BatchDoneCount,
@@ -7947,6 +7997,40 @@ impl Text {
             Text::RunRiskPictures => "run_ahead.risk.pictures",
             Text::RunRiskUnseen => "run_ahead.risk.unseen",
             Text::RunRiskStop => "run_ahead.risk.stop",
+            Text::RunAheadLastPublishPostsHint => "run_ahead.last_publish_posts_hint",
+            Text::RunAheadCheckingPosts => "run_ahead.checking_posts",
+            Text::RunAheadNoAccount => "run_ahead.error.no_account",
+            Text::RunAheadPostingNotAccepted => "run_ahead.error.posting_not_accepted",
+            Text::RunAheadPostingAccount => "run_ahead.error.posting_account",
+            Text::RunHaltPost => "run_ahead.halt.post",
+            Text::RunAdvicePost => "run_ahead.advice.post",
+            Text::RunAdviceFailedPost => "run_ahead.advice.failed_post",
+            Text::RunPostPart => "run_ahead.post.title",
+            Text::RunPostHint => "run_ahead.post.hint",
+            Text::RunPostAccount => "run_ahead.post.account",
+            Text::RunPostDraftNote => "run_ahead.post.draft_note",
+            Text::RunPostThumbnail => "run_ahead.post.thumbnail",
+            Text::RunPostThumbnailHint => "run_ahead.post.thumbnail_hint",
+            Text::RunPostCoverHint => "run_ahead.post.cover_hint",
+            Text::RunPostXByHand => "run_ahead.post.x_by_hand",
+            Text::RunPostKickByHand => "run_ahead.post.kick_by_hand",
+            Text::RunPostingTitle => "run_ahead.post.statement",
+            Text::RunPostingUnwatched => "run_ahead.post.unwatched",
+            Text::RunPostingVisible => "run_ahead.post.visible",
+            Text::RunPostingNow => "run_ahead.post.now",
+            Text::RunPostingAt => "run_ahead.post.at",
+            Text::RunPostingDraft => "run_ahead.post.draft",
+            Text::RunPostingTexts => "run_ahead.post.texts",
+            Text::RunPostingRules => "run_ahead.post.rules",
+            Text::RunPostingAccept => "run_ahead.post.accept",
+            Text::RunPostLeftOut => "run_ahead.post.left_out",
+            Text::RunPostedOn => "run_ahead.posted.on",
+            Text::RunPostedLater => "run_ahead.posted.later",
+            Text::RunPostedGoing => "run_ahead.posted.going",
+            Text::RunPostedDraft => "run_ahead.posted.draft",
+            Text::RunPostedLook => "run_ahead.posted.look",
+            Text::RunPostedByHand => "run_ahead.posted.by_hand",
+            Text::UnseenPost => "run_ahead.unseen.post",
             Text::UnseenLabel => "run_ahead.unseen.label",
             Text::UnseenCount => "run_ahead.unseen.count",
             Text::UnseenTitle => "run_ahead.unseen.title",
@@ -8391,6 +8475,9 @@ impl Text {
             }
             Text::RunHaltFailed(step) => {
                 return format!("run_ahead.failed.{}", step.code()).into();
+            }
+            Text::RunPostWhy(why) => {
+                return format!("run_ahead.post_why.{}", why.code()).into();
             }
             Text::BatchFailed(step) => {
                 return format!("highlight.batch.failed.{}", step.code()).into();
@@ -14469,6 +14556,40 @@ mod tests {
             Text::RunRiskPictures,
             Text::RunRiskUnseen,
             Text::RunRiskStop,
+            Text::RunAheadLastPublishPostsHint,
+            Text::RunAheadCheckingPosts,
+            Text::RunAheadNoAccount,
+            Text::RunAheadPostingNotAccepted,
+            Text::RunAheadPostingAccount,
+            Text::RunHaltPost,
+            Text::RunAdvicePost,
+            Text::RunAdviceFailedPost,
+            Text::RunPostPart,
+            Text::RunPostHint,
+            Text::RunPostAccount,
+            Text::RunPostDraftNote,
+            Text::RunPostThumbnail,
+            Text::RunPostThumbnailHint,
+            Text::RunPostCoverHint,
+            Text::RunPostXByHand,
+            Text::RunPostKickByHand,
+            Text::RunPostingTitle,
+            Text::RunPostingUnwatched,
+            Text::RunPostingVisible,
+            Text::RunPostingNow,
+            Text::RunPostingAt,
+            Text::RunPostingDraft,
+            Text::RunPostingTexts,
+            Text::RunPostingRules,
+            Text::RunPostingAccept,
+            Text::RunPostLeftOut,
+            Text::RunPostedOn,
+            Text::RunPostedLater,
+            Text::RunPostedGoing,
+            Text::RunPostedDraft,
+            Text::RunPostedLook,
+            Text::RunPostedByHand,
+            Text::UnseenPost,
             Text::UnseenLabel,
             Text::UnseenCount,
             Text::UnseenTitle,
@@ -16929,6 +17050,7 @@ mod tests {
         texts.extend(MakingStep::ALL.map(Text::BatchWaiting));
         texts.extend(RunStepKind::ALL.map(Text::RunAheadStep));
         texts.extend(RunStepKind::ALL.map(Text::RunHaltFailed));
+        texts.extend(PostWhy::OWN.map(Text::RunPostWhy));
         texts.extend(MakingStep::ALL.map(Text::BatchFailed));
         texts.extend(MakingStep::ALL.map(Text::BatchStopped));
         texts.extend(MakingStep::ALL.map(Text::BatchOverBudget));

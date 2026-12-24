@@ -363,6 +363,8 @@ fn a_run_ahead_halts_at_a_checker_that_cannot_check_before_the_script_is_sent() 
         choices: RunAheadChoices::default(),
         cap: None,
         accepted: Some(RISK_STATEMENT),
+        post_to: Vec::new(),
+        posting_accepted: None,
     };
     let halts = |s: &Scene, video: &VideoProject, reason: HaltReason| {
         let expected = RunHalt::at(reason, RunStepKind::WriteScript);

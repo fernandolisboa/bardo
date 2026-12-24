@@ -489,6 +489,7 @@ pub(crate) fn undo_for_tests(conn: &Connection) {
         "ALTER TABLE user_profile DROP COLUMN picture_review_model;
          ALTER TABLE video_project DROP COLUMN cut_opened_at;
          ALTER TABLE run_ahead DROP COLUMN left_out;
+         ALTER TABLE run_ahead DROP COLUMN posting;
          ALTER TABLE render DROP COLUMN warnings;
          ALTER TABLE render DROP COLUMN job_id;
          DROP TABLE content_review_due;

@@ -283,3 +283,74 @@ place = "Videos, Publish"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
+
+[[line]]
+id = "Q510"
+title = "Run ahead through posting"
+built = true
+issues = [510]
+why = "The uploads are the Publish stage's own, answered by stand-ins of the networks; only the last check needs a real channel."
+
+[[check]]
+id = "Q510.01"
+text = "A channel with YouTube, Instagram, TikTok, X and Kick accounts, the first three connected (stand-ins), **Run ahead…** with **Publish**: no account is ticked, X and Kick say why they stay with you, and **Start** works on the risks alone, which ends with everything exported and no request to any network. Opened again after posting, the settings are as they were left and no account is ticked."
+place = "Videos, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q510.02"
+text = "YouTube private and made for kids, a Reel at a time with a cover at 2 s and out of the feed, and TikTok ticked: **What gets posted** has a line for each with its channel and how it goes out, and **Start** waits for the second tick. Changing any of the settings takes that tick off. The stand-ins get one upload each with exactly those settings, the synthetic-content label is on where the upload review would set it, and the end tells what was posted, what waits for its time and the draft to finish in TikTok."
+place = "Videos, Publish, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q510.03"
+text = "Started with three accounts ticked, one is disconnected, one gets a publication added by hand and the time of the third goes by before the render ends: each in turn is left out and named with its reason while the others go. With all three left out the run halts; the first connected again, **Continue** posts to it alone. An account whose channel was changed for another is left out too."
+place = "Videos, Publish, Accounts"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q510.04"
+text = "A stand-in refuses the YouTube upload half-way: the run halts, the other posts stand, and no second upload is asked for however often **Continue** is pressed. **Stop** while an upload waits for its turn takes it back, and **Continue** makes it once."
+place = "Videos, Publish, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q510.05"
+text = "Bardo is closed by ending its process while the files are checked, and between the first and the second upload: on opening the run goes on, and each stand-in has one upload."
+place = "Videos, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q510.06"
+text = "After Q510.02 each post is **Unseen** in the list under Publish with where it stands; the one with a link opens it in the browser, a click on its row opens its network on the stage, and only **Mark seen** takes it off."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q510.07"
+text = "The form with three accounts ticked and their settings open, one blocked, a wrong date and a wrong cover; the line at the end with posts, a time to come and an account left out; and the list with three posts, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
+place = "Videos, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q510.08"
+text = "On a real YouTube channel: a Short run ahead from its script to a private upload. The video is on the channel, private, with the title and description of the Publish stage and the synthetic-content label; what it spent is under the cap and near the form's estimate; and its link in the unseen list opens it. Delete it from YouTube Studio afterwards."
+place = "Videos, Publish, Costs"
+route = "real-account"
+ticket = 537
+evidence = ["screen"]
