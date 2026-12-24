@@ -21,7 +21,6 @@ use bardo_app::{
     reading_failure, sound_name,
 };
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::scroll::Scrollbar;
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{IconName, Sizable as _, h_flex, v_flex};
@@ -138,6 +137,9 @@ pub(super) struct FootageMapView {
     picking: bool,
     /// What was marked is on the cut.
     added: bool,
+    /// Where the playhead was before each stretch added since any other
+    /// edit, and where adding it left the playhead.
+    went: Vec<(Duration, Duration)>,
     /// The moments' pictures: `None` for one that cannot be made.
     pictures: HashMap<Duration, Option<PathBuf>>,
     /// The ones asked for and not made, the newest last.
@@ -175,9 +177,26 @@ impl FootageMapView {
         self.added = false;
     }
 
-    /// The cut was edited: what was added may be off it again.
-    pub(super) fn cut_edited(&mut self) {
+    /// The cut was edited: what was added may be off it again. Gives where
+    /// the playhead goes back to when the edit took off the last stretch
+    /// added and the playhead is still where that left it.
+    pub(super) fn cut_edited(
+        &mut self,
+        action: &EditAction,
+        playhead: Duration,
+    ) -> Option<Duration> {
         self.added = false;
+        match action {
+            EditAction::Undo => {
+                let (from, to) = self.went.pop()?;
+                (playhead == to).then_some(from)
+            }
+            EditAction::PlaceStretch { .. } => None,
+            _ => {
+                self.went.clear();
+                None
+            }
+        }
     }
 
     fn find(&mut self, asked: &str) {
@@ -294,6 +313,7 @@ impl EditorScreen {
             pressed: None,
             picking: false,
             added: false,
+            went: Vec::new(),
             pictures: HashMap::new(),
             wanted: Vec::new(),
             making: None,
@@ -659,6 +679,7 @@ impl EditorScreen {
         else {
             return;
         };
+        let from = self.editor.as_ref().map(Editor::playhead);
         self.edit(EditAction::PlaceStretch { asset, stretch }, cx);
         if self.error.is_some() {
             return;
@@ -671,8 +692,11 @@ impl EditorScreen {
         if let Some(at) = at {
             self.seek_into_view(at, cx);
         }
+        // Read back: the playhead stops at the cut's end and on a frame.
+        let to = self.editor.as_ref().map(Editor::playhead);
         if let Some(map) = self.map.as_mut() {
             map.added = true;
+            map.went.extend(from.zip(to));
         }
     }
 
@@ -819,19 +843,7 @@ impl EditorScreen {
             .min_w_0()
             .min_h_0()
             .children(search)
-            .child(
-                div()
-                    .relative()
-                    .flex_1()
-                    .min_h_0()
-                    .child(items.size_full())
-                    .child(
-                        div()
-                            .absolute()
-                            .inset_0()
-                            .child(Scrollbar::vertical(&map.list)),
-                    ),
-            );
+            .child(div().flex_1().min_h_0().child(items.size_full()));
         let body = if narrow {
             v_flex()
                 .flex_1()
