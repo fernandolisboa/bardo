@@ -574,7 +574,7 @@ pub struct VoicePlan {
 /// What it takes for a piece to play a voice.
 enum Way {
     /// It is there.
-    Made(PieceVoice),
+    Made(Box<PieceVoice>),
     Make {
         payload: Box<VoicePayload>,
         calls: Vec<PlannedCall>,
@@ -878,7 +878,7 @@ impl Bardo {
             Some(voice) => {
                 let missing = joined(&voice.missing(piece, &played));
                 if missing.is_empty() {
-                    return Ok(Way::Made(voice.clone()));
+                    return Ok(Way::Made(Box::new(voice.clone())));
                 }
                 missing
             }
