@@ -1823,13 +1823,16 @@ fn working(says: SharedString) -> gpui_kit::Div {
         .child(div().flex_1().min_w_0().text_body().child(says))
 }
 
-fn open_accounts(id: impl Into<gpui_kit::ElementId>, bardo: &Bardo) -> AnyElement {
+/// To the Accounts screen, where what keeps an account from being posted to
+/// is seen to.
+pub(crate) fn open_accounts(id: impl Into<gpui_kit::ElementId>, bardo: &Bardo) -> AnyElement {
     kit::link(id, tr(bardo, Text::PostingOpenAccounts))
         .on_click(|_, window, cx| guide::go(GuidePlace::Screen(Destination::Accounts), window, cx))
         .into_any_element()
 }
 
-fn open_privacy(bardo: &Bardo) -> impl IntoElement {
+/// To Bardo's privacy policy, which uploads to YouTube wait for.
+pub(crate) fn open_privacy(bardo: &Bardo) -> impl IntoElement {
     kit::link("posting-privacy", tr(bardo, Text::PostingOpenPrivacy))
         .on_click(|_, window, cx| guide::go(GuidePlace::Settings(SettingsTab::About), window, cx))
 }

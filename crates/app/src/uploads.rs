@@ -920,6 +920,15 @@ pub(crate) fn job_publication(job: &Job) -> Option<PublicationId> {
     id(&payload.publication).ok()
 }
 
+/// The network and the account an upload job sends to.
+pub(crate) fn job_account(job: &Job) -> Option<(Network, NetworkAccountId)> {
+    if job.kind() != JobKind::Upload {
+        return None;
+    }
+    let payload: UploadPayload = serde_json::from_str(job.payload()).ok()?;
+    Some((payload.network.parse().ok()?, id(&payload.account).ok()?))
+}
+
 /// Runs uploads.
 pub(crate) struct UploadHandler {
     pub(crate) publications: Arc<dyn PublicationRepository>,

@@ -12,6 +12,7 @@ pub mod claude_code;
 pub mod claude_research;
 pub mod claude_stream;
 pub mod elevenlabs;
+pub mod elevenlabs_dubbing;
 pub mod firecrawl;
 pub mod gemini;
 pub mod gemini_speech;
@@ -53,6 +54,7 @@ pub use elevenlabs::{
     ElevenLabsAlignment, ElevenLabsMusic, ElevenLabsPreviews, ElevenLabsSpeech,
     ElevenLabsTranscription, ElevenLabsVoiceChanger, ElevenLabsVoiceIsolator, ElevenLabsVoices,
 };
+pub use elevenlabs_dubbing::ElevenLabsDubbing;
 pub use firecrawl::FirecrawlIndexes;
 pub use gemini::GeminiImages;
 pub use gemini_speech::{GeminiSpeech, GeminiVoices};

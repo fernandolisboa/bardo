@@ -182,6 +182,11 @@ pub enum HighlightError {
     NoPartWriterKey,
     #[error("no {0} key saved to read it")]
     NoPartVoiceKey(Provider),
+    /// The captions are being translated.
+    #[error("the captions are being translated")]
+    CaptionsBusy,
+    #[error("no key saved to translate the captions")]
+    NoTranslatorKey,
     #[error("the soundtrack is gone")]
     SoundtrackGone,
     /// It may sing, and only an ear can tell (ADR-0061).
@@ -233,6 +238,8 @@ impl HighlightError {
             Self::NoPartNarrator => Text::PartNoNarrator,
             Self::NoPartWriterKey => Text::PartNoWriterKey,
             Self::NoPartVoiceKey(_) => Text::PartNoVoiceKey,
+            Self::CaptionsBusy => Text::CaptionsBusy,
+            Self::NoTranslatorKey => Text::CaptionsNoKey,
             Self::SoundtrackGone => Text::SoundtrackNotFound,
             Self::SoundtrackNotHeard => Text::SoundtrackPlayFirst,
             Self::NoRoomForSoundtrack => Text::SoundtrackNoRoom,
@@ -1637,10 +1644,11 @@ impl Bardo {
         let channel = self.highlight_channel(source)?;
         let language = watched.then(|| {
             let english = Catalog::load(UiLanguage::EnUs);
-            let language = channel.as_ref().map_or_else(
-                || Text::LanguageName(self.profile.ui_language),
-                |channel| Text::ContentLanguageName(channel.details.language()),
-            );
+            let language = channel
+                .as_ref()
+                .map_or(Text::LanguageName(self.profile.ui_language), |channel| {
+                    Text::ContentLanguageName(channel.details.language())
+                });
             english.get(language).into_owned()
         });
         let author = source.credit.text(CreditField::Author);

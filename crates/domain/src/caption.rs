@@ -18,7 +18,7 @@ use std::fmt;
 use std::str::FromStr;
 use std::time::Duration;
 
-use crate::min_length;
+use crate::{CaptionTranslation, min_length};
 
 /// How captions look when burned in. Each channel picks one for its new
 /// projects; a project can change its own.
@@ -175,6 +175,9 @@ pub fn caption_band(shape: crate::FrameShape) -> f64 {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Caption {
     pub text: String,
+    /// The same in the captions' other language (#718), where they have one;
+    /// empty when the lines before it say it all.
+    pub translation: Option<String>,
     pub start: Duration,
     pub end: Duration,
 }
@@ -212,7 +215,12 @@ fn settled(lines: Vec<Caption>, length: Duration) -> Vec<Caption> {
             }
             continue;
         }
-        settled.push(Caption { text, start, end });
+        settled.push(Caption {
+            text,
+            translation: line.translation,
+            start,
+            end,
+        });
     }
     settled
 }
@@ -224,7 +232,7 @@ fn last_mark(word: &str) -> Option<char> {
         .find(|c| !matches!(c, '"' | '\'' | '”' | '’' | '»' | ')' | ']'))
 }
 
-fn ends_sentence(word: &str) -> bool {
+pub(crate) fn ends_sentence(word: &str) -> bool {
     matches!(last_mark(word), Some('.' | '!' | '?' | '…'))
 }
 
@@ -266,6 +274,7 @@ pub fn caption_lines<'a>(
             None => (
                 Caption {
                     text: word.to_owned(),
+                    translation: None,
                     start,
                     end: end.max(start),
                 },
@@ -290,6 +299,8 @@ pub struct Captions {
     pub(crate) shown: bool,
     pub(crate) style: CaptionStyle,
     pub(crate) highlight: CaptionHighlight,
+    /// The other language they have (#718).
+    pub(crate) translation: Option<CaptionTranslation>,
     /// When the narration speaks each of its words (start, end), in order:
     /// where a caption's words light up. Read from the narration, not
     /// saved.
@@ -330,6 +341,7 @@ impl Captions {
             shown: true,
             style: CaptionStyle::default(),
             highlight: CaptionHighlight::default(),
+            translation: None,
             length,
         }
     }
@@ -387,21 +399,7 @@ impl Captions {
                 .map(|(start, _)| (*start).clamp(caption.start, caption.end))
                 .collect();
         }
-        let lengths: Vec<u128> = words
-            .iter()
-            .map(|word| word.chars().count() as u128)
-            .collect();
-        let total: u128 = lengths.iter().sum::<u128>().max(1);
-        let time = (caption.end - caption.start).as_nanos();
-        let mut before = 0;
-        lengths
-            .iter()
-            .map(|length| {
-                let start = caption.start + Duration::from_nanos((time * before / total) as u64);
-                before += length;
-                start
-            })
-            .collect()
+        shared_time(&words, caption.start, caption.end)
     }
 
     /// Every line with text, at least `min_length` long, in order, apart and
@@ -416,8 +414,28 @@ impl Captions {
             .lines
             .windows(2)
             .all(|pair| pair[0].end <= pair[1].start);
-        lines && apart
+        lines && apart && self.translations_hold()
     }
+}
+
+/// The time from `start` to `end` shared out over `words` by their length:
+/// when each starts.
+pub(crate) fn shared_time(words: &[&str], start: Duration, end: Duration) -> Vec<Duration> {
+    let lengths: Vec<u128> = words
+        .iter()
+        .map(|word| word.chars().count() as u128)
+        .collect();
+    let total: u128 = lengths.iter().sum::<u128>().max(1);
+    let time = end.saturating_sub(start).as_nanos();
+    let mut before = 0;
+    lengths
+        .iter()
+        .map(|length| {
+            let at = start + Duration::from_nanos((time * before / total) as u64);
+            before += length;
+            at
+        })
+        .collect()
 }
 
 /// The captions as a saved cut keeps them.
@@ -427,6 +445,7 @@ pub struct SavedCaptions {
     pub shown: bool,
     pub style: CaptionStyle,
     pub highlight: CaptionHighlight,
+    pub translation: Option<CaptionTranslation>,
 }
 
 #[cfg(test)]
@@ -459,6 +478,7 @@ mod tests {
             lines,
             vec![Caption {
                 text: "The keeper lit the lamp.".into(),
+                translation: None,
                 start: ms(0),
                 end: ms(1_450),
             }]

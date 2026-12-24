@@ -65,7 +65,7 @@ Cada capítulo mostra seu tempo no corte como está agora (`m:ss`, ou `h:mm:ss` 
 <a id="disclosure"></a>
 ## Conteúdo sintético
 
-Quando a voz do narrador está marcada como clone ou voz sintética realista, ou o corte usa um clipe interpretado de uma aparência realista ([Usar um clipe interpretado](capture.md#use)), ou a voz de um corte foi [trocada pela de um narrador](highlights.md#sound), ou um narrador desses fala [antes ou depois de um corte](highlights.md#narrated), cada rede pede que você diga isso, e o Bardo lembra você no post de cada rede:
+Quando a voz do narrador está marcada como clone ou voz sintética realista, ou o corte usa um clipe interpretado de uma aparência realista ([Usar um clipe interpretado](capture.md#use)), ou a voz de um corte foi [trocada pela de um narrador](highlights.md#sound) ou [dublada](highlights.md#languages), ou um narrador desses fala [antes ou depois de um corte](highlights.md#narrated), cada rede pede que você diga isso, e o Bardo lembra você no post de cada rede:
 
 - **YouTube**: "Conteúdo alterado ou sintético", que a revisão do envio marca para você.
 - **Instagram**: o rótulo "Informações de IA", que a revisão marca para você.
@@ -131,7 +131,7 @@ Uma conta conectada oferece **Revisar envio**. O botão fica desligado, com o mo
 - se o projeto já tem um post nessa rede, uma caixa para substituí-lo no Bardo (o post continua na rede);
 - quantas coisas feitas ao [adiantar](run-ahead.md#unseen) você ainda não olhou, com um caminho para a lista. Isso não segura nada.
 
-Confirmar inicia o envio como tarefa, com o progresso aqui e em Tarefas. O YouTube aplica a miniatura assim que tem o vídeo; se recusar, o vídeo continua no ar e o post diz por quê. O mais comum é o canal não estar verificado para miniaturas personalizadas: verifique em youtube.com/verify. Em qualquer caso você pode aplicar a imagem no YouTube Studio a partir do arquivo exportado. Se o render, o corte, os metadados ou a miniatura mudarem com a revisão aberta, o Bardo fecha a revisão e pede que você revise de novo. O guia de cada rede tem os detalhes: [YouTube](connect-youtube.md#upload), [Instagram](connect-instagram.md#upload), [TikTok](connect-tiktok.md#draft), [X](connect-x.md#upload).
+Confirmar inicia o envio como tarefa, com o progresso aqui e em Tarefas. O YouTube aplica a miniatura assim que tem o vídeo; se recusar, o vídeo continua no ar e o post diz por quê. O mais comum é o canal não estar verificado para miniaturas personalizadas: verifique em youtube.com/verify. Em qualquer caso você pode aplicar a imagem no YouTube Studio a partir do arquivo exportado. Se o render, o corte, os metadados ou a miniatura mudarem com a revisão aberta, o Bardo fecha a revisão e pede que você revise de novo. Um vídeo que você manda [adiantar](run-ahead.md#post) pode ser postado sem esta revisão, só nas contas que você marcar. O guia de cada rede tem os detalhes: [YouTube](connect-youtube.md#upload), [Instagram](connect-instagram.md#upload), [TikTok](connect-tiktok.md#draft), [X](connect-x.md#upload).
 
 <a id="commercial"></a>
 ## Divulgação comercial

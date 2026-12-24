@@ -18,12 +18,13 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::caption::shared_time;
 use crate::timeline::CutPiece;
 use crate::word_list::{filler_form, fillers, masked_words};
 use crate::{
     AudioItem, CaptionSpan, ChannelId, ContentLanguage, ReadText, ReadWord, RepositoryError,
-    SourceRange, Timeline, VideoItem, frame_at, frame_time, mask_text, min_length, nearest_frame,
-    spoken_words,
+    SourceRange, Timeline, TranslationShown, VideoItem, frame_at, frame_time, mask_text,
+    min_length, nearest_frame, spoken_words,
 };
 
 /// How long the opening line shows when it does not stay.
@@ -300,6 +301,8 @@ pub struct ShownCaption {
     pub text: String,
     /// When each of its words starts to light up on the timeline.
     pub starts: Vec<Duration>,
+    /// The other language under it (#718).
+    pub under: Option<String>,
 }
 
 /// `time` later, in whole frames, than `from`; none before it.
@@ -444,7 +447,7 @@ impl CutPiece {
 
 /// The stretches of a voice `length` long that says `words` covered by a
 /// tone, one to each run of words with nothing said between.
-fn covered(words: &[ReadWord], length: Duration, masked: &[String]) -> Vec<SourceRange> {
+pub fn covered(words: &[ReadWord], length: Duration, masked: &[String]) -> Vec<SourceRange> {
     let hit = masked_words(words, masked);
     words
         .iter()
@@ -841,6 +844,13 @@ impl Timeline {
             return Vec::new();
         };
         let mut words = covered(&piece.words, piece.length, masked);
+        // A dub says other words at other moments: what was to be covered
+        // was silent already in what it was made of (#718).
+        if let Some(dub) = &piece.dub {
+            words.retain(|word| {
+                !(dub.covered.iter()).any(|made| made.start < word.end && word.start < made.end)
+            });
+        }
         for part in &piece.parts {
             words.extend(covered(&part.words, part.slot() + part.length, masked));
         }
@@ -909,6 +919,29 @@ impl Timeline {
     /// all it says. A caption the user wrote otherwise keeps their words.
     pub fn shown_caption(&self, span: &CaptionSpan) -> Option<ShownCaption> {
         let line = self.captions.lines.get(span.index)?;
+        let said_otherwise = |shown: TranslationShown| {
+            let translation = self.captions.translation.as_ref()?;
+            (translation.shown == shown)
+                .then_some(line.translation.as_deref())
+                .flatten()
+        };
+        if let Some(text) = said_otherwise(TranslationShown::Instead) {
+            let text = self.touches.masked_text(text);
+            let words: Vec<&str> = spoken_words(&text)
+                .into_iter()
+                .map(|range| &text[range])
+                .collect();
+            // Nobody says these words here: they light up as they go by.
+            let starts = shared_time(&words, line.start, line.end)
+                .into_iter()
+                .map(|start| (span.at + start).saturating_sub(span.from))
+                .collect();
+            return (!text.is_empty()).then_some(ShownCaption {
+                text,
+                starts,
+                under: None,
+            });
+        }
         let mut text = line.text.clone();
         let mut starts = self.caption_word_starts(span);
         if let (Some(piece), Some(list)) = (&self.piece, &self.touches.fillers) {
@@ -961,9 +994,13 @@ impl Timeline {
                 text = whole;
             }
         }
+        let under = said_otherwise(TranslationShown::Under)
+            .map(|text| self.touches.masked_text(text))
+            .filter(|text| !text.is_empty());
         Some(ShownCaption {
             text: self.touches.masked_text(&text),
             starts,
+            under,
         })
     }
 }

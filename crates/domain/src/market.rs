@@ -47,6 +47,72 @@ impl fmt::Display for ContentLanguage {
     }
 }
 
+/// The little words each language is told by, those it shares with another
+/// left out.
+const TOLD_BY: [(ContentLanguage, &[&str]); 5] = [
+    (
+        ContentLanguage::English,
+        &[
+            "the", "and", "of", "is", "it", "that", "you", "was", "with", "this", "they", "are",
+        ],
+    ),
+    (
+        ContentLanguage::Portuguese,
+        &[
+            "não", "uma", "você", "isso", "em", "ele", "ela", "mas", "é", "eu", "foi", "do",
+        ],
+    ),
+    (
+        ContentLanguage::Spanish,
+        &[
+            "el", "los", "las", "y", "una", "pero", "es", "en", "yo", "del", "muy", "eso",
+        ],
+    ),
+    (
+        ContentLanguage::German,
+        &[
+            "der", "und", "ist", "nicht", "das", "ich", "ein", "eine", "wir", "mit", "auf", "sie",
+        ],
+    ),
+    (
+        ContentLanguage::French,
+        &[
+            "le", "et", "est", "je", "les", "des", "une", "pas", "vous", "il", "dans", "pour",
+        ],
+    ),
+];
+/// How many of them it takes to say.
+const TOLD_FROM: usize = 5;
+
+impl ContentLanguage {
+    /// The language of what is said in `text`, as far as its little words
+    /// tell; `None` when they do not, or two languages come close.
+    pub fn told_from(text: &str) -> Option<Self> {
+        let mut found = TOLD_BY.map(|(language, _)| (0, language));
+        for word in text.split(|c: char| !c.is_alphabetic()) {
+            let word = word.to_lowercase();
+            for ((count, _), (_, told)) in found.iter_mut().zip(TOLD_BY) {
+                *count += usize::from(told.contains(&word.as_str()));
+            }
+        }
+        found.sort_by_key(|(count, _)| std::cmp::Reverse(*count));
+        let [(first, language), (second, _), ..] = found;
+        (first >= TOLD_FROM && first >= second * 2).then_some(language)
+    }
+
+    /// The language to offer what is said in `text` in, for a channel of
+    /// this one: the channel's, unless that is what is spoken already.
+    pub fn to_offer(self, text: &str) -> Self {
+        if Self::told_from(text) != Some(self) {
+            self
+        } else if self == ContentLanguage::English {
+            ContentLanguage::Portuguese
+        } else {
+            ContentLanguage::English
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("unsupported content language: {0}")]
 pub struct UnsupportedContentLanguage(pub String);
@@ -224,5 +290,51 @@ mod tests {
     fn defaults_are_the_first_launch_market() {
         assert_eq!(ContentLanguage::default(), ContentLanguage::English);
         assert_eq!(Country::default(), Country::UnitedStates);
+    }
+
+    #[test]
+    fn a_language_is_told_by_its_little_words() {
+        for (text, language) in [
+            (
+                "In November it started to send the same pattern again, and it was talking, \
+                 but that made no sense to the people who were there with it",
+                ContentLanguage::English,
+            ),
+            (
+                "Eu não sei se você viu, mas ela foi embora e isso foi uma pena, não é",
+                ContentLanguage::Portuguese,
+            ),
+            (
+                "Yo creo que el problema es muy grande, pero los datos del sur no y una vez más",
+                ContentLanguage::Spanish,
+            ),
+            (
+                "Das ist nicht der Punkt, und ich glaube, wir haben eine Antwort mit dem Bild",
+                ContentLanguage::German,
+            ),
+            (
+                "Je pense que les gens et vous, dans une ville, il est tard, pas pour des amis",
+                ContentLanguage::French,
+            ),
+        ] {
+            assert_eq!(ContentLanguage::told_from(text), Some(language), "{text}");
+        }
+        assert_eq!(ContentLanguage::told_from("the and of"), None);
+        assert_eq!(ContentLanguage::told_from(""), None);
+    }
+
+    #[test]
+    fn what_is_said_is_offered_in_another_language() {
+        let english = "it was the end of it and that is what you and the others are here for";
+        let offered = |channel: ContentLanguage| channel.to_offer(english);
+        assert_eq!(offered(ContentLanguage::French), ContentLanguage::French);
+        assert_eq!(
+            offered(ContentLanguage::English),
+            ContentLanguage::Portuguese
+        );
+        assert_eq!(
+            ContentLanguage::Spanish.to_offer(""),
+            ContentLanguage::Spanish
+        );
     }
 }

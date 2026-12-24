@@ -67,7 +67,7 @@ A auditoria confere se o app segue os [Termos e Políticas para Desenvolvedores 
 5. No projeto, cole o número do projeto, escolha **Video Uploading & Account Management** e marque os métodos abaixo. Na descrição de como o cliente usa a API, selecione **Copiar para o formulário** abaixo destes passos e cole o texto. Ele está em inglês, que é o que os revisores do Google leem:
 
    ```text
-   Bardo is a Windows desktop app that one creator installs on their own computer to publish videos to their own YouTube channel. It signs in with the creator's own OAuth client (Desktop app, loopback redirect, PKCE). Every upload is reviewed and confirmed by the creator first; nothing is posted on a timer the creator did not set.
+   Bardo is a Windows desktop app that one creator installs on their own computer to publish videos to their own YouTube channel. It signs in with the creator's own OAuth client (Desktop app, loopback redirect, PKCE). Every upload is started by the creator, who either reviews and confirms it or agrees in writing beforehand, for that one video, to the channel, the visibility and the time it goes out with; nothing is posted on a timer the creator did not set.
 
    YouTube Data API v3, with the creator's OAuth token:
    - videos.insert (resumable upload): uploads a rendered video with its title, description, tags, privacy status, publish time, made-for-kids answer and altered or synthetic content disclosure.

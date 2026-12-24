@@ -87,3 +87,19 @@ API's answer: `tts-gateway-timeout.http`, `alignment-gateway-timeout.http`,
 `voice-changer-gateway-timeout.http`, `isolation-gateway-timeout.http`.
 Written from the documented error shape: `tts-system-busy.http` (the API's
 own 503, `system_busy`, which started nothing).
+
+Dubbing (#718), the project-based API (`/v1/dubbing/project`), written from
+the documented shapes read on 2026-12-24, because recording them needs a
+paid dub (re-record when a dub misbehaves with a real key):
+
+- `dub-ordered.http`, `dub-project-*.http`: the project, as it is created
+  and as it goes; `dub-project-failed.http` is one that could not be
+  prepared and was given back.
+- `dub-language-*.http`: the one language of it, up to its signed links;
+  `dub-language-again.http` answers a language asked for again.
+- `dub-transcript.http`: its words, with a segment that kept its own speech
+  (`disabled`) and one with no translation.
+- `dub-list-page-*.http`, `dub-list-empty.http`: the list, which echoes the
+  reference and never names the languages.
+- `dub-sound.http`: a text body standing in for the FLAC bytes;
+  `dub-deleted.http`; `dub-missing-permission.http`.

@@ -194,6 +194,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   traz a imagem um passo mais perto enquanto as frases que sustentam o
   corte são ditas. As duas opções começam desligadas, e os cortes que você
   já criou continuam iguais.
+- **Cortes em outro idioma** (#718): mostre as legendas de um corte
+  traduzidas para inglês, português, espanhol, francês ou alemão, no lugar
+  do que é dito ou embaixo. Cada frase mantém o seu tempo e fica com a sua
+  fala quando você edita o corte, e dá para corrigir qualquer linha.
+  *Dublar* vai além: todos falam o outro idioma com uma voz parecida com a
+  sua, feita pela ElevenLabs, e o corte continua com a mesma duração. O
+  preço é por minuto e alto, então aparece à parte do resto antes de você
+  confirmar; a voz como foi gravada fica a um clique, de graça, e o aviso
+  de conteúdo sintético começa marcado. Os posts, o crédito e uma abertura
+  narrada escritos depois seguem o idioma. A chave da ElevenLabs precisa da
+  permissão Dubbing. A política de privacidade (versão 40) diz o que é
+  enviado.
 
 ### Legendas
 
@@ -303,6 +315,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   lista como **Não visto**, e a etapa Publicação e a revisão do envio
   dizem quantas coisas você ainda não olhou, com um caminho para a lista.
   Um corte feito dos Destaques também pode ser adiantado até a Publicação.
+- **Adiantar pode postar o vídeo** (#510): com Publicação como última
+  etapa, marque as contas do YouTube, do Instagram e do TikTok em que o
+  Bardo pode postar e escolha ali a visibilidade, o horário, a capa e o
+  resto. Um segundo aviso diz o que sai em cada conta, e nada é postado
+  até você aceitar. Depois da exportação todos os envios começam de uma
+  vez; uma conta que algo bloqueia fica de fora, com o nome dela na linha,
+  e um envio que falhou nunca é refeito sozinho. O TikTok recebe um
+  rascunho para terminar no app dele. O X fica com você, porque pede que
+  os apps mostrem cada post antes. Os posts ficam na lista como **Não
+  visto**, com os links.
 - **Exportar e importar projetos mais rápido** (#702): gravar o pacote de
   um projeto, e trazer um pacote para dentro, não força mais a gravação no
   disco algumas centenas de vezes no caminho, então os dois terminam antes,

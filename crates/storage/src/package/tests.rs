@@ -1660,6 +1660,7 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
                 end: Duration::from_secs(31),
             }],
             made_at: time(3),
+            dub: None,
         };
         source.db.save_highlight_piece(&piece).unwrap();
         // What was found of the faces goes too: it costs minutes to find
@@ -1681,15 +1682,34 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
             project,
             order: VoiceOrder {
                 change: None,
-                speaker: Some(1),
+                speaker: None,
+                dub: Some(DubOrder {
+                    language: ContentLanguage::Portuguese,
+                    masked: Vec::new(),
+                }),
             },
             file: piece.voice_file(voice),
             model: "audio_isolation".into(),
             covered: vec![piece.stretch],
+            said: vec![ReadWord {
+                text: "Aurora".into(),
+                start: Duration::from_secs(21),
+                end: Duration::from_secs(22),
+                speaker: None,
+            }],
             made_at: time(5),
         };
         source.db.add_piece_voice(&changed, None).unwrap();
+        // What was translated is not paid for again there (#718).
+        let made = [TranslatedText {
+            source: "Dawn".into(),
+            text: "Aurora".into(),
+        }];
+        (source.db)
+            .add_caption_translations(project, ContentLanguage::Portuguese, &made)
+            .unwrap();
         pieces.push(HighlightPiece {
+            dub: changed.dub(),
             voice: changed.file,
             ..piece
         });
@@ -1720,6 +1740,10 @@ fn a_highlights_piece_travels_with_its_video_and_the_cut_still_opens_on_it() {
     assert_eq!(piece.voice, piece.voice_file(voices[0].id));
     assert_eq!(voices[0].file, piece.voice);
     assert_eq!(count(&db, "SELECT COUNT(*) FROM piece_voice"), 1);
+    assert_eq!(piece.dub, pieces[0].dub);
+    let kept = db.caption_translations(project, ContentLanguage::Portuguese);
+    assert_eq!(kept.unwrap().of("Dawn"), Some("Aurora"));
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM caption_translation"), 1);
     let faces = db.piece_faces(piece.id).unwrap().unwrap();
     assert_eq!(faces, with_camera(&piece));
     assert_eq!(count(&db, "SELECT COUNT(*) FROM piece_faces"), 1);

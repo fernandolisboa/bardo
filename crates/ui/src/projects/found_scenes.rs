@@ -103,11 +103,11 @@ pub(crate) fn synthetic_reasons(bardo: &Bardo, reasons: &[SyntheticReason]) -> O
     if reasons.is_empty() {
         return None;
     }
-    // A highlight's reasons are sentences of their own (#714, #715).
+    // A highlight's reasons are sentences of their own (#714, #715, #718).
     let sentence = |reason: &SyntheticReason| {
         matches!(
             reason,
-            SyntheticReason::ChangedVoice | SyntheticReason::NarratedPart
+            SyntheticReason::ChangedVoice | SyntheticReason::NarratedPart | SyntheticReason::Dub
         )
     };
     if reasons.iter().all(sentence) {

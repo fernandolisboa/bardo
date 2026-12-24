@@ -97,7 +97,7 @@ built = true
 id = "Q718"
 title = "Other languages"
 issues = [718]
-built = false
+built = true
 calls = ["Captions translated: Claude, OpenAI, Gemini", "Dubbing"]
 
 # --- 705 --------------------------------------------------------------
@@ -1042,23 +1042,79 @@ evidence = ["video"]
 
 [[check]]
 id = "Q718.01"
-text = "Captions in another language stand in place of the original or under it, in time with it, and can be corrected."
-place = "Editor"
+text = "*Captions in another language* on a highlight's stage: the number of sentences, the provider and the price show before anything is sent. *Translate the captions* makes them; *Translated* shows them in place of what is said and *Both* under it, smaller and never lit, each while its sentence is said, in the preview and in the rendered file."
+place = "Highlight"
 route = "journey"
 ticket = 536
 evidence = ["screen", "file"]
 
 [[check]]
 id = "Q718.02"
-text = "A dubbed highlight shows its price first (it is the dearest option), keeps picture and cut, turns the disclosure on, and goes back to the original for free."
-place = "Highlight"
+text = "With translated captions, clips are trimmed, split, moved and removed, a pause is shortened and all of it is undone: every translation stays on its sentence. The cut made longer asks only for the new sentences; a sentence taken out and put back asks for nothing."
+place = "Editor"
 route = "journey"
 ticket = 536
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q718.03"
-text = "One real minute dubbed into Portuguese says what was said, keeps two people apart, and stays with the picture."
+text = "In the editor's inspector the translation of a line is corrected and cleared, and the text of what is said is mended: each is one undo, and nothing translated later writes over what was typed. The opening line on screen has its own field for the translation in Text and rhythm, with the same rules, and the Highlight stage names it when only it waits."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q718.04"
+text = "The two rows of *Both* are whole and clear of the networks' own text in 9:16 and 16:9, in every caption style, and in two windows clear of both faces, with the credit and the opening line on."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q718.05"
+text = "*Dub it* shows its language and its price before anything is sent. The dub is as long as the highlight, the picture and the cut stay, its captions come with it, the disclosure is on in the upload review with its reason, and *Use* on the voice as filmed goes back for free."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["screen", "state", "file"]
+
+[[check]]
+id = "Q718.06"
+text = "Bardo is closed while a dub is being made, and once right after it was ordered: after reopening, the same dub arrives, Costs has it once, and no second order was sent. A dub the provider refuses leaves Costs."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["state"]
+
+[[check]]
+id = "Q718.07"
+text = "In the batch form the price of the dubs stands on a line of its own, apart from the rest. Captions set to follow keep the dub's language. A missing key is named before anything starts, and a video whose captions failed says so and leaves the others going."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q718.08"
+text = "The posts, the credit over the picture and a narrated opening written after a dub or translated captions are in that language, and those written before are left as they were."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q718.09"
+text = "A highlight where nobody speaks and a cut that hides its captions each say why there is nothing to translate. A word covered after a dub was made is named, and another dub is offered."
+place = "Highlight"
+route = "journey"
+ticket = 536
+evidence = ["screen"]
+
+[[check]]
+id = "Q718.10"
+text = "One real minute of two people dubbed into Portuguese says what was said, keeps the two apart, and stays with the picture. Its captions translated by each text provider read as captions, sentence by sentence."
 place = "Highlight"
 route = "live-judgment"
 ticket = 540

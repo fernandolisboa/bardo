@@ -13,6 +13,7 @@ mod appearance_panel;
 mod backup;
 mod batches;
 mod brand;
+mod caption_languages;
 mod channels;
 mod command_palette;
 mod costs;

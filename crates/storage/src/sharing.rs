@@ -480,15 +480,19 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// video was opened last (#397), and a composed scene's marks (#473),
 /// and the tracks meter (#569), and the interface size (#408), and the text and research providers
 /// (#570), and the OpenAI route (#572), and the picture model's columns (#573), and the transcription provider and the
-/// music tracks' structure and hearing (#574), and the Google AI plan (#577) and the Google route (#578), and the clip drafts (#604), the video analysis provider (#588) and the scene camera and clip references (#605), and the motion guide renderers (#624), and the scene motion guide (#625), and the index leads' switches (#672), and the cast's three-view sheets (#680), and a shot's layout and a picture's see-through pixels (#320), and the narration model (#732), and highlights (#707) with the faces of their pieces (#710) and their batches (#711), and what a follow-on extends (#494), and whether composed scenes are proposed (#504), and which the planner proposed (#474), and the cutouts of photos (#300), and the models per video (#607), and highlights' text and rhythm (#713) and more frames (#717) and their sound (#714) and narrated parts (#715), and the variety notice's settings (#476), and runs ahead (#506), and who does the AI checks (#787), and AI reviews (#790); the rate and media tables' rebuilds
+/// music tracks' structure and hearing (#574), and the Google AI plan (#577) and the Google route (#578), and the clip drafts (#604), the video analysis provider (#588) and the scene camera and clip references (#605), and the motion guide renderers (#624), and the scene motion guide (#625), and the index leads' switches (#672), and the cast's three-view sheets (#680), and a shot's layout and a picture's see-through pixels (#320), and the narration model (#732), and highlights (#707) with the faces of their pieces (#710) and their batches (#711), and what a follow-on extends (#494), and whether composed scenes are proposed (#504), and which the planner proposed (#474), and the cutouts of photos (#300), and the models per video (#607), and highlights' text and rhythm (#713) and more frames (#717) and their sound (#714) and narrated parts (#715), and the variety notice's settings (#476), and runs ahead (#506), and who does the AI checks (#787), and AI reviews (#790), and captions in other languages (#718); the rate and media tables' rebuilds
 /// stay, as an older database's rows all fit them.
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "ALTER TABLE user_profile DROP COLUMN picture_review_model;
+        "DROP TABLE caption_translation;
+         ALTER TABLE timeline_caption DROP COLUMN translation;
+         ALTER TABLE timeline DROP COLUMN caption_translation;
+         ALTER TABLE user_profile DROP COLUMN picture_review_model;
          ALTER TABLE video_project DROP COLUMN cut_opened_at;
          ALTER TABLE run_ahead DROP COLUMN left_out;
+         ALTER TABLE run_ahead DROP COLUMN posting;
          ALTER TABLE render DROP COLUMN warnings;
          ALTER TABLE render DROP COLUMN job_id;
          DROP TABLE content_review_due;

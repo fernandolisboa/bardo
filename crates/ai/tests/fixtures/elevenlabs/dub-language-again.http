@@ -1,0 +1,5 @@
+HTTP/2 201
+server: uvicorn
+content-type: application/json
+
+{"language_id":"dublng_2b5d8q","project_id":"dubprj_4k2n8v","target_language":"pt-BR","status":"queued","model_id":"dubbing_v2.5","voice_settings":null,"outputs":null,"revision":0,"output_revision":null,"error":null,"warnings":[],"lipsync":null,"created_at":"2026-12-24T10:00:00Z"}

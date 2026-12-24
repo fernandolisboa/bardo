@@ -14,9 +14,10 @@ use std::time::{Duration, SystemTime};
 
 use serde::{Deserialize, Serialize};
 
+use crate::caption::shared_time;
 use crate::{
-    GenerationPresets, HeardWord, HighlightPiece, HighlightPieceId, PersonaId, Provider, ReadWord,
-    SourceRange, VideoProjectId, VoiceRef, audio_parts,
+    ContentLanguage, GenerationPresets, HeardWord, HighlightPiece, HighlightPieceId, PersonaId,
+    Provider, ReadWord, SourceRange, VideoProjectId, VoiceRef, audio_parts,
 };
 
 uuid_id!(
@@ -51,13 +52,17 @@ pub enum VoiceTreatment {
     Clean,
     /// It is said in a narrator's voice.
     Change,
+    /// It is said in another language, each person in a voice like their
+    /// own (#718).
+    Dub,
 }
 
 impl VoiceTreatment {
-    pub const ALL: [VoiceTreatment; 3] = [
+    pub const ALL: [VoiceTreatment; 4] = [
         VoiceTreatment::AsFilmed,
         VoiceTreatment::Clean,
         VoiceTreatment::Change,
+        VoiceTreatment::Dub,
     ];
 
     pub fn code(self) -> &'static str {
@@ -65,6 +70,7 @@ impl VoiceTreatment {
             VoiceTreatment::AsFilmed => "as_filmed",
             VoiceTreatment::Clean => "clean",
             VoiceTreatment::Change => "change",
+            VoiceTreatment::Dub => "dub",
         }
     }
 
@@ -85,6 +91,25 @@ pub struct VoiceChoice {
     /// The one person it is done to; `None` for everyone. A number of the
     /// source's reading: it means nothing in another source.
     pub speaker: Option<u32>,
+    /// The language it is dubbed into, when it is.
+    pub language: ContentLanguage,
+}
+
+impl VoiceChoice {
+    /// The language it is dubbed into, when that is what is asked.
+    pub fn dub(&self) -> Option<ContentLanguage> {
+        (self.treatment == VoiceTreatment::Dub).then_some(self.language)
+    }
+}
+
+/// A dub (#718): said for everyone, because a dub of one person leaves two
+/// languages in one conversation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DubOrder {
+    pub language: ContentLanguage,
+    /// The covered words that are said in it, silent before it is sent: a
+    /// tone laid over the dub would miss them.
+    pub masked: Vec<String>,
 }
 
 /// The narrator a voice is changed into, as they were when it was asked.
@@ -98,17 +123,19 @@ pub struct NewVoice {
 /// What to do to the voice of a piece, with everything it takes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VoiceOrder {
-    /// `None` cleans it.
+    /// `None` cleans it, or dubs it.
     pub change: Option<NewVoice>,
     /// The one person it is done to; `None` for everyone.
     pub speaker: Option<u32>,
+    pub dub: Option<DubOrder>,
 }
 
 impl VoiceOrder {
     pub fn treatment(&self) -> VoiceTreatment {
-        match self.change {
-            Some(_) => VoiceTreatment::Change,
-            None => VoiceTreatment::Clean,
+        match (&self.dub, &self.change) {
+            (Some(_), _) => VoiceTreatment::Dub,
+            (None, Some(_)) => VoiceTreatment::Change,
+            (None, None) => VoiceTreatment::Clean,
         }
     }
 
@@ -123,6 +150,10 @@ impl VoiceOrder {
                 stability: new.presets.stability,
                 similarity: new.presets.similarity,
                 style: new.presets.style,
+            }),
+            dub: self.dub.as_ref().map(|dub| StoredDub {
+                language: dub.language.code().to_owned(),
+                masked: dub.masked.clone(),
             }),
         })
         .expect("an order becomes JSON")
@@ -147,9 +178,17 @@ impl VoiceOrder {
             }
             None => None,
         };
+        let dub = match stored.dub {
+            Some(dub) => Some(DubOrder {
+                language: dub.language.parse().ok()?,
+                masked: dub.masked,
+            }),
+            None => None,
+        };
         Some(Self {
             change,
             speaker: stored.speaker,
+            dub,
         })
     }
 }
@@ -162,6 +201,15 @@ struct StoredOrder {
     speaker: Option<u32>,
     #[serde(default)]
     change: Option<StoredVoice>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    dub: Option<StoredDub>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct StoredDub {
+    language: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    masked: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -190,13 +238,37 @@ pub struct PieceVoice {
     /// What of the piece was looked at for it: outside, the voice is as it
     /// was filmed.
     pub covered: Vec<SourceRange>,
+    /// What a dub says, in the piece's time; empty for any other voice.
+    pub said: Vec<ReadWord>,
     pub made_at: SystemTime,
 }
 
+/// The dub a piece plays (#718).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Dub {
+    pub language: ContentLanguage,
+    /// What of the piece it says: outside, the voice is as it was filmed.
+    pub covered: Vec<SourceRange>,
+    /// What it says, in the piece's time.
+    pub words: Vec<ReadWord>,
+}
+
 impl PieceVoice {
+    /// The dub it is, when it is one.
+    pub fn dub(&self) -> Option<Dub> {
+        Some(Dub {
+            language: self.order.dub.as_ref()?.language,
+            covered: self.covered.clone(),
+            words: self.said.clone(),
+        })
+    }
+
     /// The stretches of `played` this voice does not have and should: said
     /// by whom it is for, and never sent.
     pub fn missing(&self, piece: &HighlightPiece, played: &[SourceRange]) -> Vec<SourceRange> {
+        if self.order.dub.is_some() {
+            return with_words(&without(played, &self.covered), &piece.words);
+        }
         without(played, &self.covered)
             .into_iter()
             .filter(|range| {
@@ -206,6 +278,20 @@ impl PieceVoice {
             .map(|range| with_margin(range, piece.length))
             .collect()
     }
+}
+
+/// Those of `ranges` something is said in: a dub of a silence is nothing.
+fn with_words(ranges: &[SourceRange], words: &[ReadWord]) -> Vec<SourceRange> {
+    ranges
+        .iter()
+        .copied()
+        .filter(|range| {
+            words.iter().any(|word| {
+                let middle = word.start + word.end.saturating_sub(word.start) / 2;
+                range.start <= middle && middle < range.end
+            })
+        })
+        .collect()
 }
 
 /// `range` with [`VOICE_MARGIN`] on each side, inside a piece of `length`.
@@ -318,10 +404,11 @@ pub fn voice_spans(
 }
 
 /// What a provider is sent at once: stretches of the piece one after the
-/// other, with [`VOICE_GAP`] of silence between them.
+/// other, with a silence between them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VoicePart {
     pub spans: Vec<SourceRange>,
+    pub gap: Duration,
 }
 
 impl VoicePart {
@@ -332,7 +419,7 @@ impl VoicePart {
             .iter()
             .map(|span| {
                 let place = (at, *span);
-                at += span.length() + VOICE_GAP;
+                at += span.length() + self.gap;
                 place
             })
             .collect()
@@ -369,11 +456,74 @@ pub fn voice_parts(spans: &[SourceRange], words: &[ReadWord], max: Duration) -> 
                 Some(last) if last.length() + VOICE_GAP + piece.length() <= max => {
                     last.spans.push(piece);
                 }
-                _ => parts.push(VoicePart { spans: vec![piece] }),
+                _ => parts.push(VoicePart {
+                    spans: vec![piece],
+                    gap: VOICE_GAP,
+                }),
             }
         }
     }
     parts
+}
+
+/// What is sent to be dubbed of a piece (#718): what the cut plays of
+/// `ranges`, run together as the cut runs it, so a dub never says a word
+/// where the cut goes on without it. Nothing where nothing is said.
+pub fn dub_part(ranges: &[SourceRange], words: &[ReadWord]) -> Option<VoicePart> {
+    let spans = joined(ranges);
+    (!with_words(&spans, words).is_empty()).then_some(VoicePart {
+        spans,
+        gap: Duration::ZERO,
+    })
+}
+
+/// A line of a dub as its provider times it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DubbedLine {
+    pub text: String,
+    pub start: Duration,
+    pub end: Duration,
+}
+
+/// The words of `lines`, timed in `part`, in the times of its piece. A
+/// provider times lines, so each word gets its share of its line's time.
+pub fn dubbed_words(lines: &[DubbedLine], part: &VoicePart) -> Vec<ReadWord> {
+    let places = part.places();
+    let in_piece = |time: Duration| {
+        let (at, span) = (places.iter().rev())
+            .find(|(at, _)| *at <= time)
+            .or(places.first())?;
+        Some((span.start + time.saturating_sub(*at)).min(span.end))
+    };
+    let mut said = Vec::new();
+    for line in lines {
+        let words: Vec<&str> = line.text.split_whitespace().collect();
+        let starts = shared_time(&words, line.start, line.end);
+        for (index, word) in words.iter().enumerate() {
+            let end = starts.get(index + 1).copied().unwrap_or(line.end);
+            if let (Some(start), Some(end)) = (in_piece(starts[index]), in_piece(end)) {
+                said.push(ReadWord {
+                    text: (*word).to_owned(),
+                    start,
+                    end: end.max(start),
+                    speaker: None,
+                });
+            }
+        }
+    }
+    said
+}
+
+/// Those of `masked` that are said in `words`, for a dub to be made without
+/// them.
+pub fn masks_said(words: &[ReadWord], masked: &[String]) -> Vec<String> {
+    masked
+        .iter()
+        .filter(|mask| {
+            crate::word_list::masked_words(words, std::slice::from_ref(mask)).contains(&true)
+        })
+        .cloned()
+        .collect()
 }
 
 #[cfg(test)]
@@ -445,10 +595,12 @@ mod tests {
             parts,
             [
                 VoicePart {
-                    spans: vec![range(0, 5_500)]
+                    spans: vec![range(0, 5_500)],
+                    gap: VOICE_GAP,
                 },
                 VoicePart {
-                    spans: vec![range(5_500, 14_000)]
+                    spans: vec![range(5_500, 14_000)],
+                    gap: VOICE_GAP,
                 }
             ]
         );
@@ -483,6 +635,7 @@ mod tests {
             strong: Vec::new(),
             sounds: Vec::new(),
             made_at: SystemTime::UNIX_EPOCH,
+            dub: None,
         }
     }
 
@@ -496,10 +649,12 @@ mod tests {
             order: VoiceOrder {
                 change: None,
                 speaker: None,
+                dub: None,
             },
             file: "v.flac".into(),
             model: "m".into(),
             covered: vec![with_margin(piece.stretch, piece.length)],
+            said: Vec::new(),
             made_at: SystemTime::UNIX_EPOCH,
         };
         assert!(voice.missing(&piece, &[piece.stretch]).is_empty());
@@ -527,6 +682,7 @@ mod tests {
                 },
             }),
             speaker: Some(2),
+            dub: None,
         };
         let read = VoiceOrder::from_json(&order.to_json()).unwrap();
         assert_eq!(read.treatment(), VoiceTreatment::Change);
@@ -536,6 +692,7 @@ mod tests {
         let clean = VoiceOrder {
             change: None,
             speaker: None,
+            dub: None,
         };
         assert_eq!(VoiceOrder::from_json(&clean.to_json()), Some(clean));
         assert_eq!(VoiceOrder::from_json("?"), None);
@@ -545,5 +702,67 @@ mod tests {
                 treatment
             );
         }
+    }
+
+    #[test]
+    fn a_dub_is_made_of_what_the_cut_plays_run_together() {
+        let words = [word("Ten", 10_000, 10_300), word("words", 12_000, 12_400)];
+        let ranges = [range(12_000, 13_000), range(10_000, 11_000)];
+        let part = dub_part(&ranges, &words).unwrap();
+        assert_eq!(part.length(), ms(2_000));
+        assert_eq!(part.places()[1], (ms(1_000), range(12_000, 13_000)));
+        assert_eq!(dub_part(&[range(0, 9_000)], &words), None);
+        // A line over the join is said on both sides of it.
+        let line = DubbedLine {
+            text: "Dez palavras".into(),
+            start: ms(0),
+            end: ms(1_650),
+        };
+        let said = dubbed_words(&[line], &part);
+        let times: Vec<_> = said
+            .iter()
+            .map(|word| (word.text.as_str(), word.start, word.end))
+            .collect();
+        assert_eq!(
+            times,
+            [
+                ("Dez", ms(10_000), ms(10_450)),
+                ("palavras", ms(10_450), ms(12_650))
+            ]
+        );
+    }
+
+    #[test]
+    fn a_dub_misses_only_where_something_is_said() {
+        let piece = piece(vec![word("a", 21_000, 39_000), word("b", 45_000, 46_000)]);
+        let order = VoiceOrder {
+            change: None,
+            speaker: None,
+            dub: Some(DubOrder {
+                language: ContentLanguage::Portuguese,
+                masked: vec!["damn".into()],
+            }),
+        };
+        assert_eq!(VoiceOrder::from_json(&order.to_json()), Some(order.clone()));
+        assert_eq!(order.treatment(), VoiceTreatment::Dub);
+        let voice = PieceVoice {
+            id: PieceVoiceId::new(),
+            piece: piece.id,
+            project: piece.project,
+            order,
+            file: "v.flac".into(),
+            model: "m".into(),
+            covered: vec![piece.stretch],
+            said: Vec::new(),
+            made_at: SystemTime::UNIX_EPOCH,
+        };
+        assert!(voice.missing(&piece, &[range(19_000, 44_000)]).is_empty());
+        assert_eq!(
+            voice.missing(&piece, &[range(20_000, 50_000)]),
+            [range(40_000, 50_000)]
+        );
+        let masked = ["DAMN".to_owned(), "heck".to_owned()];
+        let words = [word("Damn,", 0, 300)];
+        assert_eq!(masks_said(&words, &masked), ["DAMN"]);
     }
 }

@@ -69,6 +69,9 @@ pub struct BatchPlan {
     /// reading it costs of the estimate at most; `None` when nobody does.
     pub narrator: Option<Persona>,
     pub narration_cost: SpendEstimate,
+    /// What translating their captions costs of the estimate; nothing when
+    /// they stay in the language spoken.
+    pub captions_cost: SpendEstimate,
     /// Every paid step of every one of them.
     pub estimate: SpendEstimate,
     /// How many files each is rendered into.
@@ -306,6 +309,7 @@ impl Bardo {
             voices_cost: SpendEstimate::default(),
             narrator: None,
             narration_cost: SpendEstimate::default(),
+            captions_cost: SpendEstimate::default(),
             estimate: SpendEstimate::default(),
             files: 0,
             missing_keys: Vec::new(),
@@ -315,6 +319,7 @@ impl Bardo {
         let mut calls = Vec::new();
         let mut voice_calls = Vec::new();
         let mut part_calls = Vec::new();
+        let mut caption_calls = Vec::new();
         let mut cap = None;
         for highlight in &highlights {
             let new =
@@ -336,15 +341,25 @@ impl Bardo {
                 plan.disk += voice_bytes(highlight.stretch);
             }
             let ahead = if hear { unread } else { Duration::ZERO };
+            let sentences = sentences_ahead(highlight, &text, ahead, CHARS_PER_SECOND);
             let (said, narrator) = self.part_calls_ahead(
                 &new,
                 &batch.options.narration,
-                &sentences_ahead(highlight, &text, ahead, CHARS_PER_SECOND),
+                &sentences,
                 source.owner_project,
             )?;
             part_calls.extend(said.iter().cloned());
             its.extend(said);
             plan.narrator = plan.narrator.or(narrator);
+            let channels = match (&channel, &new.loose) {
+                (Some(channel), _) => channel.details.language(),
+                (None, Some(loose)) => loose.details.language(),
+                (None, None) => Default::default(),
+            };
+            if let Some(call) = self.translation_ahead(&new, highlight, &sentences, channels) {
+                caption_calls.push(call.clone());
+                its.push(call);
+            }
             if batch.goal.writes_posts() {
                 its.extend(self.posts_calls_ahead(&new, &text, unread)?);
             }
@@ -390,6 +405,13 @@ impl Bardo {
                 }
             }
         }
+        if !caption_calls.is_empty() && unset(Provider::Claude) {
+            plan.missing_keys.push((
+                MakingStep::Captions,
+                self.claude_route.choice.text().provider(),
+            ));
+        }
+        plan.captions_cost = self.estimate_for(source.owner_project, &caption_calls)?;
         plan.narration_cost = self.estimate_for(source.owner_project, &part_calls)?;
         if batch.goal.writes_posts() && !highlights.is_empty() && unset(Provider::Claude) {
             plan.missing_keys.push((
@@ -512,6 +534,7 @@ impl Bardo {
                     HighlightError::NoPartVoiceKey(*provider)
                 }
                 MakingStep::Narration => HighlightError::NoPartWriterKey,
+                MakingStep::Captions => HighlightError::NoTranslatorKey,
                 MakingStep::Render | MakingStep::Posts => HighlightError::MissingKey(*provider),
             });
         }
@@ -576,6 +599,7 @@ impl Bardo {
                 JobKind::HighlightMaking => MakingStep::Cut,
                 JobKind::HighlightVoice => MakingStep::Voice,
                 JobKind::NarratedPart => MakingStep::Narration,
+                JobKind::CaptionTranslation => MakingStep::Captions,
                 JobKind::Render => MakingStep::Render,
                 JobKind::Metadata => MakingStep::Posts,
                 _ => continue,
@@ -634,9 +658,21 @@ impl Bardo {
             StepStanding::Done => StepStanding::Failed,
             standing => standing,
         };
-        let voice = match self.highlight_videos.highlight_video(project)? {
-            Some(video) if !self.voice_is_done(&video)? => {
+        let video = self.highlight_videos.highlight_video(project)?;
+        let voice = match &video {
+            Some(video) if !self.voice_is_done(video)? => {
                 of_job(jobs.of(project, MakingStep::Voice))
+            }
+            _ => StepStanding::Done,
+        };
+        let captions = match &video {
+            Some(video) if cut == StepStanding::Done && self.captions_wait(video)? => {
+                match of_job(jobs.of(project, MakingStep::Captions)) {
+                    // What it translated is not what is left: nothing more
+                    // is asked for by itself.
+                    StepStanding::Done => StepStanding::Failed,
+                    standing => standing,
+                }
             }
             _ => StepStanding::Done,
         };
@@ -652,6 +688,7 @@ impl Bardo {
         Ok(StepStandings {
             cut,
             voice,
+            captions,
             narration,
             render,
             posts,
@@ -745,6 +782,7 @@ impl Bardo {
                             MakingStep::Cut => self.start_batch_cut(&making),
                             MakingStep::Voice => self.start_batch_voice(&making),
                             MakingStep::Narration => self.start_batch_narration(&making),
+                            MakingStep::Captions => self.start_batch_captions(&making),
                             MakingStep::Render => match self.batch_review(making.project) {
                                 Ok(found) => {
                                     review = Some(found);
@@ -826,7 +864,7 @@ impl Bardo {
                 },
                 MakingStep::Voice => voice_bytes(video.stretch),
                 MakingStep::Narration => 2 * NARRATED_BYTES,
-                MakingStep::Posts => 0,
+                MakingStep::Captions | MakingStep::Posts => 0,
             })
         };
         bytes().unwrap_or_default()
@@ -869,9 +907,11 @@ impl Bardo {
                     .is_some_and(|job| job.state().is_active())
                     || self.project_uploading(making.project)
             }
-            MakingStep::Cut | MakingStep::Voice | MakingStep::Narration | MakingStep::Posts => {
-                false
-            }
+            MakingStep::Cut
+            | MakingStep::Voice
+            | MakingStep::Narration
+            | MakingStep::Captions
+            | MakingStep::Posts => false,
         }
     }
 
@@ -924,7 +964,11 @@ impl Bardo {
             })) => order,
             _ => return Started::Later,
         };
-        match self.make_voice(making.project, &order, consent_of(making)) {
+        let made = self
+            .piece_of(making.project)
+            .and_then(|piece| self.order_for(&piece, order))
+            .and_then(|order| self.make_voice(making.project, &order, consent_of(making)));
+        match made {
             Ok(()) => Started::Yes,
             Err(HighlightError::VoiceBusy) => Started::Later,
             Err(HighlightError::OverBudget(_)) => Started::Halted(MakingHalt::OverBudget { step }),
@@ -970,6 +1014,26 @@ impl Bardo {
             Err(error) => {
                 tracing::warn!(%error, "what a batch's narrator says did not start");
                 halted
+            }
+        }
+    }
+
+    fn start_batch_captions(&self, making: &HighlightMaking) -> Started {
+        let step = MakingStep::Captions;
+        match self.translate_captions(making.project, consent_of(making)) {
+            Ok(()) => Started::Yes,
+            Err(HighlightError::CaptionsBusy) => Started::Later,
+            Err(HighlightError::OverBudget(_)) => Started::Halted(MakingHalt::OverBudget { step }),
+            Err(HighlightError::NoTranslatorKey) => {
+                let _writing = self.writing_for(making.project);
+                Started::Halted(MakingHalt::MissingKey {
+                    step,
+                    provider: KeyOf(self.claude_route.choice.text().provider()),
+                })
+            }
+            Err(error) => {
+                tracing::warn!(%error, "a batch's captions were not translated");
+                Started::Halted(MakingHalt::NotStarted { step })
             }
         }
     }
@@ -1154,6 +1218,9 @@ impl Bardo {
         if standings.narration != StepStanding::Done {
             calls.extend(self.part_calls_to_go(making.project)?);
         }
+        if standings.captions != StepStanding::Done {
+            calls.extend(self.translation_calls_to_go(making.project)?);
+        }
         if making.goal.writes_posts() && standings.posts != StepStanding::Done {
             let new = NewHighlightVideo {
                 project,
@@ -1306,6 +1373,7 @@ impl Bardo {
                 _ => None,
             },
             MakingStep::Render => self.latest_render_job(project),
+            MakingStep::Captions => self.latest_job_of(JobKind::CaptionTranslation, project),
             MakingStep::Posts => self.metadata_job(project),
         }
     }

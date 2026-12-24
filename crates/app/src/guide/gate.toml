@@ -295,6 +295,11 @@ own_words = true
 language = "en-US"
 text = "translate my script"
 answer = "script#versions"
+
+[[question]]
+language = "en-US"
+text = "foreign subtitles for a highlight"
+answer = "highlight#languages"
 own_words = true
 
 [[question]]
@@ -413,6 +418,21 @@ text = "does Bardo run on macOS"
 
 
 # pt-BR
+
+[[question]]
+language = "pt-BR"
+text = "traduzir as legendas de um corte"
+answer = "highlight#languages"
+
+[[question]]
+language = "pt-BR"
+text = "dublar um corte"
+answer = "highlights#languages"
+
+[[question]]
+language = "pt-BR"
+text = "traduzir meu roteiro"
+answer = "script#versions"
 
 [[question]]
 language = "pt-BR"

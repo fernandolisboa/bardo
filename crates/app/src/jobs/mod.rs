@@ -110,6 +110,7 @@ pub(crate) struct BuiltInHandlers {
     pub(crate) makings: crate::highlight_videos::MakingHandler,
     pub(crate) voices: crate::highlight_voices::VoiceHandler,
     pub(crate) narrated_parts: crate::narrated_parts::PartHandler,
+    pub(crate) caption_translations: crate::caption_translations::TranslationHandler,
     pub(crate) soundtracks: crate::soundtracks::SoundtrackHandler,
 }
 
@@ -174,6 +175,7 @@ pub(crate) fn built_in_handlers(
         makings,
         voices,
         narrated_parts,
+        caption_translations,
         soundtracks,
     } = built_in;
     let themes = Arc::new(themes);
@@ -247,6 +249,7 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::HighlightMaking, Arc::new(makings));
     handlers.insert(JobKind::HighlightVoice, Arc::new(voices));
     handlers.insert(JobKind::NarratedPart, Arc::new(narrated_parts));
+    handlers.insert(JobKind::CaptionTranslation, Arc::new(caption_translations));
     handlers.insert(JobKind::Soundtrack, Arc::new(soundtracks));
     handlers
 }
@@ -851,6 +854,7 @@ impl Bardo {
             .or_else(|| self.bridge_left(job))
             .or_else(|| self.voice_calls_left(job))
             .or_else(|| self.part_calls_left(job))
+            .or_else(|| self.translation_calls_left(job))
             .or_else(|| self.backdrop_left(job))
             .or_else(|| self.script_calls_left(job))
             .or_else(|| self.review_call_left(job))
@@ -3377,6 +3381,7 @@ mod tests {
             word_lists: Arc::clone(db) as _,
             channel_marks: Arc::clone(db) as _,
             narrated_parts: Arc::clone(db) as _,
+            caption_translations: Arc::clone(db) as _,
             highlight_pieces: Arc::clone(db) as _,
             dossiers: Arc::clone(db) as _,
             reviews: Arc::clone(db) as _,

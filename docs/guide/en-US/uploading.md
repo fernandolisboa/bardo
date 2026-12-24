@@ -65,7 +65,7 @@ Each chapter shows its time in the cut as it is now (`m:ss`, or `h:mm:ss` from a
 <a id="disclosure"></a>
 ## Synthetic content
 
-When the narrator's voice is flagged as a clone or a realistic synthetic voice, or the cut uses a performed clip of a realistic look ([Using a performed clip](capture.md#use)), or a highlight's voice was [changed into a narrator's](highlights.md#sound), or such a narrator speaks [before or after a highlight](highlights.md#narrated), each network asks you to say so, and Bardo reminds you on every network's post:
+When the narrator's voice is flagged as a clone or a realistic synthetic voice, or the cut uses a performed clip of a realistic look ([Using a performed clip](capture.md#use)), or a highlight's voice was [changed into a narrator's](highlights.md#sound) or [dubbed](highlights.md#languages), or such a narrator speaks [before or after a highlight](highlights.md#narrated), each network asks you to say so, and Bardo reminds you on every network's post:
 
 - **YouTube**: "Altered or synthetic content", which the upload review ticks for you.
 - **Instagram**: the AI info label, which the review ticks for you.
@@ -131,7 +131,7 @@ A connected account offers **Review upload**. The button stays off, with the rea
 - if the project already has a post on that network, a box to replace it in Bardo (the post itself stays on the network);
 - how many things a [run ahead](run-ahead.md#unseen) made that you have not looked at, with a way to the list. It keeps nothing from going.
 
-Confirming starts the upload as a job, with its progress here and in Jobs. YouTube sets the thumbnail once it has the video; if it refuses, the video stays up and the post says why. Most often the channel is not verified for custom thumbnails: verify it at youtube.com/verify. Either way you can set the picture in YouTube Studio from the exported file. If the render, the cut, the metadata or the thumbnail changes while the review is open, Bardo closes it and asks you to review again. Each network's guide has the details: [YouTube](connect-youtube.md#upload), [Instagram](connect-instagram.md#upload), [TikTok](connect-tiktok.md#draft), [X](connect-x.md#upload).
+Confirming starts the upload as a job, with its progress here and in Jobs. YouTube sets the thumbnail once it has the video; if it refuses, the video stays up and the post says why. Most often the channel is not verified for custom thumbnails: verify it at youtube.com/verify. Either way you can set the picture in YouTube Studio from the exported file. If the render, the cut, the metadata or the thumbnail changes while the review is open, Bardo closes it and asks you to review again. A video you [run ahead](run-ahead.md#post) can be posted without this review, only to the accounts you tick for it. Each network's guide has the details: [YouTube](connect-youtube.md#upload), [Instagram](connect-instagram.md#upload), [TikTok](connect-tiktok.md#draft), [X](connect-x.md#upload).
 
 <a id="commercial"></a>
 ## Commercial disclosure
