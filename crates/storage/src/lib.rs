@@ -10,6 +10,7 @@ mod ad_review;
 mod agent_task;
 mod backup;
 mod bridge;
+mod caption_translation;
 mod capture;
 mod channel;
 mod connection;

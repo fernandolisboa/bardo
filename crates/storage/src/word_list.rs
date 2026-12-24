@@ -139,6 +139,7 @@ mod tests {
             strong: Vec::new(),
             sounds: Vec::new(),
             made_at: SystemTime::UNIX_EPOCH,
+            dub: None,
         };
         db.save_highlight_piece(&piece).unwrap();
         let migration = include_str!("../migrations/0154_highlight_touches.sql");

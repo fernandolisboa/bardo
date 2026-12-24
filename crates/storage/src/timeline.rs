@@ -1,11 +1,11 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    AspectRatio, AudioLane, Caption, CaptionHighlight, CaptionStyle, CropPosition, CutBasis,
-    Decibels, Ducking, Finish, Framing, HighlightPieceId, LaneMix, Mix, Motion, NarrationId, Pane,
-    PartPlace, Picture, ProfileId, RepositoryError, SavedAudioItem, SavedCaptions, SavedTimeline,
-    SavedVideoItem, ScenePlanId, ShotWindow, ShotWindows, Split, TimelineRepository, Touches,
-    Transition, TransitionKind, TwoKind, TwoWindows, VideoProjectId,
+    AspectRatio, AudioLane, Caption, CaptionHighlight, CaptionStyle, CaptionTranslation,
+    CropPosition, CutBasis, Decibels, Ducking, Finish, Framing, HighlightPieceId, LaneMix, Mix,
+    Motion, NarrationId, Pane, PartPlace, Picture, ProfileId, RepositoryError, SavedAudioItem,
+    SavedCaptions, SavedTimeline, SavedVideoItem, ScenePlanId, ShotWindow, ShotWindows, Split,
+    TimelineRepository, Touches, Transition, TransitionKind, TwoKind, TwoWindows, VideoProjectId,
 };
 use rusqlite::{OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -290,7 +290,7 @@ impl TimelineRepository for Database {
                 "SELECT profile_id, scene_plan_id, narration_id, updated_at, duck_music,
                         duck_depth_tenths, has_captions, captions_shown, caption_style, aspect,
                         caption_highlight, finish, piece_id, shot_windows, touches,
-                        parts
+                        parts, caption_translation
                  FROM timeline WHERE project_id = ?1",
                 [&project_id],
                 |row| {
@@ -306,6 +306,7 @@ impl TimelineRepository for Database {
                             row.get::<_, bool>(7)?,
                             row.get::<_, String>(8)?,
                             row.get::<_, String>(10)?,
+                            row.get::<_, Option<String>>(16)?,
                         ),
                         row.get::<_, String>(9)?,
                         (
@@ -322,7 +323,7 @@ impl TimelineRepository for Database {
         let Some((
             (owner, (plan, narration, piece), updated_at),
             (duck, depth),
-            (has_captions, captions_shown, caption_style, caption_highlight),
+            (has_captions, captions_shown, caption_style, caption_highlight, translation),
             aspect,
             (finish, windows, touches, parts),
         )) = head
@@ -399,7 +400,7 @@ impl TimelineRepository for Database {
         let captions = if has_captions {
             let mut statement = conn
                 .prepare(
-                    "SELECT text, start_ns, end_ns FROM timeline_caption
+                    "SELECT text, start_ns, end_ns, translation FROM timeline_caption
                      WHERE project_id = ?1 ORDER BY position",
                 )
                 .map_err(boxed)?;
@@ -409,6 +410,7 @@ impl TimelineRepository for Database {
                         row.get::<_, String>(0)?,
                         row.get::<_, i64>(1)?,
                         row.get::<_, i64>(2)?,
+                        row.get::<_, Option<String>>(3)?,
                     ))
                 })
                 .map_err(boxed)?
@@ -416,9 +418,10 @@ impl TimelineRepository for Database {
                 .map_err(boxed)?;
             let lines = rows
                 .into_iter()
-                .map(|(text, start, end)| {
+                .map(|(text, start, end, translation)| {
                     Ok(Caption {
                         text,
+                        translation,
                         start: duration(start)?,
                         end: duration(end)?,
                     })
@@ -431,6 +434,9 @@ impl TimelineRepository for Database {
                 highlight: caption_highlight
                     .parse::<CaptionHighlight>()
                     .map_err(boxed)?,
+                translation: translation
+                    .as_deref()
+                    .and_then(CaptionTranslation::from_json),
             })
         } else {
             None
@@ -525,9 +531,9 @@ pub(crate) fn write_timeline(
         "INSERT INTO timeline (project_id, profile_id, scene_plan_id, narration_id, updated_at,
                                duck_music, duck_depth_tenths, has_captions, captions_shown,
                                caption_style, aspect, caption_highlight, finish, piece_id,
-                               shot_windows, touches, parts)
+                               shot_windows, touches, parts, caption_translation)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                 ?17)",
+                 ?17, ?18)",
         params![
             project,
             timeline.owner.to_string(),
@@ -563,14 +569,18 @@ pub(crate) fn write_timeline(
             shot_windows_column(&timeline.windows)?,
             timeline.touches.to_json(),
             serde_json::to_string(&timeline.parts).map_err(boxed)?,
+            (timeline.captions.as_ref())
+                .and_then(|captions| captions.translation.as_ref())
+                .map(CaptionTranslation::to_json),
         ],
     )
     .map_err(boxed)?;
     if let Some(captions) = &timeline.captions {
         let mut insert = tx
             .prepare(
-                "INSERT INTO timeline_caption (project_id, position, text, start_ns, end_ns)
-                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                "INSERT INTO timeline_caption (project_id, position, text, start_ns, end_ns,
+                                               translation)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             )
             .map_err(boxed)?;
         for (position, caption) in captions.lines.iter().enumerate() {
@@ -581,6 +591,7 @@ pub(crate) fn write_timeline(
                     caption.text,
                     nanos(caption.start)?,
                     nanos(caption.end)?,
+                    caption.translation,
                 ])
                 .map_err(boxed)?;
         }
@@ -849,11 +860,13 @@ pub(crate) mod tests {
                 lines: vec![
                     Caption {
                         text: "The probe went quiet.".into(),
+                        translation: Some("A sonda se calou.".into()),
                         start: Duration::from_nanos(120_000_001),
                         end: Duration::from_millis(1_400),
                     },
                     Caption {
                         text: "Nobody knows why — até hoje.".into(),
+                        translation: None,
                         start: Duration::from_millis(1_500),
                         end: Duration::from_millis(3_000),
                     },
@@ -861,6 +874,14 @@ pub(crate) mod tests {
                 shown: false,
                 style: CaptionStyle::Punch,
                 highlight: CaptionHighlight::Orange,
+                translation: Some(CaptionTranslation {
+                    language: bardo_domain::ContentLanguage::Portuguese,
+                    shown: bardo_domain::TranslationShown::Under,
+                    opening: Some(bardo_domain::TranslatedText {
+                        source: "The probe".into(),
+                        text: "A sonda".into(),
+                    }),
+                }),
             }),
             aspect: AspectRatio::Vertical,
             finish: Finish::Cinematic,
