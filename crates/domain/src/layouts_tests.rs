@@ -177,6 +177,33 @@ fn a_camera_over_the_picture_is_proposed_above_its_screen() {
 }
 
 #[test]
+fn the_two_frames_of_a_call_are_two_people_and_not_a_camera() {
+    let piece = piece();
+    let frame = Region {
+        x: 0.75,
+        y: 0.5,
+        width: 0.48,
+        height: 0.48,
+    };
+    let of = |other: f32| {
+        let mut call = shot(range(0, 9_000), &[(0.25, other), (0.75, 0.16)], Some(0));
+        call.camera = Some(frame);
+        faces(&piece, vec![call]).proposal(0)
+    };
+    assert_eq!(of(0.18), Some(TwoWindows::people(0, 1)));
+    // Someone large in the video that is reacted to.
+    assert_eq!(of(0.4), Some(TwoWindows::CAMERA));
+}
+
+#[test]
+fn a_piece_with_no_shots_is_framed_as_it_was() {
+    let piece = piece();
+    let faces = faces(&piece, Vec::new());
+    let timeline = cut(&piece, closer_on());
+    assert_eq!(timeline.framed(0, AspectRatio::Vertical, &faces).len(), 1);
+}
+
+#[test]
 fn the_turns_of_one_shot_of_the_picture_are_shown_in_the_same_two_windows() {
     let piece = piece();
     let whole = range(0, 30_000);

@@ -361,7 +361,8 @@ impl PieceFaces {
     /// The two windows Bardo would show shot number `shot` in: its camera
     /// and its screen, or the two people in it. None where one window does.
     pub fn proposal(&self, shot: usize) -> Option<TwoWindows> {
-        if self.shots.get(shot)?.camera.is_some() {
+        let camera = self.shots.get(shot)?.camera.is_some();
+        if camera && !self.is_a_call(shot) {
             return Some(TwoWindows::CAMERA);
         }
         let turns = self.picture_shot(shot);
@@ -376,6 +377,24 @@ impl PieceFaces {
             <= window.width as f32 / self.picture.width.max(1) as f32;
         (small >= LEAST_PERSON && large <= small * ALIKE && !together)
             .then(|| TwoWindows::people(0, 1))
+    }
+
+    /// Whether what was taken for the camera of shot number `shot` is one of
+    /// the two frames of a call: somebody as large is in the other. Over a
+    /// screen, nobody is.
+    fn is_a_call(&self, shot: usize) -> bool {
+        let faces: Vec<Region> = (self.shots[shot].faces.iter())
+            .filter_map(FollowedFace::usual)
+            .collect();
+        let (Some(camera), [one, other]) = (self.shots[shot].camera, &faces[..]) else {
+            return false;
+        };
+        let inside = |face: &Region| {
+            (face.x - camera.x).abs() < camera.width / 2.0
+                && (face.y - camera.y).abs() < camera.height / 2.0
+        };
+        let (small, large) = (one.height.min(other.height), one.height.max(other.height));
+        inside(one) != inside(other) && large <= small * ALIKE
     }
 
     /// The two windows shot number `shot` shows: those the user picked, or,
@@ -753,6 +772,12 @@ impl Timeline {
 
     /// What a frame of the piece at `at` shows, in a clip framed so.
     fn shown_at(&self, faces: &PieceFaces, at: Duration, framing: Framing, near: bool) -> Shown {
+        if faces.shots.is_empty() {
+            return match framing {
+                Framing::Follow => Shown::Follow,
+                framing => Shown::Set(framing),
+            };
+        }
         let shot = faces.shot_at(at);
         let two = (framing == Framing::Follow)
             .then(|| self.two_in(faces, shot))
