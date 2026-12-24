@@ -79,6 +79,7 @@ mod models;
 mod music;
 mod narration_ask;
 mod narration_check;
+mod picture_review;
 mod placements;
 mod render;
 mod scene_chat;
@@ -352,6 +353,7 @@ pub struct ProjectsScreen {
     /// What is said on the AI review of the script (#790).
     script_review: script_review::ReviewPanel,
     narration_check: narration_check::CheckPanel,
+    picture_review: picture_review::PicturePanel,
     /// Which reviews run by themselves on the open video.
     review_switches: Vec<bardo_app::ReviewSwitchView>,
     /// Versions in other languages, at the Script stage.
@@ -904,6 +906,7 @@ impl ProjectsScreen {
             dossier_check_ask: None,
             script_review: Default::default(),
             narration_check: Default::default(),
+            picture_review: Default::default(),
             review_switches: Vec::new(),
             check_refused: None,
             guide_refused: None,
@@ -1245,6 +1248,7 @@ impl ProjectsScreen {
         self.guide_refused = None;
         self.script_review = Default::default();
         self.narration_check = Default::default();
+        self.picture_review = Default::default();
         self.ad_acknowledged.clear();
         self.posts_check_ask = None;
         self.placements.reset();
@@ -1354,6 +1358,7 @@ impl ProjectsScreen {
                 self.guide_refused = None;
                 self.script_review = Default::default();
                 self.narration_check = Default::default();
+                self.picture_review = Default::default();
             }
             let opened = self.stage != stage && stage == Stage::Publish;
             self.stage = stage;

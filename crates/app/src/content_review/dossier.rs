@@ -437,6 +437,7 @@ fn payload_of(video: VideoProjectId, batches: Vec<ReviewBatch>) -> ReviewPayload
         language: None,
         batches,
         after: None,
+        pictures: None,
     }
 }
 

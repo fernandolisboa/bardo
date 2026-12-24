@@ -415,6 +415,7 @@ impl Bardo {
                 transcription: None,
                 language: None,
                 after: None,
+                pictures: None,
             },
             call(prompt, version.is_some()),
         ))

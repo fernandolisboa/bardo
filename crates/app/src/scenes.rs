@@ -123,6 +123,15 @@ pub enum SceneError {
     /// Every scene already has an image.
     #[error("every scene already has an image")]
     NothingToGenerate,
+    /// The model that does the AI checks cannot look the pictures over.
+    #[error(transparent)]
+    Checker(#[from] crate::CheckerError),
+    /// The video's pictures are being looked over already (#791).
+    #[error("the pictures are already being checked")]
+    ReviewBusy,
+    /// There is no drawn picture to look over.
+    #[error("no picture to check")]
+    NoPictures,
     /// The work would reach a provider's budget; the screen asks before
     /// starting it with `BudgetConsent::Confirmed`.
     #[error("over budget")]
@@ -211,6 +220,15 @@ impl From<crate::pictures::PictureNotReady> for SceneError {
     }
 }
 
+impl From<crate::checker::CheckHeld> for SceneError {
+    fn from(held: crate::checker::CheckHeld) -> Self {
+        match held {
+            crate::checker::CheckHeld::WriterKey => SceneError::MissingKey(Provider::Claude),
+            crate::checker::CheckHeld::Checker(error) => SceneError::Checker(error),
+        }
+    }
+}
+
 impl SceneError {
     /// What the projects screen says.
     pub fn message(&self) -> Text {
@@ -242,6 +260,9 @@ impl SceneError {
             SceneError::PlanOutOfDate => Text::ScenesPlanOutOfDate,
             SceneError::OtherText(_) => Text::ScenesOtherText,
             SceneError::WouldDiscardImages(_) => Text::ScenesWouldDiscardImages,
+            SceneError::Checker(error) => error.message(),
+            SceneError::ReviewBusy => Text::PictureReviewBusy,
+            SceneError::NoPictures => Text::PictureReviewNoPictures,
             SceneError::NothingToGenerate => Text::ScenesNothingToGenerate,
             SceneError::OverBudget(_) => Text::BudgetReachedTitle,
             SceneError::NothingToReview(_) | SceneError::NoClipToReview(_) => {
@@ -363,6 +384,8 @@ pub struct ScenesView {
     /// What drawing one person's three-view sheet would cost (#680): one
     /// picture. `None` without a plan.
     pub sheet_estimate: Option<SpendEstimate>,
+    /// What the AI check of its drawn pictures said (#791).
+    pub reviews: crate::PictureReviews,
 }
 
 /// What planning the scenes again takes with the plan it replaces: what
@@ -3245,6 +3268,15 @@ impl Bardo {
                 .map(|(_, style)| style.name().to_owned()),
             None => None,
         };
+        let picture = &self.estimate_picture_model(Some(project.id));
+        // What drawing costs, with the review that follows it by itself
+        // (#791) when there is one: a review reads the scenes' pictures,
+        // not the portraits drawn on the way.
+        let draw_estimate = |images: usize, scenes: usize| {
+            let mut calls = vec![images_call(picture, images)];
+            calls.extend(self.picture_review_ahead(&project, scenes)?);
+            self.estimate(&calls)
+        };
         let look = self.world_book.look_of(&project, style);
         let world_missing = |plan: &ScenePlan, scenes: &[usize]| {
             self.world_book.missing_pictures(plan, scenes, &look)
@@ -3252,11 +3284,11 @@ impl Bardo {
         let missing_world_pictures = plan
             .as_ref()
             .map_or(0, |plan| world_missing(plan, &plan.missing_images()));
+        let undrawn = plan.as_ref().map_or(0, |plan| plan.missing_images().len());
         let missing = plan.as_ref().map_or(0, |plan| {
             let missing = plan.missing_images();
             missing.len() + plan.missing_portraits(&missing, style).len() + missing_world_pictures
         });
-        let picture = &self.estimate_picture_model(Some(project.id));
         let restyled = plan
             .as_ref()
             .map_or_else(Vec::new, |plan| plan.in_another_style(style));
@@ -3264,7 +3296,7 @@ impl Bardo {
             (Some(plan), scenes @ 1..) => {
                 let portraits =
                     plan.missing_portraits(&restyled, style).len() + world_missing(plan, &restyled);
-                Some(self.estimate(&[images_call(picture, scenes + portraits)])?)
+                Some(draw_estimate(scenes + portraits, scenes)?)
             }
             _ => None,
         };
@@ -3275,7 +3307,7 @@ impl Bardo {
             (Some(plan), scenes @ 1..) => {
                 let portraits = plan.missing_portraits(&old_portraits, style).len()
                     + world_missing(plan, &old_portraits);
-                Some(self.estimate(&[images_call(picture, scenes + portraits)])?)
+                Some(draw_estimate(scenes + portraits, scenes)?)
             }
             _ => None,
         };
@@ -3297,7 +3329,9 @@ impl Bardo {
             Some(_) => Some(self.estimate(&[images_call(picture, 1)])?),
             None => None,
         };
+        let reviews = self.picture_reviews(&project, plan.as_ref())?;
         Ok(ScenesView {
+            reviews,
             clips,
             version,
             narration: narration.as_ref().map(|narration| narration.id),
@@ -3305,14 +3339,14 @@ impl Bardo {
             can_fit,
             images_estimate: match missing {
                 0 => None,
-                n => Some(self.estimate(&[images_call(picture, n)])?),
+                n => Some(draw_estimate(n, undrawn)?),
             },
             image_estimates: match &plan {
                 Some(plan) => (0..plan.scenes().len())
                     .map(|index| {
                         let portraits = plan.missing_portraits(&[index], style).len()
                             + world_missing(plan, &[index]);
-                        self.estimate(&[images_call(picture, 1 + portraits)])
+                        draw_estimate(1 + portraits, 1)
                     })
                     .collect::<Result<_, _>>()?,
                 None => Vec::new(),
@@ -3715,6 +3749,16 @@ impl Bardo {
             .is_ok_and(|style| style != payload.look())
     }
 
+    /// The scene's prompt with the change in it, when `job` drew an edit
+    /// asked for in a scene's chat (#368).
+    pub(crate) fn edited_scene_prompt(&self, job: JobId) -> Option<String> {
+        let jobs = self.jobs();
+        let job = jobs
+            .iter()
+            .find(|candidate| candidate.id() == job && candidate.kind() == JobKind::SceneImages)?;
+        Some(parse::<ImagesPayload>(job.payload()).ok()?.edit?.prompt)
+    }
+
     /// The paid calls a retry of the image job `job` would still make:
     /// the portraits and scenes it has not drawn and would not leave to
     /// another job, and the portraits those scenes still need. `None` when
@@ -3792,7 +3836,25 @@ impl Bardo {
             .count();
         let images = portraits.len() + sheets + first + world + scenes.len();
         let picture = self.retry_picture_model(job, project);
-        (images > 0).then(|| (project, vec![images_call(&picture, images)]))
+        if images == 0 {
+            return None;
+        }
+        let mut calls = vec![images_call(&picture, images)];
+        // The review that follows it by itself (#791) reads what the job
+        // drew before, too.
+        if self.review_due_after(job.id(), bardo_domain::ReviewKind::Pictures) {
+            let video = self.themes.project(project).ok()??;
+            let drawn = plan
+                .scenes()
+                .iter()
+                .filter(|scene| drawn_by(scene, job.id()))
+                .count();
+            calls.extend(
+                self.picture_calls_ahead(&video, scenes.len() + drawn)
+                    .ok()?,
+            );
+        }
+        Some((project, calls))
     }
 
     /// Whether `job` is an image job of a project where another scene
@@ -3928,14 +3990,14 @@ impl Bardo {
             .count();
         let look = self.world_book.look_of(&project, style);
         let world = self.world_book.missing_pictures(plan, &scenes, &look);
-        self.scenes_budget(
-            plan.project,
-            images_call(
-                &picture,
-                portraits.len() + sheets.len() + first + world + scenes.len(),
-            ),
-            consent,
-        )?;
+        let mut calls = vec![images_call(
+            &picture,
+            portraits.len() + sheets.len() + first + world + scenes.len(),
+        )];
+        calls.extend(self.picture_review_ahead(&project, scenes.len())?);
+        self.check_video_budget(plan.project, &calls, consent)?
+            .map_err(SceneError::OverBudget)?;
+        let draws = !scenes.is_empty();
         let had = scenes
             .iter()
             .map(|&index| {
@@ -3970,6 +4032,15 @@ impl Bardo {
         };
         let payload = crate::pictures::pin(to_json(&payload), &picture);
         let job = Job::new(self.profile.id, JobKind::SceneImages, payload);
+        // Before it is queued, so that it never ends with nobody waiting.
+        if draws {
+            self.note_due_review(
+                &project,
+                bardo_domain::ReviewKind::Pictures,
+                job.id(),
+                consent,
+            )?;
+        }
         Ok(self.jobs.enqueue(job)?)
     }
 
@@ -4232,6 +4303,7 @@ impl Bardo {
         if let Some(replaced) = replaced {
             crate::proxies::remove_media(self.files.as_ref(), plan.project, &replaced.file);
         }
+        self.settle_pictures_checked(&plan);
         // An edit asked for in the scene's chat makes its prompt the
         // scene's (#368).
         self.settle_scene_chat(&mut plan, index, used, bardo_domain::ChatOutcome::Used)?;
@@ -4255,6 +4327,7 @@ impl Bardo {
         let dropped = plan.scene_mut(index, SystemTime::now())?.reject_image()?;
         self.scene_plans.save_scene(&plan, index)?;
         crate::proxies::remove_media(self.files.as_ref(), plan.project, &dropped.file);
+        self.settle_pictures_checked(&plan);
         self.settle_scene_chat(
             &mut plan,
             index,
@@ -4262,6 +4335,17 @@ impl Bardo {
             bardo_domain::ChatOutcome::Kept,
         )?;
         Ok(plan)
+    }
+
+    /// The review of a picture that is gone goes with it (#791). One that
+    /// could not be let go is of no picture: it shows nowhere, and the next
+    /// review lets go of it.
+    fn settle_pictures_checked(&self, plan: &ScenePlan) {
+        if let Err(error) =
+            crate::content_review::settle_picture_reviews(&*self.reviews, plan.project, Some(plan))
+        {
+            tracing::warn!(%error, "could not let go of the review of a picture");
+        }
     }
 
     /// Where a scene image is on disk, for the screen to show it.

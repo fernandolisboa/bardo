@@ -15,6 +15,8 @@ use crate::scenes::tests::{Harness, done, project, wait_done};
 use crate::testing::FakeTextGenerator;
 use crate::text_choice::{TextWriter, main_models};
 
+mod pictures;
+
 /// Six sentences: a slow opening, and a promise the script never keeps.
 const SCRIPT: &str = "Hello and welcome back to the channel. Today we talk about a probe. \
                       It launched in 1977. It carried a golden record. \
@@ -191,6 +193,11 @@ fn with_every_switch_off_a_script_costs_and_asks_for_what_it_did() {
                 kind: ReviewKind::Script,
                 own: Some(false),
                 followed: true,
+            },
+            ReviewSwitchView {
+                kind: ReviewKind::Pictures,
+                own: None,
+                followed: false,
             },
             ReviewSwitchView {
                 kind: ReviewKind::Dossier,

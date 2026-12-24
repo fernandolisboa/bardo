@@ -557,6 +557,9 @@ impl Bardo {
         let mode = self.production_mode(project)?;
         let (clips, _) = self.clip_calls_ahead(&work, mode, &models, channel_model.as_ref());
         let mut calls = work.calls;
+        // The check of the pictures that follows their drawing (#791).
+        let drawn = work.scenes.iter().filter(|scene| scene.needs_image);
+        calls.extend(self.picture_review_ahead(project, drawn.count())?);
         calls.extend(clips.into_iter().map(|(call, _)| call));
         Ok(calls)
     }

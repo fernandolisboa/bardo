@@ -28,7 +28,7 @@ pub mod voice;
 pub use audio::{AudioFormat, AudioInfo, ProbeError};
 pub use engine::{BundledFfmpeg, MediaEngine};
 pub use fingerprint::{Fingerprint, fingerprint};
-pub use miniature::{MINIATURE_BOX, MiniatureError, miniature};
+pub use miniature::{MINIATURE_BOX, MiniatureError, bounded_jpeg, miniature};
 pub use pcm::{Chunk, PcmStream};
 pub use playback::{
     AudioOutput, DeviceAudio, PcmClock, PcmSource, Playback, PlaybackError, StreamPlayback,

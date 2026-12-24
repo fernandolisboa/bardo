@@ -243,7 +243,7 @@ pub use connections::{
 };
 pub use content_review::{
     DossierReview, EntryFindingView, EntryReviewView, FindingView, Hearing, NarrationCheck,
-    ReviewSwitchView, ReviewView, ScriptReview, ScriptReviews,
+    PictureReview, PictureReviews, ReviewSwitchView, ReviewView, ScriptReview, ScriptReviews,
 };
 pub use control_videos::{
     ControlPlayer, ControlStatus, ControlVideoView, SetChoice, SetPicture, SetScene,
@@ -1563,10 +1563,12 @@ impl Bardo {
             owner: profile.id,
             reviews: Arc::clone(&reviews),
             scripts: Arc::clone(&scripts),
+            plans: Arc::clone(&scene_plans),
+            files: Arc::clone(&files),
+            folders: Arc::clone(&folder_book.watch),
             dossiers: Arc::clone(&dossiers),
             runs_ahead: Arc::clone(&runs_ahead),
             narrations: Arc::clone(&narrations),
-            files: Arc::clone(&files),
             media: Arc::clone(&providers.media),
             transcribers: providers.transcribers.clone(),
             text: Arc::clone(&providers.text),

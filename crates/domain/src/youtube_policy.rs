@@ -115,9 +115,11 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 35: the policy says that the check of a dossier's entries sends
 /// them and the notes of their research to the provider of the AI checks
 /// (#794).
-/// Version 36: the policy says that the narration check sends a narration's
+/// Version 36: the policy says that the picture check sends the scenes'
+/// pictures, narration and prompts to the provider of the AI checks (#791).
+/// Version 37: the policy says that the narration check sends a narration's
 /// sound to the transcription provider (#795).
-pub const PRIVACY_POLICY_VERSION: u32 = 36;
+pub const PRIVACY_POLICY_VERSION: u32 = 37;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

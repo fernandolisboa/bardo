@@ -292,7 +292,7 @@ impl ProjectsScreen {
         let line = (!behind.is_empty()).then(|| {
             fold(
                 "narration-notes-folded".to_owned(),
-                folded_said(bardo, &stand, &behind),
+                folded_said(bardo, &stand, behind.len()),
                 panel.unfolded,
                 cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.narration_check.unfolded = !this.narration_check.unfolded;
@@ -303,7 +303,7 @@ impl ProjectsScreen {
         let toggle = (!review.dismissed.is_empty()).then(|| {
             fold(
                 "narration-notes-dismissed".to_owned(),
-                dismissed_said(bardo, review),
+                dismissed_said(bardo, review.dismissed.len()),
                 panel.dismissed,
                 cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.narration_check.dismissed = !this.narration_check.dismissed;

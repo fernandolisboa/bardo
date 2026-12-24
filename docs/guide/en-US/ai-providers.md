@@ -46,10 +46,11 @@ The quick model answers the short questions of Ask Bardo when you picked the qui
 - the [claims check](script.md#claims) of an ad's script and of its [post texts](uploading.md#ad-review);
 - the [media review](dossier.md#media-review) of the pictures and footage found;
 - the [script check](ai-reviews.md), which reads how a script holds together, when you ask or where you switch it on;
+- the [picture check](ai-reviews.md#pictures), which looks at the scenes' drawn pictures, when you ask or where you switch it on;
 - the [check of a dossier's entries](ai-reviews.md#dossier) against the notes of its research, likewise;
 - the check of a [motion guide](clips.md#motion-guide) on its contact sheet.
 
-Pictures, clips, scene plans and narration are not checked by AI.
+Clips, scene plans and narration are not checked by AI.
 
 **Same as the writer**, the default, has the text model check its own work. Any other model of the list can check instead, and a model from another company may catch what the writer missed; it is never required. The menu shows what checking one script costs with each. A model whose provider's key is not saved is listed and can't be picked: it says which key to save.
 
@@ -63,7 +64,7 @@ What changes when another model checks:
 - **A motion guide found wrong goes back to its writer.** The model that checks says what is wrong and writes no guide; the one that wrote it corrects it once. The price beside the button says what a guide usually costs and the most it can. The [Google AI plan](google-plan.md) takes no pictures, so a guide that needs it for the check or the correction moves to the Gemini key when you let it, or stops before anything is written.
 - **A check says who made it**, beside its date. Changing this setting makes no check out of date; checking again uses the new model.
 
-A check points things out and never rewrites: you decide what stays. Which model reads thumbnails, the quick or the main one of the provider that checks, is in [Settings › Dossier](dossier-settings.md#media-review).
+A check points things out and never rewrites: you decide what stays. Which model reads thumbnails, the quick or the main one of the provider that checks, is in [Settings › Dossier](dossier-settings.md#media-review); which one looks at the scenes' pictures is **Who checks the pictures** ([show me](bardo:show/settings/keys#picture-check-model)), under **AI checks**.
 
 <a id="research"></a>
 ## Research on the web
