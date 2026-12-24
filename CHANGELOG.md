@@ -178,6 +178,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   file: Bardo downloads nothing, and making a video asks for the file and
   plays one moment in it, so that you can set how far its times are from
   the link's. The privacy policy (version 34) says what is sent.
+- **More frames for a highlight** (#717): a vertical highlight can show two
+  windows of its source, two people one above the other, or the camera of
+  a stream or lesson above its screen. With *Two windows where they fit*,
+  Bardo uses them in the shots that ask for it, from the people and the
+  camera it finds on your computer. In the editor each shot takes one
+  window, two people, or screen and camera, and you drag both windows over
+  the picture, split the frame elsewhere or swap them. Captions sit
+  between the two. *Closer on strong lines* brings the picture a step
+  closer while the sentences that carry the highlight are said. Both
+  start off, and the highlights you already made look as before.
 
 ### Captions
 

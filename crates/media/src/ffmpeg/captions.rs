@@ -64,6 +64,11 @@ pub struct CaptionLine {
     /// or past the line's end does not light up.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub words: Vec<Duration>,
+    /// How far down the frame its middle sits, as a fraction of the height,
+    /// where that is not its style's to say: on the line between two
+    /// pictures one above the other, off the faces in both.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub middle: Option<f32>,
 }
 
 /// A highlight by its stored code, so a plan can be written down.
@@ -127,6 +132,7 @@ impl CaptionTrack {
                             .iter()
                             .map(|start| start.saturating_sub(from))
                             .collect(),
+                        middle: line.middle,
                     }
                 })
                 .collect(),
@@ -382,18 +388,24 @@ pub(super) fn script(track: &CaptionTrack, size: FrameSize) -> String {
     };
     for line in &track.lines {
         let end = line.at + line.duration;
+        let spot = line.middle.map_or(String::new(), |middle| {
+            let (x, y) = ((width / 2.0).round(), (middle * height).round());
+            format!("{{\\an5\\pos({x},{y})}}")
+        });
         // Words as the narrator reads them, as their times were given.
         let words = bardo_domain::spoken_words(&line.text);
         let Some(lit) = lit
             .as_ref()
             .filter(|_| !line.words.is_empty() && line.words.len() == words.len())
         else {
-            event(line.at, end, ass_text(&line.text, look.uppercase));
+            let text = ass_text(&line.text, look.uppercase);
+            event(line.at, end, format!("{spot}{text}"));
             continue;
         };
         // The line whole until its first word lights up.
         let first = line.words[0].clamp(line.at, end);
-        event(line.at, first, ass_text(&line.text, look.uppercase));
+        let whole = ass_text(&line.text, look.uppercase);
+        event(line.at, first, format!("{spot}{whole}"));
         for (index, start) in line.words.iter().enumerate() {
             let from = (*start).clamp(line.at, end);
             let to = line
@@ -405,7 +417,7 @@ pub(super) fn script(track: &CaptionTrack, size: FrameSize) -> String {
             }
             let spoken = words[index].clone();
             let text = format!(
-                "{}{{\\1c{lit}}}{}{{\\1c{unlit}}}{}",
+                "{spot}{}{{\\1c{lit}}}{}{{\\1c{unlit}}}{}",
                 ass_text(&line.text[..spoken.start], look.uppercase),
                 ass_text(&line.text[spoken.clone()], look.uppercase),
                 ass_text(&line.text[spoken.end..], look.uppercase),
@@ -582,6 +594,7 @@ mod tests {
             at: ms(at),
             duration: ms(duration),
             words: Vec::new(),
+            middle: None,
         }
     }
 

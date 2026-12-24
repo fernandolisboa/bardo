@@ -1900,6 +1900,7 @@ mod tests {
             at: Duration::from_millis(at),
             duration: Duration::from_millis(duration),
             words: words.iter().map(|w| Duration::from_millis(*w)).collect(),
+            middle: None,
         };
         let mut plan = RenderPlan {
             video: Vec::new(),

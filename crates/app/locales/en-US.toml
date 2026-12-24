@@ -2209,7 +2209,7 @@ layout_camera = "Screen and camera"
 layout_suggested = "Bardo's suggestion for this shot: {layout}."
 pane_top = "Top"
 pane_bottom = "Bottom"
-pane_split = "Height of the top"
+pane_split = "Height of the top window"
 pane_swap = "Swap top and bottom"
 pane_camera = "Camera"
 pane_screen = "Screen"
@@ -4041,7 +4041,7 @@ name = "Highlight tour"
 
 [tour.highlight.cut]
 title = "Where it was cut from"
-body = "The part of the longer video this one is. Bardo cuts it into a file of its own, so the source and its file may go, and frames it on whoever speaks. Then open it in the editor: the voice and the captions are already there, and its Text and rhythm tab adds an opening line, shortens pauses and more. Under it, Sound cleans or changes the voice and lays a soundtrack."
+body = "The part of the longer video this one is. Bardo cuts it into a file of its own, so the source and its file may go, and frames it on whoever speaks. Then open it in the editor: the voice and the captions are already there, and its Text and rhythm tab adds an opening line, shortens pauses, stacks two people and more. Under it, Sound cleans or changes the voice and lays a soundtrack."
 
 [tour.highlight.parts]
 title = "What your channel adds"
@@ -4350,7 +4350,7 @@ body = "Captions follow the narration's words. Select one to edit its text, timi
 
 [tour.editor-more.framing]
 title = "16:9 or 9:16"
-body = "The frame shape of the whole cut. In 9:16, the selected clip shows its crop window over the picture: drag it to choose what stays in view, or pick Fit, Over a blur or Fill in the inspector. In a highlight, the window follows who speaks, and you can change it shot by shot."
+body = "The frame shape of the whole cut. In 9:16, the selected clip shows its crop window over the picture: drag it to choose what stays in view, or pick Fit, Over a blur or Fill in the inspector. In a highlight, the window follows who speaks, and shot by shot you can change it or show two windows, one above the other."
 
 [tour.editor-more.motion]
 title = "Motion on stills"
@@ -9064,7 +9064,7 @@ strongest_hint = "It plays first, and then the highlight from its start."
 strongest_none = "This highlight has no such line, or already starts near it."
 frame = "Framing"
 two_windows = "Two windows where they fit"
-two_windows_hint = "In 9:16, with the window on who speaks: two people go one above the other, and the camera of a stream or lesson goes above its screen. Each shot can be changed in Edit."
+two_windows_hint = "In 9:16, with the window on who speaks: two people go one above the other, and the camera of a stream or lesson goes above its screen. Each shot can be changed in the editor."
 closer = "Closer on strong lines"
 closer_hint = "The picture comes a step closer while the sentences that carry the highlight are said."
 closer_empty = "No line is chosen. Move the playhead to a sentence and add it."
@@ -9333,7 +9333,7 @@ body = "Bardo suggests the best moments here: in what is said, once the video is
 
 [tour.highlights.batch]
 title = "Make them all at once"
-body = "Once you have kept some, Make highlights asks once for all of them: their options, with the text on screen, the rhythm of the cut, a narrated opening, the voice and a soundtrack, how far each goes, what it costs and the disk it takes. Each becomes a video of its own, and one that fails leaves the others going. Watch the results here, one after the other."
+body = "Once you have kept some, Make highlights asks once for all of them: their options, with the text on screen, the rhythm and framing of the cut, a narrated opening, the voice and a soundtrack, how far each goes, what it costs and the disk it takes. Each becomes a video of its own, and one that fails leaves the others going. Watch the results here, one after the other."
 
 [tour.highlights.posting]
 title = "Schedule the posts"

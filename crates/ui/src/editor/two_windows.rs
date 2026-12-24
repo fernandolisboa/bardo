@@ -22,6 +22,9 @@ use crate::shell::tr;
 const BESIDE: f32 = 12.;
 /// The most of the stage's width that frame takes.
 const FRAME_SHARE: f32 = 0.4;
+/// A window narrower than this on screen says no name: it would hide what
+/// the window shows.
+const NAMED_FROM: f32 = 80.;
 
 /// Where the whole picture, `ratio` wide, and the 9:16 frame beside it go in
 /// a stage: the size of each.
@@ -135,7 +138,7 @@ impl EditorScreen {
             .child(h_flex().child(
                 chip("two-swap", true, false, tr(bardo, Text::EditorPaneSwap)).on_click(
                     cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.edit(swap.clone(), cx);
+                        this.edit(swap, cx);
                     }),
                 ),
             ))
@@ -278,7 +281,8 @@ impl EditorScreen {
                 let at = window.region();
                 let mut drag = CropDrag::of(shot, window.position);
                 drag.pane = Some((upper, two.windows, window));
-                let pane = self.render_pane_window(upper, at, drag, backdrop(), bardo, cx);
+                let named = whole.0 * at.width >= NAMED_FROM;
+                let pane = self.render_pane_window((upper, named), at, drag, backdrop(), bardo, cx);
                 Some((upper, at, pane))
             })
             .collect();
@@ -346,7 +350,7 @@ impl EditorScreen {
     /// and draggable.
     fn render_pane_window(
         &self,
-        upper: Upper,
+        (upper, named): (Upper, bool),
         at: Region,
         drag: CropDrag,
         behind: Option<gpui_kit::Img>,
@@ -382,9 +386,11 @@ impl EditorScreen {
                     })),
             )
             .child(outlined(div(), gpui_kit::white()).absolute().inset_0())
-            .child(tag(name).bottom_1().map(|tag| match at.x > 0.5 {
-                true => tag.right_1(),
-                false => tag.left_1(),
+            .children(named.then(|| {
+                tag(name).bottom_1().map(|tag| match at.x > 0.5 {
+                    true => tag.right_1(),
+                    false => tag.left_1(),
+                })
             }))
             .on_mouse_down(
                 MouseButton::Left,

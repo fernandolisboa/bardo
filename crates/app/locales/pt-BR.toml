@@ -2209,7 +2209,7 @@ layout_camera = "Tela e câmera"
 layout_suggested = "Sugestão do Bardo para este plano: {layout}."
 pane_top = "Em cima"
 pane_bottom = "Embaixo"
-pane_split = "Altura da de cima"
+pane_split = "Altura da janela de cima"
 pane_swap = "Trocar as duas de lugar"
 pane_camera = "Câmera"
 pane_screen = "Tela"
@@ -4040,7 +4040,7 @@ name = "Tour do corte"
 
 [tour.highlight.cut]
 title = "De onde foi cortado"
-body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir, e enquadra quem está falando. Depois abra no editor: a voz e as legendas já estão lá, e a aba Texto e ritmo coloca uma frase de abertura, encurta pausas e mais. Logo abaixo, Som limpa ou troca a voz e coloca uma trilha."
+body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir, e enquadra quem está falando. Depois abra no editor: a voz e as legendas já estão lá, e a aba Texto e ritmo coloca uma frase de abertura, encurta pausas, põe duas pessoas uma em cima da outra e mais. Logo abaixo, Som limpa ou troca a voz e coloca uma trilha."
 
 [tour.highlight.parts]
 title = "O que o seu canal acrescenta"
@@ -4349,7 +4349,7 @@ body = "As legendas seguem as palavras da narração. Selecione uma para editar 
 
 [tour.editor-more.framing]
 title = "16:9 ou 9:16"
-body = "O formato do quadro do corte inteiro. Em 9:16, o clipe selecionado mostra a janela de recorte sobre a imagem: arraste-a para escolher o que fica à vista, ou escolha Ajustar, Sobre desfoque ou Preencher no inspetor. Em um corte de vídeo longo, a janela segue quem fala, e você pode mudá-la plano a plano."
+body = "O formato do quadro do corte inteiro. Em 9:16, o clipe selecionado mostra a janela de recorte sobre a imagem: arraste-a para escolher o que fica à vista, ou escolha Ajustar, Sobre desfoque ou Preencher no inspetor. Em um corte de vídeo longo, a janela segue quem fala, e plano a plano você pode mudá-la ou mostrar duas janelas, uma em cima da outra."
 
 [tour.editor-more.motion]
 title = "Movimento nas imagens"
@@ -9063,7 +9063,7 @@ strongest_hint = "Ela toca primeiro, e depois o corte desde o começo."
 strongest_none = "Este corte não tem essa frase, ou já começa perto dela."
 frame = "Enquadramento"
 two_windows = "Duas janelas onde couber"
-two_windows_hint = "No 9:16, com a janela em quem fala: duas pessoas ficam uma em cima da outra, e a câmera de uma live ou aula fica em cima da tela. Dá para mudar cada plano em Editar."
+two_windows_hint = "No 9:16, com a janela em quem fala: duas pessoas ficam uma em cima da outra, e a câmera de uma live ou aula fica em cima da tela. Dá para mudar cada plano no editor."
 closer = "Mais perto nas frases fortes"
 closer_hint = "A imagem chega um passo mais perto enquanto as frases que sustentam o corte são ditas."
 closer_empty = "Nenhuma frase escolhida. Leve o cursor de reprodução até uma frase e adicione."
@@ -9332,7 +9332,7 @@ body = "O Bardo sugere aqui os melhores momentos: no que é dito, depois que o v
 
 [tour.highlights.batch]
 title = "Criar todos de uma vez"
-body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, com o texto na tela, o ritmo do corte, uma abertura narrada, a voz e uma trilha, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
+body = "Depois que você mantém alguns, Criar cortes pergunta uma vez por todos: as opções, com o texto na tela, o ritmo e o enquadramento do corte, uma abertura narrada, a voz e uma trilha, até onde cada um vai, quanto custa e quanto ocupa no disco. Cada um vira um vídeo próprio, e um que falha deixa os outros seguirem. Assista aos resultados aqui, um depois do outro."
 
 [tour.highlights.posting]
 title = "Agende os posts"

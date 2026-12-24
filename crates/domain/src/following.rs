@@ -738,7 +738,7 @@ impl FacesSeen {
         }
         let cameras = agreed(&found, &inside);
         let mut shots = Vec::new();
-        for index in 0..self.tracks.len() {
+        for (index, camera) in cameras.into_iter().enumerate() {
             let range = self.range(index);
             let tracks = present(std::mem::take(&mut self.tracks[index]), range);
             let words: Vec<&ReadWord> = words
@@ -751,7 +751,7 @@ impl FacesSeen {
                     range,
                     faces: faces.iter().map(|face| within(face, range)).collect(),
                     speaking,
-                    camera: cameras[index],
+                    camera,
                 });
             }
         }

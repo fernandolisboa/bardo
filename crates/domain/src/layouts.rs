@@ -34,6 +34,9 @@ pub const CLOSER_SIZE: u16 = 870;
 const PERSON_TALL: f32 = 2.8;
 /// The least it is, however near the next person sits.
 const PERSON_LEAST: f32 = 1.7;
+/// The least it is where a side of the picture is near: smaller, the person
+/// would be in the middle, but it would be all face.
+const PERSON_NEAR_SIDE: f32 = 2.1;
 /// How far under the face the middle of its window is, in heights of the
 /// face.
 const UNDER_FACE: f32 = 0.18;
@@ -546,8 +549,12 @@ impl PieceFaces {
                     .map(|other| (other.x - usual.x).abs() - other.width / 2.0)
                     .fold(f32::MAX, f32::min)
                     .max(0.0);
+                let centred = usual.x.min(1.0 - usual.x) * 2.0 / largest.0;
                 let tall = (usual.height * PERSON_TALL / largest.1)
                     .min(beside * 2.0 / largest.0)
+                    // The person in the middle, not to a side with room
+                    // beside them.
+                    .min(centred.max(usual.height * PERSON_NEAR_SIDE / largest.1))
                     .max(usual.height * PERSON_LEAST / largest.1);
                 let size =
                     ((tall * f32::from(WINDOW_STEPS)) as u16).clamp(SMALLEST_WINDOW, WINDOW_STEPS);

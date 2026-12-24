@@ -436,6 +436,12 @@ fn two_people_go_one_above_the_other_where_they_fit_and_back_in_one_edit() {
         (shown.iter()).all(|framing| matches!(framing, ffmpeg::Framing::Stacked { .. })),
         "{shown:?}"
     );
+    let middles = |editor: &Editor| -> Vec<Option<f32>> {
+        let lines = render_plan(&s, editor).captions.unwrap().lines;
+        lines.iter().map(|line| line.middle).collect()
+    };
+    let between = middles(&editor);
+    assert!(!between.is_empty() && between.iter().all(|middle| *middle == Some(0.5)));
     // One window for the first shot of the picture: for both its turns, in
     // one edit.
     let set = |editor: &mut Editor, window| {
@@ -448,6 +454,7 @@ fn two_people_go_one_above_the_other_where_they_fit_and_back_in_one_edit() {
     let windows = |editor: &Editor| editor.view().timeline.as_ref().unwrap().windows().clone();
     assert_eq!(windows(&editor).len(), 2);
     assert_eq!(editor.shot_in_hand().unwrap().two, None);
+    assert_eq!(middles(&editor)[0], None, "back where its style has it");
     assert!(matches!(
         framings(&s, &editor)[..],
         [

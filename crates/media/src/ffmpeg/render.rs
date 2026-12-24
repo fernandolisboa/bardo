@@ -2185,6 +2185,7 @@ mod tests {
                 at: secs(1.0),
                 duration: secs(2.0),
                 words: Vec::new(),
+                middle: None,
             }],
         });
         let later = plan.starting_at(secs(2.0));

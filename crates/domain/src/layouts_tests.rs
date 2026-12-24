@@ -236,6 +236,25 @@ fn each_window_holds_its_own_person_and_not_the_other() {
 }
 
 #[test]
+fn a_person_near_a_side_is_in_the_middle_of_their_window() {
+    let piece = piece();
+    let of = |x: f32| {
+        let shots = vec![shot(
+            range(0, 30_000),
+            &[(x, 0.32), (1.0 - x, 0.32)],
+            Some(0),
+        )];
+        let faces = faces(&piece, shots);
+        let shape = Split::HALF.shapes()[0];
+        seen(&faces.pane_view(0, Pane::Face(0), shape), shape, ms(0))
+    };
+    let window = of(0.24);
+    assert!((window.x - 0.24).abs() < 0.01, "{window:?}");
+    // Not so near that it would be all face.
+    assert!(of(0.1).height > 0.6, "{:?}", of(0.1));
+}
+
+#[test]
 fn the_cameras_window_stays_within_it_and_the_screens_out_of_it() {
     let piece = piece();
     let mut stream = shot(range(0, LENGTH), &[(0.86, 0.12)], Some(0));

@@ -1977,6 +1977,7 @@ pub(crate) fn timeline_plan(
                     } else {
                         Vec::new()
                     },
+                    middle: between_windows(&video, span.at + span.duration / 2),
                 })
             })
             .collect(),
@@ -1989,6 +1990,20 @@ pub(crate) fn timeline_plan(
         credits: opening_line(view, timeline).into_iter().collect(),
         extras: extras(view, timeline, files),
     })
+}
+
+/// How far down the frame two windows meet in what `video` shows at `at`,
+/// where it shows two.
+fn between_windows(video: &[VideoClip], at: Duration) -> Option<f32> {
+    let mut ends = Duration::ZERO;
+    let clip = video.iter().find(|clip| {
+        ends += clip.duration;
+        at < ends
+    })?;
+    match clip.framing {
+        ffmpeg::Framing::Stacked { top_share, .. } => Some(top_share),
+        _ => None,
+    }
 }
 
 /// A highlight's opening line over its cut, while it shows.

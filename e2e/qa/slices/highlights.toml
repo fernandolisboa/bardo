@@ -91,7 +91,7 @@ calls = ["Moments of a file: Gemini", "Moments of a YouTube address: Gemini"]
 id = "Q717"
 title = "More frames"
 issues = [717]
-built = false
+built = true
 
 [[line]]
 id = "Q718"
@@ -984,7 +984,7 @@ evidence = ["video"]
 
 [[check]]
 id = "Q717.01"
-text = "Two people stacked, screen and camera, and closer on strong lines: each is what the preview shows, holds the right faces, and keeps captions and credit clear."
+text = "With *Two windows where they fit* on, a highlight of an interview filmed wide shows the two people one above the other in the shots that hold both, each whole and alone in their window, and the shots of one person keep one window. The preview and the rendered file show the same, with the captions on the line between the windows and the credit clear of both faces."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -992,11 +992,51 @@ evidence = ["screen", "file"]
 
 [[check]]
 id = "Q717.02"
-text = "Switching between the frames and back to following keeps the cut and the windows placed by hand."
+text = "On a stream or a lesson with a small camera over the screen, *Look for who speaks* finds the camera: *Screen and camera* shows it above without a strip of the screen around it, and the screen below. Tried with the camera in two different corners and once with a border."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q717.03"
+text = "Where the camera is not found, the inspector says so, and its window is dragged over it and sized by hand. It stays there for the whole shot and in the rendered file."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q717.04"
+text = "*Layout of the shot*, *Swap top and bottom*, *Height of the top window*, what each window shows and a drag are one undo each. Going from two windows to one and back keeps the rest of the cut and the shots placed by hand."
 place = "Editor"
 route = "journey"
 ticket = 536
 evidence = ["state"]
+
+[[check]]
+id = "Q717.05"
+text = "*Closer on strong lines* lists the sentences that carry a highlight just found. The picture steps closer as each is said and back after, with the face where it was, in one window, in two, over a blur and in 16:9. Removing a line and adding the one at the playhead change only that line."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["screen", "file"]
+
+[[check]]
+id = "Q717.06"
+text = "The *Framing* group of the batch form offers *Two windows where they fit* only for 9:16 following who speaks. Both options are remembered for the channel, saved under a name, and are on in every video the batch makes."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q717.07"
+text = "Dragging a window in the preview is smooth on Windows with a 1080p source, and playing a cut that goes from one window to two and back does not stutter."
+place = "Editor"
+route = "journey"
+ticket = 536
+evidence = ["video"]
 
 # --- 718 --------------------------------------------------------------
 

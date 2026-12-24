@@ -213,6 +213,18 @@ As built (#710), *Follow who speaks* and *Whole picture over a blur of itself*:
 - **Over a blur** is offered to every clip in 9:16, not only a highlight's. The bars are the picture itself, enlarged, blurred and dimmed.
 - **Other cuts** frame as before. A highlight's clip cut before #710 and never moved follows from now on; one placed by hand stays where it was put.
 
+As built (#717), *Two people stacked*, *Screen and camera* and *Closer on strong lines*:
+
+- **Where they are chosen.** Two settings of the cut (`Touches`), off at first, in a group of their own: *Framing*, in a batch's options and in the editor's *Text and rhythm* tab. *Two windows where they fit* counts in 9:16 with a clip that follows who speaks, so a batch offers it only then. A cut without them is drawn exactly as before.
+- **What is proposed.** Shot by shot of the picture, from what looking for who speaks found: the camera above its screen, at 40% of the height, where there is a camera; two people, half each, where exactly two of about the same size are in it, one window cannot hold both, and it lasts 3 s or more. Any other shot keeps its one window. A proposal holds for the whole shot of the picture: the two do not come and go as the word passes between them.
+- **The camera** is found by its edges, on the computer, in the same pass as the faces. What is under it changes and what is in it moves, but its four sides stay, so lines that are there in half the pictures or more, around a face, are its frame. Shots agree on where it is. A piece looked at before #717 has none until it is looked at again. When none is found the user places it: the window starts around the smallest face.
+- **What a window shows.** A person, whom it follows as the one window does, with the next person left out and the person in the middle as far as the edges allow; the camera, never past its frame; the screen, moved off the camera where it can; the whole picture over a blur of it; or a place and size by hand.
+- **In the editor** the shot in hand takes *One window*, *Two people* or *Screen and camera*, and the suggestion is named when it is not what is shown. The preview shows the whole picture with both windows, dragged there, beside the frame they make. The split goes from 25% to 75% in steps of 5. A change is one edit, for all the turns of that shot of the picture.
+- **Captions** sit on the line between the two windows, off both faces, and back at their style's place in the shots with one.
+- **Closer** is one step, 1.15 times, for the whole of each strong line: a hard change, as a cut to a closer camera, with up to 100 ms before it and 250 ms after, never inside a word beside it. Lines 0.8 s apart or less stay close between them. It keeps the face where it was in the frame. In two windows it is the speaker's that comes closer, or the camera's. It works in 16:9 and over a blur too, and not on a frame held under a narrated part.
+- **Which lines.** The strongest one and up to three more that finding names with it, at no cost of its own; a highlight found before has the strongest alone, and one marked by hand has none. The user removes any or adds the sentence at the playhead, and the list is then theirs.
+- **Kept** with the cut (`timeline`), the highlight and its piece (`strong`), and `piece_faces` (`cameras`); all of it travels in a project package. Nothing new leaves the computer.
+
 **Text**
 
 - **Captions**, in the channel's style with the spoken word lit (default on).

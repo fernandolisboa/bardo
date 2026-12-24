@@ -801,6 +801,7 @@ fn captioned_plan(style: CaptionStyle) -> RenderPlan {
                 at: secs(0.5),
                 duration: secs(1.0),
                 words: Vec::new(),
+                middle: None,
             }],
         }),
         skipped: Duration::ZERO,
@@ -895,6 +896,34 @@ fn captions_clear_the_bottom_of_a_vertical_video_in_the_preview_and_the_file() {
                 "{style}: {shown} {rendered}"
             );
         }
+    }
+}
+
+#[test]
+fn a_caption_can_sit_on_the_line_between_two_pictures() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("caption-between");
+    let output = vertical(VideoEncoder::OpenH264);
+    for style in [CaptionStyle::Clean, CaptionStyle::Boxed] {
+        let mut plan = captioned_plan(style);
+        for line in &mut plan.captions.as_mut().unwrap().lines {
+            line.middle = Some(0.4);
+        }
+        let file = dir.join(format!("{style}.mp4"));
+        ffmpeg.render(&plan, &output, None, &file, &()).unwrap();
+        let rendered = ffmpeg.frame_at(&file, secs(1.0), output.size).unwrap();
+        let rendered = letters_end(&rendered.bgra, output.size);
+        // Half a line under it.
+        assert!((0.4..0.46).contains(&rendered), "{style}: {rendered}");
+        let size = FrameSize::new(304, 540);
+        let shown = (ffmpeg.preview(&plan, secs(1.0), size, (30, 1)).unwrap())
+            .next()
+            .unwrap();
+        let shown = letters_end(&shown.bgra, size);
+        assert!(
+            (shown - rendered).abs() < 0.01,
+            "{style}: {shown} {rendered}"
+        );
     }
 }
 
@@ -1019,6 +1048,7 @@ fn highlighted_plan(style: CaptionStyle) -> RenderPlan {
             at: secs(0.5),
             duration: secs(1.0),
             words: vec![secs(0.5), secs(1.0)],
+            middle: None,
         }],
     });
     plan
