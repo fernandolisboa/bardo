@@ -19,7 +19,10 @@ fn every_step() -> Vec<StepKind> {
         FixTakes(_) => Some(PlanScenes),
         PlanScenes => Some(PlaceScenes),
         PlaceScenes => Some(PlanAgain),
-        PlanAgain => Some(ReviewImages(1)),
+        PlanAgain => Some(WriteCustomScenes(1)),
+        WriteCustomScenes(_) => Some(CheckWords(1)),
+        CheckWords(_) => Some(FilmScenes(1)),
+        FilmScenes(_) => Some(ReviewImages(1)),
         ReviewImages(_) => Some(DrawImages(1)),
         DrawImages(_) => Some(ReviewClips(1)),
         ReviewClips(_) => Some(AnimateClips(1)),
@@ -82,12 +85,14 @@ fn halted(reason: HaltReason, step: RunStepKind) -> RunMove {
 fn every_step_is_taken_or_left_to_the_user() {
     let choices = RunAheadChoices::default();
     let steps = every_step();
-    assert_eq!(steps.len(), 27);
+    assert_eq!(steps.len(), 30);
     for step in steps {
         let mut facts = at(Stage::Script, step);
         let own = DossierEntryId::new();
         facts.own_waiting = vec![own];
         let scene = scene(ScenePlanId::new(), 3);
+        facts.to_write = vec![scene];
+        facts.to_film = vec![scene];
         facts.to_draw = vec![scene];
         facts.to_animate = vec![scene];
         let clip = GenerationId::new();
@@ -105,6 +110,10 @@ fn every_step_is_taken_or_left_to_the_user() {
             StepKind::RecordNarration => RunMove::Take(RunStep::RecordNarration),
             StepKind::PlanScenes => RunMove::Take(RunStep::PlanScenes),
             StepKind::PlaceScenes => RunMove::Take(RunStep::PlaceScenes),
+            StepKind::WriteCustomScenes(_) => {
+                RunMove::Take(RunStep::WriteCustomScenes(vec![scene]))
+            }
+            StepKind::FilmScenes(_) => RunMove::Take(RunStep::FilmScenes(vec![scene])),
             StepKind::DrawImages(_) => RunMove::Take(RunStep::DrawImages(vec![scene])),
             StepKind::ReviewClips(_) => RunMove::Take(RunStep::AcceptClips(vec![clip])),
             StepKind::AnimateClips(_) => RunMove::Take(RunStep::AnimateClips(vec![scene])),
@@ -682,6 +691,29 @@ fn a_scene_is_drawn_or_animated_once() {
 }
 
 #[test]
+fn a_custom_scene_is_written_once_and_filmed_again_once() {
+    let choices = RunAheadChoices::default();
+    let scenes = vec![scene(ScenePlanId::new(), 2)];
+    for (step, made) in [
+        (
+            StepKind::WriteCustomScenes(1),
+            RunStep::WriteCustomScenes(scenes.clone()),
+        ),
+        (StepKind::FilmScenes(1), RunStep::FilmScenes(scenes.clone())),
+    ] {
+        let mut facts = at(Stage::Scenes, step);
+        facts.to_write = scenes.clone();
+        facts.to_film = scenes.clone();
+        assert_eq!(choices.decide(&facts), RunMove::Take(made.clone()));
+        facts.taken = vec![did(&made)];
+        assert_eq!(
+            choices.decide(&facts),
+            halted(HaltReason::NoStepTwice, made.kind())
+        );
+    }
+}
+
+#[test]
 fn clips_that_waited_for_the_user_are_the_users() {
     let choices = RunAheadChoices::default();
     let step = StepKind::ReviewClips(2);
@@ -696,11 +728,20 @@ fn clips_that_waited_for_the_user_are_the_users() {
 #[test]
 fn scenes_that_wait_for_something_of_the_users_halt_it() {
     let choices = RunAheadChoices::default();
-    let step = StepKind::AnimateClips(1);
-    assert_eq!(
-        choices.decide(&at(Stage::Clips, step)),
-        RunMove::Halt(RunHalt::new(HaltReason::Yours { step }))
-    );
+    // A custom scene that stopped is not among those to write (#741): only
+    // the user goes on with it.
+    for (stage, step) in [
+        (Stage::Clips, StepKind::AnimateClips(1)),
+        (Stage::Scenes, StepKind::WriteCustomScenes(1)),
+        (Stage::Scenes, StepKind::CheckWords(1)),
+        (Stage::Scenes, StepKind::FilmScenes(1)),
+    ] {
+        assert_eq!(
+            choices.decide(&at(stage, step)),
+            RunMove::Halt(RunHalt::new(HaltReason::Yours { step })),
+            "{step:?}"
+        );
+    }
 }
 
 #[test]

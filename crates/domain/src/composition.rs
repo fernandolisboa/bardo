@@ -23,6 +23,7 @@ pub use cues::{
     UNCUED_STEP, entrances, fold_word, settled_at,
 };
 pub use drawable::{DRAWABLE_SIGNS, TextRefusal, composition_text, drawable_set, is_drawable};
+pub(crate) use numbers::written_numbers;
 pub use numbers::{Decimal, NotDecimal, NumberMarks, NumberValue, holds_digit, number_tokens};
 pub use planned::{PlannedEntry, PlannedRefusal, PlannedSource, planned_composition};
 pub use value_check::{ValueFlag, ValueFlagged, check_values, quotation_in};
@@ -771,6 +772,11 @@ pub fn composed_fingerprint(
         timing.join(","),
         length.as_millis().to_string(),
     ];
+    fingerprint_of(&fields)
+}
+
+/// FNV-1a over `fields`, each closed by a zero byte: sixteen hex digits.
+pub(crate) fn fingerprint_of(fields: &[String]) -> String {
     let hash = fields
         .iter()
         .flat_map(|field| field.bytes().chain(std::iter::once(0)))

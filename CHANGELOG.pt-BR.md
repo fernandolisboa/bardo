@@ -609,6 +609,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   envia, então o Bardo pede que você a aceite de novo antes de usar o
   YouTube (#794).
 
+- **Um modelo de texto pode escrever uma cena como página, e corrigi-la**
+  (#741): a segunda parte das cenas livres, ainda sem nada na tela para
+  começar uma. O Bardo pede a página ao modelo, recusa o que não permite,
+  filma seis quadros e pede a um modelo que olhe para eles, com no máximo
+  duas correções. Cada chamada é paga uma vez, mesmo que o Bardo feche no
+  meio. Tempos novos ou cores novas filmam a cena de novo, de graça. A que
+  não sai direito volta a ser o que era e não paga mais nada. Adiantar um
+  vídeo também faz as etapas novas.
+- A política de privacidade diz o que escrever uma cena livre envia, então
+  o Bardo pede que você a aceite de novo antes de usar o YouTube (#741).
+
 ## 0.9.0
 
 ### Clipes

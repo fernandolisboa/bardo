@@ -1176,8 +1176,12 @@ impl Bardo {
         };
         if scene.is_found() {
             ChatAvailability::Found
-        } else if scene.shows_composed_shot() || scene.is_composed_scene() {
-            // Drawn by Bardo: no chat proposes a new picture for it (#472).
+        } else if scene.shows_composed_shot()
+            || scene.is_composed_scene()
+            || scene.is_custom_scene()
+        {
+            // Drawn by Bardo: no chat proposes a new picture for it (#472),
+            // nor for a custom scene, which takes change notes (#741).
             ChatAvailability::Composed
         } else if self.scenes_current(plan).is_err() {
             ChatAvailability::OutOfDate

@@ -2,6 +2,8 @@
 
 use std::fmt;
 
+use crate::filmer::fonts::FONTS;
+
 /// How much of a page's own text a reason repeats.
 const QUOTED: usize = 60;
 
@@ -135,10 +137,15 @@ impl fmt::Display for Refusal {
             Refusal::InKeyframes(name) => {
                 write!(f, "{name} may not change inside @keyframes")
             }
-            Refusal::Typeface(name) => write!(
-                f,
-                "the typeface \"{name}\" is not allowed; use Anton, Poppins, Barlow or JetBrains Mono, with no other after it"
-            ),
+            Refusal::Typeface(name) => {
+                let mut families: Vec<&str> = FONTS.iter().map(|font| font.family).collect();
+                families.dedup();
+                write!(
+                    f,
+                    "the typeface \"{name}\" is not allowed; use one of {}, with no other after it",
+                    families.join(", ")
+                )
+            }
             Refusal::Character(c) => write!(
                 f,
                 "the character \"{c}\" (U+{:04X}) is missing from a typeface; draw it as a shape",

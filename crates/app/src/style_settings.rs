@@ -373,6 +373,7 @@ impl Bardo {
             let own = crate::OwnGraphics {
                 graphics,
                 propose_composed: held.details.propose_composed(),
+                propose_custom: held.details.propose_custom(),
             };
             self.save_video_graphics(video.id, own)
                 .map_err(|error| match error {

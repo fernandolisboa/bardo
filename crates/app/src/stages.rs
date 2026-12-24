@@ -78,6 +78,13 @@ pub enum StageNote {
     ScenesStale,
     /// A version's carried scenes wait to be placed on its narration.
     ScenesToPlace,
+    /// Custom scenes wait for their page, those that stopped included
+    /// (#741).
+    CustomToWrite(usize),
+    /// The words the pages of custom scenes wait for changed.
+    CustomWords(usize),
+    /// Custom scenes with a page wait to be filmed.
+    CustomToFilm(usize),
     ImagesToReview(usize),
     Images {
         done: usize,
@@ -319,16 +326,31 @@ pub fn project_stages(
                 // composed scene (#472) is a clip, done once it is composed.
                 (scene.picture().is_some()
                     || scene.is_found()
-                    || (scene.is_composed_scene() && !scenes.to_compose.contains(index)))
+                    || (scene.is_composed_scene() && !scenes.to_compose.contains(index))
+                    // A custom scene has notes of its own, below.
+                    || scene.is_custom_scene())
                     && !scenes.missing_shots.contains(index)
             })
             .count();
-        if to_review > 0 {
-            StageStatus::new(
-                Stage::Scenes,
-                StageState::Attention,
-                StageNote::ImagesToReview(to_review),
-            )
+        let custom = scenes.custom.holds();
+        let to_write = custom.to_write + custom.stopped;
+        let to_film = custom.to_film + custom.not_filmed;
+        let waits = |note| StageStatus::new(Stage::Scenes, StageState::Attention, note);
+        // Written before the rest is drawn: a page that does not come out
+        // right leaves a scene to draw.
+        if to_write > 0 {
+            let started = scene_list.iter().any(|scene| scene.picture().is_some());
+            let state = match started {
+                true => StageState::Partial,
+                false => StageState::Open,
+            };
+            StageStatus::new(Stage::Scenes, state, StageNote::CustomToWrite(to_write))
+        } else if to_review > 0 {
+            waits(StageNote::ImagesToReview(to_review))
+        } else if drawn == total && custom.words_changed > 0 {
+            waits(StageNote::CustomWords(custom.words_changed))
+        } else if drawn == total && to_film > 0 {
+            waits(StageNote::CustomToFilm(to_film))
         } else {
             let state = if drawn == total {
                 StageState::Done
@@ -539,6 +561,12 @@ impl Bardo {
             StageNote::ScenesMissing => self.text(Text::StageScenesMissing).into_owned(),
             StageNote::ScenesStale => self.text(Text::StageScenesStale).into_owned(),
             StageNote::ScenesToPlace => self.text(Text::StageScenesToPlace).into_owned(),
+            StageNote::CustomToWrite(1) => self.text(Text::StageCustomToWriteOne).into_owned(),
+            StageNote::CustomToWrite(count) => n(Text::StageCustomToWrite, count),
+            StageNote::CustomWords(1) => self.text(Text::StageCustomWordsOne).into_owned(),
+            StageNote::CustomWords(count) => n(Text::StageCustomWords, count),
+            StageNote::CustomToFilm(1) => self.text(Text::StageCustomToFilmOne).into_owned(),
+            StageNote::CustomToFilm(count) => n(Text::StageCustomToFilm, count),
             StageNote::ImagesToReview(count) | StageNote::ClipsToReview(count) => {
                 n(Text::StageToReview, count)
             }
@@ -634,6 +662,20 @@ pub fn scene_states(scenes: &ScenesView, stage: Stage) -> Vec<SceneState> {
                     SceneState::Failed
                 } else {
                     SceneState::ToDraw
+                };
+            }
+            // So is a custom one (#741), once its page has a clip; a newer
+            // version waits for its review at the Scenes stage.
+            if let Some(custom) = scenes.custom.scene(index) {
+                return match (custom.hold, custom.state) {
+                    (Some(crate::CustomHold::NotFilmed), _) if stage != Stage::Clips => {
+                        SceneState::Failed
+                    }
+                    (Some(_), _) => SceneState::ToDraw,
+                    (None, bardo_domain::CustomState::Review) if stage != Stage::Clips => {
+                        SceneState::Review
+                    }
+                    _ => SceneState::Done,
                 };
             }
             if scene.shows_composed_shot() {

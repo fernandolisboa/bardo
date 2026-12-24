@@ -105,6 +105,8 @@ pub(crate) struct BuiltInHandlers {
     pub(crate) media_review: crate::media_review::MediaReviewHandler,
     pub(crate) motion_guides: crate::motion_guides::MotionGuideHandler,
     pub(crate) scene_guides: crate::scene_guides::SceneGuideHandler,
+    pub(crate) scene_writings: crate::custom_scenes::WritingHandler,
+    pub(crate) filmings: crate::custom_scenes::FilmingHandler,
     pub(crate) readings: Arc<crate::readings::ReadingHandler>,
     pub(crate) highlights: crate::highlights::FindingHandler,
     pub(crate) makings: crate::highlight_videos::MakingHandler,
@@ -170,6 +172,8 @@ pub(crate) fn built_in_handlers(
         media_review,
         motion_guides,
         scene_guides,
+        scene_writings,
+        filmings,
         readings,
         highlights,
         makings,
@@ -244,6 +248,8 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::MediaReview, Arc::new(media_review));
     handlers.insert(JobKind::MotionGuide, Arc::new(motion_guides));
     handlers.insert(JobKind::SceneGuide, Arc::new(scene_guides));
+    handlers.insert(JobKind::SceneWriting, Arc::new(scene_writings));
+    handlers.insert(JobKind::Filming, Arc::new(filmings));
     handlers.insert(JobKind::SourceReading, readings);
     handlers.insert(JobKind::HighlightFinding, Arc::new(highlights));
     handlers.insert(JobKind::HighlightMaking, Arc::new(makings));
@@ -757,6 +763,14 @@ impl Bardo {
         if let Some(queued) = self.retry_with_paid(id, at) {
             return queued;
         }
+        // A writing of custom scenes (#741) reads the cap again before each
+        // scene: the yes just given goes with it.
+        if consent == BudgetConsent::Confirmed
+            && let Some(job) = (self.jobs().iter()).find(|job| job.id() == id && job.can_retry())
+            && let Some(queued) = self.retry_agreed_writing(job)
+        {
+            return Ok(queued?);
+        }
         self.jobs.retry_at(id, at)
     }
 
@@ -850,6 +864,7 @@ impl Bardo {
         }
         let (project, calls) = self
             .images_left(job)
+            .or_else(|| self.writing_calls_left(job))
             .or_else(|| self.clips_left(job))
             .or_else(|| self.bridge_left(job))
             .or_else(|| self.voice_calls_left(job))

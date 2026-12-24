@@ -14,14 +14,14 @@ use std::collections::{HashMap, HashSet};
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    AcceptedRisks, AspectRatio, CandidateState, CastMember, CostPurpose, Dossier, DossierEntryId,
-    EntryState, Gate, Generation, GenerationId, HaltReason, Job, JobFailureKind, JobId, JobKind,
-    JobState, KeyOf, LAST_STAGES, Mark, Marks, Money, MoneyError, Network, PostSettings, Provider,
-    RISK_STATEMENT, RepositoryError, RunAhead, RunAheadChoices, RunAheadId, RunAheadRepository,
-    RunAheadStep, RunFacts, RunHalt, RunMove, RunNext, RunState, RunStep, RunStepKind, Scene,
-    SceneClip, ScenePlan, SceneToMake, ScheduleProblem, Script, SeenHow, Stage, StepKind,
-    StepOutcome, Unseen, UnseenKind, UnseenThing, VideoFormat, VideoProject, VideoProjectId,
-    YouTubePost, last_stages_from,
+    AcceptedRisks, AspectRatio, CandidateState, CastMember, CostPurpose, CustomScene, Dossier,
+    DossierEntryId, EntryState, Gate, Generation, GenerationId, HaltReason, Job, JobFailureKind,
+    JobId, JobKind, JobState, KeyOf, LAST_STAGES, Mark, Marks, Money, MoneyError, Network,
+    PostSettings, Provider, RISK_STATEMENT, RepositoryError, RunAhead, RunAheadChoices, RunAheadId,
+    RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove, RunNext, RunState, RunStep,
+    RunStepKind, Scene, SceneClip, ScenePlan, SceneToMake, ScheduleProblem, Script, SeenHow, Stage,
+    StepKind, StepOutcome, Unseen, UnseenKind, UnseenThing, VideoFormat, VideoProject,
+    VideoProjectId, WritingMade, YouTubePost, last_stages_from,
 };
 
 use crate::checker::CheckHeld;
@@ -49,8 +49,9 @@ pub(crate) use render::RunChecking;
 pub use render::{RunCheck, RunChecks, RunFound};
 
 use crate::{
-    Bardo, CheckerError, DossierError, KeyState, LocalizationError, NarrationError, Pictured,
-    PicturesConsent, ReuseNotice, SceneError, ScriptError, Text, UploadState,
+    Bardo, CheckerError, CustomSceneError, DossierError, KeyState, LocalizationError,
+    NarrationError, Pictured, PicturesConsent, ReuseNotice, SceneError, ScriptError, Text,
+    UploadState,
 };
 
 /// The most steps a run ahead takes in one go: more than it has. Only the
@@ -334,6 +335,10 @@ pub struct UnseenList {
     pub picture_findings: usize,
     /// Those the AI check of its clips left open (#792).
     pub clip_findings: usize,
+    /// What the checks of its custom scenes left on their pages (#741).
+    pub custom_findings: usize,
+    /// The numbers of those pages the value check flags.
+    pub custom_flags: usize,
     /// Those the review of its dossier's entries left open on the entries
     /// nobody looked at (#794).
     pub entry_findings: usize,
@@ -391,6 +396,8 @@ fn step_of(job: &Job) -> Option<RunStepKind> {
         JobKind::ScriptGeneration | JobKind::Localization => Some(RunStepKind::WriteScript),
         JobKind::Narration => Some(RunStepKind::RecordNarration),
         JobKind::ScenePlan => Some(RunStepKind::PlanScenes),
+        JobKind::SceneWriting => Some(RunStepKind::WriteCustomScenes),
+        JobKind::Filming => Some(RunStepKind::FilmScenes),
         JobKind::SceneImages => Some(RunStepKind::DrawImages),
         JobKind::SceneClips if finishes_drafts(job) => Some(RunStepKind::MakeFinals),
         JobKind::SceneClips => Some(RunStepKind::AnimateClips),
@@ -440,6 +447,7 @@ fn step_paying(call: &PlannedCall) -> RunStepKind {
         | CostPurpose::ClaimsCheck
         | CostPurpose::DossierCheck => RunStepKind::WriteScript,
         CostPurpose::ScenePlan | CostPurpose::ScenePlanReview => RunStepKind::PlanScenes,
+        CostPurpose::CustomScenes => RunStepKind::WriteCustomScenes,
         CostPurpose::SceneImage | CostPurpose::PictureReview => RunStepKind::DrawImages,
         CostPurpose::ClipFinal => RunStepKind::MakeFinals,
         CostPurpose::SceneClip | CostPurpose::ClipDraft | CostPurpose::ClipReview => {
@@ -500,6 +508,11 @@ enum MadeLabel {
         index: usize,
         text: String,
         draft: bool,
+    },
+    /// A custom scene that did not come out right (#741).
+    Attempt {
+        index: usize,
+        text: String,
     },
     /// A rendered file, and what its review warned of.
     File {
@@ -562,6 +575,16 @@ fn media_of(plan: &ScenePlan) -> Vec<(UnseenKind, &str, &Generation)> {
         .collect()
 }
 
+/// What writing a plan's custom scenes made, each with its scene: a copy
+/// keeps what its source's is known by.
+fn written_of(plan: &ScenePlan) -> impl Iterator<Item = (usize, &WritingMade)> {
+    (plan.scenes().iter().enumerate()).flat_map(|(index, scene)| {
+        (scene.custom_scene().into_iter())
+            .flat_map(CustomScene::made)
+            .map(move |made| (index, made))
+    })
+}
+
 /// Gives a version what nobody looked at yet of the scenes it carries: its
 /// copies are unseen too, each with a state of its own from here on (#507).
 /// A copy keeps its file's name, so it is found again however often this
@@ -597,6 +620,15 @@ pub(crate) fn carry_unseen_scenes(
             carry(kind, from, to);
         }
     }
+    for (_, made) in written_of(version) {
+        if let Some(unseen) = unseen.get(&UnseenThing::custom_scene(made)) {
+            carried.push(Unseen {
+                project: version.project,
+                run: None,
+                ..unseen.clone()
+            });
+        }
+    }
     if carried.is_empty() {
         return Ok(());
     }
@@ -625,7 +657,7 @@ impl Bardo {
 
     /// The video's next step, as the Overview shows it; `None` when its
     /// stages do not read.
-    fn next_of(&self, video: VideoProjectId) -> Option<NextStep> {
+    pub(crate) fn next_of(&self, video: VideoProjectId) -> Option<NextStep> {
         let (stages, estimates) = self.stages_of(video)?;
         let posts = Posts::of(&self.publications.publications(video).ok()?);
         Some(next_step(&stages, posts, &estimates))
@@ -886,6 +918,7 @@ impl Bardo {
         for step in [
             RunStepKind::RecordNarration,
             RunStepKind::PlanScenes,
+            RunStepKind::WriteCustomScenes,
             RunStepKind::DrawImages,
             RunStepKind::AnimateClips,
             RunStepKind::MakeFinals,
@@ -1023,8 +1056,18 @@ impl Bardo {
                 Some(_) => None,
                 None => self.step_lacks(video.id, step, &of_step)?,
             };
+            // The writing asks before it starts by the most it may pay for.
+            let most = match step {
+                RunStepKind::WriteCustomScenes => {
+                    let mut most = calls.clone();
+                    most.extend(self.most_custom_calls(video.id)?);
+                    Some(self.estimate_for(payer, &most)?)
+                }
+                _ => None,
+            };
             calls.extend(of_step);
             estimate = self.estimate_for(payer, &calls)?;
+            let judged = most.as_ref().unwrap_or(&estimate);
             if halt.is_some() {
                 continue;
             }
@@ -1036,10 +1079,10 @@ impl Bardo {
             }
             halt = if lacks.is_some() {
                 lacks
-            } else if cap.is_some_and(|cap| spent.saturating_add(estimate.total()) > cap) {
+            } else if cap.is_some_and(|cap| spent.saturating_add(judged.total()) > cap) {
                 Some(HaltReason::SpendCap)
             } else {
-                estimate.asks().then(|| asked(&estimate))
+                judged.asks().then(|| asked(judged))
             }
             .map(|reason| RunHalt::at(reason, step));
         }
@@ -1474,6 +1517,18 @@ impl Bardo {
                     None => (Vec::new(), waiting),
                 };
             }
+            StepKind::WriteCustomScenes(_) => {
+                if let Some(plan) = self.scene_plans.scene_plan(video.id)? {
+                    let scenes = self.scenes_to_write(&plan, false);
+                    facts.to_write = scenes_of(&plan, scenes);
+                }
+            }
+            StepKind::FilmScenes(_) => {
+                if let Some(plan) = self.scene_plans.scene_plan(video.id)? {
+                    let scenes = self.scenes_not_filmed(video, &plan)?;
+                    facts.to_film = scenes_of(&plan, scenes);
+                }
+            }
             StepKind::WriteScript => {
                 if let Some(run) = run.filter(|run| run.choices.found_media) {
                     facts.found = self.found_facts(run, jobs)?;
@@ -1864,6 +1919,21 @@ impl Bardo {
                     None => return Ok(Taken::Later),
                 }
             }
+            RunStep::WriteCustomScenes(_) => {
+                match self.scene_step(run, next, || {
+                    self.write_new_custom_scenes(video.id, BudgetConsent::Ask)
+                })? {
+                    Some(queued) => queued,
+                    None => return Ok(Taken::Later),
+                }
+            }
+            RunStep::FilmScenes(scenes) => {
+                let again: Vec<usize> = scenes.iter().map(|scene| scene.index).collect();
+                match running_ahead(run.id, || self.film_waiting(video.id, &again))? {
+                    Some(job) => Ok(job),
+                    None => return Ok(Taken::Later),
+                }
+            }
             RunStep::DrawImages(_) => {
                 match self.scene_step(run, next, || {
                     self.generate_scene_images(video.id, BudgetConsent::Ask)
@@ -1909,22 +1979,34 @@ impl Bardo {
     /// Queues a job of the video's scenes, asking what their stage asks.
     /// `None` when something else is at work on them; else the job, or why
     /// there is none.
-    fn scene_step(
+    fn scene_step<E: Into<CustomSceneError>>(
         &self,
         run: &RunAhead,
         next: Option<StepKind>,
-        queue: impl FnOnce() -> Result<JobId, SceneError>,
+        queue: impl FnOnce() -> Result<JobId, E>,
     ) -> Result<Option<Result<JobId, HaltReason>>, RepositoryError> {
         let halted = |reason| Ok(Some(Err(reason)));
-        match running_ahead(run.id, queue) {
-            Ok(job) => Ok(Some(Ok(job))),
-            Err(SceneError::Busy | SceneError::NarrationBusy) => Ok(None),
-            Err(SceneError::OverBudget(estimate)) => halted(asked(&estimate)),
-            Err(SceneError::MissingKey(provider)) => halted(HaltReason::MissingKey {
+        let error = match running_ahead(run.id, queue).map_err(Into::into) {
+            Ok(job) => return Ok(Some(Ok(job))),
+            Err(CustomSceneError::Scene(error)) => error,
+            // Another model for *Scene writing* is theirs to choose.
+            Err(error) => {
+                tracing::warn!(%error, "a run ahead's custom scenes did not start");
+                let gone = matches!(error, CustomSceneError::WriterGone(_));
+                return halted(match next.filter(|_| gone) {
+                    Some(step) => HaltReason::Yours { step },
+                    None => HaltReason::NotStarted,
+                });
+            }
+        };
+        match error {
+            SceneError::Busy | SceneError::NarrationBusy => Ok(None),
+            SceneError::OverBudget(estimate) => halted(asked(&estimate)),
+            SceneError::MissingKey(provider) => halted(HaltReason::MissingKey {
                 provider: KeyOf(self.asked_provider(provider)),
             }),
-            Err(SceneError::Repository(error)) => Err(error),
-            Err(error) => {
+            SceneError::Repository(error) => Err(error),
+            error => {
                 tracing::warn!(%error, "a run ahead's scenes did not start");
                 // What would replace work, or waits for a look of the
                 // user's, is a step of theirs.
@@ -2218,6 +2300,44 @@ impl Bardo {
             one.item.picture = Some((self.files.path(video, file), frame));
             made.push(one);
         }
+        for (index, of) in written_of(&plan) {
+            let scene = &plan.scenes()[index];
+            let Some(custom) = scene.custom_scene() else {
+                continue;
+            };
+            let text = scene.text.clone();
+            let page = [custom.in_use(), custom.waiting()]
+                .into_iter()
+                .flatten()
+                .find(|page| page.made.as_ref() == Some(of));
+            let (label, picture) = match page {
+                // Halfway in: a page may open on nothing.
+                Some(page) => (
+                    MadeLabel::Scene {
+                        index,
+                        text,
+                        draft: false,
+                    },
+                    (page.clip.as_ref()).map(|clip| (&clip.file, Some(clip.length() / 2))),
+                ),
+                None => (
+                    MadeLabel::Attempt { index, text },
+                    (custom.attempt())
+                        .and_then(|attempt| attempt.frames.last())
+                        .map(|frame| (&frame.file, None)),
+                ),
+            };
+            made.push(Made {
+                thing: UnseenThing::custom_scene(of),
+                job: Some(of.job()),
+                at: of.at(),
+                item: MadeItem {
+                    label,
+                    picture: picture.map(|(file, at)| (self.files.path(video, file), at)),
+                    scene: Some(index),
+                },
+            });
+        }
         Ok(made)
     }
 
@@ -2308,17 +2428,44 @@ impl Bardo {
         generation: &Generation,
         how: SeenHow,
     ) -> Result<(), RepositoryError> {
-        let video = generation.project;
-        let thing = UnseenThing::made(kind, generation.id);
+        self.saw_thing(
+            generation.project,
+            UnseenThing::made(kind, generation.id),
+            generation.job,
+            generation.generated_at,
+            how,
+        )
+    }
+
+    /// The user did something themselves with what a writing of a custom
+    /// scene made (#741).
+    pub(crate) fn saw_written(
+        &self,
+        video: VideoProjectId,
+        made: &WritingMade,
+        how: SeenHow,
+    ) -> Result<(), RepositoryError> {
+        let thing = UnseenThing::custom_scene(made);
+        self.saw_thing(video, thing, Some(made.job()), made.at(), how)
+    }
+
+    fn saw_thing(
+        &self,
+        video: VideoProjectId,
+        thing: UnseenThing,
+        job: Option<JobId>,
+        made_at: SystemTime,
+        how: SeenHow,
+    ) -> Result<(), RepositoryError> {
         let now = whole_millis(SystemTime::now());
         // It may not be noted yet: its job ended a moment ago.
-        let run = self.runs_that_made(video, generation.job)?;
-        if let Some(run) = generation.job.and_then(|job| run.get(&job)) {
+        let run = self.runs_that_made(video, job)?;
+        if let Some(run) = job.and_then(|job| run.get(&job)) {
             self.runs_ahead.note_unseen(&[Unseen {
                 project: video,
                 thing,
                 run: Some(*run),
-                made_at: generation.generated_at,
+                made_at,
                 seen: Some((now, how)),
             }])?;
         }
@@ -2531,6 +2678,19 @@ impl Bardo {
         } else {
             0
         };
+        let (mut custom_findings, mut custom_flags) = (0, 0);
+        if items
+            .iter()
+            .any(|item| item.thing.kind == UnseenKind::CustomScene)
+            && let Some(plan) = self.scene_plans.scene_plan(video)?
+        {
+            custom_flags = self.flagged_numbers(&project, &plan)?;
+            custom_findings = (plan.scenes().iter())
+                .filter(|scene| scene.is_custom_scene())
+                .filter_map(|scene| scene.custom_scene()?.in_use())
+                .map(|page| page.findings.len())
+                .sum();
+        }
         let post_findings = if items
             .iter()
             .any(|item| matches!(item.thing.kind, UnseenKind::PostText(_)))
@@ -2570,6 +2730,8 @@ impl Bardo {
             plan_findings,
             picture_findings,
             clip_findings,
+            custom_findings,
+            custom_flags,
             entry_findings,
             narration_findings,
             post_findings,
@@ -2611,6 +2773,10 @@ impl Bardo {
             MadeLabel::Plan(scenes) => {
                 self.text_with(Text::UnseenPlan, &[("n", &scenes.to_string())])
             }
+            MadeLabel::Attempt { index, text } => self.text_with(
+                Text::UnseenAttempt,
+                &[("n", &(index + 1).to_string()), ("text", text.trim())],
+            ),
             MadeLabel::Scene { index, text, draft } => self.text_with(
                 if draft {
                     Text::UnseenSceneDraft
@@ -2977,6 +3143,10 @@ mod found_tests;
 #[cfg(test)]
 #[path = "run_ahead_scenes_tests.rs"]
 mod scenes_tests;
+
+#[cfg(test)]
+#[path = "run_ahead_custom_tests.rs"]
+mod custom_tests;
 
 #[cfg(test)]
 #[path = "run_ahead_render_tests.rs"]

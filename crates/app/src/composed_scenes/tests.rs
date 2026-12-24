@@ -603,6 +603,7 @@ fn the_cut_says_when_it_ends_a_composed_scene_before_it_settles() {
     assert_eq!(
         clip.composed_scene,
         Some(crate::ComposedInCut {
+            custom: false,
             scene: 0,
             moving_at_cut: false
         })

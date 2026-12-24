@@ -324,6 +324,7 @@ fn seed_channel(bardo: &Bardo) -> anyhow::Result<Value> {
             finish: bardo_domain::Finish::None,
             graphics: None,
             propose_composed: None,
+            propose_custom: None,
         })
         .map_err(|error| anyhow!("creating the channel: {error:?}"))?;
     bardo

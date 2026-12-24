@@ -220,7 +220,7 @@ impl ProjectsScreen {
         // Composed is offered to every scene (#473), found media while
         // the dossier has some.
         let composing = scene.is_composed_scene() || self.composed_form_open(index);
-        let drawn = !found && !composing;
+        let drawn = !found && !composing && !scene.is_custom_scene();
         let offers_found = !view.found.is_empty() || found;
         // Only a neighbour whose media has a look line to send: a declared
         // import or an unreviewed piece has none.
