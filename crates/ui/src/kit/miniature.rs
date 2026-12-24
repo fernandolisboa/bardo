@@ -70,6 +70,18 @@ pub fn miniature(miniature: &Miniature, height: f32, cx: &App) -> Div {
     }
 }
 
+/// A picture of a video in a list of that video's pictures alone, where
+/// one shape goes for them all: an upright video's slots are upright and
+/// `tall` high, so the picture fills them; any other's are [`miniature`]'s,
+/// `height` high (px at 100% interface size).
+pub fn miniature_in_shape(miniature: &Miniature, height: f32, tall: f32, cx: &App) -> Div {
+    if miniature.upright {
+        self::miniature(miniature, tall, cx).w(scaled((tall * UPRIGHT).round()))
+    } else {
+        self::miniature(miniature, height, cx)
+    }
+}
+
 /// A video's picture in a slot `height` high (px at 100% interface
 /// size), where the slot is large enough to be looked at (the featured
 /// video's): as [`miniature`], but without a picture its placeholder is

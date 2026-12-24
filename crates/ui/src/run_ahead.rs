@@ -5,7 +5,7 @@
 
 use bardo_app::bardo_domain::{
     GenerationId, HaltReason, Mark, Marks, RISK_STATEMENT, ResearchDepth, RunAheadChoices,
-    RunState, UnseenKind, UnseenThing, VideoFormat, VideoProjectId,
+    RunState, UnseenKind, UnseenThing, VideoProjectId,
 };
 use bardo_app::{
     Bardo, RunAheadError, RunEstimate, RunForm, RunNow, RunOrder, RunView, Stage, Text, UnseenItem,
@@ -40,6 +40,8 @@ pub enum RunAheadEvent {
 /// How high a picture stands in the unseen list (px at 100% interface
 /// size).
 const UNSEEN_PICTURE: f32 = 54.;
+/// The same for an upright video's, whose pictures are narrow.
+const UNSEEN_UPRIGHT: f32 = 80.;
 
 /// The run form, while open.
 struct OpenForm {
@@ -171,11 +173,6 @@ impl RunAheadPanel {
         let bardo = self.bardo.clone();
         self.miniatures
             .want(pictures, &bardo, |this: &mut Self| &mut this.miniatures, cx);
-    }
-
-    /// Whether nobody looked yet at what `generation` made, as a `kind`.
-    pub fn is_unseen(&self, kind: UnseenKind, generation: GenerationId) -> bool {
-        self.unseen.is_unseen(UnseenThing::made(kind, generation))
     }
 
     pub fn unseen(&self) -> &UnseenList {
@@ -354,6 +351,16 @@ impl RunAheadPanel {
         )
     }
 
+    /// The same for the portrait `generation` made.
+    pub fn portrait_unseen_mark(
+        &self,
+        generation: GenerationId,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let portrait = UnseenThing::made(UnseenKind::Portrait, generation);
+        self.unseen_marks(|item| item.thing == portrait, true, cx)
+    }
+
     fn unseen_marks(
         &self,
         of: impl Fn(&UnseenItem) -> bool,
@@ -470,7 +477,7 @@ impl RunAheadPanel {
         };
         let words = v_flex()
             .flex_1()
-            .min_w(kit::scaled(260.))
+            .min_w_0()
             .child(
                 h_flex()
                     .min_w_0()
@@ -546,9 +553,11 @@ impl RunAheadPanel {
                         .gap_y_1()
                         .items_center()
                         .child(
+                            // Where what it says would have less than
+                            // this, the buttons go under it.
                             h_flex()
                                 .flex_1()
-                                .min_w_0()
+                                .min_w(kit::scaled(290.))
                                 .gap_3()
                                 .items_center()
                                 .child(div().flex_none().child(mark))
@@ -847,8 +856,34 @@ impl RunAheadPanel {
             .into_any_element()
     }
 
-    /// The cap, what is spent and what the rest would cost, and where it
-    /// would likely halt.
+    /// What the steps to come would cost: in the foot, in sight while a
+    /// choice above changes it.
+    fn estimate_line(&self, open: &OpenForm, cx: &App) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let run = open.estimate.as_ref().ok()?;
+        let amount = bardo.money(run.estimate.total());
+        let says = if open.choices.research || open.choices.bible {
+            Text::RunAheadEstimateMost
+        } else {
+            Text::RunAheadEstimateAbout
+        };
+        let amount = bardo.text_with(says, &[("amount", &amount)]);
+        let amount = if run.estimate.is_partial() {
+            bardo.text_with(Text::RunAheadEstimatePartial, &[("amount", &amount)])
+        } else {
+            amount
+        };
+        Some(
+            kit::labelled(
+                tr(bardo, Text::RunAheadEstimate),
+                SharedString::from(amount),
+                None::<AnyElement>,
+            )
+            .into_any_element(),
+        )
+    }
+
+    /// The cap, what is spent, and where it would likely halt.
     fn money(&self, open: &OpenForm, cx: &App) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let figure = |label: Text, value: String| {
@@ -858,20 +893,8 @@ impl RunAheadPanel {
                 None::<AnyElement>,
             )
         };
-        let (estimate, halt, wrong) = match &open.estimate {
+        let (halt, wrong) = match &open.estimate {
             Ok(run) => {
-                let amount = bardo.money(run.estimate.total());
-                let says = if open.choices.research || open.choices.bible {
-                    Text::RunAheadEstimateMost
-                } else {
-                    Text::RunAheadEstimateAbout
-                };
-                let amount = bardo.text_with(says, &[("amount", &amount)]);
-                let amount = if run.estimate.is_partial() {
-                    bardo.text_with(Text::RunAheadEstimatePartial, &[("amount", &amount)])
-                } else {
-                    amount
-                };
                 let halt = run.halt.as_ref().map(|halt| {
                     let reason = bardo.run_halt_reason(halt);
                     SharedString::from(match halt.at {
@@ -885,9 +908,9 @@ impl RunAheadPanel {
                         None => bardo.text_with(Text::RunAheadLikely, &[("reason", &reason)]),
                     })
                 });
-                (Some(figure(Text::RunAheadEstimate, amount)), halt, None)
+                (halt, None)
             }
-            Err(error) => (None, None, Some(*error)),
+            Err(error) => (None, Some(*error)),
         };
         v_flex()
             .gap_2()
@@ -901,7 +924,6 @@ impl RunAheadPanel {
                     .child(kit::field_note(tr(bardo, Text::RunAheadCapHint), cx)),
             )
             .child(figure(Text::RunAheadSpent, bardo.money(open.form.spent)))
-            .children(estimate)
             .children(halt.map(|halt| kit::notice(Tone::Warning, halt, cx).text_caption()))
             .into_any_element()
     }
@@ -976,7 +998,13 @@ impl RunAheadPanel {
                     h_flex()
                         .gap_3()
                         .items_center()
-                        .child(div().flex_1().min_w_0().children(missing))
+                        .child(
+                            v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .children(self.estimate_line(open, cx))
+                                .children(missing),
+                        )
                         .child(
                             kit::button(
                                 "run-ahead-start",
@@ -1079,6 +1107,14 @@ impl RunAheadPanel {
     fn unseen_row(&self, item: &UnseenItem, cx: &mut Context<Self>) -> AnyElement {
         let thing = item.thing;
         let seen = cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_seen(vec![thing], cx));
+        // A scene's own row opens that scene: a miniature is not a look.
+        let open = item.scene.map(|scene| {
+            let stage = item.thing.kind.stage();
+            cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.close(cx);
+                cx.emit(RunAheadEvent::Open(stage, Some(scene)));
+            })
+        });
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let date = bardo.time_ago(item.made_at);
@@ -1095,35 +1131,48 @@ impl RunAheadPanel {
             .items_start()
             .border_t(t.border_width)
             .border_color(t.border)
-            .children(item.picture.as_ref().map(|picture| {
-                let miniature = self
-                    .miniatures
-                    .miniature(Some(picture), VideoFormat::default());
-                kit::miniature(&miniature, UNSEEN_PICTURE, cx)
-            }))
             .child(
-                v_flex()
+                h_flex()
+                    .id(SharedString::from(format!("unseen-look-{}", thing.id)))
                     .flex_1()
                     .min_w_0()
-                    .gap_1()
+                    .gap_3()
+                    .items_start()
+                    .rounded(t.radius)
+                    .when_some(open, |row, open| {
+                        row.cursor_pointer()
+                            .hover(|row| row.bg(t.hover))
+                            .on_click(open)
+                    })
+                    .children(item.picture.as_ref().map(|picture| {
+                        let miniature =
+                            self.miniatures.miniature(Some(picture), self.unseen.format);
+                        kit::miniature_in_shape(&miniature, UNSEEN_PICTURE, UNSEEN_UPRIGHT, cx)
+                    }))
                     .child(
-                        div()
-                            .text_body()
-                            .child(SharedString::from(item.label.clone())),
-                    )
-                    .child(
-                        h_flex()
-                            .flex_wrap()
-                            .gap_2()
-                            .items_center()
-                            .child(kit::field_note(made, cx))
-                            .when(item.numbers, |row| {
-                                row.child(kit::chip(
-                                    Tone::Warning,
-                                    tr(bardo, Text::UnseenNumbers),
-                                    cx,
-                                ))
-                            }),
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_body()
+                                    .child(SharedString::from(item.label.clone())),
+                            )
+                            .child(
+                                h_flex()
+                                    .flex_wrap()
+                                    .gap_2()
+                                    .items_center()
+                                    .child(kit::field_note(made, cx))
+                                    .when(item.numbers, |row| {
+                                        row.child(kit::chip(
+                                            Tone::Warning,
+                                            tr(bardo, Text::UnseenNumbers),
+                                            cx,
+                                        ))
+                                    }),
+                            ),
                     ),
             )
             .child(

@@ -19,8 +19,8 @@ use bardo_domain::{
     Mark, Marks, Money, MoneyError, Provider, RISK_STATEMENT, RepositoryError, RunAhead,
     RunAheadChoices, RunAheadId, RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove,
     RunNext, RunState, RunStep, RunStepKind, Scene, SceneClip, ScenePlan, SceneToMake, Script,
-    SeenHow, Stage, StepKind, StepOutcome, Unseen, UnseenKind, UnseenThing, VideoProject,
-    VideoProjectId, last_stages_from,
+    SeenHow, Stage, StepKind, StepOutcome, Unseen, UnseenKind, UnseenThing, VideoFormat,
+    VideoProject, VideoProjectId, last_stages_from,
 };
 
 use crate::checker::CheckHeld;
@@ -227,6 +227,8 @@ pub struct UnseenList {
     pub items: Vec<UnseenItem>,
     /// The flags the check of a script nobody looked at left open.
     pub flags: usize,
+    /// The video's, which its pictures have the shape of.
+    pub format: VideoFormat,
 }
 
 impl UnseenList {
@@ -2045,7 +2047,11 @@ impl Bardo {
                 .position(|one| *one == item.thing.kind);
             (place, !item.numbers, kind, item.scene)
         });
-        Ok(UnseenList { items, flags })
+        Ok(UnseenList {
+            items,
+            flags,
+            format: self.video_format(&project)?,
+        })
     }
 
     fn made_text(&self, label: MadeLabel) -> String {

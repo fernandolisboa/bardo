@@ -14,7 +14,7 @@ use gpui_kit::component::{ActiveTheme as _, Icon, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, Div, FocusHandle, Hsla, KeyDownEvent, div};
 
-use super::{Collection, Inspector, State, Tile, take_keys};
+use super::{Collection, Inspector, Tile, take_keys};
 use crate::appearance::look;
 use crate::icons;
 use crate::kit::{self, TextRoles as _};
@@ -264,11 +264,18 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
             })
             .when(numbered, |row| {
                 row.child(
+                    // The eye goes under the number, which every width
+                    // shows; the state keeps its room.
                     cell(NUMBER_WIDTH)
+                        .flex()
+                        .flex_col()
+                        .items_start()
+                        .gap_1()
                         .text_caption()
                         .text_color(t.text2)
                         .font_family(mono.clone())
-                        .children(number),
+                        .children(number)
+                        .children(unseen.map(|says| kit::unseen_eye(says, cx))),
                 )
             })
             .when(pictured, |row| {
@@ -321,7 +328,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
                     cell(STATE_WIDTH)
                         .flex()
                         .overflow_hidden()
-                        .children(state.map(|state| state_seen(&state, unseen, cx))),
+                        .children(state.map(|state| kit::state(&state, cx))),
                 )
             })
             .on_click(move |event, window, cx| on_click(event, window, cx))
@@ -377,16 +384,6 @@ const OPEN_PICTURES_WIDTH: f32 = 296.;
 /// padding on each side.
 fn open_form_columns() -> usize {
     bardo_app::form_columns(READING_WIDTH - 2. * OPEN_PADDING)
-}
-
-/// A row's state, with the eye of what nobody looked at yet after it.
-fn state_seen(state: &State, unseen: bool, cx: &App) -> Div {
-    h_flex()
-        .min_w_0()
-        .gap_2()
-        .items_center()
-        .child(kit::state(state, cx).flex_shrink(1.).min_w_0())
-        .children(unseen.then(|| kit::unseen_eye(cx)))
 }
 
 /// The reading view: the items as rows between rules, read from top to
@@ -482,7 +479,13 @@ pub fn reading(
                         .w(kit::scaled(READING_TIME_WIDTH))
                         .flex_none()
                         .font_family(mono.clone())
-                        .children(number.map(|number| div().font_semibold().child(number)))
+                        .child(
+                            h_flex()
+                                .gap_1()
+                                .items_center()
+                                .children(number.map(|number| div().font_semibold().child(number)))
+                                .children(unseen.map(|says| kit::unseen_eye(says, cx))),
+                        )
                         .children(time.map(|time| {
                             div()
                                 .text_caption()
@@ -511,7 +514,7 @@ pub fn reading(
                         .flex_none()
                         .max_w(kit::scaled(STATE_WIDTH))
                         .overflow_hidden()
-                        .child(state_seen(&state, unseen, cx))
+                        .child(kit::state(&state, cx))
                 }))
                 .child(slot(picture, slot_width, slot_height, edge, cx))
                 .on_click({
@@ -803,7 +806,7 @@ fn card(tile: Tile, upright: bool, focus: Option<&FocusHandle>, cx: &App) -> Any
                 .child(number)
         }))
         .children(tile.marks)
-        .children(tile.unseen.then(|| kit::unseen_eye(cx)))
+        .children(tile.unseen.map(|says| kit::unseen_eye(says, cx)))
         .child(div().flex_1())
         .map(|line| match waits {
             Some(state) => line.child(kit::state(state, cx).flex_shrink(1.).min_w_0()),

@@ -24,7 +24,7 @@ O botão espera até haver um roteiro e um narrador cuja voz o provedor ainda li
 
 **Tocar** toca a narração e destaca cada palavra enquanto é falada. Clique numa palavra para tocar a partir dela. **Detalhes** diz qual voz e modelo leram, quanto custou, a duração e quando foi feita.
 
-Uma narração feita enquanto o Bardo [adiantava](run-ahead.md#unseen) o vídeo fica marcada como **Não visto** ao lado do título, com **Marcar como visto**.
+Uma narração feita enquanto o Bardo [adiantava](run-ahead.md#unseen) o vídeo traz **Não visto** ao lado do título, com **Marcar como visto**.
 
 <a id="delivery-notes"></a>
 ## Notas de entrega do estilo

@@ -1558,10 +1558,12 @@ impl ProjectsScreen {
                         }
                     },
                 ));
-                tile.unseen = unseen.contains(&index);
+                tile.unseen = unseen
+                    .contains(&index)
+                    .then(|| tr(bardo, Text::UnseenLabel));
                 // The eye stands for the stage's own mark: it says there is
                 // one, and a gallery's caption has little room.
-                let marked = |of: Stage| !(tile.unseen && stage == of);
+                let marked = |of: Stage| !(tile.unseen.is_some() && stage == of);
                 tile.marks = mark(
                     Lucide::Image,
                     marked(Stage::Scenes) && (scene.picture().is_some() || scene.is_found()),
@@ -3152,6 +3154,14 @@ impl ProjectsScreen {
                     .then(|| self.render_prompt_editor(index, None, cx))
             })
             .collect();
+        let marks: Vec<Option<AnyElement>> = members
+            .iter()
+            .map(|(_, cast)| {
+                let made = cast.portrait()?.generation.id;
+                self.run_ahead
+                    .update(cx, |panel, cx| panel.portrait_unseen_mark(made, cx))
+            })
+            .collect();
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let theme = cx.theme();
@@ -3159,10 +3169,8 @@ impl ProjectsScreen {
             .scenes
             .as_ref()
             .and_then(|view| view.sheet_estimate.as_ref());
-        let rows = members
-            .into_iter()
-            .zip(editors)
-            .map(|((member, cast), editor)| {
+        let rows = members.into_iter().zip(editors).zip(marks).map(
+            |(((member, cast), editor), unseen)| {
                 let portrait = div()
                     .w(kit::scaled_px(56.))
                     .h(kit::scaled_px(84.))
@@ -3170,11 +3178,6 @@ impl ProjectsScreen {
                     .rounded(t.radius)
                     .overflow_hidden()
                     .bg(t.sunken);
-                let portrait_unseen = cast.portrait().is_some_and(|image| {
-                    self.run_ahead
-                        .read(cx)
-                        .is_unseen(UnseenKind::Portrait, image.generation.id)
-                });
                 let portrait = match cast.portrait() {
                     Some(image) => portrait
                         .child(
@@ -3186,7 +3189,9 @@ impl ProjectsScreen {
                     None => portrait.into_any_element(),
                 };
                 let name = h_flex()
-                    .gap_2()
+                    .flex_wrap()
+                    .gap_x_2()
+                    .gap_y_1()
                     .items_center()
                     .child(
                         div()
@@ -3197,9 +3202,7 @@ impl ProjectsScreen {
                     .when(cast.character().is_some(), |row| {
                         row.child(kit::chip(Tone::Info, tr(bardo, Text::CastFromWorld), cx))
                     })
-                    .when(portrait_unseen, |row| {
-                        row.child(kit::chip(Tone::Info, tr(bardo, Text::UnseenLabel), cx))
-                    })
+                    .children(unseen)
                     .when(cast.is_edited(), |row| {
                         row.child(kit::chip(Tone::Info, tr(bardo, Text::CastEdited), cx))
                     })
@@ -3480,7 +3483,8 @@ impl ProjectsScreen {
                             .children(save),
                     )
                     .into_any_element()
-            });
+            },
+        );
         let title = h_flex()
             .gap_1()
             .items_center()

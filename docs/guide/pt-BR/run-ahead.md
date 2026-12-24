@@ -30,7 +30,7 @@ Uma linha sob as etapas do vídeo diz até onde ele vai, o passo em andamento, q
 
 Você pode continuar trabalhando. Enquanto uma tarefa sua roda no vídeo, ele espera; depois segue do vídeo como você deixou. O que você escreve, confirma ou aceita continua seu. Ele nunca substitui um roteiro, uma entrada, uma imagem ou um clipe em uso: quando um passo faria isso, ele para. Os clipes que as tarefas dele fizeram entram nas cenas sozinhos; um que já esperava por você continua seu para manter ou descartar, e uma cena que mostra um rosto antigo também fica com você.
 
-Ele não salva nada no seu [Mundo](world.md). Uma cena que mostra alguém ou algo que ainda não tem imagem no Mundo faria essa imagem ser desenhada e guardada lá, então ele para e deixa o desenho com você.
+Ele não acrescenta nada ao seu [Mundo](world.md). Uma cena que mostra alguém ou algo que ainda não tem imagem no Mundo faria essa imagem ser desenhada para lá, então ele para e deixa o desenho com você.
 
 **Parar** não começa nada novo, e um passo que ainda esperava a vez em Tarefas é cancelado. Um passo já enviado a um provedor termina sozinho, porque já foi pago, e o que ele salva fica como não visto. Para cancelar esse também, use [Tarefas](jobs.md#cancel).
 
@@ -64,8 +64,8 @@ O preço de um provedor só é conhecido depois da chamada, então o vídeo pode
 <a id="unseen"></a>
 ## O que você não viu
 
-Tudo o que o Bardo escreveu ou confirmou por você fica **Não visto** até você olhar: cada entrada que ele confirmou no dossiê, o roteiro, a narração, o plano de cenas, cada retrato, a imagem de cada cena e cada clipe. As etapas mostram quantos são, a própria coisa diz isso (um olho na cena, na lista, e **Não visto** quando você a escolhe), e **Não vistos** na linha sob as etapas abre a lista, por etapa, com uma miniatura quando há imagem, quando cada um foi feito e, no roteiro, na narração e no plano, quanto custou. Depois que você fecha essa linha, a lista continua no menu ⋯ do cabeçalho. As entradas com número vêm primeiro, porque um número errado é o erro mais fácil de deixar passar. As afirmações que a checagem sinalizou são contadas no topo.
+Tudo o que o Bardo escreveu ou confirmou por você fica **Não visto** até você olhar: cada entrada que ele confirmou no dossiê, o roteiro, a narração, o plano de cenas, cada retrato, a imagem de cada cena e cada clipe. As etapas mostram quantos são, a própria coisa diz isso (um olho no número da cena, e **Não visto** quando você a escolhe), e **Não vistos** na linha sob as etapas abre a lista, por etapa, com uma miniatura quando há imagem, quando cada um foi feito e, no roteiro, na narração e no plano, quanto custou. Depois que você fecha essa linha, a lista continua no menu ⋯ do cabeçalho. As entradas com número vêm primeiro, porque um número errado é o erro mais fácil de deixar passar. As afirmações que a checagem sinalizou são contadas no topo.
 
-**Abrir** leva à etapa, na primeira cena com algo para olhar. **Marcar como visto** tira um da lista, **Marcar estes como vistos** tira os de uma etapa, e **Marcar tudo como visto** pergunta antes. Editar uma entrada, o roteiro ou o plano de cenas também marca como visto, assim como pôr outra coisa no lugar. Marcar não muda mais nada, e nada fica travado enquanto algo não foi visto.
+**Abrir** leva à etapa, na primeira cena com algo para olhar; um clique em uma cena da lista abre essa cena. **Marcar como visto** tira um da lista, **Marcar estes como vistos** tira os de uma etapa, e **Marcar tudo como visto** pergunta antes. Editar uma entrada, o roteiro ou o plano de cenas também marca como visto, assim como pôr outra coisa no lugar. Marcar não muda mais nada, e nada fica travado enquanto algo não foi visto.
 
 As marcas ficam com o vídeo: uma cópia em outro idioma, um [backup](backup.md) e um vídeo compartilhado as mantêm. Um backup traz de volta parado o que estava adiantando, nunca em andamento.
