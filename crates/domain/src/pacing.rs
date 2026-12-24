@@ -141,8 +141,8 @@ struct Hold {
 
 impl Timeline {
     /// Every stretch longer than `limit`, to the tenth of a second, where
-    /// the picture does not change, in order. `entrances` gives when the elements of a composed scene
-    /// come in, by its index in the plan.
+    /// the picture does not change, in order. `entrances` gives when the
+    /// elements of a composed scene come in, by its index in the plan.
     pub fn still_stretches(
         &self,
         limit: Duration,
