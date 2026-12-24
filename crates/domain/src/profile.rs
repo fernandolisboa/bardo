@@ -180,6 +180,9 @@ pub struct UserProfile {
     /// Who does the AI checks (#787, ADR-0061 point 13): the writer until
     /// the user picks another.
     pub checker: crate::Checker,
+    /// Who writes and corrects scene code (#741, ADR-0066): *Same as text*
+    /// (`None`), the text model in force for the video, or this one.
+    pub scene_writing: Option<crate::TextModelRef>,
     /// Who researches on the web (#570): Claude until the user picks
     /// another; never changed by the text provider.
     pub research_provider: crate::ResearchProvider,
@@ -276,6 +279,7 @@ impl UserProfile {
             text_provider: crate::TextProvider::Claude,
             text_model: String::new(),
             checker: crate::Checker::SameAsWriter,
+            scene_writing: None,
             research_provider: crate::ResearchProvider::Claude,
             transcription_provider: crate::TranscriptionProvider::ElevenLabs,
             narration_model: crate::NarrationModel::MultilingualV2,

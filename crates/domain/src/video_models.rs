@@ -46,6 +46,21 @@ impl fmt::Display for TextModelRef {
     }
 }
 
+impl FromStr for TextModelRef {
+    type Err = InvalidChecker;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        text.split_once(':')
+            .and_then(|(code, model)| {
+                let provider = TextProvider::ALL
+                    .into_iter()
+                    .find(|provider| provider.code() == code)?;
+                TextModelRef::new(provider, model).ok()
+            })
+            .ok_or_else(|| InvalidChecker(text.to_owned()))
+    }
+}
+
 /// Who does Bardo's AI checks of what was written (#787): the dossier check
 /// of a script, the claims check of an ad, the review of found media.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
@@ -79,10 +94,10 @@ impl fmt::Display for Checker {
     }
 }
 
-/// A checker as kept does not read. It is never taken for another: the
+/// A checker, or a model named for one kind of work, as kept does not read. It is never taken for another: the
 /// text would go to a provider the user did not pick for it.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("not a checker: {0}")]
+#[error("not a model for the work: {0}")]
 pub struct InvalidChecker(String);
 
 impl FromStr for Checker {
@@ -92,15 +107,7 @@ impl FromStr for Checker {
         if text == WRITER {
             return Ok(Checker::SameAsWriter);
         }
-        text.split_once(':')
-            .and_then(|(code, model)| {
-                let provider = TextProvider::ALL
-                    .into_iter()
-                    .find(|provider| provider.code() == code)?;
-                TextModelRef::new(provider, model).ok()
-            })
-            .map(Checker::Model)
-            .ok_or_else(|| InvalidChecker(text.to_owned()))
+        text.parse().map(Checker::Model)
     }
 }
 

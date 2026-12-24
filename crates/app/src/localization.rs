@@ -517,6 +517,13 @@ pub(crate) fn copy_plan(
                 cues_moved: false,
             })
             .with_composition_proposed(scene.is_composition_proposed())
+            // Its page goes with it (#741), to be filmed once the user
+            // settles which words it waits for.
+            .with_custom(
+                scene
+                    .custom()
+                    .map(|custom| custom.clone().map(|custom| custom.for_a_version(entries))),
+            )
         })
         .collect();
     ScenePlan::restore(ScenePlanRecord {

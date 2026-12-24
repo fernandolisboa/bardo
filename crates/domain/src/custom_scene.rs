@@ -198,9 +198,11 @@ impl SlotMap {
     /// asked before it films.
     pub fn moved(&self, from: usize, to: &SceneWords) -> Self {
         let (n, m) = (from.max(1), to.len());
+        let moved = self.mapped(to, |at| (2 * at.min(n - 1) * m + n) / (2 * n));
         Self {
-            unsettled: !self.slots.is_empty(),
-            ..self.mapped(to, |at| (2 * at.min(n - 1) * m + n) / (2 * n))
+            // The same words in their places are what it was written on.
+            unsettled: moved.slots != self.slots,
+            ..moved
         }
     }
 
@@ -750,21 +752,34 @@ impl CustomScene {
         true
     }
 
-    /// Its copy in a version's narration: each page's slots moved to the
-    /// words at the same place. A writing under way does not travel, and
-    /// an attempt stays with the video it was made for.
+    /// The page in use with each slot moved to the word at the same place
+    /// of a version's narration.
     pub fn moved(mut self, from: usize, to: &SceneWords) -> Self {
-        for version in self.in_use.iter_mut().chain(&mut self.waiting) {
+        if let Some(version) = &mut self.in_use {
             version.slots = version.slots.moved(from, to);
         }
         self
     }
 
-    /// The copy without what does not travel to another project or
-    /// computer: a writing under way.
-    pub fn without_writing(mut self) -> Self {
-        self.drop_writing();
-        self
+    /// What a version of the video takes with it (ADR-0023): the subject
+    /// and the page in use, its entries renamed to their copies. Its clip
+    /// is filmed again on the version's narration; a writing under way, a
+    /// version that waits and an attempt stay with the video they were
+    /// made for.
+    pub fn for_a_version(self, entries: &HashMap<DossierEntryId, DossierEntryId>) -> Self {
+        Self {
+            waiting: None,
+            attempt: None,
+            writing: None,
+            first: false,
+            in_use: self.in_use.map(|version| PageVersion {
+                clip: None,
+                not_filmed: None,
+                ..version
+            }),
+            ..self
+        }
+        .with_entries(entries)
     }
 
     /// Its numbers' entries renamed by `entries`; one not copied names
@@ -848,13 +863,15 @@ impl StoredCustomScene {
                 .iter()
                 .chain(&scene.waiting)
                 .all(|version| version.contract <= PAGE_CONTRACT)
+            && scene.files().all(names_a_file)
         {
             return Self::Readable(Box::new(scene));
         }
         let value: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
         let clip = value
             .pointer("/in_use/clip")
-            .and_then(|clip| serde_json::from_value(clip.clone()).ok());
+            .and_then(|clip| serde_json::from_value::<FilmedClip>(clip.clone()).ok())
+            .filter(|clip| names_a_file(&clip.file));
         let mut files = Vec::new();
         files_in(&value, &mut files);
         Self::Newer { text, clip, files }
@@ -910,17 +927,20 @@ impl StoredCustomScene {
     }
 }
 
+/// Whether `name` is one of a folder's own files, never a path: a record
+/// that came in a package is read like any other text from outside.
+fn names_a_file(name: &str) -> bool {
+    !name.is_empty() && !name.contains(['/', '\\', ':']) && !name.contains("..")
+}
+
 /// The names under a `file` key anywhere in `value`: what a newer Bardo's
-/// scene holds has to travel and go with it. A name is one of a folder's
-/// own files, never a path.
+/// scene holds has to travel and go with it.
 fn files_in(value: &Value, files: &mut Vec<String>) {
     match value {
         Value::Object(map) => {
             for (key, value) in map {
                 match value.as_str().filter(|_| key == "file") {
-                    Some(name) if !name.contains(['/', '\\', ':']) && !name.contains("..") => {
-                        files.push(name.to_owned());
-                    }
+                    Some(name) if names_a_file(name) => files.push(name.to_owned()),
                     Some(_) => {}
                     None => files_in(value, files),
                 }

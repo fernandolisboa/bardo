@@ -30,7 +30,7 @@ impl ProfileRepository for Database {
                         video_analysis_provider, guide_rust_on, guide_cpp_on, guide_default,
                         index_papers_on, index_government_on, narration_model,
                         models_per_video, variety_threshold, variety_look_back,
-                        checker, picture_review_model
+                        checker, picture_review_model, scene_writing
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -104,6 +104,7 @@ impl ProfileRepository for Database {
                             row.get::<_, Option<String>>(56)?,
                             row.get::<_, String>(57)?,
                         ),
+                        row.get::<_, Option<String>>(58)?,
                     ))
                 },
             )
@@ -157,6 +158,7 @@ impl ProfileRepository for Database {
             (index_papers_on, index_government_on),
             (narration_model, models_per_video),
             (variety_threshold, variety_look_back, checker, picture_review_model),
+            scene_writing,
         )) = row
         else {
             return Ok(None);
@@ -199,6 +201,10 @@ impl ProfileRepository for Database {
             text_provider: bardo_domain::TextProvider::from_code(&text_provider),
             text_model,
             checker: crate::channel::checker(checker)?.unwrap_or_default(),
+            scene_writing: scene_writing
+                .map(|model| model.parse())
+                .transpose()
+                .map_err(boxed)?,
             research_provider: bardo_domain::ResearchProvider::from_code(&research_provider),
             transcription_provider: bardo_domain::TranscriptionProvider::from_code(
                 &transcription_provider,
@@ -270,11 +276,11 @@ impl ProfileRepository for Database {
                                            index_government_on, narration_model,
                                            models_per_video, variety_threshold,
                                            variety_look_back, checker,
-                                           picture_review_model)
+                                           picture_review_model, scene_writing)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                          ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31,
                          ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45,
-                         ?46, ?47, ?48, ?49, ?50, ?51, ?52, ?53, ?54, ?55, ?56, ?57, ?58)
+                         ?46, ?47, ?48, ?49, ?50, ?51, ?52, ?53, ?54, ?55, ?56, ?57, ?58, ?59)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -332,7 +338,8 @@ impl ProfileRepository for Database {
                      variety_threshold = excluded.variety_threshold,
                      variety_look_back = excluded.variety_look_back,
                      checker = excluded.checker,
-                     picture_review_model = excluded.picture_review_model",
+                     picture_review_model = excluded.picture_review_model,
+                     scene_writing = excluded.scene_writing",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -410,6 +417,7 @@ impl ProfileRepository for Database {
                     i64::try_from(profile.variety_look_back.videos()).map_err(boxed)?,
                     profile.checker.model().map(ToString::to_string),
                     profile.picture_review_model.code(),
+                    profile.scene_writing.as_ref().map(ToString::to_string),
                 ],
             )
             .map_err(boxed)?;
@@ -549,6 +557,20 @@ mod tests {
         db.save(&profile).unwrap();
         let loaded = db.load_default().unwrap().unwrap();
         assert!(!loaded.models_per_video);
+    }
+
+    #[test]
+    fn who_writes_scene_code_is_kept_and_starts_as_the_text_model() {
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        assert_eq!(db.load_default().unwrap().unwrap().scene_writing, None);
+        for model in [Some("openai:gpt-6.3-astra"), None] {
+            profile.scene_writing = model.map(|model| model.parse().unwrap());
+            db.save(&profile).unwrap();
+            let loaded = db.load_default().unwrap().unwrap();
+            assert_eq!(loaded.scene_writing, profile.scene_writing);
+        }
     }
 
     #[test]

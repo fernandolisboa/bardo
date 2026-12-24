@@ -295,6 +295,8 @@ fn a_versions_slots_move_as_cues_do_and_ask_first() {
     // It asks even where every word is in its place.
     assert!(!moved.holds(&to));
     assert!(moved.on_the_words_now(&to).holds(&to));
+    // The same narration in another channel needs no asking.
+    assert!(map.moved(from.len(), &from).holds(&from));
 }
 
 #[test]
@@ -348,8 +350,12 @@ fn what_a_scene_keeps_reads_back_and_a_newer_one_is_not_touched() {
     assert_eq!(renamed.in_use().unwrap().numbers[0].entry(), Some(copy));
     let lost = custom.clone().with_entries(&HashMap::new());
     assert_eq!(lost.in_use().unwrap().numbers[0].entry(), None);
-    // A writing under way stays behind.
-    assert_eq!(custom.without_writing().writing(), None);
+    // A version takes the page, and neither the clip nor the writing.
+    let version = custom.for_a_version(&HashMap::from([(entry, copy)]));
+    assert_eq!(version.writing(), None);
+    assert_eq!(version.in_use().unwrap().page, "one");
+    assert_eq!(version.clip(), None);
+    assert_eq!(version.in_use().unwrap().numbers[0].entry(), Some(copy));
 
     for newer in [
         text.replacen("\"format\":1", "\"format\":2", 1),
@@ -542,5 +548,21 @@ mod on_a_scene {
             .with_kind(SceneKind::Custom, None, None)
             .with_custom(None);
         assert_eq!(scene.kind(), SceneKind::Drawn);
+    }
+}
+
+#[test]
+fn a_record_that_names_a_file_elsewhere_plays_and_deletes_nothing() {
+    let look = Look::new("A Lua puxa o oceano");
+    let mut custom = CustomScene::new(&subject(), SceneKind::Drawn);
+    custom.write();
+    custom.came_right(look.filmed("one", &[1], "scene-1.mp4"));
+    let text = custom.to_json();
+    assert!(StoredCustomScene::read(text.clone()).scene().is_some());
+    for elsewhere in ["../scene-1.mp4", "C:scene-1.mp4", "a/scene-1.mp4", ""] {
+        let stored = StoredCustomScene::read(text.replace("scene-1.mp4", elsewhere));
+        assert!(stored.scene().is_none());
+        assert_eq!(stored.clip(), None);
+        assert_eq!(stored.files().count(), 0);
     }
 }

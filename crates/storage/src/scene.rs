@@ -7,8 +7,8 @@ use bardo_domain::{
     PortraitsUsed, ProductChecks, ProductImageId, ProductLayout, ProfileId, Provider,
     RepositoryError, Scene, SceneCamera, SceneClip, SceneGuide, SceneImage, SceneKind, ScenePlan,
     ScenePlanId, ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord,
-    ShotBackdropDrawing, ShotColor, ShotLook, StoredComposition, StretchLimit, VideoProjectId,
-    WorldItemId,
+    ShotBackdropDrawing, ShotColor, ShotLook, StoredComposition, StoredCustomScene, StretchLimit,
+    VideoProjectId, WorldItemId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -105,6 +105,7 @@ struct SceneRow {
     references: (String, String),
     /// Its motion guide (#625), as JSON; empty for none.
     motion_guide: String,
+    custom: Option<String>,
 }
 
 /// The clip Bardo made for a composed scene, from its four columns; none
@@ -497,7 +498,9 @@ impl SceneRow {
             parse_drawn_references(&self.references.0),
             parse_drawn_references(&self.references.1),
         )
-        .with_motion_guide(SceneGuide::from_code(&self.motion_guide)))
+        .with_motion_guide(SceneGuide::from_code(&self.motion_guide))
+        // A newer Bardo's is never rewritten here either (#741).
+        .with_custom(self.custom.map(StoredCustomScene::read)))
     }
 }
 
@@ -525,7 +528,7 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                  s.composed_aspect, s.composed_length_ns, s.composed_marks,
                  s.camera_position, s.camera_lens, s.camera_move, s.camera_learns,
                  s.image_references, s.pending_references, s.motion_guide, s.shot_layout,
-                 s.extends_before, s.composition_proposed
+                 s.extends_before, s.composition_proposed, s.custom
              FROM scene s
              JOIN scene_plan p ON p.id = s.plan_id
              LEFT JOIN media_asset m
@@ -581,6 +584,7 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                     camera: [row.get(49)?, row.get(50)?, row.get(51)?, row.get(52)?],
                     references: (row.get(53)?, row.get(54)?),
                     motion_guide: row.get(55)?,
+                    custom: row.get(59)?,
                 },
                 row.get::<_, i64>(14)?,
             ))
@@ -943,11 +947,11 @@ fn insert_scene(
              composed_fingerprint, composed_aspect, composed_length_ns, composed_marks,
              camera_position, camera_lens, camera_move, camera_learns, image_references,
              pending_references, motion_guide, shot_layout, extends_before,
-             composition_proposed)
+             composition_proposed, custom)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
              ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33,
              ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45, ?46, ?47, ?48, ?49,
-             ?50, ?51, ?52, ?53, ?54, ?55, ?56, ?57)",
+             ?50, ?51, ?52, ?53, ?54, ?55, ?56, ?57, ?58)",
         params![
             plan,
             position(index)?,
@@ -1009,6 +1013,7 @@ fn insert_scene(
             shot_layout_code(scene),
             scene.extends_before(),
             scene.is_composition_proposed(),
+            scene.custom().map(StoredCustomScene::text),
         ],
     )
     .map_err(boxed)?;
@@ -1179,7 +1184,8 @@ impl ScenePlanRepository for Database {
                      camera_position = ?39, camera_lens = ?40, camera_move = ?41,
                      camera_learns = ?42, image_references = ?43, pending_references = ?44,
                      motion_guide = ?45, shot_layout = ?46,
-                     extends_before = ?47, composition_proposed = ?48
+                     extends_before = ?47, composition_proposed = ?48,
+                     custom = ?49
                  WHERE plan_id = ?1 AND position = ?2",
                 params![
                     id,
@@ -1233,6 +1239,7 @@ impl ScenePlanRepository for Database {
                     shot_layout_code(scene),
                     scene.extends_before(),
                     scene.is_composition_proposed(),
+                    scene.custom().map(StoredCustomScene::text),
                 ],
             )
             .map_err(boxed)?;
@@ -1853,6 +1860,7 @@ mod tests {
             generation(&s, Provider::Claude, "{\"scenes\": []}"),
             &s.narration,
             PlanDraft {
+                custom: false,
                 found: Vec::new(),
                 product: None,
                 cast: Vec::new(),
@@ -2010,6 +2018,7 @@ mod tests {
             generation(&s, Provider::Claude, "{\"scenes\": []}"),
             &s.narration,
             PlanDraft {
+                custom: false,
                 found: Vec::new(),
                 product: Some(pictures.clone()),
                 cast: Vec::new(),
@@ -2442,6 +2451,45 @@ mod tests {
         // A whole plan saved again keeps it too.
         s.db.save_scene_plan(&stored).unwrap();
         assert_eq!(s.db.scene_plan(s.project.id).unwrap(), Some(stored));
+    }
+
+    #[test]
+    fn a_custom_scene_keeps_its_record_and_one_of_a_newer_bardo_is_left_alone() {
+        let s = setup();
+        let mut plan = plan(&s);
+        let subject = bardo_domain::SceneSubject::new("How the vault door locks").unwrap();
+        assert!(
+            plan.set_scene_custom(0, Some(&subject), time(1_800_000_012))
+                .unwrap()
+        );
+        s.db.save_scene_plan(&plan).unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert_eq!(stored, plan);
+        assert_eq!(
+            stored.scenes()[0].custom_scene().unwrap().subject(),
+            subject.as_str()
+        );
+        assert_eq!(stored.scenes()[1].custom(), None);
+
+        // One scene saved again keeps it as well.
+        s.db.save_scene(&stored, 0).unwrap();
+        assert_eq!(s.db.scene_plan(s.project.id).unwrap(), Some(stored));
+
+        // A newer Bardo's record comes back byte for byte after a save.
+        let newer = r#"{"format":99,"in_use":{"clip":{"file":"later.mp4"}},"dream":[1,2]}"#;
+        s.db.conn()
+            .execute("UPDATE scene SET custom = ?1 WHERE position = 0", [newer])
+            .unwrap();
+        let read = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert!(read.scenes()[0].custom_scene().is_none());
+        s.db.save_scene_plan(&read).unwrap();
+        let kept: String =
+            s.db.conn()
+                .query_row("SELECT custom FROM scene WHERE position = 0", [], |row| {
+                    row.get(0)
+                })
+                .unwrap();
+        assert_eq!(kept, newer);
     }
 
     #[test]
