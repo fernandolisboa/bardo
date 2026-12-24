@@ -160,6 +160,7 @@ Depois que você mantém alguns, **Criar N cortes…**, no topo da aba **Cortes*
 - **Quadro vertical**, no formato vertical: seguir quem fala, mostrar a imagem inteira sobre um desfoque dela, ou ficar no centro.
 - **Sobre a imagem**, **Crédito** e **Mostrar legendas**: onde o crédito aparece, e se há legendas. **Criar vídeo** em um corte só usa as escolhas de sempre: vertical, seguindo quem fala, com legendas.
 - **Texto** e **Ritmo**: o que vai sobre a imagem e o que fica fora do corte, tudo desligado no começo. Veja [Texto e ritmo](#touches).
+- **Abertura e fechamento narrados**: uma ou duas frases do seu canal antes do corte, depois dele, ou nos dois. Veja [O que o seu canal acrescenta](#narrated).
 - **Som**: a voz limpa ou trocada, e uma trilha por baixo. Veja [Voz e trilha](#sound).
 
 O Bardo lembra as últimas opções de cada canal. Para guardar várias, clique em **Salvar estas opções…** e dê um nome; depois escolha em **Opções salvas**. Os nomes e as últimas opções de cada canal também vão no [arquivo de configurações](backup.md).
@@ -192,6 +193,40 @@ Pausas, vícios de fala e palavras cobertas são encontrados a partir do que foi
 A lista de palavras a cobrir é uma para tudo, e há uma lista de vícios de fala para cada idioma em que o Bardo faz vídeos. Separe as palavras por vírgulas. Uma lista que você muda vale para todo corte criado dali em diante, e para o que você está editando; os outros ficam com as palavras com que foram criados. **Voltar à lista original** desfaz as suas mudanças nos vícios de fala. As listas vão no [arquivo de configurações](backup.md).
 
 **No TikTok**, a marca e o cartão final ficam de fora: o TikTok não deixa um app postar arquivos com nome, logo ou convite colocados por cima. O arquivo dele é feito sem os dois, e os das outras redes levam ambos. Um vídeo sem canal não tem nenhum dos dois, já que eles são do canal.
+
+<a id="narrated"></a>
+## O que o seu canal acrescenta
+
+Um narrador seu pode dizer uma ou duas frases antes do corte, depois dele, ou nos dois. Escolha para todos quando [criar todos de uma vez](#batch), ou em um vídeo só, no [cartão **Abertura e fechamento narrados**](highlight.md#narrated) da etapa Corte dele. Começa em **Nada**.
+
+**O que ele diz**
+
+- **Contexto**: o que alguém que não viu mais nada precisa saber para acompanhar o corte.
+- **Uma pergunta**: a que o corte responde, ou a que ele deixa.
+- **A opinião do canal**: o que o seu canal acha do que é dito, com palavras de opinião.
+
+O Bardo manda escrever a partir do que é dito no corte, no idioma do canal e no tom do narrador. No próprio vídeo você também pode digitar, e aí nada é enviado para escrever. Depois o narrador lê em voz alta. As duas coisas custam, e os dois preços aparecem antes de você confirmar.
+
+**Você lê antes.** Em um lote, cada vídeo para com o texto escrito e a marca **Espera por você**. Abra, leia ou mude o texto e clique em **Ler em voz alta**: o vídeo continua sozinho dali. Marque **Ler em voz alta sem esperar por mim** e só os duvidosos param: um texto que cita uma pessoa, um lugar ou um número que o corte não tem, ou que não diz de onde no corte ele vem.
+
+**O que se vê e se ouve**
+
+- **Imagem por trás**: a do corte **Parada**, **Desfocada**, ou **Rodando, sem som**.
+- O som da origem fica mudo por baixo do narrador, e as legendas mostram o que ele diz.
+- **Narrador**: o do canal, ou qualquer narrador seu que tenha voz.
+
+Um narrador com a voz [marcada como realista](personas.md) faz o [aviso de conteúdo sintético](uploading.md#disclosure) começar marcado na revisão do envio, com o motivo. Você pode desmarcar ali.
+
+<a id="reused"></a>
+## O que as redes pedem de vídeos reaproveitados
+
+É o que as páginas delas diziam em 23 de dezembro de 2026. O Bardo não impede nada por causa disso.
+
+- O **YouTube** olha o *conteúdo reutilizado* à parte dos direitos autorais. Um canal cujos vídeos repetem o que outros fizeram, sem comentário, mudança ou valor próprio que pese, pode perder a monetização, **mesmo com a permissão de quem criou o original**. Ele aceita vídeos reaproveitados quando quem assiste percebe uma diferença relevante em relação ao original, e cita comentário e análise crítica entre os exemplos. Também recusa o que parece feito em série a partir de um mesmo modelo ([políticas de monetização do YouTube](https://support.google.com/youtube/answer/1311392)).
+- O **Instagram** deixa de recomendar, para quem não segue, contas que vivem de postar o que outros fizeram sem mudar de forma relevante. Ele cita uma nova voz por cima do vídeo entre as edições que tornam um vídeo seu. Segundo a imprensa quando a regra cresceu, em abril de 2026, uma marca d'água ou outra velocidade não contam ([o Instagram sobre originalidade](https://creators.instagram.com/recommendations-and-Originality)).
+- O **TikTok** deixa fora do feed Para Você o material reaproveitado *sem nada de novo* ([diretrizes do TikTok](https://www.tiktok.com/community-guidelines/en/integrity-authenticity)).
+
+De tudo o que um corte pode ter, esta é a opção que responde a eles: uma opinião ou um contexto que não estava no original. Nenhuma rede promete que isso basta, e a mesma frase em todo vídeo acrescenta pouco, então leia o que foi escrito e deixe com a sua cara.
 
 <a id="sound"></a>
 ## Voz e trilha

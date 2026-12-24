@@ -480,7 +480,7 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// video was opened last (#397), and a composed scene's marks (#473),
 /// and the tracks meter (#569), and the interface size (#408), and the text and research providers
 /// (#570), and the OpenAI route (#572), and the picture model's columns (#573), and the transcription provider and the
-/// music tracks' structure and hearing (#574), and the Google AI plan (#577) and the Google route (#578), and the clip drafts (#604), the video analysis provider (#588) and the scene camera and clip references (#605), and the motion guide renderers (#624), and the scene motion guide (#625), and the index leads' switches (#672), and the cast's three-view sheets (#680), and a shot's layout and a picture's see-through pixels (#320), and the narration model (#732), and highlights (#707) with the faces of their pieces (#710) and their batches (#711), and what a follow-on extends (#494), and whether composed scenes are proposed (#504), and which the planner proposed (#474), and the cutouts of photos (#300), and the models per video (#607), and highlights' text and rhythm (#713) and their sound (#714), and the variety notice's settings (#476), and runs ahead (#506), and who does the AI checks (#787), and AI reviews (#790); the rate and media tables' rebuilds
+/// music tracks' structure and hearing (#574), and the Google AI plan (#577) and the Google route (#578), and the clip drafts (#604), the video analysis provider (#588) and the scene camera and clip references (#605), and the motion guide renderers (#624), and the scene motion guide (#625), and the index leads' switches (#672), and the cast's three-view sheets (#680), and a shot's layout and a picture's see-through pixels (#320), and the narration model (#732), and highlights (#707) with the faces of their pieces (#710) and their batches (#711), and what a follow-on extends (#494), and whether composed scenes are proposed (#504), and which the planner proposed (#474), and the cutouts of photos (#300), and the models per video (#607), and highlights' text and rhythm (#713) and their sound (#714) and narrated parts (#715), and the variety notice's settings (#476), and runs ahead (#506), and who does the AI checks (#787), and AI reviews (#790); the rate and media tables' rebuilds
 /// stay, as an older database's rows all fit them.
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
@@ -491,6 +491,9 @@ pub(crate) fn undo_for_tests(conn: &Connection) {
          ALTER TABLE video_project DROP COLUMN own_reviews;
          ALTER TABLE video_settings DROP COLUMN reviews;
          ALTER TABLE channel DROP COLUMN reviews;
+         DROP TABLE narrated_part;
+         ALTER TABLE timeline DROP COLUMN parts;
+         ALTER TABLE timeline_item DROP COLUMN part;
          ALTER TABLE video_project DROP COLUMN own_checker;
          ALTER TABLE video_settings DROP COLUMN checker;
          ALTER TABLE channel DROP COLUMN checker;
@@ -1504,6 +1507,7 @@ fn repoint_uses(
             "UPDATE channel SET default_persona_id = ?2 WHERE default_persona_id = ?1",
             "UPDATE video_project SET persona_id = ?2 WHERE persona_id = ?1",
             "UPDATE video_settings SET default_persona_id = ?2 WHERE default_persona_id = ?1",
+            "UPDATE narrated_part SET narrator_id = ?2 WHERE narrator_id = ?1",
         ],
         "product" => &[
             "UPDATE video_project SET product_id = ?2 WHERE product_id = ?1",

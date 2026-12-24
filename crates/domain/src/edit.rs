@@ -451,6 +451,10 @@ impl Timeline {
             return Ok(self.caption_trim_limits(item.index, edge));
         }
         let (_, duration) = self.span(item).ok_or(EditError::NoSuchItem)?;
+        // A narrated part is as long as its reading.
+        if item.track == Track::Video && self.video[item.index].narrated().is_some() {
+            return Ok((Shift::ZERO, Shift::ZERO));
+        }
         // Each edge stops a frame short of the other.
         let shrink = Shift::later(duration.saturating_sub(min_length()));
         let limits = match (item.track, edge) {
@@ -506,18 +510,19 @@ impl Timeline {
     fn caption_trim_limits(&self, index: usize, edge: Edge) -> (Shift, Shift) {
         let lines = &self.captions.lines;
         let caption = &lines[index];
+        let (from, until) = self.captions.bounds(index, self.piece.as_ref());
         let shrink = Shift::later((caption.end - caption.start).saturating_sub(min_length()));
         match edge {
             Edge::Start => {
                 let floor = index
                     .checked_sub(1)
-                    .map_or(Duration::ZERO, |before| lines[before].end);
+                    .map_or(from, |before| lines[before].end.max(from));
                 (Shift::earlier(caption.start.saturating_sub(floor)), shrink)
             }
             Edge::End => {
                 let ceiling = lines
                     .get(index + 1)
-                    .map_or(self.captions.length, |next| next.start);
+                    .map_or(until, |next| next.start.min(until));
                 (-shrink, Shift::later(ceiling.saturating_sub(caption.end)))
             }
         }
@@ -783,10 +788,17 @@ impl Timeline {
                 track: Track::Video,
                 index: pictured(track, index)?,
             },
-            Edit::Delete { track, index } if track == voice => Edit::Delete {
-                track: Track::Video,
-                index: pictured(track, index)?,
-            },
+            Edit::Delete { track, index } if shown(track) == Track::Video => {
+                let index = pictured(track, index)?;
+                let part = self.video.get(index).and_then(VideoItem::narrated);
+                match part.and_then(|place| self.part_out(place)) {
+                    Some(out) => out,
+                    None => Edit::Delete {
+                        track: Track::Video,
+                        index,
+                    },
+                }
+            }
             Edit::Move { track, .. }
             | Edit::Insert { track, .. }
             | Edit::SetFades { track, .. }
@@ -802,7 +814,10 @@ impl Timeline {
     /// Whether `item` can go on the video track: a stretch of a piece only
     /// on a cut of that piece.
     fn takes(&self, item: &VideoItem) -> Result<(), EditError> {
-        if item.duration < min_length() || (item.is_piece() && !self.in_the_piece(item)) {
+        if item.duration < min_length()
+            || (item.is_piece() && !self.in_the_piece(item))
+            || (item.narrated()).is_some_and(|place| self.backdrop(place).is_none())
+        {
             return Err(EditError::OutsideItem);
         }
         Ok(())
@@ -822,6 +837,10 @@ impl Timeline {
         }
         let first = at - start;
         match track {
+            // A narrated part is said whole.
+            Track::Video if self.video[index].narrated().is_some() => {
+                return Err(EditError::OutsideItem);
+            }
             Track::Video => {
                 // The cut between the halves is seamless: no transition.
                 let mut second = self.video[index].clone();
@@ -998,6 +1017,10 @@ impl Timeline {
         match (track, item) {
             (Track::Video, Item::Video(video)) => {
                 self.takes(video)?;
+                // A part is said once.
+                if video.narrated().is_some_and(|place| self.plays_part(place)) {
+                    return Err(EditError::Overlaps);
+                }
                 self.video.insert(index, video.clone());
             }
             (track, Item::Audio(audio)) if track.is_audio() => {

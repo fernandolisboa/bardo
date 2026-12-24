@@ -36,12 +36,13 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+use crate::part_cut::CutPart;
 use crate::{
     AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, DuckEnvelope, Edge, Finish,
     Framing, HighlightPiece, HighlightPieceId, MediaAsset, MediaKind, Mix, Motion, MotionDefault,
-    MotionKind, Narration, NarrationId, PlayedTransition, ProfileId, ReadWord, RepositoryError,
-    SavedCaptions, Scene, ScenePlan, ScenePlanId, ShotWindows, SourceRange, Touches, Transition,
-    VideoProjectId,
+    MotionKind, NarratedPart, Narration, NarrationId, PartPlace, PlayedTransition, ProfileId,
+    ReadWord, RepositoryError, SavedCaptions, Scene, ScenePlan, ScenePlanId, ShotWindows,
+    SourceRange, Touches, Transition, VideoProjectId,
 };
 
 /// The timeline's frame rate.
@@ -218,7 +219,7 @@ impl VideoItem {
     pub fn scene(&self) -> Option<usize> {
         match self.picture {
             Picture::Scene(scene) => Some(scene),
-            Picture::Footage(_) | Picture::Piece => None,
+            Picture::Footage(_) | Picture::Piece | Picture::Narrated(_) => None,
         }
     }
 
@@ -374,6 +375,8 @@ pub struct Timeline {
     /// picture and voice are tied over; `None` for a cut of scenes. Read
     /// with the cut, not saved.
     pub(crate) piece: Option<CutPiece>,
+    /// Which reading of each narrated part it took (#715), by file.
+    pub(crate) taken: Vec<(PartPlace, String)>,
 }
 
 /// What a tied cut needs of its piece.
@@ -389,6 +392,8 @@ pub(crate) struct CutPiece {
     pub words: Arc<[ReadWord]>,
     /// Where something other than speech is heard: laughter, say.
     pub sounds: Arc<[SourceRange]>,
+    /// What a narrator says before it or after it (#715).
+    pub parts: Vec<CutPart>,
 }
 
 impl CutPiece {
@@ -401,10 +406,11 @@ impl CutPiece {
             strongest: piece.strongest,
             words: piece.words.as_slice().into(),
             sounds: piece.sounds.as_slice().into(),
+            parts: Vec::new(),
         }
     }
 
-    fn source(&self) -> VideoSource {
+    pub(crate) fn source(&self) -> VideoSource {
         VideoSource::Clip {
             file: self.picture.clone(),
             length: self.length,
@@ -435,6 +441,7 @@ impl PartialEq for Timeline {
             performed: _,
             card: _,
             piece: _,
+            taken: _,
         } = self;
         *video == other.video
             && *narration == other.narration
@@ -552,6 +559,7 @@ impl Timeline {
             performed: Vec::new(),
             card,
             piece: None,
+            taken: Vec::new(),
         }
     }
 
@@ -594,6 +602,7 @@ impl Timeline {
             performed: Vec::new(),
             card: None,
             piece: Some(cut_piece),
+            taken: Vec::new(),
         };
         timeline.relayout();
         timeline
@@ -624,7 +633,7 @@ impl Timeline {
     /// highlight's options, for a new cut).
     pub fn with_piece_framing(mut self, framing: Framing) -> Timeline {
         for item in &mut self.video {
-            if item.picture == Picture::Piece {
+            if item.shows_piece() {
                 item.framing = framing;
             }
         }
@@ -730,7 +739,7 @@ impl Timeline {
                     Picture::Scene(scene) => {
                         Some(shown.get(*scene).cloned().unwrap_or(VideoSource::Missing))
                     }
-                    Picture::Footage(_) | Picture::Piece => None,
+                    Picture::Footage(_) | Picture::Piece | Picture::Narrated(_) => None,
                 },
             )?;
         timeline.narration = saved
@@ -744,12 +753,14 @@ impl Timeline {
     }
 
     /// The highlight's cut `saved` keeps, on its `piece` and the project's
-    /// imported `media`, playing the voice the piece has now. `None` when
-    /// it was cut on another piece or on scenes, plays media the project
-    /// does not have, or does not hold together.
+    /// imported `media`, playing the voice the piece has now and its
+    /// narrated `parts` as they were last read. `None` when it was cut on
+    /// another piece or on scenes, plays media the project does not have, or
+    /// does not hold together.
     pub fn restore_highlight(
         saved: &SavedTimeline,
         piece: &HighlightPiece,
+        parts: &[NarratedPart],
         media: &[MediaAsset],
     ) -> Option<Self> {
         if saved.basis != (CutBasis::Highlight { piece: piece.id }) {
@@ -757,10 +768,11 @@ impl Timeline {
         }
         let cut_piece = CutPiece::of(piece);
         let mut timeline = Self::restored(saved, captions_of_piece(piece), media, |picture| {
-            (*picture == Picture::Piece).then(|| cut_piece.source())
+            matches!(picture, Picture::Piece | Picture::Narrated(_)).then(|| cut_piece.source())
         })?;
         timeline.piece = Some(cut_piece);
-        timeline.relayout();
+        timeline.taken = saved.parts.clone();
+        timeline.take_parts(parts);
         timeline.holds_together().then_some(timeline)
     }
 
@@ -837,6 +849,7 @@ impl Timeline {
             performed: Vec::new(),
             card: None,
             piece: None,
+            taken: Vec::new(),
         })
     }
 
@@ -881,6 +894,7 @@ impl Timeline {
             finish: self.finish,
             windows: self.windows.clone(),
             touches: self.touches.clone(),
+            parts: self.taken.clone(),
             updated_at: now,
         }
     }
@@ -902,6 +916,7 @@ impl Timeline {
                 frame += nearest_frame(item.duration).max(1);
                 item.duration = frame_time(frame) - item.at;
             }
+            self.place_parts();
             self.narration = self
                 .video
                 .iter()
@@ -919,8 +934,7 @@ impl Timeline {
 
     /// The voice under `item` of a tied cut: the same stretch of the voice
     /// file for a stretch of the piece, and nothing for the rest, which is
-    /// silent. An item with a sound of its own, an opening say, gives it
-    /// here.
+    /// silent. A narrated part has the narrator's.
     fn voice_of(&self, item: &VideoItem) -> Option<AudioItem> {
         let piece = self.piece.as_ref()?;
         match item.picture {
@@ -933,6 +947,7 @@ impl Timeline {
                 fade_in: Duration::ZERO,
                 fade_out: Duration::ZERO,
             }),
+            Picture::Narrated(place) => Some(piece.part(place)?.voice(item)),
             Picture::Scene(_) | Picture::Footage(_) => None,
         }
     }
@@ -952,7 +967,8 @@ impl Timeline {
     /// from each other play as one, and where two others meet the voice
     /// crosses from one to the next over [`VOICE_CROSSOVER`]; an end that
     /// meets nothing fades over half of it. These may overlap. It is silent
-    /// where a tone covers a word (#713, [`Timeline::covers`]).
+    /// where a tone covers a word (#713, [`Timeline::covers`]). Every time in
+    /// it is one of its file's.
     pub fn played_narration(&self) -> Vec<AudioItem> {
         if !self.is_tied() {
             return self.narration.clone();
@@ -960,7 +976,7 @@ impl Timeline {
         /// Times that differ by less are the same.
         const SAME: Duration = Duration::from_micros(10);
         let mut heard: Vec<AudioItem> = Vec::new();
-        for item in &self.narration {
+        for item in self.narration.iter().map(AudioItem::in_its_file) {
             match heard.last_mut() {
                 Some(last)
                     if last.file == item.file
@@ -969,7 +985,7 @@ impl Timeline {
                 {
                     last.duration = item.end() - last.at;
                 }
-                _ => heard.push(item.clone()),
+                _ => heard.push(item),
             }
         }
         let half = VOICE_CROSSOVER / 2;
@@ -1415,6 +1431,9 @@ pub enum Picture {
     /// A stretch of the highlight's piece (#708), which plays with its own
     /// sound. Not by its file: the cut is of one piece.
     Piece,
+    /// The piece under a narrator's words, before the highlight or after it
+    /// (#715).
+    Narrated(PartPlace),
 }
 
 /// What a cut was made on. Another one in its place leaves the cut behind.
@@ -1521,6 +1540,8 @@ pub struct SavedTimeline {
     pub windows: ShotWindows,
     /// A highlight's text and rhythm (#713).
     pub touches: Touches,
+    /// Which reading of each narrated part it took (#715), by file.
+    pub parts: Vec<(PartPlace, String)>,
     pub updated_at: SystemTime,
 }
 

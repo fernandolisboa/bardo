@@ -115,12 +115,16 @@ mod motion;
 mod motion_guide;
 mod music_prompt;
 mod music_track;
+mod narrated_part;
 mod narration;
 mod network;
 mod network_account;
 mod own_cut;
 mod owner_metrics;
 mod package;
+mod part_cut;
+#[cfg(test)]
+mod part_cut_tests;
 mod performance;
 mod performed;
 mod performed_cut;
@@ -513,6 +517,10 @@ pub use music_track::{
     ComposedMusic, MAX_MUSIC_LENGTH, MIN_MUSIC_LENGTH, MUSIC_FIT_FADE, MUSIC_SHORT_BY,
     MusicGenerator, MusicRequest, MusicTrack, MusicTrackRepository, MusicTracks, may_sing,
     music_length,
+};
+pub use narrated_part::{
+    NarratedPart, NarratedPartRepository, PART_TEXT_LIMIT, PartBackdrop, PartBasis, PartChoice,
+    PartKind, PartPlace, PartStanding, ReadPart, part_text, unfounded,
 };
 pub use narration::{
     InvalidWordTimings, Narration, NarrationId, NarrationRepository, NarrationSource, WordTiming,

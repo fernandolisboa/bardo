@@ -541,7 +541,6 @@ fn a_review_asked_for_as_the_script_ends_is_not_paid_for_twice() {
     assert!(!app.start_due_reviews(), "it waits for the one at work");
     assert_eq!(review_jobs(&app).len(), 1);
 
-    answer(&h.text, &faults());
     assert_eq!(wait_done(&app, asked).state(), JobState::Done);
     assert!(app.start_due_reviews(), "that one read this script");
     assert_eq!(review_jobs(&app).len(), 1);

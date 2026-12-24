@@ -15,9 +15,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     AspectRatio, ChannelId, CreditPlaces, Framing, Gate, GateLevel, JobId, MaxDuration, Network,
-    OnScreenCredit, OpeningLine, PersonaId, ProfileId, Provider, RepositoryError, SoundtrackId,
-    SourceVideoId, TouchChoice, TranscriptionProvider, VideoCodec, VideoFormat, VideoProjectId,
-    VoiceChoice, VoiceTreatment,
+    OnScreenCredit, OpeningLine, PartBackdrop, PartChoice, PartKind, PersonaId, ProfileId,
+    Provider, RepositoryError, SoundtrackId, SourceVideoId, TouchChoice, TranscriptionProvider,
+    VideoCodec, VideoFormat, VideoProjectId, VoiceChoice, VoiceTreatment,
 };
 
 /// How a highlight's picture fills a vertical frame.
@@ -77,6 +77,8 @@ pub struct HighlightOptions {
     pub touches: TouchChoice,
     /// Its voice and its music (#714).
     pub sound: SoundOptions,
+    /// What a narrator says before it and after it (#715).
+    pub narration: PartChoice,
 }
 
 /// What is done to the sound of a highlight: nothing, until it is asked.
@@ -95,6 +97,7 @@ impl Default for HighlightOptions {
             places: CreditPlaces::default(),
             touches: TouchChoice::default(),
             sound: SoundOptions::default(),
+            narration: PartChoice::default(),
         }
     }
 }
@@ -178,6 +181,11 @@ struct StoredOptions {
     voice: Option<String>,
     narrator: Option<String>,
     soundtrack: Option<String>,
+    said_before: Option<String>,
+    said_after: Option<String>,
+    said_over: Option<String>,
+    said_by: Option<String>,
+    said_straight_on: Option<bool>,
 }
 
 fn identified<T: From<uuid::Uuid>>(id: &Option<String>) -> Option<T> {
@@ -206,6 +214,11 @@ impl StoredOptions {
             voice: Some(options.sound.voice.treatment.code().to_owned()),
             narrator: options.sound.voice.narrator.map(|id| id.to_string()),
             soundtrack: options.sound.soundtrack.map(|id| id.to_string()),
+            said_before: options.narration.opening.map(|kind| kind.code().to_owned()),
+            said_after: options.narration.closing.map(|kind| kind.code().to_owned()),
+            said_over: Some(options.narration.backdrop.code().to_owned()),
+            said_by: options.narration.narrator.map(|id| id.to_string()),
+            said_straight_on: Some(options.narration.straight_on),
         }
     }
 
@@ -257,6 +270,17 @@ impl StoredOptions {
                     speaker: None,
                 },
                 soundtrack: identified(&self.soundtrack),
+            },
+            narration: PartChoice {
+                opening: self.said_before.as_deref().and_then(PartKind::from_code),
+                closing: self.said_after.as_deref().and_then(PartKind::from_code),
+                backdrop: self
+                    .said_over
+                    .as_deref()
+                    .map(PartBackdrop::from_code_or_default)
+                    .unwrap_or_default(),
+                narrator: identified(&self.said_by),
+                straight_on: self.said_straight_on.unwrap_or_default(),
             },
         }
     }
@@ -314,14 +338,17 @@ pub enum MakingStep {
     Cut,
     /// Its voice is cleaned or changed (#714).
     Voice,
+    /// What a narrator says around it is written and read (#715).
+    Narration,
     Render,
     Posts,
 }
 
 impl MakingStep {
-    pub const ALL: [MakingStep; 4] = [
+    pub const ALL: [MakingStep; 5] = [
         MakingStep::Cut,
         MakingStep::Voice,
+        MakingStep::Narration,
         MakingStep::Render,
         MakingStep::Posts,
     ];
@@ -330,6 +357,7 @@ impl MakingStep {
         match self {
             MakingStep::Cut => "cut",
             MakingStep::Voice => "voice",
+            MakingStep::Narration => "narration",
             MakingStep::Render => "render",
             MakingStep::Posts => "posts",
         }
@@ -346,6 +374,8 @@ pub enum StepStanding {
     Failed,
     /// Stopped by the user.
     Stopped,
+    /// It waits for the user to read what was written.
+    ToRead,
 }
 
 /// How each step of a video's making stands.
@@ -354,6 +384,8 @@ pub struct StepStandings {
     pub cut: StepStanding,
     /// Done where nothing is asked of the voice.
     pub voice: StepStanding,
+    /// Done where the narrator says nothing.
+    pub narration: StepStanding,
     pub render: StepStanding,
     pub posts: StepStanding,
 }
@@ -363,6 +395,7 @@ impl StepStandings {
         match step {
             MakingStep::Cut => self.cut,
             MakingStep::Voice => self.voice,
+            MakingStep::Narration => self.narration,
             MakingStep::Render => self.render,
             MakingStep::Posts => self.posts,
         }
@@ -377,6 +410,8 @@ pub enum NextMove {
     Start(MakingStep),
     Failed(MakingStep),
     Stopped(MakingStep),
+    /// The user is to read what the step wrote before it goes on.
+    ToRead(MakingStep),
     /// It is as far as it was asked to go.
     Reached,
 }
@@ -386,6 +421,7 @@ pub fn next_move(goal: MakingGoal, standings: &StepStandings) -> NextMove {
     let steps = [
         (MakingStep::Cut, standings.cut, true),
         (MakingStep::Voice, standings.voice, true),
+        (MakingStep::Narration, standings.narration, true),
         (MakingStep::Render, standings.render, goal.renders()),
         (MakingStep::Posts, standings.posts, goal.writes_posts()),
     ];
@@ -399,6 +435,7 @@ pub fn next_move(goal: MakingGoal, standings: &StepStandings) -> NextMove {
             StepStanding::Working => NextMove::Wait(step),
             StepStanding::Failed => NextMove::Failed(step),
             StepStanding::Stopped => NextMove::Stopped(step),
+            StepStanding::ToRead => NextMove::ToRead(step),
         };
     }
     NextMove::Reached
@@ -482,6 +519,8 @@ pub enum MakingHalt {
     Failed { step: MakingStep },
     /// The user stopped it.
     Stopped { step: MakingStep },
+    /// What a narrator is to say is written, and waits for the user.
+    TextToRead,
     /// Every file is blocked by a quality gate: what is left out says
     /// which.
     Gates,
@@ -509,6 +548,7 @@ impl MakingHalt {
             | MakingHalt::NotStarted { step } => *step,
             MakingHalt::SourceAway => MakingStep::Cut,
             MakingHalt::Gates => MakingStep::Render,
+            MakingHalt::TextToRead => MakingStep::Narration,
         }
     }
 }
@@ -714,9 +754,40 @@ mod tests {
         StepStandings {
             cut,
             voice: StepStanding::Done,
+            narration: StepStanding::Done,
             render,
             posts,
         }
+    }
+
+    #[test]
+    fn what_a_narrator_says_waits_for_the_user_before_anything_is_rendered() {
+        use StepStanding::{Done, Failed, NotStarted, ToRead};
+        let next = |goal, voice, narration| {
+            next_move(
+                goal,
+                &StepStandings {
+                    cut: Done,
+                    voice,
+                    narration,
+                    ..StepStandings::default()
+                },
+            )
+        };
+        let step = MakingStep::Narration;
+        for goal in MakingGoal::ALL {
+            assert_eq!(
+                next(goal, NotStarted, NotStarted),
+                NextMove::Start(MakingStep::Voice)
+            );
+            assert_eq!(next(goal, Done, NotStarted), NextMove::Start(step));
+            assert_eq!(next(goal, Done, ToRead), NextMove::ToRead(step));
+            assert_eq!(next(goal, Done, Failed), NextMove::Failed(step));
+        }
+        assert_eq!(
+            next(MakingGoal::Render, Done, Done),
+            NextMove::Start(MakingStep::Render)
+        );
     }
 
     #[test]
@@ -728,6 +799,7 @@ mod tests {
                 &StepStandings {
                     cut,
                     voice,
+                    narration: Done,
                     ..StepStandings::default()
                 },
             )
@@ -825,6 +897,13 @@ mod tests {
                     },
                     soundtrack: Some(SoundtrackId::new()),
                 },
+                narration: PartChoice {
+                    opening: Some(PartKind::Question),
+                    closing: Some(PartKind::View),
+                    backdrop: PartBackdrop::Muted,
+                    narrator: Some(PersonaId::new()),
+                    straight_on: true,
+                },
             },
             goal: MakingGoal::Edit,
         };
@@ -853,6 +932,7 @@ mod tests {
                 step: MakingStep::Render,
             },
             MakingHalt::Gates,
+            MakingHalt::TextToRead,
             MakingHalt::OverBudget {
                 step: MakingStep::Posts,
             },

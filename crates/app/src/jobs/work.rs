@@ -1,7 +1,7 @@
 //! What a job that asks Claude for text works on, so that two of them
 //! never work on the same thing side by side.
 
-use bardo_domain::{Job, JobId, JobKind};
+use bardo_domain::{Job, JobId, JobKind, PartPlace};
 use serde::Deserialize;
 
 use super::Kept;
@@ -95,6 +95,12 @@ pub(crate) enum Work {
     Making(String),
     /// Another voice for the video of a highlight (#714).
     Voice(String),
+    /// What a narrator says at one end of a highlight (#715), written or
+    /// read.
+    NarratedPart {
+        project: String,
+        place: PartPlace,
+    },
     /// A soundtrack being composed (#714): one at a time.
     Soundtrack,
 }
@@ -138,6 +144,9 @@ struct WorksOn {
     /// The source video highlights are looked for in.
     #[serde(default)]
     source: Option<String>,
+    /// The end of a highlight a narrated part is at.
+    #[serde(default)]
+    place: Option<PartPlace>,
 }
 
 impl Work {
@@ -177,6 +186,7 @@ impl Work {
                 | JobKind::HighlightFinding
                 | JobKind::HighlightMaking
                 | JobKind::HighlightVoice
+                | JobKind::NarratedPart
                 | JobKind::Soundtrack
         ) {
             return None;
@@ -232,6 +242,10 @@ impl Work {
             JobKind::SourceReading => Self::Reading(on.fingerprint?),
             JobKind::HighlightFinding => Self::Highlights(on.source?),
             JobKind::HighlightVoice => Self::Voice(on.project?),
+            JobKind::NarratedPart => Self::NarratedPart {
+                project: on.project?,
+                place: on.place?,
+            },
             JobKind::Soundtrack => Self::Soundtrack,
             // One that hears its stretch first works on the file's reading.
             JobKind::HighlightMaking => match on.fingerprint {
@@ -380,6 +394,17 @@ mod tests {
         assert_eq!(
             work(JobKind::HighlightFinding, source),
             Some(Work::Highlights("s".into()))
+        );
+        // The two ends of a highlight are worked on side by side.
+        assert_eq!(
+            work(
+                JobKind::NarratedPart,
+                serde_json::json!({"project": "p", "place": "closing", "step": "read"})
+            ),
+            Some(Work::NarratedPart {
+                project: "p".into(),
+                place: PartPlace::Closing,
+            })
         );
         // One reply at a time per scene, each scene on its own.
         assert_eq!(

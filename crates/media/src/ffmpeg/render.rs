@@ -256,6 +256,10 @@ pub enum ClipSource {
     /// there, however unevenly its pictures come, so the picture stays
     /// with a sound cut apart from it.
     Piece(PathBuf),
+    /// One frame of a piece, the one on screen at the clip's `start`, held
+    /// for the clip's whole length: what a narrator speaks over (#715).
+    /// `blurred`, it is a ground for the words and no more.
+    Held { path: PathBuf, blurred: bool },
     /// An image file, shown for the clip's whole length.
     Still(PathBuf),
     /// Black, where the timeline has nothing to show.
@@ -435,7 +439,11 @@ impl RenderPlan {
                     None => Duration::ZERO,
                 };
                 video.push(VideoClip {
-                    start: clip.start + skip,
+                    start: match clip.source {
+                        // The same frame however far in.
+                        ClipSource::Held { .. } => clip.start,
+                        _ => clip.start + skip,
+                    },
                     duration: clip.duration - skip,
                     transition,
                     motion: clip.motion.map(|motion| Motion {
@@ -699,6 +707,24 @@ fn framing_filter(
 const BLUR_SHARE: f64 = 0.045;
 const BLUR_LIGHT: f64 = 0.7;
 
+/// How much is read for a held frame: a few frames of any video, for one
+/// whose pictures come unevenly.
+const HELD_READ: Duration = Duration::from_millis(500);
+
+/// The filters that make a framed picture of `size` a ground for words:
+/// blurred at a quarter of the size, as the blur around a whole picture is,
+/// far enough that no face is told from another.
+fn held_blur(FrameSize { width, height }: FrameSize) -> String {
+    let (small_width, small_height) = ((width / 8).max(1) * 2, (height / 8).max(1) * 2);
+    let sigma = f64::from(small_width.min(small_height)) * BLUR_SHARE;
+    format!(
+        "scale={small_width}:{small_height}:flags=area,format=yuv420p,\
+         gblur=sigma={sigma:.2}:steps=2,\
+         lutyuv=y='16+(val-16)*{BLUR_LIGHT}':u='128+(val-128)*{BLUR_LIGHT}':\
+         v='128+(val-128)*{BLUR_LIGHT}',scale={width}:{height}:flags=bicubic,setsar=1"
+    )
+}
+
 /// The frames a clip makes of its source: the first shows the source at
 /// `start`, `held` more like it come before the source moves on, and there
 /// are `count` in all.
@@ -870,7 +896,7 @@ fn video_graph<'a>(
                 clip.start.saturating_sub(before),
                 frame_count(before.saturating_sub(clip.start), fps),
             ),
-            ClipSource::Still(_) | ClipSource::Black => (clip.start, 0),
+            ClipSource::Held { .. } | ClipSource::Still(_) | ClipSource::Black => (clip.start, 0),
         };
         let frames = frame_count(clip.duration, fps).max(1)
             + frame_count(before, fps)
@@ -890,7 +916,7 @@ fn video_graph<'a>(
         // The finish (#445): the conform as the clip is read, the grade
         // once it is framed. Black has nothing to finish.
         let (conform, grade) = match clip.source {
-            ClipSource::Video(_) | ClipSource::Piece(_) => (
+            ClipSource::Video(_) | ClipSource::Piece(_) | ClipSource::Held { .. } => (
                 finish::conform_video(clip.finish),
                 finish::grade(clip.finish, width.min(height)),
             ),
@@ -923,6 +949,26 @@ fn video_graph<'a>(
             continue;
         }
         let input = inputs.len();
+        if let ClipSource::Held { path, blurred } = &clip.source {
+            inputs.push(Input {
+                source: InputSource::Clocked(path),
+                start: clip.offset + clip.start,
+                duration: HELD_READ,
+            });
+            let framing = framing_filter(&clip.framing, index, width, height, &made);
+            let veil = if *blurred {
+                format!("{},", held_blur(size))
+            } else {
+                String::new()
+            };
+            // Framed and blurred once, and then repeated.
+            chains.push(format!(
+                "[{input}:v:0]{conform}settb=AVTB,fps={numerator}/{denominator}:start_time=0,\
+                 trim=end_frame=1,{framing},setsar=1,{veil}{grade}{CLIP_FORMAT},\
+                 tpad=stop=-1:stop_mode=clone,trim=end_frame={frames}[v{index}]"
+            ));
+            continue;
+        }
         if runs[index] > 1 {
             let labels: String = (0..runs[index])
                 .map(|clip| format!("[p{input}_{clip}]"))
@@ -940,12 +986,16 @@ fn video_graph<'a>(
         let read = Input {
             source: match &clip.source {
                 ClipSource::Video(path) => InputSource::File(path),
-                ClipSource::Piece(path) => InputSource::Clocked(path),
+                ClipSource::Piece(path) | ClipSource::Held { path, .. } => {
+                    InputSource::Clocked(path)
+                }
                 ClipSource::Still(path) => InputSource::Still(path, fps),
                 ClipSource::Black => InputSource::Black(fps),
             },
             start: match clip.source {
-                ClipSource::Video(_) | ClipSource::Piece(_) => clip.offset + in_source(start),
+                ClipSource::Video(_) | ClipSource::Piece(_) | ClipSource::Held { .. } => {
+                    clip.offset + in_source(start)
+                }
                 ClipSource::Still(_) | ClipSource::Black => in_source(start),
             },
             // A slowed clip reads a little past its end: the last frame it
@@ -2303,6 +2353,39 @@ mod tests {
         plan.video[1].transition = transition(TransitionKind::Crossfade, 0.2, 0.2);
         let (inputs, _) = video_graph(&plan, FrameSize::new(540, 960), (30, 1), "bgra", None);
         assert_eq!(inputs.len(), 5);
+    }
+
+    #[test]
+    fn a_held_frame_is_framed_once_and_stays_wherever_the_plan_starts() {
+        let mut plan = plan();
+        plan.video = vec![
+            VideoClip {
+                source: ClipSource::Held {
+                    path: "piece.mp4".into(),
+                    blurred: true,
+                },
+                ..video("piece.mp4", 12.0, 4.0)
+            },
+            VideoClip {
+                source: ClipSource::Piece("piece.mp4".into()),
+                transition: transition(TransitionKind::Crossfade, 0.2, 0.2),
+                ..video("piece.mp4", 12.0, 2.0)
+            },
+        ];
+        let size = FrameSize::new(540, 960);
+        let (inputs, graph) = video_graph(&plan, size, (30, 1), "bgra", None);
+        assert_eq!(
+            (inputs[0].start, inputs[0].duration),
+            (secs(12.0), HELD_READ)
+        );
+        let held = graph.split(';').next().unwrap();
+        let place = |part: &str| held.find(part).unwrap_or_else(|| panic!("{part}: {held}"));
+        assert!(place("trim=end_frame=1,crop=") < place("gblur="));
+        // It plays on under the transition out of it.
+        assert!(held.ends_with("tpad=stop=-1:stop_mode=clone,trim=end_frame=126[v0]"));
+        let later = plan.starting_at(secs(3.0));
+        assert_eq!(later.video[0].start, secs(12.0));
+        assert_eq!(later.video[0].duration, secs(1.0));
     }
 
     #[test]

@@ -4,13 +4,14 @@
 //! `bardo_app`; this file maps them to the screen.
 
 use bardo_app::bardo_domain::{
-    CreditPlaces, Job, JobFailureKind, JobId, JobState, MakingStep, OnScreenCredit, PieceVoiceId,
-    VideoCredit, VideoFormat, VideoProjectId, VoiceOrder, VoiceTreatment, source_on_screen,
+    CreditPlaces, Job, JobFailureKind, JobId, JobState, MakingStep, NarratedPart, OnScreenCredit,
+    PartPlace, PieceVoiceId, VideoCredit, VideoFormat, VideoProjectId, VoiceOrder, VoiceTreatment,
+    source_on_screen,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, FollowingState, HighlightError, HighlightStage, HighlightVoice,
-    JobActionError, MakingState, Pictured, SpendEstimate, Stage, Text, TourAnchor, VoicePlan,
-    making_failure,
+    JobActionError, MakingState, PartView, Pictured, SpendEstimate, Stage, Text, TourAnchor,
+    VoicePlan, making_failure,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
@@ -26,6 +27,7 @@ use crate::highlights::{how_it_goes, open_keys};
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::miniatures::MiniatureLoader;
+use crate::narrated::{PartFields, PartMoved};
 use crate::shell::tr;
 use crate::sound::{
     SoundtrackChosen, SoundtrackDeleted, SoundtrackPicker, Under, VoiceAsked, VoiceFields,
@@ -57,6 +59,11 @@ pub(super) struct CreditForm {
     /// Going on would pass a budget: what it costs, for the user to answer.
     ask: Option<SpendEstimate>,
     sound: Sound,
+    /// What a narrator says before the highlight, and after it (#715).
+    parts: [Entity<PartFields>; 2],
+    /// They show: the highlight is cut.
+    parts_shown: bool,
+    _said: [Subscription; 2],
     _typed: [Subscription; 3],
 }
 
@@ -139,6 +146,15 @@ impl CreditForm {
                 }
             })
         });
+        let parts = PartPlace::ALL
+            .map(|place| cx.new(|cx| PartFields::new(bardo.clone(), place, window, cx)));
+        let said = [&parts[0], &parts[1]].map(|part| {
+            cx.subscribe(part, |this: &mut ProjectsScreen, _, _: &PartMoved, cx| {
+                this.reload_soon = true;
+                cx.emit(BatchesMoved);
+                cx.notify();
+            })
+        });
         Self {
             author,
             title,
@@ -150,6 +166,9 @@ impl CreditForm {
             problem: None,
             ask: None,
             sound: Sound::new(bardo, window, cx),
+            parts,
+            parts_shown: false,
+            _said: said,
             _typed: typed,
         }
     }
@@ -182,6 +201,7 @@ impl ProjectsScreen {
         };
         self.want_highlight_picture(id, cx);
         self.load_sound(id, cx);
+        self.load_parts(id, window, cx);
         // Refilled only when the stored credit changes, so typing stays.
         if let Some(stage) = &self.highlight {
             let stored = (id, stage.video.credit.clone());
@@ -224,6 +244,10 @@ impl ProjectsScreen {
         form.problem = None;
         form.ask = None;
         form.sound.view = None;
+        form.parts_shown = false;
+        for part in &form.parts {
+            part.update(cx, |part, cx| part.close(cx));
+        }
         form.sound.set_to = None;
         form.sound.took = false;
         form.sound.ask = None;
@@ -428,6 +452,10 @@ impl ProjectsScreen {
                 TourAnchor::Control(Control::HighlightCut),
                 self.cut_card(stage, cx),
             )])
+            .chain(
+                self.parts_card(cx)
+                    .map(|card| lit(TourAnchor::Control(Control::HighlightParts), card)),
+            )
             .chain(
                 self.sound_card(cx)
                     .map(|card| lit(TourAnchor::Control(Control::HighlightSound), card)),
@@ -686,7 +714,13 @@ impl ProjectsScreen {
         let ready = stage.making == MakingState::Ready;
         if let Some(says) = &stage.halted {
             let lost = !stage.source_there && !ready;
-            let halted = (!lost).then(|| self.halted(says, !ready, cx));
+            let halted = (!lost).then(|| {
+                if stage.waits_for_text {
+                    let says = tr(self.bardo.read(cx), Text::PartWaitsBelow);
+                    return kit::notice(Tone::Warning, says, cx).into_any_element();
+                }
+                self.halted(says, !ready, cx)
+            });
             let ways = (lost || ready).then(|| self.cut_stands(stage, cx));
             return v_flex()
                 .gap_3()
@@ -719,7 +753,8 @@ impl ProjectsScreen {
                         kit::button(
                             "edit-highlight-video",
                             tr(bardo, Text::HighlightVideoEdit),
-                            kit::Lead::NextStep,
+                            // What its narrator says comes first.
+                            kit::lead_if(!stage.waits_for_text, kit::Lead::NextStep),
                         )
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, _, cx| this.pick_stage(Stage::Edit, cx),
@@ -821,6 +856,54 @@ impl ProjectsScreen {
                     .into_any_element()
             }
         }
+    }
+
+    // What a narrator says around it.
+
+    fn load_parts(&mut self, id: VideoProjectId, window: &mut Window, cx: &mut Context<Self>) {
+        let view = match &self.highlight {
+            Some(_) => (self.bardo.read(cx).highlight_parts(id)).unwrap_or_else(|error| {
+                tracing::warn!("what a narrator says was not read: {error}");
+                None
+            }),
+            None => None,
+        };
+        let waits = (self.highlight.as_ref()).is_some_and(|stage| stage.waits_for_text);
+        // The first text that waits leads.
+        let leads = view.as_ref().filter(|_| waits).and_then(|view| {
+            let waiting = |part: &&PartView| part.part.as_ref().is_some_and(NarratedPart::waits);
+            Some(view.parts.iter().find(waiting)?.place)
+        });
+        self.highlight_form.parts_shown = view.is_some();
+        for (place, part) in PartPlace::ALL.into_iter().zip(&self.highlight_form.parts) {
+            part.update(cx, |part, cx| match &view {
+                Some(view) => part.show(id, view, leads == Some(place), window, cx),
+                None => part.close(cx),
+            });
+        }
+    }
+
+    fn parts_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let form = &self.highlight_form;
+        if !form.parts_shown {
+            return None;
+        }
+        let bardo = self.bardo.read(cx);
+        let [opening, closing] = form.parts.clone();
+        Some(
+            kit::card(cx)
+                .p_4()
+                .gap_4()
+                .child(
+                    v_flex()
+                        .gap_1()
+                        .child(kit::section_heading(tr(bardo, Text::PartTitle)))
+                        .child(kit::field_note(tr(bardo, Text::PartHint), cx)),
+                )
+                .child(opening)
+                .child(closing)
+                .into_any_element(),
+        )
     }
 
     // The voice and the soundtrack.

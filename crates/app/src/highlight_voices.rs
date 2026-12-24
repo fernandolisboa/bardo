@@ -622,7 +622,10 @@ impl Bardo {
     }
 
     /// The stretches of its piece the highlight plays now.
-    fn played(&self, piece: &HighlightPiece) -> Result<Vec<SourceRange>, HighlightError> {
+    pub(crate) fn played(
+        &self,
+        piece: &HighlightPiece,
+    ) -> Result<Vec<SourceRange>, HighlightError> {
         let view = self
             .editor_view(piece.project)
             .map_err(|_| HighlightError::NotFound)?;
@@ -631,7 +634,7 @@ impl Bardo {
             .map_or_else(|| vec![piece.stretch], |timeline| timeline.piece_played()))
     }
 
-    fn piece_of(&self, video: VideoProjectId) -> Result<HighlightPiece, HighlightError> {
+    pub(crate) fn piece_of(&self, video: VideoProjectId) -> Result<HighlightPiece, HighlightError> {
         self.highlight_pieces
             .highlight_piece(video)?
             .filter(|piece| piece.owner == self.profile.id)

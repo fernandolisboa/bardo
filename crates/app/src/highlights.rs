@@ -155,6 +155,18 @@ pub enum HighlightError {
     /// The file of a voice made before is not in the video's folder.
     #[error("the voice's file is gone")]
     VoiceGone,
+    /// A part's text is being written, or read aloud.
+    #[error("the narrated part is being made")]
+    PartBusy,
+    /// Nothing is written, or it is too long to be one or two sentences.
+    #[error("not a text for a narrated part")]
+    PartText,
+    #[error("no narrator to read it")]
+    NoPartNarrator,
+    #[error("no key saved to write it")]
+    NoPartWriterKey,
+    #[error("no {0} key saved to read it")]
+    NoPartVoiceKey(Provider),
     #[error("the soundtrack is gone")]
     SoundtrackGone,
     /// It may sing, and only an ear can tell (ADR-0061).
@@ -199,6 +211,11 @@ impl HighlightError {
             Self::VoiceBusy => Text::SoundVoiceBusy,
             Self::NoVoiceKey => Text::SoundNoKey,
             Self::VoiceGone => Text::SoundVoiceGone,
+            Self::PartBusy => Text::PartBusy,
+            Self::PartText => Text::PartTextRefused,
+            Self::NoPartNarrator => Text::PartNoNarrator,
+            Self::NoPartWriterKey => Text::PartNoWriterKey,
+            Self::NoPartVoiceKey(_) => Text::PartNoVoiceKey,
             Self::SoundtrackGone => Text::SoundtrackNotFound,
             Self::SoundtrackNotHeard => Text::SoundtrackPlayFirst,
             Self::NoRoomForSoundtrack => Text::SoundtrackNoRoom,

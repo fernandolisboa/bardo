@@ -39,6 +39,7 @@ mod media_pool;
 mod media_rights;
 mod migrations;
 mod miniatures;
+mod narrated_part;
 mod narration;
 mod network_account;
 mod package;
