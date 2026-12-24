@@ -886,6 +886,11 @@ impl RunAheadPanel {
             .child(part(tr(bardo, Text::RunAheadLast), cx))
             .child(kit::segmented("run-ahead-last", names, chosen, pick, cx))
             .child(kit::field_note(tr(bardo, hint), cx))
+            .children(
+                open.form
+                    .who_appears_note(open.choices.last)
+                    .map(|note| kit::notice(Tone::Info, tr(bardo, note), cx)),
+            )
             .into_any_element()
     }
 

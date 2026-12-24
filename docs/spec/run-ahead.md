@@ -1,6 +1,6 @@
 # Run ahead spec
 
-- Status: Accepted. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts. #506 to #510 are built: what they settled is under *As built (#506)*, *As built (#507)*, *As built (#508)*, *As built (#509)* and *As built (#510)*.
+- Status: Accepted. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts. #506 to #511 are built: what they settled is under *As built (#506)*, *As built (#507)*, *As built (#508)*, *As built (#509)*, *As built (#510)* and *As built (#511)*.
 - Date: 2026-12-11
 - Parent issue: #485 (tracking issue #468)
 - Study: `docs/studies/2026-12-video-styles-and-optional-ai.md`, section *Run ahead*
@@ -366,6 +366,15 @@ Settled while building the fifth slice; where it differs from the sections above
 - **Unseen.** Each post, by its publication, with where it stands and, once it has one, its link. Only *Mark seen* takes it off.
 - **At the end** the strip tells apart what was posted and with what visibility, what is scheduled and for when, what is on its way, the draft that waits in the TikTok inbox, what failed, stopped or missed its time, and the networks that stay the user's to post. It has a warning mark when an account ticked did not get its post. A halt says the same of the posts that went out, and names the network whose upload failed.
 - **X** gets no row (*The networks' terms*), so a run ahead never spends on X's per-post price. **The background agent** sends a due Reel as any other.
+
+## As built (#511)
+
+Settled while building the sixth slice.
+
+- **The same approval.** *Approve and run ahead…* approves the idea through the call *Approve* makes, then opens the video on Videos with the run form over it. The form is the one of the video's header, with the channel's last choices, and nothing starts before its *Start*.
+- **Closed, or refused.** With the form closed, the video stays, as after *Approve*, and *Run ahead…* in its header opens the form again. What refuses a run ahead is said on the form, as always. An idea that can no longer be approved says so on Themes, and nothing opens.
+- **Who appears.** The choice Themes shows under *Video started* is not part of this way: a run ahead never picks who appears. The button's tooltip says to use *Approve* first for a video that needs one. The form, from wherever it opens, says when nothing is picked, the World has something to pick, the scenes are not planned yet and the last stage is Scenes or later; the way to it is to stop at Narration, which opens Scenes, pick there and run ahead again.
+- **Where it is not.** *Start a video*, on an approved idea whose video was deleted, and *Approve and start the ad* keep their one button: the video's header has *Run ahead…*, and an ad starts at its brief, which is the user's to confirm.
 
 ## Slices
 

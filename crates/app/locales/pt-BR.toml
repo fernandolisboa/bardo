@@ -870,6 +870,8 @@ save = "Salvar"
 cancel = "Cancelar"
 discard = "Descartar"
 approve = "Aprovar"
+approve_and_run = "Aprovar e adiantar…"
+approve_and_run_hint = "Começa o vídeo e abre o formulário de adiantar. Nada roda até você apertar Começar ali. Para escolher antes quem aparece, use Aprovar."
 approved = "Aprovada"
 
 [theme.error]
@@ -3985,7 +3987,7 @@ body = "A prioridade pesa o encaixe com o canal, a tendência e o espaço que a 
 
 [tour.themes.review]
 title = "Aprovar, editar ou descartar"
-body = "Aprovar uma ideia começa um projeto de vídeo a partir dela. Editar o título ou o ângulo apaga o ranqueamento, então ranqueie de novo depois. Ideias descartadas saem da lista."
+body = "Aprovar uma ideia começa um projeto de vídeo a partir dela. Aprovar e adiantar… também abre o vídeo com o formulário de adiantar; nada roda até você apertar Começar ali. Editar o título ou o ângulo de uma ideia apaga o ranqueamento, então ranqueie de novo depois. Ideias descartadas saem da lista."
 
 [tour.themes.projects]
 title = "Seus projetos"
@@ -9034,6 +9036,8 @@ tag = "Adiantado"
 last = "Última etapa"
 last_hint = "O Bardo faz esta etapa e para antes da seguinte."
 last_publish_hint = "O Bardo escreve os textos dos posts, se ainda não houver, e exporta uma pasta para cada rede. Nada é postado: isso é com você."
+nobody_picked = "Quem aparece: nada escolhido, então o planejador de cenas cria o elenco e os lugares. Para usar o seu Mundo, pare na Narração, escolha em Cenas e adiante de novo."
+nobody_picked_now = "Quem aparece: nada escolhido, então o planejador de cenas cria o elenco e os lugares. Para usar o seu Mundo, feche aqui e escolha antes em Cenas."
 before = "Antes do roteiro"
 research = "Pesquisar o assunto antes"
 research_hint = "O que a pesquisa encontrar é confirmado sem você ler, inclusive o que tem números."
