@@ -1558,14 +1558,20 @@ impl ProjectsScreen {
                         }
                     },
                 ));
-                tile.marks = mark(Lucide::Image, scene.picture().is_some() || scene.is_found())
-                    .into_iter()
-                    .chain(mark(
-                        Lucide::Film,
-                        scene.clip().is_some() && !scene.is_undrawn(),
-                    ))
-                    .chain(mark(Lucide::Eye, unseen.contains(&index)))
-                    .collect();
+                tile.unseen = unseen.contains(&index);
+                // The eye stands for the stage's own mark: it says there is
+                // one, and a gallery's caption has little room.
+                let marked = |of: Stage| !(tile.unseen && stage == of);
+                tile.marks = mark(
+                    Lucide::Image,
+                    marked(Stage::Scenes) && (scene.picture().is_some() || scene.is_found()),
+                )
+                .into_iter()
+                .chain(mark(
+                    Lucide::Film,
+                    marked(Stage::Clips) && scene.clip().is_some() && !scene.is_undrawn(),
+                ))
+                .collect();
                 tile.attention = state == SceneState::Review;
                 tile.failed = state == SceneState::Failed;
                 // A composed scene draws nothing: the prompt it kept from

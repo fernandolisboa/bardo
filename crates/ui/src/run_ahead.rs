@@ -328,7 +328,7 @@ impl RunAheadPanel {
     /// The one thing of a `kind` a run ahead made, where the stage shows it:
     /// *Unseen* and what marks it seen.
     pub fn unseen_mark(&self, kind: UnseenKind, cx: &mut Context<Self>) -> Option<AnyElement> {
-        self.unseen_marks(|item| item.thing.kind == kind, cx)
+        self.unseen_marks(|item| item.thing.kind == kind, false, cx)
     }
 
     /// What the unseen list calls the one thing of a `kind`.
@@ -349,6 +349,7 @@ impl RunAheadPanel {
     ) -> Option<AnyElement> {
         self.unseen_marks(
             |item| item.thing.kind == kind && item.scene == Some(index),
+            true,
             cx,
         )
     }
@@ -356,6 +357,8 @@ impl RunAheadPanel {
     fn unseen_marks(
         &self,
         of: impl Fn(&UnseenItem) -> bool,
+        // Beside a heading with little room, *Mark seen* is an icon.
+        narrow: bool,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let things: Vec<UnseenThing> = self
@@ -369,12 +372,23 @@ impl RunAheadPanel {
         let seen =
             cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_seen(things.clone(), cx));
         let bardo = self.bardo.read(cx);
+        let label = tr(bardo, Text::UnseenMark);
+        let mark = if narrow {
+            kit::icon_button(id, IconName::Check, label, kit::Rank::Quiet)
+                .on_click(seen)
+                .into_any_element()
+        } else {
+            kit::button(id, label, kit::Rank::Quiet)
+                .on_click(seen)
+                .into_any_element()
+        };
+        // The two stay on one line: a heading without room for them wraps.
         Some(
             kit::buttons()
+                .flex_nowrap()
+                .flex_none()
                 .child(kit::chip(Tone::Info, tr(bardo, Text::UnseenLabel), cx))
-                .child(
-                    kit::button(id, tr(bardo, Text::UnseenMark), kit::Rank::Quiet).on_click(seen),
-                )
+                .child(mark)
                 .into_any_element(),
         )
     }
@@ -472,6 +486,7 @@ impl RunAheadPanel {
                     )
                     .child(
                         div()
+                            .min_w_0()
                             .text_caption()
                             .text_color(t.text2)
                             .child(SharedString::from(spend)),
