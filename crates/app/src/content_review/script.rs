@@ -293,10 +293,16 @@ pub struct ScriptReviews {
     pub current: ScriptReview,
     /// Of the new script waiting for review.
     pub pending: Option<ScriptReview>,
-    /// The video's latest review job.
-    pub job: Option<Job>,
-    /// Why the review that was to follow the script did not start.
-    pub held: Option<ReviewHeld>,
+    /// The video's latest review job, and the script it reads. One at work
+    /// on a text edited since counts as the current script's, which waits
+    /// for it; one that ended on a text that is gone is not here.
+    pub job: Option<(Job, CheckedScript)>,
+    /// Why the review that was to follow a script did not start, and which
+    /// script that is.
+    pub held: Option<(ReviewHeld, CheckedScript)>,
+    /// Whether the estimates of writing the script again hold the review
+    /// that follows it by itself.
+    pub follows: bool,
     /// Whether nothing checks what the script states: it is no ad's, and
     /// has no confirmed entry to be checked against.
     pub unchecked: bool,
@@ -438,12 +444,7 @@ impl Bardo {
         let Some(script) = self.scripts.script(video.id)? else {
             return Ok(None);
         };
-        let by = |generation: &bardo_domain::Generation| generation.job == Some(after);
-        let text = if let Some(new) = script.pending().filter(|new| by(new.generation())) {
-            new.text()
-        } else if by(script.source().generation()) {
-            script.text()
-        } else {
+        let Some(text) = written_in(&script, after).and_then(|of| script_named(&script, of)) else {
             return Ok(None);
         };
         if review_reading(&*self.reviews, video.id, text.as_str())?.is_some() {
@@ -513,8 +514,19 @@ impl Bardo {
                 .pending()
                 .map(|new| self.script_review_view(video, new.text(), CheckedScript::Pending))
                 .transpose()?,
-            job: self.latest_review_job(video.id, ReviewKind::Script),
-            held: self.review_held(video.id, ReviewKind::Script)?,
+            job: self
+                .latest_review_job(video.id, ReviewKind::Script)
+                .and_then(|job| {
+                    let read = ReviewPayload::of(&job)
+                        .and_then(|payload| slot_of(Some(script), &payload.script().ok()?));
+                    let of =
+                        read.or_else(|| self.at_work(&job).then_some(CheckedScript::Current))?;
+                    Some((job, of))
+                }),
+            held: self
+                .review_held(video.id, ReviewKind::Script)?
+                .and_then(|(held, after)| Some((held, written_in(script, after)?))),
+            follows: self.follows(video, ReviewKind::Script)?,
             unchecked: !video.is_ad() && self.dossier_check_brief(video)?.is_none(),
             version: self.localizations.localization(video.id)?.is_some(),
         }))
@@ -612,6 +624,18 @@ impl Bardo {
             .and_then(|review| notes_of(&review, text))
             .ok_or(ScriptError::NoOpenNotes)?;
         self.write_script(video.id, Some(&notes), consent)
+    }
+}
+
+/// Which of the video's scripts job `after` wrote, edited since or not.
+fn written_in(script: &Script, after: JobId) -> Option<CheckedScript> {
+    let by = |generation: &bardo_domain::Generation| generation.job == Some(after);
+    if script.pending().is_some_and(|new| by(new.generation())) {
+        Some(CheckedScript::Pending)
+    } else if by(script.source().generation()) {
+        Some(CheckedScript::Current)
+    } else {
+        None
     }
 }
 

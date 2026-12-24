@@ -404,19 +404,19 @@ impl Bardo {
         })
     }
 
-    /// Why the review that was to follow the video's latest work of `kind`
-    /// did not start.
+    /// The review that was to follow the video's latest work of `kind` and
+    /// did not start: why, and the work it was to follow.
     fn review_held(
         &self,
         video: VideoProjectId,
         kind: ReviewKind,
-    ) -> Result<Option<ReviewHeld>, RepositoryError> {
+    ) -> Result<Option<(ReviewHeld, JobId)>, RepositoryError> {
         Ok(self
             .reviews
             .due_reviews()?
             .into_iter()
             .find(|due| due.project == video && due.kind == kind)
-            .and_then(|due| due.held))
+            .and_then(|due| Some((due.held?, due.after))))
     }
 
     /// Starts the reviews whose work ended: call it when Bardo opens and

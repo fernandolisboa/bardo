@@ -66,6 +66,12 @@ It reads the script as numbered sentences, with the video's title, angle, target
 | Claude Opus 5.6 | US$ 0.07 |
 | GPT-6.3 Astra | US$ 0.15 |
 
+## Where the notes stand
+
+One card of notes under the thing (the script's, `script_review.rs`) fits what is one text or a short list: the dossier, the narration and the post texts too. With more than five notes open, the minor ones fold behind one line (with none serious, all but the first five), so what follows the card stays near. A review of one thing among several says which: the job's subject gives it, never a guess from what is on screen.
+
+It does not fit the pictures, the clips or the scene plan. Forty scenes with two notes each make a wall, folded or not. There a note stands with its scene: a count on the scene's row, the notes where the scene opens, and one line of totals over the list. The place of a note is a link to its scene, not a quote.
+
 ## Adding a review
 
 1. Its module beside `script` in `crates/app/src/content_review/`: the request, what a thing's name and subject are, and the call.

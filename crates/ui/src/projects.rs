@@ -3390,13 +3390,12 @@ impl ProjectsScreen {
         let version_of = self.render_version_of(cx);
         let versions = self.render_versions(cx);
         let bardo = self.bardo.read(cx);
-        let estimate =
-            estimate_note(bardo, &view.estimate, Text::EstimateCost, cx).map(|estimate| {
-                tagged(
-                    TourAnchor::Control(Control::ScriptEstimate),
-                    estimate.into_any_element(),
-                )
-            });
+        let estimate = self.script_estimate(&view.estimate, cx).map(|estimate| {
+            tagged(
+                TourAnchor::Control(Control::ScriptEstimate),
+                estimate.into_any_element(),
+            )
+        });
         let running = self.running();
         let script = view.script.as_ref();
 

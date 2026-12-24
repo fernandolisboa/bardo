@@ -7,6 +7,7 @@ use bardo_app::bardo_domain::{CheckedScript, FindingWeight, JobState};
 use bardo_app::{
     Bardo, BudgetConsent, FindingView, ReviewView, ScriptError, ScriptReview, SpendEstimate, Text,
 };
+use gpui_kit::component::IconName;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -37,6 +38,52 @@ pub(super) struct ReviewPanel {
     refused: Option<(CheckedScript, Act, Text)>,
     /// The script whose dismissed notes are on show.
     dismissed: Option<CheckedScript>,
+    /// The script whose folded notes are on show.
+    unfolded: Option<CheckedScript>,
+}
+
+/// The most open notes a card shows at once: past it the minor ones fold
+/// behind a line, so what comes after the card stays near.
+const SHOWN: usize = 5;
+
+/// The open notes of `review` that stand on their own, and those folded
+/// behind a line: the minor ones, or past the first when none is serious.
+fn folded(review: &ReviewView) -> (Vec<&FindingView>, Vec<&FindingView>) {
+    if review.open.len() <= SHOWN {
+        return (review.open.iter().collect(), Vec::new());
+    }
+    let (serious, minor): (Vec<_>, Vec<_>) = review
+        .open
+        .iter()
+        .partition(|finding| finding.weight == FindingWeight::Serious);
+    if serious.is_empty() {
+        (minor[..SHOWN].to_vec(), minor[SHOWN..].to_vec())
+    } else {
+        (serious, minor)
+    }
+}
+
+/// A line that shows and hides the notes behind it, in line with the notes'
+/// edge.
+fn fold(
+    id: String,
+    said: SharedString,
+    open: bool,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Div {
+    h_flex().child(
+        kit::button_with_icon(
+            SharedString::from(id),
+            if open {
+                IconName::ChevronDown
+            } else {
+                IconName::ChevronRight
+            },
+            said,
+            kit::Rank::Quiet,
+        )
+        .on_click(on_click),
+    )
 }
 
 /// Where a review stands: out of date, or how many notes are open.
@@ -53,6 +100,7 @@ fn status(bardo: &Bardo, review: &ReviewView, cx: &App) -> Div {
         0 if review.dismissed.is_empty() => {
             kit::chip(Tone::Success, tr(bardo, Text::ScriptReviewClean), cx)
         }
+        0 => kit::chip(Tone::Neutral, tr(bardo, Text::ScriptReviewNoOpen), cx),
         1 => kit::chip(tone, tr(bardo, Text::ScriptReviewOpenOne), cx),
         n => kit::chip(
             tone,
@@ -206,10 +254,14 @@ impl ProjectsScreen {
                     )
                     .child(turn),
             )
-            .child(div().text_caption().text_color(faint).child(sentence))
+            .child(match &finding.sentence {
+                Some(_) => div().text_body().child(sentence),
+                None => div().text_caption().text_color(faint).child(sentence),
+            })
             .child(
                 div()
                     .text_body()
+                    .font_semibold()
                     .child(SharedString::from(finding.what.clone())),
             )
             .children(line(Text::ScriptReviewWhy, &finding.why))
@@ -232,17 +284,40 @@ impl ProjectsScreen {
                     bardo.text_with(Text::ScriptReviewDismissed, &[("n", &n.to_string())]),
                 ),
             };
-            h_flex().child(
-                kit::button(
-                    SharedString::from(format!("script-notes-dismissed-{}", slot(of))),
-                    said,
-                    kit::Rank::Quiet,
-                )
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            fold(
+                format!("script-notes-dismissed-{}", slot(of)),
+                said,
+                shown,
+                cx.listener(move |this, _: &ClickEvent, _, cx| {
                     let panel = &mut this.script_review;
                     panel.dismissed = (panel.dismissed != Some(of)).then_some(of);
                     cx.notify();
-                })),
+                }),
+            )
+        });
+        let (stand, behind) = folded(review);
+        let unfolded = self.script_review.unfolded == Some(of);
+        let line = (!behind.is_empty()).then(|| {
+            let n = behind.len();
+            let said = if stand
+                .iter()
+                .all(|finding| finding.weight == FindingWeight::Minor)
+            {
+                Text::ScriptReviewFolded
+            } else if n == 1 {
+                Text::ScriptReviewFoldedMinorOne
+            } else {
+                Text::ScriptReviewFoldedMinor
+            };
+            fold(
+                format!("script-notes-folded-{}", slot(of)),
+                SharedString::from(bardo.text_with(said, &[("n", &n.to_string())])),
+                unfolded,
+                cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    let panel = &mut this.script_review;
+                    panel.unfolded = (panel.unfolded != Some(of)).then_some(of);
+                    cx.notify();
+                }),
             )
         });
         let checked = bardo.text_with(
@@ -261,11 +336,18 @@ impl ProjectsScreen {
                 )
             })
             .children(
-                review
-                    .open
-                    .iter()
+                stand
+                    .into_iter()
                     .map(|finding| self.render_finding(of, review, finding, false, cx)),
             )
+            .children(line)
+            .when(unfolded, |findings| {
+                findings.children(
+                    behind
+                        .into_iter()
+                        .map(|finding| self.render_finding(of, review, finding, false, cx)),
+                )
+            })
             .children(toggle)
             .when(shown, |findings| {
                 findings.children(
@@ -384,6 +466,13 @@ impl ProjectsScreen {
                 this.act_on_review(of, Act::WriteAgain, BudgetConsent::Ask, window, cx)
             }));
             let mut hint = bardo.text(Text::ScriptReviewRewriteHint).into_owned();
+            if script
+                .review
+                .as_ref()
+                .is_some_and(|review| !folded(review).1.is_empty())
+            {
+                hint = format!("{hint} {}", bardo.text(Text::ScriptReviewRewriteFolded));
+            }
             if replaces {
                 hint = format!("{hint} {}", bardo.text(Text::ScriptReviewRewriteReplaces));
             }
@@ -391,7 +480,7 @@ impl ProjectsScreen {
                 v_flex()
                     .gap_1()
                     .child(h_flex().child(button))
-                    .children(estimate_note(bardo, estimate, Text::EstimateCost, cx))
+                    .children(self.script_estimate(estimate, cx))
                     .child(
                         div()
                             .text_caption()
@@ -410,32 +499,54 @@ impl ProjectsScreen {
         self.view
             .as_ref()
             .and_then(|view| view.reviews.as_ref()?.job.as_ref())
-            .is_some_and(|job| job.state().is_active())
+            .is_some_and(|(job, _)| job.state().is_active())
     }
 
-    /// Whether what the review job says belongs with the new script: one
-    /// waits, and it is the one a review is made of by itself.
-    fn review_said_on_pending(&self) -> bool {
-        self.view
+    /// What writing the script again would cost, saying that the review
+    /// that follows it by itself is in it.
+    pub(super) fn script_estimate(
+        &self,
+        estimate: &SpendEstimate,
+        cx: &Context<Self>,
+    ) -> Option<Div> {
+        let bardo = self.bardo.read(cx);
+        let follows = self
+            .view
             .as_ref()
             .and_then(|view| view.reviews.as_ref())
-            .is_some_and(|reviews| {
-                reviews
-                    .pending
-                    .as_ref()
-                    .is_some_and(|new| new.review.is_none())
-            })
+            .is_some_and(|reviews| reviews.follows);
+        Some(
+            h_flex()
+                .flex_wrap()
+                .gap_1()
+                .items_center()
+                .child(estimate_note(bardo, estimate, Text::EstimateCost, cx)?)
+                .children(follows.then(|| {
+                    div()
+                        .text_caption()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(SharedString::from(format!(
+                            "· {}",
+                            bardo.text(Text::ScriptReviewIncluded)
+                        )))
+                })),
+        )
     }
 
-    /// What became of the video's latest review: being made, stopped, or
-    /// not started.
-    fn render_review_job(&self, cx: &Context<Self>) -> Option<AnyElement> {
+    /// What became of the video's latest review, when it is one of script
+    /// `of`: being made, stopped, or not started.
+    fn render_review_job(&self, of: CheckedScript, cx: &Context<Self>) -> Option<AnyElement> {
         let reviews = self.view.as_ref()?.reviews.as_ref()?;
         let bardo = self.bardo.read(cx);
-        if self.reviewing() {
+        let job = reviews
+            .job
+            .as_ref()
+            .filter(|(_, read)| *read == of)
+            .map(|(job, _)| job);
+        if job.is_some_and(|job| job.state().is_active()) {
             return Some(running(bardo).into_any_element());
         }
-        if let Some(held) = reviews.held {
+        if let Some((held, _)) = reviews.held.filter(|(_, script)| *script == of) {
             return Some(
                 kit::notice(
                     Tone::Warning,
@@ -450,10 +561,7 @@ impl ProjectsScreen {
                 .into_any_element(),
             );
         }
-        let job = reviews
-            .job
-            .as_ref()
-            .filter(|job| job.state() == JobState::Failed)?;
+        let job = job.filter(|job| job.state() == JobState::Failed)?;
         let failure = job.failure()?;
         Some(
             v_flex()
@@ -516,9 +624,7 @@ impl ProjectsScreen {
             Some(review) => self.render_findings(CheckedScript::Current, review, cx),
             None => muted(cx, tr(bardo, Text::ScriptReviewNotYet)),
         };
-        let job = (!self.review_said_on_pending())
-            .then(|| self.render_review_job(cx))
-            .flatten();
+        let job = self.render_review_job(CheckedScript::Current, cx);
         Some(
             kit::card(cx)
                 .p_3()
@@ -547,10 +653,7 @@ impl ProjectsScreen {
     pub(super) fn render_pending_script_review(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let pending = self.view.as_ref()?.reviews.as_ref()?.pending.as_ref()?;
         let bardo = self.bardo.read(cx);
-        let job = self
-            .review_said_on_pending()
-            .then(|| self.render_review_job(cx))
-            .flatten();
+        let job = self.render_review_job(CheckedScript::Pending, cx);
         Some(
             v_flex()
                 .gap_2()

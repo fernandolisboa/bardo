@@ -344,7 +344,7 @@ fn a_review_that_fails_leaves_the_script_and_its_job_as_they_were() {
     let job = view.job.unwrap();
     assert_eq!((job.id(), job.state()), (writing.id(), JobState::Done));
     let reviews = view.reviews.unwrap();
-    assert_eq!(reviews.job.unwrap().id(), review.id());
+    assert_eq!(reviews.job.unwrap().0.id(), review.id());
     assert_eq!(reviews.current.review, None);
     // Not made again by itself.
     assert!(!app.start_due_reviews());
@@ -428,7 +428,10 @@ fn a_review_that_no_longer_fits_does_not_start_and_says_why() {
     app.set_budget(Provider::OpenAi, "0.0001").unwrap();
     assert!(app.start_due_reviews());
     assert!(review_jobs(&app).is_empty(), "no failed job either");
-    assert_eq!(reviews_of(&app, &video).held, Some(ReviewHeld::Budget));
+    assert_eq!(
+        reviews_of(&app, &video).held,
+        Some((ReviewHeld::Budget, CheckedScript::Current))
+    );
     assert!(!app.start_due_reviews(), "it is not tried again");
     assert!(openai.requests().is_empty());
 
@@ -438,7 +441,10 @@ fn a_review_that_no_longer_fits_does_not_start_and_says_why() {
         app.review_script(video.id, CheckedScript::Current, BudgetConsent::Ask),
         Err(ScriptError::OverBudget(_))
     ));
-    assert_eq!(reviews_of(&app, &video).held, Some(ReviewHeld::Budget));
+    assert_eq!(
+        reviews_of(&app, &video).held,
+        Some((ReviewHeld::Budget, CheckedScript::Current))
+    );
     let id = app
         .review_script(video.id, CheckedScript::Current, BudgetConsent::Confirmed)
         .unwrap();
@@ -461,7 +467,10 @@ fn a_checker_without_its_key_holds_the_review_and_not_the_script() {
         app.generate_script(video.id, BudgetConsent::Ask).unwrap(),
     );
     assert!(app.start_due_reviews());
-    assert_eq!(reviews_of(&app, &video).held, Some(ReviewHeld::NoKey));
+    assert_eq!(
+        reviews_of(&app, &video).held,
+        Some((ReviewHeld::NoKey, CheckedScript::Current))
+    );
     assert!(matches!(
         app.review_script(video.id, CheckedScript::Current, BudgetConsent::Ask),
         Err(ScriptError::Checker(CheckerError::MissingKey(
@@ -545,6 +554,43 @@ fn a_review_asked_for_as_the_script_ends_is_not_paid_for_twice() {
     assert!(app.start_due_reviews(), "that one read this script");
     assert_eq!(review_jobs(&app).len(), 1);
     assert_eq!(h.text.review_requests().len(), 1);
+}
+
+#[test]
+fn a_review_says_which_of_the_two_scripts_it_reads() {
+    let h = Harness::new();
+    let app = h.start();
+    let video = written(&h, &app);
+    answer(&h.text, &faults());
+    review_now(&app, &video);
+    h.answer("The record holds greetings.".to_owned());
+    done(
+        &app,
+        app.generate_script(video.id, BudgetConsent::Ask).unwrap(),
+    );
+    let on = |of| {
+        *h.text.delay.lock().unwrap() = Duration::from_millis(100);
+        *h.text.review_failure.lock().unwrap() = None;
+        answer(&h.text, &faults());
+        let id = app.review_script(video.id, of, BudgetConsent::Ask).unwrap();
+        assert_eq!(reviews_of(&app, &video).job.unwrap().1, of, "at work");
+        done(&app, id);
+        *h.text.delay.lock().unwrap() = Duration::ZERO;
+        *h.text.review_failure.lock().unwrap() =
+            Some(ProviderFailure::new(ProviderFailureKind::Rejected, "no"));
+        let id = app.review_script(video.id, of, BudgetConsent::Ask).unwrap();
+        assert_eq!(wait_done(&app, id).state(), JobState::Failed);
+        let (job, said) = reviews_of(&app, &video).job.unwrap();
+        assert_eq!((job.id(), said), (id, of), "failed");
+    };
+    // The current one while the new one has no review yet, then the new
+    // one twice, the second time with a review there already.
+    on(CheckedScript::Current);
+    on(CheckedScript::Pending);
+    on(CheckedScript::Pending);
+    // The new script goes, and what failed on it with it.
+    app.reject_script(video.id).unwrap();
+    assert_eq!(reviews_of(&app, &video).job, None);
 }
 
 #[test]
