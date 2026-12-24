@@ -1931,11 +1931,12 @@ impl Bardo {
             });
         }
         for post in self.posts_as_shown(video)? {
-            let title = post.title().trim();
-            let says = match title {
-                "" => post.description().trim().lines().next().unwrap_or_default(),
-                title => title,
+            // As its row on the Publish stage starts.
+            let says = match post.network.metadata_rules().title {
+                Some(_) => post.title(),
+                None => post.description().trim(),
             };
+            let says = says.lines().next().unwrap_or_default();
             made.push(Made::of(
                 UnseenKind::PostText(post.network),
                 post.generation(),
