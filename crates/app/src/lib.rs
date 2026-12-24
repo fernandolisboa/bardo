@@ -424,8 +424,8 @@ pub use render::{
 pub use research::{NicheResearchView, NicheResult, NicheRow, ResearchError};
 pub use retention::{CutRetention, DropView, PostedRetention};
 pub use run_ahead::{
-    RunAheadError, RunEstimate, RunForm, RunNow, RunOrder, RunRefusal, RunView, UnseenItem,
-    UnseenList, can_run_ahead,
+    RunAheadError, RunCheck, RunEstimate, RunForm, RunNow, RunOrder, RunRefusal, RunView,
+    UnseenItem, UnseenList, can_run_ahead,
 };
 pub use scene_chat::{AppliedState, ChatAvailability, ChatLine, SceneChatError, SceneChatView};
 pub use scene_guides::{
@@ -1227,6 +1227,8 @@ pub struct Bardo {
     spec_checks: std::sync::Mutex<
         std::collections::HashMap<(bardo_domain::RenderId, u64), Vec<uploads::SpecProblem>>,
     >,
+    /// The cut a run ahead waits to have checked before it renders it.
+    run_checking: std::sync::Mutex<run_ahead::RunChecking>,
     /// The last voice listing of this session, for the voice picker.
     voice_list: Option<VoiceList>,
     jobs: JobQueue,
@@ -2298,6 +2300,7 @@ impl Bardo {
             decision_engines,
             uploaders: providers.uploaders,
             spec_checks: std::sync::Mutex::default(),
+            run_checking: std::sync::Mutex::default(),
             voice_list: None,
             jobs,
             provider_keys,

@@ -141,3 +141,74 @@ place = "Videos, Narration, Scenes, Clips"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
+
+[[line]]
+id = "Q508"
+title = "Run ahead through the render"
+built = true
+issues = [508]
+why = "The render is the stage's own job on the bundled ffmpeg: nothing here needs a key or a person."
+
+[[check]]
+id = "Q508.01"
+text = "A video with a YouTube and a Kick account, **Run ahead…** with **Render** as last stage, started at the script: after the clips the line says it is checking the cut, then that it renders, with one job marked **Run ahead** in Jobs that costs nothing. It ends as reached, both files play, no other network has one, and Bardo stays responsive through the check."
+place = "Videos, Render, Jobs, Costs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q508.02"
+text = "The same for a video of a channel with no account: a file for each of the five networks, each in its own frame."
+place = "Render"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q508.03"
+text = "One account whose length limit is shorter than the cut, beside one that fits: only the other's file is made, and the line and the unseen list name the network left out and why. With the only account blocked, the run halts, says so, and no job is queued; with the limit raised, **Continue** renders it."
+place = "Videos, Render, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q508.04"
+text = "With the picture of one scene deleted from the video's folder, the form says it would likely halt, the run halts with how many clips are missing, and no file is made."
+place = "Videos, Render"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q508.05"
+text = "The render is cancelled in Jobs after its first file, and in another video fails half-way: the run halts, and nothing renders however long Bardo stays open or after it is opened again. **Continue** makes only the files left, in the same job. With the captions turned off before **Continue**, both files are made again."
+place = "Videos, Editor, Render, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q508.06"
+text = "After Q508.01 each file is **Unseen**: the eye at its network, the mark at the last file and the list agree, the list shows a frame of the file in its own shape, the warnings of its checks, and that the cut was never opened. Opening the editor takes that line away, and rendering again takes the files off."
+place = "Render, Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q508.07"
+text = "Bardo is closed while the cut is checked, and by ending its process while the second file renders: on opening, the run goes on or halts with the reason, no finished file is made again, and none is left half-written as current."
+place = "Videos, Render, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q508.08"
+text = "The form through Render with the drafts part, the line with two networks left out, the list with five files and their warnings, and the Render stage with its marks, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
+place = "Videos, Render"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

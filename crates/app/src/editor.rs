@@ -74,6 +74,7 @@ use serde::Deserialize;
 use crate::attribution::{masked_source, names_source, source_over};
 use crate::cut_suggestions::SuggestionsView;
 use crate::proxies::{Peaks, ProxiesCheckpoint, ProxiesPayload, ProxyKind, ProxyOrder, proxy_name};
+use crate::publications::whole_millis;
 use crate::scenes::to_json;
 use crate::{Bardo, Text};
 
@@ -2830,6 +2831,14 @@ impl Bardo {
             self.save_cut(project, timeline, basis)?;
         }
         let view = self.queue_missing_proxies(view, false)?;
+        // A video run ahead says when its cut was rendered without this.
+        if view.timeline.as_ref().is_some_and(|cut| !cut.is_empty())
+            && let Err(error) = self
+                .themes
+                .cut_opened(project, whole_millis(SystemTime::now()))
+        {
+            tracing::warn!(%error, "could not note that a cut was opened");
+        }
         let mut editor = Editor {
             view,
             media: Arc::clone(&self.media),

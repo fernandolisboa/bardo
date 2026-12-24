@@ -276,6 +276,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   drafts first, choose whether to stop at the drafts or carry on to the
   finals. The unseen list shows small pictures and takes a whole stage
   off at once.
+- **Run ahead now goes up to the render** (#508): after the clips, Bardo
+  checks the cut and renders a file for every account of the channel, or
+  for every network when the video has none. A network that a check
+  blocks is left without a file, and Bardo says which and why; it halts
+  when all of them are blocked or when the cut shows clips whose file is
+  missing. A render that stopped goes on only when you press
+  **Continue**. The files are listed as **Unseen** with what their checks
+  warned of, and the list says when you never opened the cut in the
+  editor. A highlight can run ahead to its render too.
 - **Faster project export and import** (#702): writing a project's
   package, and reading one in, no longer flushes the disk a few hundred
   times along the way, so both finish sooner, most of all on a slow or

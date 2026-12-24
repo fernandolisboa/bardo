@@ -23,6 +23,7 @@ use bardo_domain::{
     Progress, ProjectFiles, Render, RenderId, RenderPreset, RenderRepository, RenderedCredits,
     RepositoryError, Resolution, TRUE_PEAK_CEILING, Timeline, VideoMetadataDraft, VideoProjectId,
     block_fingerprint, cut_gates, cut_timing, needs_card, output_gates_with_card,
+    warnings_from_json, warnings_json,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::{
@@ -290,6 +291,55 @@ impl RenderReview {
             .or(self.plans.first())
     }
 
+    /// The fingerprint a render of `target` would record as its cut.
+    pub(crate) fn cut_of(&self, target: &RenderTarget) -> Option<&str> {
+        self.plans
+            .iter()
+            .find(|plan| target.renders(plan))
+            .map(|plan| plan.cut.as_str())
+    }
+
+    /// The files `job` has left, by target and cut, while each would come
+    /// out of this review as it was ordered; `None` once one would not.
+    pub(crate) fn left_of(&self, job: &Job) -> Option<Vec<(NetworkAccountId, String)>> {
+        let payload: RenderPayload = serde_json::from_str(job.payload()).ok()?;
+        if payload.credited != self.credited {
+            return None;
+        }
+        let done = job
+            .checkpoint()
+            .and_then(|checkpoint| serde_json::from_str::<RenderCheckpoint>(checkpoint).ok())
+            .unwrap_or_default()
+            .done;
+        let mut left = Vec::new();
+        for order in &payload.outputs {
+            let target = self
+                .targets
+                .iter()
+                .find(|target| target.account.to_string() == order.account)?;
+            let card = self
+                .cards
+                .iter()
+                .find(|(of, _)| *of == target.account)
+                .map(|(_, card)| card);
+            let now = OutputOrder {
+                warnings: order.warnings.clone(),
+                ..OutputOrder::new(target, card, &[])
+            };
+            let cut = self.cut_of(target)?;
+            let planned = payload.plans.iter().any(|plan| {
+                plan.aspect == order.aspect && plan.bare == order.bare && plan.cut == cut
+            });
+            if now != *order || !planned {
+                return None;
+            }
+            if !done.contains(&order.account) {
+                left.push((target.account, cut.to_owned()));
+            }
+        }
+        Some(left)
+    }
+
     /// What checking needs, to run off the UI thread.
     pub fn checks(&self) -> RenderChecks {
         RenderChecks {
@@ -467,10 +517,16 @@ struct OutputOrder {
     card: Option<CardOrder>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     bare: bool,
+    /// What the review warned of about the cut and this file, as
+    /// `warnings_json` stores it; empty in a job queued before.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    warnings: String,
 }
 
 impl OutputOrder {
-    fn new(target: &RenderTarget, card: Option<&CardOrder>) -> Self {
+    /// The order for `target`, in a cut its review says `cut` of.
+    fn new(target: &RenderTarget, card: Option<&CardOrder>, cut: &[Gate]) -> Self {
+        let gates: Vec<Gate> = cut.iter().chain(&target.gates).copied().collect();
         let preset = &target.preset;
         Self {
             account: target.account.to_string(),
@@ -484,6 +540,7 @@ impl OutputOrder {
             loudness_tenths: preset.loudness.tenths(),
             card: card.cloned(),
             bare: target.bare,
+            warnings: warnings_json(&gates),
         }
     }
 
@@ -534,6 +591,19 @@ pub fn render_job_files(job: &Job) -> (usize, usize) {
         .and_then(|checkpoint| serde_json::from_str::<RenderCheckpoint>(checkpoint).ok())
         .map_or(0, |checkpoint| checkpoint.done.len());
     (done.min(total), total)
+}
+
+/// The targets a render job is for.
+pub(crate) fn render_job_accounts(job: &Job) -> Vec<NetworkAccountId> {
+    serde_json::from_str::<RenderPayload>(job.payload())
+        .map(|payload| {
+            payload
+                .outputs
+                .iter()
+                .filter_map(|order| id(&order.account).ok())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// The project a render job serves.
@@ -946,7 +1016,11 @@ impl Bardo {
             outputs: targets
                 .iter()
                 .map(|target| {
-                    OutputOrder::new(target, card_of(target.account, &review.cards).as_ref())
+                    OutputOrder::new(
+                        target,
+                        card_of(target.account, &review.cards).as_ref(),
+                        &review.gates,
+                    )
                 })
                 .collect(),
             plans: reviewed,
@@ -1255,6 +1329,8 @@ impl JobHandler for RenderHandler {
                     .graphics
                     .as_deref()
                     .and_then(bardo_domain::Graphics::from_json),
+                job: Some(cx.id()),
+                warnings: warnings_from_json(&order.warnings),
                 rendered_at: SystemTime::now(),
             };
             self.renders
@@ -1976,6 +2052,7 @@ pub(crate) mod tests {
                     millis: 3_000,
                 }],
             }),
+            warnings: String::new(),
         };
         assert_eq!(
             order.preset().unwrap(),

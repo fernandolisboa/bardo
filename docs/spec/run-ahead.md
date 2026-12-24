@@ -1,6 +1,6 @@
 # Run ahead spec
 
-- Status: Accepted. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts. #506 and #507 are built: what they settled is under *As built (#506)* and *As built (#507)*.
+- Status: Accepted. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts. #506, #507 and #508 are built: what they settled is under *As built (#506)*, *As built (#507)* and *As built (#508)*.
 - Date: 2026-12-11
 - Parent issue: #485 (tracking issue #468)
 - Study: `docs/studies/2026-12-video-styles-and-optional-ai.md`, section *Run ahead*
@@ -299,6 +299,23 @@ Settled while building the second slice; where it differs from the sections abov
 - **A version** copies the source's unseen states for the pictures, clips and portraits it copies, by file, each with a state of its own from then on.
 - **On the stages.** *Unseen* and *Mark seen* stand beside the narration's title and the picked scene's number, a line above the scenes stands for the plan, a portrait carries both in its row, and an eye marks the scene at its number in the table, the reading view and the gallery. The list shows a small picture of what has one, the script's flags at its top, and *Mark these seen* per stage; *Open* picks the first scene with something to look at, and a scene's own row opens that scene. The form keeps the estimate beside *Start*, in sight while a choice changes it.
 - **The risk statement** is at version 2: from Scenes on it says pictures and clips are made and put in the video with nobody looking.
+
+## As built (#508)
+
+Settled while building the third slice; where it differs from the sections above, this holds.
+
+- **How far.** The form offers Render too, and starts there the first time. Edit is not offered: the cut is built from the scenes by itself, so stopping at it is stopping at Clips. *Build the cut* still halts as *Yours to do*.
+- **Highlights.** A highlight's video is offered Render alone, asks nothing about drafts and estimates nothing: which stretch it cuts, and what a narrator says over it, are the user's to start.
+- **The check comes first.** Which encoders work and how loud the mix is take ffmpeg a few seconds, so the run ahead says *checking the cut before the render*, Bardo's window runs the check off its own thread, one at a time, and the run ahead decides again with what it found. A cut changed meanwhile is checked again. The render then starts through the stage's own call.
+- **Which files.** With an account on the channel: every account's file that is missing or out of date, and any other file that exists and is out of date. With none: the file of every network the first time, later only those out of date. A file that is current is not made again.
+- **Left out.** A network a gate blocks is kept with the run ahead, with the gate, named on the strip once it ended (not when every file is blocked, which the halt says), and said with its reason in the unseen list until a file of that network is rendered. A file out of date that stays blocked does not keep the run ahead going: once it rendered the others, it has reached Render. *Continue* forgets what was left out, so an encoder that works by now is tried again.
+- **Blocked** is one halt with its reason: missing media (with how many clips), every file blocked, an ad's product to be checked, an end card or a composed scene that waits to be composed. The form names it as the likely halt when the video is at its render already.
+- **No step twice, file by file.** A render records which files it was for, each by its target and the fingerprint of its cut. The same file of the same cut is not rendered twice without *Continue*; a cut the user changed while it rendered is.
+- **Resuming.** Only a render the run ahead itself started is resumed, only after *Continue*, and only while every file left would come out as it was ordered. Otherwise (the cut, a preset or a credit changed, an account was added, or the stopped render was the user's) a new render makes the files that are missing or out of date.
+- **Drafts.** Going through Render, the choice reads *Keep the drafts* or *Carry on to finals*: with the first, the video is rendered with its drafts.
+- **Unseen.** A rendered file is known by its render, which keeps the job that made it and the warnings of its review. A new render of the network takes its place. The list shows a frame of the file and the warnings about that file with it; what goes for the whole cut (captions off, a silent mix, flagged values, a cut never opened in the editor, clips that are drafts) is said once above the files. A file's row opens Render on its network. Videos with a cut from before this slice count as opened, since nobody can tell. The reuse notice and licence claims come with the slice that lets a run ahead use found media (#512).
+- **On the stage.** An eye at what the network's row says of its file, away from the box that chooses it, and *Unseen* with *Mark seen* beside its name in the inspector, where the last file comes before the settings until it is seen.
+- **The risk statement** is unchanged: it says nothing of rendering, which is free and replaces only rendered files.
 
 ## Slices
 
