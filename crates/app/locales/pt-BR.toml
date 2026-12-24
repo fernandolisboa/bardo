@@ -4374,13 +4374,9 @@ body = "Um clipe interpretado traz a sua própria atuação, então precisa fica
 title = "Sugestões de corte"
 body = "O Bardo dá uma nota a cada ponto onde uma frase termina, o narrador pausa ou a cena muda, e diz por quê. Aceite (A) ou rejeite (R) cada um na linha do tempo ou na lista que toma o lugar do inspetor; nada muda até você aceitar."
 
-[tour.editor-more.pacing]
-title = "Checagem de ritmo"
-body = "Aqui o Bardo avisa que a imagem fica igual por tempo demais em algum trecho. Ver quais lista cada um no inspetor, com o início e a duração; clique em um para levar o cursor de reprodução até ele. Nada é bloqueado."
-
 [tour.editor-more.render]
 title = "Revisar e renderizar"
-body = "Com o corte pronto, Revisar e renderizar leva você à etapa Render: as verificações, um arquivo por conta de rede e o render em si."
+body = "Com o corte pronto, Revisar e renderizar leva você à etapa Render: as verificações, um arquivo por conta de rede e o render em si. Se a imagem fica igual por tempo demais em algum trecho, uma linha acima da linha do tempo avisa, e Ver quais lista onde."
 
 [tour.render]
 name = "Tour do Render"
@@ -7869,13 +7865,9 @@ body = "Com uma chave do Firecrawl salva, cada passada de pesquisa parte de regi
 title = "Licenças da mídia encontrada"
 body = "Imagens e filmagens dos acervos entram só sob estas licenças, todas com crédito. Licenças CompartilhaIgual só são oferecidas se você permitir."
 
-[tour.dossier-settings.pacing]
-title = "Checagem de ritmo"
-body = "Por quanto tempo uma imagem pode ficar igual em um Short e em um vídeo longo antes de o editor e a revisão do render listarem o trecho. É a regra prática do Bardo; nunca bloqueia."
-
 [tour.dossier-settings.variety]
-title = "Aviso de variedade"
-body = "Quanto um vídeo precisa repetir dos últimos do canal para a Visão geral e as revisões do envio e da exportação avisarem, e com quantos vídeos comparar. É a regra prática do Bardo; nunca bloqueia."
+title = "Aviso de variedade e checagem de ritmo"
+body = "Quanto um vídeo precisa repetir dos últimos do canal para a Visão geral e as revisões do envio e da exportação avisarem, e com quantos vídeos comparar. Embaixo, a checagem de ritmo: por quanto tempo uma imagem pode ficar igual antes de o editor e a revisão do render listarem o trecho. Os dois são a regra prática do Bardo e nunca bloqueiam."
 
 [tour.dossier-settings.review-model]
 title = "Modelo da revisão de mídia"

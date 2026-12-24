@@ -639,20 +639,21 @@ fn a_composed_scene_stands_still_only_once_its_elements_are_in() {
     app.set_still_limit(bardo_domain::VideoFormat::Long, 2)
         .unwrap();
     compose(&app, &project, 1, title());
-    let scene = plan(&app, &project).scenes()[1].clone();
     add_clip(&app, &project, 1, "made".into());
     let mut editor = app.open_editor(project.id).unwrap();
     app.edit(&mut editor, crate::EditAction::MotionEverywhere(None))
         .unwrap();
     let view = app.editor_view(project.id).unwrap();
     let pacing = view.pacing.unwrap();
-    let within = |at: std::time::Duration| at >= scene.start && at < scene.end;
+    let clip = &view.clips[1];
+    let end = clip.at + clip.duration;
+    let within = |at: std::time::Duration| at >= clip.at && at < end;
     let own: Vec<_> = (pacing.stretches.iter())
         .filter(|stretch| within(stretch.at))
         .collect();
     // Its title comes in with the scene, then nothing moves to its end.
     let entrance = bardo_domain::ElementMotion::Entrance.length();
     assert_eq!(own.len(), 1);
-    assert_eq!(own[0].at, scene.start + entrance);
-    assert_eq!(own[0].end(), scene.end);
+    assert_eq!(own[0].at, clip.at + entrance);
+    assert_eq!(own[0].end(), end);
 }

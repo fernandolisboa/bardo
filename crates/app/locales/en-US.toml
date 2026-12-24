@@ -4375,13 +4375,9 @@ body = "A performed clip plays your own delivery, so it must stay with the narra
 title = "Cut suggestions"
 body = "Bardo scores points where a sentence ends, the narrator pauses or the scene changes, and says why. Accept (A) or reject (R) each one on the timeline or in the list that takes the inspector's place; nothing changes until you accept."
 
-[tour.editor-more.pacing]
-title = "Pacing check"
-body = "Here Bardo says that the picture stays the same for too long somewhere in the cut. Show them lists each stretch in the inspector, with its start and length; click one to put the playhead on it. Nothing is blocked."
-
 [tour.editor-more.render]
 title = "Review and render"
-body = "When the cut is ready, Review & render takes it to the Render stage: its checks, one file per network account, and the render itself."
+body = "When the cut is ready, Review & render takes it to the Render stage: its checks, one file per network account, and the render itself. If the picture stays the same for too long somewhere, a line above the timeline says so, and Show them lists where."
 
 [tour.render]
 name = "Render tour"
@@ -7870,13 +7866,9 @@ body = "With a Firecrawl key saved, each research pass starts from records of re
 title = "Licenses of found media"
 body = "Pictures and footage from media banks come in only under these licenses, each credited. ShareAlike licenses are offered only when you allow them."
 
-[tour.dossier-settings.pacing]
-title = "Pacing check"
-body = "How long one picture may stay the same in a Short and in a long video before the editor and the render review list it. Bardo's rule of thumb; it never blocks."
-
 [tour.dossier-settings.variety]
-title = "Variety notice"
-body = "How much a video must repeat of its channel's last videos before the Overview and the upload and export reviews say so, and how many videos they compare. Bardo's rule of thumb; it never blocks."
+title = "Variety notice and pacing check"
+body = "How much a video must repeat of its channel's last videos before the Overview and the upload and export reviews say so, and how many videos they compare. Under it, the pacing check: how long one picture may stay the same before the editor and the render review list it. Both are Bardo's rule of thumb and never block."
 
 [tour.dossier-settings.review-model]
 title = "Media review model"

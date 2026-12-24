@@ -1617,7 +1617,7 @@ pub const EDITOR: Tour = {
 };
 
 /// The editor, part two: the mix, captions, framing, motion on stills,
-/// performed clips, cut suggestions, the pacing check and leaving to render. Offered once part one is
+/// performed clips, cut suggestions and leaving to render, with the pacing check. Offered once part one is
 /// completed or dismissed.
 pub const EDITOR_MORE: Tour = {
     const AT: Stage = Stage::Edit;
@@ -1641,10 +1641,6 @@ pub const EDITOR_MORE: Tour = {
                 .learn(PAGE, "performed"),
             at_stage(AT, "suggestions", control(Control::EditorSuggestions))
                 .learn(PAGE, "suggestions"),
-            // Only a cut that stands still for too long shows it.
-            at_stage(AT, "pacing", control(Control::EditorPacing))
-                .missing(WhenMissing::Skip)
-                .learn(PAGE, "pacing"),
             // Hidden while the cut is empty.
             at_stage(AT, "render", control(Control::EditorRender))
                 .missing(WhenMissing::Skip)
@@ -2200,8 +2196,8 @@ pub const DOSSIER_RESEARCH: Tour = {
 
 /// Settings › Dossier: the default research depth, the channels with a
 /// depth of their own, what a research sends, the licences of found media
-/// (#439), the media review model (#441), the variety notice (#476) and
-/// the pacing check (#475).
+/// (#439), the media review model (#441), the variety notice (#476),
+/// whose step also points to the pacing check under it (#475).
 pub const DOSSIER_SETTINGS: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Dossier);
     const PAGE: &str = "dossier-settings";
@@ -2239,10 +2235,6 @@ pub const DOSSIER_SETTINGS: Tour = {
                 .on(AT)
                 .missing(TAB)
                 .learn(PAGE, "variety"),
-            TourStep::at("pacing", control(Control::SettingsPacing))
-                .on(AT)
-                .missing(TAB)
-                .learn(PAGE, "pacing"),
         ],
     }
 };

@@ -557,19 +557,15 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let rows = pacing.stretches.iter().enumerate().map(|(index, stretch)| {
             let at = stretch.at;
-            kit::button(
-                ("render-stretch", index),
-                SharedString::from(bardo.still_stretch_text(stretch)),
-                kit::Rank::Quiet,
-            )
-            .tooltip(tr(bardo, Text::PacingOpen))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                this.pause_control();
-                cx.emit(OpenEditor {
-                    project,
-                    still_at: Some(at),
-                });
-            }))
+            kit::link(("render-stretch", index), bardo.still_stretch_text(stretch))
+                .tooltip(tr(bardo, Text::PacingOpen))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.pause_control();
+                    cx.emit(OpenEditor {
+                        project,
+                        still_at: Some(at),
+                    });
+                }))
         });
         v_flex()
             .gap_1()
@@ -590,7 +586,7 @@ impl ProjectsScreen {
                         guide::refs::EDITOR_PACING,
                     )),
             )
-            .child(h_flex().flex_wrap().gap_1().children(rows))
+            .child(h_flex().flex_wrap().gap_x_3().gap_y_1().children(rows))
             .into_any_element()
     }
 

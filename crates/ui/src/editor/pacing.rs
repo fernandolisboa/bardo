@@ -37,8 +37,17 @@ impl EditorScreen {
         }
     }
 
+    /// Whether the inspector shows the list now.
+    fn lists_pacing(&self) -> bool {
+        !self.retention.on
+            && !self.cuts.on
+            && (self.editor.as_ref()).is_some_and(|editor| {
+                editor.selection().is_none() && editor.selected_lane().is_none()
+            })
+    }
+
     /// The line above the timeline: how many stretches, and the way to
-    /// the list.
+    /// the list while the inspector shows something else.
     pub(super) fn render_pacing_banner(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
         let pacing = self.pacing()?;
@@ -59,16 +68,18 @@ impl EditorScreen {
                         .text_color(color(TEXT_2))
                         .child(SharedString::from(bardo.gate_text(&pacing.gate()))),
                 )
-                .child(
-                    tool_button("pacing-show", true, false)
-                        .flex_none()
-                        .border_1()
-                        .border_color(color(OUTLINE))
-                        .child(tr(bardo, Text::PacingShow))
-                        .on_click(
-                            cx.listener(|this, _: &ClickEvent, _, cx| this.show_pacing(None, cx)),
-                        ),
-                )
+                .when(!self.lists_pacing(), |banner| {
+                    banner.child(
+                        tool_button("pacing-show", true, false)
+                            .flex_none()
+                            .border_1()
+                            .border_color(color(OUTLINE))
+                            .child(tr(bardo, Text::PacingShow))
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.show_pacing(None, cx)
+                            })),
+                    )
+                })
                 .tour_anchor(
                     TourAnchor::Control(Control::EditorPacing),
                     Side::Above,
